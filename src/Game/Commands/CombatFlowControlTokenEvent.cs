@@ -4,7 +4,6 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat;
 using Aow.Game.Net;
-using Aow.Game.World.Map;
 
 namespace Aow.Game.Commands;
 
@@ -29,32 +28,32 @@ public class CombatFlowControlTokenEvent(CustomNode owner) : TokenEvent(owner)
     {
         if (Mode.Contains(CombatFlowControlModes.SetAutoSwitch))
         {
-            StrategicMap.Current.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+            GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = false;
         }
 
         if (Mode.Contains(CombatFlowControlModes.LockAIExecutor))
         {
-            StrategicMap.Current.AIExecutor.Lock();
+            GetEngine().StrategicMap.AIExecutor.Lock();
         }
 
         if (Mode.Contains(CombatFlowControlModes.UnlockAIExecutor))
         {
-            StrategicMap.Current.AIExecutor.Unlock();
+            GetEngine().StrategicMap.AIExecutor.Unlock();
         }
 
         if (Mode.Contains(CombatFlowControlModes.ActivateTacticalBattle))
         {
-            StrategicMap.Current.TokenManager.TokenExecutor.ActivateTacticalBattle(Player);
+            GetEngine().StrategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(Player);
         }
 
         if (Mode.Contains(CombatFlowControlModes.EnableTurnTimer))
         {
-            StrategicMap.Current.EnableTurnTimer();
+            GetEngine().StrategicMap.EnableTurnTimer();
         }
 
         if (Mode.Contains(CombatFlowControlModes.DisableTurnTimer))
         {
-            StrategicMap.Current.DisableTurnTimer();
+            GetEngine().StrategicMap.DisableTurnTimer();
         }
 
         return ExecuteResult.Done;
