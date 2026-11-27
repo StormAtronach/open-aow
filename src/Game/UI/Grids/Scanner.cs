@@ -343,7 +343,7 @@ public sealed class Scanner(Component owner) : Control(owner)
     public void SetLevel(MapLevel value)
     {
         Level = value;
-        if (StrategicMap.Current.CombatMap is not null)
+        if (value.GetEngine().StrategicMap.CombatMap is not null)
         {
             _mapWidth = Level.Width - 16;
             _mapHeight = Level.Height - 12;
@@ -376,7 +376,7 @@ public sealed class Scanner(Component owner) : Control(owner)
     public int GetTerrain(int X, int Y)
     {
         return StrategicMap.Current.CombatMap is not null
-            ? Level.GetField(X + 8, Y + 6).TerrainType.TruncateToByte() : Level.GetField(X + 6, Y + 6).TerrainType.TruncateToByte();
+            ? Level.GetField(X + 8, Y + 6).TerrainNumber.TruncateToByte() : Level.GetField(X + 6, Y + 6).TerrainNumber.TruncateToByte();
     }
 
     // Scanner.pas:223
@@ -396,9 +396,9 @@ public sealed class Scanner(Component owner) : Control(owner)
                 10 => 3,
                 11 or 12 => 6,
                 13 => 2,
-                _ => Level.GetField(X + 8, Y + 6).OverlayType,
+                _ => Level.GetField(X + 8, Y + 6).OverlayType.ToOriginal(),
             }
-            : Level.GetField(X + 6, Y + 6).OverlayType;
+            : Level.GetField(X + 6, Y + 6).OverlayType.ToOriginal();
     }
 
     // Scanner.pas:243
@@ -527,7 +527,7 @@ public sealed class Scanner(Component owner) : Control(owner)
         if (_map is not null)
         {
             Level = _map.MapContainer.GetMapLevel(0);
-            if (StrategicMap.Current.CombatMap is not null)
+            if (value.GetEngine().StrategicMap.CombatMap is not null)
             {
                 _mapWidth = Level.Width - 16;
                 _mapHeight = Level.Height - 12;

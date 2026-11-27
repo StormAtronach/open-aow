@@ -34,7 +34,6 @@ public class Battle : EngineObject
     // Combat.pas:6067
     public Battle(CustomNode? owner) : base(owner)
     {
-        _executedEventsStore = new();
         CombatSide combatSide = new(null) { Holder = CreationHolder() };
         Sides[(int)CombatSideIndex.Attacker] = combatSide;
         CombatSide combatSide2 = new(null) { Holder = CreationHolder() };
@@ -59,13 +58,7 @@ public class Battle : EngineObject
 
     public CombatSide[] Sides { get; } = new CombatSide[2];
 
-    private readonly EventStore<Battle> _executedEventsStore;
-
-    public event NotifyEvent<Battle> Executed
-    {
-        add => _executedEventsStore.Add(value);
-        remove => _executedEventsStore.Remove(value);
-    }
+    public event NotifyEvent<Battle>? Executed;
 
     private int _executedLock;
 
@@ -96,7 +89,7 @@ public class Battle : EngineObject
             Finalize();
         }
 
-        _executedEventsStore.Clear();
+        Executed = null;
         Sides[(int)CombatSideIndex.Attacker]?.Dispose();
         Sides[(int)CombatSideIndex.Defender]?.Dispose();
         CombatData?.Dispose();
@@ -182,7 +175,9 @@ public class Battle : EngineObject
             CombatData.GetObjects(i).ObjectDestroyed(combatObject);
         }
 
-        _executedEventsStore.Raise(this);
+        NotifyEvent<Battle>? handlers = Executed;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Executed));
+        handlers?.Invoke(this);
         CheckTerminate();
     }
 
@@ -227,9 +222,9 @@ public class Battle : EngineObject
         data.AttackerPlayer = (sbyte)AddCombatPlayer(attackerPlayer, independentRelation: attackerRelation.TruncateToByte(), side: CombatSideIndex.Attacker);
         data.DefenderPlayer = (sbyte)AddCombatPlayer(defenderPlayer, independentRelation: defenderRelation, side: CombatSideIndex.Defender);
         MapField fieldValue = StrategicMap.Current.MapContainer.GetField(data.Location.X, data.Location.Y, data.Location.MapLevel);
-        data.TerrainAndOverlayTypes[0] = (byte)fieldValue.TerrainType;
+        data.TerrainAndOverlayTypes[0] = (byte)fieldValue.TerrainNumber;
         MapField mapContainerField = StrategicMap.Current.MapContainer.GetField(data.Location.X, data.Location.Y, data.Location.MapLevel);
-        data.TerrainAndOverlayTypes[1] = (byte)mapContainerField.OverlayType;
+        data.TerrainAndOverlayTypes[1] = (byte)mapContainerField.OverlayType.ToOriginal();
         return true;
     }
 
@@ -245,17 +240,7 @@ public class Battle : EngineObject
     {
         LockExecuted();
         Status |= CombatStatuses.Executing;
-        int wallType = 0;
-        int j = 0;
-        while (wallType == 0 && j != CombatData.Parties.Count)
-        {
-            if (CombatData.Parties.GetParty((byte)j) is not null)
-            {
-                wallType = CombatData.Parties.GetParty((byte)j).Wall;
-            }
-
-            j += 1;
-        }
+        int wallType = CombatData.Parties.FirstOrDefault(static candidate => candidate is not null && candidate.Wall != 0)?.Wall ?? 0;
 
         if (wallType != 0)
         {
@@ -345,12 +330,7 @@ public class Battle : EngineObject
             while (armyIndex != 0 && !alive)
             {
                 armyIndex -= 1;
-                int unitIndex = player.Armies.GetArmy(armyIndex).Units.Count;
-                while (!alive && unitIndex != 0)
-                {
-                    unitIndex -= 1;
-                    alive = player.Armies.GetArmy(armyIndex).Units.GetUnit(unitIndex).GetHitPoints() != 0;
-                }
+                alive = player.Armies.GetArmy(armyIndex).Units.FindLastIndex(static troop => troop.GetHitPoints() != 0) != -1;
             }
 
             Logbook.PlayerEliminated = !alive;

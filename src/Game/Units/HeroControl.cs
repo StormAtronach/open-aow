@@ -19,30 +19,13 @@ namespace Aow.Game.Units;
 public sealed class HeroControl : EngineObject
 {
     // Hero.PAS:2413
-    public HeroControl(CustomNode? owner) : base(owner)
-    {
-        _onChangedStore = new();
-        _onHeroChangedStore = new();
-        _heroes = new HeroList(null) { Holder = CreationHolder() };
-    }
+    public HeroControl(CustomNode? owner) : base(owner) => _heroes = new HeroList(null) { Holder = CreationHolder() };
 
-    private readonly EventStore<HeroControl> _onChangedStore;
-
-    public event NotifyEvent<HeroControl> Changed
-    {
-        add => _onChangedStore.Add(value);
-        remove => _onChangedStore.Remove(value);
-    }
+    public event NotifyEvent<HeroControl>? Changed;
 
     private int _updateCount;
 
-    private readonly EventStore<Hero> _onHeroChangedStore;
-
-    public event NotifyEvent<Hero> HeroChanged
-    {
-        add => _onHeroChangedStore.Add(value);
-        remove => _onHeroChangedStore.Remove(value);
-    }
+    public event NotifyEvent<Hero>? HeroChanged;
 
     private readonly HeroList _heroes;
 
@@ -56,8 +39,8 @@ public sealed class HeroControl : EngineObject
         }
 
         _heroes?.Dispose();
-        _onHeroChangedStore.Clear();
-        _onChangedStore.Clear();
+        HeroChanged = null;
+        Changed = null;
         base.Dispose();
     }
 
@@ -108,7 +91,9 @@ public sealed class HeroControl : EngineObject
     {
         if (_updateCount == 0)
         {
-            _onChangedStore.Raise(this);
+            NotifyEvent<HeroControl>? handlers = Changed;
+            EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Changed));
+            handlers?.Invoke(this);
         }
     }
 
@@ -151,20 +136,8 @@ public sealed class HeroControl : EngineObject
 
     // Hero.PAS:2470
     public int IndexOfLibrary(string libraryName, int libraryId)
-    {
-        int result = _heroes.GetCount();
-        while (result != 0)
-        {
-            result -= 1;
-            Hero hero = _heroes[result];
-            if (hero.LibraryId == libraryId && CompareText(hero.GetLibraryName(), libraryName) == 0)
-            {
-                return result;
-            }
-        }
-
-        return -1;
-    }
+        => _heroes.FindLastIndex((libraryName, libraryId), match: static (sought, hero) =>
+            hero.LibraryId == sought.libraryId && CompareText(hero.GetLibraryName(), sought.libraryName) == 0);
 
     // Hero.PAS:2483
     public void ValidateLibraryHeroes()
@@ -244,7 +217,9 @@ public sealed class HeroControl : EngineObject
     {
         if (!GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
         {
-            _onHeroChangedStore.Raise(hero);
+            NotifyEvent<Hero>? handlers = HeroChanged;
+            EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(HeroChanged));
+            handlers?.Invoke(hero);
         }
     }
 
@@ -268,19 +243,10 @@ public sealed class HeroControl : EngineObject
 
     // Hero.PAS:2545
     public int GetMinFreeHeroLevel()
-    {
-        int result = 30;
-        for (int i = _heroes.Count - 1; i >= 0; i--)
-        {
-            Hero hero = _heroes[i];
-            if (!hero.HeroStatus.Contains(HeroStatuses.Died) && PlayerIdExtensions.ToOriginal(hero.Player) <= 0 && result > hero.GetLevel())
-            {
-                result = hero.GetLevel();
-            }
-        }
-
-        return result;
-    }
+        => _heroes.Where(static hero => !hero.HeroStatus.Contains(HeroStatuses.Died) && PlayerIdExtensions.ToOriginal(hero.Player) <= 0)
+            .Select(static hero => hero.GetLevel())
+            .Prepend(30)
+            .Min();
 
     // Hero.PAS:2557
     public void ListDeadHeroes(HeroList list)

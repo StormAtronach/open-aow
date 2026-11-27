@@ -142,10 +142,7 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
     {
         (List<long> items, long defense) = DecodeRuns(context, start, end, site);
         JsonArray array = new();
-        for (int i = 0; i < items.Count; i++)
-        {
-            _ = array.Add(Value(items[i], context, path: site.Path.Member("items").Item(i)));
-        }
+        array.Items.AddRange(items.Select((value, index) => Value(value, context: context, path: site.Path.Member("items").Item(index))));
 
         return new JsonObject().Add("default", Value(defense, context, path: site.Path.Member("default"))).Add("items", array);
     }
@@ -273,10 +270,7 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
         }
 
         List<long> items = [with(array.Items.Count)];
-        for (int i = 0; i < array.Items.Count; i++)
-        {
-            items.Add(Item(array.Items[i], p: site.Path.Member("items").Item(i)));
-        }
+        items.AddRange(array.Items.Select((value, index) => Item(value, p: site.Path.Member("items").Item(index))));
 
         EncodeRuns(defense, items, data);
     }
@@ -452,10 +446,7 @@ internal sealed class GroupedListCodec(int size, string? domain = null) : Proper
                     at: group, path: at, value: Text(group.Items.Count), constraint: $"at most {room} values");
             }
 
-            for (int k = 0; k < group.Items.Count; k++)
-            {
-                items.Add(Integer(group.Items[k], at: at.Item(k)));
-            }
+            items.AddRange(group.Items.Select((value, index) => Integer(value, at: at.Item(index))));
 
             for (long k = group.Items.Count; k < room; k++)
             {
@@ -509,7 +500,27 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
 
         byte defaultValue = context.Data[start];
         int[] set = Unpack(defaultValue, count, bytes: context.Data.AsSpan(start + 5, length: end - start - 5), context, tailOffset: end - 1, path: frame.Path.Member("bits"));
-        return new Tree.BitListNode(defaultValue, count, indices: set);
+        return new Tree.BitListNode(defaultValue, count, indices: set) { ReadPast = ReadPast(context.Data, count, end) };
+    }
+
+    /// <summary>
+    /// The bytes <c>TBitList.LoadFromStream</c> reads past a list of <paramref name="count"/> bits
+    /// whose stored bits end at <paramref name="end"/>. <c>SetCapacity</c> rounds the capacity up
+    /// to a multiple of 32 and puts the default into each new bit through <c>Put</c>, and <c>Put</c>
+    /// past the count raises the count, so <c>Stream.Read(FList^, (FCount + 7) shr 3)</c> reads
+    /// the bytes of the whole capacity (Engine.pas 4743 to 4789). The bytes past the stored ones
+    /// are the data the stream holds next, inside or outside the owner, and a read at the end of
+    /// the stream takes fewer. The stream position after the read does not matter: the storage
+    /// reader seeks to each member's offset before it reads it (<c>rwStreamProc</c>, Engine.pas
+    /// 10157).
+    /// </summary>
+    internal static ReadOnlyMemory<byte> ReadPast(byte[] data, int count, int end)
+    {
+        long stored = (count + 7L) >> 3;
+        long read = ((count + 31L) & ~31L) >> 3;
+        int taken = (int)Math.Min(read - stored, Math.Max(data.Length - end, 0));
+        // A copy, so the node does not keep the whole image alive.
+        return data.AsSpan(end, length: taken).ToArray();
     }
 
     internal override JsonValue? WriteTree(Tree.TreeValue value, Tree.DocumentSite site)
@@ -526,10 +537,7 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
         }
 
         JsonArray bits = new();
-        foreach (int index in node.Indices)
-        {
-            _ = bits.Add(new JsonInteger(index));
-        }
+        bits.Items.AddRange(node.Indices.Select(static index => new JsonInteger(index)));
 
         return new JsonObject().Add("default", RawBooleanCodec.Value(node.Default)).Add("count", new JsonInteger(node.Count)).Add("bits", bits);
     }
@@ -613,10 +621,7 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
         }
 
         JsonArray bits = new();
-        foreach (int index in set)
-        {
-            _ = bits.Add(new JsonInteger(index));
-        }
+        bits.Items.AddRange(set.Select(static index => new JsonInteger(index)));
 
         return new JsonObject().Add("default", RawBooleanCodec.Value(defaultValue)).Add("count", new JsonInteger(count)).Add("bits", bits);
     }

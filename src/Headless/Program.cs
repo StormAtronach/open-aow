@@ -60,7 +60,12 @@ internal static class Program
         LeaderAttackTarget? leaderAttack = null;
         PlayerType? campaignSeatType = null;
         int campaignSeat = -1;
+        bool campaignVictoryRequested = false;
+        CampaignVictory? campaignVictory = null;
         DirectedInputs? directed = null;
+        bool pbem = false;
+        PbemOrder? pbemAttack = null;
+        PbemTurn? pbemTurn = null;
         int viewportWidth = 1600, viewportHeight = 937, animationFps = 30;
         string? error = null, input = null;
         string movementSpeed = "normal";
@@ -91,6 +96,7 @@ internal static class Program
             endEnchantment = request.EndEnchantment;
             leaderAttack = request.LeaderAttack;
             campaignSeatType = request.CampaignSeatType;
+            campaignVictoryRequested = request.CampaignVictory;
             string randomTracePath = request.RandomTracePath;
             string fileLogPath = request.FileLogPath;
             bool traceMovement = request.TraceMovement;
@@ -99,6 +105,8 @@ internal static class Program
             viewportHeight = request.ViewportHeight;
             cpuHumans = request.CpuHumans;
             nextScenario = request.NextScenario;
+            pbem = request.Pbem;
+            pbemAttack = request.PbemAttack;
             HeadlessHooks.DriveHumanSeats = cpuHumans;
 
             _ = Directory.CreateDirectory(output);
@@ -193,9 +201,24 @@ internal static class Program
                 throw new ArgumentException("--next-scenario applies to a campaign save.");
             }
 
-            if (campaignSeatType is not null && nextScenario is null)
+            if (campaignSeatType is not null && nextScenario is null && !campaignVictoryRequested)
             {
-                throw new ArgumentException("--campaign-seat-type applies to a campaign transfer (--next-scenario).");
+                throw new ArgumentException("--campaign-seat-type applies to a campaign transfer (--next-scenario) or a campaign victory (--campaign-victory).");
+            }
+
+            if (campaignVictoryRequested && (kind != SaveKind.Campaign || nextScenario is not null))
+            {
+                throw new ArgumentException("--campaign-victory applies to a campaign save of a started map.");
+            }
+
+            if (pbem && (kind != SaveKind.WorldMap || cpuHumans))
+            {
+                throw new ArgumentException("--pbem plays a world map save with its human seats.");
+            }
+
+            if (pbemAttack is not null && !pbem)
+            {
+                throw new ArgumentException("--pbem-attack applies to a PBEM turn (--pbem).");
             }
 
             bool play = true;
@@ -214,6 +237,13 @@ internal static class Program
                     case CampaignStep.PlayEmbeddedMap:
                         engine.LoadCampaignMap(null, dropped: dropped);
                         AcceptLoad();
+                        if (campaignVictoryRequested)
+                        {
+                            campaignVictory = new(engine, seatType: campaignSeatType ?? throw new ArgumentException("--campaign-victory needs --campaign-seat-type."));
+                            HeadlessHooks.BeforeStartLoadedMap = campaignVictory.BeforeStartLoadedMap;
+                            HeadlessHooks.BeforeSetGameOverStatus = campaignVictory.BeforeSetGameOverStatus;
+                        }
+
                         break;
                     case CampaignStep.BetweenMaps:
                         play = false;
@@ -262,6 +292,17 @@ internal static class Program
                     HeadlessHooks.BeforeAIPlayerProcess = directed.BeforeFrame;
                 }
 
+                if (pbem)
+                {
+                    // Refused before the activation: any other game never raises the send dialog.
+                    if (PbemTurn.Refusal(map.ConnectionType, mode: map.PlayMode, control: map.PlayerControl?.GetType(), current: map.Players.GetPlayers(map.CurrentPlayer)?.PlayerType) is { } refusal)
+                    {
+                        throw new ArgumentException(refusal);
+                    }
+
+                    pbemTurn = new(map, order: pbemAttack);
+                }
+
                 map.GameEnded += _ =>
                 {
                     // The native harness stops at TriggerGameTerminatedEvent and saves once more as
@@ -276,6 +317,16 @@ internal static class Program
                 map.ExecutingEventLog += notification =>
                 {
                     ExecuteEventLogInfo info = notification.Info;
+                    if (pbemTurn?.TryHandOff(info.Log, saveHandoff: () => SaveAs("pbem-handoff.asg", control: map.PlayerControl)) == true)
+                    {
+                        return;
+                    }
+
+                    if (!info.Immediate)
+                    {
+                        pbemTurn?.EventLogShown(info.Log);
+                    }
+
                     if (info.Log is MessageEventLog message)
                     {
                         bool yes = message.Buttons is MessageEventLogButtons.YesNo or MessageEventLogButtons.YesNoCancel;
@@ -309,6 +360,23 @@ internal static class Program
                     saves.Add(new { day, file = name, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) });
                     HostLog.Information(logger, text: $"day {day}: {name}, frame {frames}, viewport {map.ViewWidth}x{map.ViewHeight}");
                 }
+                // A PBEM turn's loaded state and the next seat's turn file, written by AutoSave as the
+                // native harness writes them (playtest.py run-pbem).
+                void SaveAs(string name, PlayerControl control)
+                {
+                    CheckTodos();
+                    string file = Path.Combine(output, name);
+                    host.FilesForRun.AutoSaveTarget = file;
+                    control.AutoSave();
+                    host.FilesForRun.AutoSaveTarget = null;
+                    if (!File.Exists(file))
+                    {
+                        throw new IOException($"AutoSave did not write {name}");
+                    }
+
+                    saves.Add(new { day = map.Day, file = name, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) });
+                    HostLog.Information(logger, text: $"PBEM save on day {map.Day}: {name}, frame {frames}");
+                }
                 void FinalSave(PlayerControl control)
                 {
                     string name = $"final-day-{map.Day:D2}{DayExtension(map)}";
@@ -325,6 +393,31 @@ internal static class Program
                     HostLog.Information(logger, text: $"game ended on day {map.Day}: {name}, frame {frames}");
                 }
                 HeadlessHooks.AfterNewDay = Save;
+                // AoWWinMan.StartGame gives the map viewer the map and its scene size before
+                // map.Activate (AoWWinMan.pas:587 to 615), on every path that starts play: a map or
+                // campaign load (AoWFileDialog.pas:148 and 160), the world map's next scenario
+                // (AoWWorldMap.pas:333) and a PBEM turn (AoWPOP3Dlg.pas:162). A seat that the
+                // activation seats and whose view it resets centres that viewer
+                // (THSMapViewer.CenterScene, HSEngine.pas). A PBEM turn also takes the stored scene
+                // position and the frame rate before the activation, as the native game has them
+                // before the load. The other runs take them after the first save, as before.
+                HexSpriteMapViewer viewer = new(null)
+                {
+                    HexSpriteMap = map,
+                    SceneWidth = pbemTurn is null ? viewportWidth : viewportWidth + SideWindowsLayout.SideWindowsWidth,
+                    SceneHeight = viewportHeight
+                };
+                void PlaceScene()
+                {
+                    map.UpdateFPS(animationFps);
+                    viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, lHitPoints: map.ViewMapLevel);
+                }
+
+                if (pbemTurn is not null)
+                {
+                    PlaceScene();
+                }
+
                 HostLog.Information(logger, text: "activating map");
                 map.Activate();
                 if (cpuHumans)
@@ -334,23 +427,21 @@ internal static class Program
 
                 HostLog.Information(logger, text: "map activated");
                 CheckTodos();
-                if (saves.Count == 0)
+                // A PBEM turn saves at its own points. The loaded state is the first one.
+                if (saves.Count == 0 && pbemTurn is null)
                 {
                     Save(map.PlayerControl);
                 }
 
-                map.UpdateFPS(animationFps);
-                HexSpriteMapViewer viewer = new(null)
+                if (pbemTurn is null)
                 {
-                    HexSpriteMap = map,
-                    SceneWidth = viewportWidth,
-                    SceneHeight = viewportHeight
-                };
-                viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, lHitPoints: map.ViewMapLevel);
+                    PlaceScene();
+                }
+
                 TacticalInput.Install(map, viewer);
                 Stopwatch watchdog = Stopwatch.StartNew();
                 int previous = day;
-                while (!ended && map.Day < firstDay + turns)
+                while (!ended && (pbemTurn is null ? map.Day < firstDay + turns : !pbemTurn.IsHandedOff))
                 {
                     frames++;
                     if (frames <= 3 || frames % 1000000 == 0)
@@ -363,6 +454,16 @@ internal static class Program
                         HostLog.Information(logger, text: $"combat frame {tacticalMap.Frame}, status {(ulong)tacticalMap.Status:X}, player {tacticalMap.CurrentCombatPlayer}, end pending {tacticalMap.EndTurnPending}, AI {tacticalMap.AI.Status}, effects {tacticalMap.Effects.Count}, result {tacticalMap.Combat.CombatResult}");
                     }
 
+                    // The native frame draws the scene (THSMapViewer.ShowScene), which hands the map the
+                    // viewer's size. The headless host draws nothing, so a new width goes to the map here.
+                    pbemTurn?.Layout.Observe(frames, isHumanSeated: map.SeatedPlayer is { } seated && map.Players.GetPlayers(seated)?.PlayerType == PlayerType.Human);
+                    if (pbemTurn?.Layout.Width(viewportWidth) is int width && width != viewer.SceneWidth)
+                    {
+                        viewer.SceneWidth = width;
+                        viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, lHitPoints: map.ViewMapLevel);
+                    }
+
+                    pbemTurn?.BeforeFrame(frames, saveLoaded: () => SaveAs("pbem-loaded.asg", control: map.PlayerControl));
                     map.NewFrame();
                     CheckTodos();
                     if (day != previous)
@@ -376,7 +477,24 @@ internal static class Program
                     }
                 }
                 directed?.AssertKnownResults(turns);
-                complete = ended || saves.Count >= turns + 1;
+                campaignVictory?.Finish();
+                if (campaignVictory?.FinishedName is { } finishedName)
+                {
+                    // FinishScenario saved the campaign in the run's Save folder. The native harness
+                    // copies the same file as finished-day-NN.acg (playtest.py).
+                    string name = $"finished-day-{campaignVictory.Day:D2}.acg";
+                    string file = Path.Combine(output, name);
+                    using (Stream source = RtlHost.Files.Open($"{engine.StartupDirectory}Save\\{finishedName}", mode: FileOpenMode.Read))
+                    using (FileStream target = File.Create(file))
+                    {
+                        source.CopyTo(target);
+                    }
+
+                    saves.Add(new { day = campaignVictory.Day, file = name, saved_as = finishedName, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) });
+                    HostLog.Information(logger, text: $"campaign seat {campaignVictory.Seat} won on day {campaignVictory.Day}: {finishedName} as {name}");
+                }
+
+                complete = pbemTurn is null ? ended || saves.Count >= turns + 1 : pbemTurn.IsHandedOff;
 
                 HostLog.Information(logger, text: $"complete: {complete}, day {day}, turns {day - firstDay}, frames {frames}, TODOs reached {todos.Count}, dialogs {host.DialogCount}, game ended {ended}");
             }
@@ -413,11 +531,20 @@ internal static class Program
                     global_spell = globalSpell,
                     dispel_spell = dispel,
                     end_enchantment_mode = endEnchantment,
-                    leader_attack_target = leaderAttack is { } attack ? $"{attack.Player}:{attack.UnitId}" : null,
+                    leader_attack_target = leaderAttack is { } attack ? $"{attack.Player}:{attack.UnitId}{(attack.WholeArmy ? ":army" : "")}" : null,
                     campaign_seat_type = campaignSeatType is { } seat ? (int?)(byte)seat : null,
                     campaign_seat = campaignSeat,
+                    campaign_victory = campaignVictory is { } victory ? new
+                    {
+                        seat = victory.Seat,
+                        seat_type = (int)(byte)victory.SeatType,
+                        day = victory.Day,
+                        finished = victory.FinishedName,
+                        finish = victory.Finished,
+                    } : null,
                     cpu_humans = cpuHumans,
                     next_scenario = nextScenario,
+                    pbem = pbemTurn?.Record,
                     outcome,
                     between_maps = betweenMaps,
                     game_result = end?.GameResult,
@@ -459,6 +586,8 @@ internal static class Program
             HeadlessHooks.DriveHumanSeats = false;
             HeadlessHooks.BeforeMove = null;
             HeadlessHooks.BeforeAIPlayerProcess = null;
+            HeadlessHooks.BeforeSetGameOverStatus = null;
+            HeadlessHooks.BeforeStartLoadedMap = null;
             DelphiList<EngineObject>.TraceSort = null;
             HeadlessHooks.ProcessCost = null;
             HeadlessHooks.MoveLine = null;

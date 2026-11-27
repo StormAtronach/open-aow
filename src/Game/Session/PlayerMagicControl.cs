@@ -37,7 +37,6 @@ public sealed class PlayerMagicControl : EngineObject
     public PlayerMagicControl(CustomNode? owner) : base(owner)
     {
         Spells = [];
-        _changedEventsStore = new();
         Enchantments = new EnchantmentList(null) { Holder = CreationHolder() };
         PowerSources = new PowerSourceList(null) { Holder = CreationHolder() };
         ExternalPowerSource source = new(null) { Holder = CreationHolder() };
@@ -79,13 +78,7 @@ public sealed class PlayerMagicControl : EngineObject
 
     public PlayerEnchantmentTypes EnemyEnchantments { get; private set; }
 
-    private readonly EventStore<PlayerMagicControl> _changedEventsStore;
-
-    public event NotifyEvent<PlayerMagicControl> Changed
-    {
-        add => _changedEventsStore.Add(value);
-        remove => _changedEventsStore.Remove(value);
-    }
+    public event NotifyEvent<PlayerMagicControl>? Changed;
 
     // Spells.PAS:1927
     public override void Dispose()
@@ -93,7 +86,7 @@ public sealed class PlayerMagicControl : EngineObject
         try
         {
             Enchantments?.Dispose();
-            _changedEventsStore.Clear();
+            Changed = null;
             _ = PowerSources.RemoveChild(_externalPowerSource);
             if (PowerSources.GetCount() != 0 && StrategicMap.Current.Status.Contains(HexSpriteMapStatuses.Destroying))
             {
@@ -203,16 +196,7 @@ public sealed class PlayerMagicControl : EngineObject
 
     // Spells.PAS:1995
     public int GetManaUpkeep()
-    {
-        int result = 0;
-        for (int i = Enchantments.GetCount() - 1; i >= 0; i--)
-        {
-            result += Enchantments.GetEnchantments(i).Upkeep;
-        }
-
-        result += StrategicMap.Current.GlobalMagicControl.GetEnchantmentUpkeep(Player.PlayerIndex);
-        return result;
-    }
+        => Enchantments.Sum(static enchantment => enchantment.Upkeep) + StrategicMap.Current.GlobalMagicControl.GetEnchantmentUpkeep(Player.PlayerIndex);
 
     // Spells.PAS:2004
     public void SetMana(int value)
@@ -235,16 +219,7 @@ public sealed class PlayerMagicControl : EngineObject
     }
 
     // Spells.PAS:2015
-    public int GetPower()
-    {
-        int result = 0;
-        for (int i = PowerSources.GetCount() - 1; i >= 0; i--)
-        {
-            result += PowerSources.GetItems(i).Power();
-        }
-
-        return result;
-    }
+    public int GetPower() => PowerSources.Sum(static source => source.Power());
 
     // Spells.PAS:2023
     public void OutOfMana(int mana)
@@ -576,7 +551,9 @@ public sealed class PlayerMagicControl : EngineObject
         if (_updateCount == 0)
         {
             UpdateEnemyEnchantments();
-            _changedEventsStore.Raise(this);
+            NotifyEvent<PlayerMagicControl>? handlers = Changed;
+            EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Changed));
+            handlers?.Invoke(this);
         }
     }
 
@@ -782,25 +759,11 @@ public sealed class PlayerMagicControl : EngineObject
     // Spells.PAS:2384
     public int AIRequestOverrideUpkeep(int priority)
     {
-        int result = 0;
-        for (int i = 0, last = Enchantments.GetCount() - 1; i <= last; i++)
-        {
-            if (priority >= Enchantments.GetEnchantments(i).AIUpkeepPriority)
-            {
-                result += Enchantments.GetEnchantments(i).Upkeep;
-            }
-        }
+        int result = Enchantments.Sum(enchantment => priority >= enchantment.AIUpkeepPriority ? enchantment.Upkeep : 0);
 
         // { Original bug: this estimate also counts global enchantments owned by other players. }
         GlobalMagicControl? globalControl = StrategicMap.Current.GlobalMagicControl;
-        for (int i = globalControl.Enchantments.GetCount() - 1; i >= 0; i--)
-        {
-            GlobalEnchantment enchantment = StrategicMap.Current.GlobalMagicControl.Enchantments.GetEnchantments(i);
-            if (priority >= enchantment.GetAIUpkeepPriority())
-            {
-                result += enchantment.GetUpkeep();
-            }
-        }
+        result += globalControl.Enchantments.Sum(enchantment => priority >= enchantment.GetAIUpkeepPriority() ? enchantment.GetUpkeep() : 0);
 
         return result;
     }

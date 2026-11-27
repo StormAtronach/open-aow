@@ -52,15 +52,8 @@ public partial class GameMap : OwningNode
         StaticFixedVisibleHexSprite.SetControlStyle(EngineServices.Shared);
         DynamicFixedVisibleHexSprite = new VisibilityList(this);
         DynamicFixedVisibleHexSprite.SetControlStyle(EngineServices.Shared);
-        HexSpriteChangedEventsStore = new();
-        TerrainChangedEventsStore = new();
-        ViewPortChangedEventsStore = new();
         NewFrameEventsStore = new();
         DestroyEventsStore = new();
-
-        _showMessageEventsStore = new();
-        _mapChangedEventsStore = new();
-        _scannerIconsChangedEventsStore = new();
         _backHexSelector = new CustomFixedVisibleHexSprite(null, show: ShowBackHexSelector) { Holder = CreationHolder() };
         _frontHexSelector = new CustomFixedVisibleHexSprite(null, show: ShowFrontHexSelector) { Holder = CreationHolder() };
         _hexSelectorVisible = false;
@@ -72,13 +65,7 @@ public partial class GameMap : OwningNode
 
     private string _hssFileName = "";
 
-    internal EventStore<TerrainChangedNotification> TerrainChangedEventsStore { get; }
-
-    internal event NotifyEvent<TerrainChangedNotification> TerrainChanged
-    {
-        add => TerrainChangedEventsStore.Add(value);
-        remove => TerrainChangedEventsStore.Remove(value);
-    }
+    internal event NotifyEvent<TerrainChangedNotification>? TerrainChanged;
 
     private Action<int, int, int>? _centerView;
 
@@ -102,6 +89,9 @@ public partial class GameMap : OwningNode
 
     private int _terrainChangedLockCounter;
 
+    // Issue 326 keeps the ordered store: the battle effects' frame handlers draw from the shared
+    // random sequence, so the order decides which effect takes which number, and a handler can
+    // end another sprite's animation during the raise, which the live walk then skips.
     internal EventStore<GameMap> NewFrameEventsStore { get; }
 
     internal event NotifyEvent<GameMap> FrameStarted
@@ -110,14 +100,10 @@ public partial class GameMap : OwningNode
         remove => NewFrameEventsStore.Remove(value);
     }
 
-    internal EventStore<GameMap> ViewPortChangedEventsStore { get; }
+    internal event NotifyEvent<GameMap>? ViewPortChanged;
 
-    internal event NotifyEvent<GameMap> ViewPortChanged
-    {
-        add => ViewPortChangedEventsStore.Add(value);
-        remove => ViewPortChangedEventsStore.Remove(value);
-    }
-
+    // Issue 326 keeps the ordered store: a top-level animation disposes itself in DestroyEvent and
+    // releases the animations it owns, which unsubscribe during the raise and the live walk skips.
     internal EventStore<GameMap> DestroyEventsStore { get; }
 
     internal event NotifyEvent<GameMap> MapDestroying
@@ -126,31 +112,32 @@ public partial class GameMap : OwningNode
         remove => DestroyEventsStore.Remove(value);
     }
 
-    internal EventStore<HexSprite> HexSpriteChangedEventsStore { get; }
+    internal event NotifyEvent<HexSprite>? HexSpriteChanged;
 
-    internal event NotifyEvent<HexSprite> HexSpriteChanged
+    internal void OnHexSpriteChanged(HexSprite hexSprite)
     {
-        add => HexSpriteChangedEventsStore.Add(value);
-        remove => HexSpriteChangedEventsStore.Remove(value);
+        NotifyEvent<HexSprite>? handlers = HexSpriteChanged;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(HexSpriteChanged));
+        handlers?.Invoke(hexSprite);
     }
 
     // AoWHSMap.PAS:383 around HSMAP.PAS:37.
     public override void Dispose()
     {
-        _showMessageEventsStore.Clear();
-        _mapChangedEventsStore.Clear();
+        ShowingMessage = null;
+        MapChanged = null;
         HideHexSelector();
         _backHexSelector?.Dispose();
         _frontHexSelector?.Dispose();
-        _scannerIconsChangedEventsStore.Clear();
+        ScannerIconsChanged = null;
         LockTerrainChangedEvent();
         Status |= HexSpriteMapStatuses.Destroying;
-        Selection.OnSelectStore.Clear();
+        Selection.ClearSelectedHandlers();
         Selection.OnDeselectStore.Clear();
         Selection.SetControlStyle(EngineServices.Shared);
         Selection.UnselectAll();
         DestroyEventsStore.Raise(this);
-        HexSpriteChangedEventsStore.Clear();
+        HexSpriteChanged = null;
         StaticVisibleHexSprite.QuickClear();
         DynamicVisibleHexSprite.QuickClear();
         StaticFixedVisibleHexSprite.QuickClear();
@@ -159,16 +146,15 @@ public partial class GameMap : OwningNode
         SendMessage(ref message, sender: this);
         NewFrameEventsStore.Clear();
         base.Dispose();
-        HexSpriteChangedEventsStore.Clear();
-        TerrainChangedEventsStore.Clear();
-        ViewPortChangedEventsStore.Clear();
+        HexSpriteChanged = null;
+        TerrainChanged = null;
+        ViewPortChanged = null;
         NewFrameEventsStore.Clear();
         Mouse?.Dispose();
         DestroyEventsStore.Clear();
         UnlockTerrainChangedEvent();
-
-        _showMessageEventsStore.Clear();
-        _mapChangedEventsStore.Clear();
+        ShowingMessage = null;
+        MapChanged = null;
     }
 
     // HSMAP.PAS:76
@@ -292,7 +278,9 @@ public partial class GameMap : OwningNode
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         info.MapLevel = mapLevel;
         notification.Info = info;
-        TerrainChangedEventsStore.Raise(notification);
+        NotifyEvent<TerrainChangedNotification>? handlers = TerrainChanged;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(TerrainChanged));
+        handlers?.Invoke(notification);
 
         if (MapChangedLockCount == 0)
         {
@@ -435,6 +423,9 @@ public partial class GameMap : OwningNode
     //   into its Left (original slip). }
     public virtual int ChangeTerrain(EngineObject? mapObject, int X, int Y, int L, int radius, int terrainType)
     {
+        // The terrain is -1 (no terrain) or 0 to 15, checked here before the lock or any field changes.
+        ArgumentOutOfRangeException.ThrowIfLessThan(terrainType, other: -1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(terrainType, other: 15);
         Rect r = default;
         LockTerrainChangedEvent();
         SByteList list = [];
@@ -447,8 +438,8 @@ public partial class GameMap : OwningNode
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
                 mapField = mapLevel.GetField(walk.X, walk.Y);
-                list[walk.HexNumber] = mapField.TerrainType;
-                mapField.TerrainType = (sbyte)terrainType;
+                list[walk.HexNumber] = mapField.Terrain.ToOriginal();
+                mapField.SetTerrain(TerrainType.FromOriginal((sbyte)terrainType));
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
@@ -462,7 +453,7 @@ public partial class GameMap : OwningNode
                 mapField = mapLevel.GetField(walk.X, walk.Y);
                 if (!mapField.CanChangeTerrain(mapObject))
                 {
-                    mapField.TerrainType = list[walk.HexNumber];
+                    mapField.SetTerrain(TerrainType.FromOriginal(list[walk.HexNumber]));
                     list[walk.HexNumber] = -127;
                 }
             }
@@ -475,7 +466,7 @@ public partial class GameMap : OwningNode
         {
             if (list[walk.HexNumber] != -127 && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
-                mapLevel.GetField(walk.X, walk.Y).TerrainType = (sbyte)terrainType;
+                mapLevel.GetField(walk.X, walk.Y).SetTerrain(TerrainType.FromOriginal((sbyte)terrainType));
                 mapLevel.GetField(walk.X, walk.Y).TerrainChanged();
                 count += 1;
             }
@@ -522,12 +513,14 @@ public partial class GameMap : OwningNode
         Rect r = default;
         if (changeTerrainProc is not null)
         {
-            LockTerrainChangedEvent();
             SByteList orgList = [];
             SByteList newList = [];
             BitList changed = [];
             MapLevel mapLevel = MapContainer.GetMapLevel(L);
             int count = 0;
+            // Every callback answers first, and each answer is checked against the contract of
+            // ChangeTerrainProc before the lock is taken or any field changes. A callback reads its own field
+            // only, so asking all of them before the fields change keeps their answers.
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
             MapField mapField;
             while (walk.Radius <= radius)
@@ -535,15 +528,32 @@ public partial class GameMap : OwningNode
                 if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
                 {
                     mapField = mapLevel.GetField(walk.X, walk.Y);
-                    sbyte terrainType = mapField.TerrainType;
-                    sbyte overlayType = mapField.OverlayType;
+                    sbyte terrainType = mapField.Terrain.ToOriginal();
+                    sbyte overlayType = mapField.OverlayType.ToOriginal();
                     orgList[walk.HexNumber * 2] = terrainType;
                     orgList[(walk.HexNumber * 2) + 1] = overlayType;
                     changeTerrainProc(mapField, ref terrainType, overlayType);
-                    mapField.TerrainType = terrainType;
-                    mapField.OverlayType = overlayType;
+                    if (terrainType is < -1 or > 15)
+                    {
+                        throw new InvalidOperationException($"A terrain change callback answered terrain {terrainType}, outside -1 to 15.");
+                    }
+
                     newList[walk.HexNumber * 2] = terrainType;
                     newList[(walk.HexNumber * 2) + 1] = overlayType;
+                }
+
+                HexNumberWalkData.WalkToNextHexNumber(ref walk);
+            }
+
+            LockTerrainChangedEvent();
+            HexNumberWalkData.InitializeHexNumberWalk(out walk, X, Y, radius: 0);
+            while (walk.Radius <= radius)
+            {
+                if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
+                {
+                    mapField = mapLevel.GetField(walk.X, walk.Y);
+                    mapField.SetTerrain(TerrainType.FromOriginal(newList[walk.HexNumber * 2]));
+                    mapField.OverlayType = OverlayType.FromOriginal(newList[(walk.HexNumber * 2) + 1]);
                 }
 
                 HexNumberWalkData.WalkToNextHexNumber(ref walk);
@@ -557,8 +567,8 @@ public partial class GameMap : OwningNode
                     mapField = mapLevel.GetField(walk.X, walk.Y);
                     if (!mapField.CanChangeTerrain(mapObject))
                     {
-                        mapField.TerrainType = orgList[walk.HexNumber * 2];
-                        mapField.OverlayType = orgList[(walk.HexNumber * 2) + 1];
+                        mapField.SetTerrain(TerrainType.FromOriginal(orgList[walk.HexNumber * 2]));
+                        mapField.OverlayType = OverlayType.FromOriginal(orgList[(walk.HexNumber * 2) + 1]);
                         changed[walk.HexNumber] = false;
                     }
                     else
@@ -578,9 +588,9 @@ public partial class GameMap : OwningNode
                     if (changed[walk.HexNumber])
                     {
                         int item = newList[walk.HexNumber * 2];
-                        mapLevel.GetField(walk.X, walk.Y).TerrainType = (sbyte)item;
+                        mapLevel.GetField(walk.X, walk.Y).SetTerrain(TerrainType.FromOriginal((sbyte)item));
                         int newListItem = newList[(walk.HexNumber * 2) + 1];
-                        mapLevel.GetField(walk.X, walk.Y).OverlayType = (sbyte)newListItem;
+                        mapLevel.GetField(walk.X, walk.Y).OverlayType = OverlayType.FromOriginal((sbyte)newListItem);
                         mapLevel.GetField(walk.X, walk.Y).TerrainChanged();
                         count += 1;
                     }
@@ -983,7 +993,9 @@ public partial class GameMap : OwningNode
             ViewHeightHex = y2 - y1 + 1;
             ViewHexX = x1;
             ViewHexY = y1;
-            ViewPortChangedEventsStore.Raise(this);
+            NotifyEvent<GameMap>? handlers = ViewPortChanged;
+            EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ViewPortChanged));
+            handlers?.Invoke(this);
         }
         else
         {
@@ -1083,13 +1095,7 @@ public partial class GameMap : OwningNode
 
     public PlayerId? SeatedPlayer { get; set; } = PlayerId.Independent;
 
-    private readonly EventStore<ShowMessageNotification> _showMessageEventsStore;
-
-    public event NotifyEvent<ShowMessageNotification> ShowingMessage
-    {
-        add => _showMessageEventsStore.Add(value);
-        remove => _showMessageEventsStore.Remove(value);
-    }
+    public event NotifyEvent<ShowMessageNotification>? ShowingMessage;
 
     private string _messageText = "";
     private int _messageFrame;
@@ -1097,21 +1103,9 @@ public partial class GameMap : OwningNode
     public int FPS { get; private set; }
     public int MapChangedLockCount { get; private set; }
 
-    private readonly EventStore<MapChangedNotification> _mapChangedEventsStore;
+    public event NotifyEvent<MapChangedNotification>? MapChanged;
 
-    public event NotifyEvent<MapChangedNotification> MapChanged
-    {
-        add => _mapChangedEventsStore.Add(value);
-        remove => _mapChangedEventsStore.Remove(value);
-    }
-
-    private readonly EventStore<MapChangedNotification> _scannerIconsChangedEventsStore;
-
-    public event NotifyEvent<MapChangedNotification> ScannerIconsChanged
-    {
-        add => _scannerIconsChangedEventsStore.Add(value);
-        remove => _scannerIconsChangedEventsStore.Remove(value);
-    }
+    public event NotifyEvent<MapChangedNotification>? ScannerIconsChanged;
 
     private int _scannerIconsChangedLockCount;
 
@@ -1256,7 +1250,9 @@ public partial class GameMap : OwningNode
         info.Text = text;
         info.Color = Color.White;
         notification.Info = info;
-        _showMessageEventsStore.Raise(notification);
+        NotifyEvent<ShowMessageNotification>? handlers = ShowingMessage;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ShowingMessage));
+        handlers?.Invoke(notification);
         _messageText = text;
         _messageFrame = 128;
     }
@@ -1274,7 +1270,9 @@ public partial class GameMap : OwningNode
         info.Text = text;
         info.Color = Color.White;
         notification.Info = info;
-        _showMessageEventsStore.Raise(notification);
+        NotifyEvent<ShowMessageNotification>? handlers = ShowingMessage;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ShowingMessage));
+        handlers?.Invoke(notification);
         _messageText = text;
         _messageFrame = 160;
     }
@@ -1363,7 +1361,9 @@ public partial class GameMap : OwningNode
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         info.MapLevel = mapLevel;
         notification.Info = info;
-        _mapChangedEventsStore.Raise(notification);
+        NotifyEvent<MapChangedNotification>? handlers = MapChanged;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(MapChanged));
+        handlers?.Invoke(notification);
     }
 
     // AoWHSMap.PAS:490
@@ -1441,7 +1441,9 @@ public partial class GameMap : OwningNode
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         info.MapLevel = mapLevel;
         notification.Info = info;
-        _scannerIconsChangedEventsStore.Raise(notification);
+        NotifyEvent<MapChangedNotification>? handlers = ScannerIconsChanged;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ScannerIconsChanged));
+        handlers?.Invoke(notification);
     }
 
     // AoWHSMap.PAS:542
@@ -1469,7 +1471,9 @@ public partial class GameMap : OwningNode
                     notification.Info = info;
                 }
 
-                _showMessageEventsStore.Raise(notification);
+                NotifyEvent<ShowMessageNotification>? handlers = ShowingMessage;
+                EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ShowingMessage));
+                handlers?.Invoke(notification);
             }
 
             if (_messageFrame == 0)
@@ -1477,7 +1481,9 @@ public partial class GameMap : OwningNode
                 info.Text = "";
                 info.Color = Color.White;
                 notification.Info = info;
-                _showMessageEventsStore.Raise(notification);
+                NotifyEvent<ShowMessageNotification>? handlers = ShowingMessage;
+                EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ShowingMessage));
+                handlers?.Invoke(notification);
             }
         }
     }
@@ -1654,7 +1660,7 @@ public partial class GameMap : OwningNode
             pixelY = pixelY - ViewPixelY - 4 + 4;
             for (int y = ViewHexY; y <= maxY; y++, pixelY += 32)
             {
-                if (level.GetField(x, y).TerrainType != 15)
+                if (level.GetField(x, y).Terrain != TerrainType.Border)
                 {
                     GamePack.Current.FlagControl.Flags[7].Show(pixelX, pixelY, lockedSurface: surface);
                 }
