@@ -19,7 +19,11 @@ public class GlobalEnchantmentSpellTokenEvent(CustomNode? owner) : SpellTokenEve
     // GlobalEnchantmentSpells.pas:379
     public override void Dispose()
     {
-        _ = (Enchantment?.Release());
+        if (Enchantment is { Owner: null } && !Enchantment.EnchantmentStatus.Contains(GlobalEnchantmentStatuses.Activated))
+        {
+            Enchantment.Dispose();
+        }
+
         Enchantment = null;
 
         base.Dispose();

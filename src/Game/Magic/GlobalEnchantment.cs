@@ -14,12 +14,12 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.Magic;
 
-// (ID, references, status, mode, dispel mana, type, player, name, upkeep)
+// (ID, status, mode, dispel mana, type, player, name, upkeep)
 public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
 {
     public int EnchantmentId { get; set; }
 
-    private int _refCount = 1;
+    public bool IsDisposed { get; private set; }
 
     public GlobalEnchantmentStatuses EnchantmentStatus { get; private set; }
     public GlobalEnchantmentModes EnchantmentMode { get; protected init; } = GlobalEnchantmentModes.TrueGlobal | GlobalEnchantmentModes.Owned;
@@ -42,25 +42,16 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
         DispelMana = persister.Int32("DispelMana", value: DispelMana);
     }
 
-    // Spells.PAS:2477
-    public override int AddRef()
-    {
-        _refCount += 1;
-        return _refCount;
-    }
-
     // Spells.PAS:2482
-    public override int Release()
+    public override void Dispose()
     {
-        _refCount -= 1;
-        int count = _refCount;
-        int result = count;
-        if (count == 0)
+        if (IsDisposed)
         {
-            Dispose();
+            return;
         }
 
-        return result;
+        IsDisposed = true;
+        base.Dispose();
     }
 
     // Spells.PAS:2503
@@ -97,7 +88,6 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             GetEngine().StrategicMap.Players.GetPlayers(PlayerIndex).MagicControl.Update();
         }
 
-        _ = Release();
         return true;
     }
 
@@ -131,7 +121,6 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             _ = GetEngine().StrategicMap.GlobalMagicControl.Enchantments.AddChild(this);
         }
 
-        _ = AddRef();
         GetEngine().StrategicMap.GlobalMagicControl.Update();
         if (EnchantmentManaUpkeep != 0)
         {
@@ -182,7 +171,6 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
         string reason = "";
         if (CanDispel(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player)), ref reason))
         {
-            _ = AddRef();
             MapCoordinate location = GetLocation();
             for (int i = 1, last = GetEngine().StrategicMap.Players.GetCount() - 1; i <= last; i++)
             {
@@ -202,7 +190,11 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             }
 
             result = Deactivate(player);
-            _ = Release();
+            // Non-owned enchantments are disposed by their host inside Deactivate.
+            if (EnchantmentMode.Contains(GlobalEnchantmentModes.Owned) && Owner is null)
+            {
+                Dispose();
+            }
         }
         else
         {
@@ -222,7 +214,6 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
         string reason = "";
         if (CanRemove(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player)), ref reason))
         {
-            _ = AddRef();
             MapCoordinate location = GetLocation();
             for (int i = 1, last = GetEngine().StrategicMap.Players.GetCount() - 1; i <= last; i++)
             {
@@ -242,7 +233,11 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             }
 
             result = Deactivate(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(PlayerIndex)));
-            _ = Release();
+            // Non-owned enchantments are disposed by their host inside Deactivate.
+            if (EnchantmentMode.Contains(GlobalEnchantmentModes.Owned) && Owner is null)
+            {
+                Dispose();
+            }
         }
         else
         {

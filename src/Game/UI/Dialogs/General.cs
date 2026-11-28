@@ -113,8 +113,8 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             UI.ScannerWindow.MainWindow.Visible = ScannerVisible;
             UI.InfoWindow.MainWindow.Visible = ControlVisible;
             UI.MapWindow.MainWindow.Visible = MapVisible;
-            UI.RealmWindow.Window.Visible = UnitVisible;
-            UI.MagicWindow.Window.Visible = TargetVisible;
+            RealmWindow.RestoreOverview(UI.RealmWindow, visible: UnitVisible);
+            MagicWindow.RestoreMagic(UI.MagicWindow, visible: TargetVisible);
             UI.ChatWindow.MainWindow.Visible = ChatVisible;
         }
     }
@@ -723,8 +723,8 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         {
             controller.WindowsHidden = false;
             controller.UI.PlayerInfoWindow.MainWindow.Visible = controller.InfoVisible;
-            controller.UI.RealmWindow.Window.Visible = controller.RealmVisible;
-            controller.UI.MagicWindow.Window.Visible = controller.MagicVisible;
+            RealmWindow.RestoreOverview(controller.UI.RealmWindow, visible: controller.RealmVisible);
+            MagicWindow.RestoreMagic(controller.UI.MagicWindow, visible: controller.MagicVisible);
             controller.UI.ScannerWindow.MainWindow.Visible = controller.ScannerVisible;
             controller.UI.ControlWindow.MainWindow.Visible = controller.ControlVisible;
             controller.UI.MapWindow.MainWindow.Visible = controller.MapVisible;

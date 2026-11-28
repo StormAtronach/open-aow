@@ -279,6 +279,15 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         }
     }
 
+    internal static void RestoreOverview(RealmWindow window, bool visible)
+    {
+        window.Window.Visible = visible;
+        if (visible && window.UI.Engine.StrategicMap is not null)
+        {
+            window.UpdateOverview();
+        }
+    }
+
     // AoWRealm.pas:345
     public void DrawArmyUnit(int column, in Rect drawRectangle, int drawItem, ref LockedSurface lockedSurface)
     {

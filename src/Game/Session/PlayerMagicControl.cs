@@ -826,9 +826,7 @@ public sealed class PlayerMagicControl : EngineObject
                 else
                 {
                     GlobalEnchantment enchantment = item.GlobalEnchantment;
-                    _ = enchantment.AddRef();
                     _ = enchantment.Remove(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(Player.PlayerIndex)));
-                    _ = enchantment.Release();
                 }
                 list.Delete(0);
             }

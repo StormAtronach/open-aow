@@ -29,6 +29,11 @@ public class FloodEnchantment : GlobalEnchantment
     // GlobalEnchantmentSpells.pas:1234
     public override void Dispose()
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
         FloodControl?.Dispose();
         base.Dispose();
     }
@@ -73,6 +78,7 @@ public class FloodEnchantment : GlobalEnchantment
                 {
                     FloodControl.Restore();
                     _ = base.Deactivate(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(DispelPlayer)));
+                    Dispose();
                 }
             }
         }
