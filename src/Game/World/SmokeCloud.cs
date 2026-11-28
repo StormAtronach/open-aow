@@ -48,7 +48,7 @@ public class SmokeCloud : MultiHexMapObject
     public override void Dispose()
     {
         base.Dispose();
-        _ = Enchantment.Release();
+        Enchantment.Dispose();
     }
 
     // SmokeCloud.pas:206

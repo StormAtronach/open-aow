@@ -1205,7 +1205,7 @@ public partial class City : PlayerCropStructure
             UpdateIncome();
         }
 
-        _ = enchantment.Release();
+        enchantment.Dispose();
         Update();
     }
 

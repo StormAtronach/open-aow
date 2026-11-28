@@ -2984,9 +2984,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Air Mastery",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -2999,9 +2999,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -4504,9 +4504,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Death Mastery",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -4519,9 +4519,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -4934,9 +4934,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Earth Mastery",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -4949,9 +4949,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -5104,9 +5104,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Enchanted Roads",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -5119,9 +5119,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -5602,9 +5602,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 5,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Fire Mastery",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -5617,9 +5617,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -5817,9 +5817,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 4,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Flood",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -5837,9 +5837,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -6684,9 +6684,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 2,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Tranquility",
         "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1,
         "HarmonyEnchantment.DaysActive": 0
       }
     },
@@ -6700,9 +6700,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
         "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1,
         "HarmonyEnchantment.DaysActive": 0
       }
     }
@@ -6856,9 +6856,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 1,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Hatred",
         "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1,
         "HatredEnchantment.DaysActive": 0
       }
     },
@@ -6872,9 +6872,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
         "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1,
         "HatredEnchantment.DaysActive": 0
       }
     }
@@ -7412,9 +7412,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Life Mastery",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -7427,9 +7427,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -7754,9 +7754,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 3,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Power Leak",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -7769,9 +7769,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -8644,9 +8644,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 6,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Spell Ward",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -8659,9 +8659,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },
@@ -10925,9 +10925,9 @@
         "GlobalEnchantment.EnchantmentMode": 0,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
         "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1,
         "WatcherEnchantment.Watcher": null
       }
     },
@@ -10941,9 +10941,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
         "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1,
         "WatcherEnchantment.Watcher": null
       }
     }
@@ -11025,9 +11025,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "Water Mastery",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     },
     "Observation": {
@@ -11040,9 +11040,9 @@
         "GlobalEnchantment.EnchantmentMode": 3,
         "GlobalEnchantment.EnchantmentStatus": 0,
         "GlobalEnchantment.EnchantmentType": 0,
+        "GlobalEnchantment.IsDisposed": false,
         "GlobalEnchantment.Name": "",
-        "GlobalEnchantment.PlayerIndex": 0,
-        "GlobalEnchantment._refCount": 1
+        "GlobalEnchantment.PlayerIndex": 0
       }
     }
   },

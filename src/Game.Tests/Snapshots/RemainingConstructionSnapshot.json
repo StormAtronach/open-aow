@@ -35679,9 +35679,9 @@
             "GlobalEnchantment.EnchantmentMode": 0,
             "GlobalEnchantment.EnchantmentStatus": 0,
             "GlobalEnchantment.EnchantmentType": 0,
+            "GlobalEnchantment.IsDisposed": false,
             "GlobalEnchantment.Name": "",
             "GlobalEnchantment.PlayerIndex": 0,
-            "GlobalEnchantment._refCount": 1,
             "SmokeCloudEnchantment.Cloud": null
           }
         }
@@ -35712,9 +35712,9 @@
             "GlobalEnchantment.EnchantmentMode": 0,
             "GlobalEnchantment.EnchantmentStatus": 0,
             "GlobalEnchantment.EnchantmentType": 0,
+            "GlobalEnchantment.IsDisposed": false,
             "GlobalEnchantment.Name": "",
             "GlobalEnchantment.PlayerIndex": 0,
-            "GlobalEnchantment._refCount": 1,
             "SmokeCloudEnchantment.Cloud": null
           }
         }
@@ -35732,9 +35732,9 @@
               "GlobalEnchantment.EnchantmentMode": 3,
               "GlobalEnchantment.EnchantmentStatus": 0,
               "GlobalEnchantment.EnchantmentType": 0,
+              "GlobalEnchantment.IsDisposed": false,
               "GlobalEnchantment.Name": "",
               "GlobalEnchantment.PlayerIndex": 0,
-              "GlobalEnchantment._refCount": 1,
               "SmokeCloudEnchantment.Cloud": null
             }
           }
@@ -39492,9 +39492,9 @@
             "GlobalEnchantment.EnchantmentMode": 0,
             "GlobalEnchantment.EnchantmentStatus": 0,
             "GlobalEnchantment.EnchantmentType": 0,
+            "GlobalEnchantment.IsDisposed": false,
             "GlobalEnchantment.Name": "",
-            "GlobalEnchantment.PlayerIndex": 0,
-            "GlobalEnchantment._refCount": 1
+            "GlobalEnchantment.PlayerIndex": 0
           }
         }
       },
@@ -39531,9 +39531,9 @@
             "GlobalEnchantment.EnchantmentMode": 0,
             "GlobalEnchantment.EnchantmentStatus": 0,
             "GlobalEnchantment.EnchantmentType": 0,
+            "GlobalEnchantment.IsDisposed": false,
             "GlobalEnchantment.Name": "",
-            "GlobalEnchantment.PlayerIndex": 0,
-            "GlobalEnchantment._refCount": 1
+            "GlobalEnchantment.PlayerIndex": 0
           }
         }
       },
@@ -39557,9 +39557,9 @@
               "GlobalEnchantment.EnchantmentMode": 3,
               "GlobalEnchantment.EnchantmentStatus": 0,
               "GlobalEnchantment.EnchantmentType": 0,
+              "GlobalEnchantment.IsDisposed": false,
               "GlobalEnchantment.Name": "",
-              "GlobalEnchantment.PlayerIndex": 0,
-              "GlobalEnchantment._refCount": 1
+              "GlobalEnchantment.PlayerIndex": 0
             }
           }
         ]

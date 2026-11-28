@@ -87,7 +87,7 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder) : Sp
                 {
                     SetupEnchantment(source, enchantment);
                     result = enchantment.CanCast(source.Player, reason: ref messageText);
-                    _ = enchantment.Release();
+                    enchantment.Dispose();
                 }
             }
             else
@@ -140,7 +140,7 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder) : Sp
         // { Original creates the base enchantment here. }
         GlobalEnchantment enchantment = new(null) { Holder = CreationHolder() };
         int result = enchantment.GetAIUpkeepPriority();
-        _ = enchantment.Release();
+        enchantment.Dispose();
         return result;
     }
 }

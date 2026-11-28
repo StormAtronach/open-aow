@@ -102,9 +102,12 @@ public sealed class GlobalMagicControl : EngineObject
                 };
                 EventLog.DistributeEventLog(log, execute: false);
                 _ = log.Release();
-                _ = enchantment.AddRef();
                 _ = enchantment.Deactivate(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player)));
-                _ = enchantment.Release();
+                // Non-owned enchantments are disposed by their host inside Deactivate.
+                if (enchantment.EnchantmentMode.Contains(GlobalEnchantmentModes.Owned) && enchantment.Owner is null)
+                {
+                    enchantment.Dispose();
+                }
             }
         }
     }
