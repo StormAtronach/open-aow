@@ -11,6 +11,7 @@ using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Host;
+using Aow.Game.Invariants;
 using Aow.Game.Recording;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -49,6 +50,11 @@ internal static class Program
         HashSet<string> exceptions = [];
         SortedSet<string> runtimeErrors = [with(StringComparer.Ordinal)];
         SortedSet<string> loadWindowExceptions = [with(StringComparer.Ordinal)];
+        // The invariant checker's violations and the Debug.Fail calls of the run (issue 404). Each
+        // fails the run at its end, after the run record names them all.
+        List<string> invariantViolations = [];
+        List<string> debugFailures = [];
+        bool checksInvariants = true;
         List<DroppedObject> dropped = [];
         bool gameplay = false;
         bool writeManifest = false;
@@ -114,6 +120,7 @@ internal static class Program
             nextScenario = request.NextScenario;
             pbem = request.Pbem;
             pbemAttack = request.PbemAttack;
+            checksInvariants = request.ChecksInvariants;
             HeadlessHooks.DriveHumanSeats = cpuHumans;
 
             _ = Directory.CreateDirectory(output);
@@ -141,6 +148,19 @@ internal static class Program
                     HostLog.FirstChanceException(logger, detail: detail);
                 }
             };
+            InvariantChecks.IsEnabled = checksInvariants;
+            InvariantChecks.Violated += (_, e) => invariantViolations.Add(e.Violation.ToString());
+            RecordingTraceListener.Install(record: text =>
+            {
+                // A violation in a Debug build also reaches Debug.Fail, and the record already names it.
+                if (invariantViolations.Contains(text))
+                {
+                    return;
+                }
+
+                HostLog.DebugFailure(logger, text: text);
+                debugFailures.Add(text);
+            });
             HeadlessHost host = new(root, output, settings, movementSpeed, input, loggerFactory: loggerFactory);
             RtlHost.InstallHost(host);
             if (fileLogPath is not null)
@@ -519,7 +539,7 @@ internal static class Program
 
                 complete = pbemTurn is null ? ended || saves.Count >= turns + 1 : pbemTurn.IsHandedOff;
 
-                HostLog.Information(logger, text: $"complete: {complete}, day {day}, turns {day - firstDay}, frames {frames}, TODOs reached {todos.Count}, dialogs {host.DialogCount}, game ended {ended}");
+                HostLog.Information(logger, text: $"complete: {complete}, day {day}, turns {day - firstDay}, frames {frames}, TODOs reached {todos.Count}, dialogs {host.DialogCount}, game ended {ended}, invariant checks {InvariantChecks.CheckCount} in {InvariantChecks.CheckTime.TotalMilliseconds:F1} ms, violations {invariantViolations.Count}");
             }
         }
         catch (Exception e)
@@ -621,6 +641,14 @@ internal static class Program
                     dropped_objects = DroppedObjects.Record(dropped),
                     load_window_exceptions = loadWindowExceptions,
                     gameplay_exceptions = runtimeErrors,
+                    invariant_checks = new
+                    {
+                        enabled = checksInvariants,
+                        count = InvariantChecks.CheckCount,
+                        milliseconds = InvariantChecks.CheckTime.TotalMilliseconds,
+                    },
+                    invariant_violations = invariantViolations,
+                    debug_failures = debugFailures,
                     error
                 }, options: new JsonSerializerOptions { WriteIndented = true }) + "\n");
             }
@@ -639,7 +667,7 @@ internal static class Program
             HeadlessHooks.MoveLine = null;
             randomTrace?.Dispose();
         }
-        return RunOutcome.Succeeds(complete, failed: error is not null, transfer: nextScenario is not null, droppedChildren: dropped.Count != 0) ? 0 : 1;
+        return RunOutcome.Succeeds(complete, failed: error is not null || invariantViolations.Count != 0 || debugFailures.Count != 0, transfer: nextScenario is not null, droppedChildren: dropped.Count != 0) ? 0 : 1;
     }
 
     // A campaign map's AutoSave writes the campaign (PlayerC.PAS:133), and the native harness

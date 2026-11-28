@@ -18,6 +18,10 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     // below, so the child check in CheckChild sees each child that enters.
     private EngineObjectList? _children = [];
 
+    // ObservableNode.Dispose is the only write that nulls _children, so this test is truthful for
+    // every ObservableNode subclass (all inherit or call base.Dispose).
+    internal bool IsDisposed => _children is null;
+
     // Engine.pas:7212
     public override void Dispose()
     {

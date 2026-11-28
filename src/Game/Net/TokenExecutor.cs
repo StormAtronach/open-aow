@@ -3,6 +3,7 @@
 using Aow.Engine;
 
 using Aow.Game.Commands;
+using Aow.Game.Invariants;
 using Aow.Game.Session;
 using Aow.Rtl;
 using static Aow.Rtl.LegacyApplication;
@@ -77,24 +78,37 @@ public sealed class TokenExecutor : IDisposable
     public ExecuteResult ExecuteTokenEvent(TokenEvent tokenEvent)
     {
         TokenEventExecuting?.Invoke(this, new TokenEventExecutingEventArgs { TokenEvent = tokenEvent });
-        Executing = true;
-        _executeTokenEvent?.Invoke(tokenEvent);
-
-        ExecuteResult result;
+        InvariantChecks.BeginTokenEvent();
+        ExecuteResult result = ExecuteResult.Done;
+        bool completed = false;
         try
         {
-            result = tokenEvent.Execute(this);
+            Executing = true;
+            _executeTokenEvent?.Invoke(tokenEvent);
+
+            try
+            {
+                result = tokenEvent.Execute(this);
+            }
+            catch
+            {
+                HostLog.CatchDialog(RtlHost.Logger, location: "TokenExecutor.ExecuteTokenEvent", text: $"Exception occured during {tokenEvent.GetType().Name}");
+                ShowMessage($"Exception occured during {tokenEvent.GetType().Name}");
+                result = ExecuteResult.Done;
+            }
+
+            ExecuteCount += 1;
+            Executing = false;
+            TokenEventExecuted?.Invoke(this, new TokenEventExecutedEventArgs { TokenEvent = tokenEvent, Result = result });
+            completed = true;
         }
-        catch
+        finally
         {
-            HostLog.CatchDialog(RtlHost.Logger, location: "TokenExecutor.ExecuteTokenEvent", text: $"Exception occured during {tokenEvent.GetType().Name}");
-            ShowMessage($"Exception occured during {tokenEvent.GetType().Name}");
-            result = ExecuteResult.Done;
+            // An event that finished is checked against the invariants (issue 404). An event that
+            // runs on in the next frame, or one that another event executes, leaves its work half done.
+            InvariantChecks.EndTokenEvent(TokenManager?.Owner?.StrategicMap, tokenEvent: tokenEvent, result: result, shouldCheck: completed && result != ExecuteResult.Retry);
         }
 
-        ExecuteCount += 1;
-        Executing = false;
-        TokenEventExecuted?.Invoke(this, new TokenEventExecutedEventArgs { TokenEvent = tokenEvent, Result = result });
         return result;
     }
 

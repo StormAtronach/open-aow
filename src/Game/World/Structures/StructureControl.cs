@@ -43,6 +43,8 @@ public sealed class StructureControl : EngineObject
     // Structur.PAS:3240
     public int GetCount() => _structures.GetCount();
 
+    internal EngineObject? GetRawChild(int index) => _structures.GetChild(index);
+
     // Structur.PAS:3252
     public int CreateUniqueId()
     {
