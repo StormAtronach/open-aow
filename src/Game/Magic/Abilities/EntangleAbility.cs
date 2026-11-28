@@ -5,8 +5,6 @@ using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
 
-using Aow.Game.World.Map;
-
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
@@ -15,9 +13,8 @@ namespace Aow.Game.Magic.Abilities;
 public class EntangleAbility : TouchAbility
 {
     // AoWAb.PAS:2968
-    public EntangleAbility(CustomNode? owner, EngineObject holder) : base(owner)
+    public EntangleAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         AbilityId = 40;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.EntangleText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
@@ -129,7 +126,7 @@ public class EntangleAbility : TouchAbility
     // AoWAb.PAS:2979. Draws the random value the touch event used to draw, then builds the action.
     public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit? target)
     {
-        RandSeed = StrategicMap.Current.Random(16777215);
+        RandSeed = GetEngine().StrategicMap.Random(16777215);
         return CreateEntangleCombatAction(source, target: target);
     }
 

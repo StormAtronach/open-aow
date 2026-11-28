@@ -13,7 +13,6 @@ using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Units;
-using Aow.Game.World.Map;
 
 using Aow.Game.World.Structures;
 using static Aow.Rtl.DelphiFormat;
@@ -24,9 +23,8 @@ namespace Aow.Game.Magic.Spells;
 public class AnimateRuins : CityTargetSpell
 {
     // CitySpells.pas:915
-    public AnimateRuins(CustomNode? owner, EngineObject holder) : base(owner)
+    public AnimateRuins(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateRuinsText);
         SpellId = 76;
         CityTargetMode = CityTargetModes.Enemy | CityTargetModes.Razed;
@@ -39,9 +37,8 @@ public class AnimateRuins : CityTargetSpell
         if (executeCount == 0)
         {
             targetCity = eventValue.GetSelectedCity();
-            LocationTextEventLog log = new(null)
+            LocationTextEventLog log = new(null, holder: CreationHolder())
             {
-                Holder = CreationHolder(),
                 Player = source.Player
             };
             string animateRuins = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateRuinsText);
@@ -60,7 +57,7 @@ public class AnimateRuins : CityTargetSpell
                 int hexLevel2 = targetCity.HexLevel;
                 int hexY2 = targetCity.HexY;
                 int targetCityHexX = targetCity.HexX;
-                _ = StrategicMap.Current.PlaceHex(a, targetCityHexX, hexY2, L: hexLevel2);
+                _ = GetEngine().StrategicMap.PlaceHex(a, targetCityHexX, hexY2, L: hexLevel2);
             }
 
             return true;
@@ -70,15 +67,15 @@ public class AnimateRuins : CityTargetSpell
             if (executeCount == 50)
             {
                 targetCity = eventValue.GetSelectedCity();
-                targetCity.SetRace(StrategicMap.Current.Players.GetPlayers(source.Player).PlayerRace);
+                targetCity.SetRace(GetEngine().StrategicMap.Players.GetPlayers(source.Player).PlayerRace);
                 targetCity.SetRazed(false);
                 int size = targetCity.Size;
-                int count = StrategicMap.Current.Random(size * 2) + 1;
+                int count = GetEngine().StrategicMap.Random(size * 2) + 1;
                 for (int i = 0; i <= count; i++)
                 {
                     Unit unit = new(null) { Holder = CreationHolder() };
-                    int random = StrategicMap.Current.Random(2);
-                    unit.SetUnitResource(GamePack.Current.UnitResources.GetUnitResource(UndeadUnitResourceIds[random]));
+                    int random = GetEngine().StrategicMap.Random(2);
+                    unit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(UndeadUnitResourceIds[random]));
                     int hexLevel = targetCity.HexLevel;
                     int hexY = targetCity.HexY;
                     _ = unit.Place(targetCity.HexX, hexY, L: hexLevel, source.Player, mode: UnitPlaceModes.ScanArea);

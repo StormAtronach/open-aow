@@ -11,9 +11,8 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class WaterWalkingEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1315
-    public WaterWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public WaterWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterWalkingText);
         AbilityId = 164;
     }
@@ -30,7 +29,7 @@ public class WaterWalkingEnchantment : UnitEnchantmentAbility
             int l = coordinate89.MapLevel;
             if (x != -1)
             {
-                MapField mapField = StrategicMap.Current.MapContainer.GetField(x, y, l);
+                MapField mapField = troop.GetEngine().StrategicMap.MapContainer.GetField(x, y, l);
                 army.ValidateTerrain(terrainType: mapField.TerrainNumber, overlayType: mapField.OverlayType.ToOriginal());
             }
         }

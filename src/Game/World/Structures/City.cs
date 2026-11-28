@@ -716,7 +716,7 @@ public partial class City : PlayerCropStructure
                         int priority = data.Priority;
                         if (PlayerIdExtensions.ToOriginal(Player) > 0)
                         {
-                            if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: Race))
+                            if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: Race, engine: GetEngine()!))
                             {
                                 priority = 100 + ((Size - 1) * 10);
                             }
@@ -928,9 +928,8 @@ public partial class City : PlayerCropStructure
     {
         if (!GetRazed() && !Building && oldPlayer == PlayerId.Independent && !StrategicMap.Current.Status.Contains(HexSpriteMapStatuses.Editting) && Status.Contains(MapObjectStatuses.Activated) && !base.Resource.Claimed)
         {
-            CityProductionEventLog log = new(null)
+            CityProductionEventLog log = new(null, holder: CreationHolder())
             {
-                Holder = CreationHolder(),
                 Player = newPlayer
             };
             string editName = EditName();
@@ -1800,9 +1799,8 @@ public partial class City : PlayerCropStructure
                 if (chance >= StrategicMap.Current.Random(100))
                 {
                     _ = MoveArmiesOutOfCity(MoveOutOfCitySelections.None);
-                    CityRebellionEventLog log = new(null)
+                    CityRebellionEventLog log = new(null, holder: CreationHolder())
                     {
-                        Holder = CreationHolder(),
                         Player = Player,
                         CityName = GetName(),
                         Location = new MapCoordinate(HexX, HexY, HexLevel)
@@ -2284,9 +2282,8 @@ public partial class City : PlayerCropStructure
                     }
 
                     armies?.Dispose();
-                    LocationTextEventLog log = new(null)
+                    LocationTextEventLog log = new(null, holder: CreationHolder())
                     {
-                        Holder = CreationHolder(),
                         Player = Player
                     };
                     string name = GetName();
@@ -2357,7 +2354,7 @@ public partial class City : PlayerCropStructure
                 value *= 2;
             }
 
-            DiplomaticRelation relation = AbilityRules.DiplomaticRelation(info.Player, info.IndependentRelation, otherPlayer: Player, otherIndependentRelation: 0);
+            DiplomaticRelation relation = AbilityRules.DiplomaticRelation(info.Player, info.IndependentRelation, otherPlayer: Player, otherIndependentRelation: 0, engine: GetEngine()!);
             if (info.FriendlyRelations.Contains(relation.ToFlag()))
             {
                 info.FriendlyStrength -= value;

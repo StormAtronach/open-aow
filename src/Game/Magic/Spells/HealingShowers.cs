@@ -15,9 +15,8 @@ namespace Aow.Game.Magic.Spells;
 public class HealingShowers : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:2277
-    public HealingShowers(CustomNode? owner, EngineObject holder) : base(owner)
+    public HealingShowers(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_healingShowersText);
         SpellId = 73;
         BaseManaCost = 5;
@@ -43,7 +42,7 @@ public class HealingShowers : GlobalTargetSpell
         HealingShowersTokenEvent eventValue = new(null) { Holder = CreationHolder() };
         eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
         eventValue.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-        StrategicMap.Current.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
+        GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
         _ = eventValue.Release();
         return true;
     }

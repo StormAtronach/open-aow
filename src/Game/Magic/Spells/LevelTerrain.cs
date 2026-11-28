@@ -18,9 +18,8 @@ namespace Aow.Game.Magic.Spells;
 public class LevelTerrain : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:978
-    public LevelTerrain(CustomNode? owner, EngineObject holder) : base(owner)
+    public LevelTerrain(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_levelTerrainText);
         SpellId = 18;
         BaseManaCost = 5;
@@ -46,7 +45,7 @@ public class LevelTerrain : GlobalTargetSpell
         LevelTerrainTokenEvent eventValue = new(null) { Holder = CreationHolder() };
         eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
         eventValue.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-        StrategicMap.Current.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
+        GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
         _ = eventValue.Release();
         return true;
     }

@@ -19,9 +19,8 @@ namespace Aow.Game.Magic.Spells;
 public class FountainOfLife : CityEnchantmentSpell
 {
     // CitySpells.pas:649
-    public FountainOfLife(CustomNode? owner, EngineObject holder) : base(owner)
+    public FountainOfLife(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FountainOfLifeText);
         SpellId = 52;
         CityTargetMode = CityTargetModes.Own;
@@ -48,7 +47,7 @@ public class FountainOfLife : CityEnchantmentSpell
                 Holder = CreationHolder(),
                 AnimationLevel = 27
 ,
-                AnimationMap = StrategicMap.Current,
+                AnimationMap = GetEngine().StrategicMap,
                 Tag = (int)(((uint)(int)targetCity.HexX) | ((uint)(targetCity.HexY << 8)))
             };
             a.Activate();
@@ -78,7 +77,7 @@ public class FountainOfLife : CityEnchantmentSpell
                 int deltaY = (vy * t) - Round((double)(t * 0.25) * t);
                 if (t > 0)
                 {
-                    _ = GamePack.Current.SpellControl[52].CastImages.Show(0, cx + deltaX + offset, cy - deltaY, frame: 0, lockedSurface);
+                    _ = GetEngine().GamePack.SpellControl[52].CastImages.Show(0, cx + deltaX + offset, cy - deltaY, frame: 0, lockedSurface);
                 }
             }
         }

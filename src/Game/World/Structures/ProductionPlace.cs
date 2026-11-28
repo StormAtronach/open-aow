@@ -235,7 +235,7 @@ public partial class ProductionPlace : PlayerStructure
                         }
                         else
                         {
-                            if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0))
+                            if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0, engine: GetEngine()!))
                             {
                                 Player? player = StrategicMap.Current.Players.GetPlayers(info.Player);
                                 data.Priority = 50 + (player.Income / 2);
@@ -378,9 +378,8 @@ public partial class ProductionPlace : PlayerStructure
     {
         if (!GetRazed() && !Building && oldPlayer == PlayerId.Independent && !StrategicMap.Current.Status.Contains(HexSpriteMapStatuses.Editting) && Status.Contains(MapObjectStatuses.Activated) && !Resource.Claimed)
         {
-            ProductionPlaceEventLog log = new(null)
+            ProductionPlaceEventLog log = new(null, holder: CreationHolder())
             {
-                Holder = CreationHolder(),
                 Player = newPlayer
             };
             string editName = EditName();

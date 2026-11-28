@@ -11,9 +11,8 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class WindWalkingEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1336
-    public WindWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public WindWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WindWalkingText);
         AbilityId = 165;
     }
@@ -30,7 +29,7 @@ public class WindWalkingEnchantment : UnitEnchantmentAbility
             int l = coordinate90.MapLevel;
             if (x != -1)
             {
-                MapField mapField = StrategicMap.Current.MapContainer.GetField(x, y, l);
+                MapField mapField = troop.GetEngine().StrategicMap.MapContainer.GetField(x, y, l);
                 army.ValidateTerrain(terrainType: mapField.TerrainNumber, overlayType: mapField.OverlayType.ToOriginal());
             }
         }

@@ -5,7 +5,6 @@ using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Units;
-using Aow.Game.World.Map;
 using Aow.Rtl;
 
 namespace Aow.Game.Magic.Spells;
@@ -13,9 +12,8 @@ namespace Aow.Game.Magic.Spells;
 public class HolyChampion : UnitSpell
 {
     // UnitSpells.pas:497
-    public HolyChampion(CustomNode owner, EngineObject holder) : base(owner)
+    public HolyChampion(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HolyChampionText);
         SpellId = 36;
         BaseManaCost = 5;
@@ -30,7 +28,7 @@ public class HolyChampion : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(146) && !target.GetAbilityEnabled(160) && GamePack.Current.AbilityControl[146].CanExpand(target);
+        return result && !target.GetAbilityEnabled(146) && !target.GetAbilityEnabled(160) && GetEngine().GamePack.AbilityControl[146].CanExpand(target);
     }
 
     // UnitSpells.pas:510

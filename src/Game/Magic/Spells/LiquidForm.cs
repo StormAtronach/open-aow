@@ -13,9 +13,8 @@ namespace Aow.Game.Magic.Spells;
 public class LiquidForm : UnitSpell
 {
     // UnitSpells.pas:741
-    public LiquidForm(CustomNode owner, EngineObject holder) : base(owner)
+    public LiquidForm(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LiquidFormText);
         SpellId = 49;
         BaseManaCost = 5;
@@ -31,9 +30,10 @@ public class LiquidForm : UnitSpell
     public override void PlayDefaultCastEffects(PlayerId? player, int X, int Y, int layer)
     {
         base.PlayDefaultCastEffects(player, X, Y, layer);
-        if (player == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.Watching(X, Y, L: layer, radius: 0))
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        if (player == strategicMap.SeatedPlayer || strategicMap.Watching(X, Y, L: layer, radius: 0))
         {
-            _ = GamePack.Current.SpellControl[SpellId].CastSounds.Play(1);
+            _ = GetEngine().GamePack.SpellControl[SpellId].CastSounds.Play(1);
         }
     }
 

@@ -3,7 +3,6 @@
 using Aow.Engine.Nodes;
 
 using Aow.Game.Units;
-using Aow.Game.World.Map;
 
 namespace Aow.Game.Magic.Abilities.Passive;
 
@@ -11,9 +10,8 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class SummonedAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1100
-    public SummonedAbility(CustomNode? owner, EngineObject holder) : base(owner)
+    public SummonedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonedText);
         AbilityId = 155;
     }
@@ -57,7 +55,7 @@ public class SummonedAbility : UnitEnchantmentAbility
     // PassiveAb.pas:1147
     public int UnitIndexToAIUpkeepPriority(int unitIndex)
     {
-        return GamePack.Current.UnitResources.GetUnitResource(unitIndex).Level switch
+        return GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex).Level switch
         {
             1 => 250,
             2 => 250,

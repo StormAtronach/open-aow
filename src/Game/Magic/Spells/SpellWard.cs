@@ -14,9 +14,8 @@ namespace Aow.Game.Magic.Spells;
 public class SpellWard : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:1949
-    public SpellWard(CustomNode? owner, EngineObject holder) : base(owner)
+    public SpellWard(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SpellWardText);
         SpellId = 65;
         SpellType = SpellType.Global;
@@ -33,8 +32,8 @@ public class SpellWard : GlobalEnchantmentSpell
         int x = coordinate79.X;
         int y = coordinate79.Y;
         int l = coordinate79.MapLevel;
-        _ = StrategicMap.Current.ValidateObservation(source.Player, x, y, l, radius: 0);
-        _ = StrategicMap.Current.AddEffect(WorldEffectType.SpellWard);
+        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
+        _ = GetEngine().StrategicMap.AddEffect(WorldEffectType.SpellWard);
         _ = CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);
         return false;

@@ -11,9 +11,8 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class LiquidFormEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1357
-    public LiquidFormEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public LiquidFormEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LiquidFormText);
         AbilityId = 166;
     }
@@ -30,7 +29,7 @@ public class LiquidFormEnchantment : UnitEnchantmentAbility
             int l = coordinate88.MapLevel;
             if (x != -1)
             {
-                MapField mapField = StrategicMap.Current.MapContainer.GetField(x, y, l);
+                MapField mapField = troop.GetEngine().StrategicMap.MapContainer.GetField(x, y, l);
                 army.ValidateTerrain(terrainType: mapField.TerrainNumber, overlayType: mapField.OverlayType.ToOriginal());
             }
         }

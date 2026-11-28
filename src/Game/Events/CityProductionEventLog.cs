@@ -2,13 +2,11 @@
 // Translated from City.pas.
 using Aow.Engine.Nodes;
 
-using Aow.Game.World.Map;
-
 using Aow.Game.World.Structures;
 
 namespace Aow.Game.Events;
 
-public partial class CityProductionEventLog(CustomNode owner) : ProductionEventLog(owner)
+public partial class CityProductionEventLog(CustomNode owner, EngineObject holder) : ProductionEventLog(owner, holder: holder)
 {
 
     // City.pas:3195
@@ -20,10 +18,10 @@ public partial class CityProductionEventLog(CustomNode owner) : ProductionEventL
         if (trigger == ExecuteTrigger.User)
         {
             City city = GetCity();
-            if (city is not null && StrategicMap.Current.SeatedPlayer == city.Player)
+            if (city is not null && GetEngine().StrategicMap.SeatedPlayer == city.Player)
             {
-                StrategicMap.Current.CenterViewTo(Location.X, Location.Y, Location.MapLevel);
-                StrategicMap.Current.TriggerExecuteEventLog(this, immediate: true, done);
+                GetEngine().StrategicMap.CenterViewTo(Location.X, Location.Y, Location.MapLevel);
+                GetEngine().StrategicMap.TriggerExecuteEventLog(this, immediate: true, done);
             }
         }
 
@@ -31,6 +29,6 @@ public partial class CityProductionEventLog(CustomNode owner) : ProductionEventL
     }
 
     // City.pas:3200
-    public City GetCity() => StrategicMap.Current.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindNoneTransparentHexSprite<City>();
+    public City GetCity() => GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindNoneTransparentHexSprite<City>();
 
 }

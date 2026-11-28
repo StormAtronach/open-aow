@@ -12,9 +12,8 @@ namespace Aow.Game.Magic.Spells;
 public class Disjunction : Spell
 {
     // GlobalSpells.pas:931
-    public Disjunction(CustomNode? owner, EngineObject holder) : base(owner)
+    public Disjunction(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_disjunctionText);
         SpellId = 51;
         SpellType = SpellType.Global;
@@ -28,9 +27,10 @@ public class Disjunction : Spell
     {
         string reason = "";
         int count = 0;
-        for (int i = 0, last = StrategicMap.Current.GlobalMagicControl.Enchantments.Count - 1; i <= last; i++)
+        for (int i = 0, last = GetEngine().StrategicMap.GlobalMagicControl.Enchantments.Count - 1; i <= last; i++)
         {
-            if (StrategicMap.Current.GlobalMagicControl.Enchantments.GetEnchantments(i).PlayerIndex != source.Player && StrategicMap.Current.GlobalMagicControl.Enchantments.GetEnchantments(i).VisibleForPlayer(source.Player) && StrategicMap.Current.GlobalMagicControl.Enchantments.GetEnchantments(i).CanDispel(source.Player, ref reason))
+            StrategicMap strategicMap = GetEngine().StrategicMap;
+            if (strategicMap.GlobalMagicControl.Enchantments.GetEnchantments(i).PlayerIndex != source.Player && strategicMap.GlobalMagicControl.Enchantments.GetEnchantments(i).VisibleForPlayer(source.Player) && GetEngine().StrategicMap.GlobalMagicControl.Enchantments.GetEnchantments(i).CanDispel(source.Player, ref reason))
             {
                 count += 1;
             }

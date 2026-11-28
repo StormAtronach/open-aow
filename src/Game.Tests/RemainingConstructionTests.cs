@@ -275,7 +275,9 @@ public sealed class RemainingConstructionTests
 
         if (route == 2)
         {
-            using GameEngine engine = new(null!);
+            // The bare engine stands for the engine the object is built for. A new ability or spell reads that
+            // engine's pack (issue 335), so the engine holds the fixture's pack.
+            using GameEngine engine = new(null!) { GamePack = EngineFixture.Engine.GamePack };
             EngineClass meta = EngineClass.Of(type);
             engine.Options &= ~GameEngine.VerifyClasses;
             try
@@ -293,14 +295,15 @@ public sealed class RemainingConstructionTests
         }
         MethodInfo? factory = type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly).SingleOrDefault(x => x.Name == "Create");
         bool node = typeof(EngineObject).IsAssignableFrom(type);
-        // A helper that is no engine node takes the node that creates it (issue 224). The test has none.
+        // A helper that is no engine node takes the node that creates it (issue 224). The fixture engine
+        // creates it here, so its pack reads reach the fixture's pack (issue 335).
         ConstructorInfo? constructor = node ? EngineClassCreation.OwnerConstructor(type) : type.GetConstructor([]) ?? type.GetConstructor([typeof(EngineObject)]);
         return factory is not null
             ? Invoke(() => factory.Invoke(null, parameters: factory.GetParameters().Length == 0 ? [] : [owner]))!
             : constructor is not null
             ? Invoke(() => constructor.Invoke(node
                 ? EngineClassCreation.OwnerArguments(constructor, owner)
-                : new object?[constructor.GetParameters().Length]))!
+                : [.. constructor.GetParameters().Select(x => x.ParameterType == typeof(EngineObject) ? EngineFixture.Engine : null)]))!
             : throw new InvalidOperationException($"{type.FullName} has no declared completed construction signature.");
     }
 

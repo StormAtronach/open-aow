@@ -17,9 +17,8 @@ namespace Aow.Game.Magic.Spells;
 public class FreezeWater : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:710
-    public FreezeWater(CustomNode? owner, EngineObject holder) : base(owner)
+    public FreezeWater(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_freezeWaterText);
         SpellId = 10;
         BaseManaCost = 5;
@@ -46,7 +45,7 @@ public class FreezeWater : GlobalTargetSpell
         FreezeWaterTokenEvent eventValue = new(null) { Holder = CreationHolder() };
         eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
         eventValue.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-        StrategicMap.Current.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
+        GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
         _ = eventValue.Release();
         return true;
     }

@@ -2,12 +2,10 @@
 // Translated from EventLog.pas.
 using Aow.Engine.Nodes;
 
-using Aow.Game.World.Map;
-
 namespace Aow.Game.Events;
 
 // inherited text
-public class NewDayEventLog(CustomNode owner) : TextEventLog(owner)
+public class NewDayEventLog(CustomNode owner, EngineObject holder) : TextEventLog(owner, holder: holder)
 {
 
     // EventLog.pas:809
@@ -19,7 +17,7 @@ public class NewDayEventLog(CustomNode owner) : TextEventLog(owner)
     // EventLog.pas:815
     public override void PlayLoggedSfx(EventLogbook logbook)
     {
-        if (StrategicMap.Current.Day > 1)
+        if (GetEngine().StrategicMap.Day > 1)
         {
             base.PlayLoggedSfx(logbook);
         }

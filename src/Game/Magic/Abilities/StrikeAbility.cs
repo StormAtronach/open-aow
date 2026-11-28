@@ -3,7 +3,6 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
-using Aow.Game.World.Map;
 
 namespace Aow.Game.Magic.Abilities;
 
@@ -12,9 +11,8 @@ public class StrikeAbility : AdjustableAbility
 {
 
     // AoWAb.PAS:1210
-    public StrikeAbility(CustomNode? owner, EngineObject holder) : base(owner)
+    public StrikeAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem;
         AbilityType = AbilityType.Combat;
         AbilityId = 21;
@@ -295,9 +293,9 @@ public class StrikeAbility : AdjustableAbility
         _ = base.Remove(owner);
         for (int i = owner.OwnAbilityCount - 1; i >= 0; --i)
         {
-            if (owner.GetOwnAbilityEnabled(i) && GamePack.Current.AbilityControl[i] is StrikeEnhancementAbility)
+            if (owner.GetOwnAbilityEnabled(i) && owner.GetEngine().GamePack.AbilityControl[i] is StrikeEnhancementAbility)
             {
-                while (GamePack.Current.AbilityControl[i].Remove(owner))
+                while (owner.GetEngine().GamePack.AbilityControl[i].Remove(owner))
                 {
                 }
             }

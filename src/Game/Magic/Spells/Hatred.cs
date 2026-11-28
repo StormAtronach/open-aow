@@ -14,9 +14,8 @@ namespace Aow.Game.Magic.Spells;
 public class Hatred : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:889
-    public Hatred(CustomNode? owner, EngineObject holder) : base(owner)
+    public Hatred(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Holder = holder;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HatredText);
         SpellId = 46;
         SpellType = SpellType.Global;
@@ -33,8 +32,8 @@ public class Hatred : GlobalEnchantmentSpell
         int x = coordinate72.X;
         int y = coordinate72.Y;
         int l = coordinate72.MapLevel;
-        _ = StrategicMap.Current.ValidateObservation(source.Player, x, y, l, radius: 0);
-        _ = StrategicMap.Current.AddEffect(WorldEffectType.Hatred);
+        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
+        _ = GetEngine().StrategicMap.AddEffect(WorldEffectType.Hatred);
         _ = CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);
         return false;
