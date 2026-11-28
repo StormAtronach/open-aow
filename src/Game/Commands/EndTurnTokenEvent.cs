@@ -19,6 +19,8 @@ public class EndTurnTokenEvent(CustomNode owner) : TokenEvent(owner)
     public int Day { get; set; }
     public EndTurnTokenEventMode Mode { get; set; }
 
+    internal override bool EndsTurn => Mode == EndTurnTokenEventMode.EndTurn;
+
     // MoveT.PAS:1907
     public override void PersistFields(IPersister persister)
     {

@@ -75,3 +75,35 @@ only a real duplicate (`ItemLibraryIdTests`).
 | layer | handling |
 |---|---|
 | oracle, scenarios, frames, persistence | unaffected: no compared run adds an item to a library whose library id matches a world item id or another library item (the gate of issue 346 passed with no rule) |
+
+## 4. Unit loads clamp stale hit points and move points (issue 404)
+
+**Original.** `TUnit.ReadWrite` reads `FMovePoints` and `FHitPoints` straight into their fields
+without clamping against the unit resource (`Unit.PAS` 2139 to 2140). Every runtime write clamps
+both fields (`TUnit.SetMovePoints` at `Unit.PAS:1937` and `TUnit.SetHitPoints` at
+`Unit.PAS:1945`). Shipped scenarios saved before patch 1.36 lowered unit stats in `Unitres.pfs`
+keep their pre-patch hit points until the unit takes damage or heals, and keep their pre-patch
+move points until the first turn refresh calls `SetMovePoints(Moves)`. Those extra hit points
+enter `TUnit.GetDefensiveStrength`, which shifts day-1 AI evaluation on affected maps.
+
+**Port.** On a normal load (`!persister.EmulatesOriginalBugs()`), `Unit.PersistFields` clamps
+`_hitPoints` to `GetHits()` and `_movePoints` to `Moves` right after `UnitResource` loads. Under
+`AOW_EMULATE_ORIGINAL_BUGS=1`, the load keeps the raw stored values so the oracle runs stay
+aligned with `AoW.exe`. The `hit-points` and `move-points` invariant rules waive only their upper
+bounds while `InvariantWorld.EmulateOriginalBugs` (defaulting to
+`GateSwitches.EmulateOriginalBugs`) is true, and keep their lower bounds active everywhere.
+
+**Census (2026-11-27).** Across the 23 shipped custom maps (`Scenario/Custom/*.hsm`), 89 units
+across 11 maps store `FHitPoints > Hits` (`After the Fall.HSM` 7, `Blood Isles.hsm` 2,
+`Cold Fusion.hsm` 2, `First Conflict.hsm` 4, `Heartwood Forest.HSM` 18, `Icedale.hsm` 38,
+`Kin Slayers.hsm` 4, `Mine All Mine.hsm` 6, `Mountain Clash.hsm` 3, `Reign of Chaos.hsm` 3,
+`Tutorial.hsm` 2). Three units across 2 maps store `FMovePoints > Moves` (`Cold Fusion.hsm` 2,
+`Reign of Chaos.hsm` 1). Among the 14 oracle scenarios, `large` (`After the Fall.HSM`) carries 2
+such units and `underground` (`Mine All Mine.hsm`) carries 6.
+
+| layer | handling |
+|---|---|
+| product tests | `PersistEquivalenceTests` pins both sides of the switch (normal load clamps `HitPoints` and `MovePoints`, emulated load keeps the raw stored values). `InvariantRuleTests` pins the upper-bound waiver and active lower bounds of `HitPointsRule` and `MovePointsRule` |
+| persistence | unaffected: G1, G2, the converter check and the own-format round trips move stored fields without running `Unit.PersistFields`, and `PersistCorpusTests` compares two port paths that share `Unit.PersistFields` |
+| oracle | emulated: `tools/oracle/run.py` runs each headless host with `AOW_EMULATE_ORIGINAL_BUGS=1`, so `large` and `underground` load the raw values and match `AoW.exe` saves and day-1 AI evaluation, while the invariant checker waives only the upper bounds |
+| scenarios, frames | emulated: `tools/oracle/verify_frames.py` runs each game host with `AOW_EMULATE_ORIGINAL_BUGS=1` so state and frame comparisons match the original, and the invariant checker waives only the upper bounds |

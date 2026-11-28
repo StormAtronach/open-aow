@@ -32,6 +32,8 @@ public partial class ExplorationSite : Structure
     private ExplorationSiteDefendersMode _defendersMode;
     private readonly DefendersArmy _defenders;
 
+    internal DefendersArmy GetDefenders() => _defenders;
+
     // ExploreS.pas:84
     public override void Dispose()
     {

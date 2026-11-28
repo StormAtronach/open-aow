@@ -54,6 +54,12 @@ public class TokenEvent(CustomNode owner) : EngineObject(owner), IOwned<TokenEve
 
     public virtual bool Validate() => true;
 
+    /// <summary>
+    /// Whether the event ends a player's turn when it executes. The invariant checker runs every
+    /// rule after such an event and the cheap rules after any other (issue 404).
+    /// </summary>
+    internal virtual bool EndsTurn => false;
+
     public int TokenCounter { get; set; } = -1;
 
     private const short ClassIdTokenEvent = 1_361;

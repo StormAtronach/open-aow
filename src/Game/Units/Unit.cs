@@ -49,6 +49,23 @@ public class Unit(CustomNode? owner) : Troop(owner)
             {
                 throw new KeyNotFoundException($"unit resource missing ({((int)resourceIndex).ToString(CultureInfo.InvariantCulture)})");
             }
+
+            if (!persister.EmulatesOriginalBugs())
+            {
+                // Unit.PAS:2139-2140 loads FHitPoints and FMovePoints without clamping. Shipped
+                // maps built before patch 1.36 store stale values above the resource maximums
+                // (deviations.md, issue 404).
+                int hits = GetHits();
+                if (_hitPoints > hits)
+                {
+                    _hitPoints = hits;
+                }
+
+                if (_movePoints > Moves)
+                {
+                    _movePoints = Moves;
+                }
+            }
         }
         else
         {

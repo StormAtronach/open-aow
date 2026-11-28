@@ -79,6 +79,12 @@ internal sealed record HostRequest
     /// <summary>The PBEM seat's directed order before it ends its turn. Null for a plain handoff.</summary>
     public PbemOrder? PbemAttack { get; init; }
 
+    /// <summary>
+    /// Whether the invariant checker runs (issue 404). On by default. Only a measurement of the
+    /// checker's cost turns it off.
+    /// </summary>
+    public bool ChecksInvariants { get; init; } = true;
+
     public static HostRequest Parse(string[] arguments)
     {
         HostRequest request = new()
@@ -211,6 +217,9 @@ internal sealed record HostRequest
                 case "--pbem":
                     request = request with { Pbem = true };
                     break;
+                case "--no-invariant-checks":
+                    request = request with { ChecksInvariants = false };
+                    break;
                 case "--pbem-attack":
                     request = request with { PbemAttack = PbemOrder.Parse(Value()) };
                     break;
@@ -229,7 +238,7 @@ internal sealed record HostRequest
         }
 
         return request.Input.Length == 0 || request.Output.Length == 0 || request.Turns < 0
-            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites]")
+            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--no-invariant-checks]")
             : request;
     }
 }
