@@ -2,7 +2,6 @@
 // Last-to-first notify lists. Engine.pas TEventList.Add, Remove, Delete, Clear and
 // TriggerNotifyEvents (4873, 4881, 4887, 4994, 5046).
 using System.Reflection;
-using Aow.Rtl;
 
 namespace Aow.Engine;
 
@@ -14,13 +13,13 @@ namespace Aow.Engine;
 // on the live array. A handler that deletes a lower index shifts itself into the next step and
 // runs again. A handler appended during the raise sits past the captured bound. A null entry is
 // skipped. Clear drops the array, so a later index fails the way a nil list did in the original.
-internal sealed class EventStore<TSender>
+internal sealed class EventStore
 {
-    private NotifyEvent<TSender>[]? _items;
+    private EventHandler[]? _items;
 
     public int Count { get; private set; }
 
-    public void Add(NotifyEvent<TSender> item)
+    public void Add(EventHandler? item)
     {
         int capacity = _items is null ? 0 : _items.Length;
         if (Count == capacity)
@@ -32,7 +31,7 @@ internal sealed class EventStore<TSender>
         Count += 1;
     }
 
-    public void Remove(NotifyEvent<TSender> item)
+    public void Remove(EventHandler? item)
     {
         int index = IndexOf(item);
         if (index != -1)
@@ -47,24 +46,101 @@ internal sealed class EventStore<TSender>
         Count = 0;
     }
 
-    public void Raise(TSender sender)
+    public void Raise(object? sender, EventArgs e)
     {
         int upper = Count - 1;
         for (int i = upper; i >= 0; i--)
         {
-            NotifyEvent<TSender>[]? list = _items;
-            list[i]?.Invoke(sender);
+            EventHandler[]? list = _items;
+            list[i]?.Invoke(sender, e);
         }
     }
 
     // Engine.pas:4947. The scan starts at the bottom of the list.
-    private int IndexOf(NotifyEvent<TSender> item)
+    private int IndexOf(EventHandler? item)
     {
-        object? target = ((Delegate)item)?.Target;
-        MethodInfo? code = ((Delegate)item)?.Method;
+        object? target = ((Delegate?)item)?.Target;
+        MethodInfo? code = ((Delegate?)item)?.Method;
         for (int i = 0; i < Count; i++)
         {
-            if ((((Delegate)_items[i])?.Target) == target && (((Delegate)_items[i])?.Method) == code)
+            if (((Delegate?)_items[i])?.Target == target && ((Delegate?)_items[i])?.Method == code)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    // Engine.pas:4887. The tail slot keeps the delegate that used to sit at the old end.
+    private void Delete(int index)
+    {
+        Count -= 1;
+        if (index < Count)
+        {
+            Array.Copy(_items, sourceIndex: index + 1, destinationArray: _items, destinationIndex: index, length: Count - index);
+        }
+    }
+
+    // Engine.pas:4937. Growth replaces the array. Raise reads the field again each step.
+    private void Grow(int capacity)
+    {
+        int delta = capacity > 64 ? capacity / 4 : capacity > 8 ? 16 : 4;
+        Array.Resize(ref _items, newSize: capacity + delta);
+    }
+}
+
+internal sealed class EventStore<TEventArgs>
+{
+    private EventHandler<TEventArgs>[]? _items;
+
+    public int Count { get; private set; }
+
+    public void Add(EventHandler<TEventArgs>? item)
+    {
+        int capacity = _items is null ? 0 : _items.Length;
+        if (Count == capacity)
+        {
+            Grow(capacity);
+        }
+
+        _items[Count] = item;
+        Count += 1;
+    }
+
+    public void Remove(EventHandler<TEventArgs>? item)
+    {
+        int index = IndexOf(item);
+        if (index != -1)
+        {
+            Delete(index);
+        }
+    }
+
+    public void Clear()
+    {
+        _items = null;
+        Count = 0;
+    }
+
+    public void Raise(object? sender, TEventArgs e)
+    {
+        int upper = Count - 1;
+        for (int i = upper; i >= 0; i--)
+        {
+            EventHandler<TEventArgs>[]? list = _items;
+            list[i]?.Invoke(sender, e);
+        }
+    }
+
+    // Engine.pas:4947. The scan starts at the bottom of the list.
+    private int IndexOf(EventHandler<TEventArgs>? item)
+    {
+        object? target = ((Delegate?)item)?.Target;
+        MethodInfo? code = ((Delegate?)item)?.Method;
+        for (int i = 0; i < Count; i++)
+        {
+            if (((Delegate?)_items[i])?.Target == target && ((Delegate?)_items[i])?.Method == code)
             {
                 return i;
             }

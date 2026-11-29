@@ -184,7 +184,7 @@ public partial class ReflectingPool(CustomNode? owner) : PlayerStructure(owner)
     }
 
     // ReflectingPool.pas:99
-    public void NewFrame(object sender)
+    public void NewFrame(object? sender, EventArgs e)
     {
         if (GetEngine().StrategicMap.SeatedPlayer == Player)
         {

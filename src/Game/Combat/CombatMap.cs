@@ -25,13 +25,13 @@ namespace Aow.Game.Combat;
 public class CombatMap : GameMap
 {
 
-    public event NotifyEvent<AbilityActivation>? AbilityActivated;
+    public event EventHandler<AbilityActivationEventArgs>? AbilityActivated;
 
     internal void OnAbilityActivated(AbilityActivation abilityActivation)
     {
-        NotifyEvent<AbilityActivation>? handlers = AbilityActivated;
+        EventHandler<AbilityActivationEventArgs>? handlers = AbilityActivated;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(AbilityActivated));
-        handlers?.Invoke(abilityActivation);
+        handlers?.Invoke(this, e: new AbilityActivationEventArgs(abilityActivation));
     }
 
     // AoWTC.pas:2183
@@ -43,58 +43,58 @@ public class CombatMap : GameMap
     public sbyte SeatedCombatPlayer { get; private set; }
     public sbyte CurrentCombatPlayer { get; private set; }
 
-    public event NotifyEvent<sbyte>? TurnChanged;
+    public event EventHandler<PlayerIndexEventArgs>? TurnChanged;
 
-    internal void OnTurnChanged(sbyte value) => TurnChanged?.Invoke(value);
+    internal void OnTurnChanged(sbyte value) => TurnChanged?.Invoke(this, e: new PlayerIndexEventArgs(value));
 
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Public event PlayerChanged keeps this backing field until the port raises it.")]
-    private NotifyEvent<CombatMap>? _playerChanged;
+    private EventHandler? _playerChanged;
 
-    public event NotifyEvent<CombatMap>? PlayerChanged { add => _playerChanged += value; remove => _playerChanged -= value; }
+    public event EventHandler? PlayerChanged { add => _playerChanged += value; remove => _playerChanged -= value; }
 
-    public event NotifyEvent<sbyte>? SeatedPlayerChanged;
+    public event EventHandler<PlayerIndexEventArgs>? SeatedPlayerChanged;
 
     public CombatMoveControl MoveControl { get; }
     public CombatUnitSelectionControl UnitSelection { get; }
 
-    public event NotifyEvent<TacticalBattle>? BattleEnding;
+    public event EventHandler<TacticalBattleEventArgs>? BattleEnding;
 
     internal void OnBattleEnding(TacticalBattle tacticalBattle)
     {
-        NotifyEvent<TacticalBattle>? handlers = BattleEnding;
+        EventHandler<TacticalBattleEventArgs>? handlers = BattleEnding;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(BattleEnding));
-        handlers?.Invoke(tacticalBattle);
+        handlers?.Invoke(this, e: new TacticalBattleEventArgs(tacticalBattle));
     }
 
-    public event NotifyEvent<TacticalBattle>? BattleStarted;
+    public event EventHandler<TacticalBattleEventArgs>? BattleStarted;
 
     internal void OnBattleStarted(TacticalBattle tacticalBattle)
     {
-        NotifyEvent<TacticalBattle>? handlers = BattleStarted;
+        EventHandler<TacticalBattleEventArgs>? handlers = BattleStarted;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(BattleStarted));
-        handlers?.Invoke(tacticalBattle);
+        handlers?.Invoke(this, e: new TacticalBattleEventArgs(tacticalBattle));
     }
 
     public MapObject? CenterViewLocation { get; set; }
 
-    public event NotifyEvent<HexSprite>? MouseOverTargetChanged;
+    public event EventHandler<HexSpriteEventArgs>? MouseOverTargetChanged;
 
     internal void OnMouseOverTargetChanged(HexSprite? hexSprite)
     {
-        NotifyEvent<HexSprite>? handlers = MouseOverTargetChanged;
+        EventHandler<HexSpriteEventArgs>? handlers = MouseOverTargetChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(MouseOverTargetChanged));
-        handlers?.Invoke(hexSprite);
+        handlers?.Invoke(this, e: new HexSpriteEventArgs(hexSprite));
     }
 
     // CMapCtrl
 
-    public event NotifyEvent<TacticalBattleUnitHexSprite>? UnitChanged;
+    public event EventHandler<TacticalBattleUnitEventArgs>? UnitChanged;
 
     internal void OnUnitChanged(TacticalBattleUnitHexSprite? tacticalBattleUnitHexSprite)
     {
-        NotifyEvent<TacticalBattleUnitHexSprite>? handlers = UnitChanged;
+        EventHandler<TacticalBattleUnitEventArgs>? handlers = UnitChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(UnitChanged));
-        handlers?.Invoke(tacticalBattleUnitHexSprite);
+        handlers?.Invoke(this, e: new TacticalBattleUnitEventArgs(tacticalBattleUnitHexSprite));
     }
 
     // CMapCtrl
@@ -384,7 +384,7 @@ public class CombatMap : GameMap
     }
 
     // AoWTC.pas:2256
-    public void MouseMoveEvent(object sender)
+    public void MouseMoveEvent(object? sender, EventArgs e)
     {
         if (!GetEngine().CombatMap.Status.Contains(HexSpriteMapStatuses.Editting) && !Players.GetPlayers(CurrentCombatPlayer).Auto && Mouse.HexX != -1 && Mouse.HexY != -1 && Mouse.Capture is null)
         {
@@ -412,9 +412,9 @@ public class CombatMap : GameMap
             SetSeatedPlayer(PlayerId.FromOriginal(Combat.CombatData.Players.GetPlayers(SeatedCombatPlayer).Player));
         }
 
-        NotifyEvent<sbyte>? handlers = SeatedPlayerChanged;
+        EventHandler<PlayerIndexEventArgs>? handlers = SeatedPlayerChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(SeatedPlayerChanged));
-        handlers?.Invoke(CurrentCombatPlayer);
+        handlers?.Invoke(this, e: new PlayerIndexEventArgs(CurrentCombatPlayer));
     }
 
     // AoWTC.pas:2296
@@ -493,7 +493,7 @@ public class CombatMap : GameMap
         }
 
         UnitSelection.Unselect();
-        TurnChanged?.Invoke(CurrentCombatPlayer);
+        TurnChanged?.Invoke(this, e: new PlayerIndexEventArgs(CurrentCombatPlayer));
     }
 
     // AoWTC.pas:2348

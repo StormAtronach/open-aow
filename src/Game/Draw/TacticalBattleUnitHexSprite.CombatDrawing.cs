@@ -323,7 +323,7 @@ public partial class TacticalBattleUnitHexSprite
         }
     }
 
-    public void NewFrame(object sender)
+    public void NewFrame(object? sender, EventArgs e)
     {
         if (ActionDone)
         {

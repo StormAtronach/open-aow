@@ -21,11 +21,11 @@ public sealed class HeroControl : EngineObject
     // Hero.PAS:2413
     public HeroControl(CustomNode? owner) : base(owner) => _heroes = new HeroList(null) { Holder = CreationHolder() };
 
-    public event NotifyEvent<HeroControl>? Changed;
+    public event EventHandler? Changed;
 
     private int _updateCount;
 
-    public event NotifyEvent<Hero>? HeroChanged;
+    public event EventHandler<HeroEventArgs>? HeroChanged;
 
     private readonly HeroList _heroes;
 
@@ -91,9 +91,9 @@ public sealed class HeroControl : EngineObject
     {
         if (_updateCount == 0)
         {
-            NotifyEvent<HeroControl>? handlers = Changed;
+            EventHandler? handlers = Changed;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Changed));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -219,9 +219,9 @@ public sealed class HeroControl : EngineObject
     {
         if (!GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
         {
-            NotifyEvent<Hero>? handlers = HeroChanged;
+            EventHandler<HeroEventArgs>? handlers = HeroChanged;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(HeroChanged));
-            handlers?.Invoke(hero);
+            handlers?.Invoke(this, e: new HeroEventArgs(hero));
         }
     }
 

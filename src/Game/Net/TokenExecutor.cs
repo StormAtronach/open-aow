@@ -18,9 +18,9 @@ public sealed class TokenExecutor : IDisposable
     internal TokenEventList Events { get; }
     internal List<TokenControl> TacticalBattleList { get; }
 
-    internal event NotifyEvent<TokenExecutor>? EventsExecuted;
+    internal event EventHandler? EventsExecuted;
 
-    internal event NotifyEvent<TokenExecutor>? TacticalBattleActivating;
+    internal event EventHandler? TacticalBattleActivating;
 
     private NotifyEvent<object>? _syncError;
 
@@ -227,9 +227,9 @@ public sealed class TokenExecutor : IDisposable
         ActiveTacticalBattle = TacticalBattleList[index];
         ActiveTacticalBattle.Active = true;
         ActiveTacticalBattleIndex = index;
-        NotifyEvent<TokenExecutor>? handlers = TacticalBattleActivating;
+        EventHandler? handlers = TacticalBattleActivating;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(TacticalBattleActivating));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
         if (State.Contains(TokenExecutorStates.Executing))
         {
             State |= TokenExecutorStates.TacticalBattleActivated;
@@ -349,9 +349,9 @@ public sealed class TokenExecutor : IDisposable
                     if (Events.Count == 0)
                     {
                         State &= ~TokenExecutorStates.Executing;
-                        NotifyEvent<TokenExecutor>? handlers = EventsExecuted;
+                        EventHandler? handlers = EventsExecuted;
                         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(EventsExecuted));
-                        handlers?.Invoke(this);
+                        handlers?.Invoke(this, e: EventArgs.Empty);
                         if (!HoldTacticalBattle && !State.Contains(TokenExecutorStates.TacticalBattleActivated))
                         {
                             ActivateNextTacticalBattle();

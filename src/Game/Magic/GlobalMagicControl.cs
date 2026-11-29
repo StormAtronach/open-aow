@@ -36,7 +36,7 @@ public sealed class GlobalMagicControl : EngineObject
 
     public int[] DoubleSphereManaCount { get; } = new int[9];
 
-    public event NotifyEvent<GlobalMagicControl>? Changed;
+    public event EventHandler? Changed;
 
     // Spells.PAS:2675
     public override void Dispose()
@@ -142,9 +142,9 @@ public sealed class GlobalMagicControl : EngineObject
     {
         if (_updateCount == 0)
         {
-            NotifyEvent<GlobalMagicControl>? handlers = Changed;
+            EventHandler? handlers = Changed;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Changed));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -152,9 +152,9 @@ public sealed class GlobalMagicControl : EngineObject
     public void Update()
     {
         UpdateActiveEnchantments();
-        NotifyEvent<GlobalMagicControl>? handlers = Changed;
+        EventHandler? handlers = Changed;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Changed));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
     }
 
     // Spells.PAS:2700

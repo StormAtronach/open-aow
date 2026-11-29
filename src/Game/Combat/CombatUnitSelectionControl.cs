@@ -65,7 +65,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
     }
 
     // AoWTC.pas:3080
-    public override void MouseDownEvent(object sender)
+    public override void MouseDownEvent(object? sender, EventArgs e)
     {
         TacticalBattleUnitHexSprite unitHexSprite;
         CombatMap combatMap = Creator.GetEngine().CombatMap;
@@ -684,10 +684,10 @@ public sealed class CombatUnitSelectionControl : MoveSelector
     }
 
     // AoWTC.pas:2777
-    public void RectangleSelectEvent(GameMapMouse sender)
+    public void RectangleSelectEvent(object? sender, EventArgs e)
     {
         DelphiList<TacticalBattleUnitHexSprite> units = [];
-        Rect r = sender.SelectionRectangle;
+        Rect r = ((GameMapMouse)sender!).SelectionRectangle;
         CombatMap combatMap = Creator.GetEngine().CombatMap;
         MapLevel level = combatMap.MapContainer.MapLevels[combatMap.ViewMapLevel];
         HexGeometry.PixelToHex(r.Left, vertical: r.Top, out int x1, out int y1);
@@ -1323,7 +1323,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
             Deactivate();
             RangedPath.Clear();
             MoveSettingsList.Clear();
-            Creator.GetEngine().CombatMap.MouseMoveEvent(this);
+            Creator.GetEngine().CombatMap.MouseMoveEvent(this, e: EventArgs.Empty);
         }
     }
 

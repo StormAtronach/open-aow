@@ -41,7 +41,7 @@ namespace Aow.Game;
 public partial class GameEngine : OwningNode
 {
 
-    internal event NotifyEvent<EngineDebugNotification>? DebugMessageWritten;
+    internal event EventHandler<DebugMessageEventArgs>? DebugMessageWritten;
 
     private string _startupDirectory = "";
 
@@ -201,14 +201,12 @@ public partial class GameEngine : OwningNode
         {
             HostLog.DebugChannel(logger, channel: nameof(DebugChannel.User), text: S);
         }
-        EngineDebugNotification notification = new();
-        EngineDebugNotification.DebugInfo info = notification.Info;
+        EngineDebugNotification.DebugInfo info = default;
         info.Channel = DebugChannel.User;
         info.Text = S;
-        notification.Info = info;
-        NotifyEvent<EngineDebugNotification>? handlers = DebugMessageWritten;
+        EventHandler<DebugMessageEventArgs>? handlers = DebugMessageWritten;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(DebugMessageWritten));
-        handlers?.Invoke(notification);
+        handlers?.Invoke(this, e: new DebugMessageEventArgs(info));
     }
 
     // Engine.pas:8805
@@ -219,14 +217,12 @@ public partial class GameEngine : OwningNode
         {
             HostLog.DebugChannel(logger, channel: channel.ToString(), text: S);
         }
-        EngineDebugNotification notification = new();
-        EngineDebugNotification.DebugInfo info = notification.Info;
+        EngineDebugNotification.DebugInfo info = default;
         info.Channel = channel;
         info.Text = S;
-        notification.Info = info;
-        NotifyEvent<EngineDebugNotification>? handlers = DebugMessageWritten;
+        EventHandler<DebugMessageEventArgs>? handlers = DebugMessageWritten;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(DebugMessageWritten));
-        handlers?.Invoke(notification);
+        handlers?.Invoke(this, e: new DebugMessageEventArgs(info));
     }
 
     // Engine.pas:8835

@@ -19,23 +19,23 @@ public class HexSpriteMapMouse : IDisposable
         Reset();
     }
 
-    internal event NotifyEvent<HexSpriteMapMouse>? ButtonReleased;
+    internal event EventHandler? ButtonReleased;
 
     // Issue 326 keeps the ordered store: TargetSelectionControl.MouseDownEvent, subscribed last,
     // sets SelectedArmy.IgnoreMouseDown before SelectedArmy.MouseDownEvent reads it.
-    internal EventStore<HexSpriteMapMouse> OnDownStore { get; }
+    internal EventStore OnDownStore { get; }
 
-    internal event NotifyEvent<HexSpriteMapMouse> ButtonPressed
+    internal event EventHandler ButtonPressed
     {
         add => OnDownStore.Add(value);
         remove => OnDownStore.Remove(value);
     }
 
-    internal event NotifyEvent<HexSpriteMapMouse>? Moved;
+    internal event EventHandler? Moved;
 
-    internal event NotifyEvent<HexSpriteMapMouse>? DoubleClicked;
+    internal event EventHandler? DoubleClicked;
 
-    internal event NotifyEvent<HexSpriteMapMouse>? CaptureChanged;
+    internal event EventHandler? CaptureChanged;
 
     private object? _capture;
     private Statuses _status;
@@ -112,7 +112,7 @@ public class HexSpriteMapMouse : IDisposable
             Shift = shift;
             if (MouseDown())
             {
-                OnDownStore.Raise(this);
+                OnDownStore.Raise(this, e: EventArgs.Empty);
             }
         }
         else
@@ -139,9 +139,9 @@ public class HexSpriteMapMouse : IDisposable
         Shift = shift;
         if (MouseUp())
         {
-            NotifyEvent<HexSpriteMapMouse>? handlers = ButtonReleased;
+            EventHandler? handlers = ButtonReleased;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ButtonReleased));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -163,7 +163,7 @@ public class HexSpriteMapMouse : IDisposable
 
         if (MouseMove())
         {
-            Moved?.Invoke(this);
+            Moved?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -174,9 +174,9 @@ public class HexSpriteMapMouse : IDisposable
         {
             if (MouseDoubleClick())
             {
-                NotifyEvent<HexSpriteMapMouse>? handlers = DoubleClicked;
+                EventHandler? handlers = DoubleClicked;
                 EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(DoubleClicked));
-                handlers?.Invoke(this);
+                handlers?.Invoke(this, e: EventArgs.Empty);
             }
         }
     }
@@ -296,9 +296,9 @@ public class HexSpriteMapMouse : IDisposable
                 _cursor = 0;
             }
 
-            NotifyEvent<HexSpriteMapMouse>? handlers = CaptureChanged;
+            EventHandler? handlers = CaptureChanged;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(CaptureChanged));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
             _status &= ~Statuses.ChangingCapture;
         }
     }

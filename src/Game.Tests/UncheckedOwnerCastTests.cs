@@ -105,9 +105,9 @@ public sealed class UncheckedOwnerCastTests
         int id = -1;
         int source = -1;
         bool fired = false;
-        scope.Map.AbilityActivated += sender =>
+        scope.Map.AbilityActivated += (_, e) =>
         {
-            UnitSelectionActivation info = (UnitSelectionActivation)sender;
+            UnitSelectionActivation info = (UnitSelectionActivation)e.Activation;
             fired = true;
             id = info.UnitId;
             source = info.UnitSelector.SourceUnitId;

@@ -12,7 +12,7 @@ public class GameMapMouse : HexSpriteMapMouse
 
     public Rect SelectionRectangle { get; private set; }
 
-    public event NotifyEvent<GameMapMouse>? RectangleSelected;
+    public event EventHandler? RectangleSelected;
 
     // AoWHSMap.PAS:1057
     public override void Dispose()
@@ -155,9 +155,9 @@ public class GameMapMouse : HexSpriteMapMouse
         r.Bottom = SelectionRectangle.Bottom > SelectionRectangle.Top ? SelectionRectangle.Bottom : SelectionRectangle.Top;
 
         SelectionRectangle = r;
-        NotifyEvent<GameMapMouse>? handlers = RectangleSelected;
+        EventHandler? handlers = RectangleSelected;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(RectangleSelected));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
         ResetRectangleSelection();
     }
 }

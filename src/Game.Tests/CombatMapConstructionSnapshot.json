@@ -932,9 +932,9 @@
       "EngineObject._owner": null,
       "GameMap.CurrentPlayer": 0,
       "GameMap.DestroyEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap.DynamicFixedVisibleHexSprite": {
         "$type": "Aow.Game.World.Map.VisibilityList",
@@ -984,9 +984,9 @@
         "HexSpriteMapMouse.CaptureChanged": null,
         "HexSpriteMapMouse.DoubleClicked": null,
         "HexSpriteMapMouse.OnDownStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "EventStore\u00601.Count": 0,
-          "EventStore\u00601._items": null
+          "$type": "Aow.Engine.EventStore",
+          "EventStore.Count": 0,
+          "EventStore._items": null
         },
         "HexSpriteMapMouse.Moved": [
           "Aow.Game.Combat.CombatMap.MouseMoveEvent"
@@ -1000,9 +1000,9 @@
         "HexSpriteMapMouse._status": 0
       },
       "GameMap.NewFrameEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap._centerView": null,
       "GameMap._changeView": null,
@@ -1016,7 +1016,7 @@
         "HexSpriteSelection.EventHexSprite": null,
         "HexSpriteSelection.LocationHexSprite": [],
         "HexSpriteSelection.OnDeselectStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
           "EventStore\u00601.Count": 0,
           "EventStore\u00601._items": null
         },
@@ -2038,9 +2038,9 @@
       "EngineObject._owner": null,
       "GameMap.CurrentPlayer": 0,
       "GameMap.DestroyEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap.DynamicFixedVisibleHexSprite": {
         "$type": "Aow.Game.World.Map.VisibilityList",
@@ -2090,9 +2090,9 @@
         "HexSpriteMapMouse.CaptureChanged": null,
         "HexSpriteMapMouse.DoubleClicked": null,
         "HexSpriteMapMouse.OnDownStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "EventStore\u00601.Count": 0,
-          "EventStore\u00601._items": null
+          "$type": "Aow.Engine.EventStore",
+          "EventStore.Count": 0,
+          "EventStore._items": null
         },
         "HexSpriteMapMouse.Moved": [
           "Aow.Game.Combat.CombatMap.MouseMoveEvent"
@@ -2106,9 +2106,9 @@
         "HexSpriteMapMouse._status": 0
       },
       "GameMap.NewFrameEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap._centerView": null,
       "GameMap._changeView": null,
@@ -2122,7 +2122,7 @@
         "HexSpriteSelection.EventHexSprite": null,
         "HexSpriteSelection.LocationHexSprite": [],
         "HexSpriteSelection.OnDeselectStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
           "EventStore\u00601.Count": 0,
           "EventStore\u00601._items": null
         },
@@ -3144,9 +3144,9 @@
       "EngineObject._owner": null,
       "GameMap.CurrentPlayer": 0,
       "GameMap.DestroyEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap.DynamicFixedVisibleHexSprite": {
         "$type": "Aow.Game.World.Map.VisibilityList",
@@ -3196,9 +3196,9 @@
         "HexSpriteMapMouse.CaptureChanged": null,
         "HexSpriteMapMouse.DoubleClicked": null,
         "HexSpriteMapMouse.OnDownStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "EventStore\u00601.Count": 0,
-          "EventStore\u00601._items": null
+          "$type": "Aow.Engine.EventStore",
+          "EventStore.Count": 0,
+          "EventStore._items": null
         },
         "HexSpriteMapMouse.Moved": [
           "Aow.Game.Combat.CombatMap.MouseMoveEvent"
@@ -3212,9 +3212,9 @@
         "HexSpriteMapMouse._status": 0
       },
       "GameMap.NewFrameEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap._centerView": null,
       "GameMap._changeView": null,
@@ -3228,7 +3228,7 @@
         "HexSpriteSelection.EventHexSprite": null,
         "HexSpriteSelection.LocationHexSprite": [],
         "HexSpriteSelection.OnDeselectStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
           "EventStore\u00601.Count": 0,
           "EventStore\u00601._items": null
         },
@@ -4250,9 +4250,9 @@
       "EngineObject._owner": null,
       "GameMap.CurrentPlayer": 0,
       "GameMap.DestroyEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap.DynamicFixedVisibleHexSprite": {
         "$type": "Aow.Game.World.Map.VisibilityList",
@@ -4302,9 +4302,9 @@
         "HexSpriteMapMouse.CaptureChanged": null,
         "HexSpriteMapMouse.DoubleClicked": null,
         "HexSpriteMapMouse.OnDownStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "EventStore\u00601.Count": 0,
-          "EventStore\u00601._items": null
+          "$type": "Aow.Engine.EventStore",
+          "EventStore.Count": 0,
+          "EventStore._items": null
         },
         "HexSpriteMapMouse.Moved": [
           "Aow.Game.Combat.CombatMap.MouseMoveEvent"
@@ -4318,9 +4318,9 @@
         "HexSpriteMapMouse._status": 0
       },
       "GameMap.NewFrameEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap._centerView": null,
       "GameMap._changeView": null,
@@ -4334,7 +4334,7 @@
         "HexSpriteSelection.EventHexSprite": null,
         "HexSpriteSelection.LocationHexSprite": [],
         "HexSpriteSelection.OnDeselectStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
           "EventStore\u00601.Count": 0,
           "EventStore\u00601._items": null
         },
@@ -5358,9 +5358,9 @@
       "EngineObject._owner": "$owner",
       "GameMap.CurrentPlayer": 0,
       "GameMap.DestroyEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap.DynamicFixedVisibleHexSprite": {
         "$type": "Aow.Game.World.Map.VisibilityList",
@@ -5410,9 +5410,9 @@
         "HexSpriteMapMouse.CaptureChanged": null,
         "HexSpriteMapMouse.DoubleClicked": null,
         "HexSpriteMapMouse.OnDownStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "EventStore\u00601.Count": 0,
-          "EventStore\u00601._items": null
+          "$type": "Aow.Engine.EventStore",
+          "EventStore.Count": 0,
+          "EventStore._items": null
         },
         "HexSpriteMapMouse.Moved": [
           "Aow.Game.Combat.CombatMap.MouseMoveEvent"
@@ -5426,9 +5426,9 @@
         "HexSpriteMapMouse._status": 0
       },
       "GameMap.NewFrameEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap._centerView": null,
       "GameMap._changeView": null,
@@ -5442,7 +5442,7 @@
         "HexSpriteSelection.EventHexSprite": null,
         "HexSpriteSelection.LocationHexSprite": [],
         "HexSpriteSelection.OnDeselectStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
           "EventStore\u00601.Count": 0,
           "EventStore\u00601._items": null
         },
@@ -6466,9 +6466,9 @@
       "EngineObject._owner": "$owner",
       "GameMap.CurrentPlayer": 0,
       "GameMap.DestroyEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap.DynamicFixedVisibleHexSprite": {
         "$type": "Aow.Game.World.Map.VisibilityList",
@@ -6518,9 +6518,9 @@
         "HexSpriteMapMouse.CaptureChanged": null,
         "HexSpriteMapMouse.DoubleClicked": null,
         "HexSpriteMapMouse.OnDownStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "EventStore\u00601.Count": 0,
-          "EventStore\u00601._items": null
+          "$type": "Aow.Engine.EventStore",
+          "EventStore.Count": 0,
+          "EventStore._items": null
         },
         "HexSpriteMapMouse.Moved": [
           "Aow.Game.Combat.CombatMap.MouseMoveEvent"
@@ -6534,9 +6534,9 @@
         "HexSpriteMapMouse._status": 0
       },
       "GameMap.NewFrameEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap._centerView": null,
       "GameMap._changeView": null,
@@ -6550,7 +6550,7 @@
         "HexSpriteSelection.EventHexSprite": null,
         "HexSpriteSelection.LocationHexSprite": [],
         "HexSpriteSelection.OnDeselectStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
           "EventStore\u00601.Count": 0,
           "EventStore\u00601._items": null
         },
@@ -7574,9 +7574,9 @@
       "EngineObject._owner": "$owner",
       "GameMap.CurrentPlayer": 0,
       "GameMap.DestroyEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap.DynamicFixedVisibleHexSprite": {
         "$type": "Aow.Game.World.Map.VisibilityList",
@@ -7626,9 +7626,9 @@
         "HexSpriteMapMouse.CaptureChanged": null,
         "HexSpriteMapMouse.DoubleClicked": null,
         "HexSpriteMapMouse.OnDownStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "EventStore\u00601.Count": 0,
-          "EventStore\u00601._items": null
+          "$type": "Aow.Engine.EventStore",
+          "EventStore.Count": 0,
+          "EventStore._items": null
         },
         "HexSpriteMapMouse.Moved": [
           "Aow.Game.Combat.CombatMap.MouseMoveEvent"
@@ -7642,9 +7642,9 @@
         "HexSpriteMapMouse._status": 0
       },
       "GameMap.NewFrameEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap._centerView": null,
       "GameMap._changeView": null,
@@ -7658,7 +7658,7 @@
         "HexSpriteSelection.EventHexSprite": null,
         "HexSpriteSelection.LocationHexSprite": [],
         "HexSpriteSelection.OnDeselectStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
           "EventStore\u00601.Count": 0,
           "EventStore\u00601._items": null
         },
@@ -8682,9 +8682,9 @@
       "EngineObject._owner": "$owner",
       "GameMap.CurrentPlayer": 0,
       "GameMap.DestroyEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap.DynamicFixedVisibleHexSprite": {
         "$type": "Aow.Game.World.Map.VisibilityList",
@@ -8734,9 +8734,9 @@
         "HexSpriteMapMouse.CaptureChanged": null,
         "HexSpriteMapMouse.DoubleClicked": null,
         "HexSpriteMapMouse.OnDownStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "EventStore\u00601.Count": 0,
-          "EventStore\u00601._items": null
+          "$type": "Aow.Engine.EventStore",
+          "EventStore.Count": 0,
+          "EventStore._items": null
         },
         "HexSpriteMapMouse.Moved": [
           "Aow.Game.Combat.CombatMap.MouseMoveEvent"
@@ -8750,9 +8750,9 @@
         "HexSpriteMapMouse._status": 0
       },
       "GameMap.NewFrameEventsStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "GameMap._centerView": null,
       "GameMap._changeView": null,
@@ -8766,7 +8766,7 @@
         "HexSpriteSelection.EventHexSprite": null,
         "HexSpriteSelection.LocationHexSprite": [],
         "HexSpriteSelection.OnDeselectStore": {
-          "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
           "EventStore\u00601.Count": 0,
           "EventStore\u00601._items": null
         },

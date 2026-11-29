@@ -108,9 +108,9 @@ public sealed class ThrowingCastTests
         troop.SetOwnerWithoutNotify(heroList);
         int source = -1;
         int count = -1;
-        scope.Map.AbilityActivated += sender =>
+        scope.Map.AbilityActivated += (_, e) =>
         {
-            UnitSelectionActivation info = (UnitSelectionActivation)sender;
+            UnitSelectionActivation info = (UnitSelectionActivation)e.Activation;
             source = info.UnitSelector.SourceUnitId;
             count = info.UnitSelector.Units.GetCount();
         };

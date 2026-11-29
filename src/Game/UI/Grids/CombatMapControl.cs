@@ -2,14 +2,12 @@
 // Translated from CMapCtrl.pas.
 using Aow.Game.Combat;
 using Aow.Game.Draw;
-
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.PointerMemory;
 
 namespace Aow.Game.UI.Grids;
 
@@ -174,22 +172,22 @@ public sealed class CombatMapControl : Component
 
     // AoWHSMap.PAS:2891. The end of a battle raises CombatMapDestroyed before the combat map goes,
     // and the control releases its links there.
-    private void world_CombatMapDestroyed(object sender) => ReleaseHsm();
+    private void world_CombatMapDestroyed(object? sender, EventArgs e) => ReleaseHsm();
 
     // CMapCtrl.pas:180
-    public void engine_HexSpriteMapLoaded(GameMap sender)
+    public void engine_HexSpriteMapLoaded(object? sender, GameMapEventArgs e)
     {
-        if (sender.EngineClass.ClassId == CombatMap.ClassId)
+        if (e.Map.EngineClass.ClassId == CombatMap.ClassId)
         {
-            LinkToHsm((CombatMap)sender, world: sender.GetEngine().StrategicMap);
+            LinkToHsm((CombatMap)e.Map, world: e.Map.GetEngine().StrategicMap);
             HexSpriteMapLoaded?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
     // CMapCtrl.pas:189
-    public void engine_HexSpriteMapClosing(GameMap sender)
+    public void engine_HexSpriteMapClosing(object? sender, GameMapEventArgs e)
     {
-        if (sender.EngineClass.ClassId == CombatMap.ClassId)
+        if (e.Map.EngineClass.ClassId == CombatMap.ClassId)
         {
             HexSpriteMapClosing?.Invoke(this, e: EventArgs.Empty);
 
@@ -198,7 +196,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:207
-    public void SelectHexSprite(object sender)
+    public void SelectHexSprite(object? sender, GameMapEventArgs e)
     {
         try
         {
@@ -211,7 +209,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:216
-    public void DeselectHexSprite(object sender)
+    public void DeselectHexSprite(object? sender, GameMapEventArgs e)
     {
         try
         {
@@ -224,7 +222,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:225
-    public void CombatMap_MouseOverTarget(object sender)
+    public void CombatMap_MouseOverTarget(object? sender, HexSpriteEventArgs e)
     {
         try
         {
@@ -237,7 +235,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:234
-    public void CombatMap_UnitChanged(object sender)
+    public void CombatMap_UnitChanged(object? sender, TacticalBattleUnitEventArgs e)
     {
         try
         {
@@ -254,7 +252,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:243
-    public void CombatMap_PlayerChanged(object sender)
+    public void CombatMap_PlayerChanged(object? sender, EventArgs e)
     {
         try
         {
@@ -267,7 +265,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:252
-    public void CombatMap_SeatedPlayerChanged(sbyte player)
+    public void CombatMap_SeatedPlayerChanged(object? sender, PlayerIndexEventArgs e)
     {
         try
         {
@@ -280,11 +278,11 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:261
-    public void Player_GemsChanged(Player sender)
+    public void Player_GemsChanged(object? sender, EventArgs e)
     {
         try
         {
-            GemsChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(sender.PlayerIndex)));
+            GemsChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(((Player)sender!).PlayerIndex)));
         }
         catch
         {
@@ -293,11 +291,11 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:270
-    public void Player_IncomeChanged(Player sender)
+    public void Player_IncomeChanged(object? sender, EventArgs e)
     {
         try
         {
-            IncomeChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(sender.PlayerIndex)));
+            IncomeChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(((Player)sender!).PlayerIndex)));
         }
         catch
         {
@@ -306,11 +304,11 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:279
-    public void Player_UpkeepChanged(Player sender)
+    public void Player_UpkeepChanged(object? sender, EventArgs e)
     {
         try
         {
-            UpkeepChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(sender.PlayerIndex)));
+            UpkeepChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(((Player)sender!).PlayerIndex)));
         }
         catch
         {
@@ -319,7 +317,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:297
-    public void ChangeTurn(sbyte player)
+    public void ChangeTurn(object? sender, PlayerIndexEventArgs e)
     {
         try
         {
@@ -333,11 +331,11 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:307
-    public void Player_LogbookChanged(Player sender)
+    public void Player_LogbookChanged(object? sender, EventArgs e)
     {
         try
         {
-            LogbookChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(sender.PlayerIndex)));
+            LogbookChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(((Player)sender!).PlayerIndex)));
         }
         catch
         {
@@ -346,7 +344,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:325
-    public void CombatMap_Deselected(object sender)
+    public void CombatMap_Deselected(object? sender, TacticalBattleEventArgs e)
     {
         try
         {
@@ -359,7 +357,7 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:334
-    public void DeactivateMap(object sender)
+    public void DeactivateMap(object? sender, TacticalBattleEventArgs e)
     {
         try
         {
@@ -372,11 +370,11 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:352
-    public void CombatMap_AbilityActivated(AbilityActivation sender)
+    public void CombatMap_AbilityActivated(object? sender, AbilityActivationEventArgs e)
     {
         try
         {
-            AbilityActivated?.Invoke(sender);
+            AbilityActivated?.Invoke(e.Activation);
         }
         catch
         {
@@ -384,7 +382,7 @@ public sealed class CombatMapControl : Component
         }
     }
 
-    public void StrategicMap_ExecutingEventLog(object sender)
+    public void StrategicMap_ExecutingEventLog(object? sender, ExecuteEventLogEventArgs e)
     {
         try
         {
@@ -393,8 +391,7 @@ public sealed class CombatMapControl : Component
                 return;
             }
 
-            ExecuteEventLogInfo info = sender is ExecuteEventLogNotification notification
-                ? notification.Info : ReadLegacyRecord<ExecuteEventLogInfo>(sender);
+            ExecuteEventLogInfo info = e.Info;
             ExecutingEventLog(this, e: new ExecutingEventLogEventArgs(info.Log, done: info.Done));
         }
         catch
@@ -404,13 +401,13 @@ public sealed class CombatMapControl : Component
     }
 
     // CMapCtrl.pas:198. The notification carries the changed map area.
-    public void CombatMap_MapChanged(object sender)
+    public void CombatMap_MapChanged(object? sender, MapChangedEventArgs e)
     {
         try
         {
             if (MapChanged is not null)
             {
-                MapChanged(((MapChangedNotification)sender).Info);
+                MapChanged(e.Info);
             }
         }
         catch
@@ -419,11 +416,11 @@ public sealed class CombatMapControl : Component
         }
     }
 
-    public void CombatMap_ShowingMessage(object sender)
+    public void CombatMap_ShowingMessage(object? sender, ShowMessageEventArgs e)
     {
         try
         {
-            ShowingMessage?.Invoke(((ShowMessageNotification)sender).Info);
+            ShowingMessage?.Invoke(e.Info);
         }
         catch
         {

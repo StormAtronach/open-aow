@@ -92,7 +92,7 @@ public class FleeLocation(CustomNode owner) : MapObject(owner)
     }
 
     // FleeLoc.pas:132
-    public void NewFrame(object sender)
+    public void NewFrame(object? sender, EventArgs e)
     {
         bool highlight = false;
         CombatMap combatMap = GetEngine().CombatMap;

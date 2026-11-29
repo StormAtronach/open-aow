@@ -77,9 +77,9 @@ public sealed class NetworkTroopHoldTests
         ExitGameMode callbackMode = ExitGameMode.Load;
         bool callbackExited = false;
         List<MessageEventLog> messageLogs = [];
-        void RecordLog(ExecuteEventLogNotification notification)
+        void RecordLog(object? sender, ExecuteEventLogEventArgs e)
         {
-            if (notification.Info.Log is MessageEventLog message)
+            if (e.Info.Log is MessageEventLog message)
             {
                 messageLogs.Add(message);
             }
@@ -208,12 +208,12 @@ public sealed class NetworkTroopHoldTests
 
         CombatTypeRequestEventLog? capturedRequest = null;
         ExecuteDoneEvent? capturedDone = null;
-        void CaptureLog(ExecuteEventLogNotification notification)
+        void CaptureLog(object? sender, ExecuteEventLogEventArgs e)
         {
-            if (notification.Info.Log is CombatTypeRequestEventLog request)
+            if (e.Info.Log is CombatTypeRequestEventLog request)
             {
                 capturedRequest = request;
-                capturedDone = notification.Info.Done;
+                capturedDone = e.Info.Done;
             }
         }
 

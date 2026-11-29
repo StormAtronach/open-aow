@@ -122,7 +122,7 @@ public sealed partial class AIExecutor(CustomNode owner) : EngineObject(owner)
     }
 
     // AI.pas:644
-    public void TokenControlDoneEvent(object sender)
+    public void TokenControlDoneEvent(object? sender, EventArgs e)
     {
         if (Status.Contains(AIExecutorStatuses.Enabled) && GetEngine().StrategicMap.PlayMode == PlayMode.Simultaneous)
         {

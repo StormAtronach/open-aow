@@ -76,7 +76,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     public void TriggerOnChangeEvent(TargetSelectionChange change) => Changed?.Invoke(this, new TargetSelectionChangedEventArgs { Change = change });
 
     // Structur.PAS:3816
-    public void DeselectHexSprite(object sender)
+    public void DeselectHexSprite(object? sender, GameMapEventArgs e)
     {
         if (Status.Contains(TargetSelectionStatuses.Activated))
         {
@@ -85,7 +85,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     }
 
     // Structur.PAS:3821
-    public void MouseDownEvent(object sender)
+    public void MouseDownEvent(object? sender, EventArgs e)
     {
         GameEngine engine = Creator.GetEngine();
         if (Status.Contains(TargetSelectionStatuses.Activated))
@@ -143,7 +143,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     }
 
     // Structur.PAS:3862
-    public void NewFrameEvent(object sender)
+    public void NewFrameEvent(object? sender, EventArgs e)
     {
         GameEngine engine = Creator.GetEngine();
         if (Status.Contains(TargetSelectionStatuses.Activated))
@@ -164,7 +164,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     }
 
     // Structur.PAS:3877
-    public void MouseMoveEvent(object sender)
+    public void MouseMoveEvent(object? sender, EventArgs e)
     {
         if (Status.Contains(TargetSelectionStatuses.Activated))
         {
@@ -247,7 +247,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
             strategicMap.Mouse.CursorMode = 256;
             strategicMap.Keyboard.Lock();
             TriggerOnChangeEvent(TargetSelectionChange.Activated);
-            MouseMoveEvent(this);
+            MouseMoveEvent(this, e: EventArgs.Empty);
         }
         else
         {
@@ -291,10 +291,10 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     }
 
     // Structur.PAS:3974
-    public void UnitChanged(object unit)
+    public void UnitChanged(object? sender, TroopEventArgs e)
     {
-        // UnitChanged receives the move payload as object. Typing that payload is issue 150.
-        if (Status.Contains(TargetSelectionStatuses.Activated) && Source is not null && unit == Source && ((Troop)unit).UnitStatus.Contains(UnitStatuses.Killed))
+        // UnitChanged receives the typed TroopEventArgs payload and deactivates when the killed troop is the selection source.
+        if (Status.Contains(TargetSelectionStatuses.Activated) && Source is not null && e.Troop == Source && e.Troop.UnitStatus.Contains(UnitStatuses.Killed))
         {
             Deactivate();
         }

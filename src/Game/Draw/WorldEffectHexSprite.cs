@@ -228,7 +228,7 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
     }
 
     // Army.PAS:5358
-    public void NewFrame(object sender)
+    public void NewFrame(object? sender, EventArgs e)
     {
         try
         {
