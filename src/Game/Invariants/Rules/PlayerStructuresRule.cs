@@ -17,20 +17,8 @@ public sealed class PlayerStructuresRule : InvariantRule
 
     public override IEnumerable<InvariantViolation> Check(InvariantWorld world)
     {
-        KeyedReferenceSet<int, PlayerStructure>? registered = null;
-        if (world.StructureControl is StructureControl registry)
-        {
-            registered = new();
-            for (int i = 0; i < registry.GetCount(); i++)
-            {
-                if (registry.GetRawChild(i) is PlayerStructure structure)
-                {
-                    _ = registered.Add(structure.StructureId, value: structure);
-                }
-            }
-        }
-
         KeyedReferenceSet<int, PlayerStructure> listed = new();
+        List<(int Slot, PlayerStructure Structure)> toVerify = [];
         for (int slot = 0; slot < world.Players.Count; slot++)
         {
             Player player = world.Players[slot];
@@ -58,9 +46,9 @@ public sealed class PlayerStructuresRule : InvariantRule
                 {
                     yield return Violation(world, key: $"player:s{structure.StructureId}", subject: structure, message: $"belongs to player {Describe(structure.Player)} and is in the structure list of player {slot}");
                 }
-                else if (registered is not null && !registered.Contains(structure.StructureId, value: structure))
+                else
                 {
-                    yield return Violation(world, key: $"unregistered:s{structure.StructureId}", subject: structure, message: $"is in the structure list of player {slot} and is not registered in the structure registry");
+                    toVerify.Add((slot, structure));
                 }
             }
         }
@@ -70,12 +58,33 @@ public sealed class PlayerStructuresRule : InvariantRule
             yield break;
         }
 
+        List<InvariantViolation>? missing = null;
         for (int i = 0; i < control.GetCount(); i++)
         {
-            if (control.GetRawChild(i) is PlayerStructure structure && structure.Status.Contains(MapObjectStatuses.Activated)
-                && structure.Player is PlayerId player && player.Index < world.Players.Count && !listed.Contains(structure.StructureId, value: structure))
+            if (control.GetRawChild(i) is PlayerStructure structure
+                && !listed.TryMark(structure.StructureId, value: structure)
+                && structure.Status.Contains(MapObjectStatuses.Activated)
+                && structure.Player is PlayerId player
+                && player.Index < world.Players.Count)
             {
-                yield return Violation(world, key: $"missing:s{structure.StructureId}", subject: structure, message: $"is activated and not in the structure list of player {player}");
+                missing ??= [];
+                missing.Add(Violation(world, key: $"missing:s{structure.StructureId}", subject: structure, message: $"is activated and not in the structure list of player {player}"));
+            }
+        }
+
+        foreach ((int slot, PlayerStructure structure) in toVerify)
+        {
+            if (!listed.IsMarked(structure.StructureId, value: structure))
+            {
+                yield return Violation(world, key: $"unregistered:s{structure.StructureId}", subject: structure, message: $"is in the structure list of player {slot} and is not registered in the structure registry");
+            }
+        }
+
+        if (missing is not null)
+        {
+            foreach (InvariantViolation violation in missing)
+            {
+                yield return violation;
             }
         }
     }

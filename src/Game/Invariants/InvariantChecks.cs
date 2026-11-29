@@ -31,7 +31,8 @@ public static class InvariantChecks
     // on TokenExecutor so TokenExecutor preserves the original's snapshotted field layout.
     private static int s_executionDepth;
 
-    // Optional test-only rule run at the end of AfterTokenEvent to test the exception barrier.
+    // Optional test-only rule run before the built-in rules in AfterTokenEvent to test the
+    // exception barrier and up-front shared-list build.
     private static InvariantRule? s_extraRuleForTest;
 
     /// <summary>
@@ -40,6 +41,14 @@ public static class InvariantChecks
     /// </summary>
     public static bool IsEnabled { get; set; } = true;
 
+    // Cheap-path exemption: the eight cheap rules (UnitTableRule, UnitHolderRule, PlayerArmiesRule,
+    // PlayerSlotsRule, PlayerStructuresRule, StructureIdsRule, PlayerHeroesRule and
+    // AIGroupMembershipRule) read only registries, player lists and AI groups. Only the eight
+    // turn-end rules consume the shared map and site lists: FieldSpriteListRule walks Fields, and
+    // OneArmyPerFieldRule, ArmyLocationRule, ArmySizeRule, ArmyTroopsRule, ArmyRegistrationRule,
+    // HitPointsRule and MovePointsRule read ArmySprites, UnownedArmySprites and SiteArmies. Both
+    // AfterTokenEvent and Check therefore skip BuildSharedLists when isCheapOnly is true. Any new
+    // cheap rule that reads one of those lists requires revisiting this exemption.
     /// <summary>The rules, the structural ones first.</summary>
     public static IReadOnlyList<InvariantRule> Rules { get; } =
     [
@@ -70,10 +79,27 @@ public static class InvariantChecks
     /// <summary>Raised once for each distinct violation key a check finds on a map.</summary>
     public static event EventHandler<InvariantViolationEventArgs>? Violated;
 
-    /// <summary>The violations of the rules in the world. Only the cheap rules run when <paramref name="isCheapOnly"/> is set.</summary>
+    /// <summary>
+    /// The violations of the rules in the world. Only the cheap rules run when
+    /// <paramref name="isCheapOnly"/> is set. A fault while building the shared map and site lists
+    /// returns one world <see cref="CheckerFaultRule"/> violation, matching <see cref="AfterTokenEvent"/>.
+    /// </summary>
     public static IReadOnlyList<InvariantViolation> Check(InvariantWorld world, bool isCheapOnly = false)
     {
         List<InvariantViolation> violations = [];
+        if (!isCheapOnly)
+        {
+            try
+            {
+                world.BuildSharedLists();
+            }
+            catch (Exception error)
+            {
+                violations.Add(FormatFault("world", tokenEvent: null, day: world.Day, error: error));
+                return violations;
+            }
+        }
+
         foreach (InvariantRule rule in Rules)
         {
             if (!isCheapOnly || rule.IsCheap)
@@ -132,8 +158,8 @@ public static class InvariantChecks
             }
 
             runningPhase = "world";
-            InvariantWorld world = InvariantWorld.Of(map);
             bool isCheapOnly = tokenEvent is null || !tokenEvent.EndsTurn;
+            InvariantWorld world = InvariantWorld.Of(map, isFullCheck: !isCheapOnly);
             List<InvariantViolation> violations = [];
 
             void RunRule(InvariantRule rule)
@@ -153,14 +179,14 @@ public static class InvariantChecks
                 }
             }
 
-            foreach (InvariantRule rule in Rules)
-            {
-                RunRule(rule);
-            }
-
             if (s_extraRuleForTest is InvariantRule extra)
             {
                 RunRule(extra);
+            }
+
+            foreach (InvariantRule rule in Rules)
+            {
+                RunRule(rule);
             }
 
             CheckCount += 1;

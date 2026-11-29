@@ -18,7 +18,7 @@ public sealed class StructureIdsRule : InvariantRule
         }
 
         Dictionary<int, Structure> byId = [];
-        KeyedReferenceSet<int, Structure> registered = new();
+        KeyedReferenceSet<int, Structure>? collisions = null;
         for (int i = 0; i < control.GetCount(); i++)
         {
             EngineObject? child = control.GetRawChild(i);
@@ -27,13 +27,19 @@ public sealed class StructureIdsRule : InvariantRule
                 string description = child is null ? "no structure" : $"a {child.GetType().Name}";
                 yield return Violation(world, key: $"slot:i{i}", subject: control, message: $"holds {description} in slot {i}");
             }
-            else if (!registered.Add(structure.StructureId, value: structure))
-            {
-                yield return Violation(world, key: $"dup:s{structure.StructureId}", subject: structure, message: "is registered twice");
-            }
             else if (!byId.TryAdd(structure.StructureId, value: structure))
             {
-                yield return Violation(world, key: $"id:s{structure.StructureId}:i{i}", subject: structure, message: $"has the id {structure.StructureId} of {byId[structure.StructureId]}");
+                Structure existing = byId[structure.StructureId];
+                if (ReferenceEquals(existing, structure) || (collisions is not null && !collisions.Add(structure.StructureId, value: structure)))
+                {
+                    yield return Violation(world, key: $"dup:s{structure.StructureId}", subject: structure, message: "is registered twice");
+                }
+                else
+                {
+                    collisions ??= new();
+                    _ = collisions.Add(structure.StructureId, value: structure);
+                    yield return Violation(world, key: $"id:s{structure.StructureId}:i{i}", subject: structure, message: $"has the id {structure.StructureId} of {existing}");
+                }
             }
         }
     }

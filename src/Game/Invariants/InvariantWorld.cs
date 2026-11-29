@@ -78,20 +78,35 @@ public sealed class InvariantWorld
     /// <summary>The defenders and prisoners armies held by registered exploration sites and dungeons.</summary>
     public IReadOnlyList<(Structure Site, Army Army)> SiteArmies => field ??= CollectSiteArmies();
 
-    /// <summary>The world of a running game.</summary>
-    public static InvariantWorld Of(StrategicMap map, bool? emulateOriginalBugs = null) => new()
+    /// <summary>The world of a running game. When <paramref name="isFullCheck"/> is set, the shared army-sprite and site-army lists are built up front.</summary>
+    public static InvariantWorld Of(StrategicMap map, bool? emulateOriginalBugs = null, bool isFullCheck = false)
     {
-        Day = map.Day,
-        Players = CollectPlayers(map.Players),
-        UnitControl = map.UnitControl,
-        HeroControl = map.HeroControl,
-        StructureControl = map.StructureControl,
-        GroupManager = map.AIGroupManager,
-        Groups = CollectGroups(map.AIGroupManager),
-        TurnOrder = [.. map.TurnOrder],
-        Fields = FieldsOf(map.MapContainer),
-        EmulateOriginalBugs = emulateOriginalBugs ?? GateSwitches.EmulateOriginalBugs,
-    };
+        InvariantWorld world = new()
+        {
+            Day = map.Day,
+            Players = CollectPlayers(map.Players),
+            UnitControl = map.UnitControl,
+            HeroControl = map.HeroControl,
+            StructureControl = map.StructureControl,
+            GroupManager = map.AIGroupManager,
+            Groups = CollectGroups(map.AIGroupManager),
+            TurnOrder = [.. map.TurnOrder],
+            Fields = FieldsOf(map.MapContainer),
+            EmulateOriginalBugs = emulateOriginalBugs ?? GateSwitches.EmulateOriginalBugs,
+        };
+        if (isFullCheck)
+        {
+            world.BuildSharedLists();
+        }
+
+        return world;
+    }
+
+    internal void BuildSharedLists()
+    {
+        EnsureArmySprites();
+        _ = SiteArmies;
+    }
 
     private static List<Player> CollectPlayers(PlayerCollection? players)
     {
