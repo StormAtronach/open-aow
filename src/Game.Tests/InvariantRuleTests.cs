@@ -1,0 +1,1015 @@
+using System.Diagnostics;
+using System.Reflection;
+using Aow.Engine.Nodes;
+using Aow.Game.AI.Groups;
+using Aow.Game.Commands;
+using Aow.Game.Draw;
+using Aow.Game.Invariants;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
+using Aow.Game.Session;
+using Aow.Game.Units;
+using Aow.Game.World;
+using Aow.Game.World.Map;
+using Aow.Game.World.Movement;
+using Aow.Game.World.Structures;
+using Aow.Headless;
+
+namespace Aow.Game.Tests;
+
+/// <summary>
+/// The invariant rules of issue 404. A small valid world keeps every rule, and each case breaks
+/// one invariant and finds the violation under the rule's name.
+/// </summary>
+[Collection("Engine")]
+[EngineState]
+public sealed class InvariantRuleTests
+{
+    [Fact]
+    public void AValidWorldKeepsEveryRule()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        _ = world.PlaceArmy(x: 1, y: 2, player: PlayerId.Independent);
+
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void EveryRuleHasItsOwnHyphenatedName()
+    {
+        string[] names = [.. InvariantChecks.Rules.Select(static rule => rule.Name)];
+
+        Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(names, name => Assert.Matches(expectedRegexPattern: "^[a-z]+(-[a-z]+)*$", actualString: name));
+    }
+
+    [Fact]
+    public void ACheckAfterAnEndedTurnOfAValidWorldReportsNothing()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        List<InvariantViolation> reported = [];
+        void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
+        long checks = InvariantChecks.CheckCount;
+        InvariantChecks.Violated += Record;
+        try
+        {
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 });
+        }
+        finally
+        {
+            InvariantChecks.Violated -= Record;
+        }
+
+        Assert.Empty(reported);
+        Assert.Equal(checks + 1, InvariantChecks.CheckCount);
+    }
+
+    [Fact]
+    public void TheHeadlessRequestChecksInvariantsByDefault()
+    {
+        HostRequest standard = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out"]);
+        HostRequest disabled = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out", "--no-invariant-checks"]);
+
+        Assert.True(InvariantChecks.IsEnabled);
+        Assert.True(standard.ChecksInvariants);
+        Assert.False(disabled.ChecksInvariants);
+    }
+
+    [Fact]
+    public void TokenExecutorChecksTheEnginesMapAndSkipsDetachedExecutors()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        long checks = InvariantChecks.CheckCount;
+
+        TokenExecutor detached = new(null);
+        _ = detached.ExecuteTokenEvent(new TokenEvent(null!) { Holder = EngineFixture.Engine });
+        Assert.Equal(checks, InvariantChecks.CheckCount);
+
+        using TokenManager manager = new(EngineFixture.Engine);
+        _ = manager.TokenExecutor.ExecuteTokenEvent(new TokenEvent(null!) { Holder = EngineFixture.Engine });
+        Assert.Equal(checks + 1, InvariantChecks.CheckCount);
+    }
+
+    [Fact]
+    public void TwoUnitsUnderOneIdBreakTheUnitTable()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        (_, Unit other) = world.PlaceArmy(x: 1, y: 0, player: PlayerId.Player1);
+        other.UnitId = unit.UnitId;
+
+        AssertBroken(world, rule: "unit-table");
+    }
+
+    [Fact]
+    public void ARegisteredUnitWithoutAHolderBreaksTheUnitHolderRule()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Unit loose = world.NewUnit(PlayerId.Player1);
+        world.Register(loose);
+
+        AssertBroken(world, rule: "unit-holder");
+    }
+
+    [Fact]
+    public void AnUnplacedOrDeadHeroInTheHeroRegistryKeepsTheUnitHolderRule()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Hero poolHero = new(null) { Holder = EngineFixture.Engine, UnitId = 99, Player = null };
+        _ = world.Map.HeroControl!.RegisterHero(poolHero);
+        world.Register(poolHero);
+
+        Hero deadHero = new(null) { Holder = EngineFixture.Engine, UnitId = 100, Player = null };
+        typeof(Hero).GetProperty(nameof(Hero.HeroStatus), bindingAttr: BindingFlags.Public | BindingFlags.Instance)!.SetValue(deadHero, value: HeroStatuses.Died);
+        _ = world.Map.HeroControl.RegisterHero(deadHero);
+        world.Register(deadHero);
+
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+
+        world.Map.HeroControl.UnregisterHero(poolHero);
+        AssertBroken(world, rule: "unit-holder");
+    }
+
+    [Fact]
+    public void ALivingOwnerlessHeroWithAPlayerBreaksTheUnitHolderRule()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Hero strayHero = new(null) { Holder = EngineFixture.Engine, UnitId = 101, Player = PlayerId.Player1 };
+        _ = world.Map.HeroControl!.RegisterHero(strayHero);
+        _ = world.Map.Players[PlayerId.Player1].Heroes.AddChild(strayHero);
+        world.Register(strayHero);
+
+        AssertBroken(world, rule: "unit-holder");
+        AssertBroken(world, rule: "player-heroes");
+    }
+
+    [Fact]
+    public void ASpriteTwiceOnAFieldBreaksTheFieldSpriteList()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        MapField field = world.Field(x: 0, y: 0);
+        _ = field.AddHexSprite(field.GetArmyHexSprite(), hexNumber: 0);
+
+        Assert.NotNull(army);
+        AssertBroken(world, rule: "field-sprite-list");
+    }
+
+    [Fact]
+    public void TwoArmiesOnAFieldBreakOneArmyPerField()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+
+        AssertBroken(world, rule: "one-army-per-field");
+    }
+
+    [Fact]
+    public void AnArmyAwayFromItsFieldBreaksTheArmyLocation()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        army.Location = new MapCoordinate(X: 2, Y: 2, MapLevel: 0);
+
+        AssertBroken(world, rule: "army-location");
+    }
+
+    [Fact]
+    public void AnArmySpriteWithAnotherOwnerBreaksTheArmyLocation()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        ArmyHexSprite sprite = world.Field(x: 0, y: 0).GetArmyHexSprite();
+        // A legitimate draw-overlap reference on a neighbouring field points back to its home field.
+        _ = world.Field(x: 1, y: 0).AddHexSprite(sprite, hexNumber: 1);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+
+        _ = world.Field(x: 1, y: 0).RemoveHexSprite(sprite);
+        sprite.SetOwnerWithoutNotify(world.Field(x: 1, y: 0));
+        AssertBroken(world, rule: "army-location");
+
+        sprite.SetOwnerWithoutNotify(null);
+        AssertBroken(world, rule: "army-location");
+    }
+
+    [Fact]
+    public void DistinctArmiesOfOnePlayerProduceDistinctViolationSubjects()
+    {
+        using World world = new();
+        (Army first, Unit firstUnit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        (Army second, Unit secondUnit) = world.PlaceArmy(x: 1, y: 0, player: PlayerId.Player1);
+        _ = first.RemoveChild(firstUnit);
+        firstUnit.SetOwnerWithoutNotify(null);
+        world.Unregister(firstUnit);
+        _ = second.RemoveChild(secondUnit);
+        secondUnit.SetOwnerWithoutNotify(null);
+        world.Unregister(secondUnit);
+
+        IReadOnlyList<InvariantViolation> violations = [.. InvariantChecks.Check(world.Invariants).Where(violation => violation.Rule == "army-size")];
+        Assert.Equal(2, violations.Count);
+        Assert.NotEqual(violations[0].Subject, violations[1].Subject);
+        Assert.Contains(violations, violation => violation.Subject.Contains("0,0 L0", comparisonType: StringComparison.Ordinal));
+        Assert.Contains(violations, violation => violation.Subject.Contains("1,0 L0", comparisonType: StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnEmptyArmyOnTheMapBreaksTheArmySize()
+    {
+        using World world = new();
+        (Army army, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        _ = army.RemoveChild(unit);
+        unit.SetOwnerWithoutNotify(null);
+        world.Unregister(unit);
+
+        AssertBroken(world, rule: "army-size");
+    }
+
+    [Fact]
+    public void NineUnitsInAnArmyBreakTheArmySize()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        for (int i = 0; i < 8; i++)
+        {
+            world.Join(army, unit: world.NewUnit(PlayerId.Player1));
+        }
+
+        AssertBroken(world, rule: "army-size");
+    }
+
+    [Fact]
+    public void AUnitOfAnotherPlayerBreaksTheArmyTroops()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        unit.Player = PlayerId.Independent;
+
+        AssertBroken(world, rule: "army-troops");
+    }
+
+    [Fact]
+    public void AUnitWithWrongHolderOrNotActivatedBreaksTheArmyTroops()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        unit.UnitStatus &= ~UnitStatuses.Activated;
+
+        AssertBroken(world, rule: "army-troops");
+
+        unit.UnitStatus |= UnitStatuses.Activated;
+        unit.SetOwnerWithoutNotify(null);
+        AssertBroken(world, rule: "army-troops");
+    }
+
+    [Fact]
+    public void AnArmyListedTwiceBreaksThePlayerArmies()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        _ = world.Map.Players[PlayerId.Player1].Armies.AddChild(army);
+
+        AssertBroken(world, rule: "player-armies");
+    }
+
+    [Fact]
+    public void AnArmyInTheListOfAnotherPlayerBreaksThePlayerArmies()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        _ = world.Map.Players[PlayerId.Independent].Armies.AddChild(army);
+        _ = world.Map.Players[PlayerId.Player1].Armies.AddChild(world.PlaceArmy(x: 1, y: 1, player: PlayerId.Player1).Army);
+        _ = world.Map.Players[PlayerId.Player1].Armies.RemoveChild(army);
+
+        AssertBroken(world, rule: "player-armies");
+    }
+
+    [Fact]
+    public void AnActivatedArmyOutsideItsPlayersListBreaksTheArmyRegistration()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        (Army army, _) = world.PlaceArmy(x: 1, y: 0, player: PlayerId.Player1);
+        _ = world.Map.Players[PlayerId.Player1].Armies.RemoveChild(army);
+
+        AssertBroken(world, rule: "army-registration");
+    }
+
+    [Fact]
+    public void AListedArmyOffTheMapBreaksTheArmyRegistration()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Army army = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1, Status = ArmyStatuses.Activated };
+        _ = world.Map.Players[PlayerId.Player1].Armies.AddChild(army);
+
+        AssertBroken(world, rule: "army-registration");
+    }
+
+    [Fact]
+    public void AnExplorationSiteDefendersOrDungeonPrisonersArmyKeepsTheArmyRegistration()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Dungeon dungeon = new(null!) { Holder = EngineFixture.Engine };
+        world.Map.StructureControl!.Register(dungeon);
+        DefendersArmy defenders = dungeon.GetDefenders();
+        defenders.Player = PlayerId.Independent;
+        defenders.Status |= ArmyStatuses.Activated;
+        _ = world.Map.Players[PlayerId.Independent].Armies.AddChild(defenders);
+        dungeon.Prisoners.Player = PlayerId.Independent;
+        dungeon.Prisoners.Status |= ArmyStatuses.Activated;
+        _ = world.Map.Players[PlayerId.Independent].Armies.AddChild(dungeon.Prisoners);
+
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void ASiteArmyMissingFromItsPlayersListBreaksTheArmyRegistration()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Dungeon dungeon = new(null!) { Holder = EngineFixture.Engine };
+        world.Map.StructureControl!.Register(dungeon);
+        DefendersArmy defenders = dungeon.GetDefenders();
+        defenders.Player = PlayerId.Independent;
+        defenders.Status |= ArmyStatuses.Activated;
+
+        AssertBroken(world, rule: "army-registration");
+    }
+
+    [Fact]
+    public void APlayerInAnotherSlotBreaksThePlayerSlots()
+    {
+        using World world = new();
+        world.Map.Players[PlayerId.Player1].PlayerIndex = PlayerId.Player2;
+
+        AssertBroken(world, rule: "player-slots");
+    }
+
+    [Fact]
+    public void APlayerTwiceInTheTurnOrderBreaksThePlayerSlots()
+    {
+        using World world = new();
+        _ = world.Map.TurnOrder.Add(0);
+        _ = world.Map.TurnOrder.Add(1);
+        _ = world.Map.TurnOrder.Add(1);
+
+        AssertBroken(world, rule: "player-slots");
+    }
+
+    [Fact]
+    public void ATurnOrderWithoutTheIndependentPlayerFirstBreaksThePlayerSlots()
+    {
+        using World world = new();
+        _ = world.Map.TurnOrder.Add(1);
+        _ = world.Map.TurnOrder.Add(0);
+
+        AssertBroken(world, rule: "player-slots");
+    }
+
+    [Fact]
+    public void AStructureInTheListOfAnotherPlayerBreaksThePlayerStructures()
+    {
+        using World world = new();
+        PlayerStructure structure = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        _ = world.Map.Players[PlayerId.Independent].Structures.AddChild(structure);
+
+        AssertBroken(world, rule: "player-structures");
+    }
+
+    [Fact]
+    public void AnActivatedStructureMissingFromItsPlayersListBreaksThePlayerStructures()
+    {
+        using World world = new();
+        PlayerStructure structure = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        typeof(MapObject).GetProperty(nameof(MapObject.Status), bindingAttr: BindingFlags.Public | BindingFlags.Instance)!.SetValue(structure, value: MapObjectStatuses.Activated);
+        world.Map.StructureControl!.Register(structure);
+
+        AssertBroken(world, rule: "player-structures");
+    }
+
+    [Fact]
+    public void TwoStructuresUnderOneIdBreakTheStructureIds()
+    {
+        using World world = new();
+        PlayerStructure first = new(null) { Holder = EngineFixture.Engine };
+        PlayerStructure second = new(null) { Holder = EngineFixture.Engine };
+        world.Map.StructureControl!.Register(first);
+        world.Map.StructureControl.Register(second);
+        second.StructureId = first.StructureId;
+
+        AssertBroken(world, rule: "structure-ids");
+    }
+
+    [Fact]
+    public void AHeroInTheListOfAnotherPlayerBreaksThePlayerHeroes()
+    {
+        using World world = new();
+        Hero hero = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        _ = world.Map.Players[PlayerId.Independent].Heroes.AddChild(hero);
+
+        AssertBroken(world, rule: "player-heroes");
+    }
+
+    [Fact]
+    public void AnActivatedHeroMissingFromItsPlayersListBreaksThePlayerHeroes()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Hero hero = new(null) { Holder = EngineFixture.Engine, UnitId = 55, Player = PlayerId.Player1 };
+        world.JoinHero(army, hero: hero);
+        _ = world.Map.HeroControl!.RegisterHero(hero);
+
+        AssertBroken(world, rule: "player-heroes");
+    }
+
+    [Fact]
+    public void AUnitOfAGroupThatDoesNotHoldItBreaksTheGroupMembership()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        unit.Group = new PassiveAIGroup(null!) { Holder = EngineFixture.Engine };
+
+        AssertBroken(world, rule: "ai-group-membership");
+    }
+
+    [Fact]
+    public void AUnitWithNoGroupAndAStaleGroupIdBreaksTheGroupMembership()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        unit.GroupId = 7;
+
+        AssertBroken(world, rule: "ai-group-membership");
+    }
+
+    [Fact]
+    public void ADeadUnitInAnArmyBreaksTheHitPoints()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        unit.SetHitPoints(0);
+
+        AssertBroken(world, rule: "hit-points");
+    }
+
+    [Fact]
+    public void ASiteArmyUnitOutOfRangeBreaksHitPointsAndMovePoints()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Dungeon dungeon = new(null!) { Holder = EngineFixture.Engine };
+        world.Map.StructureControl!.Register(dungeon);
+        DefendersArmy defenders = dungeon.GetDefenders();
+        defenders.Player = PlayerId.Independent;
+        defenders.Status |= ArmyStatuses.Activated;
+        _ = world.Map.Players[PlayerId.Independent].Armies.AddChild(defenders);
+        Unit defender = world.NewWalkingUnit(PlayerId.Independent);
+        world.Join(defenders, unit: defender);
+        defender.SetHitPoints(0);
+        typeof(Unit).GetField("_movePoints", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(defender, value: -1);
+
+        IReadOnlyList<InvariantViolation> violations = InvariantChecks.Check(world.Invariants);
+        Assert.Contains(violations, violation => violation.Rule == "hit-points");
+        Assert.Contains(violations, violation => violation.Rule == "move-points");
+    }
+
+    [Fact]
+    public void MoreMovePointsThanMovesBreakTheMovePoints()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        UnitResource slower = new(null) { Holder = EngineFixture.Engine };
+        typeof(UnitResource).GetProperty(nameof(UnitResource.Moves), bindingAttr: BindingFlags.Public | BindingFlags.Instance)!.SetValue(slower, value: 4);
+        unit.UnitResource = slower;
+
+        AssertBroken(world, rule: "move-points");
+    }
+
+    [Fact]
+    public void BugEmulationWaivesOnlyTheUpperBoundsOfHitPointsAndMovePoints()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        UnitResource weaker = new(null) { Holder = EngineFixture.Engine, Level = 1 };
+        typeof(UnitResource).GetProperty(nameof(UnitResource.Hits), bindingAttr: BindingFlags.Public | BindingFlags.Instance)!.SetValue(weaker, value: 2);
+        typeof(UnitResource).GetProperty(nameof(UnitResource.Moves), bindingAttr: BindingFlags.Public | BindingFlags.Instance)!.SetValue(weaker, value: 4);
+        unit.UnitResource = weaker;
+
+        IReadOnlyList<InvariantViolation> normal = InvariantChecks.Check(world.Invariants);
+        Assert.Contains(normal, violation => violation.Rule == "hit-points");
+        Assert.Contains(normal, violation => violation.Rule == "move-points");
+
+        InvariantWorld emulating = InvariantWorld.Of(world.Map, emulateOriginalBugs: true);
+        Assert.Empty(InvariantChecks.Check(emulating));
+
+        unit.SetHitPoints(0);
+        typeof(Unit).GetField("_movePoints", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(unit, value: -1);
+        IReadOnlyList<InvariantViolation> lowerBounds = InvariantChecks.Check(emulating);
+        Assert.Contains(lowerBounds, violation => violation.Rule == "hit-points");
+        Assert.Contains(lowerBounds, violation => violation.Rule == "move-points");
+    }
+
+    [Fact]
+    public void ASiteArmyUnitOfAnotherPlayerBreaksTheArmyTroops()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Dungeon dungeon = new(null!) { Holder = EngineFixture.Engine };
+        world.Map.StructureControl!.Register(dungeon);
+        DefendersArmy defenders = dungeon.GetDefenders();
+        defenders.Player = PlayerId.Independent;
+        defenders.Status |= ArmyStatuses.Activated;
+        _ = world.Map.Players[PlayerId.Independent].Armies.AddChild(defenders);
+        Unit intruder = world.NewWalkingUnit(PlayerId.Independent);
+        world.Join(defenders, unit: intruder);
+        intruder.Player = PlayerId.Player1;
+
+        AssertBroken(world, rule: "army-troops");
+    }
+
+    [Fact]
+    public void ADisposedArmyInAPlayersListReportsAViolationWithoutThrowing()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        world.DisposeLeavingStaleReferences(army);
+
+        IReadOnlyList<InvariantViolation> violations = InvariantChecks.Check(world.Invariants);
+        Assert.Contains(violations, violation => violation.Rule == "player-armies");
+        Assert.Contains(violations, violation => violation.Rule == "army-size");
+        Assert.Contains(violations, violation => violation.Rule == "army-troops");
+    }
+
+    [Fact]
+    public void ADisposedHolderReportsUnitHolderWithoutThrowing()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Army disposedHolder = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        Unit unit = world.NewUnit(PlayerId.Player1);
+        unit.SetOwnerWithoutNotify(disposedHolder);
+        world.Register(unit);
+        world.DisposeLeavingStaleReferences(disposedHolder);
+
+        AssertBroken(world, rule: "unit-holder");
+    }
+
+    [Fact]
+    public void AWrongTypedChildInListsAndArmiesReportsWithoutThrowing()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        PassiveAIGroup group = new(world.Map.AIGroupManager!) { Holder = EngineFixture.Engine, GroupId = 7 };
+
+        Item strayItem = new(null) { Holder = EngineFixture.Engine };
+        InjectRawChild(army, child: strayItem);
+        InjectRawChild(world.Map.Players[PlayerId.Player1].Armies.Holder, child: strayItem);
+        InjectRawChild(world.Map.Players[PlayerId.Player1].Heroes, child: strayItem);
+        InjectRawChild(world.Map.Players[PlayerId.Player1].Structures, child: strayItem);
+        InjectRawChild(group, child: strayItem);
+
+        IReadOnlyList<InvariantViolation> violations = InvariantChecks.Check(world.Invariants);
+        Assert.Contains(violations, violation => violation.Rule == "army-troops");
+        Assert.Contains(violations, violation => violation.Rule == "player-armies");
+        Assert.Contains(violations, violation => violation.Rule == "player-heroes");
+        Assert.Contains(violations, violation => violation.Rule == "player-structures");
+        Assert.Contains(violations, violation => violation.Rule == "ai-group-membership");
+    }
+
+    [Fact]
+    public void AFieldCountBeyondItsSpriteArrayReportsWithoutThrowing()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        MapField field = world.Field(x: 0, y: 0);
+        field.StoredCount = field.HexSpriteList.Length + 3;
+
+        AssertBroken(world, rule: "field-sprite-list");
+    }
+
+    [Fact]
+    public void AThrowingRuleLeavesTheEventDeletedAndExecutorNotExecuting()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        using TokenManager manager = new(EngineFixture.Engine);
+        TokenExecutor executor = manager.TokenExecutor;
+        TokenEvent queued = new(null!) { Holder = EngineFixture.Engine };
+        executor.AddSystemEvent(queued);
+
+        List<InvariantViolation> reported = [];
+        List<string> debugFailures = [];
+        void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
+
+        using IDisposable listenerScope = WithRecordingListener(debugFailures);
+        using IDisposable extraRule = InvariantChecks.WithExtraRuleForTest(new ThrowingRule());
+        InvariantChecks.Violated += Record;
+        try
+        {
+            _ = executor.ProcessSystemTokenEvents();
+        }
+        finally
+        {
+            InvariantChecks.Violated -= Record;
+        }
+
+        Assert.Equal(0, executor.SystemEvents.Count);
+        Assert.False(executor.Executing);
+        InvariantViolation fault = Assert.Single(reported);
+        Assert.Equal(InvariantChecks.CheckerFaultRule, fault.Rule);
+        Assert.Contains("throwing-test-rule", fault.Subject, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(nameof(TokenEvent), fault.Subject, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(nameof(InvalidOperationException), fault.Message, comparisonType: StringComparison.Ordinal);
+        _ = Assert.Single(debugFailures);
+    }
+
+    [Fact]
+    public void APersistentBreakAcrossMovesReportsOncePerMapAndDistinctOffMapArmiesStaySeparate()
+    {
+        using World world = new();
+        (Army army, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        unit.GroupId = 7;
+
+        List<InvariantViolation> reported = [];
+        List<string> debugFailures = [];
+        void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
+
+        using IDisposable listenerScope = WithRecordingListener(debugFailures);
+        InvariantChecks.Violated += Record;
+        try
+        {
+            TokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: tokenEvent);
+            army.Location = new MapCoordinate(X: 1, Y: 1, MapLevel: 0);
+            world.Map.Day = 4;
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: tokenEvent);
+        }
+        finally
+        {
+            InvariantChecks.Violated -= Record;
+        }
+
+        InvariantViolation single = Assert.Single(reported);
+        Assert.Equal("ai-group-membership", single.Rule);
+
+        Army firstOffMap = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        Army secondOffMap = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        world.Join(firstOffMap, unit: world.NewUnit(PlayerId.Player1));
+        world.Join(secondOffMap, unit: world.NewUnit(PlayerId.Player1));
+        _ = world.Map.Players[PlayerId.Player1].Armies.AddChild(firstOffMap);
+        _ = world.Map.Players[PlayerId.Player1].Armies.AddChild(secondOffMap);
+
+        IReadOnlyList<InvariantViolation> offMap = [.. InvariantChecks.Check(world.Invariants).Where(violation => violation.Rule == "player-armies")];
+        Assert.Equal(2, offMap.Count);
+        Assert.NotEqual(offMap[0].Key, offMap[1].Key);
+        Assert.NotEqual(offMap[0].Subject, offMap[1].Subject);
+    }
+
+    [Fact]
+    public void TwoSequentialNestedTokenEventsCheckOnlyOnceAtTheOutermostEnd()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        using TokenManager manager = new(EngineFixture.Engine);
+        long checks = InvariantChecks.CheckCount;
+
+        _ = manager.TokenExecutor.ExecuteTokenEvent(new NestedParentTokenEvent());
+
+        Assert.Equal(checks + 1, InvariantChecks.CheckCount);
+    }
+
+    [Fact]
+    public void ADisposedStructureControlReportsPlayerStructuresWithoutThrowing()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        PlayerStructure structure = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        typeof(MapObject).GetProperty(nameof(MapObject.Status), bindingAttr: BindingFlags.Public | BindingFlags.Instance)!.SetValue(structure, value: MapObjectStatuses.Activated);
+        world.Map.StructureControl!.Register(structure);
+        _ = world.Map.Players[PlayerId.Player1].Structures.AddChild(structure);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+
+        world.Map.StructureControl.Dispose();
+
+        AssertBroken(world, rule: "player-structures");
+    }
+
+    [Fact]
+    public void ADisposedHeroControlReportsPlayerHeroesWithoutThrowing()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Hero hero = new(null) { Holder = EngineFixture.Engine, UnitId = 77, Player = PlayerId.Player1, HitPoints = 5 };
+        world.JoinHero(army, hero: hero);
+        _ = world.Map.HeroControl!.RegisterHero(hero);
+        _ = world.Map.Players[PlayerId.Player1].Heroes.AddChild(hero);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+
+        world.Map.HeroControl.Dispose();
+
+        AssertBroken(world, rule: "player-heroes");
+    }
+
+    [Fact]
+    public void AThrowingRuleDoesNotBlindOtherRulesOnTheSameOrLaterChecks()
+    {
+        using World world = new();
+        (_, Unit first) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        (_, Unit second) = world.PlaceArmy(x: 1, y: 0, player: PlayerId.Player1);
+        first.GroupId = 7;
+
+        List<InvariantViolation> reported = [];
+        List<string> debugFailures = [];
+        void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
+
+        using IDisposable listenerScope = WithRecordingListener(debugFailures);
+        using IDisposable extraRule = InvariantChecks.WithExtraRuleForTest(new ThrowingRule());
+        InvariantChecks.Violated += Record;
+        try
+        {
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            Assert.Contains(reported, violation => violation.Rule == InvariantChecks.CheckerFaultRule);
+            Assert.Contains(reported, violation => violation.Rule == "ai-group-membership");
+
+            second.GroupId = 9;
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+        }
+        finally
+        {
+            InvariantChecks.Violated -= Record;
+        }
+
+        Assert.Equal(2, reported.Count(violation => violation.Rule == "ai-group-membership"));
+        _ = Assert.Single(reported, violation => violation.Rule == InvariantChecks.CheckerFaultRule);
+    }
+
+    [Fact]
+    public void AWrongTypedChildInAIGroupManagerReportsAndStillRunsOtherRules()
+    {
+        using World world = new();
+        (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Item strayItem = new(null) { Holder = EngineFixture.Engine };
+        InjectRawChild(world.Map.AIGroupManager!, child: strayItem);
+        unit.SetOwnerWithoutNotify(null);
+
+        List<InvariantViolation> reported = [];
+        List<string> debugFailures = [];
+        void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
+
+        using IDisposable listenerScope = WithRecordingListener(debugFailures);
+        InvariantChecks.Violated += Record;
+        try
+        {
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+        }
+        finally
+        {
+            InvariantChecks.Violated -= Record;
+        }
+
+        Assert.Contains(reported, violation => violation.Rule == "ai-group-membership");
+        Assert.Contains(reported, violation => violation.Rule == "unit-holder");
+        Assert.DoesNotContain(reported, violation => violation.Rule == InvariantChecks.CheckerFaultRule);
+    }
+
+    [Fact]
+    public void AThrowingViolatedSubscriberDoesNotDropRemainingViolations()
+    {
+        using World world = new();
+        (_, Unit first) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        (_, Unit second) = world.PlaceArmy(x: 1, y: 0, player: PlayerId.Player1);
+        first.GroupId = 7;
+        second.SetOwnerWithoutNotify(null);
+
+        List<string> debugFailures = [];
+        static void ThrowOnViolation(object? sender, InvariantViolationEventArgs e) => throw new InvalidOperationException("simulated subscriber failure");
+
+        using IDisposable listenerScope = WithRecordingListener(debugFailures);
+        InvariantChecks.Violated += ThrowOnViolation;
+        try
+        {
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+        }
+        finally
+        {
+            InvariantChecks.Violated -= ThrowOnViolation;
+        }
+
+        Assert.Contains(debugFailures, failure => failure.Contains("ai-group-membership", comparisonType: StringComparison.Ordinal));
+        Assert.Contains(debugFailures, failure => failure.Contains("unit-holder", comparisonType: StringComparison.Ordinal));
+        Assert.Contains(debugFailures, failure => failure.Contains(InvariantChecks.CheckerFaultRule, comparisonType: StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ADayZeroMapIsSkippedByAfterTokenEvent()
+    {
+        using World world = new();
+        (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        Hero hero = new(null) { Holder = EngineFixture.Engine, UnitId = 88, Player = PlayerId.Player1 };
+        world.JoinHero(army, hero: hero);
+        _ = world.Map.HeroControl!.RegisterHero(hero);
+        _ = world.Map.Players[PlayerId.Player1].Heroes.AddChild(hero);
+        world.Map.Day = 0;
+
+        List<InvariantViolation> reported = [];
+        List<string> debugFailures = [];
+        void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
+
+        long checksBefore = InvariantChecks.CheckCount;
+        using IDisposable listenerScope = WithRecordingListener(debugFailures);
+        InvariantChecks.Violated += Record;
+        try
+        {
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
+        }
+        finally
+        {
+            InvariantChecks.Violated -= Record;
+        }
+
+        Assert.Equal(checksBefore, InvariantChecks.CheckCount);
+        Assert.Empty(reported);
+        Assert.Empty(debugFailures);
+    }
+
+    private static void InjectRawChild(CustomNode node, EngineObject child)
+    {
+        FieldInfo? field = null;
+        for (Type? current = node.GetType(); current is not null && field is null; current = current.BaseType)
+        {
+            field = current.GetField("_children", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        }
+
+        EngineObjectList list = (EngineObjectList)field!.GetValue(node)!;
+        _ = list.Add(child);
+    }
+
+    private static IDisposable WithRecordingListener(List<string> failures)
+    {
+        TraceListener[] saved = new TraceListener[Trace.Listeners.Count];
+        Trace.Listeners.CopyTo(saved, index: 0);
+        RecordingTraceListener.Install(record: failures.Add);
+        return new ListenerRestoreScope(saved);
+    }
+
+    private sealed class ListenerRestoreScope(TraceListener[] saved) : IDisposable
+    {
+        public void Dispose()
+        {
+            Trace.Listeners.Clear();
+            Trace.Listeners.AddRange(saved);
+        }
+    }
+
+    private sealed class ThrowingRule : InvariantRule
+    {
+        public override string Name => "throwing-test-rule";
+
+        public override bool IsCheap => true;
+
+        public override IEnumerable<InvariantViolation> Check(InvariantWorld world)
+            => throw new InvalidOperationException("simulated rule failure");
+    }
+
+    private sealed class NestedParentTokenEvent() : TokenEvent(null!)
+    {
+        public override ExecuteResult Execute(TokenExecutor tokenExecutor)
+        {
+            _ = tokenExecutor.ExecuteTokenEvent(new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            _ = tokenExecutor.ExecuteTokenEvent(new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            return ExecuteResult.Done;
+        }
+    }
+
+    private static void AssertBroken(World world, string rule)
+    {
+        IReadOnlyList<InvariantViolation> violations = InvariantChecks.Check(world.Invariants);
+        Assert.Contains(violations, violation => violation.Rule == rule);
+        Assert.All(violations, violation =>
+        {
+            Assert.Equal(world.Map.Day, violation.Day);
+            Assert.NotEmpty(violation.Subject);
+            Assert.NotEmpty(violation.Message);
+        });
+    }
+
+    // A strategic map of three by three fields with the independent player and player 1, set as
+    // the current map for the case.
+    private sealed class World : IDisposable
+    {
+        private readonly IDisposable _mapScope;
+        private readonly UnitResource _resource = new(null) { Holder = EngineFixture.Engine };
+        private int _nextUnitId = 1;
+
+        public World()
+        {
+            Map = new StrategicMap(null, holder: EngineFixture.Engine) { Day = 3 };
+            MapContainer container = new(null) { Holder = EngineFixture.Engine };
+            MapLevel level = new(container);
+            level.CreateMapFieldList(3, 3);
+            Map.MapContainer = container;
+            for (int slot = 0; slot < Map.Players.Count; slot++)
+            {
+                Map.Players[slot].PlayerIndex = PlayerId.FromInt32(slot);
+            }
+
+            _mapScope = EngineFixture.UseMap(Map);
+        }
+
+        public StrategicMap Map { get; }
+
+        public InvariantWorld Invariants => InvariantWorld.Of(Map);
+
+        public MapField Field(int x, int y) => Map.MapContainer!.GetField(x, y, level: 0);
+
+        public Unit NewUnit(PlayerId player)
+        {
+            Unit unit = new(null) { Holder = EngineFixture.Engine, UnitResource = _resource, Player = player, UnitId = _nextUnitId++ };
+            unit.SetHitPoints(3);
+            unit.SetMovePoints(10);
+            return unit;
+        }
+
+        public Unit NewWalkingUnit(PlayerId player)
+        {
+            Unit unit = new WalkingUnit(null) { Holder = EngineFixture.Engine, UnitResource = _resource, Player = player, UnitId = _nextUnitId++ };
+            unit.SetHitPoints(3);
+            unit.SetMovePoints(10);
+            return unit;
+        }
+
+        private sealed class WalkingUnit(CustomNode? owner) : Unit(owner)
+        {
+            public override MoveTypes GetMoveTypes() => MoveTypes.Walking;
+        }
+
+        public void Register(Troop troop)
+        {
+            troop.UnitStatus |= UnitStatuses.Registered | UnitStatuses.Activated;
+            Map.UnitControl!.UnitTable.Add(troop.UnitId, value: troop);
+            Map.UnitControl.Units.Add(troop);
+        }
+
+        public void Unregister(Troop troop)
+        {
+            troop.UnitStatus &= ~(UnitStatuses.Registered | UnitStatuses.Activated);
+            _ = Map.UnitControl!.UnitTable.Remove(troop.UnitId);
+            _ = Map.UnitControl.Units.Remove(troop);
+        }
+
+        public void Join(Army army, Unit unit) => JoinTroop(army, troop: unit);
+
+        public void JoinHero(Army army, Hero hero) => JoinTroop(army, troop: hero);
+
+        private void JoinTroop(Army army, Troop troop)
+        {
+            ArmyStatuses previous = army.Status;
+            army.Status = previous & ~ArmyStatuses.Activated;
+            _ = army.AddChild(troop);
+            troop.SetOwnerWithoutNotify(army);
+            army.Status = previous;
+            Register(troop);
+        }
+
+        // An activated army of one unit on the field, in its player's army list.
+        public (Army Army, Unit Unit) PlaceArmy(int x, int y, PlayerId player)
+        {
+            MapField field = Field(x, y);
+            ArmyHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
+            _ = field.AddHexSprite(sprite, hexNumber: 0);
+            sprite.SetOwnerWithoutNotify(field);
+            Army army = sprite.Army!;
+            army.Player = player;
+            army.Location = field.Location;
+            army.Status |= ArmyStatuses.Activated;
+            Unit unit = NewUnit(player);
+            Join(army, unit: unit);
+            _ = Map.Players[player].Armies.AddChild(army);
+            return (army, unit);
+        }
+
+        public void DisposeLeavingStaleReferences(Army army)
+        {
+            HexSpriteMapStatuses previous = Map.Status;
+            Map.Status |= HexSpriteMapStatuses.Destroying;
+            try
+            {
+                army.Dispose();
+            }
+            finally
+            {
+                Map.Status = previous;
+            }
+        }
+
+        public void Dispose() => _mapScope.Dispose();
+    }
+}

@@ -128,6 +128,8 @@ public sealed class HeroControl : EngineObject
     // Hero.PAS:2461
     public int GetCount() => _heroes.GetCount();
 
+    internal EngineObject? GetRawChild(int index) => _heroes.GetChild(index);
+
     // Hero.PAS:2464
     public Hero FindId(int id) => _heroes.FindHero(id);
 

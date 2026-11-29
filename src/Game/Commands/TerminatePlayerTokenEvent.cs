@@ -20,6 +20,8 @@ public class TerminatePlayerTokenEvent(CustomNode? owner) : TokenEvent(owner)
     public ExitGameCallBack? ExitCallback { get; init; }
     public ExitGameMode ExitMode { get; init; }
 
+    internal override bool EndsTurn => true;
+
     // MoveT.PAS:3249
     public override void PersistFields(IPersister persister)
     {

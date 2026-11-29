@@ -95,6 +95,19 @@ public static partial class HostLog
     public static void SecondEventHandler(ILogger logger, string eventName, object owner, int count)
         => Safe(() => SecondEventHandlerCore(logger, eventName: eventName, owner: owner, count: count));
 
+    [LoggerMessage(EventId = 35517, Level = LogLevel.Error, Message = "Invariant {Rule} broken on day {Day} by {Subject}: {Text}")]
+    private static partial void InvariantBrokenCore(ILogger logger, string rule, int day, string subject, string text);
+
+    /// <summary>A game state breaks an invariant rule after a turn or a token event (issue 404).</summary>
+    public static void InvariantBroken(ILogger logger, string rule, int day, string subject, string text)
+        => Safe(() => InvariantBrokenCore(logger, rule: rule, day: day, subject: subject, text: text));
+
+    [LoggerMessage(EventId = 35518, Level = LogLevel.Error, Message = "Debug failure: {Text}")]
+    private static partial void DebugFailureCore(ILogger logger, string text);
+
+    /// <summary>A Debug.Fail that a host records as a run failure instead of ending the process (issue 404).</summary>
+    public static void DebugFailure(ILogger logger, string text) => Safe(() => DebugFailureCore(logger, text: text));
+
     private static void Safe(Action log)
     {
         try

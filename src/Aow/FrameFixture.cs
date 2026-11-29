@@ -9,6 +9,7 @@ using Aow.Formats;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Host;
+using Aow.Game.Invariants;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
@@ -98,6 +99,23 @@ internal sealed class FrameFixture
             }
         }
         AppDomain.CurrentDomain.FirstChanceException += Record;
+        // The invariant checker's violations and the Debug.Fail calls of the fixture (issue 404).
+        // The fixture records them all and fails at its end.
+        List<string> invariantViolations = [];
+        List<string> debugFailures = [];
+        void RecordViolation(object? sender, InvariantViolationEventArgs e) => invariantViolations.Add(e.Violation.ToString());
+        InvariantChecks.Violated += RecordViolation;
+        RecordingTraceListener.Install(record: text =>
+        {
+            // A violation in a Debug build also reaches Debug.Fail, and the record already names it.
+            if (invariantViolations.Contains(text))
+            {
+                return;
+            }
+
+            HostLog.DebugFailure(logger, text: text);
+            debugFailures.Add(text);
+        });
         string? saveDirectory = fixture._values.GetValueOrDefault("save_directory");
         if (saveDirectory is not null)
         {
@@ -545,9 +563,15 @@ internal sealed class FrameFixture
                 no_window = true,
                 silent = true,
                 checkpoint_frames = checkpoints,
-                snapshots = capturedSnapshots
+                snapshots = capturedSnapshots,
+                invariant_violations = invariantViolations,
+                debug_failures = debugFailures
             }, options: new JsonSerializerOptions { WriteIndented = true }) + "\n");
-            Console.WriteLine($"fixture {name}: map frame {StrategicMap.Current?.Frame}, combat frame {StrategicMap.Current?.CombatMap?.Frame}, {display.Frame} presentations, {applied} clicks, {width}x{height} RGB555LE, no window, silent");
+            Console.WriteLine($"fixture {name}: map frame {StrategicMap.Current?.Frame}, combat frame {StrategicMap.Current?.CombatMap?.Frame}, {display.Frame} presentations, {applied} clicks, {width}x{height} RGB555LE, no window, silent, {invariantViolations.Count} invariant violations");
+            if (invariantViolations.Count != 0 || debugFailures.Count != 0)
+            {
+                throw new InvalidOperationException($"Fixture broke invariants or failed a debug check:\n{string.Join("\n", values: invariantViolations.Concat(debugFailures))}");
+            }
         }
         finally
         {
@@ -559,6 +583,7 @@ internal sealed class FrameFixture
             FrameFixtureInputs.TacticalInitialized = null;
             DelphiRandom.RandomizeSeed = null;
             AppDomain.CurrentDomain.FirstChanceException -= Record;
+            InvariantChecks.Violated -= RecordViolation;
         }
         return 0;
     }

@@ -75,3 +75,66 @@ only a real duplicate (`ItemLibraryIdTests`).
 | layer | handling |
 |---|---|
 | oracle, scenarios, frames, persistence | unaffected: no compared run adds an item to a library whose library id matches a world item id or another library item (the gate of issue 346 passed with no rule) |
+
+## 4. Unit loads clamp stale hit points and move points (issue 404)
+
+**Original.** `TUnit.ReadWrite` reads `FMovePoints` and `FHitPoints` straight into their fields
+without clamping against the unit resource (`Unit.PAS` 2139 to 2140). Every runtime write clamps
+both fields (`TUnit.SetMovePoints` at `Unit.PAS:1937` and `TUnit.SetHitPoints` at
+`Unit.PAS:1945`). Shipped scenarios saved before patch 1.36 lowered unit stats in `Unitres.pfs`
+keep their pre-patch hit points until the unit takes damage or heals, and keep their pre-patch
+move points until the first turn refresh calls `SetMovePoints(Moves)`. Those extra hit points
+enter `TUnit.GetDefensiveStrength`, which shifts day-1 AI evaluation on affected maps.
+
+**Port.** On a normal load (`!persister.EmulatesOriginalBugs()`), `Unit.PersistFields` clamps
+`_hitPoints` to `GetHits()` and `_movePoints` to `Moves` right after `UnitResource` loads. Under
+`AOW_EMULATE_ORIGINAL_BUGS=1`, the load keeps the raw stored values so the oracle runs stay
+aligned with `AoW.exe`. The `hit-points` and `move-points` invariant rules waive only their upper
+bounds while `InvariantWorld.EmulateOriginalBugs` (defaulting to
+`GateSwitches.EmulateOriginalBugs`) is true, and keep their lower bounds active everywhere.
+
+**Census (2026-11-27).** Across the 23 shipped custom maps (`Scenario/Custom/*.hsm`), 89 units
+across 11 maps store `FHitPoints > Hits` (`After the Fall.HSM` 7, `Blood Isles.hsm` 2,
+`Cold Fusion.hsm` 2, `First Conflict.hsm` 4, `Heartwood Forest.HSM` 18, `Icedale.hsm` 38,
+`Kin Slayers.hsm` 4, `Mine All Mine.hsm` 6, `Mountain Clash.hsm` 3, `Reign of Chaos.hsm` 3,
+`Tutorial.hsm` 2). Three units across 2 maps store `FMovePoints > Moves` (`Cold Fusion.hsm` 2,
+`Reign of Chaos.hsm` 1). Among the 14 oracle scenarios, `large` (`After the Fall.HSM`) carries 2
+such units and `underground` (`Mine All Mine.hsm`) carries 6.
+
+| layer | handling |
+|---|---|
+| product tests | `PersistEquivalenceTests` pins both sides of the switch (normal load clamps `HitPoints` and `MovePoints`, emulated load keeps the raw stored values). `InvariantRuleTests` pins the upper-bound waiver and active lower bounds of `HitPointsRule` and `MovePointsRule` |
+| persistence | unaffected: G1, G2, the converter check and the own-format round trips move stored fields without running `Unit.PersistFields`, and `PersistCorpusTests` compares two port paths that share `Unit.PersistFields` |
+| oracle | emulated: `tools/oracle/run.py` runs each headless host with `AOW_EMULATE_ORIGINAL_BUGS=1`, so `large` and `underground` load the raw values and match `AoW.exe` saves and day-1 AI evaluation, while the invariant checker waives only the upper bounds |
+| scenarios, frames | emulated: `tools/oracle/verify_frames.py` runs each game host with `AOW_EMULATE_ORIGINAL_BUGS=1` so state and frame comparisons match the original, and the invariant checker waives only the upper bounds |
+
+## 5. Restored windows refresh cached game-object lists (issue 334)
+
+**Original.** `TGeneral.ShowWindows` (`AoWWinMan.pas` 436 to 451) restores `MagicWin.Dlg.Visible`
+and `AoWRealm.RealmWin.Dlg.Visible` directly without refreshing their list boxes. The change
+handlers for both windows are visibility-gated: `GlobalMagicChanged` and `MagicPlayerChanged` in
+`E3Globals.pas` (lines 194 to 197) skip refresh when `MagicWin.Dlg.Visible` is false, and the
+handlers in `aowMapEvents.pas` skip `RealmWin.UpdateOverview` when `RealmWin.Dlg.Visible` is false.
+A global enchantment disposed while the magic window is hidden stays as a dangling pointer in the
+restored global list. On the seat-change path the original called `ShowWindows` and then rebuilt
+the realm overview when visible (`aowMapEvents.pas` 433) and the player enchantment and power
+source lists (`aowMapEvents.pas` 435), so the player lists and the realm overview were never stale
+after a restore on that path. At battle end the original refreshed the player magic lists but
+neither the realm overview nor the global list.
+
+**Port.** `General.ShowWindows` restores the two windows through `MagicWindow.RestoreMagic` and
+`RealmWindow.RestoreOverview`. `General.RestoreGameWindows` uses the same two helpers but has no
+caller in the product today. `RestoreMagic` refreshes the player enchantment list, the power source
+list and the global enchantment list before showing the window when a strategic map is active. The
+extra rebuild of the player lists and the realm overview on the seat-change path (`MapEvents.cs:508`)
+is harmless because those lists were already rebuilt there. The battle-end path
+(`CombatMapEvents.cs:89`) is where the realm half of the fix matters. `RestoreOverview` shows the
+window first and then refreshes the selected overview tab, and the other tabs rebuild on a tab
+change. In hotseat play the global enchantment list is now rebuilt for the newly seated player.
+Before the fix that player saw the previous player's list.
+
+| layer | handling |
+|---|---|
+| product tests | `GlobalEnchantmentLifetimeTests` pins the refresh on `MagicWindow` (both restore paths) and `RealmWindow` when an object is disposed while hidden |
+| oracle, persistence | unaffected: UI list refreshes change no game state and no save |
+| scenarios, frames | unaffected: no compared fixture restores a window over a stale list, and live lists match when nothing changed while hidden |

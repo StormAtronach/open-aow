@@ -49,6 +49,85 @@ public sealed partial class PersistEquivalenceTests
         Assert.Equal(streamError.Message, treeError.Message);
     }
 
+    // Issue 404 (deviations.md section 4): a normal unit load clamps stale hit points and move
+    // points from pre-1.36 maps to the resource maximums on both backends.
+    [Fact]
+    public void AUnitLoadClampsStaleHitPointsAndMovePointsByDefault()
+    {
+        WithUnitResource(resource => WithDestroyingMap(_ =>
+        {
+            SchemaClass classValue = s_schema.Get("Unit");
+            (JsonObject document, byte[] image) = UnitImageWithStaleStats(resource, hitPoints: 10, movePoints: 30);
+            Assert.False(Factory.EmulateOriginalBugs);
+
+            using Unit fromOriginal = new(null) { Holder = EngineFixture.Engine };
+            TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: fromOriginal, Factory);
+            Assert.Equal(resource.Hits, fromOriginal.GetHitPoints());
+            Assert.Equal(resource.Moves, fromOriginal.GetMovePoints());
+
+            using Unit fromDocument = new(null) { Holder = EngineFixture.Engine };
+            TreeReader.Read(DocumentBackend.Read(document, classValue, s_schema, engine: "game"), objectValue: fromDocument, Factory);
+            Assert.Equal(resource.Hits, fromDocument.GetHitPoints());
+            Assert.Equal(resource.Moves, fromDocument.GetMovePoints());
+
+            // Rank bonus raises GetHits() above UnitResource.Hits. A normal load clamps to GetHits().
+            (JsonObject silverDocument, byte[] silverImage) = UnitImageWithStaleStats(resource, hitPoints: 10, movePoints: 30, experience: 2);
+            using Unit silver = new(null) { Holder = EngineFixture.Engine };
+            TreeReader.Read(OriginalBackend.Read(silverImage, classValue, s_schema, engine: "game"), objectValue: silver, Factory);
+            Assert.Equal(Unit.Rank.Silver, silver.GetRank());
+            Assert.Equal(resource.Hits + RankTables.RankHits[(int)Unit.Rank.Silver], silver.GetHitPoints());
+            using Unit silverFromDocument = new(null) { Holder = EngineFixture.Engine };
+            TreeReader.Read(DocumentBackend.Read(silverDocument, classValue, s_schema, engine: "game"), objectValue: silverFromDocument, Factory);
+            Assert.Equal(silver.GetHitPoints(), silverFromDocument.GetHitPoints());
+        }));
+    }
+
+    // Issue 404 (deviations.md section 4): under original-bug emulation a unit load keeps the
+    // raw stored hit points and move points on both backends so oracle runs match AoW.exe.
+    [Fact]
+    public void AUnitLoadKeepsRawHitPointsAndMovePointsUnderBugEmulation()
+    {
+        WithUnitResource(resource => WithDestroyingMap(_ =>
+        {
+            SchemaClass classValue = s_schema.Get("Unit");
+            (JsonObject document, byte[] image) = UnitImageWithStaleStats(resource, hitPoints: 10, movePoints: 30);
+            Assert.True(EmulatingFactory.EmulateOriginalBugs);
+
+            using Unit fromOriginal = new(null) { Holder = EngineFixture.Engine };
+            TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: fromOriginal, factory: EmulatingFactory);
+            Assert.Equal(10, fromOriginal.GetHitPoints());
+            Assert.Equal(30, fromOriginal.GetMovePoints());
+
+            using Unit fromDocument = new(null) { Holder = EngineFixture.Engine };
+            TreeReader.Read(DocumentBackend.Read(document, classValue, s_schema, engine: "game"), objectValue: fromDocument, factory: EmulatingFactory);
+            Assert.Equal(10, fromDocument.GetHitPoints());
+            Assert.Equal(30, fromDocument.GetMovePoints());
+        }));
+    }
+
+    private static (JsonObject Document, byte[] Image) UnitImageWithStaleStats(UnitResource resource, int hitPoints, int movePoints, int experience = 0)
+    {
+        resource.Level = 1;
+        using Unit source = new(null) { Holder = EngineFixture.Engine, UnitResource = resource };
+        if (experience != 0)
+        {
+            source.SetExperience(experience);
+        }
+
+        source.SetHitPoints(1);
+        source.SetMovePoints(1);
+        JsonObject document = PilotImage.Decode(Image(source), className: "Unit");
+        ReplaceMember(document, name: "HitPoints", value: hitPoints);
+        ReplaceMember(document, name: "MovePoints", value: movePoints);
+        return (document, PilotImage.Encode(document, className: "Unit"));
+
+        static void ReplaceMember(JsonObject target, string name, int value)
+        {
+            int index = target.Members.FindIndex(member => member.Name == name);
+            target.Members[index] = new JsonMember(name, new JsonInteger(value));
+        }
+    }
+
     // Hero.ReadWrite skips the inventory and the worn items and keeps the player it had while the
     // hero updates from its library. The write of such a hero and both loads into one agree.
     [Fact]

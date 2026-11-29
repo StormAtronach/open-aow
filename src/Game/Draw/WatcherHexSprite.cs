@@ -37,7 +37,7 @@ public sealed class WatcherHexSprite : SingleHexSprite
     public override void Dispose()
     {
         base.Dispose();
-        _ = Enchantment.Release();
+        Enchantment.Dispose();
     }
 
     // GlobalTargetSpells.pas:1344
