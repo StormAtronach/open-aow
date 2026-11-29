@@ -40,7 +40,6 @@ namespace Aow.Game;
 // DebugMessage, FStartupDirectory, FOptions
 public partial class GameEngine : OwningNode
 {
-    private int _messageCount;
 
     internal event NotifyEvent<EngineDebugNotification>? DebugMessageWritten;
 
@@ -228,26 +227,6 @@ public partial class GameEngine : OwningNode
         NotifyEvent<EngineDebugNotification>? handlers = DebugMessageWritten;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(DebugMessageWritten));
         handlers?.Invoke(notification);
-    }
-
-    // Engine.pas:8819
-    public void ResetMessageCount()
-    {
-        InitializeMessage(out EngineMessage message, messageId: 1, sender: this, sequence: _messageCount + 1);
-        MessageProc(ref message, sender: this);
-        _messageCount = 0;
-    }
-
-    // Engine.pas:8828
-    public int IncrementMessageCount()
-    {
-        _messageCount += 1;
-        if (_messageCount > 268435455)
-        {
-            ResetMessageCount();
-        }
-
-        return _messageCount;
     }
 
     // Engine.pas:8835
@@ -535,15 +514,6 @@ public partial class GameEngine : OwningNode
     }
 
     internal const EngineModes VerifyClasses = EngineModes.VerifyEObjects;
-
-    private static void InitializeMessage(out EngineMessage message, int messageId, EngineObject sender, int sequence)
-    {
-        message = default;
-        message.MessageId = messageId;
-        message.Sequence = sequence;
-        message.Sender = sender;
-        message.Result = -1;
-    }
 
     internal static void UnregisterSoundEngineClasses(GameEngine engine) => engine.UnregisterEngineClasses([EngineClass.Of<SfxSequence>(), EngineClass.Of<SfxLibrary>(), EngineClass.Of<Sfx>()]);
 

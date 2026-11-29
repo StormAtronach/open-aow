@@ -24,24 +24,7 @@ public class CombatImageLibraryTerrain(CustomNode? owner) : ImageLibraryTerrainM
     }
 
     // CombatILTer.pas:166
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 135169)
-        {
-            if (Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
-            {
-                // Defense lives on the combat resource. Another resource throws, as the old cast did.
-                CombatImageLibraryTerrainResource combatResource = GetResource<CombatImageLibraryTerrainResource>();
-                if (message.Param[0].Int < combatResource.Defense)
-                {
-                    MapFieldMessageParameters param = message.Param;
-                    param[0] = (sbyte)combatResource.Defense;
-                    message.Param = param;
-                }
-            }
-        }
-    }
+    public override void MapFieldMessageProc(ref MapFieldMessage message) => base.MapFieldMessageProc(ref message);
 
     // CombatILTer.pas:151
     public override void Activate()
