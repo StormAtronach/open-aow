@@ -120,7 +120,7 @@ public sealed class IdPersistenceTests
     [Fact]
     public void RequiredPlayerInt32Stored255LoadsWrappedValue()
     {
-        ObjectNode tree = TreeWriter.Write(new RawInt32Probe(255), factory: Factory);
+        ObjectNode tree = TreeWriter.Write(new Int32Probe(255), factory: Factory);
         RequiredProbe<PlayerId> after = new(default, width: IdWidth.Int32);
         TreeReader.Read(tree, objectValue: after, factory: Factory);
         Assert.Equal(-1, after.Value.Value);
@@ -205,7 +205,7 @@ public sealed class IdPersistenceTests
     {
         foreach (int stored in new[] { -1, 0, 52 })
         {
-            ObjectNode legacyTree = TreeWriter.Write(new RawInt32Probe(stored), factory: Factory);
+            ObjectNode legacyTree = TreeWriter.Write(new Int32Probe(stored), factory: Factory);
             OptionalProbe<AbilityId> optionalBefore = new(AbilityId.FromOriginal(stored), width: IdWidth.Int32, fallback: 0);
             ObjectNode optionalTree = TreeWriter.Write(optionalBefore, factory: Factory);
             Assert.Equal(legacyTree.Find("Value") is IntegerNode left ? left.Value : null, optionalTree.Find("Value") is IntegerNode right ? right.Value : (long?)null);
@@ -277,7 +277,7 @@ public sealed class IdPersistenceTests
         public void Persist(IPersister persister) => Value = persister.OptionalId("Value", value: Value, width, fallback: fallback);
     }
 
-    private sealed class RawInt32Probe(int value) : IPersistable
+    private sealed class Int32Probe(int value) : IPersistable
     {
         public int Value { get; private set; } = value;
 
