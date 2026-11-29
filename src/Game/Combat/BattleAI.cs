@@ -969,6 +969,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             if (target is not CombatWall || !Creator.GetEngine().CombatMap.Combat.CombatData.WallBreached)
                             {
                                 spell = abilities[abilityIndex].Spell;
+                                // AoWTC.pas:1234-1237 (int19h/aow#1). The AoWTCPCK.dpl jump table at 0x00415A09 includes Geyser and Cloud, not Blood and HailImpact.
                                 switch (TacticalTables.SpellTypes[SpellIdExtensions.ToOriginal(spell)])
                                 {
                                     case BattleEffectType.Arrow:
@@ -986,10 +987,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     case BattleEffectType.SacredWrath:
                                     case BattleEffectType.SWComet:
                                     case BattleEffectType.Dispel:
-                                    case BattleEffectType.Blood:
                                     case BattleEffectType.AltArrow:
                                     case BattleEffectType.Tremors:
-                                    case BattleEffectType.HailImpact:
+                                    case BattleEffectType.Geyser:
+                                    case BattleEffectType.Cloud:
                                     case BattleEffectType.HighPrayer:
                                     case BattleEffectType.MindDecay:
                                     case BattleEffectType.ShockWave:
@@ -1445,9 +1446,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     case BattleEffectType.DamDeath:
                                     case BattleEffectType.DamCold:
                                     case BattleEffectType.WallSmoke:
-                                    case BattleEffectType.Geyser:
+                                    case BattleEffectType.Blood:
                                     case BattleEffectType.GeyserWater:
-                                    case BattleEffectType.Cloud:
+                                    case BattleEffectType.HailImpact:
                                     case BattleEffectType.CloudPuff:
                                     case BattleEffectType.HitGround:
                                     case BattleEffectType.HitWater:
@@ -1602,6 +1603,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 }
 
                                 break;
+                            // AoWTC.pas:1457,1509-1511 (int19h/aow#2). The AoWTCPCK.dpl jump table at 0x00416DC2 includes Geyser and Cloud, not Blood and HailImpact.
                             case BattleEffectType.Arrow:
                             case BattleEffectType.Rock:
                             case BattleEffectType.Comet:
@@ -1617,10 +1619,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             case BattleEffectType.SacredWrath:
                             case BattleEffectType.SWComet:
                             case BattleEffectType.Dispel:
-                            case BattleEffectType.Blood:
                             case BattleEffectType.AltArrow:
                             case BattleEffectType.Tremors:
-                            case BattleEffectType.HailImpact:
+                            case BattleEffectType.Geyser:
+                            case BattleEffectType.Cloud:
                             case BattleEffectType.HighPrayer:
                                 try
                                 {
@@ -1887,9 +1889,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             case BattleEffectType.DamDeath:
                             case BattleEffectType.DamCold:
                             case BattleEffectType.WallSmoke:
-                            case BattleEffectType.Geyser:
+                            case BattleEffectType.Blood:
                             case BattleEffectType.GeyserWater:
-                            case BattleEffectType.Cloud:
+                            case BattleEffectType.HailImpact:
                             case BattleEffectType.CloudPuff:
                             case BattleEffectType.HitGround:
                             case BattleEffectType.HitWater:
