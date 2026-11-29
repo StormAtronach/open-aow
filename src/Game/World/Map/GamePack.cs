@@ -182,11 +182,6 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         ItemLibraries?.Dispose();
         HeroLibraries?.Dispose();
         Status |= HexSpriteSetStatuses.Destroying;
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 66564, sender: this);
-        if (ActivatedEngine is not null && ActivatedEngine.ControlNode is not null)
-        {
-            ActivatedEngine.ControlNode.MessageProc(ref message, sender: this);
-        }
 
         base.Dispose();
         PluginControl?.Dispose();
@@ -197,11 +192,6 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         ImageLibraryManager = null;
         SfxManager?.Dispose();
         SfxManager = null;
-        EngineMessage.InitializeMessage(out message, messageId: 66565, sender: this);
-        if (ActivatedEngine is not null && ActivatedEngine.ControlNode is not null)
-        {
-            ActivatedEngine.ControlNode.MessageProc(ref message, sender: this);
-        }
 
         Status &= ~HexSpriteSetStatuses.Destroying;
 
@@ -306,13 +296,9 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     // HSEngine.pas:3421
     public void Activate(bool edit)
     {
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 66560, sender: this);
-        GetEngine().ControlNode.MessageProc(ref message, sender: this);
         Status |= HexSpriteSetStatuses.Activated;
         if (edit)
         {
-            EngineMessage.InitializeMessage(out message, messageId: 66562, sender: this);
-            GetEngine().ControlNode.MessageProc(ref message, sender: this);
             Status |= HexSpriteSetStatuses.Editting;
         }
     }
@@ -322,13 +308,9 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     {
         if (Status.Contains(HexSpriteSetStatuses.Activated))
         {
-            EngineMessage.InitializeMessage(out EngineMessage message, messageId: 66561, sender: this);
-            GetEngine().ControlNode.MessageProc(ref message, sender: this);
             Status &= ~HexSpriteSetStatuses.Activated;
             if (Status.Contains(HexSpriteSetStatuses.Editting))
             {
-                EngineMessage.InitializeMessage(out message, messageId: 66563, sender: this);
-                GetEngine().ControlNode.MessageProc(ref message, sender: this);
                 Status &= ~HexSpriteSetStatuses.Editting;
             }
         }

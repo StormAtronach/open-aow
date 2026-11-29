@@ -110,63 +110,27 @@ public class OwningNode : CustomNode
         EngineObjectList children = _children;
         if (GetControlStyle().Contains(EngineServices.KeepIndex))
         {
-            if ((message.MessageId & 0b0001_0000_0000_0000_0000_0000_0000_0000) != 0)
+            if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
             {
-                if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
+                for (int i = children.Count - 1; i >= 0; i--)
                 {
-                    for (int i = children.Count - 1; i >= 0; i--)
+                    if (children.List[i] is not null)
                     {
-                        if (children.List[i] is not null)
-                        {
-                            EngineObject? node = children.List[i];
-                            if (node.LastMessage != message.Sequence)
-                            {
-                                node.LastMessage = message.Sequence;
-                                node.MessageProc(ref message, sender: this);
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    for (int i = children.Count - 1; i >= 0; i--)
-                    {
-                        if (children.List[i] is not null)
-                        {
-                            EngineObject? node = children[i];
-                            if (node.LastMessage != message.Sequence && node.Owner == this)
-                            {
-                                node.LastMessage = message.Sequence;
-                                node.MessageProc(ref message, sender: this);
-                            }
-                        }
+                        EngineObject? node = children.List[i];
+                        node.MessageProc(ref message, sender: this);
                     }
                 }
             }
             else
             {
-                if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
+                for (int i = children.Count - 1; i >= 0; i--)
                 {
-                    for (int i = children.Count - 1; i >= 0; i--)
+                    if (children.List[i] is not null)
                     {
-                        if (children.List[i] is not null)
+                        EngineObject? node = children[i];
+                        if (node.Owner == this)
                         {
-                            EngineObject? node = children.List[i];
                             node.MessageProc(ref message, sender: this);
-                        }
-                    }
-                }
-                else
-                {
-                    for (int i = children.Count - 1; i >= 0; i--)
-                    {
-                        if (children.List[i] is not null)
-                        {
-                            EngineObject? node = children[i];
-                            if (node.Owner == this)
-                            {
-                                node.MessageProc(ref message, sender: this);
-                            }
                         }
                     }
                 }
@@ -174,52 +138,22 @@ public class OwningNode : CustomNode
         }
         else
         {
-            if ((message.MessageId & 0b0001_0000_0000_0000_0000_0000_0000_0000) != 0)
+            if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
             {
-                if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
+                for (int i = children.Count - 1; i >= 0; i--)
                 {
-                    for (int i = children.Count - 1; i >= 0; i--)
-                    {
-                        EngineObject? node = children.List[i];
-                        if (node.LastMessage != message.Sequence)
-                        {
-                            node.LastMessage = message.Sequence;
-                            node.MessageProc(ref message, sender: this);
-                        }
-                    }
-                }
-                else
-                {
-                    for (int i = children.Count - 1; i >= 0; i--)
-                    {
-                        EngineObject? node = children[i];
-                        if (node.LastMessage != message.Sequence && node.Owner == this)
-                        {
-                            node.LastMessage = message.Sequence;
-                            node.MessageProc(ref message, sender: this);
-                        }
-                    }
+                    EngineObject? node = children.List[i];
+                    node.MessageProc(ref message, sender: this);
                 }
             }
             else
             {
-                if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
+                for (int i = children.Count - 1; i >= 0; i--)
                 {
-                    for (int i = children.Count - 1; i >= 0; i--)
+                    EngineObject? node = children[i];
+                    if (node.Owner == this)
                     {
-                        EngineObject? node = children.List[i];
                         node.MessageProc(ref message, sender: this);
-                    }
-                }
-                else
-                {
-                    for (int i = children.Count - 1; i >= 0; i--)
-                    {
-                        EngineObject? node = children[i];
-                        if (node.Owner == this)
-                        {
-                            node.MessageProc(ref message, sender: this);
-                        }
                     }
                 }
             }

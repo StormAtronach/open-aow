@@ -144,16 +144,6 @@ public class EngineObject : IDisposable, IPersistable, IOwned
     private GameEngine? WalkEngine()
         => _owner?.GetEngine() ?? _rememberedEngine ?? (Holder is null || ReferenceEquals(Holder, this) ? null : Holder.GetEngine());
 
-    // Engine.pas:2502
-    public virtual int LastMessage
-    {
-        get => 2_147_483_647;
-        // Engine.pas:2507
-        set
-        {
-        }
-    }
-
     // Engine.pas:2590
     // The stored fields. MainPersist is the stored image.
     public virtual void PersistFields(IPersister persister)
@@ -251,10 +241,6 @@ public class EngineObject : IDisposable, IPersistable, IOwned
     // Engine.pas:2585
     public virtual void MessageProc(ref EngineMessage message, EngineObject? sender)
     {
-        if (message.MessageId == 1)
-        {
-            LastMessage = 2_147_483_647;
-        }
     }
 
     // Engine.pas:2578

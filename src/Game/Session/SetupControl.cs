@@ -99,14 +99,14 @@ public sealed class SetupControl : Component
     }
 
     // AoWSetup.pas:476
-    public void SendMessage(int messageId, EngineObject? objectValue, int param2, int param1, int recipient)
+    public void SendMessage(SetupMessage message, EngineObject? objectValue, int param2, int param1, int recipient)
     {
         if (GetRemote())
         {
             SetupPackage package = new(null)
             {
                 Holder = _engine,
-                MessageId = messageId
+                MessageId = (int)message
             };
             if (objectValue is not null)
             {
@@ -121,14 +121,14 @@ public sealed class SetupControl : Component
     }
 
     // AoWSetup.pas:492
-    public void SendHostMessage(int messageId, EngineObject? objectValue, int param2, int param1)
+    public void SendHostMessage(SetupMessage message, EngineObject? objectValue, int param2, int param1)
     {
         if (GetRemote())
         {
             SetupPackage package = new(null)
             {
                 Holder = _engine,
-                MessageId = messageId
+                MessageId = (int)message
             };
             if (objectValue is not null)
             {
@@ -209,7 +209,7 @@ public sealed class SetupControl : Component
             }
             else
             {
-                SendMessage(param1: _engine.MinorVersion, messageId: 9, objectValue: null, param2: _engine.MajorVersion, recipient: player.RemoteId);
+                SendMessage(param1: _engine.MinorVersion, message: SetupMessage.IncompatibleVersion, objectValue: null, param2: _engine.MajorVersion, recipient: player.RemoteId);
             }
         }
     }
@@ -268,7 +268,7 @@ public sealed class SetupControl : Component
             Settings.HostRemoteId = remoteId;
             if (GetRemote())
             {
-                SendMessage(4, objectValue: Settings, 0, 0, recipient: 0);
+                SendMessage(SetupMessage.Settings, objectValue: Settings, 0, 0, recipient: 0);
             }
 
             SettingChanged?.Invoke(this);
@@ -310,7 +310,7 @@ public sealed class SetupControl : Component
             if (validation != RemotePlayer.MapValidation)
             {
                 RemotePlayer.MapValidation = validation;
-                SendHostMessage(3, objectValue: RemotePlayer, 0, 0);
+                SendHostMessage(SetupMessage.UpdatePlayer, objectValue: RemotePlayer, 0, 0);
             }
         }
     }
@@ -319,20 +319,20 @@ public sealed class SetupControl : Component
     public void PackageReceived(SetupPackage package, int senderId)
     {
         int i;
-        switch (package.MessageId)
+        switch (SetupMessage.FromWire(package.MessageId))
         {
-            case 1:
+            case SetupMessage.ConnectPlayer:
                 // Message id 1 carries a remote player in Data, and the cast stays.
                 ConnectPlayer((RemotePlayer?)package.Data);
                 break;
-            case 2:
+            case SetupMessage.DisconnectPlayer:
                 if (GetHost())
                 {
                     DisconnectPlayer(package.Param2);
                 }
 
                 break;
-            case 3:
+            case SetupMessage.UpdatePlayer:
                 if (GetHost())
                 {
                     // Message id 3 carries a remote player in Data, and the cast stays.
@@ -340,7 +340,7 @@ public sealed class SetupControl : Component
                 }
 
                 break;
-            case 4:
+            case SetupMessage.Settings:
                 if (!GetHost() && _phase == SetupPhase.SetupPlayers)
                 {
                     Settings.Assign(package.Data, _engine);
@@ -363,7 +363,7 @@ public sealed class SetupControl : Component
                 }
 
                 break;
-            case 5:
+            case SetupMessage.LoadMap:
                 if (!GetHost())
                 {
                     Settings.Assign(package.Data, _engine);
@@ -388,7 +388,7 @@ public sealed class SetupControl : Component
                 }
 
                 break;
-            case 8:
+            case SetupMessage.LeaderCustomized:
                 if (GetHost())
                 {
                     // Message 8 carries the customized leader in Data. The id selects the class, and the cast stays.
@@ -396,14 +396,14 @@ public sealed class SetupControl : Component
                 }
 
                 break;
-            case 7:
+            case SetupMessage.MapLoaded:
                 if (GetHost())
                 {
                     SetPlayerMapLoaded(PlayerId.FromInt32(package.Param2));
                 }
 
                 break;
-            case 6:
+            case SetupMessage.SetupMap:
                 if (!GetHost())
                 {
                     Settings.Assign(package.Data, _engine);
@@ -411,7 +411,7 @@ public sealed class SetupControl : Component
                 }
 
                 break;
-            case 10:
+            case SetupMessage.SendingMaps:
                 if (!GetHost())
                 {
                     _phase = SetupPhase.SendMap;
@@ -419,15 +419,15 @@ public sealed class SetupControl : Component
                 }
 
                 break;
-            case 11:
+            case SetupMessage.MapReceived:
                 if (GetHost() && ValidateSendMap())
                 {
-                    SendMessage(5, objectValue: Settings, 0, 0, recipient: 0);
+                    SendMessage(SetupMessage.LoadMap, objectValue: Settings, 0, 0, recipient: 0);
                     LoadMap();
                 }
 
                 break;
-            case 9:
+            case SetupMessage.IncompatibleVersion:
                 if (!GetHost())
                 {
                     _host.CloseIncompatibleSession(package.Param2, minorVersion: package.Param1);
@@ -492,10 +492,10 @@ public sealed class SetupControl : Component
         _phase = SetupPhase.SendMap;
         SendingMaps?.Invoke(this);
 
-        SendMessage(10, objectValue: Settings, 0, 0, recipient: 0);
+        SendMessage(SetupMessage.SendingMaps, objectValue: Settings, 0, 0, recipient: 0);
         if (ValidateSendMap())
         {
-            SendMessage(5, objectValue: Settings, 0, 0, recipient: 0);
+            SendMessage(SetupMessage.LoadMap, objectValue: Settings, 0, 0, recipient: 0);
             LoadMap();
         }
     }
@@ -508,7 +508,7 @@ public sealed class SetupControl : Component
             Stream.SetLength(size);
             Move(BufferBytes(data)[..size], destination: Stream.GetBuffer().AsSpan(0, length: size), count: size);
             ValidateMap();
-            SendHostMessage(11, objectValue: RemotePlayer, 0, 0);
+            SendHostMessage(SetupMessage.MapReceived, objectValue: RemotePlayer, 0, 0);
         }
     }
 
@@ -545,7 +545,7 @@ public sealed class SetupControl : Component
             }
             else
             {
-                SendHostMessage(7, objectValue: null, i, 0);
+                SendHostMessage(SetupMessage.MapLoaded, objectValue: null, i, 0);
             }
         }
         else
@@ -639,7 +639,7 @@ public sealed class SetupControl : Component
     {
         if (!GetHost())
         {
-            SendHostMessage(8, objectValue: control.OriginalLeader, PlayerIdExtensions.ToOriginal(control.PlayerIndex), 0);
+            SendHostMessage(SetupMessage.LeaderCustomized, objectValue: control.OriginalLeader, PlayerIdExtensions.ToOriginal(control.PlayerIndex), 0);
             Settings.GetSettings(PlayerIdExtensions.ToOriginal(control.PlayerIndex)).Leader.Assign(control.OriginalLeader, _engine);
         }
         else
@@ -872,7 +872,7 @@ public sealed class SetupControl : Component
 
             if (result)
             {
-                SendMessage(6, objectValue: Settings, 0, 0, recipient: 0);
+                SendMessage(SetupMessage.SetupMap, objectValue: Settings, 0, 0, recipient: 0);
                 SetupMap();
             }
         }
@@ -892,7 +892,7 @@ public sealed class SetupControl : Component
             _updateCount += 1;
             if (GetRemote())
             {
-                SendMessage(4, objectValue: Settings, 0, 0, recipient: 0);
+                SendMessage(SetupMessage.Settings, objectValue: Settings, 0, 0, recipient: 0);
             }
 
             SettingChanged?.Invoke(this);
@@ -933,7 +933,7 @@ public sealed class SetupControl : Component
     }
 
     // AoWSetup.pas:916
-    public void Disconnect() => SendHostMessage(2, objectValue: null, RemotePlayer.RemoteId, 0);
+    public void Disconnect() => SendHostMessage(SetupMessage.DisconnectPlayer, objectValue: null, RemotePlayer.RemoteId, 0);
 
     // AoWSetup.pas:920
     public string PlayerName => RemotePlayer.Name;
@@ -944,7 +944,7 @@ public sealed class SetupControl : Component
         if (value != RemotePlayer.Name)
         {
             RemotePlayer.Name = value;
-            SendHostMessage(3, objectValue: RemotePlayer, 0, 0);
+            SendHostMessage(SetupMessage.UpdatePlayer, objectValue: RemotePlayer, 0, 0);
         }
     }
 
@@ -957,7 +957,7 @@ public sealed class SetupControl : Component
         if (value != RemotePlayer.PreferredRace)
         {
             RemotePlayer.PreferredRace = value;
-            SendHostMessage(3, objectValue: RemotePlayer, 0, 0);
+            SendHostMessage(SetupMessage.UpdatePlayer, objectValue: RemotePlayer, 0, 0);
         }
     }
 
@@ -1224,7 +1224,7 @@ public sealed class SetupControl : Component
 
             if (GetAllMapsValid())
             {
-                SendMessage(5, objectValue: Settings, 0, 0, recipient: 0);
+                SendMessage(SetupMessage.LoadMap, objectValue: Settings, 0, 0, recipient: 0);
                 LoadMap();
             }
             else
@@ -1574,7 +1574,7 @@ public sealed class SetupControl : Component
         RemotePlayer.PreferredRace = 255;
         RemotePlayer.Version = _engine.Version;
         Status |= SetupStatuses.Busy | SetupStatuses.Remote;
-        SendHostMessage(1, objectValue: RemotePlayer, 0, 0);
+        SendHostMessage(SetupMessage.ConnectPlayer, objectValue: RemotePlayer, 0, 0);
         _phase = SetupPhase.SetupPlayers;
         return true;
     }

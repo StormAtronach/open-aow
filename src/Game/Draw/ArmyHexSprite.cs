@@ -482,52 +482,36 @@ public partial class ArmyHexSprite : UnitHexSprite
 
             if (oldField is null || message.Result.Int == 0)
             {
-                message.MessageId = 4417;
-                MapFieldMessageParameters param3 = message.Param;
-                param3[0] = this;
-                message.Param = param3;
-                MapFieldMessageParameters param4 = message.Param;
-                param4[1] = oldField;
-                message.Param = param4;
-                message.Result = 0;
-                field.SendMapFieldMessage(ref message);
-                if (message.Result.Int == 0)
+                _ = base.MoveTo(field, moveCost);
+                if (oldField is not null && (field.HexLevel != oldField.HexLevel || !ConnectingHex(oldField.HexX, oldField.HexY, field.HexX, field.HexY)))
                 {
-                    _ = base.MoveTo(field, moveCost);
-                    if (oldField is not null && (field.HexLevel != oldField.HexLevel || !ConnectingHex(oldField.HexX, oldField.HexY, field.HexX, field.HexY)))
-                    {
-                        StrategicMap.Current.NotifyPlayerChanged(oldField.HexX, oldField.HexY, L: oldField.HexLevel);
-                        StrategicMap.Current.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel);
-                    }
-                    else
-                    {
-                        StrategicMap.Current.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel, radius: 13);
-                    }
-
-                    Army.Validate();
-                    Army.MovedTo(oldField, field, maxCost: moveCost);
-                    message.MessageId = 4418;
-                    MapFieldMessageParameters param5 = message.Param;
-                    param5[0] = this;
-                    message.Param = param5;
-                    MapFieldMessageParameters param6 = message.Param;
-                    param6[1] = oldField;
-                    message.Param = param6;
-                    message.Result = 0;
-                    field.SendMapFieldMessage(ref message);
-                    if (PlayerIdExtensions.ToOriginal(Army.Player) > 0)
-                    {
-                        int visibilityRange = Army.VisibilityRange();
-                        int trueVisionRange = Army.TrueVisionRange();
-                        StrategicMap.Current.UpdatePlayerSeen(Army.Player, field.HexX, field.HexY, L: field.HexLevel, sightRadius: visibilityRange, radius: trueVisionRange);
-                    }
-
-                    return true;
+                    StrategicMap.Current.NotifyPlayerChanged(oldField.HexX, oldField.HexY, L: oldField.HexLevel);
+                    StrategicMap.Current.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel);
                 }
                 else
                 {
-                    return false;
+                    StrategicMap.Current.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel, radius: 13);
                 }
+
+                Army.Validate();
+                Army.MovedTo(oldField, field, maxCost: moveCost);
+                message.MessageId = 4418;
+                MapFieldMessageParameters param5 = message.Param;
+                param5[0] = this;
+                message.Param = param5;
+                MapFieldMessageParameters param6 = message.Param;
+                param6[1] = oldField;
+                message.Param = param6;
+                message.Result = 0;
+                field.SendMapFieldMessage(ref message);
+                if (PlayerIdExtensions.ToOriginal(Army.Player) > 0)
+                {
+                    int visibilityRange = Army.VisibilityRange();
+                    int trueVisionRange = Army.TrueVisionRange();
+                    StrategicMap.Current.UpdatePlayerSeen(Army.Player, field.HexX, field.HexY, L: field.HexLevel, sightRadius: visibilityRange, radius: trueVisionRange);
+                }
+
+                return true;
             }
             else
             {

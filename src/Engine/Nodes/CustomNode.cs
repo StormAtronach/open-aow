@@ -139,52 +139,22 @@ public abstract class CustomNode : EngineObject, IOwner
     public virtual void SendMessage(ref EngineMessage message, EngineObject? sender)
     {
         EngineObject? c;
-        if ((message.MessageId & 0b0001_0000_0000_0000_0000_0000_0000_0000) != 0)
+        if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
         {
-            if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
+            for (int i = Count - 1; i >= 0; i--)
             {
-                for (int i = Count - 1; i >= 0; i--)
-                {
-                    c = Children[i];
-                    if (c is not null && c.LastMessage != message.Sequence)
-                    {
-                        c.LastMessage = message.Sequence;
-                        c.MessageProc(ref message, sender: this);
-                    }
-                }
-            }
-            else
-            {
-                for (int i = Count - 1; i >= 0; i--)
-                {
-                    c = Children[i];
-                    if (c is not null && c.LastMessage != message.Sequence && c.Owner == this)
-                    {
-                        c.LastMessage = message.Sequence;
-                        c.MessageProc(ref message, sender: this);
-                    }
-                }
+                c = Children[i];
+                c?.MessageProc(ref message, sender: this);
             }
         }
         else
         {
-            if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
+            for (int i = Count - 1; i >= 0; i--)
             {
-                for (int i = Count - 1; i >= 0; i--)
+                c = Children[i];
+                if (c is not null && c.Owner == this)
                 {
-                    c = Children[i];
-                    c?.MessageProc(ref message, sender: this);
-                }
-            }
-            else
-            {
-                for (int i = Count - 1; i >= 0; i--)
-                {
-                    c = Children[i];
-                    if (c is not null && c.Owner == this)
-                    {
-                        c.MessageProc(ref message, sender: this);
-                    }
+                    c.MessageProc(ref message, sender: this);
                 }
             }
         }

@@ -333,26 +333,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
 
     public override void SendMessage(ref EngineMessage message, EngineObject? sender)
     {
-        if ((message.MessageId & 0b0001_0000_0000_0000_0000_0000_0000_0000) != 0)
-        {
-            for (int i = StoredCount - 1; i >= 0; i--)
-            {
-                HexSprite? sprite = _hexSpriteList[i];
-                if (sprite.LastMessage == message.Sequence)
-                {
-                    continue;
-                }
-
-                if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) != 0 && sprite.Owner != this)
-                {
-                    continue;
-                }
-
-                sprite.LastMessage = message.Sequence;
-                sprite.MessageProc(ref message, sender: this);
-            }
-        }
-        else if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
+        if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
         {
             for (int i = Count - 1; i >= 0; i--)
             {

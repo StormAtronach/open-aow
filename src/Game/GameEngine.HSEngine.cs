@@ -478,11 +478,6 @@ public partial class GameEngine : OwningNode
         {
             LoadHss(fileName, edit: false, progress, profile: GameProfile.ScenarioSet);
         }
-        else
-        {
-            EngineMessage.InitializeMessage(out EngineMessage message, messageId: 65557, sender: this);
-            GamePack.MessageProc(ref message, sender: this);
-        }
     }
 
     // HSEngine.pas:5354

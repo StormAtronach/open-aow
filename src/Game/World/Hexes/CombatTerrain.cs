@@ -160,21 +160,6 @@ public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner)
                         break;
                 }
             }
-
-            switch (message.MessageId)
-            {
-                case 135169:
-                    if (base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null && message.Param[0].Int < GetResource<Resource>().Defense)
-                    {
-                        MapFieldMessageParameters param2 = message.Param;
-                        param2[0] = (sbyte)GetResource<Resource>().Defense;
-                        message.Param = param2;
-                    }
-
-                    break;
-                default:
-                    break;
-            }
         }
     }
 
