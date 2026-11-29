@@ -339,7 +339,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
 
                     PreviousButton.Visible = !MainButton2.Visible;
                     NextButton.Visible = !MainButton2.Visible;
-                    _ = u.Release();
+                    u.Dispose();
                 }
                 else
                 {
@@ -659,7 +659,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                         _ = (u?.Show(r.Left - 4, r.Top, lockedSurface, info));
                     }
 
-                    _ = u.Release();
+                    u.Dispose();
                 }
                 else
                 {
@@ -859,7 +859,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         {
             Rect r = new(UnitPictureFramePanel.AbsoluteLeft + sender.WinLeft + 2, UnitPictureFramePanel.AbsoluteTop + sender.WinTop + 2, UnitPictureFramePanel.AbsoluteLeft + sender.WinLeft + sender.WinWidth - 4, UnitPictureFramePanel.AbsoluteTop + sender.WinTop + sender.WinHeight - 2);
             u.ShowFace(r, lockedSurface);
-            _ = u.Release();
+            u.Dispose();
         }
     }
 
@@ -946,7 +946,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                         info.Frame = 0;
                         info.Looped = false;
                         _ = u.Show(r.Left - 12, r.Top - 5, lockedSurface, info);
-                        _ = u.Release();
+                        u.Dispose();
                     }
                 }
             }

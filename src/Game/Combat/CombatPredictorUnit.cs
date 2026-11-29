@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Collections;
 
@@ -71,7 +72,23 @@ public sealed partial class CombatPredictorUnit : IDisposable
         Troop? u = Troop;
         if (u is not null)
         {
-            _ = u.Release();
+            if (u.IsProductionPrototype)
+            {
+                u.ProductionPredictorDetached();
+            }
+            else if (u.IsPredictorOwned)
+            {
+                u.Dispose();
+            }
+            else if (u.IsScopeTemporary)
+            {
+                Debug.Assert(!u.IsDisposed, message: "A predictor slot still points at a discarded scope troop.");
+            }
+            else
+            {
+                _ = u.Release();
+            }
+
             Troop = null;
         }
     }

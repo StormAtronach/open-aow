@@ -98,6 +98,11 @@ public partial class Hero : Troop
     // Hero.PAS:631
     public override void Dispose()
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
         _ = AddRef();
         _ = AddRef();
         _ = AddRef();

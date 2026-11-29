@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine;
@@ -53,6 +54,36 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // SetOwner observes this count before the base body, as in Unit.PAS:95.
     public int RefCount { get; private set; } = 1;
 
+    // A counted troop takes a hold on AddRef and gives it back on Release. A temporary takes no
+    // hold and gives none back. AddRef and Release return the current count for a temporary.
+    // They do not return -1. ReferenceNode.AddChild throws when AddRef returns -1.
+    // A marked troop has one holder, the scope that discards it, and it was never activated or placed.
+    // A mark is one-way. The flag stays until the holder-token conversion decides its form.
+    // Whoever discards a scope troop goes last. A borrower lets go while the troop is still alive.
+    private enum TroopUse : byte
+    {
+        Counted = 0,
+        Scope = 1,
+        Production = 2,
+        Predictor = 3,
+    }
+
+    private TroopUse _use;
+    private bool _productionHolds;
+    private bool _predictorHolds;
+
+    // A temporary sets this at the start of Dispose, before teardown. A counted troop sets it at the end of Dispose, after the re-entry from SetOwner.
+    // The planned Persistent.IsDisposed replaces this member and keeps that timing.
+    public bool IsDisposed { get; private set; }
+
+    internal bool IsScopeTemporary => _use == TroopUse.Scope;
+
+    internal bool IsProductionPrototype => _use == TroopUse.Production;
+
+    internal bool IsPredictorOwned => _use == TroopUse.Predictor;
+
+    private bool SkipsHolderCount => _use != TroopUse.Counted;
+
     public int UnitId { get; set; }
 
     public int GroupId { get; set; }
@@ -85,6 +116,18 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:108
     public override void Dispose()
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        // A counted troop still re-enters from SetOwner while this runs. That re-entry is port behavior.
+        // The Delphi destructor notifies once (Unit.PAS:108). A temporary is discarded once, and a second call returns.
+        if (SkipsHolderCount)
+        {
+            IsDisposed = true;
+        }
+
         if (UnitStatus.Contains(UnitStatuses.Activated))
         {
             Deactivate();
@@ -95,9 +138,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         GetEngine()?.StrategicMap?.NotifyUnitDestroyed(this);
 
         base.Dispose();
+        IsDisposed = true;
     }
 
     // Unit.PAS:518
+    // When the new owner's AddChild returns -1, the owner is cleared and Release runs. A counted troop at count 1 dies there.
+    // A temporary stays alive with no owner. The previous list has already removed it, and the caller that still holds it discards it.
+    // UnitList.AddChild can return -1. ReferenceNode.AddChild throws when AddRef returns -1, and a temporary's AddRef does not return -1.
     public override void SetOwner(CustomNode? owner)
     {
         if (owner != Owner)
@@ -149,6 +196,11 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:127
     public override int AddRef()
     {
+        if (SkipsHolderCount)
+        {
+            return RefCount;
+        }
+
         RefCount += 1;
         return RefCount;
     }
@@ -156,6 +208,11 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:132
     public override int Release()
     {
+        if (SkipsHolderCount)
+        {
+            return RefCount;
+        }
+
         RefCount -= 1;
         int count = RefCount;
         int result = count;
@@ -165,6 +222,84 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
 
         return result;
+    }
+
+    internal void MarkScopeTemporary() => Mark(TroopUse.Scope);
+
+    internal void MarkProductionPrototype() => Mark(TroopUse.Production);
+
+    internal void MarkPredictorOwned() => Mark(TroopUse.Predictor);
+
+    internal void DiscardScope()
+    {
+        if (_use != TroopUse.Scope || IsDisposed)
+        {
+            return;
+        }
+
+        Dispose();
+    }
+
+    internal void ProductionAttached()
+    {
+        if (_use != TroopUse.Production || IsDisposed || _productionHolds)
+        {
+            throw new InvalidOperationException("A production prototype is stored once.");
+        }
+
+        _productionHolds = true;
+    }
+
+    internal void ProductionDetached()
+    {
+        if (_use != TroopUse.Production || IsDisposed || !_productionHolds)
+        {
+            throw new InvalidOperationException("A production prototype is stored once.");
+        }
+
+        _productionHolds = false;
+        DiscardProductionIfIdle();
+    }
+
+    internal void ProductionPredictorAttached()
+    {
+        if (_use != TroopUse.Production || IsDisposed || _predictorHolds)
+        {
+            throw new InvalidOperationException("A production prototype joins one predictor slot.");
+        }
+
+        _predictorHolds = true;
+    }
+
+    internal void ProductionPredictorDetached()
+    {
+        if (_use != TroopUse.Production || IsDisposed || !_predictorHolds)
+        {
+            throw new InvalidOperationException("A production prototype joins one predictor slot.");
+        }
+
+        _predictorHolds = false;
+        DiscardProductionIfIdle();
+    }
+
+    private void Mark(TroopUse use)
+    {
+        Debug.Assert(!UnitStatus.Contains(UnitStatuses.Activated), message: "A marked troop was never activated.");
+        Debug.Assert(Owner is not Army, message: "A marked troop is not in an army.");
+        if (IsDisposed || _use != TroopUse.Counted || RefCount != 1)
+        {
+            throw new InvalidOperationException("A temporary starts as a new troop.");
+        }
+
+        _use = use;
+    }
+
+    private void DiscardProductionIfIdle()
+    {
+        if (!_productionHolds && !_predictorHolds)
+        {
+            Dispose();
+        }
     }
 
     // Unit.PAS:1494

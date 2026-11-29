@@ -11662,6 +11662,7 @@
               },
               "Troop.Group": null,
               "Troop.GroupId": 0,
+              "Troop.IsDisposed": false,
               "Troop.LegacyGroupBehavior": 0,
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
@@ -11681,7 +11682,10 @@
                 0,
                 0,
                 0
-              ]
+              ],
+              "Troop._predictorHolds": false,
+              "Troop._productionHolds": false,
+              "Troop._use": 0
             },
             "LeaderSetupControl.Mode": 7,
             "LeaderSetupControl._done": null,
@@ -11761,6 +11765,7 @@
               },
               "Troop.Group": null,
               "Troop.GroupId": 0,
+              "Troop.IsDisposed": false,
               "Troop.LegacyGroupBehavior": 0,
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
@@ -11780,7 +11785,10 @@
                 0,
                 0,
                 0
-              ]
+              ],
+              "Troop._predictorHolds": false,
+              "Troop._productionHolds": false,
+              "Troop._use": 0
             },
             "LeaderSetupControl.Status": 0,
             "LeaderSetupControl._refCount": 1
@@ -11890,6 +11898,7 @@
               },
               "Troop.Group": null,
               "Troop.GroupId": 0,
+              "Troop.IsDisposed": false,
               "Troop.LegacyGroupBehavior": 0,
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
@@ -11909,7 +11918,10 @@
                 0,
                 0,
                 0
-              ]
+              ],
+              "Troop._predictorHolds": false,
+              "Troop._productionHolds": false,
+              "Troop._use": 0
             },
             "LeaderSetupControl.Mode": 7,
             "LeaderSetupControl._done": null,
@@ -11989,6 +12001,7 @@
               },
               "Troop.Group": null,
               "Troop.GroupId": 0,
+              "Troop.IsDisposed": false,
               "Troop.LegacyGroupBehavior": 0,
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
@@ -12008,7 +12021,10 @@
                 0,
                 0,
                 0
-              ]
+              ],
+              "Troop._predictorHolds": false,
+              "Troop._productionHolds": false,
+              "Troop._use": 0
             },
             "LeaderSetupControl.Status": 0,
             "LeaderSetupControl._refCount": 1
@@ -15014,6 +15030,7 @@
                       },
                       "Troop.Group": null,
                       "Troop.GroupId": 0,
+                      "Troop.IsDisposed": false,
                       "Troop.LegacyGroupBehavior": 0,
                       "Troop.MaxOffensiveStrength": 0,
                       "Troop.MoraleValue": 0,
@@ -15033,7 +15050,10 @@
                         0,
                         0,
                         0
-                      ]
+                      ],
+                      "Troop._predictorHolds": false,
+                      "Troop._productionHolds": false,
+                      "Troop._use": 0
                     },
                     "Player.LegacyNewRelations": {
                       "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -15510,6 +15530,7 @@
                       },
                       "Troop.Group": null,
                       "Troop.GroupId": 0,
+                      "Troop.IsDisposed": false,
                       "Troop.LegacyGroupBehavior": 0,
                       "Troop.MaxOffensiveStrength": 0,
                       "Troop.MoraleValue": 0,
@@ -15529,7 +15550,10 @@
                         0,
                         0,
                         0
-                      ]
+                      ],
+                      "Troop._predictorHolds": false,
+                      "Troop._productionHolds": false,
+                      "Troop._use": 0
                     },
                     "Player.LegacyNewRelations": {
                       "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -16006,6 +16030,7 @@
                       },
                       "Troop.Group": null,
                       "Troop.GroupId": 0,
+                      "Troop.IsDisposed": false,
                       "Troop.LegacyGroupBehavior": 0,
                       "Troop.MaxOffensiveStrength": 0,
                       "Troop.MoraleValue": 0,
@@ -16025,7 +16050,10 @@
                         0,
                         0,
                         0
-                      ]
+                      ],
+                      "Troop._predictorHolds": false,
+                      "Troop._productionHolds": false,
+                      "Troop._use": 0
                     },
                     "Player.LegacyNewRelations": {
                       "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -18232,6 +18260,7 @@
                       },
                       "Troop.Group": null,
                       "Troop.GroupId": 0,
+                      "Troop.IsDisposed": false,
                       "Troop.LegacyGroupBehavior": 0,
                       "Troop.MaxOffensiveStrength": 0,
                       "Troop.MoraleValue": 0,
@@ -18251,7 +18280,10 @@
                         0,
                         0,
                         0
-                      ]
+                      ],
+                      "Troop._predictorHolds": false,
+                      "Troop._productionHolds": false,
+                      "Troop._use": 0
                     },
                     "Player.LegacyNewRelations": {
                       "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -18728,6 +18760,7 @@
                       },
                       "Troop.Group": null,
                       "Troop.GroupId": 0,
+                      "Troop.IsDisposed": false,
                       "Troop.LegacyGroupBehavior": 0,
                       "Troop.MaxOffensiveStrength": 0,
                       "Troop.MoraleValue": 0,
@@ -18747,7 +18780,10 @@
                         0,
                         0,
                         0
-                      ]
+                      ],
+                      "Troop._predictorHolds": false,
+                      "Troop._productionHolds": false,
+                      "Troop._use": 0
                     },
                     "Player.LegacyNewRelations": {
                       "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -19224,6 +19260,7 @@
                       },
                       "Troop.Group": null,
                       "Troop.GroupId": 0,
+                      "Troop.IsDisposed": false,
                       "Troop.LegacyGroupBehavior": 0,
                       "Troop.MaxOffensiveStrength": 0,
                       "Troop.MoraleValue": 0,
@@ -19243,7 +19280,10 @@
                         0,
                         0,
                         0
-                      ]
+                      ],
+                      "Troop._predictorHolds": false,
+                      "Troop._productionHolds": false,
+                      "Troop._use": 0
                     },
                     "Player.LegacyNewRelations": {
                       "$type": "Aow.Game.Session.DiplomaticRelationList",

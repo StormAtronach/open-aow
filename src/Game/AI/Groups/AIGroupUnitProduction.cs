@@ -64,10 +64,31 @@ public sealed class AIGroupUnitProduction(CustomNode? owner) : EngineObject(owne
     {
         if (U != Unit)
         {
-            _ = (Unit?.Release());
+            Unit previous = Unit;
+            if (U is not null)
+            {
+                if (U.IsProductionPrototype)
+                {
+                    U.ProductionAttached();
+                }
+                else
+                {
+                    _ = U.AddRef();
+                }
+            }
 
             Unit = U;
-            _ = (Unit?.AddRef());
+            if (previous is not null)
+            {
+                if (previous.IsProductionPrototype)
+                {
+                    previous.ProductionDetached();
+                }
+                else
+                {
+                    _ = previous.Release();
+                }
+            }
         }
     }
 

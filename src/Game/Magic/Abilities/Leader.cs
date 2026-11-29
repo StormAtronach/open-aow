@@ -27,6 +27,11 @@ public class Leader(CustomNode? owner) : Hero(owner)
     // Hero.PAS:2766
     public override void Dispose()
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
         // The original tested the global map. This tests the map of the engine the leader reaches, and a
         // leader that reaches no engine takes the original's branch for no map.
         StrategicMap? strategicMap = GetEngine()?.StrategicMap;

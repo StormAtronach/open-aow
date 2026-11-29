@@ -7,8 +7,16 @@ public sealed partial class CombatPredictorUnit
 {
     public void Setup(Troop troop, CombatPredictor predictor, int side)
     {
+        if (troop.IsProductionPrototype)
+        {
+            troop.ProductionPredictorAttached();
+        }
+        else if (!troop.IsScopeTemporary && !troop.IsPredictorOwned)
+        {
+            _ = troop.AddRef();
+        }
+
         Troop = troop;
-        _ = troop.AddRef();
         _predictor = predictor;
         CpuId = predictor.CreateUniqueCpuId();
         Side = side;
