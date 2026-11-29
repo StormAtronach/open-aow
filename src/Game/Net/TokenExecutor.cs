@@ -46,7 +46,10 @@ public sealed class TokenExecutor : IDisposable
 
     // The four token stream events below are a port addition for the recordings of issue 343. They
     // are static, with the executor as the sender, so an executor keeps the fields of the original
-    // (the construction snapshots compare them).
+    // (the construction snapshots compare them). All four events and the execute log callback are
+    // observation only: every dispatch site catches exceptions and logs through
+    // HostLog.FallbackAtCallSite, so no subscriber stops the game through them. The invariant
+    // checker (InvariantChecks.BeginTokenEvent and EndTokenEvent) is the one barrier.
 
     /// <summary>
     /// A token event entered a token control, the system events or the executing batch of the
@@ -69,37 +72,85 @@ public sealed class TokenExecutor : IDisposable
     public static event EventHandler<TokenEventValidatedEventArgs>? TokenEventValidated;
 
     internal void ReportValidated(TokenEvent tokenEvent, bool isValid)
-        => TokenEventValidated?.Invoke(this, new TokenEventValidatedEventArgs { TokenEvent = tokenEvent, IsValid = isValid });
+    {
+        try
+        {
+            TokenEventValidated?.Invoke(this, new TokenEventValidatedEventArgs { TokenEvent = tokenEvent, IsValid = isValid });
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
+    }
 
     internal void ReportAdded(TokenEvent tokenEvent, TokenEventQueue queue, PlayerId? player)
-        => TokenEventAdded?.Invoke(this, new TokenEventAddedEventArgs { TokenEvent = tokenEvent, Queue = queue, Player = player });
+    {
+        try
+        {
+            TokenEventAdded?.Invoke(this, new TokenEventAddedEventArgs { TokenEvent = tokenEvent, Queue = queue, Player = player });
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
+    }
 
     // NetworkE.pas:1429
     public ExecuteResult ExecuteTokenEvent(TokenEvent tokenEvent)
     {
-        TokenEventExecuting?.Invoke(this, new TokenEventExecutingEventArgs { TokenEvent = tokenEvent });
+        try
+        {
+            TokenEventExecuting?.Invoke(this, new TokenEventExecutingEventArgs { TokenEvent = tokenEvent });
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
+
         InvariantChecks.BeginTokenEvent();
         ExecuteResult result = ExecuteResult.Done;
         bool completed = false;
         try
         {
             Executing = true;
-            _executeTokenEvent?.Invoke(tokenEvent);
+            try
+            {
+                try
+                {
+                    _executeTokenEvent?.Invoke(tokenEvent);
+                }
+                catch (Exception error)
+                {
+                    HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+                }
+
+                try
+                {
+                    result = tokenEvent.Execute(this);
+                }
+                catch
+                {
+                    HostLog.CatchDialog(RtlHost.Logger, location: "TokenExecutor.ExecuteTokenEvent", text: $"Exception occured during {tokenEvent.GetType().Name}");
+                    ShowMessage($"Exception occured during {tokenEvent.GetType().Name}");
+                    result = ExecuteResult.Done;
+                }
+
+                ExecuteCount += 1;
+            }
+            finally
+            {
+                Executing = false;
+            }
 
             try
             {
-                result = tokenEvent.Execute(this);
+                TokenEventExecuted?.Invoke(this, new TokenEventExecutedEventArgs { TokenEvent = tokenEvent, Result = result });
             }
-            catch
+            catch (Exception error)
             {
-                HostLog.CatchDialog(RtlHost.Logger, location: "TokenExecutor.ExecuteTokenEvent", text: $"Exception occured during {tokenEvent.GetType().Name}");
-                ShowMessage($"Exception occured during {tokenEvent.GetType().Name}");
-                result = ExecuteResult.Done;
+                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             }
 
-            ExecuteCount += 1;
-            Executing = false;
-            TokenEventExecuted?.Invoke(this, new TokenEventExecutedEventArgs { TokenEvent = tokenEvent, Result = result });
             completed = true;
         }
         finally

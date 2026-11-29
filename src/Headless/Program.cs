@@ -88,6 +88,10 @@ internal static class Program
         RandomTrace? randomTrace = null;
         StreamWriter? recordedEvents = null, recordedTrace = null;
         TokenRecorder? recorder = null;
+        TokenInjector? injector = null;
+        string? replayTokensPath = null;
+        TokenReplayMode replayMode = TokenReplayMode.Injected;
+        int? replayStep = null;
         string? recordingClose = null;
         try
         {
@@ -113,6 +117,19 @@ internal static class Program
             string fileLogPath = request.FileLogPath;
             bool traceMovement = request.TraceMovement;
             bool recordTokens = request.RecordTokens, recordSites = request.RecordSites;
+            replayTokensPath = request.ReplayTokensPath;
+            replayMode = request.ReplayMode;
+            replayStep = request.ReplayStep;
+            if (replayStep is not null && replayTokensPath is null)
+            {
+                throw new ArgumentException("--replay-step requires --replay-tokens.");
+            }
+
+            if (replayMode != TokenReplayMode.Injected && replayTokensPath is null)
+            {
+                throw new ArgumentException("--replay-mode requires --replay-tokens.");
+            }
+
             animationFps = request.AnimationFps;
             viewportWidth = request.ViewportWidth;
             viewportHeight = request.ViewportHeight;
@@ -122,6 +139,7 @@ internal static class Program
             pbemAttack = request.PbemAttack;
             checksInvariants = request.ChecksInvariants;
             HeadlessHooks.DriveHumanSeats = cpuHumans;
+            HeadlessHooks.SuppressAI = replayTokensPath is not null && replayMode == TokenReplayMode.Injected;
 
             _ = Directory.CreateDirectory(output);
             if (Directory.EnumerateFiles(output, searchPattern: "day-*.asg").Any())
@@ -321,7 +339,11 @@ internal static class Program
                 HeadlessHooks.Tactical = tactical;
                 HeadlessHooks.TacticalBattles = tacticalBattles;
                 directed = new(map, items: exerciseItems, spell: globalSpell, dispel: dispel, endEnchantment: endEnchantment, leaderAttack: leaderAttack, captureLocations: captureLocations, recorder: recorder);
-                if (directed.HasTurnInputs)
+                if (replayTokensPath is not null)
+                {
+                    injector = TokenInjector.FromFile(map, path: replayTokensPath, step: replayStep, runHostAction: directed.TryReplayAction, mode: replayMode);
+                }
+                else if (directed.HasTurnInputs)
                 {
                     HeadlessHooks.BeforeAIPlayerProcess = directed.BeforeFrame;
                 }
@@ -334,7 +356,7 @@ internal static class Program
                         throw new ArgumentException(refusal);
                     }
 
-                    pbemTurn = new(map, order: pbemAttack, recorder: recorder);
+                    pbemTurn = new(map, order: pbemAttack, recorder: recorder, replay: injector is not null);
                 }
 
                 map.GameEnded += (_, _) =>
@@ -385,13 +407,24 @@ internal static class Program
                     if (firstDay == 0)
                     {
                         firstDay = day;
-                        directed.Initial();
+                        if (injector is not null)
+                        {
+                            directed.PrepareReplay();
+                            injector.RunInitialActions();
+                        }
+                        else
+                        {
+                            directed.Initial();
+                        }
                     }
                     string name = $"day-{day:D2}{DayExtension(map)}";
                     host.FilesForRun.AutoSaveTarget = Path.Combine(output, name);
                     control.AutoSave();
                     randomTrace?.Save(map.Day);
-                    directed.DaySaved();
+                    if (injector is null)
+                    {
+                        directed.DaySaved();
+                    }
                     host.FilesForRun.AutoSaveTarget = null;
                     CheckTodos();
                     string file = Path.Combine(output, name);
@@ -463,7 +496,7 @@ internal static class Program
 
                 HostLog.Information(logger, text: "activating map");
                 map.Activate();
-                if (cpuHumans)
+                if (cpuHumans && !HeadlessHooks.SuppressAI)
                 {
                     CpuSeats.Apply(map);
                 }
@@ -484,7 +517,7 @@ internal static class Program
                 TacticalInput.Install(map, viewer);
                 Stopwatch watchdog = Stopwatch.StartNew();
                 int previous = day;
-                while (!ended && (pbemTurn is null ? map.Day < firstDay + turns : !pbemTurn.IsHandedOff))
+                while (!ended && (injector is null || !injector.IsStalled) && (pbemTurn is null ? map.Day < firstDay + turns : !pbemTurn.IsHandedOff))
                 {
                     frames++;
                     if (frames <= 3 || frames % 1000000 == 0)
@@ -507,6 +540,13 @@ internal static class Program
                     }
 
                     pbemTurn?.BeforeFrame(frames, saveLoaded: () => SaveAs("pbem-loaded.asg", control: map.PlayerControl));
+                    injector?.Step();
+                    if (injector?.IsStalled == true)
+                    {
+                        HostLog.Information(logger, text: $"replay stalled: {injector.StallReason}");
+                        break;
+                    }
+
                     map.NewFrame();
                     CheckTodos();
                     if (day != previous)
@@ -519,7 +559,10 @@ internal static class Program
                         throw new TimeoutException($"no day transition for five minutes at day {map.Day}, frame {frames}");
                     }
                 }
-                directed?.AssertKnownResults(turns);
+                if (injector is null)
+                {
+                    directed?.AssertKnownResults(turns);
+                }
                 campaignVictory?.Finish();
                 if (campaignVictory?.FinishedName is { } finishedName)
                 {
@@ -559,6 +602,7 @@ internal static class Program
             // A recording fault never keeps run.json from being written.
             try
             {
+                injector?.Dispose();
                 recorder?.Dispose();
                 recordedEvents?.Dispose();
                 recordedTrace?.Dispose();
@@ -631,6 +675,19 @@ internal static class Program
                         fault = recorder.Fault,
                         close_error = recordingClose,
                     },
+                    token_replay = injector is null ? null : new
+                    {
+                        source = replayTokensPath,
+                        mode = replayMode == TokenReplayMode.LiveAI ? "live-ai" : "injected",
+                        step = replayStep,
+                        inputs_total = injector.TotalScheduledInputs,
+                        inputs_injected = injector.InjectedCount,
+                        host_actions_total = injector.TotalScheduledHostActions,
+                        host_actions_run = injector.HostActionsRun,
+                        exhausted = injector.IsExhausted,
+                        stalled = injector.IsStalled,
+                        stall_reason = injector.StallReason,
+                    },
                     complete,
                     game_ended = ended,
                     first_day = firstDay,
@@ -658,6 +715,7 @@ internal static class Program
             DelphiRandom.RandomTrace = null;
             DelphiRounding.TraceRound = null;
             HeadlessHooks.DriveHumanSeats = false;
+            HeadlessHooks.SuppressAI = false;
             HeadlessHooks.BeforeMove = null;
             HeadlessHooks.BeforeAIPlayerProcess = null;
             HeadlessHooks.BeforeSetGameOverStatus = null;

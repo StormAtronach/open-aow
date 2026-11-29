@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
+using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
 using Aow.Game.AI.Groups;
@@ -1085,5 +1086,8 @@ internal static class ClassRegistry
         EnumCatalog.RegisterReflection(typeof(ClassRegistry).Assembly);
         RecordCatalog.RegisterReflection(typeof(ClassRegistry).Assembly);
         RecordCatalog.RegisterReflection(typeof(Rect).Assembly);
+        // Load the embedded schema eagerly at registration so the first ReadTree or save never
+        // fills FormatSchema.Current lazily on an isolated thread (#417).
+        _ = FormatSchema.Current;
     }
 }

@@ -869,7 +869,7 @@ public sealed partial class StrategicMap : GameMap
         {
             PlayerControl.NewFrame();
             PlayerCommunicator.Process();
-            if (CombatMap is null && GameStatus != StrategicMapGameStatus.Terminated)
+            if (!HeadlessHooks.SuppressAI && CombatMap is null && GameStatus != StrategicMapGameStatus.Terminated)
             {
                 AIExecutor.Process();
             }
@@ -2099,6 +2099,9 @@ public sealed partial class StrategicMap : GameMap
 
     // AoWHSMap.PAS:2749
     public bool EndTurn() => SeatedPlayer is not null && (!RequestCombatType || _executeEventLogCallBacks.GetCount() == 0) && TryEndPlayerTurn(SeatedPlayer);
+
+    /// <summary>True while queued event-log dialogs still wait for the player to close them.</summary>
+    internal bool HasPendingEventLogs => _executeEventLogCallBacks.GetCount() != 0;
 
     // AoWHSMap.PAS:2777
     public bool CancelEndTurn() => SeatedPlayer is not null && CancelPlayerTurn(SeatedPlayer);

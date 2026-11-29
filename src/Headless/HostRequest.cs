@@ -1,4 +1,5 @@
 using System.Globalization;
+using Aow.Game.Recording;
 using Aow.Game.Session;
 
 namespace Aow.Headless;
@@ -57,6 +58,15 @@ internal sealed record HostRequest
 
     /// <summary>Each recorded add names the code that added the event. Implies <see cref="RecordTokens"/>.</summary>
     public bool RecordSites { get; init; }
+
+    /// <summary>Replays recorded input events from this <c>events.jsonl</c> (issue 343, step 2). Implies <see cref="RecordTokens"/>.</summary>
+    public string? ReplayTokensPath { get; init; }
+
+    /// <summary>Whether replay suppresses AI (<see cref="TokenReplayMode.Injected"/>) or lets CPU AI play (<see cref="TokenReplayMode.LiveAI"/>).</summary>
+    public TokenReplayMode ReplayMode { get; init; } = TokenReplayMode.Injected;
+
+    /// <summary>When replaying a merged PBEM <c>events.jsonl</c>, selects only this step number.</summary>
+    public int? ReplayStep { get; init; }
 
     public int AnimationFps { get; init; } = 30;
 
@@ -197,6 +207,30 @@ internal sealed record HostRequest
                 case "--record-sites":
                     request = request with { RecordTokens = true, RecordSites = true };
                     break;
+                case "--replay-tokens":
+                    request = request with { ReplayTokensPath = Path.GetFullPath(Value()), RecordTokens = true };
+                    break;
+                case "--replay-mode":
+                    string replayModeText = Value();
+                    request = request with
+                    {
+                        ReplayMode = replayModeText switch
+                        {
+                            "injected" => TokenReplayMode.Injected,
+                            "live-ai" => TokenReplayMode.LiveAI,
+                            _ => throw new ArgumentException($"--replay-mode must be injected or live-ai, got '{replayModeText}'"),
+                        },
+                    };
+                    break;
+                case "--replay-step":
+                    int replayStep = int.Parse(Value(), provider: CultureInfo.InvariantCulture);
+                    if (replayStep <= 0)
+                    {
+                        throw new ArgumentException("--replay-step takes a positive step number");
+                    }
+
+                    request = request with { ReplayStep = replayStep };
+                    break;
                 case "--file-log":
                     request = request with { FileLogPath = Path.GetFullPath(Value()) };
                     break;
@@ -238,7 +272,7 @@ internal sealed record HostRequest
         }
 
         return request.Input.Length == 0 || request.Output.Length == 0 || request.Turns < 0
-            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--no-invariant-checks]")
+            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--no-invariant-checks]")
             : request;
     }
 }

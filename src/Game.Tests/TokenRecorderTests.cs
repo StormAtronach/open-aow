@@ -35,7 +35,7 @@ public sealed class TokenRecorderTests
         recorded.Drain();
 
         string line = Assert.Single(recorded.EventLines());
-        Assert.Equal("""{"seat":2,"queue":"player","origin":"human","counter":0,"round":0,"addRound":0,"day":4,"class":"TokenRecorderTests.ProbeTokenEvent","event":{"name":"order"}}""", line);
+        Assert.Equal("""{"seat":2,"queue":"player","origin":"human","counter":0,"round":0,"addRound":0,"addIndex":0,"day":4,"class":"TokenRecorderTests.ProbeTokenEvent","event":{"name":"order"}}""", line);
         using JsonDocument trace = JsonDocument.Parse(Assert.Single(recorded.TraceLines()));
         JsonElement root = trace.RootElement;
         Assert.Equal(["counter", "round", "day", "seat", "class", "input", "result", "attempts", "randSeed", "defendersSeed", "derived"],
@@ -179,7 +179,7 @@ public sealed class TokenRecorderTests
             if (calls == 1)
             {
                 recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("decided"));
-                using (recorded.Recorder.HostInput("directed", changesState: false))
+                using (recorded.Recorder.HostInput("directed", alwaysMarks: false))
                 {
                     recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("directed"));
                 }
@@ -201,7 +201,7 @@ public sealed class TokenRecorderTests
 
         Assert.True(calls >= 1);
         List<string> lines = recorded.EventLines();
-        Assert.Equal("""{"host":"directed","counter":0,"round":0,"day":0,"adds":1}""", lines[0]);
+        Assert.Equal("""{"host":"directed","outsideStream":false,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1}""", lines[0]);
         Assert.Equal(["decided:ai", "directed:host"], lines.Skip(1).Select(static line =>
         {
             using JsonDocument input = JsonDocument.Parse(line);
@@ -254,15 +254,34 @@ public sealed class TokenRecorderTests
         ProbeTokenEvent second = recorded.Probe("second");
         recorded.AddToPlayer(PlayerId.Player1, probe: first);
         recorded.AddToPlayer(PlayerId.Player1, probe: second);
+        int gameThread = Environment.CurrentManagedThreadId;
+        int gameThreadExceptions = 0;
+        void Watch(object? _, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs __)
+        {
+            if (Environment.CurrentManagedThreadId == gameThread)
+            {
+                gameThreadExceptions += 1;
+            }
+        }
 
-        recorded.Drain();
+        AppDomain.CurrentDomain.FirstChanceException += Watch;
+        try
+        {
+            recorded.Drain();
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Watch;
+        }
 
-        // The first event executed once and the executor moved on, the second was not recorded.
+        // The first event executed once and the executor moved on, the second was not recorded,
+        // and the trace writer fault stayed on the isolated thread.
+        Assert.Equal(0, gameThreadExceptions);
         Assert.Equal(1, first.Executions);
         Assert.Equal(1, second.Executions);
         Assert.Equal(2, recorded.Map.TokenManager!.TokenExecutor.TokenCounter);
         Assert.Equal(1, recorded.Recorder.FaultCount);
-        Assert.Equal("execution end: IOException: disk full", recorded.Recorder.Fault);
+        Assert.Equal("trace write: IOException: disk full", recorded.Recorder.Fault);
         Assert.Equal(["first"], recorded.EventLines().Select(static line => Name(line)));
     }
 
@@ -410,17 +429,17 @@ public sealed class TokenRecorderTests
         recorded.Drain();
         TokenExecutor executor = recorded.Map.TokenManager!.TokenExecutor;
         string at = $"\"counter\":{executor.TokenCounter},\"round\":{executor.Round},\"day\":0";
-        using (recorded.Recorder.HostInput("refused-request", changesState: false))
+        using (recorded.Recorder.HostInput("refused-request", alwaysMarks: false))
         {
             // Adds nothing, so it leaves no marker.
         }
 
-        using (recorded.Recorder.HostInput("capture", changesState: true))
+        using (recorded.Recorder.HostInput("capture", alwaysMarks: true, outsideStream: true))
         {
             // Changes the state directly and adds nothing: the marker still shows it.
         }
 
-        using (recorded.Recorder.HostInput("order", changesState: false))
+        using (recorded.Recorder.HostInput("order", alwaysMarks: false))
         {
             recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("ordered"));
             recorded.AddToPlayer(PlayerId.Player2, probe: recorded.Probe("ordered too"));
@@ -431,13 +450,43 @@ public sealed class TokenRecorderTests
         List<string> lines = recorded.EventLines();
         Assert.Equal(5, lines.Count);
         Assert.Equal("before", Name(lines[0]));
-        Assert.Equal($$"""{"host":"capture",{{at}},"adds":0}""", lines[1]);
-        Assert.Equal($$"""{"host":"order",{{at}},"adds":2}""", lines[2]);
-        Assert.Equal(["ordered:host", "ordered too:host"], lines.Skip(3).Select(static line =>
+        Assert.Equal($$"""{"host":"capture","outsideStream":true,{{at}},"addsAtStart":1,"adds":0}""", lines[1]);
+        Assert.Equal($$"""{"host":"order","outsideStream":false,{{at}},"addsAtStart":1,"adds":2}""", lines[2]);
+        Assert.Equal(["ordered:host:1", "ordered too:host:2"], lines.Skip(3).Select(static line =>
         {
             using JsonDocument input = JsonDocument.Parse(line);
-            return Name(line) + ":" + input.RootElement.GetProperty("origin").GetString();
+            return Name(line) + ":" + input.RootElement.GetProperty("origin").GetString() + ":" + input.RootElement.GetProperty("addIndex").GetInt64().ToString(CultureInfo.InvariantCulture);
         }));
+        Assert.Equal(2, recorded.Recorder.HostActionCount);
+    }
+
+    [Fact]
+    public void NestedHostActionsKeepOuterBeforeInnerAndShareTheAddClock()
+    {
+        using RecordedMap recorded = new();
+        recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("prior"));
+        using (recorded.Recorder.HostInput("outer", alwaysMarks: true, outsideStream: true))
+        {
+            using (recorded.Recorder.HostInput("empty-inner", alwaysMarks: false))
+            {
+            }
+
+            using (recorded.Recorder.HostInput("inner", alwaysMarks: true, outsideStream: false))
+            {
+                recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("inside"));
+            }
+        }
+
+        recorded.Drain();
+
+        List<string> lines = recorded.EventLines();
+        Assert.Equal(4, lines.Count);
+        Assert.Equal("""{"host":"outer","outsideStream":true,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1}""", lines[0]);
+        Assert.Equal("""{"host":"inner","outsideStream":false,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1}""", lines[1]);
+        using JsonDocument prior = JsonDocument.Parse(lines[2]);
+        using JsonDocument inside = JsonDocument.Parse(lines[3]);
+        Assert.Equal(0, prior.RootElement.GetProperty("addIndex").GetInt64());
+        Assert.Equal(1, inside.RootElement.GetProperty("addIndex").GetInt64());
         Assert.Equal(2, recorded.Recorder.HostActionCount);
     }
 
