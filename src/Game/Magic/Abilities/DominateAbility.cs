@@ -8,9 +8,9 @@ public class DominateAbility : CommandAbility
     // AoWAb.PAS:5321
     public DominateAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 28;
+        AbilityId = AbilityId.Dominate;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_dominateText);
-        CommandedAbilityId = 150;
+        CommandedAbilityId = AbilityId.Dominated;
         SelectionTypes = AbilitySelectionTypes.Unit;
     }
 

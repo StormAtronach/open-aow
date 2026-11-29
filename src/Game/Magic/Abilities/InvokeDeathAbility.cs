@@ -17,7 +17,7 @@ public class InvokeDeathAbility : TouchAbility
     // AoWAb.PAS:3437
     public InvokeDeathAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 35;
+        AbilityId = AbilityId.InvokeDeath;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_invokeDeathText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
     }
@@ -46,7 +46,7 @@ public class InvokeDeathAbility : TouchAbility
     // AoWAb.PAS:3464
     public override int GetDamageValue(Troop attacker, Troop defender)
     {
-        if ((!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
+        if ((!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
         {
             float probability = TouchRoleProbability(attacker, target: defender);
             return Round((double)((double)defender.GetHitPoints() * probability) * 100);
@@ -60,7 +60,7 @@ public class InvokeDeathAbility : TouchAbility
     // AoWAb.PAS:3476
     public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
-        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
+        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
         {
             float probability = TouchRoleProbability(attacker, target: defender);
             int hitPoints = defender.GetHitPoints();
@@ -68,7 +68,7 @@ public class InvokeDeathAbility : TouchAbility
             damageValues.SourceDamage = Round((double)((double)hitPoints * probability) * 100);
             int unitStrikeDamageValue = Troop.UnitStrikeDamageValue(defender, target: attacker);
             damageValues.TargetDamage = Round(unitStrikeDamageValue * ((double)1 - probability));
-            int statisticsToMaxDamage = AbilityRules.StatisticsToMaxDamage(protectionTypes: attacker.GetProtectionTypes(), damageTypes: GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(defender), immunityTypes: attacker.GetImmunityTypes(), damage: defender.GetDamage());
+            int statisticsToMaxDamage = AbilityRules.StatisticsToMaxDamage(protectionTypes: attacker.GetProtectionTypes(), damageTypes: GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(defender), immunityTypes: attacker.GetImmunityTypes(), damage: defender.GetDamage());
             damageValues.TargetCost = statisticsToMaxDamage;
             damageValues.DamageTypes = DamageTypes.Death;
         }
@@ -136,7 +136,7 @@ public class InvokeDeathAbility : TouchAbility
     {
         bool result = base.CanTouch(source, target);
         return result
-            ? target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (ushort)targetUnit.Troop.GetRace() != 11 && !targetUnit.Troop.GetAbilityEnabled(129)
+            ? target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (ushort)targetUnit.Troop.GetRace() != 11 && !targetUnit.Troop.GetAbilityEnabled(AbilityId.Animated)
             : result;
     }
 
@@ -147,7 +147,7 @@ public class InvokeDeathAbility : TouchAbility
         if (result)
         {
             UnitType unitType = target.GetUnitType();
-            return unitType is UnitType.Humanoid or UnitType.Creature && (ushort)target.GetRace() != 11 && !target.GetAbilityEnabled(129);
+            return unitType is UnitType.Humanoid or UnitType.Creature && (ushort)target.GetRace() != 11 && !target.GetAbilityEnabled(AbilityId.Animated);
         }
 
         return result;

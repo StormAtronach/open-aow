@@ -23,7 +23,7 @@ public class TownQuake : CityTargetSpell
     public TownQuake(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_townQuakeText);
-        SpellId = 71;
+        SpellId = SpellId.TownQuake;
         CityTargetMode = CityTargetModes.Enemy;
     }
 

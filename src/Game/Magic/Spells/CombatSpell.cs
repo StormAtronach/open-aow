@@ -135,7 +135,7 @@ public class CombatSpell : Spell
                     FastBattleGetDamageValues(wallSituation: commands.Source.Combat.GetWallSituation(commands.Source, target), source: commands.Source, target: target, values: ref values);
                     if (values.SourceDamage != 0)
                     {
-                        FastBattleSpellCommand command = new(52, creator: this)
+                        FastBattleSpellCommand command = new(AbilityId.SpellCasting, creator: this)
                         {
                             Target = commands.TargetSide.GetObjects(i),
                             MoveCost = 1,

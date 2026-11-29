@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -21,7 +22,7 @@ public partial class PlayerMagicEventLog(CustomNode owner, EngineObject holder) 
 
     public MapCoordinate Location { get; internal set; } = MapCoordinate.None;
 
-    public int SpellId { get; set; }
+    public SpellId? SpellId { get; set; } = null;
 
     private int _value;
 
@@ -32,7 +33,7 @@ public partial class PlayerMagicEventLog(CustomNode owner, EngineObject holder) 
     {
         base.PersistFields(persister);
         Mode = persister.Enum("Mode", value: Mode);
-        SpellId = persister.Int32("SpellId", value: SpellId);
+        SpellId = persister.OptionalId("SpellId", value: SpellId, width: IdWidth.Int32, fallback: 0);
         _value = persister.Int32("Value", value: _value);
         EnchantmentName = persister.String("EnchantmentName", value: EnchantmentName);
         int location = persister.Int32("Location", value: StoredCoordinateImage.From(Location).ToInt32());
@@ -45,7 +46,7 @@ public partial class PlayerMagicEventLog(CustomNode owner, EngineObject holder) 
         switch (Mode)
         {
             case EventMode.SpellResearched:
-                Spell spell = GetEngine().GamePack.SpellControl[SpellId];
+                Spell spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
                 return AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_researchedFormat), arguments: [spell.SpellName]);
             case EventMode.OutOfMana:
                 return GetEngine().StrategicMap.SeatedPlayer == Player

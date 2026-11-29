@@ -69,7 +69,7 @@ public sealed class AbilityControl : EngineObject
     // Ability.PAS:2078
     public void RegisterAbility(Ability ability)
     {
-        int id = ability.AbilityId;
+        int id = ability.AbilityId.Value;
         if (id != -1)
         {
             if (id < Abilities.Count && Abilities[id] is not null)
@@ -96,7 +96,7 @@ public sealed class AbilityControl : EngineObject
     // Ability.PAS:2096
     public void UnregisterAbility(Ability? ability)
     {
-        int id = ability.AbilityId;
+        int id = ability.AbilityId.Value;
         if (id != -1)
         {
             if (id < 0 || id >= Abilities.Count || Abilities[id] != ability)
@@ -167,120 +167,120 @@ public sealed class AbilityControl : EngineObject
     }
 
     // intf_P1_06.inc:178
-    public void UnregisterAbilityId(int id)
+    public void UnregisterAbilityId(AbilityId id)
     {
-        if (Abilities[id] is Ability ability)
+        if (Abilities[id.Value] is Ability ability)
         {
             UnregisterAbility(ability);
         }
     }
 
-    public Ability? this[int index]
+    public Ability? this[AbilityId index]
     {
         get
         {
-            Assert(index >= 0, message: "Invalid AbilityID", file: "Ability.PAS", line: 2069);
-            return index < Abilities.Count ? Abilities[index] : null;
+            Assert(index.Value >= 0, message: "Invalid AbilityID", file: "Ability.PAS", line: 2069);
+            return index.Value < Abilities.Count ? Abilities[index.Value] : null;
         }
     }
 
     // RegisterAbility stores exactly one instance per id and refuses a second registration. The caller names
     // the kind registered at that id. Another class throws InvalidCastException. An id past the list returns
     // null, as GetAbility does.
-    public T GetAbility<T>(int id) where T : Ability => (T)this[id];
+    public T GetAbility<T>(AbilityId id) where T : Ability => (T)this[id];
 
     public static int CompareAbilityNames(Ability? item1, Ability? item2) => CompareStr(b: item2.GetName(null), a: item1.GetName(null));
 
     internal static void UnregisterPassiveAbilities(AbilityControl control)
     {
-        control.UnregisterAbilityId(0);
-        control.UnregisterAbilityId(1);
-        control.UnregisterAbilityId(2);
-        control.UnregisterAbilityId(3);
-        control.UnregisterAbilityId(4);
-        control.UnregisterAbilityId(5);
-        control.UnregisterAbilityId(23);
-        control.UnregisterAbilityId(42);
-        control.UnregisterAbilityId(6);
-        control.UnregisterAbilityId(7);
-        control.UnregisterAbilityId(8);
-        control.UnregisterAbilityId(9);
-        control.UnregisterAbilityId(10);
-        control.UnregisterAbilityId(11);
-        control.UnregisterAbilityId(12);
-        control.UnregisterAbilityId(13);
-        control.UnregisterAbilityId(70);
-        control.UnregisterAbilityId(71);
-        control.UnregisterAbilityId(76);
-        control.UnregisterAbilityId(72);
-        control.UnregisterAbilityId(73);
-        control.UnregisterAbilityId(74);
-        control.UnregisterAbilityId(75);
-        control.UnregisterAbilityId(77);
-        control.UnregisterAbilityId(64);
-        control.UnregisterAbilityId(146);
-        control.UnregisterAbilityId(147);
-        control.UnregisterAbilityId(26);
-        control.UnregisterAbilityId(36);
-        control.UnregisterAbilityId(66);
-        control.UnregisterAbilityId(39);
-        control.UnregisterAbilityId(43);
-        control.UnregisterAbilityId(49);
-        control.UnregisterAbilityId(51);
-        control.UnregisterAbilityId(54);
-        control.UnregisterAbilityId(63);
-        control.UnregisterAbilityId(64);
-        control.UnregisterAbilityId(37);
-        control.UnregisterAbilityId(41);
-        control.UnregisterAbilityId(67);
-        control.UnregisterAbilityId(68);
-        control.UnregisterAbilityId(69);
-        control.UnregisterAbilityId(109);
-        control.UnregisterAbilityId(32);
-        control.UnregisterAbilityId(129);
-        control.UnregisterAbilityId(128);
-        control.UnregisterAbilityId(130);
-        control.UnregisterAbilityId(93);
-        control.UnregisterAbilityId(94);
-        control.UnregisterAbilityId(95);
-        control.UnregisterAbilityId(96);
-        control.UnregisterAbilityId(97);
-        control.UnregisterAbilityId(98);
-        control.UnregisterAbilityId(92);
-        control.UnregisterAbilityId(99);
-        control.UnregisterAbilityId(168);
-        control.UnregisterAbilityId(34);
-        control.UnregisterAbilityId(53);
-        control.UnregisterAbilityId(152);
-        control.UnregisterAbilityId(153);
-        control.UnregisterAbilityId(154);
-        control.UnregisterAbilityId(155);
-        control.UnregisterAbilityId(156);
-        control.UnregisterAbilityId(157);
-        control.UnregisterAbilityId(160);
-        control.UnregisterAbilityId(161);
-        control.UnregisterAbilityId(162);
-        control.UnregisterAbilityId(163);
-        control.UnregisterAbilityId(164);
-        control.UnregisterAbilityId(165);
-        control.UnregisterAbilityId(166);
-        control.UnregisterAbilityId(158);
-        control.UnregisterAbilityId(126);
-        control.UnregisterAbilityId(127);
-        control.UnregisterAbilityId(167);
-        control.UnregisterAbilityId(108);
-        control.UnregisterAbilityId(131);
-        control.UnregisterAbilityId(100);
-        control.UnregisterAbilityId(169);
-        control.UnregisterAbilityId(132);
-        control.UnregisterAbilityId(101);
-        control.UnregisterAbilityId(138);
-        control.UnregisterAbilityId(139);
-        control.UnregisterAbilityId(140);
-        control.UnregisterAbilityId(141);
-        control.UnregisterAbilityId(142);
-        control.UnregisterAbilityId(143);
-        control.UnregisterAbilityId(144);
-        control.UnregisterAbilityId(145);
+        control.UnregisterAbilityId(AbilityId.Walking);
+        control.UnregisterAbilityId(AbilityId.Flying);
+        control.UnregisterAbilityId(AbilityId.Swimming);
+        control.UnregisterAbilityId(AbilityId.Forestry);
+        control.UnregisterAbilityId(AbilityId.CaveCrawling);
+        control.UnregisterAbilityId(AbilityId.Mountaineering);
+        control.UnregisterAbilityId(AbilityId.Sailing);
+        control.UnregisterAbilityId(AbilityId.Tunneling);
+        control.UnregisterAbilityId(AbilityId.MagicImmunity);
+        control.UnregisterAbilityId(AbilityId.FireImmunity);
+        control.UnregisterAbilityId(AbilityId.ColdImmunity);
+        control.UnregisterAbilityId(AbilityId.LightningImmunity);
+        control.UnregisterAbilityId(AbilityId.PoisonImmunity);
+        control.UnregisterAbilityId(AbilityId.DeathImmunity);
+        control.UnregisterAbilityId(AbilityId.HolyImmunity);
+        control.UnregisterAbilityId(AbilityId.PhysicalImmunity);
+        control.UnregisterAbilityId(AbilityId.DeathProtection);
+        control.UnregisterAbilityId(AbilityId.FireProtection);
+        control.UnregisterAbilityId(AbilityId.ColdProtection);
+        control.UnregisterAbilityId(AbilityId.HolyProtection);
+        control.UnregisterAbilityId(AbilityId.PoisonProtection);
+        control.UnregisterAbilityId(AbilityId.LightningProtection);
+        control.UnregisterAbilityId(AbilityId.MagicProtection);
+        control.UnregisterAbilityId(AbilityId.PhysicalProtection);
+        control.UnregisterAbilityId(AbilityId.Vision);
+        control.UnregisterAbilityId(AbilityId.HolyChampion);
+        control.UnregisterAbilityId(AbilityId.UnholyChampion);
+        control.UnregisterAbilityId(AbilityId.TrailOfDarkness);
+        control.UnregisterAbilityId(AbilityId.WallClimbing);
+        control.UnregisterAbilityId(AbilityId.PassWall);
+        control.UnregisterAbilityId(AbilityId.NightVision);
+        control.UnregisterAbilityId(AbilityId.Ignition);
+        control.UnregisterAbilityId(AbilityId.Regeneration);
+        control.UnregisterAbilityId(AbilityId.CauseFear);
+        control.UnregisterAbilityId(AbilityId.Invisibility);
+        control.UnregisterAbilityId(AbilityId.Dragon);
+        control.UnregisterAbilityId(AbilityId.Vision);
+        control.UnregisterAbilityId(AbilityId.BardsSkills);
+        control.UnregisterAbilityId(AbilityId.TrueVision);
+        control.UnregisterAbilityId(AbilityId.Fearless);
+        control.UnregisterAbilityId(AbilityId.PathOfDecay);
+        control.UnregisterAbilityId(AbilityId.PathOfLife);
+        control.UnregisterAbilityId(AbilityId.PathOfFrost);
+        control.UnregisterAbilityId(AbilityId.Marksmanship);
+        control.UnregisterAbilityId(AbilityId.Animated);
+        control.UnregisterAbilityId(AbilityId.Resurrected);
+        control.UnregisterAbilityId(AbilityId.CombatResurrected);
+        control.UnregisterAbilityId(AbilityId.Cursed);
+        control.UnregisterAbilityId(AbilityId.Entangled);
+        control.UnregisterAbilityId(AbilityId.Frozen);
+        control.UnregisterAbilityId(AbilityId.Poisoned);
+        control.UnregisterAbilityId(AbilityId.Webbed);
+        control.UnregisterAbilityId(AbilityId.Vertigo);
+        control.UnregisterAbilityId(AbilityId.Stunned);
+        control.UnregisterAbilityId(AbilityId.NaturesBlessing);
+        control.UnregisterAbilityId(AbilityId.Bloodlust);
+        control.UnregisterAbilityId(AbilityId.TurnedUndead);
+        control.UnregisterAbilityId(AbilityId.HolyFear);
+        control.UnregisterAbilityId(AbilityId.Haste);
+        control.UnregisterAbilityId(AbilityId.StoneSkin);
+        control.UnregisterAbilityId(AbilityId.EnchantedWeapon);
+        control.UnregisterAbilityId(AbilityId.Summoned);
+        control.UnregisterAbilityId(AbilityId.Fury);
+        control.UnregisterAbilityId(AbilityId.FreeMovement);
+        control.UnregisterAbilityId(AbilityId.HolyChampionEnchantment);
+        control.UnregisterAbilityId(AbilityId.UnholyChampionEnchantment);
+        control.UnregisterAbilityId(AbilityId.ConcealmentEnchantment);
+        control.UnregisterAbilityId(AbilityId.FireAura);
+        control.UnregisterAbilityId(AbilityId.WaterWalking);
+        control.UnregisterAbilityId(AbilityId.WindWalking);
+        control.UnregisterAbilityId(AbilityId.LiquidForm);
+        control.UnregisterAbilityId(AbilityId.Blessed);
+        control.UnregisterAbilityId(AbilityId.CosmagicSurgery);
+        control.UnregisterAbilityId(AbilityId.Burning);
+        control.UnregisterAbilityId(AbilityId.FireProtectionEnchantment);
+        control.UnregisterAbilityId(AbilityId.Panicked);
+        control.UnregisterAbilityId(AbilityId.Decay);
+        control.UnregisterAbilityId(AbilityId.HighPrayerBlessing);
+        control.UnregisterAbilityId(AbilityId.DarkGift);
+        control.UnregisterAbilityId(AbilityId.Slow);
+        control.UnregisterAbilityId(AbilityId.Crusader);
+        control.UnregisterAbilityId(AbilityId.SteppeConcealment);
+        control.UnregisterAbilityId(AbilityId.UndergroundConcealment);
+        control.UnregisterAbilityId(AbilityId.GrassConcealment);
+        control.UnregisterAbilityId(AbilityId.SnowConcealment);
+        control.UnregisterAbilityId(AbilityId.DesertConcealment);
+        control.UnregisterAbilityId(AbilityId.WastelandConcealment);
+        control.UnregisterAbilityId(AbilityId.WaterConcealment);
+        control.UnregisterAbilityId(AbilityId.Concealment);
     }
 }

@@ -20,5 +20,5 @@ public class HealingAbilityData(CustomNode owner) : AbilityData(owner)
     }
 
     // AoWAb.PAS:3607
-    public override int GetAbilityId() => 47;
+    public override AbilityId? GetAbilityId() => AbilityId.Healing;
 }

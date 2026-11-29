@@ -8,7 +8,7 @@ public class CharmedAbility : CommandedAbility
     // AoWAb.PAS:5333
     public CharmedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 149;
+        AbilityId = AbilityId.Charmed;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_charmedText);
     }
 

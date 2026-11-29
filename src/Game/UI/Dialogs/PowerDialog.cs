@@ -44,14 +44,14 @@ public sealed partial class PowerDialog(UIContext ui) : UIModule(ui)
         int manaPower = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.GetNetPower();
         int pointsLeft = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchPointsLeft;
         int upkeep = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.GetManaUpkeep();
-        int spellId = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId;
+        int spellId = SpellIdExtensions.ToOriginal(strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId);
         int researchPower = Round((double)(PowerSlider.Position * manaPower) / 100);
         manaPower -= researchPower;
         if (spellId != 0)
         {
             StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
             int turns = engineStrategicMap.Players.GetPlayers(engineStrategicMap.SeatedPlayer).MagicControl.ResearchTurns(researchPower, points: pointsLeft);
-            Spell? spell = UI.Engine.GamePack.SpellControl[spellId];
+            Spell? spell = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(spellId)];
             SpellNameLabel.Text = spell.SpellName;
             string formatTurnsString = FormatTurnsString(UI.Engine, turns: turns);
             ResearchLeftLabel.Text = formatTurnsString;

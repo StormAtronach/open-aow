@@ -1,6 +1,7 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Magic.Abilities;
 using Aow.Rtl;
 
 namespace Aow.Game.Combat.Actions;
@@ -19,14 +20,14 @@ public class FastBattleHighPrayerCombatAction(CustomNode owner) : MultiTargetCom
             byte targetId = TargetIds[i];
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(targetId);
             target.SetHitPoints((target.HitPoints + 5).TruncateToByte());
-            _ = GetEngine().GamePack.AbilityControl[100].Expand(target.Troop);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.HighPrayerBlessing].Expand(target.Troop);
         }
     }
 
     // CombatSpells.pas:958
     public void Generate(CombatObject source)
     {
-        SpellId = 102;
+        SpellId = Magic.Spells.SpellId.HighPrayer;
         SourceId = source.Id;
         Battle combat = source.Combat;
         CombatSideIndex side = source.Side;

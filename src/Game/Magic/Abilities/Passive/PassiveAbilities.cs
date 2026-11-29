@@ -7,7 +7,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 internal static class PassiveAbilities
 {
 
-    internal static MovementAbility CreateMovementAbility(int id, string name, MoveTypes moveTypes, GameEngine engine)
+    internal static MovementAbility CreateMovementAbility(AbilityId id, string name, MoveTypes moveTypes, GameEngine engine)
     {
         MovementAbility ability = new(null, holder: engine)
         {
@@ -23,7 +23,7 @@ internal static class PassiveAbilities
         return ability;
     }
 
-    internal static ImmunityAbility CreateImmunityAbility(int id, string name, DamageTypes damageTypes, GameEngine engine)
+    internal static ImmunityAbility CreateImmunityAbility(AbilityId id, string name, DamageTypes damageTypes, GameEngine engine)
     {
         ImmunityAbility ability = new(null, holder: engine)
         {
@@ -45,7 +45,7 @@ internal static class PassiveAbilities
         return ability;
     }
 
-    internal static ProtectionAbility CreateProtectionAbility(int id, string name, DamageTypes damageTypes, AbilitySelectionTypes selectionTypes, GameEngine engine)
+    internal static ProtectionAbility CreateProtectionAbility(AbilityId id, string name, DamageTypes damageTypes, AbilitySelectionTypes selectionTypes, GameEngine engine)
     {
         ProtectionAbility ability = new(null, holder: engine)
         {

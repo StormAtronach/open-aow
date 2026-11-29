@@ -6,7 +6,8 @@ using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
 
 using Aow.Game.Draw.Images;
-
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Units;
 
 using Aow.Game.World.Map;
@@ -102,8 +103,8 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                         for (int i = 0; i <= 17; i++)
                         {
                             effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
-                            effect.AbilityIndex = 52;
-                            effect.SpellIndex = message.Param[1].Int;
+                            effect.AbilityIndex = AbilityId.SpellCasting;
+                            effect.SpellIndex = SpellId.FromOriginal(message.Param[1].Int);
                             deltaX = -deltaX;
                             if (i is 1 or 3 or 5 or 7 or 9 or 11 or 13 or 15 or 17)
                             {
@@ -135,8 +136,8 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                     for (int i = 1; i <= n - 1; i++)
                     {
                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
-                        effect.AbilityIndex = 52;
-                        effect.SpellIndex = message.Param[1].Int;
+                        effect.AbilityIndex = AbilityId.SpellCasting;
+                        effect.SpellIndex = SpellId.FromOriginal(message.Param[1].Int);
                         // { Original uses this smaller value for horizontal speed. }
                         float speed = (float)((Random(10) + 10) * 0.05);
                         float gravity = (float)0.5;
@@ -151,13 +152,13 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                     {
                         case 130:
                             RandSeed = StrategicMap.Current.Random(16777215);
-                            CombatAction? animateAction = GamePack.Current.SpellControl[130].CreateCombatAction(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                            CombatAction? animateAction = GamePack.Current.SpellControl[SpellId.AnimateDead].CreateCombatAction(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                             CombatMap.Current.Combat.ExecuteCombatAction(animateAction);
                             _ = animateAction.Release();
                             break;
                         case 129:
                             RandSeed = StrategicMap.Current.Random(16777215);
-                            CombatAction? raiseAction = GamePack.Current.SpellControl[129].CreateCombatAction(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                            CombatAction? raiseAction = GamePack.Current.SpellControl[SpellId.RecallSpirits].CreateCombatAction(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                             CombatMap.Current.Combat.ExecuteCombatAction(raiseAction);
                             _ = raiseAction.Release();
                             break;

@@ -14,7 +14,7 @@ public class FlamingArrow : CombatSpell
     public FlamingArrow(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_flamingArrowText);
-        SpellId = 123;
+        SpellId = SpellId.FlamingArrow;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 4;

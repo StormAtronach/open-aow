@@ -176,7 +176,7 @@ public class UnitResource : TroopResource
     // UnitRes.PAS:111
     public int GetTransportCapacity()
     {
-        int result = GetEngine().GamePack.AbilityControl[50].GetLevel(Abilities[(int)Unit.Rank.None]).TruncateToByte();
+        int result = GetEngine().GamePack.AbilityControl[AbilityId.Transport].GetLevel(Abilities[(int)Unit.Rank.None]).TruncateToByte();
         return result < _transportCapacity ? _transportCapacity : result;
     }
 

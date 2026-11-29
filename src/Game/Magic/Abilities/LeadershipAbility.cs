@@ -12,7 +12,7 @@ public class LeadershipAbility : MultiLevelAbility
     public LeadershipAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         MaxLevel = 1;
-        AbilityId = 46;
+        AbilityId = AbilityId.Leadership;
         LevelCosts[1] = 10;
     }
 
@@ -78,7 +78,7 @@ public class LeadershipAbility : MultiLevelAbility
             data = new LeadershipAbilityData(null)
             {
                 Holder = CreationHolder(),
-                LevelAbilityId = (ushort)AbilityId,
+                LevelAbilityId = (ushort)AbilityId.Value,
                 Level = 0
             };
             owner.AddAbilityData(data);

@@ -13,7 +13,7 @@ public partial class WallCrushingAbility : TouchAbility
     // AoWAb.PAS:1991
     public WallCrushingAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 117;
+        AbilityId = AbilityId.WallCrushing;
         AbilityType = AbilityType.Combat;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_wallCrushingText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.UseItem;

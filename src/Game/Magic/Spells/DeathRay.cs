@@ -14,7 +14,7 @@ public class DeathRay : CombatSpell
     public DeathRay(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_deathRayText);
-        SpellId = 103;
+        SpellId = SpellId.DeathRay;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 4;

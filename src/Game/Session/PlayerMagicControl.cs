@@ -44,7 +44,7 @@ public sealed class PlayerMagicControl : EngineObject
         source.ExternalPowerControl = this;
         _ = PowerSources.AddChild(source);
         ResearchPointsLeft = 0;
-        ResearchSpellId = 0;
+        ResearchSpellId = null;
         ResearchPercentage = 50;
         _nextEnchantmentId = 1;
     }
@@ -68,7 +68,7 @@ public sealed class PlayerMagicControl : EngineObject
 
     public Int32List Spells { get; }
 
-    public int ResearchSpellId { get; set; }
+    public SpellId? ResearchSpellId { get; set; } = null;
     public int ResearchPointsLeft { get; set; }
 
     public EnchantmentList Enchantments { get; init; }
@@ -119,7 +119,7 @@ public sealed class PlayerMagicControl : EngineObject
         Mana = persister.Int32("Mana", value: Mana);
         ResearchPercentage = persister.Int32("ResearchPercentage", value: ResearchPercentage, fallback: 50);
         persister.Int32List(name: "Spells", list: Spells);
-        ResearchSpellId = persister.Int32("ResearchSpellId", value: ResearchSpellId);
+        ResearchSpellId = persister.OptionalId("ResearchSpellId", value: ResearchSpellId, width: IdWidth.Int32, fallback: 0);
         ResearchPointsLeft = persister.Int32("ResearchPointsLeft", value: ResearchPointsLeft);
         persister.Object("Enchantments", objectValue: Enchantments);
         ActiveEnchantments = persister.Set("ActiveEnchantments", value: ActiveEnchantments);
@@ -288,17 +288,17 @@ public sealed class PlayerMagicControl : EngineObject
     }
 
     // Spells.PAS:2064
-    public bool ExecuteSpellResearched(int spellId)
+    public bool ExecuteSpellResearched(SpellId spellId)
     {
-        if (Spells.IndexOf(spellId) == -1)
+        if (Spells.IndexOf(spellId.Value) == -1)
         {
-            _ = Spells.Add(spellId);
+            _ = Spells.Add(spellId.Value);
         }
 
         if (spellId == ResearchSpellId)
         {
             ResearchPointsLeft = 0;
-            ResearchSpellId = 0;
+            ResearchSpellId = null;
         }
 
         return true;
@@ -317,7 +317,7 @@ public sealed class PlayerMagicControl : EngineObject
                 candidates.Clear();
                 for (int i = 0, last = GetEngine().GamePack.SpellControl.GetCount() - 1; i <= last; i++)
                 {
-                    Spell? spell = GetEngine().GamePack.SpellControl[i];
+                    Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(i)];
                     if (spell is not null && Spells.IndexOf(i) == -1 && spell.SpellType == kind && (spell.MagicSphere == MagicSphere.Cosmos || Player.Leader.GetSpherePicks(spell.MagicSphere) > 0) && spell.SpellLevel == 1)
                     {
                         _ = candidates.Add(i);
@@ -333,9 +333,9 @@ public sealed class PlayerMagicControl : EngineObject
             }
         }
 
-        if (ResearchSpellId != 0)
+        if (ResearchSpellId is not null)
         {
-            if (Spells.IndexOf(ResearchSpellId) == -1)
+            if (Spells.IndexOf(SpellIdExtensions.ToOriginal(ResearchSpellId)) == -1)
             {
                 int netPowerToResearch = GetNetPowerToResearch();
                 ResearchPointsLeft -= netPowerToResearch;
@@ -353,7 +353,7 @@ public sealed class PlayerMagicControl : EngineObject
                         SpellId = ResearchSpellId
                     };
                     Player.EventLogbook.AddEvent(log);
-                    _ = ExecuteSpellResearched(ResearchSpellId);
+                    _ = ExecuteSpellResearched(SpellId.FromInt32(SpellIdExtensions.ToOriginal(ResearchSpellId)));
                     if (Player.PlayerIndex == GetEngine().StrategicMap.SeatedPlayer && Player.PlayerType == PlayerType.Human)
                     {
                         _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
@@ -364,7 +364,7 @@ public sealed class PlayerMagicControl : EngineObject
             }
             else
             {
-                ResearchSpellId = 0;
+                ResearchSpellId = null;
                 int netPowerToResearch = GetNetPowerToResearch();
                 Mana += netPowerToResearch;
             }
@@ -461,13 +461,13 @@ public sealed class PlayerMagicControl : EngineObject
     public bool ValidResearchSpell(Spell spell)
     {
         Span<int> counts = stackalloc int[4];
-        if (Player.Leader.GetSpherePicks(spell.MagicSphere) >= spell.SpellLevel && Spells.IndexOf(spell.SpellId) == -1)
+        if (Player.Leader.GetSpherePicks(spell.MagicSphere) >= spell.SpellLevel && Spells.IndexOf(spell.SpellId.Value) == -1)
         {
             counts.Clear();
             for (int i = Spells.Count - 1; i >= 0; i--)
             {
                 int item = Spells[i];
-                Spell? known = GetEngine().GamePack.SpellControl[item];
+                Spell? known = GetEngine().GamePack.SpellControl[SpellId.FromInt32(item)];
                 if (known.SpellLevel > 0 && known.Enabled && spell.MagicSphere == known.MagicSphere)
                 {
                     counts[known.SpellLevel - 1] += 1;
@@ -498,7 +498,7 @@ public sealed class PlayerMagicControl : EngineObject
     {
         for (int i = 0, last = GetEngine().GamePack.SpellControl.GetCount() - 1; i <= last; i++)
         {
-            Spell? spell = GetEngine().GamePack.SpellControl[i];
+            Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(i)];
             if (spell is not null && spellTypes.Contains(spell.SpellType.ToFlag()) && ValidResearchSpell(spell))
             {
                 list.Add(spell);
@@ -515,7 +515,7 @@ public sealed class PlayerMagicControl : EngineObject
             GamePack gamePack = GetEngine().GamePack;
             for (int i = 0, last = gamePack.SpellControl.GetCount() - 1; i <= last; i++)
             {
-                spell = gamePack.SpellControl[i];
+                spell = gamePack.SpellControl[SpellId.FromInt32(i)];
                 if (spell is not null && spell.Enabled && spellTypes.Contains(spell.SpellType.ToFlag()))
                 {
                     list.Add(spell);
@@ -527,7 +527,7 @@ public sealed class PlayerMagicControl : EngineObject
             for (int i = 0, last = Spells.Count - 1; i <= last; i++)
             {
                 int item = Spells[i];
-                spell = GetEngine().GamePack.SpellControl[item];
+                spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(item)];
                 if (spell is not null && spell.Enabled && spellTypes.Contains(spell.SpellType.ToFlag()))
                 {
                     list.Add(spell);
@@ -726,12 +726,12 @@ public sealed class PlayerMagicControl : EngineObject
     }
 
     // Spells.PAS:2357
-    public bool ExecuteResearchSpell(int spellId)
+    public bool ExecuteResearchSpell(SpellId? spellId)
     {
-        if (Spells.IndexOf(spellId) == -1 && spellId != ResearchSpellId)
+        if (Spells.IndexOf(SpellIdExtensions.ToOriginal(spellId)) == -1 && spellId != ResearchSpellId)
         {
             ResearchSpellId = spellId;
-            ResearchPointsLeft = spellId != 0 ? GetEngine().GamePack.SpellControl[spellId].ResearchCost : 0;
+            ResearchPointsLeft = spellId is not null ? GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(spellId))].ResearchCost : 0;
 
             Update();
             return true;
@@ -743,13 +743,13 @@ public sealed class PlayerMagicControl : EngineObject
     }
 
     // Spells.PAS:2369
-    public bool ResearchSpell(int spellId)
+    public bool ResearchSpell(SpellId? spellId)
     {
         if (!Player.GetBusy())
         {
             ChangePlayerMagicTokenEvent eventValue = CreateChangeMagicTokenEvent();
             eventValue.Mode = ChangePlayerMagicTokenEventMode.ResearchSpell;
-            eventValue.Value = spellId;
+            eventValue.Value = SpellIdExtensions.ToOriginal(spellId);
             GetEngine().StrategicMap.TokenManager.GetTokenControl(Player.PlayerIndex).AddEvent(eventValue);
             _ = eventValue.Release();
             return true;

@@ -366,7 +366,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:791
-    public virtual int GetUpkeep() => !GetAbilityEnabled(155) ? ((UnitLevel + 1) * 2).TruncateToByte() : 0;
+    public virtual int GetUpkeep() => !GetAbilityEnabled(AbilityId.Summoned) ? ((UnitLevel + 1) * 2).TruncateToByte() : 0;
 
     // Unit.PAS:809
     public virtual int UnitLevel => 0;
@@ -387,10 +387,10 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public virtual int InherentResistance => 0;
 
     // Unit.PAS:534
-    public virtual bool GetInherentAbility(int abilityId) => GetAbilitySetAt(abilityId) && GetEngine().GamePack.AbilityControl[abilityId].GetInherent(this);
+    public virtual bool GetInherentAbility(AbilityId abilityId) => GetAbilitySetAt(abilityId) && GetEngine().GamePack.AbilityControl[abilityId].GetInherent(this);
 
     // Unit.PAS:543
-    public virtual int GetInherentAbilityLevel(int abilityId) => GetAbilitySetAt(abilityId)
+    public virtual int GetInherentAbilityLevel(AbilityId abilityId) => GetAbilitySetAt(abilityId)
         ? GetEngine().GamePack.AbilityControl[abilityId].GetInherentLevel(this)
         : 0;
 
@@ -472,12 +472,12 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public virtual WallCombatFeatures GetWallCombatFeatures()
     {
         WallCombatFeatures result = WallCombatFeatures.None;
-        if (GetAbilityEnabled(1) || GetAbilityEnabled(165) || GetAbilityEnabled(36) || GetAbilityEnabled(66))
+        if (GetAbilityEnabled(AbilityId.Flying) || GetAbilityEnabled(AbilityId.WindWalking) || GetAbilityEnabled(AbilityId.WallClimbing) || GetAbilityEnabled(AbilityId.PassWall))
         {
             result |= WallCombatFeatures.WallPassing | WallCombatFeatures.Participate;
         }
 
-        if (GetAbilityEnabled(117) || GetAbilityEnabled(24) || GetAbilityEnabled(65) || GetAbilityEnabled(44))
+        if (GetAbilityEnabled(AbilityId.WallCrushing) || GetAbilityEnabled(AbilityId.HurlBoulder) || GetAbilityEnabled(AbilityId.SelfDestruct) || GetAbilityEnabled(AbilityId.FireCannon))
         {
             result |= WallCombatFeatures.WallBreaching | WallCombatFeatures.Participate;
         }
@@ -501,13 +501,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     // Only heroes cast spells. The casting members below let spell code work on
     // any troop: a troop that casts nothing answers that it cannot cast.
-    public virtual int GetCastingSpellId() => 0;
+    public virtual SpellId? GetCastingSpellId() => null;
 
-    public virtual bool CanCastSpell(int spellId, ref string reason) => false;
+    public virtual bool CanCastSpell(SpellId spellId, ref string reason) => false;
 
-    public virtual bool CanCastSpellInstantly(int spellId, int mana, ref string reason) => false;
+    public virtual bool CanCastSpellInstantly(SpellId spellId, int mana, ref string reason) => false;
 
-    public virtual bool ExecuteStartCasting(int spellId) => false;
+    public virtual bool ExecuteStartCasting(SpellId spellId) => false;
 
     // The sphere doubling is a property of the spell and the global
     // enchantments, not of the caster, so every troop shares it.
@@ -536,10 +536,10 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         if (player == Player)
         {
             SetMovePoints(Moves);
-            if (GetHits() != GetHitPoints() && !GetAbilityEnabled(93))
+            if (GetHits() != GetHitPoints() && !GetAbilityEnabled(AbilityId.Cursed))
             {
                 int heal;
-                if (!GetAbilityEnabled(49))
+                if (!GetAbilityEnabled(AbilityId.Regeneration))
                 {
                     heal = Round(GetHits() * 0.1).TruncateToSByte();
                     if (heal == 0)
@@ -555,7 +555,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 SetHitPoints((sbyte)(GetHitPoints() + heal));
             }
 
-            if (GetAbilityEnabled(109))
+            if (GetAbilityEnabled(AbilityId.PathOfFrost))
             {
                 UpdatePathOfFrost();
             }
@@ -595,16 +595,16 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:578
-    public virtual int GetAbilityLevel(int abilityId) => GetEngine().GamePack.AbilityControl[abilityId].GetLevel(this);
+    public virtual int GetAbilityLevel(AbilityId abilityId) => GetEngine().GamePack.AbilityControl[abilityId].GetLevel(this);
 
     // Unit.PAS:552
-    public virtual bool GetAbilityEnabled(int abilityId) => GetAbilitySet(abilityId) && GetEngine().GamePack.AbilityControl[abilityId].GetEnabled(this);
+    public virtual bool GetAbilityEnabled(AbilityId abilityId) => GetAbilitySet(abilityId) && GetEngine().GamePack.AbilityControl[abilityId].GetEnabled(this);
 
     // Unit.PAS:574
-    public virtual string GetAbilityName(int abilityId) => GetEngine().GamePack.AbilityControl[abilityId].GetName(this);
+    public virtual string GetAbilityName(AbilityId abilityId) => GetEngine().GamePack.AbilityControl[abilityId].GetName(this);
 
     // Unit.PAS:582
-    public virtual AbilityOwner? GetAbilityOwner(int abilityId) => GetAbilitySetAt(abilityId) ? this : (AbilityOwner)null;
+    public virtual AbilityOwner? GetAbilityOwner(AbilityId abilityId) => GetAbilitySetAt(abilityId) ? this : (AbilityOwner)null;
 
     // Unit.PAS:530
     public virtual int GetAbilityCount() => AbilityCount;
@@ -682,12 +682,12 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 }
             }
 
-            if (GetAbilityEnabled(53))
+            if (GetAbilityEnabled(AbilityId.HolyFear))
             {
                 morale -= 40;
             }
 
-            if (GetAbilityEnabled(108))
+            if (GetAbilityEnabled(AbilityId.Panicked))
             {
                 morale -= 80;
             }
@@ -793,26 +793,26 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             {
                 if (oldField.HexLevel == 0)
                 {
-                    if (GetAbilityEnabled(69))
+                    if (GetAbilityEnabled(AbilityId.PathOfLife))
                     {
                         _ = GetEngine().StrategicMap.ChangeTerrain(null, oldField.HexX, oldField.HexY, L: oldField.HexLevel, radius: 1, changeTerrainProc: PathOfLifeTerrainChange, terrainChangedProc: null);
                     }
                     else
                     {
-                        if (GetAbilityEnabled(68))
+                        if (GetAbilityEnabled(AbilityId.PathOfDecay))
                         {
                             _ = GetEngine().StrategicMap.ChangeTerrain(null, oldField.HexX, oldField.HexY, L: oldField.HexLevel, radius: 1, changeTerrainProc: PathOfDecayTerrainChange, terrainChangedProc: null);
                         }
                     }
                 }
 
-                if (GetAbilityEnabled(109))
+                if (GetAbilityEnabled(AbilityId.PathOfFrost))
                 {
                     _ = GetEngine().StrategicMap.ChangeTerrain(null, oldField.HexX, oldField.HexY, L: oldField.HexLevel, radius: 1, changeTerrainProc: PathOfFrostTerrainChange, terrainChangedProc: PathOfFrostTerrainChanged);
                 }
             }
 
-            if (GetAbilityEnabled(26))
+            if (GetAbilityEnabled(AbilityId.TrailOfDarkness))
             {
                 ExecuteTrailOfDarkness(oldField);
             }
@@ -977,7 +977,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1224
     public virtual void Resurrect()
     {
-        _ = ExpandAbility(128);
+        _ = ExpandAbility(AbilityId.Resurrected);
         UnitStatus &= ~UnitStatuses.Killed;
         SetHitPoints(1);
         SetPlayer(PlayerId.Independent);
@@ -986,7 +986,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1231
     public virtual void Animate()
     {
-        _ = ExpandAbility(129);
+        _ = ExpandAbility(AbilityId.Animated);
         UnitStatus &= ~UnitStatuses.Killed;
         SetHitPoints(1);
         SetPlayer(PlayerId.Independent);
@@ -1029,7 +1029,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         int race = GetRace();
         if (player != PlayerId.Independent)
         {
-            if (race != -1 && !GetAbilityEnabled(107))
+            if (race != -1 && !GetAbilityEnabled(AbilityId.Possessed))
             {
                 return GetEngine().StrategicMap.Races.GetRace(race).GetPlayerRelationValue(player);
             }
@@ -1070,7 +1070,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && GetUnitType() != UnitType.Machine && this is not Leader && Owner is Army)
         {
-            if (GetUpkeep() != 0 && player > 0 && !GetAbilityEnabled(155))
+            if (GetUpkeep() != 0 && player > 0 && !GetAbilityEnabled(AbilityId.Summoned))
             {
                 value += strategicMap.Players.GetPlayers(player).MoraleValue;
             }
@@ -1078,7 +1078,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             for (int i = Owner.Count - 1; i >= 0; i--)
             {
                 Troop troop = OwnerUnits[i];
-                if (troop.GetAbilityEnabled(37) && troop != this)
+                if (troop.GetAbilityEnabled(AbilityId.BardsSkills) && troop != this)
                 {
                     value += 30;
                 }
@@ -1132,9 +1132,9 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public void RemoveHandicaps()
     {
         _ = AddRef();
-        _ = RemoveAbility(93);
-        _ = RemoveAbility(98);
-        _ = RemoveAbility(53);
+        _ = RemoveAbility(AbilityId.Cursed);
+        _ = RemoveAbility(AbilityId.Vertigo);
+        _ = RemoveAbility(AbilityId.HolyFear);
         _ = Release();
     }
 
@@ -1175,7 +1175,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:449
-    public UnitEnchantment? AbilityToEnchantment(int abilityId)
+    public UnitEnchantment? AbilityToEnchantment(AbilityId abilityId)
     {
         Ability? ability = GetEngine().GamePack.AbilityControl[abilityId];
         if (ability is UnitEnchantmentAbility && GetAbilityEnabled(ability.AbilityId))
@@ -1305,9 +1305,9 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:797
     public int GetManaUpkeep()
     {
-        if (GetAbilityEnabled(155))
+        if (GetAbilityEnabled(AbilityId.Summoned))
         {
-            Enchantment? enchantment = GetAbilityData<UnitEnchantmentAbilityData>(155).Enchantment;
+            Enchantment? enchantment = GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
             return enchantment is not null ? enchantment.Upkeep : 0;
         }
         else
@@ -1359,7 +1359,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 }
             }
 
-            if (GetAbilityEnabled(23) || GetAbilityEnabled(1) || GetAbilityEnabled(165))
+            if (GetAbilityEnabled(AbilityId.Sailing) || GetAbilityEnabled(AbilityId.Flying) || GetAbilityEnabled(AbilityId.WindWalking))
             {
                 bool faster = strategicMap.Players.GetPlayers(Player).MagicControl.ActiveEnchantments.Contains(PlayerEnchantmentTypes.AirMastery);
                 bool slower = (((byte)strategicMap.Players.GetPlayers(Player).MagicControl.EnemyEnchantments) & 4) != 0;
@@ -1396,7 +1396,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             }
 
             int points;
-            if (GetAbilityEnabled(152))
+            if (GetAbilityEnabled(AbilityId.Haste))
             {
                 for (int overlay = -1; overlay <= 11; overlay++)
                 {
@@ -1418,7 +1418,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 }
             }
 
-            if (GetAbilityEnabled(132))
+            if (GetAbilityEnabled(AbilityId.Slow))
             {
                 for (int overlay = -1; overlay <= 11; overlay++)
                 {
@@ -1562,27 +1562,27 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public bool ConcealedOnMapField(MapField field)
     {
         bool result;
-        if (!GetAbilityEnabled(54) && !field.GetConcealmentActive())
+        if (!GetAbilityEnabled(AbilityId.Invisibility) && !field.GetConcealmentActive())
         {
-            result = GetAbilityEnabled(139) && field.HexLevel != 0;
-            if (field.OverlayType != OverlayType.DenseVegetation || !(GetAbilityEnabled(145) || GetAbilityEnabled(162)))
+            result = GetAbilityEnabled(AbilityId.UndergroundConcealment) && field.HexLevel != 0;
+            if (field.OverlayType != OverlayType.DenseVegetation || !(GetAbilityEnabled(AbilityId.Concealment) || GetAbilityEnabled(AbilityId.ConcealmentEnchantment)))
             {
                 // { Original terrain branches overwrite the underground concealment result. }
                 switch ((short)field.TerrainNumber)
                 {
                     case 1:
-                        return GetAbilityEnabled(140);
+                        return GetAbilityEnabled(AbilityId.GrassConcealment);
                     case 3:
-                        return GetAbilityEnabled(141);
+                        return GetAbilityEnabled(AbilityId.SnowConcealment);
                     case 2:
-                        return GetAbilityEnabled(142);
+                        return GetAbilityEnabled(AbilityId.DesertConcealment);
                     case 5:
-                        return GetAbilityEnabled(143);
+                        return GetAbilityEnabled(AbilityId.WastelandConcealment);
                     case 0:
                     case 10:
-                        return GetAbilityEnabled(144);
+                        return GetAbilityEnabled(AbilityId.WaterConcealment);
                     case 4:
-                        return GetAbilityEnabled(138);
+                        return GetAbilityEnabled(AbilityId.SteppeConcealment);
                     default:
                         break;
                 }
@@ -1604,7 +1604,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public int ExecuteStormDamage(StormType storm, int distance)
     {
         MoveTypes moves = GetMoveTypes();
-        bool doubleDamage = GetAbilityEnabled(23);
+        bool doubleDamage = GetAbilityEnabled(AbilityId.Sailing);
         if (!doubleDamage && moves.Contains(MoveTypes.Flying))
         {
             MapCoordinate coordinate48 = GetLocation();
@@ -1703,11 +1703,11 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1238
     public void ResetEarthMasteryStoneSkin()
     {
-        if (GetAbilityEnabled(153))
+        if (GetAbilityEnabled(AbilityId.StoneSkin))
         {
-            if (GetAbilityData<UnitEnchantmentAbilityData>(153).Enchantment.Source == -2)
+            if (GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.StoneSkin).Enchantment.Source == -2)
             {
-                _ = RemoveAbility(153);
+                _ = RemoveAbility(AbilityId.StoneSkin);
             }
         }
     }
@@ -1715,14 +1715,14 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1246
     public void SetEarthMasteryStoneSkin()
     {
-        if (GetUnitType() != UnitType.Machine && !GetAbilityEnabled(153))
+        if (GetUnitType() != UnitType.Machine && !GetAbilityEnabled(AbilityId.StoneSkin))
         {
-            if (ExpandAbility(153))
+            if (ExpandAbility(AbilityId.StoneSkin))
             {
-                GetAbilityData<UnitEnchantmentAbilityData>(153).Enchantment.SetUpkeep(0);
-                GetAbilityData<UnitEnchantmentAbilityData>(153).Enchantment.SetSource(PlayerId.FromOriginal(-2));
-                Spell? spell = GetEngine().GamePack.SpellControl[17];
-                GetAbilityData<UnitEnchantmentAbilityData>(153).Enchantment.DispelResistance = ((UnitSpell)(object?)spell).UnitDispelResistance.TruncateToSByte();
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.StoneSkin).Enchantment.SetUpkeep(0);
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.StoneSkin).Enchantment.SetSource(PlayerId.FromOriginal(-2));
+                Spell? spell = GetEngine().GamePack.SpellControl[SpellId.StoneSkin];
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.StoneSkin).Enchantment.DispelResistance = ((UnitSpell)(object?)spell).UnitDispelResistance.TruncateToSByte();
             }
         }
     }
@@ -1730,11 +1730,11 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1259
     public void ResetFireMasteryProtection()
     {
-        if (GetAbilityEnabled(167))
+        if (GetAbilityEnabled(AbilityId.FireProtectionEnchantment))
         {
-            if (GetAbilityData<UnitEnchantmentAbilityData>(167).Enchantment.Source == -2)
+            if (GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.FireProtectionEnchantment).Enchantment.Source == -2)
             {
-                _ = RemoveAbility(167);
+                _ = RemoveAbility(AbilityId.FireProtectionEnchantment);
             }
         }
     }
@@ -1742,13 +1742,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1265
     public void SetFireMasteryProtection()
     {
-        if (!GetAbilityEnabled(71) && !GetAbilityEnabled(167))
+        if (!GetAbilityEnabled(AbilityId.FireProtection) && !GetAbilityEnabled(AbilityId.FireProtectionEnchantment))
         {
-            if (ExpandAbility(167))
+            if (ExpandAbility(AbilityId.FireProtectionEnchantment))
             {
-                GetAbilityData<UnitEnchantmentAbilityData>(167).Enchantment.SetUpkeep(0);
-                GetAbilityData<UnitEnchantmentAbilityData>(167).Enchantment.SetSource(PlayerId.FromOriginal(-2));
-                GetAbilityData<UnitEnchantmentAbilityData>(167).Enchantment.DispelResistance = 7;
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.FireProtectionEnchantment).Enchantment.SetUpkeep(0);
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.FireProtectionEnchantment).Enchantment.SetSource(PlayerId.FromOriginal(-2));
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.FireProtectionEnchantment).Enchantment.DispelResistance = 7;
             }
         }
     }
@@ -1756,11 +1756,11 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1278
     public void ResetLifeMasteryBlessing()
     {
-        if (GetAbilityEnabled(158))
+        if (GetAbilityEnabled(AbilityId.Blessed))
         {
-            if (GetAbilityData<UnitEnchantmentAbilityData>(158).Enchantment.Source == -2)
+            if (GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Blessed).Enchantment.Source == -2)
             {
-                _ = RemoveAbility(158);
+                _ = RemoveAbility(AbilityId.Blessed);
             }
         }
     }
@@ -1768,14 +1768,14 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1284
     public void SetLifeMasteryBlessing()
     {
-        if (!GetAbilityEnabled(158))
+        if (!GetAbilityEnabled(AbilityId.Blessed))
         {
-            if (ExpandAbility(158))
+            if (ExpandAbility(AbilityId.Blessed))
             {
-                GetAbilityData<UnitEnchantmentAbilityData>(158).Enchantment.SetUpkeep(0);
-                GetAbilityData<UnitEnchantmentAbilityData>(158).Enchantment.SetSource(PlayerId.FromOriginal(-2));
-                Spell? spell = GetEngine().GamePack.SpellControl[56];
-                GetAbilityData<UnitEnchantmentAbilityData>(158).Enchantment.DispelResistance = ((UnitSpell)(object?)spell).UnitDispelResistance.TruncateToSByte();
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Blessed).Enchantment.SetUpkeep(0);
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Blessed).Enchantment.SetSource(PlayerId.FromOriginal(-2));
+                Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Bless];
+                GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Blessed).Enchantment.DispelResistance = ((UnitSpell)(object?)spell).UnitDispelResistance.TruncateToSByte();
             }
         }
     }
@@ -1783,18 +1783,18 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1305
     public void ExecuteLifeMasteryFearRole()
     {
-        bool condition = !GetAbilityEnabled(53);
+        bool condition = !GetAbilityEnabled(AbilityId.HolyFear);
         if (condition)
         {
             Alignment alignment = GetAlignment();
             condition = alignment is Alignment.Evil or Alignment.PureEvil;
         }
 
-        if (condition && !GetAbilityEnabled(67) && !GetAbilityEnabled(46) && HitChance.HitRole(4 - GetResistance()))
+        if (condition && !GetAbilityEnabled(AbilityId.Fearless) && !GetAbilityEnabled(AbilityId.Leadership) && HitChance.HitRole(4 - GetResistance()))
         {
-            if (ExpandAbility(53))
+            if (ExpandAbility(AbilityId.HolyFear))
             {
-                DurationAbilityData data = GetAbilityData<DurationAbilityData>(53);
+                DurationAbilityData data = GetAbilityData<DurationAbilityData>(AbilityId.HolyFear);
                 data.Source = 1;
                 data.Duration = 0;
             }
@@ -1822,7 +1822,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1332
     public void ExecuteDeathMasteryCurseRole()
     {
-        bool condition = !GetAbilityEnabled(93);
+        bool condition = !GetAbilityEnabled(AbilityId.Cursed);
         if (condition)
         {
             Alignment alignment = GetAlignment();
@@ -1831,9 +1831,9 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
         if (condition && HitChance.HitRole(6 - GetResistance()))
         {
-            if (ExpandAbility(93))
+            if (ExpandAbility(AbilityId.Cursed))
             {
-                DurationAbilityData data = GetAbilityData<DurationAbilityData>(93);
+                DurationAbilityData data = GetAbilityData<DurationAbilityData>(AbilityId.Cursed);
                 data.Source = 1;
             }
         }
@@ -1847,11 +1847,11 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         {
             if ((((byte)GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl.EnemyEnchantments) & 32) == 0)
             {
-                if (GetAbilityEnabled(93))
+                if (GetAbilityEnabled(AbilityId.Cursed))
                 {
-                    if (GetAbilityData<DurationAbilityData>(93).Source == 1)
+                    if (GetAbilityData<DurationAbilityData>(AbilityId.Cursed).Source == 1)
                     {
-                        _ = RemoveAbility(93);
+                        _ = RemoveAbility(AbilityId.Cursed);
                     }
                 }
             }
@@ -1861,20 +1861,20 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1391
     public int VisibilityRange()
     {
-        int level = GetAbilityLevel(64);
+        int level = GetAbilityLevel(AbilityId.Vision);
         int result = level != 0 ? (level * 2) + 4 : 4;
 
         MapCoordinate coordinate49 = GetLocation();
         _ = coordinate49.X;
         _ = coordinate49.Y;
         int hexLevel = coordinate49.MapLevel;
-        return (hexLevel != 0 && !GetAbilityEnabled(39)) || (hexLevel == 0 && PlayerIdExtensions.ToOriginal(Player) > 0 && (((byte)GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.EnemyEnchantments) & 8) != 0)
+        return (hexLevel != 0 && !GetAbilityEnabled(AbilityId.NightVision)) || (hexLevel == 0 && PlayerIdExtensions.ToOriginal(Player) > 0 && (((byte)GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.EnemyEnchantments) & 8) != 0)
             ? (result + 1) >>> 1
             : result;
     }
 
     // Unit.PAS:1404
-    public int TrueVisionRange() => GetAbilityEnabled(41) ? VisibilityRange() : 1;
+    public int TrueVisionRange() => GetAbilityEnabled(AbilityId.TrueVision) ? VisibilityRange() : 1;
 
     // Unit.PAS:1428
     public bool CanPlace(int X, int Y, int L, PlayerId? player, UnitPlaceModes mode)
@@ -1947,7 +1947,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1486
     public void ValidateCrusader()
     {
-        DurationAbilityData data = GetAbilityData<DurationAbilityData>(101);
+        DurationAbilityData data = GetAbilityData<DurationAbilityData>(AbilityId.Crusader);
         if (data is not null)
         {
             if (data.Duration <= 0)
@@ -1975,7 +1975,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         LibraryImage? image = GetFace();
         image?.ShowStretched(R, lockedSurface);
 
-        if (GetAbilityEnabled(129))
+        if (GetAbilityEnabled(AbilityId.Animated))
         {
             if (GetEngine()?.StrategicMap is not null)
             {
@@ -2030,7 +2030,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             int resistance = GetResistance();
             DamageTypes protection = GetProtectionTypes();
             int effectiveResistance;
-            if (active.Contains(DamageTypes.Fire) && !GetAbilityEnabled(7))
+            if (active.Contains(DamageTypes.Fire) && !GetAbilityEnabled(AbilityId.FireImmunity))
             {
                 effectiveResistance = protection.Contains(DamageTypes.Fire) ? resistance + 2 : GetResistance();
 
@@ -2040,7 +2040,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 }
             }
 
-            if (active.Contains(DamageTypes.Lightning) && GetUnitType() != UnitType.Machine && !GetAbilityEnabled(9))
+            if (active.Contains(DamageTypes.Lightning) && GetUnitType() != UnitType.Machine && !GetAbilityEnabled(AbilityId.LightningImmunity))
             {
                 effectiveResistance = protection.Contains(DamageTypes.Lightning) ? resistance + 2 : GetResistance();
 
@@ -2050,7 +2050,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 }
             }
 
-            if (active.Contains(DamageTypes.Poison) && !GetAbilityEnabled(10))
+            if (active.Contains(DamageTypes.Poison) && !GetAbilityEnabled(AbilityId.PoisonImmunity))
             {
                 effectiveResistance = protection.Contains(DamageTypes.Poison) ? resistance + 2 : GetResistance();
 
@@ -2060,7 +2060,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 }
             }
 
-            if (active.Contains(DamageTypes.Death) && !GetAbilityEnabled(11))
+            if (active.Contains(DamageTypes.Death) && !GetAbilityEnabled(AbilityId.DeathImmunity))
             {
                 effectiveResistance = protection.Contains(DamageTypes.Death) ? resistance + 2 : GetResistance();
 
@@ -2070,7 +2070,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 }
             }
 
-            if (active.Contains(DamageTypes.Holy) && !GetAbilityEnabled(12))
+            if (active.Contains(DamageTypes.Holy) && !GetAbilityEnabled(AbilityId.HolyImmunity))
             {
                 effectiveResistance = protection.Contains(DamageTypes.Holy) ? resistance + 2 : GetResistance();
 
@@ -2080,7 +2080,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 }
             }
 
-            if (active.Contains(DamageTypes.Cold) && !GetAbilityEnabled(8))
+            if (active.Contains(DamageTypes.Cold) && !GetAbilityEnabled(AbilityId.ColdImmunity))
             {
                 effectiveResistance = protection.Contains(DamageTypes.Cold) ? resistance + 2 : GetResistance();
 
@@ -2102,17 +2102,17 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         // { Preserve EBX allocation and byte membership tests. }
         if (active != DamageTypes.None)
         {
-            if (active.Contains(DamageTypes.Poison) && ExpandAbility(96))
+            if (active.Contains(DamageTypes.Poison) && ExpandAbility(AbilityId.Poisoned))
             {
                 result |= DamageTypes.Poison;
             }
 
-            if (active.Contains(DamageTypes.Death) && ExpandAbility(93))
+            if (active.Contains(DamageTypes.Death) && ExpandAbility(AbilityId.Cursed))
             {
                 result |= DamageTypes.Death;
             }
 
-            if (active.Contains(DamageTypes.Holy) && ExpandAbility(98))
+            if (active.Contains(DamageTypes.Holy) && ExpandAbility(AbilityId.Vertigo))
             {
                 result |= DamageTypes.Holy;
             }
@@ -2173,15 +2173,15 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // The producer ExecuteLifeMasteryFearRole writes the source marker on duration data.
     public void ResetLifeMasteryFear()
     {
-        if (GetAbilityEnabled(53) && GetAbilityData<DurationAbilityData>(53).Source == 1)
+        if (GetAbilityEnabled(AbilityId.HolyFear) && GetAbilityData<DurationAbilityData>(AbilityId.HolyFear).Source == 1)
         {
-            _ = RemoveAbility(53);
+            _ = RemoveAbility(AbilityId.HolyFear);
         }
     }
 
-    public virtual bool GetAbilitySet(int index) => (uint)index < (uint)AbilityCount && (AbilityBits[index >> 3] & (1 << (index & 7))) != 0;
+    public virtual bool GetAbilitySet(AbilityId index) => (uint)index.Value < (uint)AbilityCount && (AbilityBits[index.Value >> 3] & (1 << (index.Value & 7))) != 0;
 
-    public override bool RemoveAbility(int ability)
+    public override bool RemoveAbility(AbilityId ability)
     {
         _ = AddRef();
         bool result = base.RemoveAbility(ability);
@@ -2196,13 +2196,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         sources?.Clear();
         for (int i = 0; i < GetAbilityCount(); i++)
         {
-            if (!GetAbilitySet(i))
+            if (!GetAbilitySet(AbilityId.FromInt32(i)))
             {
                 continue;
             }
 
-            AbilityOwner? owner = GetAbilityOwner(i);
-            Ability? ability = GetEngine().GamePack.AbilityControl[i];
+            AbilityOwner? owner = GetAbilityOwner(AbilityId.FromInt32(i));
+            Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
             string name = ability.GetName(owner);
             if (!IsEmpty(name))
             {
@@ -2225,37 +2225,37 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             return result;
         }
 
-        if (active.Contains(DamageTypes.Fire) && ExpandAbility(127))
+        if (active.Contains(DamageTypes.Fire) && ExpandAbility(AbilityId.Burning))
         {
-            _ = RemoveAbility(95);
+            _ = RemoveAbility(AbilityId.Frozen);
             result |= DamageTypes.Fire;
         }
-        if (active.Contains(DamageTypes.Cold) && ExpandAbility(95))
+        if (active.Contains(DamageTypes.Cold) && ExpandAbility(AbilityId.Frozen))
         {
-            UnitEnchantmentAbilityData data = GetAbilityData<UnitEnchantmentAbilityData>(95);
+            UnitEnchantmentAbilityData data = GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Frozen);
             data?.EnchantmentPlayerIndex = PlayerId.FromOriginal((sbyte)combat.CombatData.CurrentPlayer);
 
-            _ = RemoveAbility(127);
+            _ = RemoveAbility(AbilityId.Burning);
             result |= DamageTypes.Cold;
         }
-        if (active.Contains(DamageTypes.Lightning) && ExpandAbility(92))
+        if (active.Contains(DamageTypes.Lightning) && ExpandAbility(AbilityId.Stunned))
         {
-            DurationAbilityData data = GetAbilityData<DurationAbilityData>(92);
+            DurationAbilityData data = GetAbilityData<DurationAbilityData>(AbilityId.Stunned);
             data?.PlayerIndex = PlayerId.FromInt32(combat.CombatData.CurrentPlayer);
 
             result |= DamageTypes.Lightning;
         }
-        if (active.Contains(DamageTypes.Poison) && ExpandAbility(96))
+        if (active.Contains(DamageTypes.Poison) && ExpandAbility(AbilityId.Poisoned))
         {
             result |= DamageTypes.Poison;
         }
 
-        if (active.Contains(DamageTypes.Death) && ExpandAbility(93))
+        if (active.Contains(DamageTypes.Death) && ExpandAbility(AbilityId.Cursed))
         {
             result |= DamageTypes.Death;
         }
 
-        if (active.Contains(DamageTypes.Holy) && ExpandAbility(98))
+        if (active.Contains(DamageTypes.Holy) && ExpandAbility(AbilityId.Vertigo))
         {
             result |= DamageTypes.Holy;
         }
@@ -2312,8 +2312,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     internal static int UnitStrikeDamageValue(Troop source, Troop? target)
     {
         GamePack gamePack = source.GetEngine().GamePack;
-        gamePack.AbilityControl.GetAbility<StrikeAbility>(21).MeleeRound.CalculateFreeUnitSwing(source, defender: target);
-        return gamePack.AbilityControl.GetAbility<StrikeAbility>(21).MeleeRound.GetAttackerDamageValue();
+        gamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).MeleeRound.CalculateFreeUnitSwing(source, defender: target);
+        return gamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).MeleeRound.GetAttackerDamageValue();
     }
 
     public enum Morale : byte

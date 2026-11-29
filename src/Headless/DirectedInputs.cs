@@ -128,13 +128,13 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
 
         if (spell != 0)
         {
-            Act("research-spell", changesState: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(spell));
+            Act("research-spell", changesState: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(spell)));
             Act("cast-global", changesState: true, action: CastGlobal);
         }
 
         if (dispel != 0)
         {
-            if (GamePack.Current is null || GamePack.Current.SpellControl[dispel] is not Spell spellObject)
+            if (GamePack.Current is null || GamePack.Current.SpellControl[SpellId.FromInt32(dispel)] is not Spell spellObject)
             {
                 throw new InvalidOperationException("Disjunction is not registered");
             }
@@ -143,7 +143,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader.Level;
             _baseMana = spellObject.BaseManaCost;
             _researchCost = spellObject.ResearchCost;
-            Act("research-spell", changesState: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(dispel));
+            Act("research-spell", changesState: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(dispel)));
         }
     }
 
@@ -302,8 +302,8 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             return;
         }
 
-        Spell spellObject = GamePack.Current.SpellControl[dispel];
-        bool channelReady = hero.CastingSpellId == dispel && hero.CastingReady();
+        Spell spellObject = GamePack.Current.SpellControl[SpellId.FromInt32(dispel)];
+        bool channelReady = SpellIdExtensions.ToOriginal(hero.CastingSpellId) == dispel && hero.CastingReady();
         int manaBefore = player.MagicControl.Mana;
         string reason = "";
         bool canActivate = spellObject.CanActivate(hero, messageText: ref reason);
@@ -317,7 +317,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             DisjunctionSpellCaster caster = new(null)
             {
                 Holder = spellObject.CreationHolder(),
-                CasterSpellId = dispel,
+                CasterSpellId = SpellId.FromInt32(dispel),
                 CasterSourceId = hero.UnitId
             };
             caster.SetEnchantmentId(target.EnchantmentId);
@@ -561,10 +561,10 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             GlobalRequests.Add(new { dead = true });
             return;
         }
-        int before = hero.CastingSpellId, required = hero.CastingProgress;
+        int before = SpellIdExtensions.ToOriginal(hero.CastingSpellId), required = hero.CastingProgress;
         string reason = "";
-        bool accepted = hero.CastSpell(spell, ref reason);
-        bool started = !accepted && reason.Length == 0 && before == 0 && hero.ExecuteStartCasting(spell);
+        bool accepted = hero.CastSpell(SpellId.FromInt32(spell), ref reason);
+        bool started = !accepted && reason.Length == 0 && before == 0 && hero.ExecuteStartCasting(SpellId.FromInt32(spell));
         GlobalRequests.Add(new
         {
             accepted,

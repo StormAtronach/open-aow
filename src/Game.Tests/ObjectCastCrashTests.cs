@@ -50,12 +50,12 @@ public sealed class ObjectCastCrashTests
     {
         public MasteryUnit() : base(null) => Holder = EngineFixture.Engine;
 
-        public override bool ExpandAbility(int abilityId)
+        public override bool ExpandAbility(AbilityId abilityId)
         {
             UnitEnchantmentAbilityData data = new(null)
             {
                 Holder = EngineFixture.Engine,
-                EnchantmentAbilityId = (ushort)abilityId,
+                EnchantmentAbilityId = (ushort)abilityId.Value,
                 Enchantment = new UnitEnchantment(null)
                 {
                     Holder = EngineFixture.Engine,
@@ -160,9 +160,9 @@ public sealed class ObjectCastCrashTests
             unit.SetFireMasteryProtection();
             unit.SetLifeMasteryBlessing();
 
-            UnitEnchantment? earth = ((UnitEnchantmentAbilityData)unit.GetAbilityData(153)).Enchantment;
-            UnitEnchantment? fire = ((UnitEnchantmentAbilityData)unit.GetAbilityData(167)).Enchantment;
-            UnitEnchantment? life = ((UnitEnchantmentAbilityData)unit.GetAbilityData(158)).Enchantment;
+            UnitEnchantment? earth = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.StoneSkin)).Enchantment;
+            UnitEnchantment? fire = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.FireProtectionEnchantment)).Enchantment;
+            UnitEnchantment? life = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.Blessed)).Enchantment;
             Assert.Equal(0, earth.Upkeep);
             Assert.Equal(-2, earth.Source);
             Assert.Equal(3, earth.DispelResistance);
@@ -175,14 +175,14 @@ public sealed class ObjectCastCrashTests
         }
         finally
         {
-            if (control[17] is not null)
+            if (control[SpellId.StoneSkin] is not null)
             {
-                control.UnregisterSpellId(17);
+                control.UnregisterSpellId(SpellId.StoneSkin);
             }
 
-            if (control[56] is not null)
+            if (control[SpellId.Bless] is not null)
             {
-                control.UnregisterSpellId(56);
+                control.UnregisterSpellId(SpellId.Bless);
             }
         }
     }
@@ -357,7 +357,7 @@ public sealed class ObjectCastCrashTests
     public void MasteryGuardianDefaultsNeedNoSummonedSpell()
     {
         // MasterySpellCast and TSummonSpell read these through GetSpell(155), which has no spell.
-        Assert.Null(EngineFixture.Engine.GamePack.SpellControl[155]);
+        Assert.Null(EngineFixture.Engine.GamePack.SpellControl[SpellId.FromInt32(155)]);
         Unit unit = new(null)
         {
             Holder = EngineFixture.Engine,

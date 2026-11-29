@@ -11,7 +11,7 @@ public class BlessedEnchantment : UnitEnchantmentAbility
     public BlessedEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_blessedText);
-        AbilityId = 158;
+        AbilityId = AbilityId.Blessed;
     }
 
     // PassiveAb.pas:1219

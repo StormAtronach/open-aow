@@ -143,7 +143,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
                 }
 
                 StrategicMap listResearchSpellsStrategicMap = GetEngine().StrategicMap;
-                if (listResearchSpellsStrategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId == 0)
+                if (listResearchSpellsStrategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId is null)
                 {
                     SpellList spells = new();
                     listResearchSpellsStrategicMap.Players.GetPlayers(player).MagicControl.ListResearchSpells(spells, spellTypes: SpellTypes.Combat | SpellTypes.Unit | SpellTypes.Global);

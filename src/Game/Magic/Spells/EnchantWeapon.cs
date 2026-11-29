@@ -13,7 +13,7 @@ public class EnchantWeapon : UnitSpell
     public EnchantWeapon(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_enchantWeaponText);
-        SpellId = 16;
+        SpellId = SpellId.EnchantWeapon;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Cosmos;
@@ -28,7 +28,7 @@ public class EnchantWeapon : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(154) && target.GetAbilityEnabled(21);
+        return result && !target.GetAbilityEnabled(AbilityId.EnchantedWeapon) && target.GetAbilityEnabled(AbilityId.Strike);
     }
 
     // UnitSpells.pas:311
@@ -36,9 +36,9 @@ public class EnchantWeapon : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(154))
+            if (target.ExpandAbility(AbilityId.EnchantedWeapon))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(154).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.EnchantedWeapon).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

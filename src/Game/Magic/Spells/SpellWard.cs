@@ -17,7 +17,7 @@ public class SpellWard : GlobalEnchantmentSpell
     public SpellWard(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SpellWardText);
-        SpellId = 65;
+        SpellId = SpellId.SpellWard;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;

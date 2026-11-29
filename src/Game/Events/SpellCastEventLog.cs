@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -17,20 +18,20 @@ public class SpellCastEventLog(CustomNode owner, EngineObject holder) : EventLog
     public new const int ClassId = 131_823;
 
     public int UnitId { get; set; }
-    public int SpellId { get; set; }
+    public SpellId? SpellId { get; set; } = null;
 
     // Spells.PAS:837
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
         UnitId = persister.Int32("UnitId", value: UnitId);
-        SpellId = persister.Int32("SpellId", value: SpellId);
+        SpellId = persister.OptionalId("SpellId", value: SpellId, width: IdWidth.Int32, fallback: 0);
     }
 
     // Spells.PAS:855
     public override string GetText()
     {
-        Spell spell = GetEngine().GamePack.SpellControl[SpellId];
+        Spell spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
         return AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_castingReadyFormat), arguments: [spell.SpellName]);
     }
 
@@ -46,7 +47,7 @@ public class SpellCastEventLog(CustomNode owner, EngineObject holder) : EventLog
             if (hero is not null && hero.CastingSpellId == SpellId && hero.CastingReady())
             {
                 string reason = "";
-                _ = GetEngine().GamePack.AbilityControl[52].Activate(hero, ref reason);
+                _ = GetEngine().GamePack.AbilityControl[AbilityId.SpellCasting].Activate(hero, ref reason);
             }
         }
 

@@ -14,7 +14,7 @@ public class WaterWalkingEnchantment : UnitEnchantmentAbility
     public WaterWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterWalkingText);
-        AbilityId = 164;
+        AbilityId = AbilityId.WaterWalking;
     }
 
     // PassiveAb.pas:1322

@@ -99,7 +99,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder) : Adjustable
             data = new DurationAbilityData(null)
             {
                 Holder = CreationHolder(),
-                AbilityId = (ushort)AbilityId,
+                AbilityId = (ushort)AbilityId.Value,
                 Duration = TotalDuration.TruncateToByte()
             };
             SetAbility(owner, index: AbilityId, value: 1);

@@ -246,15 +246,15 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     public virtual int GetVisibilityRange() => 0;
 
     // Combat.pas:5785
-    public virtual bool GetAbilityEnabled(int abilityId) => false;
+    public virtual bool GetAbilityEnabled(AbilityId abilityId) => false;
 
     // Combat.pas:5788
-    public virtual void SetAbilityEnabled(int abilityId, bool enabled)
+    public virtual void SetAbilityEnabled(AbilityId abilityId, bool enabled)
     {
     }
 
     // Combat.pas:5791
-    public virtual int GetAbilityLevel(int abilityId) => 0;
+    public virtual int GetAbilityLevel(AbilityId abilityId) => 0;
 
     // Combat.pas:5794
     public virtual int GetAbilityCount() => 0;
@@ -382,7 +382,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         if (damage != 0 && target.GetEnabled())
         {
             result = target.ExecuteDamage(damage);
-            if (target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(129) && !target.GetAbilityEnabled(128))
+            if (target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(AbilityId.Animated) && !target.GetAbilityEnabled(AbilityId.Resurrected))
             {
                 damage = Experience;
                 damage += target.Level;
@@ -480,9 +480,9 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         Status |= CombatObjectStatuses.Destroyed;
         for (int i = GetAbilityCount() - 1; i >= 0; i--)
         {
-            if (GetAbilityEnabled(i))
+            if (GetAbilityEnabled(AbilityId.FromInt32(i)))
             {
-                GetEngine().GamePack.AbilityControl[i].CombatObjectDestroyed(this);
+                GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)].CombatObjectDestroyed(this);
             }
         }
 
@@ -671,18 +671,18 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     internal static DamageTypes MeleeDamageTypes(CombatObject? source)
     {
         return source is CombatUnit sourceUnit
-            ? source.GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(sourceUnit.Troop)
+            ? source.GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(sourceUnit.Troop)
             : DamageTypes.None;
     }
 
     internal static int StrikeDamageValue(CombatObject? source, CombatObject? target)
     {
-        if (source.GetAbilityEnabled(21))
+        if (source.GetAbilityEnabled(AbilityId.Strike))
         {
             int attack = source.GetAttack();
             int damage = source.GetDamage();
             DamageTypes types = MeleeDamageTypes(source);
-            bool condition = source.GetAbilityEnabled(146) || source.GetAbilityEnabled(160);
+            bool condition = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
             if (condition)
             {
                 Alignment alignment = target.GetAlignment();
@@ -695,7 +695,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
                 damage = (damage + 2).TruncateToSByte();
             }
 
-            bool test = source.GetAbilityEnabled(147) || source.GetAbilityEnabled(161);
+            bool test = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
             if (test)
             {
                 Alignment alignment = target.GetAlignment();
@@ -708,7 +708,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
                 damage = (damage + 2).TruncateToSByte();
             }
 
-            if (source.GetAbilityEnabled(112) && target.GetAbilityEnabled(63))
+            if (source.GetAbilityEnabled(AbilityId.DragonSlaying) && target.GetAbilityEnabled(AbilityId.Dragon))
             {
                 attack = (attack + 3).TruncateToSByte();
                 damage = (damage + 3).TruncateToSByte();
@@ -725,12 +725,12 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     internal static StrikeCombatAction? CreateStrikeCombatAction(CombatObject? source, CombatObject? target, bool defensive)
     {
         StrikeCombatAction result;
-        if (source.GetAbilityEnabled(21))
+        if (source.GetAbilityEnabled(AbilityId.Strike))
         {
             int attack = source.GetAttack();
             int damage = source.GetDamage();
             DamageTypes types = MeleeDamageTypes(source);
-            bool condition = source.GetAbilityEnabled(146) || source.GetAbilityEnabled(160);
+            bool condition = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
             if (condition)
             {
                 Alignment alignment = target.GetAlignment();
@@ -743,7 +743,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
                 damage = (damage + 2).TruncateToSByte();
             }
 
-            bool test = source.GetAbilityEnabled(147) || source.GetAbilityEnabled(161);
+            bool test = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
             if (test)
             {
                 Alignment alignment = target.GetAlignment();
@@ -756,7 +756,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
                 damage = (damage + 2).TruncateToSByte();
             }
 
-            if (source.GetAbilityEnabled(112) && target.GetAbilityEnabled(63))
+            if (source.GetAbilityEnabled(AbilityId.DragonSlaying) && target.GetAbilityEnabled(AbilityId.Dragon))
             {
                 attack = (attack + 3).TruncateToSByte();
                 damage = (damage + 3).TruncateToSByte();

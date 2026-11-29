@@ -20,7 +20,7 @@ public class AirMastery : GlobalEnchantmentSpell
     public AirMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.AirMasteryText);
-        SpellId = 60;
+        SpellId = SpellId.AirMastery;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;
@@ -50,7 +50,7 @@ public class AirMastery : GlobalEnchantmentSpell
             Tag = (strategicMap.ViewWidth & 0xFFFF) | (strategicMap.ViewHeight << 16)
         };
         animation.Activate();
-        _ = GetEngine().GamePack.SpellControl[60].CastSounds.Play(0);
+        _ = GetEngine().GamePack.SpellControl[SpellId.AirMastery].CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);
         return false;
     }

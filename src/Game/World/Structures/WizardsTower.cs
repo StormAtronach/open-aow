@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from WizardsTower.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
@@ -31,7 +32,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
     private MagicSpheres _magicSpheres = s_allMagicSpheres;
     private int _spellLevel = 2;
 
-    public int SpellId { get; private set; }
+    public SpellId? SpellId { get; private set; } = null;
 
     // WizardsTower.pas:87
     public override void PersistFields(IPersister persister)
@@ -40,7 +41,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
         _generateSpell = persister.Boolean("GenerateSpell", value: _generateSpell);
         _magicSpheres = persister.Set("MagicSpheres", value: _magicSpheres);
         _spellLevel = persister.Byte("SpellLevel", value: _spellLevel.TruncateToByte());
-        SpellId = persister.RawInt32("SpellId", value: SpellId);
+        SpellId = persister.RawOptionalId("SpellId", value: SpellId, width: IdWidth.Int32);
     }
 
     // WizardsTower.pas:196
@@ -53,10 +54,10 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
             Player? player = GetEngine().StrategicMap.Players.GetPlayers(tokenEvent.Param);
             int buyCost = BuyCost();
             player.SetGems(player.Gems - buyCost);
-            _ = player.MagicControl.Spells.Add(SpellId);
+            _ = player.MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId));
             if (PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == tokenEvent.Param)
             {
-                Spell? spell = GetEngine().GamePack.SpellControl[SpellId];
+                Spell? spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
                 string format = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_theyTaughtYouSpellFormat), args: [spell.SpellName]);
                 GetEngine().StrategicMap.ShowMessage(format);
             }
@@ -69,7 +70,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
     public override void NewDay()
     {
         base.NewDay();
-        if (GetEngine().StrategicMap.Day == 1 && (_generateSpell || SpellId == 0))
+        if (GetEngine().StrategicMap.Day == 1 && (_generateSpell || SpellId is null))
         {
             GenerateSettings();
         }
@@ -102,7 +103,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 Player? playerGems = strategicMap.Players.GetPlayers(army.Player);
                 strategicMap.Players.GetPlayers(army.Player).SetGems(playerGems.Gems - cost);
-                _ = GetEngine().StrategicMap.Players.GetPlayers(army.Player).MagicControl.Spells.Add(SpellId);
+                _ = GetEngine().StrategicMap.Players.GetPlayers(army.Player).MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId));
             }
         }
     }
@@ -146,7 +147,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
     public override bool CanDoubleClick() => CanEnter(GetEngine().StrategicMap.SeatedPlayer);
 
     // WizardsTower.pas:99
-    public bool ValidAITarget(PlayerId? player) => PlayerIdExtensions.ToOriginal(player) > 0 && !GetRazed() && SpellId != 0 && GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl.Spells.IndexOf(SpellId) == -1 && GetEngine().GamePack.SpellControl[SpellId].CastDuration > 0;
+    public bool ValidAITarget(PlayerId? player) => PlayerIdExtensions.ToOriginal(player) > 0 && !GetRazed() && SpellId is not null && GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl.Spells.IndexOf(SpellIdExtensions.ToOriginal(SpellId)) == -1 && GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastDuration > 0;
 
     // WizardsTower.pas:163
     public void GenerateSettings() => SpellId = GetEngine().GamePack.SpellControl.GetRandomSpell(_spellLevel, _spellLevel, spheres: _magicSpheres);
@@ -178,15 +179,15 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
     }
 
     // WizardsTower.pas:215
-    public int BuyCost() => SpellId != 0 ? GetEngine().GamePack.SpellControl[SpellId].ResearchCost : -1;
+    public int BuyCost() => SpellId is not null ? GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].ResearchCost : -1;
 
     // WizardsTower.pas:221
     public bool CanBuy(PlayerId? player, ref string reason)
     {
         bool result;
-        if (SpellId != 0)
+        if (SpellId is not null)
         {
-            if (GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl.Spells.IndexOf(SpellId) == -1)
+            if (GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl.Spells.IndexOf(SpellIdExtensions.ToOriginal(SpellId)) == -1)
             {
                 Player? playerLocal = GetEngine().StrategicMap.Players.GetPlayers(player);
                 int buyCost = BuyCost();

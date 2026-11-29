@@ -112,7 +112,7 @@ public class SummonSpell : Spell
         get
         {
             int unitIndex = UnitIndices[0];
-            return GetEngine().GamePack.AbilityControl.GetAbility<SummonedAbility>(155).UnitIndexToAIUpkeepPriority(unitIndex);
+            return GetEngine().GamePack.AbilityControl.GetAbility<SummonedAbility>(AbilityId.Summoned).UnitIndexToAIUpkeepPriority(unitIndex);
         }
     }
 

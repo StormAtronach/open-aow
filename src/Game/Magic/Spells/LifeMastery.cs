@@ -19,7 +19,7 @@ public class LifeMastery : GlobalEnchantmentSpell
     {
         SpellType = SpellType.Global;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LifeMasteryText);
-        SpellId = 61;
+        SpellId = SpellId.LifeMastery;
         BaseManaCost = 1;
         SpellLevel = 4;
         // { Original assigns Cosmos to Life Mastery. }
@@ -39,7 +39,7 @@ public class LifeMastery : GlobalEnchantmentSpell
         int l = coordinate73.MapLevel;
         _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
         TwinkleAnimation twinkle = new(null) { Holder = CreationHolder() };
-        twinkle.Setup(GetEngine().GamePack.SpellControl[61].CastImages.ImageSequences[0], mode: TwinkleModes.Rotate, count: 100, radius: 64, duration: 50, startDelay: 30);
+        twinkle.Setup(GetEngine().GamePack.SpellControl[SpellId.LifeMastery].CastImages.ImageSequences[0], mode: TwinkleModes.Rotate, count: 100, radius: 64, duration: 50, startDelay: 30);
         _ = GetEngine().StrategicMap.PlaceHex(twinkle, x, y, l);
         _ = CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);

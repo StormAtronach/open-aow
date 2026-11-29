@@ -14,6 +14,6 @@ public class StrikeEnhancementAbility : AdjustableAbility
     public override bool CanExpand(AbilityOwner owner)
     {
         bool result = base.CanExpand(owner);
-        return result && (owner.GetAbilitySetAt(21) || owner is Item);
+        return result && (owner.GetAbilitySetAt(AbilityId.Strike) || owner is Item);
     }
 }

@@ -1394,7 +1394,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         if (button == MouseButton.Right && UnitAbilitiesList.Selected > -1)
         {
             object? objectValue = UnitAbilitiesList.Items.Objects[UnitAbilitiesList.Selected];
-            Ability? a = UI.Engine.GamePack.AbilityControl[ObjectToInt(objectValue)];
+            Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (a is not null)
             {
                 InfoBanner.SetInfoBanner(caption: a.GetName(null), banner: UI.InfoBanner, description: a.Description);

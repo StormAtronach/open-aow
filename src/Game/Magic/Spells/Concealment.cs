@@ -13,7 +13,7 @@ public class Concealment : UnitSpell
     public Concealment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ConcealmentText);
-        SpellId = 39;
+        SpellId = SpellId.Concealment;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Earth;
@@ -26,7 +26,7 @@ public class Concealment : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(145) && !target.GetAbilityEnabled(162) && !target.GetAbilityEnabled(54);
+        return result && !target.GetAbilityEnabled(AbilityId.Concealment) && !target.GetAbilityEnabled(AbilityId.ConcealmentEnchantment) && !target.GetAbilityEnabled(AbilityId.Invisibility);
     }
 
     // UnitSpells.pas:590
@@ -34,9 +34,9 @@ public class Concealment : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(162))
+            if (target.ExpandAbility(AbilityId.ConcealmentEnchantment))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(162).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.ConcealmentEnchantment).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

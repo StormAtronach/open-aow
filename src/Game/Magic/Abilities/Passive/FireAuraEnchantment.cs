@@ -14,7 +14,7 @@ public class FireAuraEnchantment : UnitEnchantmentAbility
     public FireAuraEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FireAuraText);
-        AbilityId = 163;
+        AbilityId = AbilityId.FireAura;
     }
 
     // PassiveAb.pas:1301

@@ -90,7 +90,7 @@ public sealed class UncheckedOwnerCastTests
         DurationAbilityData data = new(null!)
         {
             Holder = EngineFixture.Engine,
-            AbilityId = (ushort)ability.AbilityId
+            AbilityId = (ushort)ability.AbilityId.Value
         };
         unit.AddAbilityData(data);
         Assert.True(ability.Remove(unit));

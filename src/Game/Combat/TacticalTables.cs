@@ -2,6 +2,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
@@ -81,57 +83,57 @@ internal static class TacticalTables
 
     internal static ReadOnlySpan<int> WallMaxHitPoints => [7, 13];
 
-    internal static void MakeAbilityPath(CombatSideIndex side, short ability, short spell, int x1, int y1, int x2, int y2, Point3DList path, DelphiList<RangedObstacle> obstacles, GameEngine engine)
+    internal static void MakeAbilityPath(CombatSideIndex side, AbilityId? ability, SpellId? spell, int x1, int y1, int x2, int y2, Point3DList path, DelphiList<RangedObstacle> obstacles, GameEngine engine)
     {
         int x;
         int y;
-        switch (ability)
+        switch (AbilityIdExtensions.ToOriginal(ability))
         {
-            case 55:
+            case AbilityId.Values.DoomGaze:
                 MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                 break;
-            case 22:
-            case 24:
-            case 25:
+            case AbilityId.Values.Archery:
+            case AbilityId.Values.HurlBoulder:
+            case AbilityId.Values.HurlStones:
                 MakeRangedPath(side, speed: 50, arc: 100, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                 break;
-            case 44:
-            case 45:
-            case 57:
-            case 58:
-            case 123:
+            case AbilityId.Values.FireCannon:
+            case AbilityId.Values.FireMusket:
+            case AbilityId.Values.ShootJavelin:
+            case AbilityId.Values.ShootBlackJavelin:
+            case AbilityId.Values.LightningBolts:
                 MakeRangedPath(side, speed: 50, arc: 20, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                 break;
-            case 30:
-            case 31:
-            case >= 86 and <= 90:
+            case AbilityId.Values.FlameThrowing:
+            case AbilityId.Values.CallFlames:
+            case >= AbilityId.Values.FireBreath and <= AbilityId.Values.GasBreath:
                 path.Add(new Point3D());
                 HexGeometry.HexToPixel(x2, y2, out x, out y);
                 path[0].X = x + 12;
                 path[0].Y = y + 12;
                 obstacles.Clear();
                 break;
-            case 52:
-                switch (spell)
+            case AbilityId.Values.SpellCasting:
+                switch (SpellIdExtensions.ToOriginal(spell))
                 {
-                    case 103:
+                    case SpellId.Values.DeathRay:
                         MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         break;
-                    case 107:
+                    case SpellId.Values.ChainLightning:
                         MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         obstacles.Clear();
                         break;
-                    case 117:
+                    case SpellId.Values.Fireball:
                         MakeRangedPath(side, speed: 50, arc: 50, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         break;
-                    case 100:
+                    case SpellId.Values.SolarFlare:
                         MakeRangedPath(side, speed: 50, arc: 35, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         break;
-                    case 119:
+                    case SpellId.Values.IceShards:
                         MakeRangedPath(side, speed: 50, arc: 20, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         break;
                     default:
-                        switch (SpellTypes[spell])
+                        switch (SpellTypes[SpellIdExtensions.ToOriginal(spell)])
                         {
                             case BattleEffectType.Breath:
                             case BattleEffectType.Effect:

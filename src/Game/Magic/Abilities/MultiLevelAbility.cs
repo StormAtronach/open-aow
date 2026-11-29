@@ -59,7 +59,7 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder) : Adjusta
         if (data is null)
         {
             data = CreateData();
-            data.LevelAbilityId = (ushort)AbilityId;
+            data.LevelAbilityId = (ushort)AbilityId.Value;
             data.Level = 1;
             SetAbility(owner, index: AbilityId, value: 1);
             owner.AddAbilityData(data);

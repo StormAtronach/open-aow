@@ -220,12 +220,12 @@ public class Unit(CustomNode? owner) : Troop(owner)
     // Unit.PAS:1972
     public override LibraryImage? GetFace()
     {
-        if (!GetAbilityEnabled(126))
+        if (!GetAbilityEnabled(AbilityId.CosmagicSurgery))
         {
             return GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(UnitResource.UnitGraphicsResourceIndex).GetFaceImage();
         }
 
-        int faceIndex = ((CosmagicSurgeryEnchantment)(object?)GetAbilityData<UnitEnchantmentAbilityData>(126).Enchantment).FaceIndex;
+        int faceIndex = ((CosmagicSurgeryEnchantment)(object?)GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.CosmagicSurgery).Enchantment).FaceIndex;
         return GetEngine().GamePack.FaceResources.GetFaceResource(faceIndex)?.GetCellImage();
     }
 
@@ -233,7 +233,7 @@ public class Unit(CustomNode? owner) : Troop(owner)
     public override string GetName() => UnitResource.GetUnitName();
 
     // Unit.PAS:1932
-    public override Alignment GetAlignment() => GetAbilityEnabled(107) ? Alignment.PureEvil : UnitResource.Alignment;
+    public override Alignment GetAlignment() => GetAbilityEnabled(AbilityId.Possessed) ? Alignment.PureEvil : UnitResource.Alignment;
 
     // Unit.PAS:2081
     public override LibraryImage? GetPreviewImage() => UnitResource.GetPreviewImage();
@@ -241,7 +241,7 @@ public class Unit(CustomNode? owner) : Troop(owner)
     // Unit.PAS:2083
     public override int GetTransportCapacity()
     {
-        int result = GetAbilityLevel(50).TruncateToByte();
+        int result = GetAbilityLevel(AbilityId.Transport).TruncateToByte();
         return result < UnitResource.GetTransportCapacity() ? UnitResource.GetTransportCapacity() : result;
     }
 

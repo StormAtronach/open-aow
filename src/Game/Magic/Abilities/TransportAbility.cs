@@ -11,7 +11,7 @@ public class TransportAbility : MultiLevelAbility
     {
         SelectionTypes = AbilitySelectionTypes.Unit;
         MaxLevel = 7;
-        AbilityId = 50;
+        AbilityId = AbilityId.Transport;
     }
 
     // AoWAb.PAS:947

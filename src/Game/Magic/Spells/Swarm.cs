@@ -14,7 +14,7 @@ public class Swarm : CombatSpell
     public Swarm(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_swarmText);
-        SpellId = 115;
+        SpellId = SpellId.Swarm;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 2;

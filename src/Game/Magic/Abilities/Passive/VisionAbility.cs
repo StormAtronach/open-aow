@@ -11,7 +11,7 @@ public class VisionAbility : MultiLevelAbility
     {
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;
         MaxLevel = 4;
-        AbilityId = 64;
+        AbilityId = AbilityId.Vision;
         LevelCosts[1] = 5;
         LevelCosts[2] = 5;
         LevelCosts[3] = 5;

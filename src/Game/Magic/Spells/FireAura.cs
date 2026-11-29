@@ -16,7 +16,7 @@ public class FireAura : UnitSpell
     public FireAura(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FireAuraText);
-        SpellId = 40;
+        SpellId = SpellId.FireAura;
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Fire;
@@ -40,7 +40,7 @@ public class FireAura : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && (!target.GetAbilityEnabled(7) || !target.GetAbilityEnabled(43)) && !target.GetAbilityEnabled(163);
+        return result && (!target.GetAbilityEnabled(AbilityId.FireImmunity) || !target.GetAbilityEnabled(AbilityId.Ignition)) && !target.GetAbilityEnabled(AbilityId.FireAura);
     }
 
     // UnitSpells.pas:636
@@ -48,9 +48,9 @@ public class FireAura : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(163))
+            if (target.ExpandAbility(AbilityId.FireAura))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(163).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.FireAura).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

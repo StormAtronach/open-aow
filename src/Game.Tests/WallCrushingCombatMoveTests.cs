@@ -53,13 +53,13 @@ public sealed class WallCrushingCombatMoveTests
     private static GamePack CreateCombatPack()
     {
         GamePack pack = EngineFixture.CreateGamePack(new ImageLibraryManager(null));
-        pack.AbilityControl.RegisterAbility(new MovementAbility(null!, holder: EngineFixture.Engine) { AbilityId = 0, AbilityName = "Walking", MoveTypes = MoveTypes.Walking });
+        pack.AbilityControl.RegisterAbility(new MovementAbility(null!, holder: EngineFixture.Engine) { AbilityId = AbilityId.Walking, AbilityName = "Walking", MoveTypes = MoveTypes.Walking });
         pack.AbilityControl.RegisterAbility(new SelfDestructAbility(null, holder: EngineFixture.Engine));
         pack.AbilityControl.RegisterAbility(new WallCrushingAbility(null, holder: EngineFixture.Engine));
         return pack;
     }
 
-    private static void CrushWallThroughSelectionControl(CityWall wall, int ability)
+    private static void CrushWallThroughSelectionControl(CityWall wall, AbilityId ability)
     {
         using MapScope scope = new();
         using IDisposable packScope = EngineFixture.UsePack(CreateCombatPack());
@@ -101,7 +101,7 @@ public sealed class WallCrushingCombatMoveTests
             SetWallHitPoints(wall);
 
             Troop troop = new(null) { Holder = EngineFixture.Engine };
-            troop.SetAbilitySet(0, value: 1);
+            troop.SetAbilitySet(AbilityId.Walking, value: 1);
             troop.SetAbilitySet(ability, value: 1);
             TacticalBattle combat = new(null) { Holder = EngineFixture.Engine };
             TacticalBattlePlayer combatPlayer = new(null) { Holder = EngineFixture.Engine, Player = (sbyte)PlayerIdExtensions.ToOriginal(PlayerId.Player1) };
@@ -110,7 +110,7 @@ public sealed class WallCrushingCombatMoveTests
             unit.SetCombatPlayer(player: 0);
             PlacedUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
             sprite.Initialize(unit);
-            sprite.SelectedAbility = ability;
+            sprite.SelectedAbility = ability.Value;
 
             CombatUnitSelectionControl control = map.UnitSelection;
             control.Clear();
@@ -142,11 +142,11 @@ public sealed class WallCrushingCombatMoveTests
     }
 
     [Fact]
-    public void WallCrushing117ReachesTheCityWall() => CrushWallThroughSelectionControl(new CityWall(null) { Holder = EngineFixture.Engine }, ability: 117);
+    public void WallCrushing117ReachesTheCityWall() => CrushWallThroughSelectionControl(new CityWall(null) { Holder = EngineFixture.Engine }, ability: AbilityId.WallCrushing);
 
     [Fact]
-    public void WallCrushing117ReachesTheCityWallDoor() => CrushWallThroughSelectionControl(new CityWallDoor(null) { Holder = EngineFixture.Engine }, ability: 117);
+    public void WallCrushing117ReachesTheCityWallDoor() => CrushWallThroughSelectionControl(new CityWallDoor(null) { Holder = EngineFixture.Engine }, ability: AbilityId.WallCrushing);
 
     [Fact]
-    public void Ability65ReachesTheCityWall() => CrushWallThroughSelectionControl(new CityWall(null) { Holder = EngineFixture.Engine }, ability: 65);
+    public void Ability65ReachesTheCityWall() => CrushWallThroughSelectionControl(new CityWall(null) { Holder = EngineFixture.Engine }, ability: AbilityId.SelfDestruct);
 }

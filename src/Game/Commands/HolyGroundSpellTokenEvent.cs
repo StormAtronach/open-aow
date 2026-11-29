@@ -27,7 +27,7 @@ public class HolyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellTok
         _ = base.Process(source, value);
         CreateHolyGround(source);
         _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 1);
-        GetEngine().GamePack.SpellControl[EventSpellId].CastingDone(source, mana: EventMana);
+        GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         return false;
     }
 
@@ -42,7 +42,7 @@ public class HolyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellTok
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
                 MapField field = level.Field[walk.X, walk.Y];
-                if (GetEngine().GamePack.SpellControl.GetSpell<GlobalTargetSpell>(13).ValidTargetMapField(field))
+                if (GetEngine().GamePack.SpellControl.GetSpell<GlobalTargetSpell>(SpellId.HolyWoods).ValidTargetMapField(field))
                 {
                     if (field.GetArmyHexSprite() is null)
                     {
@@ -56,7 +56,7 @@ public class HolyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellTok
                         {
                             ground.Mode = HolySummonings.Summoning;
                             ImageSequenceAnimation animation = new(null, show: ground.ShowSummonAnimation, newFrame: ground.NewFrameSummonAnimation) { Holder = CreationHolder() };
-                            animation.SetImageSequence(GetEngine().GamePack.SpellControl[13].CastImages.ImageSequences[0]);
+                            animation.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId.HolyWoods].CastImages.ImageSequences[0]);
                             animation.FrameCounter = -GetEngine().StrategicMap.Random(15);
                             animation.Tag = PlayerIdExtensions.ToOriginal(caster.Player);
                             _ = GetEngine().StrategicMap.PlaceHex(animation, walk.X, walk.Y, L: Location.MapLevel);

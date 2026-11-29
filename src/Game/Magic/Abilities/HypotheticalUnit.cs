@@ -59,8 +59,8 @@ public class HypotheticalUnit : Troop
                 _resistance = 3;
                 _damage = 3;
                 _hits = 5;
-                SetAbilitySet(21, value: 1);
-                SetAbilitySet(0, value: 1);
+                SetAbilitySet(AbilityId.Strike, value: 1);
+                SetAbilitySet(AbilityId.Walking, value: 1);
                 _immunityTypes = DamageTypes.Wall;
                 break;
             case (sbyte)CompressStream.Level.Default:
@@ -69,8 +69,8 @@ public class HypotheticalUnit : Troop
                 _resistance = 3;
                 _damage = 3;
                 _hits = 8;
-                SetAbilitySet(21, value: 1);
-                SetAbilitySet(0, value: 1);
+                SetAbilitySet(AbilityId.Strike, value: 1);
+                SetAbilitySet(AbilityId.Walking, value: 1);
                 _immunityTypes = DamageTypes.Wall;
                 break;
             case (sbyte)CompressStream.Level.Max:
@@ -79,8 +79,8 @@ public class HypotheticalUnit : Troop
                 _resistance = 4;
                 _damage = 7;
                 _hits = 15;
-                SetAbilitySet(21, value: 1);
-                SetAbilitySet(0, value: 1);
+                SetAbilitySet(AbilityId.Strike, value: 1);
+                SetAbilitySet(AbilityId.Walking, value: 1);
                 _immunityTypes = DamageTypes.Wall;
                 _protectionTypes = DamageTypes.Physical;
                 break;
@@ -92,8 +92,8 @@ public class HypotheticalUnit : Troop
                     _damage = 7;
                     _hits = 20;
                     _immunityTypes = DamageTypes.Physical | DamageTypes.Wall;
-                    SetAbilitySet(21, value: 1);
-                    SetAbilitySet(0, value: 1);
+                    SetAbilitySet(AbilityId.Strike, value: 1);
+                    SetAbilitySet(AbilityId.Walking, value: 1);
                 }
 
                 break;

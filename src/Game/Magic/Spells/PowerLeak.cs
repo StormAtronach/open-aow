@@ -19,7 +19,7 @@ public class PowerLeak : GlobalEnchantmentSpell
     {
         SpellType = SpellType.Global;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.PowerLeakText);
-        SpellId = 48;
+        SpellId = SpellId.PowerLeak;
         BaseManaCost = 1;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Cosmos;
@@ -37,7 +37,7 @@ public class PowerLeak : GlobalEnchantmentSpell
         int l = coordinate74.MapLevel;
         _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
         TwinkleAnimation animation = new(null) { Holder = CreationHolder() };
-        animation.Setup(GetEngine().GamePack.SpellControl[48].CastImages.ImageSequences[0], mode: TwinkleModes.Implode, count: 100, radius: 64, duration: 50, startDelay: 30);
+        animation.Setup(GetEngine().GamePack.SpellControl[SpellId.PowerLeak].CastImages.ImageSequences[0], mode: TwinkleModes.Implode, count: 100, radius: 64, duration: 50, startDelay: 30);
         _ = GetEngine().StrategicMap.PlaceHex(animation, x, y, l);
         _ = CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);

@@ -13,7 +13,7 @@ public class WindWalking : UnitSpell
     public WindWalking(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WindWalkingText);
-        SpellId = 43;
+        SpellId = SpellId.WindWalking;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Air;
@@ -26,7 +26,7 @@ public class WindWalking : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(1) && !target.GetAbilityEnabled(165) && !target.GetAbilityEnabled(59);
+        return result && !target.GetAbilityEnabled(AbilityId.Flying) && !target.GetAbilityEnabled(AbilityId.WindWalking) && !target.GetAbilityEnabled(AbilityId.Floating);
     }
 
     // UnitSpells.pas:715
@@ -34,9 +34,9 @@ public class WindWalking : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(165))
+            if (target.ExpandAbility(AbilityId.WindWalking))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(165).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.WindWalking).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

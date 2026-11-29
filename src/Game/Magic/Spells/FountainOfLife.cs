@@ -22,7 +22,7 @@ public class FountainOfLife : CityEnchantmentSpell
     public FountainOfLife(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FountainOfLifeText);
-        SpellId = 52;
+        SpellId = SpellId.FountainOfLife;
         CityTargetMode = CityTargetModes.Own;
         BaseManaCost = 1;
         SpellLevel = 4;
@@ -32,7 +32,7 @@ public class FountainOfLife : CityEnchantmentSpell
         AIPriority = 500;
         AICastSituation = CityEnchantmentCastSpellSituations.LeaderInCity;
         AIBudget = 600;
-        EnchantmentSpellId = 50;
+        EnchantmentSpellId = SpellId.Flood;
     }
 
     // CitySpells.pas:692
@@ -77,7 +77,7 @@ public class FountainOfLife : CityEnchantmentSpell
                 int deltaY = (vy * t) - Round((double)(t * 0.25) * t);
                 if (t > 0)
                 {
-                    _ = GetEngine().GamePack.SpellControl[52].CastImages.Show(0, cx + deltaX + offset, cy - deltaY, frame: 0, lockedSurface);
+                    _ = GetEngine().GamePack.SpellControl[SpellId.FountainOfLife].CastImages.Show(0, cx + deltaX + offset, cy - deltaY, frame: 0, lockedSurface);
                 }
             }
         }

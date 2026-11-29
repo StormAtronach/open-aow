@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -256,7 +257,9 @@ public sealed partial class RuleConstructionTests
         Assert.True(factory is not null || constructor is not null, userMessage: $"{type.Name} needs its own completed creation signature.");
         ParameterInfo[] parameters = factory?.GetParameters() ?? constructor!.GetParameters();
         object?[] arguments = [.. parameters.Select(p => p.ParameterType == typeof(CustomNode) ? owner
-            : p.ParameterType == typeof(int) ? (object)37
+            : p.ParameterType == typeof(int) ? 37
+            : p.ParameterType == typeof(AbilityId) ? BoxAbility(AbilityId.FromInt32(37))
+            : p.ParameterType == typeof(SpellId) ? BoxSpell(SpellId.FromInt32(37))
             : p.ParameterType == typeof(GameMap) ? fixture.Map
             : p.ParameterType == typeof(EngineObject) ? EngineFixture.Engine
             : p.ParameterType == typeof(FastBattle) ? new FastBattle(null!) { Holder = EngineFixture.Engine }
@@ -486,4 +489,10 @@ public sealed partial class RuleConstructionTests
             Assert.Equal(1, owner.Removals);
         }
     }
+
+    [SuppressMessage("Style", "IDE0004:Cast is redundant", Justification = "The explicit cast keeps a boxed ability id. The id rewrite turns an implicit conversion to object into the integer, and the construction snapshot then reads 0.")]
+    private static object BoxAbility(AbilityId id) => (object)id;
+
+    [SuppressMessage("Style", "IDE0004:Cast is redundant", Justification = "The explicit cast keeps a boxed spell id. The id rewrite turns an implicit conversion to object into the integer, and the construction snapshot then reads 0.")]
+    private static object BoxSpell(SpellId id) => (object)id;
 }

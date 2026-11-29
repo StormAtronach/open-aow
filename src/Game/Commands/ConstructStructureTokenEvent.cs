@@ -36,7 +36,7 @@ public class ConstructStructureTokenEvent(CustomNode? owner) : TokenEvent(owner)
         string reason = "";
         _ = base.Execute(tokenEvent);
         Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
-        StructureConstructionControl control = GetEngine().GamePack.AbilityControl.GetAbility<ConstructAbility>(125).ConstructionControls.FindId<StructureConstructionControl>(ControlId);
+        StructureConstructionControl control = GetEngine().GamePack.AbilityControl.GetAbility<ConstructAbility>(AbilityId.Construct).ConstructionControls.FindId<StructureConstructionControl>(ControlId);
         if (control is not null && troop is not null && troop.Player == Player && control.CanConstruct(troop, ref reason))
         {
             StructureResource? resource = control.StructureResource(troop);

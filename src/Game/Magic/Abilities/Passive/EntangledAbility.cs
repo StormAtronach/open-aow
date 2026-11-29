@@ -12,7 +12,7 @@ public class EntangledAbility : UnitEnchantmentAbility
     public EntangledAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_entangledText);
-        AbilityId = 94;
+        AbilityId = AbilityId.Entangled;
         SelectionTypes = AbilitySelectionTypes.None;
     }
 

@@ -642,7 +642,7 @@ public class FortifyAIGroupControl : AIGroupControl
         {
             i -= 1;
             Troop? troop = Group.Units.GetUnit(i);
-            result = troop.GetAbilityEnabled(52) && GetEngine().GamePack.AbilityControl.GetAbility<SpellCastingAbility>(52).CanCastBreachWallSpell(troop);
+            result = troop.GetAbilityEnabled(AbilityId.SpellCasting) && GetEngine().GamePack.AbilityControl.GetAbility<SpellCastingAbility>(AbilityId.SpellCasting).CanCastBreachWallSpell(troop);
         }
 
         return result;

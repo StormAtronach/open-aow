@@ -18,7 +18,7 @@ public class AntiMagicShell : CityEnchantmentSpell
     public AntiMagicShell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.AntiMagicShellText);
-        SpellId = 54;
+        SpellId = SpellId.AntiMagicShell;
         CityTargetMode = CityTargetModes.Own;
         BaseManaCost = 1;
         SpellLevel = 4;
@@ -27,7 +27,7 @@ public class AntiMagicShell : CityEnchantmentSpell
         CastDuration = 40;
         AIPriority = 500;
         AICastSituation = CityEnchantmentCastSpellSituations.LeaderInCity;
-        EnchantmentSpellId = 100;
+        EnchantmentSpellId = SpellId.SolarFlare;
     }
 
     // CitySpells.pas:743

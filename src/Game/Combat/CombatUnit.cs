@@ -100,9 +100,9 @@ public class CombatUnit : CombatObject
                 }
             }
 
-            if (u.GetAbilityEnabled(52))
+            if (u.GetAbilityEnabled(AbilityId.SpellCasting))
             {
-                ability = GetEngine().GamePack.AbilityControl[52];
+                ability = GetEngine().GamePack.AbilityControl[AbilityId.SpellCasting];
                 ability.TacticalBattleGetDamageValues(this, defender: target, damageValues: ref values);
                 if (values.SourceDamage > 0)
                 {
@@ -173,7 +173,7 @@ public class CombatUnit : CombatObject
     public override bool GetEnabled() => Troop is not null && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
 
     // Combat.pas:1142
-    public override bool GetLocked() => Troop.GetAbilityEnabled(95) || Troop.GetAbilityEnabled(97) || Troop.GetAbilityEnabled(92) || Troop.GetAbilityEnabled(94) || Troop.GetAbilityEnabled(34);
+    public override bool GetLocked() => Troop.GetAbilityEnabled(AbilityId.Frozen) || Troop.GetAbilityEnabled(AbilityId.Webbed) || Troop.GetAbilityEnabled(AbilityId.Stunned) || Troop.GetAbilityEnabled(AbilityId.Entangled) || Troop.GetAbilityEnabled(AbilityId.TurnedUndead);
 
     // Combat.pas:1459
     public override int GetAttack() => Troop.GetAttack();
@@ -227,10 +227,10 @@ public class CombatUnit : CombatObject
         int result;
         if (u is not null)
         {
-            int level = u.GetAbilityLevel(64);
+            int level = u.GetAbilityLevel(AbilityId.Vision);
             result = level != 0 ? (level * 2) + 4 : 4;
 
-            if (Combat.ExplorationSite == 1 && !Troop.GetAbilityEnabled(39))
+            if (Combat.ExplorationSite == 1 && !Troop.GetAbilityEnabled(AbilityId.NightVision))
             {
                 return (result + 1) / 2;
             }
@@ -244,13 +244,13 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1266
-    public override bool GetAbilityEnabled(int abilityId) => Troop is not null && Troop.GetAbilityEnabled(abilityId);
+    public override bool GetAbilityEnabled(AbilityId abilityId) => Troop is not null && Troop.GetAbilityEnabled(abilityId);
 
     // Combat.pas:1271
-    public override void SetAbilityEnabled(int abilityId, bool enabled) => Troop.SetAbilitySet(abilityId, value: enabled ? 1 : 0);
+    public override void SetAbilityEnabled(AbilityId abilityId, bool enabled) => Troop.SetAbilitySet(abilityId, value: enabled ? 1 : 0);
 
     // Combat.pas:1274
-    public override int GetAbilityLevel(int abilityId) => Troop.GetAbilityLevel(abilityId);
+    public override int GetAbilityLevel(AbilityId abilityId) => Troop.GetAbilityLevel(abilityId);
 
     // Combat.pas:1277
     public override int GetAbilityCount() => Troop is not null ? Troop.GetAbilityCount() : 0;
@@ -302,7 +302,7 @@ public class CombatUnit : CombatObject
     // Combat.pas:1200
     public override void Finalize(FinalizeMode mode)
     {
-        if (!Status.Contains(CombatObjectStatuses.Destroyed) && !Troop.GetAbilityEnabled(130) && !Troop.GetAbilityEnabled(131))
+        if (!Status.Contains(CombatObjectStatuses.Destroyed) && !Troop.GetAbilityEnabled(AbilityId.CombatResurrected) && !Troop.GetAbilityEnabled(AbilityId.Decay))
         {
             CombatParty? party;
             if (mode != FinalizeMode.All)
@@ -378,7 +378,7 @@ public class CombatUnit : CombatObject
             while (i != 0 && !result)
             {
                 i -= 1;
-                result = Troop.GetAbilityEnabled(i) && modes.Contains(GetEngine().GamePack.AbilityControl[i].GetCombatMode(Troop).ToFlag());
+                result = Troop.GetAbilityEnabled(AbilityId.FromInt32(i)) && modes.Contains(GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)].GetCombatMode(Troop).ToFlag());
             }
         }
         else
@@ -549,9 +549,9 @@ public class CombatUnit : CombatObject
         {
             for (int i = u.GetAbilityCount() - 1; i >= 0; i--)
             {
-                if (Troop.GetAbilityEnabled(i))
+                if (Troop.GetAbilityEnabled(AbilityId.FromInt32(i)))
                 {
-                    GetEngine().GamePack.AbilityControl[i].CombatObjectDestroyed(this);
+                    GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)].CombatObjectDestroyed(this);
                 }
             }
         }
@@ -646,7 +646,7 @@ public class CombatUnit : CombatObject
         if (u is not null && !Status.Contains(CombatObjectStatuses.Destroyed))
         {
             WallCombatFeaturesValue = u.GetWallCombatFeatures();
-            if (Troop.GetAbilityEnabled(52) && GetEngine().GamePack.AbilityControl.GetAbility<SpellCastingAbility>(52).CanCastBreachWallSpell(Troop))
+            if (Troop.GetAbilityEnabled(AbilityId.SpellCasting) && GetEngine().GamePack.AbilityControl.GetAbility<SpellCastingAbility>(AbilityId.SpellCasting).CanCastBreachWallSpell(Troop))
             {
                 WallCombatFeaturesValue |= Game.Combat.WallCombatFeatures.WallBreaching;
             }

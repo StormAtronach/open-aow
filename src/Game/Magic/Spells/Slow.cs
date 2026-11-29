@@ -16,7 +16,7 @@ public class Slow : CombatSpell
     public Slow(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SlowText);
-        SpellId = 110;
+        SpellId = SpellId.Slow;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 9;
         spellCombatInfo.Damage = 0;
@@ -42,7 +42,7 @@ public class Slow : CombatSpell
             action.ManaCost = BaseManaCost;
         }
 
-        if (!target.GetAbilityEnabled(132))
+        if (!target.GetAbilityEnabled(AbilityId.Slow))
         {
             int resistance = target.GetResistance();
             action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance);

@@ -91,7 +91,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     public override int GetUpkeep() => 0;
 
     // Hero.PAS:2886
-    public override int GetPowerGeneration() => GetAbilityEnabled(52) ? (GetAbilityLevel(52) * 5) + 5 : 0;
+    public override int GetPowerGeneration() => GetAbilityEnabled(AbilityId.SpellCasting) ? (GetAbilityLevel(AbilityId.SpellCasting) * 5) + 5 : 0;
 
     // Hero.PAS:2908
     public override void SetPlayer(PlayerId? player)

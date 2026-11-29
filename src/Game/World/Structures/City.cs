@@ -1276,7 +1276,7 @@ public partial class City : PlayerCropStructure
                 if (strategicMap.VisibleForPlayer(hexX, hexY, hexLevel, player: strategicMap.SeatedPlayer))
                 {
                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                    animation.SetImageSequence(GetEngine().GamePack.AbilityControl[47].ImageSequences.ImageSequences[0]);
+                    animation.SetImageSequence(GetEngine().GamePack.AbilityControl[AbilityId.Healing].ImageSequences.ImageSequences[0]);
                     animation.AnimationLevel = 27;
                     int hexLevel2 = armies[i].HexLevel;
                     int hexY2 = armies[i].HexY;
@@ -1300,7 +1300,7 @@ public partial class City : PlayerCropStructure
 
         if (playSound)
         {
-            _ = GetEngine().GamePack.AbilityControl[47].SfxLibrary.Play(0);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Healing].SfxLibrary.Play(0);
         }
 
         armies?.Dispose();

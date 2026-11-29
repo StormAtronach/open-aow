@@ -40,7 +40,7 @@ public class HealingTokenEvent(CustomNode? owner) : TokenEvent(owner)
         Troop? target = strategicMap.UnitControl.FindUnit(TargetId);
         if (source is not null && (byte)PlayerIdExtensions.ToOriginal(source.Player) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) && target is not null && (byte)PlayerIdExtensions.ToOriginal(target.Player) == (byte)PlayerIdExtensions.ToOriginal(TargetPlayer))
         {
-            HealingAbility ability = GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(47);
+            HealingAbility ability = GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing);
             if (ability.GetEnabled(source))
             {
                 ability.SetEnabled(source, enabled: false);

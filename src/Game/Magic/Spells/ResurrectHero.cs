@@ -24,7 +24,7 @@ public class ResurrectHero : Spell
     public ResurrectHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_resurrectHeroText);
-        SpellId = 66;
+        SpellId = SpellId.ResurrectHero;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 2;

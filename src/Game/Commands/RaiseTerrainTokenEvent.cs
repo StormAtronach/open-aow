@@ -29,7 +29,7 @@ public class RaiseTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
         _ = base.Process(source, value);
         RaiseTerrain(source);
         _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 1);
-        GetEngine().GamePack.SpellControl[EventSpellId].CastingDone(source, mana: EventMana);
+        GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         return false;
     }
 
@@ -44,7 +44,7 @@ public class RaiseTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
                 MapField field = level.Field[walk.X, walk.Y];
-                if (GetEngine().GamePack.SpellControl.GetSpell<GlobalTargetSpell>(19).ValidTargetMapField(field))
+                if (GetEngine().GamePack.SpellControl.GetSpell<GlobalTargetSpell>(SpellId.RaiseTerrain).ValidTargetMapField(field))
                 {
                     bool found = false;
                     int i = resources.Count;
@@ -68,7 +68,7 @@ public class RaiseTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
                         {
                             mountain.Mode |= RaisedMountainModes.Raising;
                             ImageSequenceAnimation animation = new(null, show: mountain.ShowRaiseTerrainAnimation, newFrame: mountain.NewFrameRaiseTerrainAnimation) { Holder = CreationHolder() };
-                            animation.SetImageSequence(GetEngine().GamePack.SpellControl[19].CastImages.ImageSequences[0]);
+                            animation.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId.RaiseTerrain].CastImages.ImageSequences[0]);
                             animation.FrameCounter = -GetEngine().StrategicMap.Random(15);
                             _ = GetEngine().StrategicMap.PlaceHex(animation, walk.X, walk.Y, L: Location.MapLevel);
                         }

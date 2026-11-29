@@ -19,14 +19,14 @@ public class FastBattleTerrorCombatAction(CustomNode owner) : MultiTargetCombatS
         {
             byte targetId = TargetIds[i];
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(targetId);
-            _ = GetEngine().GamePack.AbilityControl[108].Expand(target.Troop);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(target.Troop);
         }
     }
 
     // CombatSpells.pas:1686
     public void Generate(CombatObject source)
     {
-        SpellId = 105;
+        SpellId = Magic.Spells.SpellId.Terror;
         SourceId = source.Id;
         Battle combat = source.Combat;
         CombatSideIndex opponentSide = source.OpponentSide;
@@ -35,7 +35,7 @@ public class FastBattleTerrorCombatAction(CustomNode owner) : MultiTargetCombatS
         for (int i = side.GetCount() - 1; i >= 0; i--)
         {
             CombatObject target = side.GetObjects(i);
-            if (!target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(108) && !target.GetAbilityEnabled(67) && target is CombatUnit targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine && HitChance.HitRole(6 - target.GetResistance()))
+            if (!target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(AbilityId.Panicked) && !target.GetAbilityEnabled(AbilityId.Fearless) && target is CombatUnit targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine && HitChance.HitRole(6 - target.GetResistance()))
             {
                 _ = TargetIds.Add(target.Id);
             }

@@ -13,7 +13,7 @@ public class FreeMovement : UnitSpell
     public FreeMovement(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FreeMovementText);
-        SpellId = 32;
+        SpellId = SpellId.FreeMovement;
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Earth;
@@ -26,7 +26,7 @@ public class FreeMovement : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(157) && (!target.GetAbilityEnabled(3) || !target.GetAbilityEnabled(5) || !target.GetAbilityEnabled(4));
+        return result && !target.GetAbilityEnabled(AbilityId.FreeMovement) && (!target.GetAbilityEnabled(AbilityId.Forestry) || !target.GetAbilityEnabled(AbilityId.Mountaineering) || !target.GetAbilityEnabled(AbilityId.CaveCrawling));
     }
 
     // UnitSpells.pas:399
@@ -34,9 +34,9 @@ public class FreeMovement : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(157))
+            if (target.ExpandAbility(AbilityId.FreeMovement))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(157).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.FreeMovement).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

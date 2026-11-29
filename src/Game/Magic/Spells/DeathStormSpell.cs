@@ -14,7 +14,7 @@ public class DeathStormSpell : StormSpell
     public DeathStormSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.DeathStormText);
-        SpellId = 5;
+        SpellId = SpellId.DeathStorm;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Death;

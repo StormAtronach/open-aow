@@ -26,7 +26,7 @@ public class AnimateRuins : CityTargetSpell
     public AnimateRuins(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateRuinsText);
-        SpellId = 76;
+        SpellId = SpellId.AnimateRuins;
         CityTargetMode = CityTargetModes.Enemy | CityTargetModes.Razed;
     }
 

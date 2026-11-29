@@ -14,7 +14,7 @@ public class Shockwave : CombatSpell
     public Shockwave(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_shockwaveText);
-        SpellId = 127;
+        SpellId = SpellId.ShockWave;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 5;

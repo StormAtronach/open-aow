@@ -16,7 +16,7 @@ public class CosmagicSurgery : UnitSpell
     public CosmagicSurgery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_cosmagicSurgeryText);
-        SpellId = 59;
+        SpellId = SpellId.CosmagicSurgery;
         SpellType = SpellType.Unit;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Secret;
@@ -69,13 +69,13 @@ public class CosmagicSurgery : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            bool expanded = target.GetAbilityEnabled(126) || target.ExpandAbility(126);
+            bool expanded = target.GetAbilityEnabled(AbilityId.CosmagicSurgery) || target.ExpandAbility(AbilityId.CosmagicSurgery);
 
             if (expanded)
             {
                 // Ability 126 stores the enchantment its ability builds. Another enchantment fails.
                 // Null stays null and the upkeep write fails on it.
-                CosmagicSurgeryEnchantment? enchantment = (CosmagicSurgeryEnchantment?)target.GetAbilityData<UnitEnchantmentAbilityData>(126).Enchantment;
+                CosmagicSurgeryEnchantment? enchantment = (CosmagicSurgeryEnchantment?)target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.CosmagicSurgery).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.FaceIndex = data[0];
                 enchantment.SetSource(source.Player);

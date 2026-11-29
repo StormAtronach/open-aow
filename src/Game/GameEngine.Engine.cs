@@ -516,19 +516,19 @@ public partial class GameEngine : OwningNode
     internal static void UnregisterStorms(GameEngine engine)
     {
         SpellControl spells = engine.GamePack.SpellControl;
-        spells.UnregisterSpellId(3);
-        spells.UnregisterSpellId(5);
-        spells.UnregisterSpellId(6);
-        spells.UnregisterSpellId(7);
-        spells.UnregisterSpellId(4);
-        spells.UnregisterSpellId(9);
+        spells.UnregisterSpellId(SpellId.FireStorm);
+        spells.UnregisterSpellId(SpellId.DeathStorm);
+        spells.UnregisterSpellId(SpellId.DivineStorm);
+        spells.UnregisterSpellId(SpellId.LightningStorm);
+        spells.UnregisterSpellId(SpellId.IceStorm);
+        spells.UnregisterSpellId(SpellId.Pestilence);
     }
 
     internal static void UnregisterMountain(GameEngine engine)
     {
         engine.UnregisterEngineClasses([EngineClass.Of<MountainMapObject>(), EngineClass.Of<MountainMapObjectResource>(), EngineClass.Of<RaiseTerrainTokenEvent>(), EngineClass.Of<RaisedMountain>(), EngineClass.Of<RaisedMountain.Resource>()]);
         // { Original unregisters spell 12, although Raise Terrain registers as spell 19. }
-        engine.GamePack.SpellControl.UnregisterSpellId(12);
+        engine.GamePack.SpellControl.UnregisterSpellId(SpellId.PoisonPlants);
     }
 
     internal static void RegisterBorderHex(GameEngine engine) => engine.RegisterEngineClasses([EngineClass.Of<BorderHex>(), EngineClass.Of<BorderHex.Resource>()]);
@@ -556,7 +556,7 @@ public partial class GameEngine : OwningNode
     internal static void UnregisterHolyGround(GameEngine engine)
     {
         engine.UnregisterEngineClasses([EngineClass.Of<HolyGround>(), EngineClass.Of<HolyGround.Resource>(), EngineClass.Of<HolyGroundSpellTokenEvent>()]);
-        engine.GamePack.SpellControl.UnregisterSpellId(13);
+        engine.GamePack.SpellControl.UnregisterSpellId(SpellId.HolyWoods);
     }
 
     internal static void UnregisterOverlayObject(GameEngine engine) => engine.UnregisterEngineClasses([EngineClass.Of<OverlayObject>(), EngineClass.Of<OverlayObject.Resource>()]);

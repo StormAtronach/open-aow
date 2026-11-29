@@ -65,6 +65,29 @@ public static class PersistSupport
         return !persister.Loading ? value : stored == storedNone ? null : T.FromInt32(stored);
     }
 
+    /// <summary>
+    /// A required id transferred with the raw integer persister, which writes zero instead of omitting it.
+    /// Loading the type's exact stored none value throws <see cref="InvalidOperationException"/>.
+    /// </summary>
+    public static T RawId<T>(this IPersister persister, string name, T value, IdWidth width) where T : struct, IOriginalId<T>
+    {
+        int stored = TransferRaw(persister, name, value: value.OriginalValue, width);
+        int? storedNone = StoredNone<T>(width);
+        return persister.Loading && value is IOptionalOriginalValue && stored == storedNone
+            ? throw new InvalidOperationException($"{name} holds the none value {stored} for required {typeof(T).Name}.")
+            : persister.Loading ? T.FromInt32(stored) : value;
+    }
+
+    /// <summary>
+    /// An optional id transferred with the raw integer persister, which writes zero instead of omitting it.
+    /// </summary>
+    public static T? RawOptionalId<T>(this IPersister persister, string name, T? value, IdWidth width) where T : struct, IOptionalOriginalId<T>
+    {
+        int storedNone = StoredNone<T>(width) ?? throw new InvalidOperationException($"{typeof(T).Name} none value {T.NoneValue} has no distinct stored form at {width}.");
+        int stored = TransferRaw(persister, name, value: value?.OriginalValue ?? T.NoneValue, width);
+        return !persister.Loading ? value : stored == storedNone ? null : T.FromInt32(stored);
+    }
+
     private static int Transfer(IPersister persister, string name, int value, IdWidth width, int fallback) => width switch
     {
         IdWidth.UnsignedByte => persister.UnsignedByte(name, value, fallback: fallback),
@@ -73,6 +96,14 @@ public static class PersistSupport
         IdWidth.Int32 => persister.Int32(name, value, fallback),
         IdWidth.UInt16 => persister.UInt16(name, unchecked((ushort)value), fallback: unchecked((ushort)fallback)),
         _ => throw new ArgumentOutOfRangeException(nameof(width)),
+    };
+
+    private static int TransferRaw(IPersister persister, string name, int value, IdWidth width) => width switch
+    {
+        IdWidth.Byte => persister.RawByte(name, value: unchecked((byte)value)),
+        IdWidth.SByte => persister.RawSByte(name, value: unchecked((sbyte)value)),
+        IdWidth.Int32 => persister.RawInt32(name, value: value),
+        IdWidth.UnsignedByte or IdWidth.UInt16 or _ => throw new ArgumentOutOfRangeException(nameof(width)),
     };
 
     private static int? StoredNone<T>(IdWidth width) where T : struct, IOriginalId<T>

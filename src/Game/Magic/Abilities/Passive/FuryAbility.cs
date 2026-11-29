@@ -11,7 +11,7 @@ public class FuryAbility : UnitEnchantmentAbility
     public FuryAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FuryText);
-        AbilityId = 156;
+        AbilityId = AbilityId.Fury;
     }
 
     // PassiveAb.pas:1168

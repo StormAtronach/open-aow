@@ -11,7 +11,7 @@ public class SummonFireSprite : SummonSpell
     public SummonFireSprite(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonFireSpriteText);
-        SpellId = 21;
+        SpellId = SpellId.SummonFireSprite;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Fire;

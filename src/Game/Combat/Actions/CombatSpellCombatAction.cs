@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -14,14 +15,14 @@ public class CombatSpellCombatAction(CustomNode owner) : DamageCombatAction(owne
     // CombatSpells.pas:447
     public new const int ClassId = 131_778;
 
-    public int SpellId { get; set; }
+    public SpellId? SpellId { get; set; } = null;
     public int ManaCost { get; set; }
 
     // CombatSpells.pas:452
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        SpellId = persister.Int32("SpellId", value: SpellId);
+        SpellId = persister.OptionalId("SpellId", value: SpellId, width: IdWidth.Int32, fallback: 0);
         ManaCost = persister.Int32("ManaCost", value: ManaCost);
     }
 
@@ -32,7 +33,7 @@ public class CombatSpellCombatAction(CustomNode owner) : DamageCombatAction(owne
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
             CombatObject source = combat.CombatData.FindId(SourceId);
-            GetEngine().GamePack.SpellControl[SpellId].CombatCastingDone(source, mana: ManaCost);
+            GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CombatCastingDone(source, mana: ManaCost);
         }
     }
 
@@ -41,7 +42,7 @@ public class CombatSpellCombatAction(CustomNode owner) : DamageCombatAction(owne
     {
         if (viewer.Time == 0)
         {
-            _ = GetEngine().GamePack.SpellControl[SpellId].CastSounds.Play(0);
+            _ = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastSounds.Play(0);
         }
 
         if (viewer.Delay == viewer.Time)
@@ -58,14 +59,14 @@ public class CombatSpellCombatAction(CustomNode owner) : DamageCombatAction(owne
         base.ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
         if (objectValue.Id == SourceId)
         {
-            Spell spell = GetEngine().GamePack.SpellControl[SpellId];
+            Spell spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
             GetEngine().CombatFont.SetTextCentered(X + 32, Y + 32 + 8, text: spell.SpellName, lockedSurface: surface);
         }
         else
         {
             if (objectValue.Id == TargetId)
             {
-                _ = GetEngine().GamePack.SpellControl[SpellId].CastImages.Show(11, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
+                _ = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastImages.Show(11, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
             }
         }
     }
@@ -77,14 +78,14 @@ public class CombatSpellCombatAction(CustomNode owner) : DamageCombatAction(owne
         base.ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
         if (objectValue.Id == SourceId)
         {
-            Spell spell = GetEngine().GamePack.SpellControl[SpellId];
+            Spell spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
             GetEngine().CombatFont.SetTextCentered(X + 32, Y + 32 + 8, text: spell.SpellName, lockedSurface: surface);
         }
         else
         {
             if (objectValue.Id == TargetId)
             {
-                _ = GetEngine().GamePack.SpellControl[SpellId].CastImages.Show(11, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
+                _ = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastImages.Show(11, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
             }
         }
     }

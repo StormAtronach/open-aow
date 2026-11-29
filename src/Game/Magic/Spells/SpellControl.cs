@@ -44,18 +44,18 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     public int GetCount() => RegisteredSpells.Count;
 
     // Spells.PAS:601
-    public Spell? this[int index]
+    public Spell? this[SpellId index]
     {
         get
         {
-            if (index < 0)
+            if (index.Value < 0)
             {
                 // { Preserve the original assertion diagnostic. }
                 Assert(false, message: "Invalid SpellID", file: "D:\\AoWDev\\AoWE\\inc\\Spells.PAS", line: 54989);
             }
-            if (index < RegisteredSpells.Count)
+            if (index.Value < RegisteredSpells.Count)
             {
-                Spell? p = RegisteredSpells[index];
+                Spell? p = RegisteredSpells[index.Value];
                 return p;
             }
             else
@@ -68,12 +68,12 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     // RegisterSpell stores exactly one instance per id and refuses a second registration. The caller names
     // the kind registered at that id. Another class throws InvalidCastException. An id past the list returns
     // null, as GetSpell does.
-    public T GetSpell<T>(int index) where T : Spell => (T)this[index];
+    public T GetSpell<T>(SpellId index) where T : Spell => (T)this[index];
 
     // Spells.PAS:610
     public void RegisterSpell(Spell spell)
     {
-        int id = spell.SpellId;
+        int id = spell.SpellId.Value;
         if (id != 0)
         {
             if (id < RegisteredSpells.Count && RegisteredSpells[id] is not null)
@@ -98,7 +98,7 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     // Spells.PAS:627
     public void UnregisterSpell(Spell? spell)
     {
-        int id = spell.SpellId;
+        int id = spell.SpellId.Value;
         if (id != 0)
         {
             if (id < 0 || id >= RegisteredSpells.Count || RegisteredSpells[id] != spell)
@@ -120,11 +120,11 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     }
 
     // Spells.PAS:646
-    public void UnregisterSpellId(int spellId)
+    public void UnregisterSpellId(SpellId spellId)
     {
-        if (RegisteredSpells[spellId] is not null)
+        if (RegisteredSpells[spellId.Value] is not null)
         {
-            UnregisterSpell(RegisteredSpells[spellId]);
+            UnregisterSpell(RegisteredSpells[spellId.Value]);
         }
     }
 
@@ -154,7 +154,7 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     }
 
     // Spells.PAS:674
-    public int GetRandomSpell(int minLevel, int maxLevel, MagicSpheres spheres)
+    public SpellId? GetRandomSpell(int minLevel, int maxLevel, MagicSpheres spheres)
     {
         Int32List candidates = [];
         for (int i = RegisteredSpells.Count - 1; i >= 0; i--)
@@ -167,6 +167,6 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
         }
 
         int result = candidates.Count != 0 ? candidates[GetEngine().StrategicMap.Random(candidates.Count)] : 0;
-        return result;
+        return SpellId.FromOriginal(result);
     }
 }

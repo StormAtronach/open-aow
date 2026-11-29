@@ -3,6 +3,7 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw.Animations;
+using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 
 namespace Aow.Game.Commands;
@@ -35,13 +36,13 @@ public class GlobalTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(ow
     public void PlayDefaultEffects(int X, int Y, int layer)
     {
         GamePack gamePack = GetEngine().GamePack;
-        if (gamePack.SpellControl[EventSpellId].CastImages.ImageSequences[0] is not null)
+        if (gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0] is not null)
         {
             ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-            animation.SetImageSequence(gamePack.SpellControl[EventSpellId].CastImages.ImageSequences[0]);
+            animation.SetImageSequence(gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);
             _ = GetEngine().StrategicMap.PlaceHex(animation, X, Y, L: layer);
         }
 
-        _ = GetEngine().GamePack.SpellControl[EventSpellId].CastSounds.Play(0);
+        _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);
     }
 }

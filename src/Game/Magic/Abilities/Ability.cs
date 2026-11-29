@@ -41,7 +41,7 @@ public class Ability : EngineObject
     }
 
     public string AbilityName { get; init; } = "";
-    public int AbilityId { get; internal set; }
+    public AbilityId AbilityId { get; internal set; }
     public DelphiStringList Description { get; }
 
     public int SkillPointCost { get; protected set; }
@@ -315,7 +315,7 @@ public class Ability : EngineObject
         _ = text.Add("-------------------------------------------------");
         if (mode.Contains(AbilityInfoModes.Id))
         {
-            _ = text.Add($"ID: {AbilityId.ToString(CultureInfo.InvariantCulture)}");
+            _ = text.Add($"ID: {AbilityId.Value.ToString(CultureInfo.InvariantCulture)}");
         }
 
         AbilityType abilityType = GetAbilityType();
@@ -419,7 +419,7 @@ public class Ability : EngineObject
     public void ShowInfo(AbilityOwner owner, ImageLibraryFont font, int X, int Y, in LockedSurface surface) => font.SetText(X, Y, text: GetName(owner), lockedSurface: surface);
 
     // Ability.PAS:1260
-    public void SetAbility(AbilityOwner? owner, int index, byte value) => owner.SetAbilitySet(index, value);
+    public void SetAbility(AbilityOwner? owner, AbilityId index, byte value) => owner.SetAbilitySet(index, value);
 
     // Ability.PAS:1445
     public virtual EngineClass? AbilityDataClass() => default;

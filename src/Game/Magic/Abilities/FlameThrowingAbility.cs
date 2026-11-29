@@ -11,7 +11,7 @@ public class FlameThrowingAbility : BreathAbility
     // AoWAb.PAS:4934
     public FlameThrowingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 30;
+        AbilityId = AbilityId.FlameThrowing;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_flameThrowingText);
         AttackRangedAttack = 4;
         DamageRangedAttack = 3;

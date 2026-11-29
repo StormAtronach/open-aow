@@ -13,7 +13,7 @@ public class SummonBlackSpider : SummonSpell
     public SummonBlackSpider(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonBlackSpiderText);
-        SpellId = 20;
+        SpellId = SpellId.SummonBlackSpider;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Death;

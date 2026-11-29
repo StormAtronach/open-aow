@@ -20,7 +20,7 @@ public class RaiseTerrain : GlobalTargetSpell
     public RaiseTerrain(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_raiseTerrainText);
-        SpellId = 19;
+        SpellId = SpellId.RaiseTerrain;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Earth;

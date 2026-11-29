@@ -15,7 +15,7 @@ public class UnitSpellCombatAction(CustomNode owner) : CombatAction(owner)
 {
     public new const int ClassId = 131_779;
 
-    public int SpellId { get; set; }
+    public SpellId? SpellId { get; set; } = null;
     public byte SourceId { get; set; }
     public byte TargetId { get; set; }
 
@@ -27,7 +27,7 @@ public class UnitSpellCombatAction(CustomNode owner) : CombatAction(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        SpellId = persister.Int32("SpellId", SpellId);
+        SpellId = persister.OptionalId("SpellId", SpellId, width: IdWidth.Int32, fallback: 0);
         SourceId = persister.Byte("SourceId", SourceId);
         TargetId = persister.Byte("TargetId", TargetId);
         persister.Int32Array(name: "SpellData", values: SpellData);
@@ -35,7 +35,7 @@ public class UnitSpellCombatAction(CustomNode owner) : CombatAction(owner)
     }
 
     // Spells.PAS:1111
-    public override void Execute(Battle combat) => GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(SpellId).ExecuteCombatAction(combat, action: this);
+    public override void Execute(Battle combat) => GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))).ExecuteCombatAction(combat, action: this);
 
     // Spells.PAS:1115
     public override bool Play(CombatViewer viewer)

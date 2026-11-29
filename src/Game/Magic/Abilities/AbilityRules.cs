@@ -517,7 +517,7 @@ public static class AbilityRules
         return result;
     }
 
-    internal static EnhancementAbility CreateEnhancementAbility(int id, string name, AbilitySelectionTypes selectionTypes, GameEngine engine)
+    internal static EnhancementAbility CreateEnhancementAbility(AbilityId id, string name, AbilitySelectionTypes selectionTypes, GameEngine engine)
     {
         EnhancementAbility ability = new(null, holder: engine)
         {
@@ -528,7 +528,7 @@ public static class AbilityRules
         return ability;
     }
 
-    internal static ReadOnlySpan<int> CommandAbilityIds => [29, 28, 148];
+    internal static ImmutableArray<AbilityId> CommandAbilityIds { get; } = [AbilityId.Seduce, AbilityId.Dominate, AbilityId.Charm];
 
     internal static readonly Color[] RaceColors = [new(48, 52, 224), new(255, 164, 102), new(44, 203, 175), new(135, 218, 254), new(65, 239, 96), new(253, 253, 21), new(228, 193, 165), new(253, 255, 247), new(188, 112, 179), new(233, 80, 80), new(187, 102, 66), new(152, 120, 121), new(168, 168, 168)];
 

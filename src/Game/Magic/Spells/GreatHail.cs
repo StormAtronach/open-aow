@@ -14,7 +14,7 @@ public class GreatHail : CombatSpell
     public GreatHail(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_greatHailText);
-        SpellId = 116;
+        SpellId = SpellId.GreatHail;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 5;
         spellCombatInfo.Damage = 5;

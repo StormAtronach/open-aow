@@ -21,7 +21,7 @@ public class DeathMastery : GlobalEnchantmentSpell
     {
         SpellType = SpellType.Global;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DeathMasteryText);
-        SpellId = 62;
+        SpellId = SpellId.DeathMastery;
         BaseManaCost = 1;
         SpellLevel = 4;
         // { Original assigns Cosmos to Death Mastery. }
