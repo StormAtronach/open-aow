@@ -386,11 +386,11 @@ public sealed class CombatPredictor : IDisposable
         if (unitObject is null)
         {
             WallCombatant wall = new(null) { Holder = Creator.CreationHolder() };
+            wall.MarkPredictorOwned();
             wall.SetWallType(wallType);
             wall.Hits = (wall.Hits + 5).TruncateToSByte();
             wall.HitPoints = (wall.HitPoints + 5).TruncateToSByte();
             _wall = AddUnit(wall, side: 1, behindWall: 0);
-            _ = wall.Release();
         }
         else
         {

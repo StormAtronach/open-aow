@@ -431,6 +431,7 @@ public class AIGroupProductionControl : AIGroupTask
                             if (priority != -1)
                             {
                                 newUnit = new Unit(null) { Holder = CreationHolder() };
+                                newUnit.MarkProductionPrototype();
                                 UnitProduction? fUnitProductionsItem = location.ProductionControl.UnitProductions.GetItem(i);
                                 newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(fUnitProductionsItem.UnitIndex));
                                 production = new AIGroupUnitProduction(null) { Holder = CreationHolder() };
@@ -445,7 +446,6 @@ public class AIGroupProductionControl : AIGroupTask
                                 production.ProductionTime = location.ProductionControl.UnitProductionTime(i);
                                 _ = _producibleUnits.AddChild(production);
                                 _ = production.Release();
-                                _ = newUnit.Release();
                                 result = true;
                             }
                         }
@@ -464,6 +464,7 @@ public class AIGroupProductionControl : AIGroupTask
                                 if (priority != -1)
                                 {
                                     newUnit = new Unit(null) { Holder = CreationHolder() };
+                                    newUnit.MarkProductionPrototype();
                                     UnitProduction? fUnitProductionsItem = location.ProductionControl.UnitProductions.GetItem(i);
                                     newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(fUnitProductionsItem.UnitIndex));
                                     production = new AIGroupUnitProduction(null) { Holder = CreationHolder() };
@@ -477,7 +478,6 @@ public class AIGroupProductionControl : AIGroupTask
                                     production.Research = true;
                                     _ = _producibleUnits.AddChild(production);
                                     _ = production.Release();
-                                    _ = newUnit.Release();
                                     result = true;
                                 }
                             }

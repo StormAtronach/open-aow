@@ -1943,6 +1943,7 @@ public partial class City : PlayerCropStructure
 
             UnitList units = new(null) { Holder = CreationHolder() };
             GenerateRebelUnits(units);
+            units.MarkScopeTemporaries();
             for (int j = 0, last = units.Count - 1; j <= last; j++)
             {
                 predictor.AddOpponent(units.GetUnit(j), behindWall: 0);
@@ -1967,6 +1968,7 @@ public partial class City : PlayerCropStructure
                 _ = list.Add(Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_occupationForcesFormat), args: [weak]));
             }
 
+            // The predictor borrows the scope rebels, so it lets go before the list discards them.
             predictor?.Dispose();
             units?.Dispose();
             armies?.Dispose();
@@ -2031,10 +2033,12 @@ public partial class City : PlayerCropStructure
                 }
 
                 armies?.Dispose();
+                UnitList units = null;
                 if (relation is Session.Status.Hostile or Session.Status.Wary)
                 {
-                    UnitList units = new(null) { Holder = CreationHolder() };
+                    units = new(null) { Holder = CreationHolder() };
                     GenerateRebelUnits(units);
+                    units.MarkScopeTemporaries();
                     for (int i = 0, last = units.Count - 1; i <= last; i++)
                     {
                         predictor.AddOpponent(units.GetUnit(i), behindWall: 0);
@@ -2056,7 +2060,6 @@ public partial class City : PlayerCropStructure
                     }
 
                     value += bonus;
-                    units?.Dispose();
                 }
                 else
                 {
@@ -2072,7 +2075,9 @@ public partial class City : PlayerCropStructure
                     }
                 }
 
+                // The predictor borrows the scope rebels, so it lets go before the list discards them.
                 predictor?.Dispose();
+                units?.Dispose();
                 return value < -30
                     ? CivilStatus.Unruly
                     : value < -10

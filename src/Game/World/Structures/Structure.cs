@@ -686,7 +686,9 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             _ = RandomUnits.FillWithRandomUnits(indexes, units.Units, level: 4, value: Resource.RazeDefenderBudget, types: UnitTypes.Humanoid | UnitTypes.Creature | UnitTypes.Machine);
             while (units.Count > 8)
             {
-                _ = units.DeleteUnit(units.GetUnit(units.Count - 1));
+                Troop extra = units.GetUnit(units.Count - 1);
+                extra.MarkScopeTemporary();
+                _ = units.DeleteUnit(extra);
             }
         }
 
@@ -1018,6 +1020,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
 
             units?.Dispose();
             _ = GenerateRazeDefenders(player, units: defenders);
+            defenders.MarkScopeTemporaries();
             for (int i = 0, last = defenders.Count - 1; i <= last; i++)
             {
                 predictor.AddOpponent(defenders.GetUnit(i), behindWall: 0);
@@ -1030,8 +1033,9 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
                 reason = AbilityRules.TranslateResourceString(GetEngine(), S: s_notEnoughForcesText);
             }
 
-            defenders?.Dispose();
+            // The predictor borrows the scope defenders, so it lets go before the list discards them.
             predictor?.Dispose();
+            defenders?.Dispose();
         }
         else
         {

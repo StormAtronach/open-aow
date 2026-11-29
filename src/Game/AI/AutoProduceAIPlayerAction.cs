@@ -235,7 +235,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
             unit.SetUnitResource(resource);
             unit.UpdateOffensiveStrength();
             result = unit.MaxOffensiveStrength;
-            _ = unit.Release();
+            unit.Dispose();
             if (result <= 0)
             {
                 return -1;

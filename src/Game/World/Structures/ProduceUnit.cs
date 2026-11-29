@@ -120,6 +120,6 @@ public sealed record ProduceUnit(int Index, int GroupId) : ProductionOrder
         lines.Clear();
         _ = lines.Add(AbilityRules.TranslateResourceString(control.GetEngine(), S: GameText.ProducingText));
         _ = lines.Add(unit.GetName());
-        _ = unit.Release();
+        unit.Dispose();
     }
 }

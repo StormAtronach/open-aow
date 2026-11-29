@@ -70,6 +70,7 @@
           "Hero._usedSkillPoints": 0,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -89,7 +90,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "",
@@ -162,6 +166,7 @@
           "Hero._usedSkillPoints": 0,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -181,7 +186,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "insert:3:0:0",
@@ -254,6 +262,7 @@
           "Hero._usedSkillPoints": 0,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -273,7 +282,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "insert:3:0:0"
@@ -302,6 +314,7 @@
           "HypotheticalUnit._resistance": 3,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -321,7 +334,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "",
@@ -346,6 +362,7 @@
           "HypotheticalUnit._resistance": 3,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -365,7 +382,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "insert:2:0:0",
@@ -390,6 +410,7 @@
           "HypotheticalUnit._resistance": 3,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -409,7 +430,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "insert:2:0:0"
@@ -494,6 +518,7 @@
           },
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -513,7 +538,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "",
@@ -594,6 +622,7 @@
           },
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -613,7 +642,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "insert:3:0:0",
@@ -694,6 +726,7 @@
           },
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -713,7 +746,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "insert:3:0:0"
@@ -730,6 +766,7 @@
           "EngineObject._owner": null,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -749,7 +786,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "",
@@ -762,6 +802,7 @@
           "EngineObject._owner": "$owner",
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -781,7 +822,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "insert:2:0:0",
@@ -794,6 +838,7 @@
           "EngineObject._owner": null,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -813,7 +858,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         }
       },
       "insert:2:0:0"
@@ -830,6 +878,7 @@
           "EngineObject._owner": null,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -850,6 +899,9 @@
             0,
             0
           ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0,
           "Unit.AbilityAttack": 0,
           "Unit.UnitResource": null,
           "Unit._abilityDamage": 0,
@@ -870,6 +922,7 @@
           "EngineObject._owner": "$owner",
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -890,6 +943,9 @@
             0,
             0
           ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0,
           "Unit.AbilityAttack": 0,
           "Unit.UnitResource": null,
           "Unit._abilityDamage": 0,
@@ -910,6 +966,7 @@
           "EngineObject._owner": null,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -930,6 +987,9 @@
             0,
             0
           ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0,
           "Unit.AbilityAttack": 0,
           "Unit.UnitResource": null,
           "Unit._abilityDamage": 0,
@@ -954,6 +1014,7 @@
           "EngineObject._owner": null,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -974,6 +1035,9 @@
             0,
             0
           ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0,
           "WallCombatant.HitPoints": 0,
           "WallCombatant.Hits": 0,
           "WallCombatant._wallType": 0
@@ -989,6 +1053,7 @@
           "EngineObject._owner": "$owner",
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -1009,6 +1074,9 @@
             0,
             0
           ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0,
           "WallCombatant.HitPoints": 0,
           "WallCombatant.Hits": 0,
           "WallCombatant._wallType": 0
@@ -1024,6 +1092,7 @@
           "EngineObject._owner": null,
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -1044,6 +1113,9 @@
             0,
             0
           ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0,
           "WallCombatant.HitPoints": 0,
           "WallCombatant.Hits": 0,
           "WallCombatant._wallType": 0

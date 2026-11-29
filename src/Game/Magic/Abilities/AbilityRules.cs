@@ -302,9 +302,12 @@ public static class AbilityRules
                     {
                         result += unit.GetObtainValue();
                         tries = 50;
+                        _ = unit.Release();
                     }
-
-                    _ = unit.Release();
+                    else
+                    {
+                        unit.Dispose();
+                    }
                 }
             }
         }

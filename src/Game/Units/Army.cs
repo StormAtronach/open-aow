@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics;
 using System.Globalization;
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -192,7 +193,9 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     {
         for (int i = Units.Count - 1; i >= 0; i--)
         {
-            Units[i].SetOwner(null);
+            Troop troop = Units[i];
+            troop.SetOwner(null);
+            troop.DiscardScope();
         }
 
         ClearChildren();
@@ -236,6 +239,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         // The check refuses a child that is not a troop before the troop is read.
         CheckChild(child);
         Troop? troop = (Troop?)child;
+        Debug.Assert(!troop.IsScopeTemporary && !troop.IsProductionPrototype && !troop.IsPredictorOwned, message: "Only a counted troop joins an army.");
         int result;
         if (!Status.Contains(ArmyStatuses.Activated) || troop.CanActivate())
         {

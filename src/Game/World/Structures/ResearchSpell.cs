@@ -90,7 +90,7 @@ public sealed record ResearchSpell(int Index) : ProductionOrder
         Unit unit = control.CreateUnitProduction(Index);
         _ = lines.Add(AbilityRules.TranslateResourceString(control.GetEngine(), S: s_installingText));
         _ = lines.Add(unit.GetName());
-        _ = unit.Release();
+        unit.Dispose();
     }
 
     private static readonly string s_installingText = "Installing";
