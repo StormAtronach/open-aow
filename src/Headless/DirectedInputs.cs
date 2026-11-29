@@ -57,6 +57,9 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
     private bool _pendingCapture;
     private bool _captureDone;
     private bool _attackerDied;
+    private bool _replayedCasterResearch;
+    private bool _replayedDispellerResearch;
+    private bool _replayedInitialCast;
     private readonly List<(int Player, int Leader)> _livingLeaders = [];
 
     public object DispelRecord => dispel == 0 ? null : new
@@ -118,7 +121,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
         if (items)
         {
             // Generates and places items directly, which also draws from RandSeed.
-            Act("equip-items", changesState: true, action: EquipItems);
+            Act("equip-items", alwaysMarks: true, outsideStream: true, action: EquipItems);
         }
 
         if (spell != 0 || dispel != 0 || endEnchantment is not null)
@@ -128,8 +131,8 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
 
         if (spell != 0)
         {
-            Act("research-spell", changesState: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(spell)));
-            Act("cast-global", changesState: true, action: CastGlobal);
+            Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(spell)));
+            Act("cast-global", alwaysMarks: true, outsideStream: true, action: CastGlobal);
         }
 
         if (dispel != 0)
@@ -143,13 +146,116 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader.Level;
             _baseMana = spellObject.BaseManaCost;
             _researchCost = spellObject.ResearchCost;
-            Act("research-spell", changesState: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(dispel)));
+            Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(dispel)));
         }
     }
 
-    private void Act(string name, bool changesState, Action action)
+    /// <summary>Prepares target seat ids for replay without executing any outside-stream action yet.</summary>
+    public void PrepareReplay()
     {
-        using (recorder?.HostInput(name, changesState: changesState))
+        if (leaderAttack is not null)
+        {
+            for (int i = 1; i < map.Players.GetCount(); i++)
+            {
+                if (map.Players.GetPlayers(i).Leader is Leader hero && !hero.HeroStatus.Contains(HeroStatuses.Died))
+                {
+                    _livingLeaders.Add((i, hero.UnitId));
+                }
+            }
+        }
+
+        if (spell != 0 || dispel != 0 || endEnchantment is not null)
+        {
+            _caster = SelectCaster();
+        }
+
+        if (dispel != 0)
+        {
+            if (GamePack.Current is null || GamePack.Current.SpellControl[SpellId.FromInt32(dispel)] is not Spell spellObject)
+            {
+                throw new InvalidOperationException("Disjunction is not registered");
+            }
+
+            _dispeller = SelectDispeller();
+            _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader.Level;
+            _baseMana = spellObject.BaseManaCost;
+            _researchCost = spellObject.ResearchCost;
+        }
+    }
+
+    /// <summary>
+    /// Re-runs one recorded <c>outsideStream</c> host action when the game reaches its seat and
+    /// point. Returns false when the action must wait for its seat's turn.
+    /// </summary>
+    public bool TryReplayAction(RecordedHostAction action)
+    {
+        switch (action.Action)
+        {
+            case "equip-items":
+                if (!items)
+                {
+                    throw new InvalidOperationException("Recorded equip-items action requires --exercise-items.");
+                }
+
+                Act("equip-items", alwaysMarks: true, outsideStream: true, action: EquipItems);
+                return true;
+            case "research-spell":
+                if (spell != 0 && !_replayedCasterResearch)
+                {
+                    _replayedCasterResearch = true;
+                    Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(spell)));
+                    return true;
+                }
+
+                if (dispel != 0 && !_replayedDispellerResearch)
+                {
+                    _replayedDispellerResearch = true;
+                    Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(dispel)));
+                    return true;
+                }
+
+                throw new InvalidOperationException($"Unexpected recorded research-spell action (line {action.LineNumber}).");
+            case "cast-global":
+                if (spell == 0)
+                {
+                    throw new InvalidOperationException("Recorded cast-global action requires --global-spell.");
+                }
+
+                if (!_replayedInitialCast && action.Counter == 0 && action.AddsAtStart == 0)
+                {
+                    _replayedInitialCast = true;
+                    Act("cast-global", alwaysMarks: true, outsideStream: true, action: CastGlobal);
+                    return true;
+                }
+
+                if (PlayerIdExtensions.ToOriginal(map.CurrentPlayer) != _caster)
+                {
+                    return false;
+                }
+
+                Act("cast-global", alwaysMarks: true, outsideStream: true, action: CastGlobal);
+                return true;
+            case "capture-locations":
+                if (captureLocations == 0)
+                {
+                    throw new InvalidOperationException("Recorded capture-locations action requires --capture-locations.");
+                }
+
+                if (PlayerIdExtensions.ToOriginal(map.CurrentPlayer) != captureLocations)
+                {
+                    return false;
+                }
+
+                Act("capture-locations", alwaysMarks: true, outsideStream: true, action: CaptureLocations);
+                return true;
+            default:
+                throw new InvalidOperationException($"Unsupported outside-stream host action '{action.Action}' (line {action.LineNumber}).");
+        }
+    }
+
+    private void Act(string name, bool alwaysMarks, bool outsideStream, Action action)
+    {
+        using (recorder?.HostInput(name, alwaysMarks: alwaysMarks, outsideStream: outsideStream))
         {
             action();
         }
@@ -192,32 +298,32 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
         if (_pendingGlobal && current == _caster)
         {
             _pendingGlobal = false;
-            Act("cast-global", changesState: true, action: CastGlobal);
+            Act("cast-global", alwaysMarks: true, outsideStream: true, action: CastGlobal);
         }
 
         if (_pendingEnd && current == _caster)
         {
             _pendingEnd = false;
-            Act("end-enchantment", changesState: true, action: EndEnchantment);
+            Act("end-enchantment", alwaysMarks: true, outsideStream: false, action: EndEnchantment);
         }
 
         if (_pendingDispel && current == _dispeller)
         {
             _pendingDispel = false;
-            Act("dispel", changesState: true, action: Dispel);
+            Act("dispel", alwaysMarks: true, outsideStream: false, action: Dispel);
         }
 
         if (_pendingAttack && leaderAttack is { } target && current == target.Player)
         {
             _pendingAttack = false;
-            Act("leader-attack", changesState: true, action: () => AttackWithLeader(target));
+            Act("leader-attack", alwaysMarks: true, outsideStream: false, action: () => AttackWithLeader(target));
         }
 
         if (_pendingCapture && current == captureLocations)
         {
             _pendingCapture = false;
             // Sets the owner of each victory location directly.
-            Act("capture-locations", changesState: true, action: CaptureLocations);
+            Act("capture-locations", alwaysMarks: true, outsideStream: true, action: CaptureLocations);
         }
     }
 

@@ -22,8 +22,16 @@ public static class HeadlessHooks
     public static bool DriveHumanSeats { get; set; }
 
     /// <summary>
-    /// True when this seat is handed to the AI executor. A CPU seat always is. A human seat is
-    /// only while <see cref="DriveHumanSeats"/> is set.
+    /// Suppresses strategic AI processing, simultaneous AI token locking and tactical battle AI
+    /// execution for every seat during injected replay (issue 343, step 2). Seat activation still
+    /// runs so <see cref="AI.AIPlayerControl.DefenseStrengthMultiplier"/> stays exact, while no
+    /// AI action executes and seat types stay unchanged.
+    /// </summary>
+    public static bool SuppressAI { get; set; }
+
+    /// <summary>
+    /// True when this seat plays under AI rules. A CPU seat always does. A human seat does only
+    /// while <see cref="DriveHumanSeats"/> is set.
     /// </summary>
     public static bool HandSeatToAI(PlayerType type) => type != PlayerType.Human || DriveHumanSeats;
 

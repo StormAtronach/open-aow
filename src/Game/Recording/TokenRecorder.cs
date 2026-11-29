@@ -41,11 +41,10 @@ namespace Aow.Game.Recording;
 /// <para>
 /// A fault of the recorder leaves the game state alone. Every handler catches it, the recorder
 /// counts it in <see cref="FaultCount"/>, names the first in <see cref="Fault"/> and records
-/// nothing more. A fault of the isolated work or of the recorder's own bookkeeping throws nothing
-/// on the game thread. A fault of a writer does throw there, and the game thread's later identity
-/// hashes, and with them later random draws, are then no longer those of a run without the
-/// recorder. An input whose document node fails to map gets a line with a null <c>event</c> and
-/// its <c>documentError</c>.
+/// nothing more. Isolated work (capture, trace formatting and trace writing) and recorder
+/// bookkeeping throw nothing on the game thread, so no recorder or trace-writer fault shifts the
+/// game thread's identity hashes. An input whose document node fails to map gets a line with a
+/// null <c>event</c> and its <c>documentError</c>.
 /// </para>
 /// </remarks>
 public sealed class TokenRecorder : IDisposable
@@ -130,39 +129,69 @@ public sealed class TokenRecorder : IDisposable
     /// Marks a host action until the scope ends: a directed input of the headless host that stands
     /// in for a player. The events added in the scope have the origin
     /// <see cref="TokenEventOrigin.Host"/>, even when the action runs inside the AI's processing.
-    /// When the scope ends, a marker line goes into <c>events.jsonl</c> in order with the inputs,
-    /// with the action, the executor's counter, round and the day at its start and the number of
-    /// adds in the scope. An action that changes the game state outside the token stream passes
-    /// <paramref name="changesState"/>, and its marker is written even with no add. Without it, an
-    /// action with no add leaves no marker.
+    /// A marker slot is reserved at scope start, so nested scopes keep their outer marker before
+    /// their inner marker in <c>events.jsonl</c>. The marker records the action, whether it changes
+    /// state outside the token stream (<paramref name="outsideStream"/>), the executor's counter,
+    /// round, the day and add clock (<c>addsAtStart</c>) at its start, and the count of adds in
+    /// the scope. Passing <paramref name="alwaysMarks"/> or <paramref name="outsideStream"/> writes
+    /// the marker even with no add. Otherwise an action with no add leaves no marker.
     /// </summary>
-    public HostInputScope HostInput(string action, bool changesState)
+    public HostInputScope HostInput(string action, bool alwaysMarks, bool outsideStream = false)
     {
-        _hostActions.Push(new HostAction(action, ChangesState: changesState, Counter: _executor.TokenCounter, Round: _executor.Round, Day: _map.Day, AddsAtStart: _adds));
+        PendingLine? placeholder = null;
+        if (_isSubscribed)
+        {
+            placeholder = new PendingLine(line: null, document: null, site: null);
+            _pending.Add(placeholder);
+        }
+
+        _hostActions.Push(new HostAction(action, AlwaysMarks: alwaysMarks, OutsideStream: outsideStream, Counter: _executor.TokenCounter, Round: _executor.Round, Day: _map.Day, AddsAtStart: _adds, Placeholder: placeholder));
         return new HostInputScope(this);
     }
 
     private void EndHostInput()
     {
-        if (!_hostActions.TryPop(out HostAction? action) || !_isSubscribed)
+        if (!_hostActions.TryPop(out HostAction? action))
         {
+            return;
+        }
+
+        if (!_isSubscribed || action.Placeholder is null)
+        {
+            RemovePending(action.Placeholder);
             return;
         }
 
         long adds = _adds - action.AddsAtStart;
-        if (adds == 0 && !action.ChangesState)
+        if (adds == 0 && !action.AlwaysMarks && !action.OutsideStream)
+        {
+            RemovePending(action.Placeholder);
+            return;
+        }
+
+        action.Placeholder.Line = new JsonObject()
+            .Add("host", new JsonString(action.Name))
+            .Add("outsideStream", new JsonBoolean(action.OutsideStream))
+            .Add("counter", new JsonInteger(action.Counter))
+            .Add("round", new JsonInteger(action.Round))
+            .Add("day", new JsonInteger(action.Day))
+            .Add("addsAtStart", new JsonInteger(action.AddsAtStart))
+            .Add("adds", new JsonInteger(adds));
+        HostActionCount += 1;
+    }
+
+    private void RemovePending(PendingLine? target)
+    {
+        if (target is null)
         {
             return;
         }
 
-        JsonObject line = new JsonObject()
-            .Add("host", new JsonString(action.Name))
-            .Add("counter", new JsonInteger(action.Counter))
-            .Add("round", new JsonInteger(action.Round))
-            .Add("day", new JsonInteger(action.Day))
-            .Add("adds", new JsonInteger(adds));
-        _pending.Add(new PendingLine(line, Document: null, Site: null));
-        HostActionCount += 1;
+        int index = _pending.FindIndex(item => ReferenceEquals(item, target));
+        if (index >= 0)
+        {
+            _pending.RemoveAt(index);
+        }
     }
 
     // Provisional until replay (step 2) checks it per seat: an add is the AI's while the strategic
@@ -263,6 +292,7 @@ public sealed class TokenRecorder : IDisposable
 
     private void Added(TokenEventAddedEventArgs e)
     {
+        long addIndex = _adds;
         _adds += 1;
         string? site = _site?.Invoke();
         if (_executor.Executing)
@@ -276,7 +306,7 @@ public sealed class TokenRecorder : IDisposable
         else
         {
             _ = _inputs.RemoveAll(input => ReferenceEquals(input.TokenEvent, e.TokenEvent));
-            _inputs.Add(new InputEvent(TokenEvent: e.TokenEvent, Queue: e.Queue, Player: e.Player, Origin: Origin(e.Player), AddRound: _executor.Round, Site: site));
+            _inputs.Add(new InputEvent(TokenEvent: e.TokenEvent, Queue: e.Queue, Player: e.Player, Origin: Origin(e.Player), AddRound: _executor.Round, AddIndex: addIndex, Site: site));
         }
     }
 
@@ -364,9 +394,10 @@ public sealed class TokenRecorder : IDisposable
             .Add("counter", new JsonInteger(execution.Counter))
             .Add("round", new JsonInteger(execution.Round))
             .Add("addRound", new JsonInteger(added.AddRound))
+            .Add("addIndex", new JsonInteger(added.AddIndex))
             .Add("day", new JsonInteger(execution.Day))
             .Add("class", new JsonString(input.ClassName));
-        _pending.Add(new PendingLine(line, Document: input.Document, Site: added.Site));
+        _pending.Add(new PendingLine(line: line, document: input.Document, site: added.Site));
         InputCount += 1;
     }
 
@@ -376,24 +407,29 @@ public sealed class TokenRecorder : IDisposable
     {
         foreach (PendingLine pending in _pending)
         {
+            if (pending.Line is not { } line)
+            {
+                continue;
+            }
+
             if (pending.Document is { } document)
             {
                 (JsonObject? mapped, string? error) = _isolated.Run(document);
-                _ = pending.Line.Add("event", mapped ?? (JsonValue)new JsonNull());
+                _ = line.Add("event", mapped ?? (JsonValue)new JsonNull());
                 if (error is not null)
                 {
                     FaultCount += 1;
                     Fault ??= $"event document: {error}";
-                    _ = pending.Line.Add("documentError", new JsonString(error));
+                    _ = line.Add("documentError", new JsonString(error));
                 }
             }
 
             if (pending.Site is { } site)
             {
-                _ = pending.Line.Add("site", new JsonString(site));
+                _ = line.Add("site", new JsonString(site));
             }
 
-            Record(where: "events write", action: () => _events.WriteLine(JsonWriter.ToMinimalText(pending.Line)));
+            Record(where: "events write", action: () => _events.WriteLine(JsonWriter.ToMinimalText(line)));
         }
 
         _pending.Clear();
@@ -401,52 +437,56 @@ public sealed class TokenRecorder : IDisposable
 
     private void WriteTrace(Execution execution, string result)
     {
-        (string ClassName, string[] DerivedNames)? names = Isolated<(string, string[])?>(where: "trace names", work: () => (NameTable.Stored(execution.EventType), execution.Derived.Select(static item => NameTable.Stored(item.EventType)).ToArray()));
-        if (names is not { } named)
+        int randSeed = DelphiRandom.RandSeed;
+        int defendersSeed = _map.DefendersSeed;
+        bool written = Isolated(where: "trace write", work: () =>
         {
-            return;
-        }
-
-        JsonArray derived = new();
-        foreach ((DerivedEvent item, string derivedName) in execution.Derived.Zip(named.DerivedNames))
-        {
-            JsonObject entry = new JsonObject()
-                .Add("class", new JsonString(derivedName))
-                .Add("queue", new JsonString(QueueName(item.Queue)))
-                .Add("seat", Seat(item.Player, queue: item.Queue));
-            if (item.Site is { } site)
+            string className = NameTable.Stored(execution.EventType);
+            JsonArray derived = new();
+            foreach (DerivedEvent item in execution.Derived)
             {
-                _ = entry.Add("site", new JsonString(site));
+                JsonObject entry = new JsonObject()
+                    .Add("class", new JsonString(NameTable.Stored(item.EventType)))
+                    .Add("queue", new JsonString(QueueName(item.Queue)))
+                    .Add("seat", Seat(item.Player, queue: item.Queue));
+                if (item.Site is { } site)
+                {
+                    _ = entry.Add("site", new JsonString(site));
+                }
+
+                _ = derived.Add(entry);
             }
 
-            _ = derived.Add(entry);
-        }
+            JsonObject line = new JsonObject()
+                .Add("counter", new JsonInteger(execution.Counter))
+                .Add("round", new JsonInteger(execution.Round))
+                .Add("day", new JsonInteger(execution.Day))
+                .Add("seat", execution.Seat is { } seat ? new JsonInteger(seat.Value) : new JsonNull())
+                .Add("class", new JsonString(className))
+                .Add("input", new JsonBoolean(execution.IsInput))
+                .Add("result", new JsonString(result))
+                .Add("attempts", new JsonInteger(execution.Attempts));
+            if (execution.Validation is bool valid)
+            {
+                _ = line.Add("valid", new JsonBoolean(valid));
+            }
 
-        JsonObject line = new JsonObject()
-            .Add("counter", new JsonInteger(execution.Counter))
-            .Add("round", new JsonInteger(execution.Round))
-            .Add("day", new JsonInteger(execution.Day))
-            .Add("seat", execution.Seat is { } seat ? new JsonInteger(seat.Value) : new JsonNull())
-            .Add("class", new JsonString(named.ClassName))
-            .Add("input", new JsonBoolean(execution.IsInput))
-            .Add("result", new JsonString(result))
-            .Add("attempts", new JsonInteger(execution.Attempts));
-        if (execution.Validation is bool valid)
+            _ = line
+                .Add("randSeed", new JsonInteger(randSeed))
+                .Add("defendersSeed", new JsonInteger(defendersSeed))
+                .Add("derived", derived);
+            if (execution.IsNested)
+            {
+                _ = line.Add("nested", new JsonBoolean(true));
+            }
+
+            _trace.WriteLine(JsonWriter.ToMinimalText(line));
+            return true;
+        });
+        if (written)
         {
-            _ = line.Add("valid", new JsonBoolean(valid));
+            ExecutedCount += 1;
         }
-
-        _ = line
-            .Add("randSeed", new JsonInteger(DelphiRandom.RandSeed))
-            .Add("defendersSeed", new JsonInteger(_map.DefendersSeed))
-            .Add("derived", derived);
-        if (execution.IsNested)
-        {
-            _ = line.Add("nested", new JsonBoolean(true));
-        }
-
-        _trace.WriteLine(JsonWriter.ToMinimalText(line));
-        ExecutedCount += 1;
     }
 
     private static JsonValue Seat(PlayerId? player, TokenEventQueue queue)
@@ -501,12 +541,20 @@ public sealed class TokenRecorder : IDisposable
         public void Dispose() => _recorder?.EndHostInput();
     }
 
-    private sealed record HostAction(string Name, bool ChangesState, int Counter, int Round, int Day, long AddsAtStart);
+    private sealed record HostAction(string Name, bool AlwaysMarks, bool OutsideStream, int Counter, int Round, int Day, long AddsAtStart, PendingLine? Placeholder);
 
-    private sealed record InputEvent(TokenEvent TokenEvent, TokenEventQueue Queue, PlayerId? Player, TokenEventOrigin Origin, int AddRound, string? Site);
+    private sealed record InputEvent(TokenEvent TokenEvent, TokenEventQueue Queue, PlayerId? Player, TokenEventOrigin Origin, int AddRound, long AddIndex, string? Site);
 
-    // An input with the writer of its document node, or a host action's marker with none.
-    private sealed record PendingLine(JsonObject Line, Func<JsonObject>? Document, string? Site);
+    // An input with the writer of its document node, or a host action's marker placeholder filled
+    // when its scope ends so outer markers stay ahead of inner markers.
+    private sealed class PendingLine(JsonObject? line, Func<JsonObject>? document, string? site)
+    {
+        public JsonObject? Line { get; set; } = line;
+
+        public Func<JsonObject>? Document { get; } = document;
+
+        public string? Site { get; } = site;
+    }
 
     private sealed record DerivedEvent(Type EventType, TokenEventQueue Queue, PlayerId? Player, string? Site);
 

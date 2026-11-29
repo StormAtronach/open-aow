@@ -37,6 +37,27 @@ public static class TokenEventDocument
 
     public static JsonObject Write(TokenEvent tokenEvent, GameEngine engine) => Write(Capture(tokenEvent, engine: engine), className: ClassName(tokenEvent));
 
+    /// <summary>Decodes a recorded document node of stored class <paramref name="className"/> into a persistence tree.</summary>
+    public static ObjectNode ReadTree(JsonObject document, string className)
+    {
+        FormatSchema schema = FormatSchema.Current;
+        SchemaClass classValue = schema.Get(className);
+        return DocumentBackend.Read(document, classValue: classValue, schema: schema, engine: GameBoundary.PacketClassTable(classValue));
+    }
+
+    /// <summary>Materializes a persistence tree of stored class <paramref name="className"/> into a live token event.</summary>
+    public static TokenEvent Materialize(ObjectNode tree, string className, GameEngine engine)
+    {
+        EnginePersistableFactory factory = new(engine);
+        return TreeReader.ReadCreated(tree, className: className, factory: factory) is TokenEvent tokenEvent
+            ? tokenEvent
+            : throw new InvalidDataException($"Token event document {className} did not materialize a TokenEvent.");
+    }
+
+    /// <summary>Reads a recorded document node of stored class <paramref name="className"/> back into a live token event.</summary>
+    public static TokenEvent Read(JsonObject document, string className, GameEngine engine)
+        => Materialize(ReadTree(document, className: className), className: className, engine: engine);
+
     /// <summary>
     /// The document of an event as it was added. A recording captures the event at its first
     /// execution, after the executor numbered it at the prefetch. An added event carries -1, and a
