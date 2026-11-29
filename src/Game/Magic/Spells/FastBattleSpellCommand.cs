@@ -9,12 +9,12 @@ namespace Aow.Game.Magic.Spells;
 
 public sealed record class FastBattleSpellCommand : FastBattleCommand
 {
-    public FastBattleSpellCommand(int abilityId, EngineObject creator) : base(abilityId) => Creator = creator;
+    public FastBattleSpellCommand(AbilityId abilityId, EngineObject creator) : base(abilityId) => Creator = creator;
 
     // The spell that created this command.
     public EngineObject Creator { get; }
 
-    public int SpellId { get; init; }
+    public SpellId SpellId { get; init; }
 
     // Spells.PAS:1
     public override string GetName(GameEngine engine)

@@ -11,7 +11,7 @@ public class Remedy : UnitSpell
     public Remedy(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_remedyText);
-        SpellId = 35;
+        SpellId = SpellId.Remedy;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Cosmos;
@@ -23,7 +23,7 @@ public class Remedy : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && (target.GetHitPoints() != target.GetHits() || target.GetAbilityEnabled(96) || target.GetAbilityEnabled(92) || target.GetAbilityEnabled(108) || target.GetAbilityEnabled(53) || target.GetAbilityEnabled(93) || target.GetAbilityEnabled(127));
+        return result && (target.GetHitPoints() != target.GetHits() || target.GetAbilityEnabled(AbilityId.Poisoned) || target.GetAbilityEnabled(AbilityId.Stunned) || target.GetAbilityEnabled(AbilityId.Panicked) || target.GetAbilityEnabled(AbilityId.HolyFear) || target.GetAbilityEnabled(AbilityId.Cursed) || target.GetAbilityEnabled(AbilityId.Burning));
     }
 
     // UnitSpells.pas:436
@@ -38,12 +38,12 @@ public class Remedy : UnitSpell
             }
 
             target.SetHitPoints((sbyte)hitPoints);
-            _ = target.RemoveAbility(93);
-            _ = target.RemoveAbility(96);
-            _ = target.RemoveAbility(108);
-            _ = target.RemoveAbility(53);
-            _ = target.RemoveAbility(92);
-            _ = target.RemoveAbility(127);
+            _ = target.RemoveAbility(AbilityId.Cursed);
+            _ = target.RemoveAbility(AbilityId.Poisoned);
+            _ = target.RemoveAbility(AbilityId.Panicked);
+            _ = target.RemoveAbility(AbilityId.HolyFear);
+            _ = target.RemoveAbility(AbilityId.Stunned);
+            _ = target.RemoveAbility(AbilityId.Burning);
             return true;
         }
         else

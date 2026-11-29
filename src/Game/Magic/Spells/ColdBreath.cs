@@ -14,7 +14,7 @@ public class ColdBreath : CombatSpell
     public ColdBreath(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_coldBreathText);
-        SpellId = 108;
+        SpellId = SpellId.ColdBreath;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 5;

@@ -15,7 +15,7 @@ public class StrikeAbility : AdjustableAbility
     {
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem;
         AbilityType = AbilityType.Combat;
-        AbilityId = 21;
+        AbilityId = AbilityId.Strike;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_strikeText);
         MeleeRound = new MeleeRound(this);
     }
@@ -118,7 +118,7 @@ public class StrikeAbility : AdjustableAbility
     // AoWAb.PAS:1297
     public override int GetDamageValue(Troop attacker, Troop defender)
     {
-        if (!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1))
+        if (!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying))
         {
             MeleeRound.CalculateUnit(attacker, defender);
             return MeleeRound.GetAttackerDamageValue();
@@ -132,7 +132,7 @@ public class StrikeAbility : AdjustableAbility
     // AoWAb.PAS:1308
     public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
-        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1)))
+        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)))
         {
             MeleeRound.CalculateUnit(attacker, defender);
             int attackerDamageValue = MeleeRound.GetAttackerDamageValue();
@@ -161,7 +161,7 @@ public class StrikeAbility : AdjustableAbility
             int repeats = 2;
             int attack = troop.GetAttack();
             int damage = troop.GetDamage();
-            if (troop.GetAbilityEnabled(115))
+            if (troop.GetAbilityEnabled(AbilityId.ExtraStrike))
             {
                 repeats += 1;
             }
@@ -179,7 +179,7 @@ public class StrikeAbility : AdjustableAbility
     // AoWAb.PAS:1328
     public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
-        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1)))
+        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)))
         {
             MeleeRound.Calculate(attacker, defender);
             int attackerDamageValue = MeleeRound.GetAttackerDamageValue();
@@ -230,47 +230,47 @@ public class StrikeAbility : AdjustableAbility
         bool result = source.Side == CombatSideIndex.Defender
             ? !source.FastBattleBehindWall() || !source.FastBattleWallInBetween(target.Position) || target.WallCombatFeatures().Contains(WallCombatFeatures.WallPassing)
             : !target.FastBattleBehindWall() || !source.FastBattleWallInBetween(target.Position) || source.WallCombatFeatures().Contains(WallCombatFeatures.WallPassing);
-        return result && (!target.GetAbilityEnabled(1) || source.GetAbilityEnabled(1));
+        return result && (!target.GetAbilityEnabled(AbilityId.Flying) || source.GetAbilityEnabled(AbilityId.Flying));
     }
 
     // AoWAb.PAS:1354
     public DamageTypes GetDamageTypes(AbilityOwner? owner)
     {
         DamageTypes result;
-        if (owner is Troop troop && troop.GetAbilityEnabled(21))
+        if (owner is Troop troop && troop.GetAbilityEnabled(AbilityId.Strike))
         {
             result = DamageTypes.Physical;
-            if (troop.GetAbilityEnabled(14) || troop.GetAbilityEnabled(163))
+            if (troop.GetAbilityEnabled(AbilityId.FireStrike) || troop.GetAbilityEnabled(AbilityId.FireAura))
             {
                 result |= DamageTypes.Fire;
             }
 
-            if (troop.GetAbilityEnabled(15))
+            if (troop.GetAbilityEnabled(AbilityId.ColdStrike))
             {
                 result |= DamageTypes.Cold;
             }
 
-            if (troop.GetAbilityEnabled(16))
+            if (troop.GetAbilityEnabled(AbilityId.LightningStrike))
             {
                 result |= DamageTypes.Lightning;
             }
 
-            if (troop.GetAbilityEnabled(17))
+            if (troop.GetAbilityEnabled(AbilityId.PoisonStrike))
             {
                 result |= DamageTypes.Poison;
             }
 
-            if (troop.GetAbilityEnabled(18) || troop.GetAbilityEnabled(169))
+            if (troop.GetAbilityEnabled(AbilityId.DeathStrike) || troop.GetAbilityEnabled(AbilityId.DarkGift))
             {
                 result |= DamageTypes.Death;
             }
 
-            if (troop.GetAbilityEnabled(19))
+            if (troop.GetAbilityEnabled(AbilityId.HolyStrike))
             {
                 result |= DamageTypes.Holy;
             }
 
-            if (troop.GetAbilityEnabled(20) || troop.GetAbilityEnabled(154))
+            if (troop.GetAbilityEnabled(AbilityId.MagicStrike) || troop.GetAbilityEnabled(AbilityId.EnchantedWeapon))
             {
                 result |= DamageTypes.Magic;
             }
@@ -285,7 +285,7 @@ public class StrikeAbility : AdjustableAbility
 
     public override bool Remove(AbilityOwner? owner)
     {
-        if (!owner.GetOwnAbilityEnabled(21))
+        if (!owner.GetOwnAbilityEnabled(AbilityId.Strike))
         {
             return false;
         }
@@ -293,9 +293,9 @@ public class StrikeAbility : AdjustableAbility
         _ = base.Remove(owner);
         for (int i = owner.OwnAbilityCount - 1; i >= 0; --i)
         {
-            if (owner.GetOwnAbilityEnabled(i) && owner.GetEngine().GamePack.AbilityControl[i] is StrikeEnhancementAbility)
+            if (owner.GetOwnAbilityEnabled(AbilityId.FromInt32(i)) && owner.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)] is StrikeEnhancementAbility)
             {
-                while (owner.GetEngine().GamePack.AbilityControl[i].Remove(owner))
+                while (owner.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)].Remove(owner))
                 {
                 }
             }

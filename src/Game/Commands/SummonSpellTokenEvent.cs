@@ -53,12 +53,12 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
                 int hexX = army.HexX;
                 if (HexGeometry.DeltaHexToRadius(x, y, hexX, hexY) <= 2)
                 {
-                    if (u.ExpandAbility(155))
+                    if (u.ExpandAbility(AbilityId.Summoned))
                     {
-                        UnitEnchantment? enchantment = u.GetAbilityData<UnitEnchantmentAbilityData>(155).Enchantment;
-                        enchantment.SetUpkeep(GetEngine().GamePack.SpellControl[EventSpellId].ManaUpkeep);
+                        UnitEnchantment? enchantment = u.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
+                        enchantment.SetUpkeep(GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].ManaUpkeep);
                         enchantment.SetSource(source.Player);
-                        enchantment.DispelResistance = GetEngine().GamePack.SpellControl.GetSpell<SummonSpell>(EventSpellId).GetDispelResistance(u).TruncateToSByte();
+                        enchantment.DispelResistance = GetEngine().GamePack.SpellControl.GetSpell<SummonSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).GetDispelResistance(u).TruncateToSByte();
                         AIGroup? group = source.Group;
                         _ = (group?.AddUnit(u));
                     }
@@ -87,23 +87,23 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             if (engineStrategicMap.Visible(x, y, l, radius: 0))
             {
                 GamePack gamePack = GetEngine().GamePack;
-                if (gamePack.SpellControl[EventSpellId].CastImages.ImageSequences[0] is not null)
+                if (gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0] is not null)
                 {
                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                    animation.SetImageSequence(gamePack.SpellControl[EventSpellId].CastImages.ImageSequences[0]);
+                    animation.SetImageSequence(gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);
                     _ = engineStrategicMap.PlaceHex(animation, x, y, l);
                 }
 
                 StrategicMap watchingStrategicMap = GetEngine().StrategicMap;
                 if (source.Player == watchingStrategicMap.SeatedPlayer || watchingStrategicMap.Watching(x, y, l, radius: 0))
                 {
-                    _ = GetEngine().GamePack.SpellControl[EventSpellId].CastSounds.Play(0);
+                    _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);
                 }
             }
 
             GamePack engineGamePack = GetEngine().GamePack;
-            Spell? spell = engineGamePack.SpellControl[EventSpellId];
-            engineGamePack.SpellControl[EventSpellId].CastingDone(source, mana: spell.BaseManaCost);
+            Spell? spell = engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
+            engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
         }
         else
         {

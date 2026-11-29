@@ -10,6 +10,6 @@ public class UnholyChampionEnchantment : UnitEnchantmentAbility
     public UnholyChampionEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.UnholyChampionText);
-        AbilityId = 161;
+        AbilityId = AbilityId.UnholyChampionEnchantment;
     }
 }

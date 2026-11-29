@@ -47,9 +47,9 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
             for (int i = 0, last = player.Heroes.GetCount() - 1; i <= last; i++)
             {
                 Hero hero = player.Heroes.GetHero(i);
-                if (hero.GetAbilityEnabled(52) && hero.Owner is not null)
+                if (hero.GetAbilityEnabled(AbilityId.SpellCasting) && hero.Owner is not null)
                 {
-                    _ = hero.CastingSpellId == 0 ? _idleHeroes.Add(hero.UnitId) : _castingHeroes.Add(hero.UnitId);
+                    _ = hero.CastingSpellId is null ? _idleHeroes.Add(hero.UnitId) : _castingHeroes.Add(hero.UnitId);
                 }
             }
         }
@@ -124,9 +124,9 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                     hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(item);
                     if (hero is not null && hero.Owner is not null && (((byte)hero.UnitStatus) & 16) == 0)
                     {
-                        if (hero.CastingSpellId != 0)
+                        if (hero.CastingSpellId is not null)
                         {
-                            done = GetEngine().GamePack.SpellControl[hero.CastingSpellId].AIExecuteCastSpellAction(hero);
+                            done = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(hero.CastingSpellId))].AIExecuteCastSpellAction(hero);
                         }
 
                         if (!done)

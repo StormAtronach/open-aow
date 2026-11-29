@@ -13,7 +13,7 @@ public class SummonedAbility : UnitEnchantmentAbility
     public SummonedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonedText);
-        AbilityId = 155;
+        AbilityId = AbilityId.Summoned;
     }
 
     // PassiveAb.pas:1122

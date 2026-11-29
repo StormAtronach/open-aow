@@ -16,7 +16,7 @@ public class Geyser : CombatSpell
     public Geyser(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_geyserText);
-        SpellId = 118;
+        SpellId = SpellId.Geyser;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 9;
         spellCombatInfo.Damage = 5;
@@ -36,7 +36,7 @@ public class Geyser : CombatSpell
             Holder = CreationHolder(),
             SpellId = SpellId
         };
-        if (target.GetAbilityEnabled(1) || target.GetAbilityEnabled(59))
+        if (target.GetAbilityEnabled(AbilityId.Flying) || target.GetAbilityEnabled(AbilityId.Floating))
         {
             action.Generate(source, target, CombatInfo.Attack, damage: CombatInfo.Damage / 2, CombatInfo.DamageTypes);
         }

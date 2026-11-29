@@ -13,7 +13,7 @@ public class DarkGift : UnitSpell
     public DarkGift(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DarkGiftText);
-        SpellId = 77;
+        SpellId = SpellId.DarkGift;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Death;
@@ -28,7 +28,7 @@ public class DarkGift : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(169);
+        return result && !target.GetAbilityEnabled(AbilityId.DarkGift);
     }
 
     // UnitSpells.pas:845
@@ -36,9 +36,9 @@ public class DarkGift : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(169))
+            if (target.ExpandAbility(AbilityId.DarkGift))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(169).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.DarkGift).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

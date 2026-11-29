@@ -18,7 +18,7 @@ public class BirdsView : Spell
     public BirdsView(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_birdsViewText);
-        SpellId = 2;
+        SpellId = SpellId.BirdsView;
         SpellType = SpellType.Global;
         BaseManaCost = 5;
         SpellLevel = 1;

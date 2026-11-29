@@ -74,9 +74,9 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 }
             }
 
-            if (troop.GetAbilityEnabled(52))
+            if (troop.GetAbilityEnabled(AbilityId.SpellCasting))
             {
-                ability = GetEngine().GamePack.AbilityControl[52];
+                ability = GetEngine().GamePack.AbilityControl[AbilityId.SpellCasting];
                 ability.TacticalBattleGetDamageValues(this, defender: target, damageValues: ref values);
                 if (values.SourceDamage > 0)
                 {
@@ -261,9 +261,9 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
         Troop? troop = Troop;
         for (int i = troop.GetAbilityCount() - 1; i >= 0; i--)
         {
-            if (troop.GetAbilityEnabled(i))
+            if (troop.GetAbilityEnabled(AbilityId.FromInt32(i)))
             {
-                Ability? ability = GetEngine().GamePack.AbilityControl[i];
+                Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
                 ability.FastBattlePrefetchCombatCommands(fastBattleCommandList);
             }
         }
@@ -278,9 +278,9 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     troop = Troop;
                     for (int i = troop.GetAbilityCount() - 1; i >= 0; i--)
                     {
-                        if (troop.GetAbilityEnabled(i))
+                        if (troop.GetAbilityEnabled(AbilityId.FromInt32(i)))
                         {
-                            Ability? ability = GetEngine().GamePack.AbilityControl[i];
+                            Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
                             ability.FastBattlePrefetchCombatCommands(fastBattleCommandList);
                         }
                     }
@@ -312,7 +312,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 FastBattleCommand? commands = fastBattleCommandList[0];
                 FastBattleCommand? commandsCommands = fastBattleCommandList[0];
                 executed = GetEngine().GamePack.AbilityControl[commandsCommands.AbilityId].FastBattleExecuteCombatCommand(this, command: commands);
-                if (fastBattleCommandList[0].AbilityId == 52)
+                if (fastBattleCommandList[0].AbilityId == AbilityId.SpellCasting)
                 {
                     UpdateWallSiegeObjectRegistration();
                 }
@@ -431,7 +431,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     }
 
     // AIGroup.pas:6803
-    public bool CanCastWallSiegeSpell() => Troop.GetAbilityEnabled(52) && GetEngine().GamePack.AbilityControl.GetAbility<SpellCastingAbility>(52).CanCastBreachWallSpell(Troop);
+    public bool CanCastWallSiegeSpell() => Troop.GetAbilityEnabled(AbilityId.SpellCasting) && GetEngine().GamePack.AbilityControl.GetAbility<SpellCastingAbility>(AbilityId.SpellCasting).CanCastBreachWallSpell(Troop);
 
     // AIGroup.pas:6809
     public void UpdateWallSiegeObjectRegistration()

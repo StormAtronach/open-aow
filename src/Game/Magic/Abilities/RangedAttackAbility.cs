@@ -168,7 +168,7 @@ public class RangedAttackAbility : AdjustableAbility
     public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         CombatRange range = GetRangeRangedAttack(attacker.AbilityOwner);
-        if (wallSituation == WallSituation.None || range is CombatRange.Medium or CombatRange.Long || attacker.GetAbilityEnabled(1))
+        if (wallSituation == WallSituation.None || range is CombatRange.Medium or CombatRange.Long || attacker.GetAbilityEnabled(AbilityId.Flying))
         {
             DamageTypes protectionTypes = defender.GetProtectionTypes();
             DamageTypes immunityTypes = defender.GetImmunityTypes();
@@ -227,9 +227,9 @@ public class RangedAttackAbility : AdjustableAbility
     public virtual int GetDamageRangedAttack(AbilityOwner? owner)
     {
         int result = DamageRangedAttack;
-        if (owner is not null && owner.GetOwnAbilityEnabled(32))
+        if (owner is not null && owner.GetOwnAbilityEnabled(AbilityId.Marksmanship))
         {
-            switch (owner.GetOwnAbilityLevel(32))
+            switch (owner.GetOwnAbilityLevel(AbilityId.Marksmanship))
             {
                 case 2:
                     return (result + 1).TruncateToSByte();
@@ -249,9 +249,9 @@ public class RangedAttackAbility : AdjustableAbility
     public virtual int GetAttackRangedAttack(AbilityOwner? owner)
     {
         int result = AttackRangedAttack;
-        if (owner is not null && owner.GetOwnAbilityEnabled(32))
+        if (owner is not null && owner.GetOwnAbilityEnabled(AbilityId.Marksmanship))
         {
-            switch (owner.GetOwnAbilityLevel(32))
+            switch (owner.GetOwnAbilityLevel(AbilityId.Marksmanship))
             {
                 case 1:
                     return (result + 1).TruncateToSByte();

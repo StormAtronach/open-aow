@@ -18,7 +18,7 @@ public class MindDecay : CombatSpell
     public MindDecay(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_mindDecayText);
-        SpellId = 106;
+        SpellId = SpellId.MindDecay;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 5;
         spellCombatInfo.Damage = 0;
@@ -45,7 +45,7 @@ public class MindDecay : CombatSpell
             action.ManaCost = BaseManaCost;
         }
 
-        if (target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() != UnitType.Machine && targetUnit.Troop.GetRace() != 11 && !targetUnit.Troop.GetAbilityEnabled(129) && targetUnit.Troop is not Leader)
+        if (target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() != UnitType.Machine && targetUnit.Troop.GetRace() != 11 && !targetUnit.Troop.GetAbilityEnabled(AbilityId.Animated) && targetUnit.Troop is not Leader)
         {
             int resistance = target.GetResistance();
             action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance);

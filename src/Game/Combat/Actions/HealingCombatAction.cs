@@ -22,8 +22,8 @@ public class HealingCombatAction(CustomNode owner) : SingleTargetCombatAction(ow
         CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
         CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
         GamePack gamePack = GetEngine().GamePack;
-        gamePack.AbilityControl.GetAbility<HealingAbility>(47).SetEnabled(source.Troop, enabled: false);
-        _ = gamePack.AbilityControl.GetAbility<HealingAbility>(47).HealUnit(target.Troop);
+        gamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).SetEnabled(source.Troop, enabled: false);
+        _ = gamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).HealUnit(target.Troop);
     }
 
     // AoWAb.PAS:3595
@@ -31,7 +31,7 @@ public class HealingCombatAction(CustomNode owner) : SingleTargetCombatAction(ow
     {
         if (viewer.Time == 0)
         {
-            _ = GetEngine().GamePack.AbilityControl[47].SfxLibrary.Play(0);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Healing].SfxLibrary.Play(0);
         }
 
         if (viewer.Delay == viewer.Time)
@@ -48,7 +48,7 @@ public class HealingCombatAction(CustomNode owner) : SingleTargetCombatAction(ow
         base.ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
         if (objectValue.Id == TargetId)
         {
-            _ = GetEngine().GamePack.AbilityControl[47].ImageSequences.Show(0, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Healing].ImageSequences.Show(0, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
         }
     }
 

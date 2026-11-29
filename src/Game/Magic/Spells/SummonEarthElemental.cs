@@ -11,7 +11,7 @@ public class SummonEarthElemental : SummonSpell
     public SummonEarthElemental(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonEarthElementalText);
-        SpellId = 28;
+        SpellId = SpellId.SummonEarthElemental;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Earth;

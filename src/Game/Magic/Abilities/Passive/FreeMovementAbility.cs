@@ -10,6 +10,6 @@ public class FreeMovementAbility : UnitEnchantmentAbility
     public FreeMovementAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FreeMovementText);
-        AbilityId = 157;
+        AbilityId = AbilityId.FreeMovement;
     }
 }

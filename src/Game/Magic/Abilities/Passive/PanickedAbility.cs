@@ -11,7 +11,7 @@ public class PanickedAbility : DurationAbility
     public PanickedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_panickedText);
-        AbilityId = 108;
+        AbilityId = AbilityId.Panicked;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.EntireCombat;
         SelectionTypes = AbilitySelectionTypes.None;

@@ -99,7 +99,7 @@ public sealed class WatcherHexSprite : SingleHexSprite
             HexGeometry.HexToPixel(HexX, hexY, out int x, out int y);
             x = x - pixelXSurface + 16;
             y = y - pixelYSurface + 16;
-            GamePack.Current.SpellControl[57].CastImages?.ShowLooped(1, x, y, StrategicMap.Current.Frame, lockedSurface);
+            GamePack.Current.SpellControl[SpellId.Watcher].CastImages?.ShowLooped(1, x, y, StrategicMap.Current.Frame, lockedSurface);
 
             if (_animationFrame != -1)
             {
@@ -134,7 +134,7 @@ public sealed class WatcherHexSprite : SingleHexSprite
                     if (_animationFrame - delay >= 0)
                     {
                         AbilityRules.PolarToCartesian(angle, radius, out int deltaX, out int deltaY);
-                        _ = GamePack.Current.SpellControl[57].CastImages.Show(0, x + deltaX, y + deltaY, frame: _animationFrame - delay, lockedSurface);
+                        _ = GamePack.Current.SpellControl[SpellId.Watcher].CastImages.Show(0, x + deltaX, y + deltaY, frame: _animationFrame - delay, lockedSurface);
                     }
                 }
 
@@ -257,7 +257,7 @@ public sealed class WatcherHexSprite : SingleHexSprite
     {
         _animationFrame = 0;
         _ = StrategicMap.Current.DynamicFixedVisibleHexSprite.AddChild(this);
-        _ = GamePack.Current.SpellControl[57].CastSounds.Play(0);
+        _ = GamePack.Current.SpellControl[SpellId.Watcher].CastSounds.Play(0);
         _unexplored.Clear();
         if (StrategicMap.Current.ExplorationEnabled)
         {

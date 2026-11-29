@@ -27,7 +27,7 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
         _ = base.Process(source, value);
         CreateUnholyGround(source);
         _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 1);
-        GetEngine().GamePack.SpellControl[EventSpellId].CastingDone(source, mana: EventMana);
+        GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         return false;
     }
 
@@ -45,7 +45,7 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
                 MapField mapField = level.GetField(walk.X, walk.Y);
-                if (GetEngine().GamePack.SpellControl.GetSpell<GlobalTargetSpell>(14).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
+                if (GetEngine().GamePack.SpellControl.GetSpell<GlobalTargetSpell>(SpellId.EvilWoods).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
                 {
                     mapField.RestoreTerrain();
                     UnholyGround ground = resource.CreateResourceUser<UnholyGround>();
@@ -57,7 +57,7 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
                     {
                         ground.Mode = UnholySummonings.Summoning;
                         ImageSequenceAnimation animation = new(null, show: ground.ShowSummonAnimation, newFrame: ground.NewFrameSummonAnimation) { Holder = CreationHolder() };
-                        animation.SetImageSequence(GetEngine().GamePack.SpellControl[14].CastImages.ImageSequences[0]);
+                        animation.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId.EvilWoods].CastImages.ImageSequences[0]);
                         animation.FrameCounter = -GetEngine().StrategicMap.Random(15);
                         animation.Tag = PlayerIdExtensions.ToOriginal(source.Player);
                         _ = GetEngine().StrategicMap.PlaceHex(animation, walk.X, walk.Y, L: Location.MapLevel);

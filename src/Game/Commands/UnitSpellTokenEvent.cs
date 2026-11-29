@@ -73,9 +73,9 @@ public class UnitSpellTokenEvent : SpellTokenEvent
                 if (result)
                 {
                     GamePack gamePack = GetEngine().GamePack;
-                    if (gamePack.SpellControl.GetSpell<UnitSpell>(EventSpellId).TargetRange != -1)
+                    if (gamePack.SpellControl.GetSpell<UnitSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).TargetRange != -1)
                     {
-                        result = HexGeometry.DeltaHexToRadius(x, y, targetX, targetY) <= gamePack.SpellControl.GetSpell<UnitSpell>(EventSpellId).TargetRange;
+                        result = HexGeometry.DeltaHexToRadius(x, y, targetX, targetY) <= gamePack.SpellControl.GetSpell<UnitSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).TargetRange;
                     }
                 }
 
@@ -100,14 +100,14 @@ public class UnitSpellTokenEvent : SpellTokenEvent
             int x = coordinate14.X;
             int y = coordinate14.Y;
             int l = coordinate14.MapLevel;
-            GetEngine().GamePack.SpellControl[EventSpellId].PlayDefaultCastEffects(source.Player, x, y, layer: l.TruncateToSByte());
+            GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].PlayDefaultCastEffects(source.Player, x, y, layer: l.TruncateToSByte());
             for (int i = 0, last = _targetUnits.GetCount() - 1; i <= last; i++)
             {
                 Troop? target = _targetUnits.GetUnit(i);
                 _ = target.AddRef();
-                if (GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(EventSpellId).ExecuteSpell(source, target, mana: EventMana, data: SpellData))
+                if (GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ExecuteSpell(source, target, mana: EventMana, data: SpellData))
                 {
-                    GetEngine().GamePack.SpellControl[EventSpellId].CastingDone(source, mana: EventMana);
+                    GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
                     target.Changed();
                 }
 
@@ -119,7 +119,7 @@ public class UnitSpellTokenEvent : SpellTokenEvent
     }
 
     // Spells.PAS:1143
-    public void Initialize(int spellId, Troop source, UnitUserList? targets, int mana)
+    public void Initialize(SpellId spellId, Troop source, UnitUserList? targets, int mana)
     {
         EventSpellId = spellId;
         EventPlayerIndex = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player));

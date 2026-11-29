@@ -4,6 +4,8 @@ using Aow.Game.Combat;
 using Aow.Game.Draw.Images;
 
 using Aow.Game.Host;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -42,10 +44,10 @@ public partial class TacticalBattleUnitHexSprite
                 race = 32;
             }
 
-            int flyingOffset = Unit.GetAbilityEnabled(1) ? -8 : 0;
+            int flyingOffset = Unit.GetAbilityEnabled(AbilityId.Flying) ? -8 : 0;
 
             int hexX = default;
-            if (Unit.GetAbilityEnabled(36))
+            if (Unit.GetAbilityEnabled(AbilityId.WallClimbing))
             {
                 CityWall? wall = Owner.FindOwnedChild<CityWall>(CityWall.ClassId) ?? Owner.FindOwnedChild(2_229_510) as CityWall;
                 if (MoveStep == -1)
@@ -505,12 +507,12 @@ public partial class TacticalBattleUnitHexSprite
                         {
                             if (SelectedSpell is not 112 and not 122 and not 119)
                             {
-                                _ = GamePack.Current.SpellControl[SelectedSpell].CastSounds.Play(0);
+                                _ = GamePack.Current.SpellControl[SpellId.FromInt32(SelectedSpell)].CastSounds.Play(0);
                             }
                         }
                         else
                         {
-                            _ = GamePack.Current.AbilityControl[SelectedAbility].SfxLibrary.Play(0);
+                            _ = GamePack.Current.AbilityControl[AbilityId.FromInt32(SelectedAbility)].SfxLibrary.Play(0);
                         }
                     }
                     else

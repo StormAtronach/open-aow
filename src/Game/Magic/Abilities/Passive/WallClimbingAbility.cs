@@ -11,7 +11,7 @@ public class WallClimbingAbility : AdjustableAbility
     public WallClimbingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_wallClimbingText);
-        AbilityId = 36;
+        AbilityId = AbilityId.WallClimbing;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;
     }
 

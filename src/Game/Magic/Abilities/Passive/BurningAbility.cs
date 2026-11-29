@@ -14,7 +14,7 @@ public class BurningAbility : DurationAbility
     public BurningAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_burningText);
-        AbilityId = 127;
+        AbilityId = AbilityId.Burning;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.CombatTurn;
         SelectionTypes = AbilitySelectionTypes.None;

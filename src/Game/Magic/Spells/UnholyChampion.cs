@@ -15,7 +15,7 @@ public class UnholyChampion : UnitSpell
     public UnholyChampion(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.UnholyChampionText);
-        SpellId = 37;
+        SpellId = SpellId.UnholyChampion;
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Death;
@@ -28,7 +28,7 @@ public class UnholyChampion : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(147) && !target.GetAbilityEnabled(161) && GetEngine().GamePack.AbilityControl[147].CanExpand(target);
+        return result && !target.GetAbilityEnabled(AbilityId.UnholyChampion) && !target.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment) && GetEngine().GamePack.AbilityControl[AbilityId.UnholyChampion].CanExpand(target);
     }
 
     // UnitSpells.pas:550
@@ -36,9 +36,9 @@ public class UnholyChampion : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(161))
+            if (target.ExpandAbility(AbilityId.UnholyChampionEnchantment))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(161).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.UnholyChampionEnchantment).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

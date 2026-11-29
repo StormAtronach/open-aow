@@ -11,7 +11,7 @@ public class StoneSkinAbility : UnitEnchantmentAbility
     public StoneSkinAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneSkinText);
-        AbilityId = 153;
+        AbilityId = AbilityId.StoneSkin;
     }
 
     // PassiveAb.pas:1048

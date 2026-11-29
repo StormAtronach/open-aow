@@ -18,7 +18,7 @@ public class TurnUndead : CombatSpell
     public TurnUndead(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TurnUndeadText);
-        SpellId = 101;
+        SpellId = SpellId.TurnUndead;
         DamageMode = 1;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
@@ -45,7 +45,7 @@ public class TurnUndead : CombatSpell
             action.ManaCost = BaseManaCost;
         }
 
-        if (target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (targetUnit.Troop.GetRace() == 11 || targetUnit.Troop.GetAbilityEnabled(129)))
+        if (target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (targetUnit.Troop.GetRace() == 11 || targetUnit.Troop.GetAbilityEnabled(AbilityId.Animated)))
         {
             action.Generate(source, target, CombatInfo.Attack, CombatInfo.Damage, CombatInfo.DamageTypes, DamageMode);
         }
@@ -56,7 +56,7 @@ public class TurnUndead : CombatSpell
     // CombatSpells.pas:922
     public override void FastBattleGetDamageValues(CombatObject source, CombatObject target, WallSituation wallSituation, ref AbilityDamageValues values)
     {
-        if (target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (targetUnit.Troop.GetRace() == 11 || targetUnit.Troop.GetAbilityEnabled(129)))
+        if (target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (targetUnit.Troop.GetRace() == 11 || targetUnit.Troop.GetAbilityEnabled(AbilityId.Animated)))
         {
             base.FastBattleGetDamageValues(source, target, wallSituation, ref values);
         }

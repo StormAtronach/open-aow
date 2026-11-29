@@ -11,7 +11,7 @@ public class CursedAbility : DurationAbility
     public CursedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_cursedText);
-        AbilityId = 93;
+        AbilityId = AbilityId.Cursed;
         SelectionTypes = AbilitySelectionTypes.None;
         DurationMode = DurationMode.Day;
     }

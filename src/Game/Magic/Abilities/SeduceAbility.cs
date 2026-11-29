@@ -13,9 +13,9 @@ public class SeduceAbility : CommandAbility
     // AoWAb.PAS:5372
     public SeduceAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 29;
+        AbilityId = AbilityId.Seduce;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_seduceText);
-        CommandedAbilityId = 48;
+        CommandedAbilityId = AbilityId.Seduced;
         SelectionTypes = AbilitySelectionTypes.Unit;
     }
 

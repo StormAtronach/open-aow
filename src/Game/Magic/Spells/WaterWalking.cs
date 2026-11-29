@@ -13,7 +13,7 @@ public class WaterWalking : UnitSpell
     public WaterWalking(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterWalkingText);
-        SpellId = 42;
+        SpellId = SpellId.WaterWalking;
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Water;
@@ -26,7 +26,7 @@ public class WaterWalking : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(23) && !target.GetAbilityEnabled(2) && !target.GetAbilityEnabled(164) && !target.GetAbilityEnabled(1) && !target.GetAbilityEnabled(59);
+        return result && !target.GetAbilityEnabled(AbilityId.Sailing) && !target.GetAbilityEnabled(AbilityId.Swimming) && !target.GetAbilityEnabled(AbilityId.WaterWalking) && !target.GetAbilityEnabled(AbilityId.Flying) && !target.GetAbilityEnabled(AbilityId.Floating);
     }
 
     // UnitSpells.pas:675
@@ -34,9 +34,9 @@ public class WaterWalking : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(164))
+            if (target.ExpandAbility(AbilityId.WaterWalking))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(164).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.WaterWalking).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

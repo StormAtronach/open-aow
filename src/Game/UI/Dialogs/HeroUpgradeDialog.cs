@@ -180,7 +180,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         Ability? ability;
         for (int i = 1, last = UI.Engine.GamePack.AbilityControl.GetCount() - 1; i <= last; i++)
         {
-            ability = UI.Engine.GamePack.AbilityControl[i];
+            ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)];
             if (ability is not null && ability.CanExpand(_editedHero) && ability.SelectionTypes.Contains(AbilitySelectionTypes.HeroUpgrade))
             {
                 string expandName = ability.ExpandName(_editedHero);
@@ -194,12 +194,12 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         SelectedAbilitiesCostList.Items.Clear();
         for (int i = 1, last = _editedHero.OwnAbilityCount - 1; i <= last; i++)
         {
-            if (_editedHero.GetInherentAbility(i))
+            if (_editedHero.GetInherentAbility(AbilityId.FromInt32(i)))
             {
-                ability = UI.Engine.GamePack.AbilityControl[i];
+                ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)];
                 string name = ability.GetName(_editedHero);
                 string cost;
-                if (_hero.GetOwnAbilityEnabled(i) && _hero.GetInherentAbilityLevel(i) == _editedHero.GetInherentAbilityLevel(i))
+                if (_hero.GetOwnAbilityEnabled(AbilityId.FromInt32(i)) && _hero.GetInherentAbilityLevel(AbilityId.FromInt32(i)) == _editedHero.GetInherentAbilityLevel(AbilityId.FromInt32(i)))
                 {
                     name = $"{name} ({UI.Engine.TranslateResourceString(GameText.FixedText)})";
                     cost = "-";
@@ -237,7 +237,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     }
 
     // AoWHeroUpgradeDlg.pas:212
-    public bool CanAddAbility(int abilityId)
+    public bool CanAddAbility(AbilityId abilityId)
     {
         GamePack gamePack = UI.Engine.GamePack;
         return gamePack.AbilityControl[abilityId].CanExpand(_editedHero) && gamePack.AbilityControl[abilityId].ExpandCost(_editedHero) <= _editedHero.GetSkillPoints();
@@ -417,9 +417,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         if (index != -1)
         {
             int abilityId = ObjectToInt(list.Items.Objects[index]);
-            if (CanAddAbility(abilityId))
+            if (CanAddAbility(AbilityId.FromInt32(abilityId)))
             {
-                _ = _editedHero.ExpandAbility(abilityId);
+                _ = _editedHero.ExpandAbility(AbilityId.FromInt32(abilityId));
                 RefreshAbilities();
                 RefreshStatistics();
             }
@@ -435,15 +435,15 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         if (index != -1)
         {
             int abilityId = ObjectToInt(list.Items.Objects[index]);
-            if (_hero.GetInherentAbility(abilityId))
+            if (_hero.GetInherentAbility(AbilityId.FromInt32(abilityId)))
             {
-                if (_hero.GetInherentAbilityLevel(abilityId) == _editedHero.GetInherentAbilityLevel(abilityId))
+                if (_hero.GetInherentAbilityLevel(AbilityId.FromInt32(abilityId)) == _editedHero.GetInherentAbilityLevel(AbilityId.FromInt32(abilityId)))
                 {
                     return;
                 }
             }
 
-            _ = _editedHero.RemoveAbility(abilityId);
+            _ = _editedHero.RemoveAbility(AbilityId.FromInt32(abilityId));
             RefreshAbilities();
             RefreshStatistics();
         }
@@ -517,7 +517,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         if (button == MouseButton.Right && AvailableAbilitiesList.Selected != -1)
         {
             object? objectValue = AvailableAbilitiesList.Items.Objects[AvailableAbilitiesList.Selected];
-            Ability? ability = UI.Engine.GamePack.AbilityControl[ObjectToInt(objectValue)];
+            Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (ability is not null)
             {
                 InfoBanner.SetInfoBanner(caption: ability.GetName(null), banner: UI.InfoBanner, description: ability.Description);
@@ -531,7 +531,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         if (button == MouseButton.Right && SelectedAbilitiesList.Selected != -1)
         {
             object? objectValue = SelectedAbilitiesList.Items.Objects[SelectedAbilitiesList.Selected];
-            Ability? ability = UI.Engine.GamePack.AbilityControl[ObjectToInt(objectValue)];
+            Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (ability is not null)
             {
                 InfoBanner.SetInfoBanner(caption: ability.GetName(null), banner: UI.InfoBanner, description: ability.Description);

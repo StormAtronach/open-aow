@@ -47,9 +47,9 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
 
         for (int index = 0; index < AbilityCount; index++)
         {
-            if (GetAbilitySetAt(index) && GetEngine().GamePack.AbilityControl[index] is null)
+            if (GetAbilitySetAt(AbilityId.FromInt32(index)) && GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(index)] is null)
             {
-                SetAbilitySet(index, value: 0);
+                SetAbilitySet(AbilityId.FromInt32(index), value: 0);
             }
         }
     }
@@ -70,9 +70,9 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
         text.Clear();
         for (int i = 0, last = AbilityCount - 1; i <= last; i++)
         {
-            if (GetAbilitySetAt(i))
+            if (GetAbilitySetAt(AbilityId.FromInt32(i)))
             {
-                Ability? ability = GetEngine().GamePack.AbilityControl[i];
+                Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
                 if ((ability.SelectionTypes & types) != AbilitySelectionTypes.None)
                 {
                     _ = text.AddObject(ability.GetName(null), item: IntToObject(i));
@@ -107,9 +107,9 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
         int count = source.OwnAbilityCount > OwnAbilityCount ? source.OwnAbilityCount : OwnAbilityCount;
         for (int i = 0; i <= count - 1; i++)
         {
-            if (source.GetAbilitySetAt(i) != GetAbilitySetAt(i))
+            if (source.GetAbilitySetAt(AbilityId.FromInt32(i)) != GetAbilitySetAt(AbilityId.FromInt32(i)))
             {
-                SetAbilitySet(i, value: source.GetAbilitySetAt(i) ? 1 : 0);
+                SetAbilitySet(AbilityId.FromInt32(i), value: source.GetAbilitySetAt(AbilityId.FromInt32(i)) ? 1 : 0);
             }
         }
     }
@@ -133,9 +133,9 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
         bool result = false;
         for (int i = 0, last = source.OwnAbilityCount - 1; i <= last; i++)
         {
-            if (source.GetAbilitySetAt(i) && !GetAbilitySetAt(i))
+            if (source.GetAbilitySetAt(AbilityId.FromInt32(i)) && !GetAbilitySetAt(AbilityId.FromInt32(i)))
             {
-                SetAbilitySet(i, value: 1);
+                SetAbilitySet(AbilityId.FromInt32(i), value: 1);
                 result = true;
             }
         }
@@ -149,7 +149,7 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
         string result = "";
         for (int i = 0, last = AbilityCount - 1; i <= last; i++)
         {
-            if (GetAbilitySetAt(i))
+            if (GetAbilitySetAt(AbilityId.FromInt32(i)))
             {
                 result = $"{result}{i.ToString(CultureInfo.InvariantCulture)},";
             }
@@ -179,31 +179,31 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
 
             if (!IsEmpty(part))
             {
-                SetAbilitySet(StrToInt(part), value: 1);
+                SetAbilitySet(AbilityId.FromInt32(StrToInt(part)), value: 1);
             }
 
             p = Pos(",", haystack: S);
         }
     }
 
-    public virtual void SetAbilitySet(int index, int value)
+    public virtual void SetAbilitySet(AbilityId index, int value)
     {
-        if ((uint)index >= (uint)AbilityCount)
+        if ((uint)index.Value >= (uint)AbilityCount)
         {
-            SetAbilityCount(index + 1);
+            SetAbilityCount(index.Value + 1);
         }
 
         byte[] bits = AbilityBits;
-        byte mask = (byte)(1 << (index & 0b0111));
+        byte mask = (byte)(1 << (index.Value & 0b0111));
         if (value != 0)
         {
-            bits[index >> 3] |= mask;
+            bits[index.Value >> 3] |= mask;
         }
         else
         {
-            bits[index >> 3] &= (byte)~mask;
+            bits[index.Value >> 3] &= (byte)~mask;
         }
     }
 
-    public virtual bool GetAbilitySetAt(int index) => (uint)index < (uint)AbilityCount && (AbilityBits[index >> 3] & (1 << (index & 7))) != 0;
+    public virtual bool GetAbilitySetAt(AbilityId index) => (uint)index.Value < (uint)AbilityCount && (AbilityBits[index.Value >> 3] & (1 << (index.Value & 7))) != 0;
 }

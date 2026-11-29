@@ -116,7 +116,7 @@ public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(own
 
             if (condition)
             {
-                _ = GetEngine().GamePack.SpellControl[19].CastSounds.Play(0);
+                _ = GetEngine().GamePack.SpellControl[SpellId.RaiseTerrain].CastSounds.Play(0);
             }
         }
     }

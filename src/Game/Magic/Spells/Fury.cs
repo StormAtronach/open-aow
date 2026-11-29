@@ -17,7 +17,7 @@ public class Fury : UnitSpell
     public Fury(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FuryText);
-        SpellId = 33;
+        SpellId = SpellId.Fury;
         AIValue = 175;
         BaseManaCost = 5;
         SpellLevel = 1;
@@ -42,7 +42,7 @@ public class Fury : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        result = result && !target.GetAbilityEnabled(156);
+        result = result && !target.GetAbilityEnabled(AbilityId.Fury);
         if (result)
         {
             if (GetEngine().StrategicMap.Players.GetPlayers(target.Player).PlayerType != PlayerType.Human && target is Leader)
@@ -59,9 +59,9 @@ public class Fury : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(156))
+            if (target.ExpandAbility(AbilityId.Fury))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(156).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Fury).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

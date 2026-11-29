@@ -14,7 +14,7 @@ public class WindWalkingEnchantment : UnitEnchantmentAbility
     public WindWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WindWalkingText);
-        AbilityId = 165;
+        AbilityId = AbilityId.WindWalking;
     }
 
     // PassiveAb.pas:1343

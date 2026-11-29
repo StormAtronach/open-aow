@@ -8,6 +8,7 @@ using Aow.Formats.Tree;
 using Aow.Game.Draw;
 
 using Aow.Game.Magic;
+using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.Combat.Actions;
 
@@ -36,7 +37,7 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
         {
             EnchantmentList enchantments = new(null) { Holder = CreationHolder() };
             targetUnit.Troop.ListEnchantments(enchantments);
-            bool wasSummoned = targetUnit.Troop.GetAbilityEnabled(155);
+            bool wasSummoned = targetUnit.Troop.GetAbilityEnabled(AbilityId.Summoned);
 
             for (int i = EnchantmentIds.Count - 1; i >= 0; i--)
             {
@@ -44,7 +45,7 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
                 _ = (enchantment?.Dispel());
             }
 
-            if (wasSummoned && !targetUnit.Troop.GetAbilityEnabled(155))
+            if (wasSummoned && !targetUnit.Troop.GetAbilityEnabled(AbilityId.Summoned))
             {
                 _ = source.DoDamage(target, damage: target.HitPoints);
             }
@@ -58,7 +59,7 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
     {
         if (viewer.Time == 0)
         {
-            _ = GetEngine().GamePack.AbilityControl[60].SfxLibrary.Play(0);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.DispelMagic].SfxLibrary.Play(0);
         }
 
         if (viewer.Delay == viewer.Time)
@@ -75,7 +76,7 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
         base.ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
         if (objectValue.Id == TargetId)
         {
-            _ = GetEngine().GamePack.AbilityControl[60].ImageSequences.Show(0, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.DispelMagic].ImageSequences.Show(0, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
         }
     }
 

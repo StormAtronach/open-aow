@@ -20,7 +20,7 @@ public class EarthMastery : GlobalEnchantmentSpell
     public EarthMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.EarthMasteryText);
-        SpellId = 64;
+        SpellId = SpellId.EarthMastery;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;

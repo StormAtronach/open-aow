@@ -14,7 +14,7 @@ public class LiquidFormEnchantment : UnitEnchantmentAbility
     public LiquidFormEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LiquidFormText);
-        AbilityId = 166;
+        AbilityId = AbilityId.LiquidForm;
     }
 
     // PassiveAb.pas:1364

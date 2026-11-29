@@ -17,7 +17,7 @@ public class WaterMastery : GlobalEnchantmentSpell
     public WaterMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterMasteryText);
-        SpellId = 45;
+        SpellId = SpellId.WaterMastery;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 4;

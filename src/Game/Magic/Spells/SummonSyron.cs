@@ -11,7 +11,7 @@ public class SummonSyron : SummonSpell
     public SummonSyron(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonSyronText);
-        SpellId = 24;
+        SpellId = SpellId.SummonSyron;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Cosmos;

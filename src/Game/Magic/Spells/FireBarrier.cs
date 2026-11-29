@@ -21,7 +21,7 @@ public class FireBarrier : GlobalTargetSpell
     public FireBarrier(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireBarrierText);
-        SpellId = 11;
+        SpellId = SpellId.FireBarrier;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Fire;

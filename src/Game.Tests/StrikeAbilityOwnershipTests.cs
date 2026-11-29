@@ -10,8 +10,6 @@ namespace Aow.Game.Tests;
 [EngineState]
 public sealed class StrikeAbilityOwnershipTests
 {
-    private const int StrikeAbilityId = 21;
-
     [Fact]
     public void RemovalWalksThePackOfTheOwnersEngine()
     {
@@ -21,8 +19,8 @@ public sealed class StrikeAbilityOwnershipTests
         Assert.True(enhancementId >= 0);
         AbilityOwner owner = new(null) { Holder = engine };
         owner.SetAbilityCount(control.Abilities.Count);
-        owner.SetAbilitySet(StrikeAbilityId, value: 1);
-        owner.SetAbilitySet(enhancementId, value: 1);
+        owner.SetAbilitySet(AbilityId.Strike, value: 1);
+        owner.SetAbilitySet(AbilityId.FromInt32(enhancementId), value: 1);
 
         GameEngine otherEngine = new(null);
         GamePack otherPack = GamePack.Create(null, holder: otherEngine);
@@ -46,9 +44,9 @@ public sealed class StrikeAbilityOwnershipTests
             GamePack.Current = previousPack;
         }
 
-        Assert.False(owner.GetAbilitySetAt(StrikeAbilityId));
-        Assert.False(owner.GetAbilitySetAt(enhancementId));
-        Assert.Equal(StrikeAbilityId + 1, otherPack.AbilityControl.Abilities.Count);
+        Assert.False(owner.GetAbilitySetAt(AbilityId.Strike));
+        Assert.False(owner.GetAbilitySetAt(AbilityId.FromInt32(enhancementId)));
+        Assert.Equal(AbilityId.Strike.Value + 1, otherPack.AbilityControl.Abilities.Count);
         Assert.Same(otherStrike, Assert.Single(otherPack.AbilityControl.Abilities, ability => ability is not null));
         otherPack.Dispose();
     }

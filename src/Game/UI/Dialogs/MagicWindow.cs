@@ -294,9 +294,9 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
     {
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         PlayerMagicControl magic = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl;
-        if (magic.ResearchSpellId != 0)
+        if (magic.ResearchSpellId is not null)
         {
-            Spell? spell = UI.Engine.GamePack.SpellControl[magic.ResearchSpellId];
+            Spell? spell = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(magic.ResearchSpellId))];
             if (spell is not null)
             {
                 if (spell.CastImages.GetImageSequence(10) is not null)
@@ -558,9 +558,9 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
             window.NetManaLabel.Text = $"{manaIncome.ToString(CultureInfo.InvariantCulture)}-{manaUpkeep.ToString(CultureInfo.InvariantCulture)}={(controlManaIncome - controlManaUpkeep).ToString(CultureInfo.InvariantCulture)}";
             int netPowerToResearch = control.GetNetPowerToResearch();
             window.ResearchPointsLabel.Text = netPowerToResearch.ToString(CultureInfo.InvariantCulture);
-            if (control.ResearchSpellId != 0)
+            if (control.ResearchSpellId is not null)
             {
-                Spell? spell = window.UI.Engine.GamePack.SpellControl[control.ResearchSpellId];
+                Spell? spell = window.UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(control.ResearchSpellId))];
                 window.SpellNameLabel.Text = spell.SpellName;
                 string magicSphere = window.UI.Engine.TranslateResourceString(GameTables.MagicSphereTexts[(int)spell.MagicSphere]);
                 string level = window.UI.Engine.TranslateResourceString(GameText.LevelText);

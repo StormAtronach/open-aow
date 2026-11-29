@@ -15,7 +15,7 @@ public class WebAbility : TouchAbility
     // AoWAb.PAS:2806
     public WebAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 27;
+        AbilityId = AbilityId.Web;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_webText);
         SelectionTypes = AbilitySelectionTypes.Unit;
     }
@@ -44,7 +44,7 @@ public class WebAbility : TouchAbility
     // AoWAb.PAS:2842
     public override int GetDamageValue(Troop attacker, Troop defender)
     {
-        if ((!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
+        if ((!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
         {
             float probability = TouchRoleProbability(attacker, target: defender);
             return Round((double)((double)defender.GetHitPoints() * probability) * 100);
@@ -58,7 +58,7 @@ public class WebAbility : TouchAbility
     // AoWAb.PAS:2855
     public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
-        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
+        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
         {
             float probability = TouchRoleProbability(attacker, target: defender);
             int hitPoints = defender.GetHitPoints();
@@ -121,7 +121,7 @@ public class WebAbility : TouchAbility
     public override int GetTouchAttack(int level) => 4;
 
     // AoWAb.PAS:2825
-    public override bool CanTouch(CombatObject? source, CombatObject? target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit && !target.GetAbilityEnabled(97);
+    public override bool CanTouch(CombatObject? source, CombatObject? target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit && !target.GetAbilityEnabled(AbilityId.Webbed);
 
     // AoWAb.PAS:2819. Draws the random value the touch event used to draw, then builds the action.
     public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit? target)

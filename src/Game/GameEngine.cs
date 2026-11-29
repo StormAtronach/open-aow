@@ -484,46 +484,46 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     private void UnregisterEnhancementAbilities(AbilityControl control)
     {
-        control.UnregisterAbilityId(120);
-        control.UnregisterAbilityId(121);
-        control.UnregisterAbilityId(122);
-        control.UnregisterAbilityId(123);
-        control.UnregisterAbilityId(124);
-        control.UnregisterAbilityId(86);
-        control.UnregisterAbilityId(87);
-        control.UnregisterAbilityId(88);
-        control.UnregisterAbilityId(89);
-        control.UnregisterAbilityId(90);
-        control.UnregisterAbilityId(24);
-        control.UnregisterAbilityId(25);
-        control.UnregisterAbilityId(30);
-        control.UnregisterAbilityId(31);
-        control.UnregisterAbilityId(44);
-        control.UnregisterAbilityId(45);
-        control.UnregisterAbilityId(55);
-        control.UnregisterAbilityId(57);
-        control.UnregisterAbilityId(58);
-        control.UnregisterAbilityId(61);
-        control.UnregisterAbilityId(62);
+        control.UnregisterAbilityId(AbilityId.BlackBolts);
+        control.UnregisterAbilityId(AbilityId.MagicBolts);
+        control.UnregisterAbilityId(AbilityId.FrostBolts);
+        control.UnregisterAbilityId(AbilityId.LightningBolts);
+        control.UnregisterAbilityId(AbilityId.HolyBolts);
+        control.UnregisterAbilityId(AbilityId.FireBreath);
+        control.UnregisterAbilityId(AbilityId.ColdBreath);
+        control.UnregisterAbilityId(AbilityId.BlackBreath);
+        control.UnregisterAbilityId(AbilityId.DivineBreath);
+        control.UnregisterAbilityId(AbilityId.GasBreath);
+        control.UnregisterAbilityId(AbilityId.HurlBoulder);
+        control.UnregisterAbilityId(AbilityId.HurlStones);
+        control.UnregisterAbilityId(AbilityId.FlameThrowing);
+        control.UnregisterAbilityId(AbilityId.CallFlames);
+        control.UnregisterAbilityId(AbilityId.FireCannon);
+        control.UnregisterAbilityId(AbilityId.FireMusket);
+        control.UnregisterAbilityId(AbilityId.DoomGaze);
+        control.UnregisterAbilityId(AbilityId.ShootJavelin);
+        control.UnregisterAbilityId(AbilityId.ShootBlackJavelin);
+        control.UnregisterAbilityId(AbilityId.PoisonDarts);
+        control.UnregisterAbilityId(AbilityId.VenomousSpit);
     }
 
     private void UnregisterTouchAbilities(AbilityControl control)
     {
-        control.UnregisterAbilityId(21);
-        control.UnregisterAbilityId(118);
-        control.UnregisterAbilityId(111);
-        control.UnregisterAbilityId(112);
-        control.UnregisterAbilityId(113);
-        control.UnregisterAbilityId(115);
-        control.UnregisterAbilityId(116);
-        control.UnregisterAbilityId(119);
-        control.UnregisterAbilityId(14);
-        control.UnregisterAbilityId(15);
-        control.UnregisterAbilityId(16);
-        control.UnregisterAbilityId(17);
-        control.UnregisterAbilityId(18);
-        control.UnregisterAbilityId(19);
-        control.UnregisterAbilityId(20);
+        control.UnregisterAbilityId(AbilityId.Strike);
+        control.UnregisterAbilityId(AbilityId.LifeStealing);
+        control.UnregisterAbilityId(AbilityId.Charge);
+        control.UnregisterAbilityId(AbilityId.DragonSlaying);
+        control.UnregisterAbilityId(AbilityId.Parry);
+        control.UnregisterAbilityId(AbilityId.ExtraStrike);
+        control.UnregisterAbilityId(AbilityId.FirstStrike);
+        control.UnregisterAbilityId(AbilityId.EntangleStrike);
+        control.UnregisterAbilityId(AbilityId.FireStrike);
+        control.UnregisterAbilityId(AbilityId.ColdStrike);
+        control.UnregisterAbilityId(AbilityId.LightningStrike);
+        control.UnregisterAbilityId(AbilityId.PoisonStrike);
+        control.UnregisterAbilityId(AbilityId.DeathStrike);
+        control.UnregisterAbilityId(AbilityId.HolyStrike);
+        control.UnregisterAbilityId(AbilityId.MagicStrike);
     }
 
     private static void UnregisterCoreSpells(GameEngine engine)
@@ -542,35 +542,35 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         UnregisterEngineClasses([EngineClass.Of<UnitEnchantmentAbilityData>(), EngineClass.Of<UnitEnchantment>(), EngineClass.Of<DispelMagicAbilityTokenEvent>()]);
         UnregisterEngineClasses([EngineClass.Of<CommandCombatAction>(), EngineClass.Of<CommandedAbilityData>(), EngineClass.Of<CommandAbilityData>(), EngineClass.Of<HealingTokenEvent>(), EngineClass.Of<DispelMagicAbilityData>()]);
         UnregisterEngineClasses([EngineClass.Of<PossessCombatAction>(), EngineClass.Of<WebCombatAction>(), EngineClass.Of<HealingCombatAction>(), EngineClass.Of<EntangleCombatAction>(), EngineClass.Of<HealingAbilityData>(), EngineClass.Of<InvokeDeathCombatAction>()]);
-        control.UnregisterAbilityId(86);
-        control.UnregisterAbilityId(87);
-        control.UnregisterAbilityId(88);
-        control.UnregisterAbilityId(89);
-        control.UnregisterAbilityId(90);
-        control.UnregisterAbilityId(114);
-        control.UnregisterAbilityId(40);
-        control.UnregisterAbilityId(27);
-        control.UnregisterAbilityId(65);
-        control.UnregisterAbilityId(148);
-        control.UnregisterAbilityId(149);
-        control.UnregisterAbilityId(28);
-        control.UnregisterAbilityId(150);
-        control.UnregisterAbilityId(29);
-        control.UnregisterAbilityId(48);
-        control.UnregisterAbilityId(22);
-        control.UnregisterAbilityId(47);
-        control.UnregisterAbilityId(46);
-        control.UnregisterAbilityId(52);
-        control.UnregisterAbilityId(38);
-        control.UnregisterAbilityId(35);
-        control.UnregisterAbilityId(146);
-        control.UnregisterAbilityId(147);
-        control.UnregisterAbilityId(125);
-        control.UnregisterAbilityId(60);
-        control.UnregisterAbilityId(117);
-        control.UnregisterAbilityId(50);
-        control.UnregisterAbilityId(106);
-        control.UnregisterAbilityId(107);
+        control.UnregisterAbilityId(AbilityId.FireBreath);
+        control.UnregisterAbilityId(AbilityId.ColdBreath);
+        control.UnregisterAbilityId(AbilityId.BlackBreath);
+        control.UnregisterAbilityId(AbilityId.DivineBreath);
+        control.UnregisterAbilityId(AbilityId.GasBreath);
+        control.UnregisterAbilityId(AbilityId.RoundAttack);
+        control.UnregisterAbilityId(AbilityId.Entangle);
+        control.UnregisterAbilityId(AbilityId.Web);
+        control.UnregisterAbilityId(AbilityId.SelfDestruct);
+        control.UnregisterAbilityId(AbilityId.Charm);
+        control.UnregisterAbilityId(AbilityId.Charmed);
+        control.UnregisterAbilityId(AbilityId.Dominate);
+        control.UnregisterAbilityId(AbilityId.Dominated);
+        control.UnregisterAbilityId(AbilityId.Seduce);
+        control.UnregisterAbilityId(AbilityId.Seduced);
+        control.UnregisterAbilityId(AbilityId.Archery);
+        control.UnregisterAbilityId(AbilityId.Healing);
+        control.UnregisterAbilityId(AbilityId.Leadership);
+        control.UnregisterAbilityId(AbilityId.SpellCasting);
+        control.UnregisterAbilityId(AbilityId.TurnUndead);
+        control.UnregisterAbilityId(AbilityId.InvokeDeath);
+        control.UnregisterAbilityId(AbilityId.HolyChampion);
+        control.UnregisterAbilityId(AbilityId.UnholyChampion);
+        control.UnregisterAbilityId(AbilityId.Construct);
+        control.UnregisterAbilityId(AbilityId.DispelMagic);
+        control.UnregisterAbilityId(AbilityId.WallCrushing);
+        control.UnregisterAbilityId(AbilityId.Transport);
+        control.UnregisterAbilityId(AbilityId.Possess);
+        control.UnregisterAbilityId(AbilityId.Possessed);
         UnregisterEnhancementAbilities(control);
         UnregisterTouchAbilities(control);
     }
@@ -646,7 +646,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     private static readonly string s_registerDoomGazeText = "Doom Gaze";
 
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps enchantment and the original ignores it.")]
-    private RangedAttackAbility CreateRangedAttack(int id, string name, int attack, int damage, int repeats, RangedAttackAbility.CombatRange range, DamageTypes damageTypes, int enchantment)
+    private RangedAttackAbility CreateRangedAttack(AbilityId id, string name, int attack, int damage, int repeats, RangedAttackAbility.CombatRange range, DamageTypes damageTypes, int enchantment)
     {
         RangedAttackAbility ability = new(null, holder: this)
         {
@@ -663,7 +663,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     }
 
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps enchantment and the original ignores it.")]
-    private BoltsAbility CreateBolts(int id, string name, int attack, int damage, DamageType damageType, int enchantment)
+    private BoltsAbility CreateBolts(AbilityId id, string name, int attack, int damage, DamageType damageType, int enchantment)
     {
         BoltsAbility ability = new(null, holder: this)
         {
@@ -678,7 +678,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     }
 
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps enchantment and the original ignores it.")]
-    private BreathAbility CreateBreath(int id, string name, DamageType damageType, int enchantment)
+    private BreathAbility CreateBreath(AbilityId id, string name, DamageType damageType, int enchantment)
     {
         BreathAbility ability = new(null, holder: this)
         {
@@ -690,7 +690,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         return ability;
     }
 
-    private StrikeEnhancementAbility CreateStrikeEnhancement(int id, string name, AbilitySelectionTypes selection)
+    private StrikeEnhancementAbility CreateStrikeEnhancement(AbilityId id, string name, AbilitySelectionTypes selection)
     {
         StrikeEnhancementAbility ability = new(null, holder: this)
         {
@@ -703,67 +703,67 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     private void RegisterRangedGroup1(AbilityControl control)
     {
-        control.RegisterAbility(CreateBolts(120, name: TranslateResourceString(s_registerBlackBoltsText), attack: 6, damage: 3, damageType: DamageType.Death, enchantment: 126));
-        control.RegisterAbility(CreateBolts(121, name: TranslateResourceString(s_registerMagicBoltsText), attack: 7, damage: 3, damageType: DamageType.Magic, enchantment: 124));
-        control.RegisterAbility(CreateBolts(122, name: TranslateResourceString(s_registerFrostBoltsText), attack: 6, damage: 3, damageType: DamageType.Cold, enchantment: 125));
-        control.RegisterAbility(CreateBolts(123, name: TranslateResourceString(s_registerLightningBoltsText), attack: 6, damage: 3, damageType: DamageType.Lightning, enchantment: -1));
-        control.RegisterAbility(CreateBolts(124, name: TranslateResourceString(s_registerHolyBoltsText), attack: 6, damage: 3, damageType: DamageType.Holy, enchantment: 125));
-        control.RegisterAbility(CreateBreath(86, name: TranslateResourceString(s_registerFireBreathText), damageType: DamageType.Fire, enchantment: -1));
-        control.RegisterAbility(CreateBreath(87, name: TranslateResourceString(s_registerColdBreathText), damageType: DamageType.Cold, enchantment: -1));
+        control.RegisterAbility(CreateBolts(AbilityId.BlackBolts, name: TranslateResourceString(s_registerBlackBoltsText), attack: 6, damage: 3, damageType: DamageType.Death, enchantment: 126));
+        control.RegisterAbility(CreateBolts(AbilityId.MagicBolts, name: TranslateResourceString(s_registerMagicBoltsText), attack: 7, damage: 3, damageType: DamageType.Magic, enchantment: 124));
+        control.RegisterAbility(CreateBolts(AbilityId.FrostBolts, name: TranslateResourceString(s_registerFrostBoltsText), attack: 6, damage: 3, damageType: DamageType.Cold, enchantment: 125));
+        control.RegisterAbility(CreateBolts(AbilityId.LightningBolts, name: TranslateResourceString(s_registerLightningBoltsText), attack: 6, damage: 3, damageType: DamageType.Lightning, enchantment: -1));
+        control.RegisterAbility(CreateBolts(AbilityId.HolyBolts, name: TranslateResourceString(s_registerHolyBoltsText), attack: 6, damage: 3, damageType: DamageType.Holy, enchantment: 125));
+        control.RegisterAbility(CreateBreath(AbilityId.FireBreath, name: TranslateResourceString(s_registerFireBreathText), damageType: DamageType.Fire, enchantment: -1));
+        control.RegisterAbility(CreateBreath(AbilityId.ColdBreath, name: TranslateResourceString(s_registerColdBreathText), damageType: DamageType.Cold, enchantment: -1));
     }
 
     private void RegisterRangedGroup2(AbilityControl control)
     {
-        control.RegisterAbility(CreateBreath(88, name: TranslateResourceString(s_registerBlackBreathText), damageType: DamageType.Death, enchantment: -1));
-        control.RegisterAbility(CreateBreath(89, name: TranslateResourceString(s_registerDivineBreathText), damageType: DamageType.Holy, enchantment: -1));
-        control.RegisterAbility(CreateBreath(90, name: TranslateResourceString(s_registerGasBreathText), damageType: DamageType.Poison, enchantment: -1));
+        control.RegisterAbility(CreateBreath(AbilityId.BlackBreath, name: TranslateResourceString(s_registerBlackBreathText), damageType: DamageType.Death, enchantment: -1));
+        control.RegisterAbility(CreateBreath(AbilityId.DivineBreath, name: TranslateResourceString(s_registerDivineBreathText), damageType: DamageType.Holy, enchantment: -1));
+        control.RegisterAbility(CreateBreath(AbilityId.GasBreath, name: TranslateResourceString(s_registerGasBreathText), damageType: DamageType.Poison, enchantment: -1));
         control.RegisterAbility(new FlameThrowingAbility(null, holder: this));
-        control.RegisterAbility(CreateRangedAttack(57, name: TranslateResourceString(s_registerShootJavelinText), attack: 5, damage: 5, repeats: 2, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Physical, enchantment: 122));
-        control.RegisterAbility(CreateRangedAttack(58, name: TranslateResourceString(s_registerShootBlackJavelinText), attack: 5, damage: 5, repeats: 2, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Death | DamageTypes.Physical, enchantment: 123));
-        control.RegisterAbility(CreateRangedAttack(25, name: TranslateResourceString(s_registerHurlStonesText), attack: 3, damage: 1, repeats: 4, range: RangedAttackAbility.CombatRange.Medium, damageTypes: DamageTypes.Physical, enchantment: 111));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.ShootJavelin, name: TranslateResourceString(s_registerShootJavelinText), attack: 5, damage: 5, repeats: 2, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Physical, enchantment: 122));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.ShootBlackJavelin, name: TranslateResourceString(s_registerShootBlackJavelinText), attack: 5, damage: 5, repeats: 2, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Death | DamageTypes.Physical, enchantment: 123));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.HurlStones, name: TranslateResourceString(s_registerHurlStonesText), attack: 3, damage: 1, repeats: 4, range: RangedAttackAbility.CombatRange.Medium, damageTypes: DamageTypes.Physical, enchantment: 111));
     }
 
     private void RegisterRangedGroup3(AbilityControl control)
     {
-        control.RegisterAbility(CreateRangedAttack(45, name: TranslateResourceString(s_registerFireMusketText), attack: 5, damage: 7, repeats: 1, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Physical, enchantment: 113));
-        control.RegisterAbility(CreateRangedAttack(44, name: TranslateResourceString(s_registerFireCannonText), attack: 5, damage: 8, repeats: 1, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Physical | DamageTypes.Wall, enchantment: 112));
-        control.RegisterAbility(CreateRangedAttack(24, name: TranslateResourceString(s_registerHurlBoulderText), attack: 3, damage: 7, repeats: 1, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Physical | DamageTypes.Wall, enchantment: 110));
-        control.RegisterAbility(CreateRangedAttack(62, name: TranslateResourceString(s_registerVenomousSpitText), attack: 5, damage: 4, repeats: 1, range: RangedAttackAbility.CombatRange.Short, damageTypes: DamageTypes.Poison, enchantment: -1));
-        control.RegisterAbility(CreateRangedAttack(31, name: TranslateResourceString(s_registerCallFlamesText), attack: 5, damage: 4, repeats: 1, range: RangedAttackAbility.CombatRange.Medium, damageTypes: DamageTypes.Fire, enchantment: -1));
-        control.RegisterAbility(CreateRangedAttack(22, name: TranslateResourceString(s_registerArcheryText), attack: 4, damage: 2, repeats: 2, range: RangedAttackAbility.CombatRange.Medium, damageTypes: DamageTypes.Physical, enchantment: -1));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.FireMusket, name: TranslateResourceString(s_registerFireMusketText), attack: 5, damage: 7, repeats: 1, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Physical, enchantment: 113));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.FireCannon, name: TranslateResourceString(s_registerFireCannonText), attack: 5, damage: 8, repeats: 1, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Physical | DamageTypes.Wall, enchantment: 112));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.HurlBoulder, name: TranslateResourceString(s_registerHurlBoulderText), attack: 3, damage: 7, repeats: 1, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Physical | DamageTypes.Wall, enchantment: 110));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.VenomousSpit, name: TranslateResourceString(s_registerVenomousSpitText), attack: 5, damage: 4, repeats: 1, range: RangedAttackAbility.CombatRange.Short, damageTypes: DamageTypes.Poison, enchantment: -1));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.CallFlames, name: TranslateResourceString(s_registerCallFlamesText), attack: 5, damage: 4, repeats: 1, range: RangedAttackAbility.CombatRange.Medium, damageTypes: DamageTypes.Fire, enchantment: -1));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.Archery, name: TranslateResourceString(s_registerArcheryText), attack: 4, damage: 2, repeats: 2, range: RangedAttackAbility.CombatRange.Medium, damageTypes: DamageTypes.Physical, enchantment: -1));
     }
 
     private void RegisterRangedGroup4(AbilityControl control)
     {
-        control.RegisterAbility(CreateRangedAttack(61, name: TranslateResourceString(s_registerPoisonDartsText), attack: 4, damage: 1, repeats: 3, range: RangedAttackAbility.CombatRange.Medium, damageTypes: DamageTypes.Poison | DamageTypes.Physical, enchantment: 114));
-        control.RegisterAbility(CreateRangedAttack(55, name: TranslateResourceString(s_registerDoomGazeText), attack: 6, damage: 5, repeats: 1, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Death, enchantment: -1));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.PoisonDarts, name: TranslateResourceString(s_registerPoisonDartsText), attack: 4, damage: 1, repeats: 3, range: RangedAttackAbility.CombatRange.Medium, damageTypes: DamageTypes.Poison | DamageTypes.Physical, enchantment: 114));
+        control.RegisterAbility(CreateRangedAttack(AbilityId.DoomGaze, name: TranslateResourceString(s_registerDoomGazeText), attack: 6, damage: 5, repeats: 1, range: RangedAttackAbility.CombatRange.Long, damageTypes: DamageTypes.Death, enchantment: -1));
     }
 
     private void RegisterStrikeGroup1(AbilityControl control)
     {
         control.RegisterAbility(new StrikeAbility(null, holder: this));
-        control.RegisterAbility(CreateStrikeEnhancement(118, name: TranslateResourceString(s_registerLifeStealingText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.Editor));
-        control.RegisterAbility(CreateStrikeEnhancement(111, name: TranslateResourceString(s_registerChargeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.Editor));
-        control.RegisterAbility(CreateStrikeEnhancement(112, name: TranslateResourceString(s_registerDragonSlayingText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.Editor));
-        control.RegisterAbility(CreateStrikeEnhancement(113, name: TranslateResourceString(s_registerParryText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.Editor));
-        control.RegisterAbility(CreateStrikeEnhancement(115, name: TranslateResourceString(s_registerExtraStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.Editor));
-        control.RegisterAbility(CreateStrikeEnhancement(116, name: TranslateResourceString(s_registerFirstStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.Editor));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.LifeStealing, name: TranslateResourceString(s_registerLifeStealingText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.Editor));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.Charge, name: TranslateResourceString(s_registerChargeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.Editor));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.DragonSlaying, name: TranslateResourceString(s_registerDragonSlayingText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.Editor));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.Parry, name: TranslateResourceString(s_registerParryText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.Editor));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.ExtraStrike, name: TranslateResourceString(s_registerExtraStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.Editor));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.FirstStrike, name: TranslateResourceString(s_registerFirstStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.Editor));
     }
 
     private void RegisterStrikeGroup2(AbilityControl control)
     {
-        control.RegisterAbility(CreateStrikeEnhancement(119, name: TranslateResourceString(s_registerEntangleStrikeText), selection: AbilitySelectionTypes.Unit));
-        control.RegisterAbility(CreateStrikeEnhancement(14, name: TranslateResourceString(s_registerFireStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
-        control.RegisterAbility(CreateStrikeEnhancement(15, name: TranslateResourceString(s_registerColdStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
-        control.RegisterAbility(CreateStrikeEnhancement(16, name: TranslateResourceString(s_registerLightningStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
-        control.RegisterAbility(CreateStrikeEnhancement(17, name: TranslateResourceString(s_registerPoisonStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
-        control.RegisterAbility(CreateStrikeEnhancement(18, name: TranslateResourceString(s_registerDeathStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.EntangleStrike, name: TranslateResourceString(s_registerEntangleStrikeText), selection: AbilitySelectionTypes.Unit));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.FireStrike, name: TranslateResourceString(s_registerFireStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.ColdStrike, name: TranslateResourceString(s_registerColdStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.LightningStrike, name: TranslateResourceString(s_registerLightningStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.PoisonStrike, name: TranslateResourceString(s_registerPoisonStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.DeathStrike, name: TranslateResourceString(s_registerDeathStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
     }
 
     private void RegisterStrikeGroup3(AbilityControl control)
     {
-        control.RegisterAbility(CreateStrikeEnhancement(19, name: TranslateResourceString(s_registerHolyStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
-        control.RegisterAbility(CreateStrikeEnhancement(20, name: TranslateResourceString(s_registerMagicStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.HolyStrike, name: TranslateResourceString(s_registerHolyStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
+        control.RegisterAbility(CreateStrikeEnhancement(AbilityId.MagicStrike, name: TranslateResourceString(s_registerMagicStrikeText), selection: AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem));
     }
 
     private void RegisterEnhancements(AbilityControl control)
@@ -892,81 +892,81 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     {
         engine.UnregisterEngineClasses([EngineClass.Of<CityEnchantmentSpellTokenEvent>(), EngineClass.Of<CityTargetSpellTokenEvent>(), EngineClass.Of<TownGateTokenEvent>()]);
         SpellControl spellControl = engine.GamePack.SpellControl;
-        spellControl.UnregisterSpellId(72);
+        spellControl.UnregisterSpellId(SpellId.Anarchy);
         // { Original leaves Town Quake ($47) registered. }
-        spellControl.UnregisterSpellId(38);
-        spellControl.UnregisterSpellId(52);
-        spellControl.UnregisterSpellId(53);
-        spellControl.UnregisterSpellId(54);
-        spellControl.UnregisterSpellId(58);
-        spellControl.UnregisterSpellId(76);
+        spellControl.UnregisterSpellId(SpellId.TownGate);
+        spellControl.UnregisterSpellId(SpellId.FountainOfLife);
+        spellControl.UnregisterSpellId(SpellId.GoldRush);
+        spellControl.UnregisterSpellId(SpellId.AntiMagicShell);
+        spellControl.UnregisterSpellId(SpellId.Warmonger);
+        spellControl.UnregisterSpellId(SpellId.AnimateRuins);
     }
 
     internal static void UnregisterCombatSpells(GameEngine engine)
     {
         SpellControl control = engine.GamePack.SpellControl;
         engine.UnregisterEngineClasses([EngineClass.Of<CombatSpellCombatAction>(), EngineClass.Of<FastBattleTerrorCombatAction>(), EngineClass.Of<TacticalBattleTerrorCombatAction>(), EngineClass.Of<RecallSpiritCombatAction>(), EngineClass.Of<AnimateDeadCombatAction>(), EngineClass.Of<FastBattleHighPrayerCombatAction>(), EngineClass.Of<TacticalBattleHighPrayerCombatAction>(), EngineClass.Of<EntangleSpellCombatAction>(), EngineClass.Of<MindDecayCombatAction>(), EngineClass.Of<TurnUndeadSpellCombatAction>(), EngineClass.Of<SlowCombatAction>()]);
-        control.UnregisterSpellId(100);
-        control.UnregisterSpellId(101);
-        control.UnregisterSpellId(102);
-        control.UnregisterSpellId(103);
-        control.UnregisterSpellId(104);
-        control.UnregisterSpellId(105);
-        control.UnregisterSpellId(106);
-        control.UnregisterSpellId(107);
-        control.UnregisterSpellId(108);
-        control.UnregisterSpellId(110);
-        control.UnregisterSpellId(111);
-        control.UnregisterSpellId(112);
-        control.UnregisterSpellId(113);
-        control.UnregisterSpellId(114);
-        control.UnregisterSpellId(115);
-        control.UnregisterSpellId(116);
-        control.UnregisterSpellId(117);
-        control.UnregisterSpellId(118);
-        control.UnregisterSpellId(119);
-        control.UnregisterSpellId(120);
-        control.UnregisterSpellId(121);
-        control.UnregisterSpellId(122);
-        control.UnregisterSpellId(123);
-        control.UnregisterSpellId(124);
-        control.UnregisterSpellId(125);
-        control.UnregisterSpellId(130);
-        control.UnregisterSpellId(129);
-        control.UnregisterSpellId(126);
-        control.UnregisterSpellId(127);
-        control.UnregisterSpellId(128);
+        control.UnregisterSpellId(SpellId.SolarFlare);
+        control.UnregisterSpellId(SpellId.TurnUndead);
+        control.UnregisterSpellId(SpellId.HighPrayer);
+        control.UnregisterSpellId(SpellId.DeathRay);
+        control.UnregisterSpellId(SpellId.DiseaseCloud);
+        control.UnregisterSpellId(SpellId.Terror);
+        control.UnregisterSpellId(SpellId.MindDecay);
+        control.UnregisterSpellId(SpellId.ChainLightning);
+        control.UnregisterSpellId(SpellId.ColdBreath);
+        control.UnregisterSpellId(SpellId.Slow);
+        control.UnregisterSpellId(SpellId.Entangle);
+        control.UnregisterSpellId(SpellId.Tremors);
+        control.UnregisterSpellId(SpellId.CallFlames);
+        control.UnregisterSpellId(SpellId.FireBreath);
+        control.UnregisterSpellId(SpellId.Swarm);
+        control.UnregisterSpellId(SpellId.GreatHail);
+        control.UnregisterSpellId(SpellId.Fireball);
+        control.UnregisterSpellId(SpellId.Geyser);
+        control.UnregisterSpellId(SpellId.IceShards);
+        control.UnregisterSpellId(SpellId.FrostBeam);
+        control.UnregisterSpellId(SpellId.Vaporize);
+        control.UnregisterSpellId(SpellId.Stoning);
+        control.UnregisterSpellId(SpellId.FlamingArrow);
+        control.UnregisterSpellId(SpellId.Ooze);
+        control.UnregisterSpellId(SpellId.SacredWrath);
+        control.UnregisterSpellId(SpellId.AnimateDead);
+        control.UnregisterSpellId(SpellId.RecallSpirits);
+        control.UnregisterSpellId(SpellId.WindsOfFury);
+        control.UnregisterSpellId(SpellId.ShockWave);
+        control.UnregisterSpellId(SpellId.SacrificialFlame);
     }
 
     internal static void UnregisterGlobalSpells(GameEngine engine)
     {
         SpellControl control = engine.GamePack.SpellControl;
         engine.UnregisterEngineClasses([EngineClass.Of<WarpPartyTokenEvent>(), EngineClass.Of<DisjunctionTokenEvent>()]);
-        control.UnregisterSpellId(1);
-        control.UnregisterSpellId(2);
-        control.UnregisterSpellId(34);
-        control.UnregisterSpellId(51);
-        control.UnregisterSpellId(66);
-        control.UnregisterSpellId(67);
-        control.UnregisterSpellId(69);
-        control.UnregisterSpellId(75);
+        control.UnregisterSpellId(SpellId.ConcealArea);
+        control.UnregisterSpellId(SpellId.BirdsView);
+        control.UnregisterSpellId(SpellId.WarpParty);
+        control.UnregisterSpellId(SpellId.Disjunction);
+        control.UnregisterSpellId(SpellId.ResurrectHero);
+        control.UnregisterSpellId(SpellId.AnimateHero);
+        control.UnregisterSpellId(SpellId.CallHero);
+        control.UnregisterSpellId(SpellId.Crusade);
     }
 
     internal static void UnregisterGlobalEnchantmentSpells(GameEngine engine)
     {
         SpellControl control = engine.GamePack.SpellControl;
-        control.UnregisterSpellId(44);
-        control.UnregisterSpellId(46);
-        control.UnregisterSpellId(47);
-        control.UnregisterSpellId(48);
-        control.UnregisterSpellId(50);
-        control.UnregisterSpellId(60);
-        control.UnregisterSpellId(61);
-        control.UnregisterSpellId(62);
-        control.UnregisterSpellId(63);
-        control.UnregisterSpellId(64);
-        control.UnregisterSpellId(45);
-        control.UnregisterSpellId(65);
+        control.UnregisterSpellId(SpellId.EnchantedRoads);
+        control.UnregisterSpellId(SpellId.Hatred);
+        control.UnregisterSpellId(SpellId.Harmony);
+        control.UnregisterSpellId(SpellId.PowerLeak);
+        control.UnregisterSpellId(SpellId.Flood);
+        control.UnregisterSpellId(SpellId.AirMastery);
+        control.UnregisterSpellId(SpellId.LifeMastery);
+        control.UnregisterSpellId(SpellId.DeathMastery);
+        control.UnregisterSpellId(SpellId.FireMastery);
+        control.UnregisterSpellId(SpellId.EarthMastery);
+        control.UnregisterSpellId(SpellId.WaterMastery);
+        control.UnregisterSpellId(SpellId.SpellWard);
         engine.UnregisterEngineClasses([EngineClass.Of<EnchantedRoadsEnchantment>(), EngineClass.Of<GlobalEnchantmentSpellTokenEvent>(), EngineClass.Of<GlobalEnchantmentEventLog>()]);
         engine.UnregisterEngineClasses([EngineClass.Of<WaterMasteryEnchantment>(), EngineClass.Of<HatredEnchantment>(), EngineClass.Of<HarmonyEnchantment>(), EngineClass.Of<PowerLeakEnchantment>(), EngineClass.Of<FloodEnchantment>(), EngineClass.Of<AirMasteryEnchantment>()]);
         engine.UnregisterEngineClasses([EngineClass.Of<LifeMasteryEnchantment>(), EngineClass.Of<DeathMasteryEnchantment>(), EngineClass.Of<FireMasteryEnchantment>(), EngineClass.Of<EarthMasteryEnchantment>(), EngineClass.Of<SpellWardEnchantment>()]);
@@ -975,15 +975,15 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     internal static void UnregisterGlobalTargetSpells(GameEngine engine)
     {
         SpellControl control = engine.GamePack.SpellControl;
-        control.UnregisterSpellId(10);
-        control.UnregisterSpellId(11);
-        control.UnregisterSpellId(18);
-        control.UnregisterSpellId(41);
-        control.UnregisterSpellId(57);
-        control.UnregisterSpellId(68);
-        control.UnregisterSpellId(70);
-        control.UnregisterSpellId(73);
-        control.UnregisterSpellId(74);
+        control.UnregisterSpellId(SpellId.FreezeWater);
+        control.UnregisterSpellId(SpellId.FireBarrier);
+        control.UnregisterSpellId(SpellId.LevelTerrain);
+        control.UnregisterSpellId(SpellId.Rejuvenate);
+        control.UnregisterSpellId(SpellId.Watcher);
+        control.UnregisterSpellId(SpellId.Tornado);
+        control.UnregisterSpellId(SpellId.Vortex);
+        control.UnregisterSpellId(SpellId.HealingShowers);
+        control.UnregisterSpellId(SpellId.SmokeCloud);
         engine.UnregisterEngineClasses([EngineClass.Of<FreezeWaterTokenEvent>(), EngineClass.Of<FrozenWaterHexSprite>(), EngineClass.Of<FireBarrierTokenEvent>(), EngineClass.Of<LevelTerrainTokenEvent>(), EngineClass.Of<RejuvenateTokenEvent>(), EngineClass.Of<WatcherTokenEvent>(), EngineClass.Of<WatcherHexSprite>(), EngineClass.Of<TornadoTokenEvent>(), EngineClass.Of<VortexTokenEvent>(), EngineClass.Of<HealingShowersTokenEvent>(), EngineClass.Of<GlobalTargetSpellTokenEvent>()]);
     }
 
@@ -991,54 +991,54 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     {
         SpellControl control = engine.GamePack.SpellControl;
         engine.UnregisterEngineClasses([EngineClass.Of<SummonSpellTokenEvent>()]);
-        control.UnregisterSpellId(24);
-        control.UnregisterSpellId(22);
-        control.UnregisterSpellId(31);
-        control.UnregisterSpellId(27);
-        control.UnregisterSpellId(28);
-        control.UnregisterSpellId(29);
-        control.UnregisterSpellId(30);
-        control.UnregisterSpellId(25);
-        control.UnregisterSpellId(26);
-        control.UnregisterSpellId(23);
-        control.UnregisterSpellId(21);
-        control.UnregisterSpellId(20);
-        control.UnregisterSpellId(78);
+        control.UnregisterSpellId(SpellId.SummonSyron);
+        control.UnregisterSpellId(SpellId.SummonFrog);
+        control.UnregisterSpellId(SpellId.SummonBoar);
+        control.UnregisterSpellId(SpellId.SummonAirElemental);
+        control.UnregisterSpellId(SpellId.SummonEarthElemental);
+        control.UnregisterSpellId(SpellId.SummonFireElemental);
+        control.UnregisterSpellId(SpellId.SummonWaterElemental);
+        control.UnregisterSpellId(SpellId.SummonGoldDragon);
+        control.UnregisterSpellId(SpellId.SummonBlackDragon);
+        control.UnregisterSpellId(SpellId.SummonGreatEagle);
+        control.UnregisterSpellId(SpellId.SummonFireSprite);
+        control.UnregisterSpellId(SpellId.SummonBlackSpider);
+        control.UnregisterSpellId(SpellId.SummonMermaid);
     }
 
     internal static void UnregisterUnitSpells(GameEngine engine)
     {
         SpellControl control = engine.GamePack.SpellControl;
-        control.UnregisterSpellId(8);
-        control.UnregisterSpellId(15);
-        control.UnregisterSpellId(17);
-        control.UnregisterSpellId(16);
-        control.UnregisterSpellId(33);
-        control.UnregisterSpellId(32);
-        control.UnregisterSpellId(35);
-        control.UnregisterSpellId(37);
-        control.UnregisterSpellId(36);
-        control.UnregisterSpellId(39);
-        control.UnregisterSpellId(40);
-        control.UnregisterSpellId(42);
-        control.UnregisterSpellId(43);
-        control.UnregisterSpellId(49);
-        control.UnregisterSpellId(55);
-        control.UnregisterSpellId(56);
-        control.UnregisterSpellId(59);
-        control.UnregisterSpellId(77);
+        control.UnregisterSpellId(SpellId.DispelMagic);
+        control.UnregisterSpellId(SpellId.Haste);
+        control.UnregisterSpellId(SpellId.StoneSkin);
+        control.UnregisterSpellId(SpellId.EnchantWeapon);
+        control.UnregisterSpellId(SpellId.Fury);
+        control.UnregisterSpellId(SpellId.FreeMovement);
+        control.UnregisterSpellId(SpellId.Remedy);
+        control.UnregisterSpellId(SpellId.UnholyChampion);
+        control.UnregisterSpellId(SpellId.HolyChampion);
+        control.UnregisterSpellId(SpellId.Concealment);
+        control.UnregisterSpellId(SpellId.FireAura);
+        control.UnregisterSpellId(SpellId.WaterWalking);
+        control.UnregisterSpellId(SpellId.WindWalking);
+        control.UnregisterSpellId(SpellId.LiquidForm);
+        control.UnregisterSpellId(SpellId.HealingWater);
+        control.UnregisterSpellId(SpellId.Bless);
+        control.UnregisterSpellId(SpellId.CosmagicSurgery);
+        control.UnregisterSpellId(SpellId.DarkGift);
         engine.UnregisterEngineClasses([EngineClass.Of<DispelMagicSpellCombatAction>()]);
     }
 
     internal static void UnregisterPoisonPlant(GameEngine engine)
     {
         engine.UnregisterEngineClasses([EngineClass.Of<PoisonPlant>(), EngineClass.Of<PoisonPlant.Resource>(), EngineClass.Of<PoisonPlantSpellTokenEvent>()]);
-        engine.GamePack.SpellControl.UnregisterSpellId(12);
+        engine.GamePack.SpellControl.UnregisterSpellId(SpellId.PoisonPlants);
     }
 
     internal static void UnregisterUnholyGround(GameEngine engine)
     {
         engine.UnregisterEngineClasses([EngineClass.Of<UnholyGround>(), EngineClass.Of<UnholyGround.Resource>(), EngineClass.Of<UnholyGroundSpellTokenEvent>()]);
-        engine.GamePack.SpellControl.UnregisterSpellId(14);
+        engine.GamePack.SpellControl.UnregisterSpellId(SpellId.EvilWoods);
     }
 }

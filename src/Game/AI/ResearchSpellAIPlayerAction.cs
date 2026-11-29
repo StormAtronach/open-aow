@@ -17,7 +17,7 @@ public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owne
     // Spells.PAS:1504
     public override bool Process()
     {
-        if (Control.Player.PlayerIndex != PlayerId.Independent && Control.Player.MagicControl.ResearchSpellId == 0)
+        if (Control.Player.PlayerIndex != PlayerId.Independent && Control.Player.MagicControl.ResearchSpellId is null)
         {
             SpellList spells = new();
             DoubleItemList choices = [];
@@ -33,7 +33,7 @@ public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owne
                     value = 1;
                 }
 
-                _ = choices.AddAbility(spells[i].SpellId, value);
+                _ = choices.AddAbility(spells[i].SpellId.Value, value);
             }
 
             if (choices.Count != 0)
@@ -41,7 +41,7 @@ public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owne
                 RandSeed = GetEngine().StrategicMap.Random(16777215);
                 int index = choices.RandomChanceItemB(0);
                 DoubleItemList.DoubleItem item = choices[index];
-                _ = Control.Player.MagicControl.ExecuteResearchSpell(item.First);
+                _ = Control.Player.MagicControl.ExecuteResearchSpell(SpellId.FromOriginal(item.First));
             }
         }
 

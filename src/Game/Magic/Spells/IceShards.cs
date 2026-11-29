@@ -14,7 +14,7 @@ public class IceShards : CombatSpell
     public IceShards(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_iceShardsText);
-        SpellId = 119;
+        SpellId = SpellId.IceShards;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 4;

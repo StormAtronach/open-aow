@@ -376,13 +376,13 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         Abilities.Clear();
         for (int i = 0; i <= 169; i++)
         {
-            if (SelectedUnit.GetAbilityEnabled(i))
+            if (SelectedUnit.GetAbilityEnabled(AbilityId.FromInt32(i)))
             {
                 CombatAbilityRef a = new()
                 {
-                    Ability = i
+                    Ability = AbilityId.FromInt32(i)
                 };
-                if (UI.General.SelectedUnit.Player == UI.Engine.StrategicMap.SeatedPlayer && (UI.Engine.GamePack.AbilityControl[i].GetControlType(UI.General.SelectedUnit) & AbilityControlTypes.Action) != AbilityControlTypes.None)
+                if (UI.General.SelectedUnit.Player == UI.Engine.StrategicMap.SeatedPlayer && (UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)].GetControlType(UI.General.SelectedUnit) & AbilityControlTypes.Action) != AbilityControlTypes.None)
                 {
                     Abilities.Insert(ActiveAbilityCount, item: a);
                     ActiveAbilityCount += 1;

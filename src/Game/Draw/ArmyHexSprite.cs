@@ -601,10 +601,10 @@ public partial class ArmyHexSprite : UnitHexSprite
             {
                 if (level.GetField(x, y).Terrain == TerrainType.Earth)
                 {
-                    if (GamePack.Current.AbilityControl[42].ImageSequences.GetImageSequence(0) is not null)
+                    if (GamePack.Current.AbilityControl[AbilityId.Tunneling].ImageSequences.GetImageSequence(0) is not null)
                     {
                         ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                        animation.SetImageSequence(GamePack.Current.AbilityControl[42].ImageSequences.GetImageSequence(0));
+                        animation.SetImageSequence(GamePack.Current.AbilityControl[AbilityId.Tunneling].ImageSequences.GetImageSequence(0));
                         animation.AnimationLevel = 27;
                         int deltaX = default;
                         int deltaY = default;

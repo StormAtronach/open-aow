@@ -11,7 +11,7 @@ public class SummonWaterElemental : SummonSpell
     public SummonWaterElemental(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonWaterElementalText);
-        SpellId = 30;
+        SpellId = SpellId.SummonWaterElemental;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Water;

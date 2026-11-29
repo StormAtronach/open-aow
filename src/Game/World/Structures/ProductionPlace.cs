@@ -12,6 +12,7 @@ using Aow.Game.Events;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Abilities.Passive;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.Units;
 
@@ -500,9 +501,9 @@ public partial class ProductionPlace : PlayerStructure
                 ArmyHexSprite? armyHexSprite = unit.Place(HexX, hexY, L: HexLevel, Player, mode: UnitPlaceModes.ScanArea);
                 if (armyHexSprite is not null)
                 {
-                    if (unit.ExpandAbility(155))
+                    if (unit.ExpandAbility(AbilityId.Summoned))
                     {
-                        UnitEnchantment? enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(155).Enchantment;
+                        UnitEnchantment? enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
                         enchantment.SetUpkeep(SummonedAbility.GetDefaultManaUpkeep(unit));
                         enchantment.SetSource(Player);
                         enchantment.DispelResistance = SummonedAbility.GetDefaultDispelResistance(unit).TruncateToSByte();
@@ -514,7 +515,7 @@ public partial class ProductionPlace : PlayerStructure
                     if (strategicMap.Visible(hexX, armyHexSpriteHexY, L: armyHexSprite.HexLevel, radius: 0))
                     {
                         ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                        animation.SetImageSequence(GetEngine().GamePack.SpellControl[29].CastImages.GetImageSequence(0));
+                        animation.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId.SummonFireElemental].CastImages.GetImageSequence(0));
                         int hexY2 = HexY;
                         int hexX2 = HexX;
                         _ = strategicMap.PlaceHex(animation, hexX2, hexY2, L: HexLevel);

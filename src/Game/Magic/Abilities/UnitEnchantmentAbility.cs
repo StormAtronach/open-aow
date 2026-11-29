@@ -129,7 +129,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
             data = new UnitEnchantmentAbilityData(null)
             {
                 Holder = CreationHolder(),
-                EnchantmentAbilityId = (ushort)AbilityId,
+                EnchantmentAbilityId = (ushort)AbilityId.Value,
                 EnchantmentDuration = TotalDuration
             };
             UnitEnchantment enchantment = CreateEnchantment();

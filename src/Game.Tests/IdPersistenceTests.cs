@@ -159,6 +159,63 @@ public sealed class IdPersistenceTests
         }
     }
 
+    [Fact]
+    public void RawIdWritesZeroAndRefusesStoredNone()
+    {
+        RawRequiredProbe<AbilityId> zeroBefore = new(AbilityId.Walking, width: IdWidth.Int32);
+        ObjectNode zeroTree = TreeWriter.Write(zeroBefore, factory: Factory);
+        IntegerNode storedZero = Assert.IsType<IntegerNode>(zeroTree.Find("Value"));
+        Assert.Equal(0, storedZero.Value);
+        RawRequiredProbe<AbilityId> zeroAfter = new(AbilityId.Archery, width: IdWidth.Int32);
+        TreeReader.Read(zeroTree, objectValue: zeroAfter, factory: Factory);
+        Assert.Equal(AbilityId.Walking, zeroAfter.Value);
+
+        RawRequiredProbe<AbilityId> positiveBefore = new(AbilityId.Archery, width: IdWidth.Int32);
+        ObjectNode positiveTree = TreeWriter.Write(positiveBefore, factory: Factory);
+        RawRequiredProbe<AbilityId> positiveAfter = new(default, width: IdWidth.Int32);
+        TreeReader.Read(positiveTree, objectValue: positiveAfter, factory: Factory);
+        Assert.Equal(AbilityId.Archery, positiveAfter.Value);
+
+        RawRequiredProbe<AbilityId> noneBefore = new(AbilityId.FromInt32(-1), width: IdWidth.Int32);
+        ObjectNode noneTree = TreeWriter.Write(noneBefore, factory: Factory);
+        RawRequiredProbe<AbilityId> noneAfter = new(default, width: IdWidth.Int32);
+        _ = Assert.Throws<InvalidOperationException>(() => TreeReader.Read(noneTree, objectValue: noneAfter, factory: Factory));
+    }
+
+    [Fact]
+    public void RawOptionalIdWritesZeroForNullAndRoundTrips()
+    {
+        RawOptionalProbe<SpellId> nullBefore = new(null, width: IdWidth.Int32);
+        ObjectNode nullTree = TreeWriter.Write(nullBefore, factory: Factory);
+        IntegerNode storedZero = Assert.IsType<IntegerNode>(nullTree.Find("Value"));
+        Assert.Equal(0, storedZero.Value);
+        RawOptionalProbe<SpellId> nullAfter = new(SpellId.Terror, width: IdWidth.Int32);
+        TreeReader.Read(nullTree, objectValue: nullAfter, factory: Factory);
+        Assert.Null(nullAfter.Value);
+
+        RawOptionalProbe<SpellId> presentBefore = new(SpellId.Terror, width: IdWidth.Int32);
+        ObjectNode presentTree = TreeWriter.Write(presentBefore, factory: Factory);
+        RawOptionalProbe<SpellId> presentAfter = new(null, width: IdWidth.Int32);
+        TreeReader.Read(presentTree, objectValue: presentAfter, factory: Factory);
+        Assert.Equal(SpellId.Terror, presentAfter.Value);
+    }
+
+    [Fact]
+    public void OptionalAbilityWithZeroFallbackMatchesInt32OwnFormatBytes()
+    {
+        foreach (int stored in new[] { -1, 0, 52 })
+        {
+            ObjectNode legacyTree = TreeWriter.Write(new RawInt32Probe(stored), factory: Factory);
+            OptionalProbe<AbilityId> optionalBefore = new(AbilityId.FromOriginal(stored), width: IdWidth.Int32, fallback: 0);
+            ObjectNode optionalTree = TreeWriter.Write(optionalBefore, factory: Factory);
+            Assert.Equal(legacyTree.Find("Value") is IntegerNode left ? left.Value : null, optionalTree.Find("Value") is IntegerNode right ? right.Value : (long?)null);
+
+            OptionalProbe<AbilityId> loaded = new(AbilityId.NaturesBlessing, width: IdWidth.Int32, fallback: 0);
+            TreeReader.Read(optionalTree, objectValue: loaded, factory: Factory);
+            Assert.Equal(AbilityId.FromOriginal(stored), loaded.Value);
+        }
+    }
+
     private static void RoundTrip<T>(T? expected, IdWidth width, int? none = null) where T : struct, IOptionalOriginalId<T>
     {
         OptionalProbe<T> before = new(expected, width);
@@ -232,5 +289,19 @@ public sealed class IdPersistenceTests
         public T Value { get; private set; } = value;
 
         public void Persist(IPersister persister) => Value = persister.Id("Value", value: Value, width);
+    }
+
+    private sealed class RawRequiredProbe<T>(T value, IdWidth width) : IPersistable where T : struct, IOriginalId<T>
+    {
+        public T Value { get; private set; } = value;
+
+        public void Persist(IPersister persister) => Value = persister.RawId("Value", value: Value, width);
+    }
+
+    private sealed class RawOptionalProbe<T>(T? value, IdWidth width) : IPersistable where T : struct, IOptionalOriginalId<T>
+    {
+        public T? Value { get; private set; } = value;
+
+        public void Persist(IPersister persister) => Value = persister.RawOptionalId("Value", value: Value, width);
     }
 }

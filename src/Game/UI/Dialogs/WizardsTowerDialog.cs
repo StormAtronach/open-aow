@@ -70,9 +70,9 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
     public void SpellIcnDraw(Image sender, LockedSurface lockedSurface)
     {
         WizardsTower wizardsTower = _event.Tower;
-        if (wizardsTower.SpellId != 0)
+        if (wizardsTower.SpellId is not null)
         {
-            Spell? s = UI.Engine.GamePack.SpellControl[wizardsTower.SpellId];
+            Spell? s = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(wizardsTower.SpellId))];
             if (s is not null)
             {
                 if (s.CastImages.GetImageSequence(10) is not null)
@@ -100,12 +100,12 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
         dialog._event = eventValue;
         _ = dialog._event.AddRef();
         WizardsTower tower = dialog._event.Tower;
-        if (tower.SpellId != 0)
+        if (tower.SpellId is not null)
         {
             int buyCost = dialog._event.Tower.BuyCost();
             string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.ForGoldFormat), arguments: [buyCost.ToString(CultureInfo.InvariantCulture)]);
             dialog.PriceLabel.Text = $"{format}.";
-            Spell? spell = dialog.UI.Engine.GamePack.SpellControl[tower.SpellId];
+            Spell? spell = dialog.UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(tower.SpellId))];
             dialog.SpellNameLabel.Text = spell.SpellName;
             string magicSphere = dialog.UI.Engine.TranslateResourceString(GameTables.MagicSphereTexts[(int)spell.MagicSphere]);
             string level = dialog.UI.Engine.TranslateResourceString(GameText.LevelText);

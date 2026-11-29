@@ -16,7 +16,7 @@ public class CommandAbilityData(CustomNode owner) : AbilityData(owner)
 
     public new const int ClassId = 131_755;
 
-    public int AbilityId { get; set; }
+    public AbilityId AbilityId { get; set; }
 
     public ByteList CommandedUnits { get; } = [];
 
@@ -27,12 +27,12 @@ public class CommandAbilityData(CustomNode owner) : AbilityData(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        AbilityId = persister.Int32("AbilityId", value: AbilityId);
+        AbilityId = persister.Id("AbilityId", value: AbilityId, width: IdWidth.Int32, fallback: 0);
         persister.ByteList(name: "CommandedUnits", list: CommandedUnits);
     }
 
     // AoWAb.PAS:4963
-    public override int GetAbilityId() => AbilityId;
+    public override AbilityId? GetAbilityId() => AbilityId;
 
     // AoWAb.PAS:4973
     public int CommandingTargetPriority(Battle combat)

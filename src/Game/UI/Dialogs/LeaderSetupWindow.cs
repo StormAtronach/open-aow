@@ -310,13 +310,13 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         for (int i = 0, last = UI.Engine.GamePack.AbilityControl.GetCount() - 1; i <= last; i++)
         {
             GamePack gamePack = UI.Engine.GamePack;
-            if (gamePack.AbilityControl[i] is not null && (gamePack.AbilityControl[i].SelectionTypes & (AbilitySelectionTypes.CustomizeLeader | AbilitySelectionTypes.HeroUpgrade)) != AbilitySelectionTypes.None)
+            if (gamePack.AbilityControl[AbilityId.FromInt32(i)] is not null && (gamePack.AbilityControl[AbilityId.FromInt32(i)].SelectionTypes & (AbilitySelectionTypes.CustomizeLeader | AbilitySelectionTypes.HeroUpgrade)) != AbilitySelectionTypes.None)
             {
-                if (gamePack.AbilityControl[i].CanExpand(Leader))
+                if (gamePack.AbilityControl[AbilityId.FromInt32(i)].CanExpand(Leader))
                 {
-                    string expandName = gamePack.AbilityControl[i].ExpandName(Leader);
+                    string expandName = gamePack.AbilityControl[AbilityId.FromInt32(i)].ExpandName(Leader);
                     _ = AvailableAbilitiesList.Items.AddObject(expandName, item: IntToObject(i));
-                    int expandCost = UI.Engine.GamePack.AbilityControl[i].ExpandCost(Leader);
+                    int expandCost = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)].ExpandCost(Leader);
                     _ = AvailableAbilitiesCostList.Items.Add(expandCost.ToString(CultureInfo.InvariantCulture));
                 }
             }
@@ -327,12 +327,12 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         for (int i = 0, last = Leader.OwnAbilityCount - 1; i <= last; i++)
         {
             GamePack engineGamePack = UI.Engine.GamePack;
-            Ability? ability = engineGamePack.AbilityControl[i];
-            if (Leader.GetAbilitySetAt(i) && (Leader.HeroResource.Abilities.GetAbilitySetAt(i) || (ability.SelectionTypes & (AbilitySelectionTypes.CustomizeLeader | AbilitySelectionTypes.HeroUpgrade)) != AbilitySelectionTypes.None))
+            Ability? ability = engineGamePack.AbilityControl[AbilityId.FromInt32(i)];
+            if (Leader.GetAbilitySetAt(AbilityId.FromInt32(i)) && (Leader.HeroResource.Abilities.GetAbilitySetAt(AbilityId.FromInt32(i)) || (ability.SelectionTypes & (AbilitySelectionTypes.CustomizeLeader | AbilitySelectionTypes.HeroUpgrade)) != AbilitySelectionTypes.None))
             {
-                string name = engineGamePack.AbilityControl[i].GetName(Leader);
+                string name = engineGamePack.AbilityControl[AbilityId.FromInt32(i)].GetName(Leader);
                 string cost;
-                if (Leader.HeroResource.Abilities.GetAbilitySetAt(i) && Leader.HeroResource.Abilities.GetOwnAbilityLevel(i) == Leader.GetAbilityLevel(i))
+                if (Leader.HeroResource.Abilities.GetAbilitySetAt(AbilityId.FromInt32(i)) && Leader.HeroResource.Abilities.GetOwnAbilityLevel(AbilityId.FromInt32(i)) == Leader.GetAbilityLevel(AbilityId.FromInt32(i)))
                 {
                     name = $"{name} ({UI.Engine.TranslateResourceString(GameText.FixedText)})";
                     cost = "-";
@@ -370,7 +370,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     }
 
     // AoWLeaderSetup.pas:846
-    public bool CanAddAbility(int abilityId)
+    public bool CanAddAbility(AbilityId abilityId)
     {
         GamePack gamePack = UI.Engine.GamePack;
         return gamePack.AbilityControl[abilityId].CanExpand(Leader) && gamePack.AbilityControl[abilityId].ExpandCost(Leader) <= Leader.GetSkillPoints();
@@ -606,9 +606,9 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         if (AvailableAbilitiesList.Selected != -1)
         {
             int abilityId = ObjectToInt(AvailableAbilitiesList.Items.Objects[AvailableAbilitiesList.Selected]);
-            if (CanAddAbility(abilityId))
+            if (CanAddAbility(AbilityId.FromInt32(abilityId)))
             {
-                _ = Leader.ExpandAbility(abilityId);
+                _ = Leader.ExpandAbility(AbilityId.FromInt32(abilityId));
                 UpdateAbilities();
                 UpdateLeader();
             }
@@ -622,12 +622,12 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         if (SelectedAbilitiesList.Selected != -1)
         {
             int abilityId = ObjectToInt(SelectedAbilitiesList.Items.Objects[SelectedAbilitiesList.Selected]);
-            if (Leader.HeroResource.Abilities.GetAbilitySetAt(abilityId) && Leader.HeroResource.Abilities.GetOwnAbilityLevel(abilityId) == Leader.GetAbilityLevel(abilityId))
+            if (Leader.HeroResource.Abilities.GetAbilitySetAt(AbilityId.FromInt32(abilityId)) && Leader.HeroResource.Abilities.GetOwnAbilityLevel(AbilityId.FromInt32(abilityId)) == Leader.GetAbilityLevel(AbilityId.FromInt32(abilityId)))
             {
                 return;
             }
 
-            _ = Leader.RemoveAbility(abilityId);
+            _ = Leader.RemoveAbility(AbilityId.FromInt32(abilityId));
             UpdateAbilities();
             UpdateLeader();
         }
@@ -1145,7 +1145,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         if (button == MouseButton.Right && SelectedAbilitiesList.Selected != -1)
         {
             object? objectValue = SelectedAbilitiesList.Items.Objects[SelectedAbilitiesList.Selected];
-            Ability? ability = UI.Engine.GamePack.AbilityControl[ObjectToInt(objectValue)];
+            Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (ability is not null)
             {
                 InfoBanner.SetInfoBanner(caption: ability.GetName(null), banner: UI.InfoBanner, description: ability.Description);
@@ -1159,7 +1159,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         if (button == MouseButton.Right && AvailableAbilitiesList.Selected != -1)
         {
             object? objectValue = AvailableAbilitiesList.Items.Objects[AvailableAbilitiesList.Selected];
-            Ability? ability = UI.Engine.GamePack.AbilityControl[ObjectToInt(objectValue)];
+            Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (ability is not null)
             {
                 InfoBanner.SetInfoBanner(caption: ability.GetName(null), banner: UI.InfoBanner, description: ability.Description);

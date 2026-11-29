@@ -20,8 +20,8 @@ public class EntangleSpellCombatAction(CustomNode owner) : ExclusiveCombatSpellC
         {
             CombatObject source = combat.CombatData.FindId(SourceId);
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
-            _ = GetEngine().GamePack.AbilityControl[94].Expand(target.Troop);
-            UnitEnchantmentAbilityData data = target.Troop.GetAbilityData<UnitEnchantmentAbilityData>(94);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Entangled].Expand(target.Troop);
+            UnitEnchantmentAbilityData data = target.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Entangled);
             data?.EnchantmentPlayerIndex = PlayerId.FromOriginal(source.CombatPlayer);
         }
     }

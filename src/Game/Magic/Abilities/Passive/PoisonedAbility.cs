@@ -11,7 +11,7 @@ public class PoisonedAbility : DurationAbility
     public PoisonedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_poisonedText);
-        AbilityId = 96;
+        AbilityId = AbilityId.Poisoned;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.Day;
         SelectionTypes = AbilitySelectionTypes.None;

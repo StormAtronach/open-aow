@@ -1014,7 +1014,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                 Troop troop = Units[i];
                 if (troop.GetHitPoints() == 0)
                 {
-                    if (troop.GetAbilityEnabled(107))
+                    if (troop.GetAbilityEnabled(AbilityId.Possessed))
                     {
                         Unit newUnit = new(null) { Holder = CreationHolder() };
                         newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(152));
@@ -1041,14 +1041,14 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         {
             troop = Units[i];
             _ = (sbyte)troop.UpdateMoraleValue();
-            if (troop.GetAbilityEnabled(46) || troop.GetAbilityLevel(46) > 0)
+            if (troop.GetAbilityEnabled(AbilityId.Leadership) || troop.GetAbilityLevel(AbilityId.Leadership) > 0)
             {
-                GetEngine().GamePack.AbilityControl.GetAbility<LeadershipAbility>(46).ResetExternalSource(troop);
-                int unitLevel = troop.GetAbilityLevel(46);
+                GetEngine().GamePack.AbilityControl.GetAbility<LeadershipAbility>(AbilityId.Leadership).ResetExternalSource(troop);
+                int unitLevel = troop.GetAbilityLevel(AbilityId.Leadership);
                 if (unitLevel > level)
                 {
                     level = unitLevel;
-                    sourceName = troop.GetAbilityOwner(46).GetOwnerName();
+                    sourceName = troop.GetAbilityOwner(AbilityId.Leadership).GetOwnerName();
                     if (sourceName == AbilityRules.TranslateResourceString(GetEngine(), S: s_armyInherentText))
                     {
                         sourceName = troop.GetName();
@@ -1062,9 +1062,9 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             for (int i = Units.Count - 1; i >= 0; i--)
             {
                 troop = Units[i];
-                if (troop.GetAbilityLevel(46) < level)
+                if (troop.GetAbilityLevel(AbilityId.Leadership) < level)
                 {
-                    GetEngine().GamePack.AbilityControl.GetAbility<LeadershipAbility>(46).SetExternalSource(troop, level: level.TruncateToByte(), sourceName);
+                    GetEngine().GamePack.AbilityControl.GetAbility<LeadershipAbility>(AbilityId.Leadership).SetExternalSource(troop, level: level.TruncateToByte(), sourceName);
                 }
             }
         }
@@ -2088,7 +2088,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             for (int i = units.Count - 1; i >= 0; i--)
             {
                 troop = units.List[i];
-                if (troop.GetRace() != -1 && !troop.GetAbilityEnabled(107))
+                if (troop.GetRace() != -1 && !troop.GetAbilityEnabled(AbilityId.Possessed))
                 {
                     if (troop.GetRace() >= races.Count)
                     {
@@ -2204,7 +2204,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             while (valid && i != 0)
             {
                 i -= 1;
-                int unitRace = !Units[i].GetAbilityEnabled(107) ? Units[i].GetRace() : -1;
+                int unitRace = !Units[i].GetAbilityEnabled(AbilityId.Possessed) ? Units[i].GetRace() : -1;
 
                 if (unitRace != -1 && unitRace != race)
                 {
@@ -2374,7 +2374,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         for (int i = Units.Count - 1; i >= 0; i--)
         {
             int bit = 1 << i;
-            if ((bit & selection) != 0 && Units.GetUnit(i).GetAbilityEnabled(155))
+            if ((bit & selection) != 0 && Units.GetUnit(i).GetAbilityEnabled(AbilityId.Summoned))
             {
                 _ = units.Add(Units.GetUnit(i));
                 selection &= ~(byte)bit;
@@ -2487,14 +2487,14 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     // Army.PAS:2208
     public bool ValidateCrusaders()
     {
-        bool result = Units.FindLastIndex(static troop => troop.GetAbilityEnabled(101)) >= 0;
+        bool result = Units.FindLastIndex(static troop => troop.GetAbilityEnabled(AbilityId.Crusader)) >= 0;
         if (result)
         {
             using (BeginUpdate())
             {
                 for (int i = Units.Count - 1; i >= 0; i -= 1)
                 {
-                    if (Units[i].GetAbilityEnabled(101))
+                    if (Units[i].GetAbilityEnabled(AbilityId.Crusader))
                     {
                         Units[i].ValidateCrusader();
                     }

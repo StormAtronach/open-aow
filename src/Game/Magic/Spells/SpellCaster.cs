@@ -9,7 +9,7 @@ namespace Aow.Game.Magic.Spells;
 // (spell ID, source ID, refcount)
 public class SpellCaster(CustomNode owner) : EngineObject(owner)
 {
-    public int CasterSpellId { get; set; }
+    public SpellId CasterSpellId { get; set; }
     public int CasterSourceId { get; set; }
 
     // The dialog the input opens for this caster. The base caster opens none.

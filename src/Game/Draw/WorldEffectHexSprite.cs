@@ -4,6 +4,7 @@ using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
+using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
@@ -164,35 +165,35 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                 switch (EffectType)
                 {
                     case WorldEffectType.EMParticle:
-                        sequence = GamePack.Current.SpellControl[64].CastImages.GetImageSequence(0);
+                        sequence = GamePack.Current.SpellControl[SpellId.EarthMastery].CastImages.GetImageSequence(0);
                         ShowGlobal(false, inverse: false);
                         break;
                     case WorldEffectType.WMParticle:
-                        sequence = GamePack.Current.SpellControl[45].CastImages.GetImageSequence(0);
+                        sequence = GamePack.Current.SpellControl[SpellId.WaterMastery].CastImages.GetImageSequence(0);
                         ShowGlobal(false, inverse: false);
                         break;
                     case WorldEffectType.WMLParticle:
                         if (StrategicMap.Current.ViewMapLevel == Layer)
                         {
-                            sequence = GamePack.Current.SpellControl[75].CastImages.GetImageSequence(1);
+                            sequence = GamePack.Current.SpellControl[SpellId.Crusade].CastImages.GetImageSequence(1);
                             ShowLocal(false);
                         }
 
                         break;
                     case WorldEffectType.HatredParticle:
-                        sequence = GamePack.Current.SpellControl[46].CastImages.GetImageSequence(0);
+                        sequence = GamePack.Current.SpellControl[SpellId.Hatred].CastImages.GetImageSequence(0);
                         ShowGlobal(true, inverse: false);
                         break;
                     case WorldEffectType.TranqParticle:
-                        sequence = GamePack.Current.SpellControl[47].CastImages.GetImageSequence(0);
+                        sequence = GamePack.Current.SpellControl[SpellId.Harmony].CastImages.GetImageSequence(0);
                         ShowGlobal(false, inverse: false);
                         break;
                     case WorldEffectType.SWParticle:
-                        sequence = GamePack.Current.SpellControl[65].CastImages.GetImageSequence(1);
+                        sequence = GamePack.Current.SpellControl[SpellId.SpellWard].CastImages.GetImageSequence(1);
                         ShowGlobal(false, inverse: true);
                         break;
                     case WorldEffectType.SWBeamParticle:
-                        sequence = GamePack.Current.SpellControl[65].CastImages.GetImageSequence(1);
+                        sequence = GamePack.Current.SpellControl[SpellId.SpellWard].CastImages.GetImageSequence(1);
                         ShowGlobal(false, inverse: false);
                         break;
                     case WorldEffectType.Hatred:
@@ -351,7 +352,7 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                         case >= 0 and <= 199:
                             if (Frame % 5 == 0)
                             {
-                                _ = GamePack.Current.SpellControl[45].CastSounds.Play(1);
+                                _ = GamePack.Current.SpellControl[SpellId.WaterMastery].CastSounds.Play(1);
                                 count2 = Random(10) + 100;
                                 for (int j = 0; j <= count2; j++)
                                 {

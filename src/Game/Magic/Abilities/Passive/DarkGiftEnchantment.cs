@@ -11,7 +11,7 @@ public class DarkGiftEnchantment : UnitEnchantmentAbility
     public DarkGiftEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DarkGiftText);
-        AbilityId = 169;
+        AbilityId = AbilityId.DarkGift;
     }
 
     // PassiveAb.pas:1256

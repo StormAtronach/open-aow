@@ -11,7 +11,7 @@ public class StunnedAbility : DurationAbility
     public StunnedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_stunnedText);
-        AbilityId = 92;
+        AbilityId = AbilityId.Stunned;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.CombatTurn;
         SelectionTypes = AbilitySelectionTypes.None;

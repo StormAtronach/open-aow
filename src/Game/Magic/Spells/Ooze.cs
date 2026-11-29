@@ -16,7 +16,7 @@ public class Ooze : CombatSpell
     public Ooze(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_oozeText);
-        SpellId = 124;
+        SpellId = SpellId.Ooze;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 0;
         spellCombatInfo.Damage = 0;

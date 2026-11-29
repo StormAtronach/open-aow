@@ -88,7 +88,7 @@ public sealed class LocalPlayerInputTests
         using MapScope scope = new();
         using UiHost host = new();
         LocalPlayerInput input = new(() => host.UI);
-        DisjunctionSpellCaster caster = new(null) { Holder = EngineFixture.Engine, CasterSpellId = 51, CasterSourceId = 11 };
+        DisjunctionSpellCaster caster = new(null) { Holder = EngineFixture.Engine, CasterSpellId = SpellId.Disjunction, CasterSourceId = 11 };
         input.ChooseSpellTargets(caster);
         // The dialog took its own reference and the handed one is gone, so this release is the
         // dialog reference and lands on zero.
@@ -111,7 +111,7 @@ public sealed class LocalPlayerInputTests
     {
         UIContext ui = MinimalUi();
         LocalPlayerInput input = new(() => ui);
-        UnitSpellCaster caster = new(null) { Holder = EngineFixture.Engine, CasterSpellId = 1, CasterSourceId = 11 };
+        UnitSpellCaster caster = new(null) { Holder = EngineFixture.Engine, CasterSpellId = SpellId.ConcealArea, CasterSourceId = 11 };
         input.ChooseSpellTargets(caster);
         Assert.Equal(-1, caster.Release());
     }
@@ -121,7 +121,7 @@ public sealed class LocalPlayerInputTests
     {
         UIContext ui = MinimalUi();
         LocalPlayerInput input = new(() => ui);
-        CombatSpellCaster caster = new(null) { Holder = EngineFixture.Engine, CombatCasterSpellId = 1, CombatCasterSourceId = 11 };
+        CombatSpellCaster caster = new(null) { Holder = EngineFixture.Engine, CombatCasterSpellId = SpellId.ConcealArea, CombatCasterSourceId = 11 };
         input.ChooseCombatSpellTarget(caster);
         Assert.Equal(-1, caster.Release());
     }

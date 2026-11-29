@@ -16,7 +16,7 @@ public class AnimateDead : CombatSpell
     public AnimateDead(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateDeadText);
-        SpellId = 130;
+        SpellId = SpellId.AnimateDead;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 0;
         spellCombatInfo.Damage = 0;

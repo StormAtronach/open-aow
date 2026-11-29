@@ -61,7 +61,7 @@ public sealed class PlainSpellAnimationTests
         {
             Unit source = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player2 };
             HealingShowersTokenEvent showers = new(null) { Holder = EngineFixture.Engine };
-            showers.Initialize(spellId: 73, playerIndex: PlayerId.Player1, sourceId: 0, mana: 0);
+            showers.Initialize(spellId: SpellId.HealingShowers, playerIndex: PlayerId.Player1, sourceId: 0, mana: 0);
             showers.SetLocation(x: 0, y: 0, layer: 0);
             int before = scope.Map.DynamicFixedVisibleHexSprite.Count;
             Assert.True(showers.Process(source, value: 0));
@@ -77,7 +77,7 @@ public sealed class PlainSpellAnimationTests
         {
             Unit source = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player2 };
             TornadoTokenEvent tornado = new(null) { Holder = EngineFixture.Engine };
-            tornado.Initialize(spellId: 68, playerIndex: PlayerId.Player1, sourceId: 0, mana: 0);
+            tornado.Initialize(spellId: SpellId.Tornado, playerIndex: PlayerId.Player1, sourceId: 0, mana: 0);
             tornado.SetLocation(x: 0, y: 0, layer: 0);
             int before = scope.Map.DynamicFixedVisibleHexSprite.Count;
             Assert.True(tornado.Process(source, value: 0));

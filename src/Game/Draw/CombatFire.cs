@@ -6,6 +6,7 @@ using Aow.Game.Combat;
 using Aow.Game.Draw.Images;
 
 using Aow.Game.Host;
+using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
@@ -54,9 +55,9 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner)
     {
         if (info.HexNumber == 0)
         {
-            int penalty = ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(7)
+            int penalty = ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.FireImmunity)
                 ? 0
-                : ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(71) ? 10 : 20;
+                : ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.FireProtection) ? 10 : 20;
 
             if (moveResult.Code > 127 - penalty)
             {

@@ -1,10 +1,13 @@
 // Translated from AoWTC.pas.
 
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
+
 namespace Aow.Game.Combat;
 
 // { ot=1 }
 public class CombatAbilityRef
 {
-    public int Ability { get; set; }
-    public int Spell { get; set; }
+    public AbilityId Ability { get; set; }
+    public SpellId? Spell { get; set; } = null;
 }

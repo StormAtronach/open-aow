@@ -10,6 +10,6 @@ public class HasteAbility : UnitEnchantmentAbility
     public HasteAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HasteText);
-        AbilityId = 152;
+        AbilityId = AbilityId.Haste;
     }
 }

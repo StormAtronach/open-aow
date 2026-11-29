@@ -469,7 +469,7 @@ public sealed partial class PersistEquivalenceTests
     public void UnitEnchantmentMatchesTheConverter()
     {
         Check("UnitEnchantment", new UnitEnchantment(null) { Holder = EngineFixture.Engine });
-        Check("UnitEnchantment", new UnitEnchantment(null) { Holder = EngineFixture.Engine, EnchantmentAbilityId = int.MinValue, UnitId = int.MaxValue, Source = 0, DispelResistance = 0, Upkeep = 0 });
+        Check("UnitEnchantment", new UnitEnchantment(null) { Holder = EngineFixture.Engine, EnchantmentAbilityId = AbilityId.FromInt32(int.MinValue), UnitId = int.MaxValue, Source = 0, DispelResistance = 0, Upkeep = 0 });
         Check("CosmagicSurgeryEnchantment", new CosmagicSurgeryEnchantment(null) { Holder = EngineFixture.Engine, FaceIndex = int.MaxValue });
         Check("CosmagicSurgeryEnchantment", new CosmagicSurgeryEnchantment(null) { Holder = EngineFixture.Engine, FaceIndex = int.MinValue, EnchantmentId = 0, Upkeep = 0, Source = 0, DispelResistance = 0 });
         Check("UnitEnchantmentAbilityData", new UnitEnchantmentAbilityData(null) { Holder = EngineFixture.Engine });
@@ -497,7 +497,7 @@ public sealed partial class PersistEquivalenceTests
             EnchantmentAbilityId = 1,
             EnchantmentPlayerIndex = PlayerId.FromOriginal(127),
             EnchantmentDuration = 127,
-            Enchantment = new UnitEnchantment(null) { Holder = EngineFixture.Engine, EnchantmentAbilityId = int.MaxValue },
+            Enchantment = new UnitEnchantment(null) { Holder = EngineFixture.Engine, EnchantmentAbilityId = AbilityId.FromInt32(int.MaxValue) },
         };
         Check("UnitEnchantmentAbilityData", edge);
     }
@@ -541,11 +541,11 @@ public sealed partial class PersistEquivalenceTests
     {
         UnitSpellCombatAction zero = new(null) { Holder = EngineFixture.Engine };
         Check("UnitSpellCombatAction", zero);
-        UnitSpellCombatAction mixed = new(null) { Holder = EngineFixture.Engine, SpellId = 8, SourceId = 1, TargetId = 2, Mana = -4 };
+        UnitSpellCombatAction mixed = new(null) { Holder = EngineFixture.Engine, SpellId = SpellId.DispelMagic, SourceId = 1, TargetId = 2, Mana = -4 };
         mixed.SpellData[0] = 7;
         mixed.SpellData[1] = -1;
         Check("UnitSpellCombatAction", mixed);
-        UnitSpellCombatAction bounds = new(null) { Holder = EngineFixture.Engine, SpellId = int.MinValue, Mana = int.MaxValue };
+        UnitSpellCombatAction bounds = new(null) { Holder = EngineFixture.Engine, SpellId = SpellId.FromOriginal(int.MinValue), Mana = int.MaxValue };
         bounds.SpellData[0] = int.MinValue;
         bounds.SpellData[1] = int.MaxValue;
         Check("UnitSpellCombatAction", bounds);
@@ -723,7 +723,7 @@ public sealed partial class PersistEquivalenceTests
 
     private static CommandAbilityData Commanding(byte defaultValue, params byte[] items)
     {
-        CommandAbilityData data = new(null) { Holder = EngineFixture.Engine, AbilityId = 40 };
+        CommandAbilityData data = new(null) { Holder = EngineFixture.Engine, AbilityId = AbilityId.Entangle };
         data.CommandedUnits.Default = defaultValue;
         foreach (byte item in items)
         {
@@ -753,7 +753,7 @@ public sealed partial class PersistEquivalenceTests
         item.AddAbilityData(new HealingAbilityData(null) { Holder = EngineFixture.Engine, Enabled = true });
         item.AddAbilityData(new DispelMagicAbilityData(null) { Holder = EngineFixture.Engine, Enabled = true, Level = 2 });
         item.AddAbilityData(new PossessedAbilityData(null) { Holder = EngineFixture.Engine, SourceExperience = 300 });
-        item.AddAbilityData(new CommandedAbilityData(null) { Holder = EngineFixture.Engine, AbilityId = 33, CommandAbilityId = 40, SourceId = 2, OriginalCombatPlayer = 1 });
+        item.AddAbilityData(new CommandedAbilityData(null) { Holder = EngineFixture.Engine, AbilityId = AbilityId.FromInt32(33), CommandAbilityId = AbilityId.Entangle, SourceId = 2, OriginalCombatPlayer = 1 });
         return item;
     }
 
@@ -1088,9 +1088,9 @@ public sealed partial class PersistEquivalenceTests
             placed.Add(PlaceAbility(3));
             CustomAbilityList list = new(null) { Holder = EngineFixture.Engine };
             list.SetAbilityCount(8);
-            list.SetAbilitySet(0, value: 1);
-            list.SetAbilitySet(1, value: 1);
-            list.SetAbilitySet(3, value: 1);
+            list.SetAbilitySet(AbilityId.Walking, value: 1);
+            list.SetAbilitySet(AbilityId.Flying, value: 1);
+            list.SetAbilitySet(AbilityId.Forestry, value: 1);
             Check("CustomAbilityList", list);
         }
         finally
@@ -1113,13 +1113,13 @@ public sealed partial class PersistEquivalenceTests
         {
             placed = PlaceAbility(0);
             list.SetAbilityCount(3);
-            list.SetAbilitySet(0, value: 1);
-            list.SetAbilitySet(1, value: 1);
+            list.SetAbilitySet(AbilityId.Walking, value: 1);
+            list.SetAbilitySet(AbilityId.Flying, value: 1);
             byte[] abilityBits = list.AbilityBits;
             abilityBits[0] |= 0xF0;
             list.AbilityBits = abilityBits;
             byte[] image = Image(list);
-            list.SetAbilitySet(1, value: 1);
+            list.SetAbilitySet(AbilityId.Flying, value: 1);
             SchemaClass classValue = s_schema.Get("CustomAbilityList");
             ObjectNode tree = TreeWriter.Write(list, Factory);
             JsonObject expected = PilotImage.Decode(image, className: "CustomAbilityList");
@@ -1134,11 +1134,11 @@ public sealed partial class PersistEquivalenceTests
                 Load(viaReadWrite, image);
                 TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: viaTree, Factory);
                 TreeReader.Read(DocumentBackend.Read(expected, classValue, s_schema, engine: "game"), objectValue: fromDocument, Factory);
-                Assert.True(viaReadWrite.GetAbilitySetAt(0));
-                Assert.False(viaReadWrite.GetAbilitySetAt(1));
+                Assert.True(viaReadWrite.GetAbilitySetAt(AbilityId.Walking));
+                Assert.False(viaReadWrite.GetAbilitySetAt(AbilityId.Flying));
                 Assert.Equal(0xF0, viaReadWrite.AbilityBits[0] & 0xF0);
-                Assert.True(viaTree.GetAbilitySetAt(0));
-                Assert.False(viaTree.GetAbilitySetAt(1));
+                Assert.True(viaTree.GetAbilitySetAt(AbilityId.Walking));
+                Assert.False(viaTree.GetAbilitySetAt(AbilityId.Flying));
                 Assert.Equal(0xF0, viaTree.AbilityBits[0] & 0xF0);
                 EqualBytes(Image(viaReadWrite), Image(viaTree), label: "missing bit loads");
                 EqualBytes(Image(viaReadWrite), Image(fromDocument), label: "missing bit document");
@@ -1345,14 +1345,14 @@ public sealed partial class PersistEquivalenceTests
             placed = PlaceAbility(0);
             using AbilityOwner target = new(null) { Holder = EngineFixture.Engine };
             using AbilityOwner source = new(null) { Holder = EngineFixture.Engine };
-            target.SetAbilitySet(0, value: 1);
-            target.SetAbilitySet(7, value: 1);
+            target.SetAbilitySet(AbilityId.Walking, value: 1);
+            target.SetAbilitySet(AbilityId.FireImmunity, value: 1);
             Assert.Equal(8, target.AbilityCount);
             source.SetAbilityCount(1);
-            source.SetAbilitySet(0, value: 1);
+            source.SetAbilitySet(AbilityId.Walking, value: 1);
             target.AssignAbility(source);
             Assert.Equal(1, target.AbilityCount);
-            Assert.False(target.GetAbilitySetAt(7));
+            Assert.False(target.GetAbilitySetAt(AbilityId.FireImmunity));
             Assert.Equal(0x81, target.AbilityBits[0]);
             Assert.False(target.CompareAbility(source));
 
@@ -1370,7 +1370,7 @@ public sealed partial class PersistEquivalenceTests
             // Growing the count inside the same byte revives bit 7 (Ability.PAS:954-977, :1122-1126).
             reloaded.SetAbilityCount(8);
             Assert.Equal(8, reloaded.AbilityCount);
-            Assert.True(reloaded.GetAbilitySetAt(7));
+            Assert.True(reloaded.GetAbilitySetAt(AbilityId.FireImmunity));
         }
         finally
         {
@@ -1535,7 +1535,7 @@ public sealed partial class PersistEquivalenceTests
     {
         CustomAbilityList list = new(null) { Holder = EngineFixture.Engine };
         list.SetAbilityCount(8);
-        list.SetAbilitySet(5, value: 1);
+        list.SetAbilitySet(AbilityId.Mountaineering, value: 1);
         SchemaClass classValue = s_schema.Get("CustomAbilityList");
         byte[] image = Image(list);
         CustomAbilityList preview = (CustomAbilityList)Blank("CustomAbilityList");
@@ -1546,9 +1546,9 @@ public sealed partial class PersistEquivalenceTests
             TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: preview, Factory, preview: true);
             TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: previewTree, Factory, preview: true);
             TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: full, Factory);
-            Assert.True(preview.GetAbilitySetAt(5));
-            Assert.True(previewTree.GetAbilitySetAt(5));
-            Assert.False(full.GetAbilitySetAt(5));
+            Assert.True(preview.GetAbilitySetAt(AbilityId.Mountaineering));
+            Assert.True(previewTree.GetAbilitySetAt(AbilityId.Mountaineering));
+            Assert.False(full.GetAbilitySetAt(AbilityId.Mountaineering));
         }
         finally
         {
@@ -1645,7 +1645,7 @@ public sealed partial class PersistEquivalenceTests
     {
         Ability ability = new(null, holder: EngineFixture.Engine)
         {
-            AbilityId = id
+            AbilityId = AbilityId.FromInt32(id)
         };
         List<Ability?> list = EngineFixture.Engine.GamePack.AbilityControl.Abilities;
         while (id >= list.Count)
@@ -1660,7 +1660,7 @@ public sealed partial class PersistEquivalenceTests
     private static void ReleaseAbility(Ability ability)
     {
         List<Ability?> list = EngineFixture.Engine.GamePack.AbilityControl.Abilities;
-        int id = ability.AbilityId;
+        int id = ability.AbilityId.Value;
         if ((uint)id < (uint)list.Count && ReferenceEquals(list[id], ability))
         {
             list[id] = null;

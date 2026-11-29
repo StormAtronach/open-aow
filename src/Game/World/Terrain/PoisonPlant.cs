@@ -147,7 +147,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
         {
             i -= 1;
             Troop? u = units.GetUnit(i);
-            result = !u.GetImmunityTypes().Contains(DamageTypes.Poison) && !u.GetAbilityEnabled(1);
+            result = !u.GetImmunityTypes().Contains(DamageTypes.Poison) && !u.GetAbilityEnabled(AbilityId.Flying);
         }
 
         return result;
@@ -172,7 +172,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
         {
             Troop? u = units.GetUnit(i);
             _ = u.AddRef();
-            if (!u.GetImmunityTypes().Contains(DamageTypes.Poison) && !u.GetAbilityEnabled(1))
+            if (!u.GetImmunityTypes().Contains(DamageTypes.Poison) && !u.GetAbilityEnabled(AbilityId.Flying))
             {
                 int damage = u.ExecuteDamageRole(4, damage: 3, damageTypes: DamageTypes.Poison);
                 if (damage > u.GetHitPoints())
@@ -277,7 +277,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
 
             if (condition)
             {
-                _ = GetEngine().GamePack.SpellControl[12].CastSounds.Play(0);
+                _ = GetEngine().GamePack.SpellControl[SpellId.PoisonPlants].CastSounds.Play(0);
             }
         }
     }

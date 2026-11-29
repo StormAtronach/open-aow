@@ -24,7 +24,7 @@ public class WatcherTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
         PlayDefaultEffects(Location.X, Location.Y, layer: Location.MapLevel);
         WatcherHexSprite watcher = new(null) { Holder = CreationHolder() };
         watcher.Enchantment.PlayerIndex = source.Player;
-        Spell? spell = GetEngine().GamePack.SpellControl[57];
+        Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Watcher];
         watcher.Enchantment.EnchantmentManaUpkeep = spell.ManaUpkeep;
         _ = GetEngine().StrategicMap.PlaceHex(watcher, Location.X, Location.Y, L: Location.MapLevel);
         if ((byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == (byte)PlayerIdExtensions.ToOriginal(EventPlayerIndex))
@@ -33,8 +33,8 @@ public class WatcherTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
         }
 
         GamePack gamePack = GetEngine().GamePack;
-        Spell? fSpellControlSpell = gamePack.SpellControl[EventSpellId];
-        gamePack.SpellControl[EventSpellId].CastingDone(source, mana: fSpellControlSpell.BaseManaCost);
+        Spell? fSpellControlSpell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: fSpellControlSpell.BaseManaCost);
         return false;
     }
 }

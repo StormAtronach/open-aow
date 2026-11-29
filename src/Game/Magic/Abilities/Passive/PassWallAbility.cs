@@ -11,7 +11,7 @@ public class PassWallAbility : AdjustableAbility
     public PassWallAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_passWallText);
-        AbilityId = 66;
+        AbilityId = AbilityId.PassWall;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem;
     }
 

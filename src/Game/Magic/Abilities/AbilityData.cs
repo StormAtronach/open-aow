@@ -16,5 +16,5 @@ public class AbilityData(CustomNode? owner) : EngineObject(owner)
     public override void PersistFields(IPersister persister) => base.PersistFields(persister);
 
     // Ability.PAS:1230
-    public virtual int GetAbilityId() => -1;
+    public virtual AbilityId? GetAbilityId() => null;
 }

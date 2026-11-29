@@ -1,12 +1,13 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Magic.Spells;
 
 namespace Aow.Game.Combat;
 
 // (spell ID, source ID, refcount)
 public sealed class CombatSpellCaster(CustomNode owner) : EngineObject(owner)
 {
-    public int CombatCasterSpellId { get; init; }
+    public SpellId CombatCasterSpellId { get; init; }
     public int CombatCasterSourceId { get; init; }
 
     private int _combatCasterRefCount = 1;

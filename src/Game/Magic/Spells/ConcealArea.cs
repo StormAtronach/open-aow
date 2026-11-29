@@ -24,7 +24,7 @@ public class ConcealArea : Spell
     public ConcealArea(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_concealAreaText);
-        SpellId = 1;
+        SpellId = SpellId.ConcealArea;
         SpellType = SpellType.Global;
         BaseManaCost = 5;
         SpellLevel = 1;

@@ -142,7 +142,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
 
     private Hero? _hero;
     private AbilityActivation? _activation;
-    private int _researchedSpell;
+    private SpellId? _researchedSpell = null;
     private ExecuteDoneEvent? _done;
     private PlayerMagicEventLog? _event;
     private DoubleItemList _playerPages;
@@ -277,11 +277,11 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
 
             for (int i = _spells.GetCount() - 1; i >= 0; i--)
             {
-                bool condition = _spells[i].SpellId >= 100;
+                bool condition = _spells[i].SpellId.Value >= 100;
                 if (condition)
                 {
                     Spell? spell = _spells[i];
-                    condition = TacticalTables.SpellTypes[spell.SpellId] == BattleEffectType.None;
+                    condition = TacticalTables.SpellTypes[spell.SpellId.Value] == BattleEffectType.None;
                 }
 
                 if (condition)
@@ -413,11 +413,11 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
                 ResearchBookLabel.Visible = true;
                 CastingPage.Visible = false;
                 PlayerMagicControl control = UI.Engine.StrategicMap.Players.GetPlayers(player2).MagicControl;
-                if (control.ResearchSpellId != 0)
+                if (control.ResearchSpellId is not null)
                 {
                     ResearchPanel.Visible = true;
                     ResearchNoneLabel.Visible = false;
-                    spell = UI.Engine.GamePack.SpellControl[control.ResearchSpellId];
+                    spell = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(control.ResearchSpellId))];
                     string currentlyResearching = UI.Engine.TranslateResourceString(s_currentlyResearchingText);
                     ResearchLabel.Text = $"{currentlyResearching}:";
                     ResearchMemo.Items = spell.SpellText;
@@ -450,7 +450,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
                     {
                         ResearchPanel.Visible = true;
                         ResearchNoneLabel.Visible = false;
-                        spell = UI.Engine.GamePack.SpellControl[_researchedSpell];
+                        spell = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_researchedSpell))];
                         string researched = UI.Engine.TranslateResourceString(s_researchedText);
                         ResearchLabel.Text = $"{researched}:";
                         ResearchMemo.Items = spell.SpellText;
@@ -492,7 +492,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
                     if (_hero.Casting())
                     {
                         NoneCastingLabel.Visible = false;
-                        spell = UI.Engine.GamePack.SpellControl[_hero.CastingSpellId];
+                        spell = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_hero.CastingSpellId))];
                         CastingSpellLabel.Text = spell.SpellName;
                         string magicSphere = UI.Engine.TranslateResourceString(GameTables.MagicSphereTexts[(int)spell.MagicSphere]);
                         string level = UI.Engine.TranslateResourceString(GameText.LevelText);
@@ -578,7 +578,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
             }
 
             string reason = "";
-            if ((Mode == 0 && (!spell.SpellControlTypes.Contains(SpellControlTypes.Global) || _hero.Casting())) || (Mode == 1 && (!spell.SpellControlTypes.Contains(SpellControlTypes.Combat) || _hero.Casting() || !_hero.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, ref reason))) || (Mode == 2 && UI.Engine.StrategicMap.Players.GetPlayers(UI.Engine.StrategicMap.SeatedPlayer).MagicControl.ResearchSpellId != 0))
+            if ((Mode == 0 && (!spell.SpellControlTypes.Contains(SpellControlTypes.Global) || _hero.Casting())) || (Mode == 1 && (!spell.SpellControlTypes.Contains(SpellControlTypes.Combat) || _hero.Casting() || !_hero.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, ref reason))) || (Mode == 2 && UI.Engine.StrategicMap.Players.GetPlayers(UI.Engine.StrategicMap.SeatedPlayer).MagicControl.ResearchSpellId is not null))
             {
                 memo.TextColor = new Color(76, 76, 76);
                 name.TextColor = new Color(76, 76, 76);
@@ -742,7 +742,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         CombatButton.Visible = false;
         UnitButton.Visible = false;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId != 0)
+        if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId is not null)
         {
             SetPageKind(0);
         }
@@ -768,7 +768,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         _ = _event.AddRef();
         _done = done;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId == 0)
+        if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId is null)
         {
             Reset();
             GlobalButton.ImageLibraryIndexDown = 14;
@@ -776,7 +776,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
             GlobalButton.ImageLibraryIndexUp = 13;
             CombatButton.Visible = false;
             UnitButton.Visible = false;
-            _researchedSpell = 0;
+            _researchedSpell = null;
             SetPageKind(1);
             Mode = 2;
             _spellType = SpellType.Global;
@@ -801,7 +801,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         _ = _event.AddRef();
         _done = done;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId == 0)
+        if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId is null)
         {
             Reset();
             _researchedSpell = eventValue.SpellId;
@@ -1056,7 +1056,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
             {
                 case 0:
                     string reason = "";
-                    if (_hero.CastSpell(_hero.CastingSpellId, ref reason))
+                    if (_hero.CastSpell(SpellId.FromInt32(SpellIdExtensions.ToOriginal(_hero.CastingSpellId)), ref reason))
                     {
                         Book.Visible = false;
                     }
@@ -1067,7 +1067,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
 
                     break;
                 case 1:
-                    SelectSpell(UI.Engine.GamePack.SpellControl[_hero.CastingSpellId]);
+                    SelectSpell(UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_hero.CastingSpellId))]);
                     break;
                 default:
                     break;
@@ -1099,10 +1099,10 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         Player? player = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer);
         GamePack gamePack = UI.Engine.GamePack;
-        Spell? spell = gamePack.SpellControl[player.MagicControl.ResearchSpellId];
+        Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(player.MagicControl.ResearchSpellId))];
         if (spell is null && Mode == 3)
         {
-            spell = gamePack.SpellControl[_researchedSpell];
+            spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_researchedSpell))];
         }
 
         if (spell is not null)
@@ -1119,7 +1119,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         {
             if (_hero.Casting())
             {
-                Spell? spell = UI.Engine.GamePack.SpellControl[_hero.CastingSpellId];
+                Spell? spell = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_hero.CastingSpellId))];
                 if (spell is not null)
                 {
                     int x = sender.Window.AbsoluteLeft;
@@ -1137,9 +1137,9 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         {
             StrategicMap strategicMap = UI.Engine.StrategicMap;
             PlayerMagicControl control = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl;
-            if (control.ResearchSpellId != 0)
+            if (control.ResearchSpellId is not null)
             {
-                _ = control.ResearchSpell(0);
+                _ = control.ResearchSpell(null);
             }
             else
             {

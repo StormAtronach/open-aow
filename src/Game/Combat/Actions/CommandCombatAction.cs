@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -14,7 +15,7 @@ public class CommandCombatAction(CustomNode owner) : SingleTargetCombatAction(ow
 {
     public new const int ClassId = 131_763;
 
-    public int AbilityId { get; set; }
+    public AbilityId AbilityId { get; set; }
     public bool Successful { get; private set; }
 
     public override bool TouchSucceeded => Successful;
@@ -23,7 +24,7 @@ public class CommandCombatAction(CustomNode owner) : SingleTargetCombatAction(ow
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        AbilityId = persister.Int32("AbilityId", value: AbilityId);
+        AbilityId = persister.Id("AbilityId", value: AbilityId, width: IdWidth.Int32, fallback: 0);
         Successful = persister.Boolean("Successful", value: Successful);
     }
 

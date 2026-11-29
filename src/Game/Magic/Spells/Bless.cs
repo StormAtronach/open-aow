@@ -13,7 +13,7 @@ public class Bless : UnitSpell
     public Bless(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_blessText);
-        SpellId = 56;
+        SpellId = SpellId.Bless;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Water;
@@ -28,7 +28,7 @@ public class Bless : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(158);
+        return result && !target.GetAbilityEnabled(AbilityId.Blessed);
     }
 
     // UnitSpells.pas:805
@@ -36,9 +36,9 @@ public class Bless : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(158))
+            if (target.ExpandAbility(AbilityId.Blessed))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(158).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Blessed).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

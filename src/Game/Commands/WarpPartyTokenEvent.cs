@@ -47,7 +47,7 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             int selection = default;
             ArmyHexSprite? army = default;
             _ = ArmyId.RetrieveArmy(ref army, ref selection);
-            return GetEngine().GamePack.SpellControl.GetSpell<WarpParty>(EventSpellId).ValidTarget(army, WarpLocation.X, WarpLocation.Y, layer: WarpLocation.MapLevel);
+            return GetEngine().GamePack.SpellControl.GetSpell<WarpParty>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTarget(army, WarpLocation.X, WarpLocation.Y, layer: WarpLocation.MapLevel);
         }
 
         return result;
@@ -71,17 +71,17 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
         bool showTarget = engineStrategicMap.SeatedPlayer == source.Player || engineStrategicMap.VisibleForPlayer(field.HexX, field.HexY, field.HexLevel, player: engineStrategicMap.SeatedPlayer);
         ImageSequenceAnimation animation;
-        if (showSource && GetEngine().GamePack.SpellControl[EventSpellId].CastImages.ImageSequences[0] is not null)
+        if (showSource && GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0] is not null)
         {
             animation = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
-            animation.SetImageSequence(GetEngine().GamePack.SpellControl[EventSpellId].CastImages.ImageSequences[0]);
+            animation.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);
             _ = GetEngine().StrategicMap.PlaceHex(animation, x, y, L: layer);
         }
 
-        if (showTarget && GetEngine().GamePack.SpellControl[EventSpellId].CastImages.ImageSequences[0] is not null)
+        if (showTarget && GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0] is not null)
         {
             animation = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
-            animation.SetImageSequence(GetEngine().GamePack.SpellControl[EventSpellId].CastImages.ImageSequences[0]);
+            animation.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);
             _ = GetEngine().StrategicMap.PlaceHex(animation, field.HexX, field.HexY, L: field.HexLevel);
         }
 
@@ -98,12 +98,12 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         StrategicMap watchingStrategicMap = GetEngine().StrategicMap;
         if (source.Player == watchingStrategicMap.SeatedPlayer || watchingStrategicMap.Watching(x, y, L: layer, radius: 0) || watchingStrategicMap.Watching(field.HexX, field.HexY, L: field.HexLevel, radius: 0))
         {
-            _ = GetEngine().GamePack.SpellControl[EventSpellId].CastSounds.Play(0);
+            _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);
         }
 
         GamePack gamePack = GetEngine().GamePack;
-        Spell? spell = gamePack.SpellControl[EventSpellId];
-        gamePack.SpellControl[EventSpellId].CastingDone(source, mana: spell.BaseManaCost);
+        Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
         return false;
     }
 }

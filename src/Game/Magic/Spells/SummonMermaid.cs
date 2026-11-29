@@ -11,7 +11,7 @@ public class SummonMermaid : SummonSpell
     public SummonMermaid(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonMermaidText);
-        SpellId = 78;
+        SpellId = SpellId.SummonMermaid;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Death;

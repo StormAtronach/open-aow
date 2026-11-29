@@ -19,7 +19,7 @@ public class SmokeCloudSpell : GlobalTargetSpell
     public SmokeCloudSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SmokeCloudText);
-        SpellId = 74;
+        SpellId = SpellId.SmokeCloud;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Fire;
@@ -35,7 +35,7 @@ public class SmokeCloudSpell : GlobalTargetSpell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (targetEvent.Source.Player == strategicMap.SeatedPlayer || strategicMap.Watching(targetEvent.Location.X, targetEvent.Location.Y, L: targetEvent.Location.MapLevel, radius: 2))
         {
-            _ = GetEngine().GamePack.SpellControl[targetEvent.EventSpellId].CastSounds.Play(0);
+            _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(targetEvent.EventSpellId))].CastSounds.Play(0);
         }
 
         EngineResource resource = ((CustomNode)(object)GetEngine().GamePack.MapObjectResourceList).FindChild<EngineResource>(SmokeCloud.Resource.ClassId);

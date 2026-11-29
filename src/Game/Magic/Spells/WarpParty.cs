@@ -21,7 +21,7 @@ public class WarpParty : Spell
     public WarpParty(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_warpPartyText);
-        SpellId = 34;
+        SpellId = SpellId.WarpParty;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 2;

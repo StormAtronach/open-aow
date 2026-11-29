@@ -11,7 +11,7 @@ public class SummonAirElemental : SummonSpell
     public SummonAirElemental(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonAirElementalText);
-        SpellId = 27;
+        SpellId = SpellId.SummonAirElemental;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Air;

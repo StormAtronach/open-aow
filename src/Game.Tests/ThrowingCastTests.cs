@@ -180,14 +180,14 @@ public sealed class ThrowingCastTests
             field.StoredCount = 1;
             BattleAI ai = new(EngineFixture.Engine);
             int value = 7;
-            ai.EvalHex(null, ability: 0, spell: 0, 0, 0, ref value, hitWalls: true, friendly: false, U: null, ignoreWall: null);
+            ai.EvalHex(null, ability: AbilityId.Walking, spell: null, 0, 0, ref value, hitWalls: true, friendly: false, U: null, ignoreWall: null);
             Assert.Equal(7, value);
 
             CityWallDoor door = new(null) { Holder = EngineFixture.Engine };
             door.SetOwnerWithoutNotify(field);
             field.HexSpriteList[0] = door;
             value = 7;
-            ai.EvalHex(null, ability: 0, spell: 0, 0, 0, ref value, hitWalls: true, friendly: false, U: null, ignoreWall: null);
+            ai.EvalHex(null, ability: AbilityId.Walking, spell: null, 0, 0, ref value, hitWalls: true, friendly: false, U: null, ignoreWall: null);
             Assert.Equal(7, value);
         }
         finally

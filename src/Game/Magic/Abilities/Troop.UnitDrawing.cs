@@ -75,39 +75,39 @@ public partial class Troop
             result = -1;
         }
 
-        if (GetAbilityEnabled(96))
+        if (GetAbilityEnabled(AbilityId.Poisoned))
         {
             if (info.Looped)
             {
-                GetEngine().GamePack.AbilityControl[96].ImageSequences.ShowLooped(0, X + 32, Y + 32, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Poisoned].ImageSequences.ShowLooped(0, X + 32, Y + 32, GetEngine().StrategicMap.Frame, lockedSurface);
             }
             else
             {
-                _ = GetEngine().GamePack.AbilityControl[96].ImageSequences.Show(0, X + 32, Y + 32, frame: 4, lockedSurface);
+                _ = GetEngine().GamePack.AbilityControl[AbilityId.Poisoned].ImageSequences.Show(0, X + 32, Y + 32, frame: 4, lockedSurface);
             }
         }
 
-        if (GetAbilityEnabled(98))
+        if (GetAbilityEnabled(AbilityId.Vertigo))
         {
             if (info.Looped)
             {
-                GetEngine().GamePack.AbilityControl[98].ImageSequences.ShowLooped(0, X + 32, Y + 32, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Vertigo].ImageSequences.ShowLooped(0, X + 32, Y + 32, GetEngine().StrategicMap.Frame, lockedSurface);
             }
             else
             {
-                _ = GetEngine().GamePack.AbilityControl[98].ImageSequences.Show(0, X + 32, Y + 32, frame: 4, lockedSurface);
+                _ = GetEngine().GamePack.AbilityControl[AbilityId.Vertigo].ImageSequences.Show(0, X + 32, Y + 32, frame: 4, lockedSurface);
             }
         }
 
-        if (GetAbilityEnabled(93))
+        if (GetAbilityEnabled(AbilityId.Cursed))
         {
             if (info.Looped)
             {
-                GetEngine().GamePack.AbilityControl[93].ImageSequences.ShowLooped(0, X + 32, Y + 32, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Cursed].ImageSequences.ShowLooped(0, X + 32, Y + 32, GetEngine().StrategicMap.Frame, lockedSurface);
             }
             else
             {
-                _ = GetEngine().GamePack.AbilityControl[93].ImageSequences.Show(0, X + 32, Y + 32, frame: 4, lockedSurface);
+                _ = GetEngine().GamePack.AbilityControl[AbilityId.Cursed].ImageSequences.Show(0, X + 32, Y + 32, frame: 4, lockedSurface);
             }
         }
 
@@ -124,54 +124,54 @@ public partial class Troop
                 GetEngine().GamePack.CombatImages[4].Show(X + 18, Y + 10, lockedSurface);
             }
 
-            if (GetAbilityEnabled(48))
+            if (GetAbilityEnabled(AbilityId.Seduced))
             {
-                GetEngine().GamePack.AbilityControl[48].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Seduced].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(150))
+            if (GetAbilityEnabled(AbilityId.Dominated))
             {
-                GetEngine().GamePack.AbilityControl[150].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Dominated].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(149))
+            if (GetAbilityEnabled(AbilityId.Charmed))
             {
-                GetEngine().GamePack.AbilityControl[149].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Charmed].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(97))
+            if (GetAbilityEnabled(AbilityId.Webbed))
             {
-                GetEngine().GamePack.AbilityControl[97].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Webbed].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(92))
+            if (GetAbilityEnabled(AbilityId.Stunned))
             {
-                GetEngine().GamePack.AbilityControl[92].ImageSequences.ShowLooped(0, X + 32, Y + 35, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Stunned].ImageSequences.ShowLooped(0, X + 32, Y + 35, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(95))
+            if (GetAbilityEnabled(AbilityId.Frozen))
             {
-                GetEngine().GamePack.AbilityControl[95].ImageSequences.ShowLooped(0, X + 32, Y + 32, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Frozen].ImageSequences.ShowLooped(0, X + 32, Y + 32, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(94))
+            if (GetAbilityEnabled(AbilityId.Entangled))
             {
-                GetEngine().GamePack.AbilityControl[94].ImageSequences.ShowLooped(0, X + 32, Y + 35, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Entangled].ImageSequences.ShowLooped(0, X + 32, Y + 35, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(127))
+            if (GetAbilityEnabled(AbilityId.Burning))
             {
-                GetEngine().GamePack.AbilityControl[127].ImageSequences.ShowLooped(0, X + 32, Y + 35, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Burning].ImageSequences.ShowLooped(0, X + 32, Y + 35, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(107))
+            if (GetAbilityEnabled(AbilityId.Possessed))
             {
-                GetEngine().GamePack.AbilityControl[107].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.Possessed].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
             }
 
-            if (GetAbilityEnabled(34))
+            if (GetAbilityEnabled(AbilityId.TurnedUndead))
             {
-                GetEngine().GamePack.AbilityControl[34].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
+                GetEngine().GamePack.AbilityControl[AbilityId.TurnedUndead].ImageSequences.ShowLooped(0, X + 32, Y + 40, GetEngine().StrategicMap.Frame, lockedSurface);
             }
         }
 

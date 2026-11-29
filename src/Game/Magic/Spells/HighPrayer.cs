@@ -16,7 +16,7 @@ public class HighPrayer : CombatSpell
     public HighPrayer(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_highPrayerText);
-        SpellId = 102;
+        SpellId = SpellId.HighPrayer;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 0;
@@ -92,7 +92,7 @@ public class HighPrayer : CombatSpell
 
         if (value != 0)
         {
-            FastBattleSpellCommand command = new(52, creator: this)
+            FastBattleSpellCommand command = new(AbilityId.SpellCasting, creator: this)
             {
                 Target = null,
                 MoveCost = 1,

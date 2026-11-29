@@ -13,12 +13,12 @@ public class Warmonger : CityEnchantmentSpell
     public Warmonger(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WarmongerText);
-        SpellId = 58;
+        SpellId = SpellId.Warmonger;
         CityTargetMode = CityTargetModes.Own;
         EnchantmentId = CityEnchantmentId.Warmonger;
         CastDuration = 30;
         AIPriority = 600;
         AICastSituation = CityEnchantmentCastSpellSituations.Hex4City | CityEnchantmentCastSpellSituations.Hex3City;
-        EnchantmentSpellId = 50;
+        EnchantmentSpellId = SpellId.Flood;
     }
 }

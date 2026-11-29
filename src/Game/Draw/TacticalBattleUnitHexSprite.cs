@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWTC.pas.
 
+using System.Collections.Immutable;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Combat;
@@ -92,7 +93,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                 if (message.MessageId == 200704 && message.HexNumber == 0)
                 {
                     RandSeed = StrategicMap.Current.Random(16777215);
-                    SelfDestructCombatAction selfDestruct = GamePack.Current.AbilityControl.GetAbility<SelfDestructAbility>(65).CreateSelfDestructCombatAction(message.Param[0].As<CombatObject>(), target: Unit);
+                    SelfDestructCombatAction selfDestruct = GamePack.Current.AbilityControl.GetAbility<SelfDestructAbility>(AbilityId.SelfDestruct).CreateSelfDestructCombatAction(message.Param[0].As<CombatObject>(), target: Unit);
                     if (selfDestruct.Damage > 0)
                     {
                         SetAction(SpriteAction.Hit);
@@ -108,7 +109,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                     if (message.MessageId == 200707 && message.HexNumber == 0)
                     {
                         RandSeed = StrategicMap.Current.Random(16777215);
-                        spellDamage = GamePack.Current.SpellControl[117].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                        spellDamage = GamePack.Current.SpellControl[SpellId.Fireball].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                         if (spellDamage.Damage > 0)
                         {
                             SetAction(SpriteAction.Hit);
@@ -122,7 +123,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                         if (message.MessageId == 200715 && message.HexNumber == 0)
                         {
                             RandSeed = StrategicMap.Current.Random(16777215);
-                            spellDamage = GamePack.Current.SpellControl[113].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                            spellDamage = GamePack.Current.SpellControl[SpellId.CallFlames].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                             if (spellDamage.Damage > 0)
                             {
                                 SetAction(SpriteAction.Hit);
@@ -137,7 +138,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                             if (message.MessageId == 200714 && message.HexNumber == 0)
                             {
                                 RandSeed = StrategicMap.Current.Random(16777215);
-                                rangedDamage = GamePack.Current.AbilityControl.GetAbility<RangedAttackAbility>(31).CreateRangedAttackCombatAction(message.Param[0].As<CombatObject>(), target: Unit, attackPenalty: 0);
+                                rangedDamage = GamePack.Current.AbilityControl.GetAbility<RangedAttackAbility>(AbilityId.CallFlames).CreateRangedAttackCombatAction(message.Param[0].As<CombatObject>(), target: Unit, attackPenalty: 0);
                                 if (rangedDamage.Damage > 0)
                                 {
                                     SetAction(SpriteAction.Hit);
@@ -151,7 +152,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                 if (message.MessageId == 200723 && message.HexNumber == 0)
                                 {
                                     RandSeed = StrategicMap.Current.Random(16777215);
-                                    spellDamage = GamePack.Current.SpellControl[message.Param[1].Int].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                    spellDamage = GamePack.Current.SpellControl[SpellId.FromInt32(message.Param[1].Int)].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                     if (spellDamage.Damage > 0)
                                     {
                                         SetAction(SpriteAction.Hit);
@@ -165,7 +166,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                     if (message.MessageId == 200722 && message.HexNumber == 0)
                                     {
                                         RandSeed = StrategicMap.Current.Random(16777215);
-                                        rangedDamage = GamePack.Current.AbilityControl.GetAbility<RangedAttackAbility>(message.Param[1].Int).CreateRangedAttackCombatAction(message.Param[0].As<CombatObject>(), target: Unit, attackPenalty: 0);
+                                        rangedDamage = GamePack.Current.AbilityControl.GetAbility<RangedAttackAbility>(AbilityId.FromInt32(message.Param[1].Int)).CreateRangedAttackCombatAction(message.Param[0].As<CombatObject>(), target: Unit, attackPenalty: 0);
                                         if (rangedDamage.Damage > 0)
                                         {
                                             SetAction(SpriteAction.Hit);
@@ -179,7 +180,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                         if (message.MessageId == 200709 && message.HexNumber == 0)
                                         {
                                             RandSeed = StrategicMap.Current.Random(16777215);
-                                            spellDamage = GamePack.Current.SpellControl[104].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                            spellDamage = GamePack.Current.SpellControl[SpellId.DiseaseCloud].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                             if (spellDamage.Damage > 0)
                                             {
                                                 SetAction(SpriteAction.Hit);
@@ -193,7 +194,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                             if (message.MessageId == 200716 && message.HexNumber == 0)
                                             {
                                                 RandSeed = StrategicMap.Current.Random(16777215);
-                                                spellDamage = GamePack.Current.SpellControl[120].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                spellDamage = GamePack.Current.SpellControl[SpellId.FrostBeam].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                                 if (spellDamage.Damage > 0)
                                                 {
                                                     SetAction(SpriteAction.Hit);
@@ -207,7 +208,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                                 if (message.MessageId == 200710 && message.HexNumber == 0)
                                                 {
                                                     RandSeed = StrategicMap.Current.Random(16777215);
-                                                    spellDamage = GamePack.Current.SpellControl[116].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                    spellDamage = GamePack.Current.SpellControl[SpellId.GreatHail].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                                     if (spellDamage.Damage > 0)
                                                     {
                                                         SetAction(SpriteAction.Hit);
@@ -221,7 +222,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                                     if (message.MessageId == 200717 && message.HexNumber == 0)
                                                     {
                                                         RandSeed = StrategicMap.Current.Random(16777215);
-                                                        spellDamage = GamePack.Current.SpellControl[127].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                        spellDamage = GamePack.Current.SpellControl[SpellId.ShockWave].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                                         if (spellDamage.Damage > 0)
                                                         {
                                                             SetAction(SpriteAction.Hit);
@@ -235,7 +236,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                                         if (message.MessageId == 200718 && message.HexNumber == 0)
                                                         {
                                                             RandSeed = StrategicMap.Current.Random(16777215);
-                                                            spellDamage = GamePack.Current.SpellControl[128].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                            spellDamage = GamePack.Current.SpellControl[SpellId.SacrificialFlame].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                                             if (spellDamage.Damage > 0)
                                                             {
                                                                 SetAction(SpriteAction.Hit);
@@ -265,7 +266,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                                                         if (!Unit.Troop.GetMoveTypes().Contains(MoveTypes.Flying) && Owner.Terrain != TerrainType.Water && Owner.Terrain != TerrainType.Lava)
                                                                         {
                                                                             RandSeed = StrategicMap.Current.Random(16777215);
-                                                                            spellDamage = GamePack.Current.SpellControl[112].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                                            spellDamage = GamePack.Current.SpellControl[SpellId.Tremors].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                                                             if (spellDamage.Damage > 0)
                                                                             {
                                                                                 SetAction(SpriteAction.Hit);
@@ -332,7 +333,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                 return;
             }
 
-            if (((CombatMoveControl)info.Sender).UnitHexSprite.SelectedAbility <= -1 && (CombatObject.MeleeDamageTypes(((CombatMoveControl)info.Sender).UnitHexSprite.Unit) == DamageTypes.None || (Unit.GetAbilityEnabled(1) && !((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(1))) && !((CombatMoveControl)info.Sender).MoveFlags.Contains(CombatMoveModes.MoveRanged) && !((CombatMoveControl)info.Sender).MoveFlags.Contains(CombatMoveModes.Move))
+            if (((CombatMoveControl)info.Sender).UnitHexSprite.SelectedAbility <= -1 && (CombatObject.MeleeDamageTypes(((CombatMoveControl)info.Sender).UnitHexSprite.Unit) == DamageTypes.None || (Unit.GetAbilityEnabled(AbilityId.Flying) && !((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.Flying))) && !((CombatMoveControl)info.Sender).MoveFlags.Contains(CombatMoveModes.MoveRanged) && !((CombatMoveControl)info.Sender).MoveFlags.Contains(CombatMoveModes.Move))
             {
                 return;
             }
@@ -351,13 +352,13 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                 return;
             }
 
-            GamePack.Current.AbilityControl[((CombatMoveControl)info.Sender).UnitHexSprite.SelectedAbility].GetCombatInfo(((CombatMoveControl)info.Sender).UnitHexSprite.Unit.Troop, info: ref abilityInfo);
+            GamePack.Current.AbilityControl[AbilityId.FromInt32(((CombatMoveControl)info.Sender).UnitHexSprite.SelectedAbility)].GetCombatInfo(((CombatMoveControl)info.Sender).UnitHexSprite.Unit.Troop, info: ref abilityInfo);
             if (abilityInfo.TargetTypes.Contains(CombatTargetTypes.Friend) && Unit.Side == ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.Side)
             {
                 goto Touch;
             }
 
-            GamePack.Current.AbilityControl[((CombatMoveControl)info.Sender).UnitHexSprite.SelectedAbility].GetCombatInfo(((CombatMoveControl)info.Sender).UnitHexSprite.Unit.Troop, info: ref enemyInfo);
+            GamePack.Current.AbilityControl[AbilityId.FromInt32(((CombatMoveControl)info.Sender).UnitHexSprite.SelectedAbility)].GetCombatInfo(((CombatMoveControl)info.Sender).UnitHexSprite.Unit.Troop, info: ref enemyInfo);
             if (!enemyInfo.TargetTypes.Contains(CombatTargetTypes.Enemy))
             {
                 return;
@@ -369,7 +370,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
             }
 
         Touch:
-            if (GamePack.Current.AbilityControl.GetAbility<TouchAbility>(((CombatMoveControl)info.Sender).UnitHexSprite.SelectedAbility).CanTouch(((CombatMoveControl)info.Sender).UnitHexSprite.Unit, target: Unit))
+            if (GamePack.Current.AbilityControl.GetAbility<TouchAbility>(AbilityId.FromInt32(((CombatMoveControl)info.Sender).UnitHexSprite.SelectedAbility)).CanTouch(((CombatMoveControl)info.Sender).UnitHexSprite.Unit, target: Unit))
             {
                 moveResult.Code = 0;
             }
@@ -413,7 +414,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                 return;
             }
 
-            if (Unit.GetAbilityEnabled(1) != ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(1))
+            if (Unit.GetAbilityEnabled(AbilityId.Flying) != ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.Flying))
             {
                 return;
             }
@@ -573,7 +574,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
             int index = -1;
             for (int i = 0, last = Abilities.Count - 1; i <= last; i++)
             {
-                if (Abilities[i].Ability == abilityId)
+                if (Abilities[i].Ability.Value == abilityId)
                 {
                     index = i;
                 }
@@ -585,7 +586,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                 {
                     if (Unit.Troop.Moves == Unit.MovePoints)
                     {
-                        _ = GamePack.Current.AbilityControl[abilityId].ActivateCombat(Unit.Troop, reason: out _);
+                        _ = GamePack.Current.AbilityControl[AbilityId.FromInt32(abilityId)].ActivateCombat(Unit.Troop, reason: out _);
                         SelectedSpell = -1;
                         SelectedAbility = abilityId;
                         result = index;
@@ -593,14 +594,14 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                 }
                 else
                 {
-                    CombatMode combatMode = GamePack.Current.AbilityControl[abilityId].GetCombatMode(Unit.Troop);
+                    CombatMode combatMode = GamePack.Current.AbilityControl[AbilityId.FromInt32(abilityId)].GetCombatMode(Unit.Troop);
                     if (combatMode is >= CombatMode.ShortRange and <= CombatMode.LongRange)
                     {
                         if (Unit.Troop.Moves == Unit.MovePoints)
                         {
-                            CombatMap.Current.UnitSelection.RangedPathHexSprite.Range = GamePack.Current.AbilityControl[abilityId].GetCombatMode(Unit.Troop) == CombatMode.ShortRange
+                            CombatMap.Current.UnitSelection.RangedPathHexSprite.Range = GamePack.Current.AbilityControl[AbilityId.FromInt32(abilityId)].GetCombatMode(Unit.Troop) == CombatMode.ShortRange
                                 ? 4
-: GamePack.Current.AbilityControl[abilityId].GetCombatMode(Unit.Troop) == CombatMode.MediumRange
+: GamePack.Current.AbilityControl[AbilityId.FromInt32(abilityId)].GetCombatMode(Unit.Troop) == CombatMode.MediumRange
                                     ? 8
                                     : 12;
 
@@ -632,12 +633,12 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     }
 
     // AoWTC.pas:3870
-    public int SelectSpell(int spellId)
+    public int SelectSpell(SpellId spellId)
     {
         SpellCombatInfo info = default;
         CombatMap.Current.UnitSelection.DeactivateRangedPath();
-        SelectedSpell = spellId;
-        GamePack.Current.SpellControl[SelectedSpell].GetCombatInfo(Unit.Troop, ref info);
+        SelectedSpell = spellId.Value;
+        GamePack.Current.SpellControl[SpellId.FromInt32(SelectedSpell)].GetCombatInfo(Unit.Troop, ref info);
         if (info.Range != 0)
         {
             CombatMap.Current.UnitSelection.RangedPathHexSprite.Range = info.Range == -1 ? 100 : info.Range.TruncateToUInt16();
@@ -646,7 +647,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
             _ = CombatMap.Current.DynamicFixedVisibleHexSprite.AddChild(CombatMap.Current.UnitSelection.RangedPathHexSprite);
         }
 
-        int result = spellId;
+        int result = spellId.Value;
         for (int i = 0, last = CombatMap.Current.UnitSelection.MoveSettingsList.GetCount() - 1; i <= last; i++)
         {
             MoveSettings moveSettings = CombatMap.Current.UnitSelection.MoveSettingsList.GetMoveSettings(i);
@@ -654,7 +655,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         }
 
         CombatMap.Current.UnitSelection.RangedPath.Clear();
-        switch (TacticalTables.SpellTypes[spellId])
+        switch (TacticalTables.SpellTypes[spellId.Value])
         {
             case BattleEffectType.ScreenNESW:
             case BattleEffectType.SacredWrath:
@@ -731,13 +732,13 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         CombatAbilityCount = 0;
         for (int i = 1; i <= 169; i++)
         {
-            if (Unit.GetAbilityEnabled(i))
+            if (Unit.GetAbilityEnabled(AbilityId.FromInt32(i)))
             {
                 CombatAbilityRef ability = new()
                 {
-                    Ability = i
+                    Ability = AbilityId.FromInt32(i)
                 };
-                if (GamePack.Current.AbilityControl[i].GetControlType(Unit.Troop).Contains(AbilityControlTypes.CombatAction) && GamePack.Current.AbilityControl[i].GetCombatMode(Unit.Troop) != CombatMode.Melee)
+                if (GamePack.Current.AbilityControl[AbilityId.FromInt32(i)].GetControlType(Unit.Troop).Contains(AbilityControlTypes.CombatAction) && GamePack.Current.AbilityControl[AbilityId.FromInt32(i)].GetCombatMode(Unit.Troop) != CombatMode.Melee)
                 {
                     Abilities.Insert(CombatAbilityCount, item: ability);
                     CombatAbilityCount += 1;
@@ -761,7 +762,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         for (int i = 0, last = Abilities.Count - 1; i <= last; i++)
         {
             CombatAbilityRef ability = Abilities[i];
-            _ = names.AddObject(GamePack.Current.AbilityControl[ability.Ability].GetName(Unit.Troop), item: IntToObject(Abilities[i].Ability));
+            _ = names.AddObject(GamePack.Current.AbilityControl[ability.Ability].GetName(Unit.Troop), item: IntToObject(Abilities[i].Ability.Value));
             if (types is not null)
             {
                 CombatAbilityRef ability2 = Abilities[i];
@@ -820,7 +821,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         {
             if (path.Count > 1)
             {
-                TokenEvent? tokenEvent = CreateTacticalBattleAbilityTouchMoveTokenEvent(Unit, path, abilityId: SelectedAbility);
+                TokenEvent? tokenEvent = CreateTacticalBattleAbilityTouchMoveTokenEvent(Unit, path, abilityId: AbilityId.FromInt32(SelectedAbility));
                 if (tokenEvent is not null)
                 {
                     sbyte fUnitPlayer = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
@@ -832,7 +833,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
             else
             {
                 AbilityCombatInfo buffer = default;
-                GamePack.Current.AbilityControl[SelectedAbility].GetCombatInfo(Unit.Troop, info: ref buffer);
+                GamePack.Current.AbilityControl[AbilityId.FromInt32(SelectedAbility)].GetCombatInfo(Unit.Troop, info: ref buffer);
                 if (buffer.TargetTypes.Contains(CombatTargetTypes.Friend))
                 {
                     PathStep pathLocal = path[0];
@@ -850,7 +851,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
         if (StrategicMap.Current.TokenManager.PlayerReady(PlayerId.FromOriginal(player)))
         {
-            CombatAbilityRangedTokenEvent? tokenEvent = CreateTacticalBattleAbilityRangedTokenEvent(Unit, X, Y, abilityId: SelectedAbility, spellId: SelectedSpell);
+            CombatAbilityRangedTokenEvent? tokenEvent = CreateTacticalBattleAbilityRangedTokenEvent(Unit, X, Y, abilityId: AbilityId.FromInt32(SelectedAbility), spellId: SpellId.FromInt32(SelectedSpell));
             if (tokenEvent is not null)
             {
                 sbyte fUnitPlayer = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
@@ -863,7 +864,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         return false;
     }
 
-    private static ReadOnlySpan<int> StatusAbilities => [149, 150, 48, 92, 93, 94, 95, 96, 97, 98, 107, 163, 127, 34];
+    private static ImmutableArray<AbilityId> StatusAbilities { get; } = [AbilityId.Charmed, AbilityId.Dominated, AbilityId.Seduced, AbilityId.Stunned, AbilityId.Cursed, AbilityId.Entangled, AbilityId.Frozen, AbilityId.Poisoned, AbilityId.Webbed, AbilityId.Vertigo, AbilityId.Possessed, AbilityId.FireAura, AbilityId.Burning, AbilityId.TurnedUndead];
 
     public static void OriginalUnitAssert(string message, string fileName, int lineNumber) => Assert(false, message, file: fileName, line: lineNumber);
 
@@ -874,7 +875,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         return tacticalBattleMeleeMoveTokenEvent;
     }
 
-    private static CombatAbilityTouchMoveTokenEvent? CreateTacticalBattleAbilityTouchMoveTokenEvent(TacticalBattleUnit unitObject, MovePath path, int abilityId)
+    private static CombatAbilityTouchMoveTokenEvent? CreateTacticalBattleAbilityTouchMoveTokenEvent(TacticalBattleUnit unitObject, MovePath path, AbilityId abilityId)
     {
         CombatAbilityTouchMoveTokenEvent tacticalBattleAbilityTouchMoveTokenEvent = new(null) { Holder = unitObject };
         if (tacticalBattleAbilityTouchMoveTokenEvent is not null)
@@ -885,7 +886,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         return tacticalBattleAbilityTouchMoveTokenEvent;
     }
 
-    private static CombatAbilityRangedTokenEvent? CreateTacticalBattleAbilityRangedTokenEvent(TacticalBattleUnit unitObject, int X, int Y, int abilityId, int spellId)
+    private static CombatAbilityRangedTokenEvent? CreateTacticalBattleAbilityRangedTokenEvent(TacticalBattleUnit unitObject, int X, int Y, AbilityId abilityId, SpellId spellId)
     {
         CombatAbilityRangedTokenEvent tacticalBattleAbilityRangedTokenEvent = new(null) { Holder = unitObject };
         if (tacticalBattleAbilityRangedTokenEvent is not null)

@@ -18,7 +18,7 @@ public class EnchantedRoads : GlobalEnchantmentSpell
     public EnchantedRoads(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.EnchantedRoadsText);
-        SpellId = 44;
+        SpellId = SpellId.EnchantedRoads;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;
@@ -45,7 +45,7 @@ public class EnchantedRoads : GlobalEnchantmentSpell
         };
         animation.Activate();
         TwinkleAnimation twinkle = new(null) { Holder = CreationHolder() };
-        twinkle.Setup(GetEngine().GamePack.SpellControl[44].CastImages.ImageSequences[0], mode: TwinkleModes.Rotate, count: 50, radius: 64, duration: 50, startDelay: 30);
+        twinkle.Setup(GetEngine().GamePack.SpellControl[SpellId.EnchantedRoads].CastImages.ImageSequences[0], mode: TwinkleModes.Rotate, count: 50, radius: 64, duration: 50, startDelay: 30);
         _ = GetEngine().StrategicMap.PlaceHex(twinkle, x, y, l);
         _ = CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);

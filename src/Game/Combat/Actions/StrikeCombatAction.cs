@@ -41,13 +41,13 @@ public class StrikeCombatAction(CustomNode owner) : DamageCombatAction(owner)
 
         if (StrikeMode.Contains(StrikeModes.CausedFear) && target is CombatUnit fearTarget)
         {
-            _ = GetEngine().GamePack.AbilityControl[108].Expand(fearTarget.Troop);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(fearTarget.Troop);
         }
 
         if (StrikeMode.Contains(StrikeModes.Entangled) && target is CombatUnit entangledTarget)
         {
-            _ = GetEngine().GamePack.AbilityControl[94].Expand(entangledTarget.Troop);
-            UnitEnchantmentAbilityData data = entangledTarget.Troop.GetAbilityData<UnitEnchantmentAbilityData>(94);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Entangled].Expand(entangledTarget.Troop);
+            UnitEnchantmentAbilityData data = entangledTarget.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Entangled);
             data?.EnchantmentPlayerIndex = PlayerId.FromOriginal(source.CombatPlayer);
         }
     }
@@ -76,12 +76,12 @@ public class StrikeCombatAction(CustomNode owner) : DamageCombatAction(owner)
         base.Generate(source, target, attack, damage, damageTypes);
         if (Damage != 0)
         {
-            if (source.GetAbilityEnabled(51) && !target.GetAbilityEnabled(67) && HitChance.HitRole(3 - target.GetResistance()))
+            if (source.GetAbilityEnabled(AbilityId.CauseFear) && !target.GetAbilityEnabled(AbilityId.Fearless) && HitChance.HitRole(3 - target.GetResistance()))
             {
                 StrikeMode |= StrikeModes.CausedFear;
             }
 
-            if (source.GetAbilityEnabled(119) && HitChance.HitRole(7 - target.GetResistance()))
+            if (source.GetAbilityEnabled(AbilityId.EntangleStrike) && HitChance.HitRole(7 - target.GetResistance()))
             {
                 StrikeMode |= StrikeModes.Entangled;
             }

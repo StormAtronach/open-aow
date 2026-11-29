@@ -20,7 +20,7 @@ public class FreezeWater : GlobalTargetSpell
     public FreezeWater(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_freezeWaterText);
-        SpellId = 10;
+        SpellId = SpellId.FreezeWater;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Water;

@@ -446,7 +446,7 @@ public sealed class NetworkTroopHoldTests
             _ = targets.AddUnit(targetUnit);
 
             UnitSpellTokenEvent validatedSpell = new(null) { Holder = EngineFixture.Engine };
-            validatedSpell.Initialize(spellId: spellId, source: caster, targets: targets, mana: 0);
+            validatedSpell.Initialize(spellId: SpellId.FromInt32(spellId), source: caster, targets: targets, mana: 0);
             targets.Clear();
             Assert.Equal(targetRefBefore, targetUnit.RefCount);
 
@@ -754,7 +754,7 @@ public sealed class NetworkTroopHoldTests
 
         public override MoveTypes GetMoveTypes() => MoveTypes.Walking;
 
-        public override int GetAbilityLevel(int abilityId) => 0;
+        public override int GetAbilityLevel(AbilityId abilityId) => 0;
 
         public override int GetRace() => -1;
 

@@ -212,7 +212,7 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
     // aowTCMapEvents.pas:235
     public void CombatMapActivateAbility(AbilityActivation info)
     {
-        if (info.AbilityId == 52)
+        if (info.AbilityId == AbilityId.SpellCasting)
         {
             UI.SpellBook.ShowCombatCasting(info);
         }
@@ -310,8 +310,8 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
                     window.TargetSelectPanel.Visible = false;
                     SpellCombatInfo info = default;
                     GamePack gamePack = window.UI.Engine.GamePack;
-                    gamePack.SpellControl[window.UI.General.CombatUnit.SelectedSpell].GetCombatInfo(window.UI.General.CombatUnit.Unit.Troop, ref info);
-                    Spell? spell = gamePack.SpellControl[window.UI.General.CombatUnit.SelectedSpell];
+                    gamePack.SpellControl[SpellId.FromInt32(window.UI.General.CombatUnit.SelectedSpell)].GetCombatInfo(window.UI.General.CombatUnit.Unit.Troop, ref info);
+                    Spell? spell = gamePack.SpellControl[SpellId.FromInt32(window.UI.General.CombatUnit.SelectedSpell)];
                     window.AbilityNameLabel.Text = spell.SpellName;
                     window.AbilityAttackLabel.Text = info.Attack > 0 ? ((int)info.Attack).ToString(CultureInfo.InvariantCulture) : "-";
                     window.AbilityDamageLabel.Text = info.Damage > 0 ? ((int)info.Damage).ToString(CultureInfo.InvariantCulture) : "-";
@@ -378,8 +378,8 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
                     window.TargetSelectPanel.Visible = false;
                     AbilityCombatInfo abilityCombatInfo = default;
                     GamePack engineGamePack = window.UI.Engine.GamePack;
-                    engineGamePack.AbilityControl[window.UI.General.CombatUnit.SelectedAbility].GetCombatInfo(window.UI.General.CombatUnit.Unit.Troop, info: ref abilityCombatInfo);
-                    string name = engineGamePack.AbilityControl[window.UI.General.CombatUnit.SelectedAbility].GetName(window.UI.General.CombatUnit.Unit.Troop);
+                    engineGamePack.AbilityControl[AbilityId.FromInt32(window.UI.General.CombatUnit.SelectedAbility)].GetCombatInfo(window.UI.General.CombatUnit.Unit.Troop, info: ref abilityCombatInfo);
+                    string name = engineGamePack.AbilityControl[AbilityId.FromInt32(window.UI.General.CombatUnit.SelectedAbility)].GetName(window.UI.General.CombatUnit.Unit.Troop);
                     window.AbilityNameLabel.Text = name;
                     window.AbilityAttackLabel.Text = abilityCombatInfo.Attack > 0 ? ((int)abilityCombatInfo.Attack).ToString(CultureInfo.InvariantCulture) : "-";
                     window.AbilityDamageLabel.Text = abilityCombatInfo.Damage > 0 ? ((int)abilityCombatInfo.Damage).ToString(CultureInfo.InvariantCulture) : "-";

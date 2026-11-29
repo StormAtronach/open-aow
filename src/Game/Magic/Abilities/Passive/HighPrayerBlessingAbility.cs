@@ -11,7 +11,7 @@ public class HighPrayerBlessingAbility : DurationAbility
     public HighPrayerBlessingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_highPrayerBlessingText);
-        AbilityId = 100;
+        AbilityId = AbilityId.HighPrayerBlessing;
         AbilityType = AbilityType.Enhancement;
         DurationMode = DurationMode.EntireCombat;
         SelectionTypes = AbilitySelectionTypes.None;

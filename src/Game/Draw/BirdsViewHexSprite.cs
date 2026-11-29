@@ -4,7 +4,7 @@ using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Magic.Abilities;
-
+using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
@@ -57,7 +57,7 @@ public sealed class BirdsViewHexSprite(CustomNode owner) : FixedVisibleHexSprite
                 if (_frame - delay >= 0)
                 {
                     AbilityRules.PolarToCartesian(direction, radius, out int x, out int y);
-                    _ = GamePack.Current.SpellControl[57].CastImages.Show(0, pixelX + x, pixelY + y, frame: _frame - delay, lockedSurface);
+                    _ = GamePack.Current.SpellControl[SpellId.Watcher].CastImages.Show(0, pixelX + x, pixelY + y, frame: _frame - delay, lockedSurface);
                 }
             }
 
@@ -75,7 +75,7 @@ public sealed class BirdsViewHexSprite(CustomNode owner) : FixedVisibleHexSprite
         _y = Y;
         _layer = layer;
         _frame = 0;
-        _ = GamePack.Current.SpellControl[2].CastSounds.Play(0);
+        _ = GamePack.Current.SpellControl[SpellId.BirdsView].CastSounds.Play(0);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         MapLevel level = StrategicMap.Current.MapContainer.MapLevels[layer];
         while (walk.Radius <= radius)

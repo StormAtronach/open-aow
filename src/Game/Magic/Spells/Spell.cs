@@ -40,7 +40,7 @@ public class Spell : EngineObject
 
     public string SpellName { get; protected init; } = "";
     public SpellControlTypes SpellControlTypes { get; protected init; }
-    public int SpellId { get; protected init; }
+    public SpellId SpellId { get; protected init; }
 
     public int BaseManaCost { get; protected set; }
     public int ResearchCost { get; private set; }

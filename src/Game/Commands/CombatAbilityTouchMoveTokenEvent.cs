@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from CombatTE.pas.
 using System.Globalization;
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat;
@@ -24,7 +25,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
 
     private BattleEffectSprite _effect;
 
-    public int AbilityId { get; set; }
+    public AbilityId? AbilityId { get; set; } = default(AbilityId);
 
     private BattleEffectType _effectType;
     private bool _successful;
@@ -35,7 +36,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        AbilityId = persister.Int32("AbilityId", value: AbilityId);
+        AbilityId = persister.OptionalId("AbilityId", value: AbilityId, width: IdWidth.Int32, fallback: 0);
     }
 
     // CombatTE.pas:633
@@ -53,10 +54,10 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                 case TokenStep.Start:
                     try
                     {
-                        _effectType = TacticalTables.AbilityTypes[AbilityId];
+                        _effectType = TacticalTables.AbilityTypes[AbilityIdExtensions.ToOriginal(AbilityId)];
                         Unit.UnitHexSprite.CancelMove();
                         Unit.UnitHexSprite.Unselect();
-                        Unit.UnitHexSprite.SelectedAbility = AbilityId;
+                        Unit.UnitHexSprite.SelectedAbility = AbilityIdExtensions.ToOriginal(AbilityId);
                         CombatMap combatMap = GetEngine().CombatMap;
                         bool notExplorationEnabled = !combatMap.ExplorationEnabled;
                         if (!notExplorationEnabled)
@@ -79,13 +80,13 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                         PathStep pathX = Path[0];
                         int meleeDirIndex = TacticalTables.GetMeleeDirectionIndex(Unit.UnitHexSprite.HexX, fUnitHexSpriteHexX - pathX.Location.X, fUnitHexSpriteHexY - pathY.Location.Y);
                         Unit.UnitHexSprite.SetDirection(meleeDirIndex.TruncateToByte());
-                        if (AbilityId == 65)
+                        if (AbilityId == Magic.Abilities.AbilityId.SelfDestruct)
                         {
                             Step = TokenStep.InitializeStrike;
                         }
                         else
                         {
-                            if (AbilityId == 114)
+                            if (AbilityId == Magic.Abilities.AbilityId.RoundAttack)
                             {
                                 Step = TokenStep.ExecuteStrike;
                                 Unit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.RoundAttack);
@@ -99,7 +100,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                 hexSprite = engineCombatMap.MapContainer.MapLevels[0].GetField(path2.Location.X, path.Location.Y).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
                                 PreviousUnit = hexSprite?.Unit;
 
-                                if (PreviousUnit is not null && AbilityId != 117)
+                                if (PreviousUnit is not null && AbilityId != Magic.Abilities.AbilityId.WallCrushing)
                                 {
                                     PreviousUnit.UnitHexSprite.SetDirection((Unit.UnitHexSprite.Direction + 3).TruncateToByte());
                                     if (PreviousUnit.UnitHexSprite.Direction > 6)
@@ -109,7 +110,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                 }
                                 else
                                 {
-                                    if (AbilityId == 117)
+                                    if (AbilityId == Magic.Abilities.AbilityId.WallCrushing)
                                     {
                                         PathStep path3 = Path[0];
                                         PathStep path4 = Path[0];
@@ -121,7 +122,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                             _wall = engineCombatMap.MapContainer.MapLevels[0].GetField(path6.Location.X, path5.Location.Y).FindOwnedChild(2_229_510) as CityWall;
                                         }
 
-                                        if (_wall is null && AbilityId == 117)
+                                        if (_wall is null && AbilityId == Magic.Abilities.AbilityId.WallCrushing)
                                         {
                                             result = MoveStatus.Done;
                                         }
@@ -138,7 +139,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch
                     {
-                        _ = MessageBox(0, text: "Error during Token Start", caption: $"Error - TCTouchToken {AbilityId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        _ = MessageBox(0, text: "Error during Token Start", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
                     }
 
                     break;
@@ -153,7 +154,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch
                     {
-                        _ = MessageBox(0, text: "Error during Token StepUp", caption: $"Error - TCTouchToken {AbilityId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        _ = MessageBox(0, text: "Error during Token StepUp", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
                     }
 
                     break;
@@ -166,7 +167,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             if (Unit.UnitHexSprite.ActionDone)
                             {
                                 _effect = GetEngine().CombatMap.AddEffect(_effectType);
-                                _effect.AbilityIndex = AbilityId;
+                                _effect.AbilityIndex = Magic.Abilities.AbilityId.FromInt32(AbilityIdExtensions.ToOriginal(AbilityId));
                                 point = new Point3D();
                                 int hexY = PreviousUnit.UnitHexSprite.HexY;
                                 int x2 = point.X;
@@ -181,11 +182,11 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                         }
                         else
                         {
-                            if (_wall is not null || AbilityId == 65)
+                            if (_wall is not null || AbilityId == Magic.Abilities.AbilityId.SelfDestruct)
                             {
-                                switch (AbilityId)
+                                switch (AbilityIdExtensions.ToOriginal(AbilityId))
                                 {
-                                    case 117:
+                                    case Magic.Abilities.AbilityId.Values.WallCrushing:
                                         Step = TokenStep.End;
                                         RandSeed = GetEngine().StrategicMap.Random(16777215);
                                         int defense = _wall.GetDefense();
@@ -193,9 +194,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                         _wall.SetHitPoints(_wall.HitPoints - executeDamageRole);
                                         Unit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.StepBack);
                                         break;
-                                    case 65:
+                                    case Magic.Abilities.AbilityId.Values.SelfDestruct:
                                         _effect = GetEngine().CombatMap.AddEffect(_effectType);
-                                        _effect.AbilityIndex = AbilityId;
+                                        _effect.AbilityIndex = Magic.Abilities.AbilityId.FromInt32(AbilityIdExtensions.ToOriginal(AbilityId));
                                         point = new Point3D();
                                         PathStep path = Path[1];
                                         int x3 = point.X;
@@ -215,7 +216,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch
                     {
-                        _ = MessageBox(0, text: "Error during Token InitStrike", caption: $"Error - TCTouchToken {AbilityId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        _ = MessageBox(0, text: "Error during Token InitStrike", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
                     }
 
                     break;
@@ -231,9 +232,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             }
                             else
                             {
-                                switch (AbilityId)
+                                switch (AbilityIdExtensions.ToOriginal(AbilityId))
                                 {
-                                    case 114:
+                                    case Magic.Abilities.AbilityId.Values.RoundAttack:
                                         if (Unit.UnitHexSprite.ActionDone || Unit.UnitHexSprite.ActionFrame >= 17)
                                         {
                                             result = MoveStatus.Done;
@@ -252,7 +253,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                                 }
                                                 else
                                                 {
-                                                    if (hexSprite.Unit.GetAbilityEnabled(1))
+                                                    if (hexSprite.Unit.GetAbilityEnabled(Magic.Abilities.AbilityId.Flying))
                                                     {
                                                         PreviousUnit = null;
                                                     }
@@ -296,8 +297,8 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                 else
                                 {
                                     // GetAbility asserts on a negative id. The touch switch did nothing for one, so a negative id stays off that lookup.
-                                    CombatAction? touchAction = AbilityId >= 0
-                                        ? GetEngine().GamePack.AbilityControl[AbilityId]?.CreateTouchMoveCombatAction(Unit, target: PreviousUnit)
+                                    CombatAction? touchAction = AbilityId is { } abilityId && abilityId.Value >= 0
+                                        ? GetEngine().GamePack.AbilityControl[abilityId]?.CreateTouchMoveCombatAction(Unit, target: PreviousUnit)
                                         : null;
                                     if (touchAction is not null)
                                     {
@@ -322,7 +323,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                     }
                                 }
 
-                                if (!Unit.GetEnabled() || ((AbilityId is 106 or 107) && _successful))
+                                if (!Unit.GetEnabled() || ((AbilityId == Magic.Abilities.AbilityId.Possess || AbilityId == Magic.Abilities.AbilityId.Possessed) && _successful))
                                 {
                                     result = MoveStatus.Done;
                                 }
@@ -355,9 +356,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             {
                                 if (Unit.GetEnabled())
                                 {
-                                    switch (AbilityId)
+                                    switch (AbilityIdExtensions.ToOriginal(AbilityId))
                                     {
-                                        case 65:
+                                        case Magic.Abilities.AbilityId.Values.SelfDestruct:
                                             if (_effect.Frame == 5)
                                             {
                                                 message.MessageId = 200704;
@@ -387,7 +388,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch
                     {
-                        _ = MessageBox(0, text: "Error during Token ExeStrike", caption: $"Error - TCTouchToken {AbilityId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        _ = MessageBox(0, text: "Error during Token ExeStrike", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
                     }
 
                     break;
@@ -419,7 +420,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch
                     {
-                        _ = MessageBox(0, text: "Error during Token StrikeBack", caption: $"Error - TCTouchToken {AbilityId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        _ = MessageBox(0, text: "Error during Token StrikeBack", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
                     }
 
                     break;
@@ -446,7 +447,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch
                     {
-                        _ = MessageBox(0, text: "Error during Token ExeStrikeBack", caption: $"Error - TCTouchToken {AbilityId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        _ = MessageBox(0, text: "Error during Token ExeStrikeBack", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
                     }
 
                     break;
@@ -484,7 +485,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
         }
         catch
         {
-            _ = MessageBox(0, text: "Error during Token", caption: $"Error - TCTouchToken {AbilityId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+            _ = MessageBox(0, text: "Error during Token", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
         }
 
         return result;

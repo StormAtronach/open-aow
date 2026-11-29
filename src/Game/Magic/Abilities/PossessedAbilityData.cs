@@ -20,5 +20,5 @@ public class PossessedAbilityData(CustomNode owner) : AbilityData(owner)
     }
 
     // AoWAb.PAS:2551
-    public override int GetAbilityId() => 107;
+    public override AbilityId? GetAbilityId() => AbilityId.Possessed;
 }

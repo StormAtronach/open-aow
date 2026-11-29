@@ -12,7 +12,7 @@ public class DecayAbility : DurationAbility
     public DecayAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_decayText);
-        AbilityId = 131;
+        AbilityId = AbilityId.Decay;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.EntireCombat;
         SelectionTypes = AbilitySelectionTypes.None;

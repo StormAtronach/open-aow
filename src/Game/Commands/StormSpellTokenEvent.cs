@@ -33,9 +33,9 @@ public class StormSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         _ = base.Process(source, value);
         if (value == 0)
         {
-            _storm = GetEngine().GamePack.SpellControl.GetSpell<StormSpell>(EventSpellId).CreateStorm();
+            _storm = GetEngine().GamePack.SpellControl.GetSpell<StormSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).CreateStorm();
             _storm.InitializeStorm(source.Player, Location.X, Location.Y, L: Location.MapLevel);
-            GetEngine().GamePack.SpellControl[EventSpellId].CastingDone(source, mana: EventMana);
+            GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         }
         if (!_storm.UpdateStorm())
         {

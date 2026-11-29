@@ -45,7 +45,7 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
         ConstructionList.Items.Clear();
         ConstructionCostList.Items.Clear();
         ConstructionTurnsList.Items.Clear();
-        ConstructionControlList controls = UI.Engine.GamePack.AbilityControl.GetAbility<ConstructAbility>(125).ConstructionControls;
+        ConstructionControlList controls = UI.Engine.GamePack.AbilityControl.GetAbility<ConstructAbility>(AbilityId.Construct).ConstructionControls;
         for (int i = 0, last = controls.Count - 1; i <= last; i++)
         {
             ConstructionControl control = controls.GetConstructionControl(i);
