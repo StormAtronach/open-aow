@@ -20,7 +20,8 @@ public sealed partial class BattleEffectSprite
         ImageSequence? sequence;
         void SelectSequence(int number)
         {
-            sequence = AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[number]
+            sequence = AbilityIndex == AbilityId.SpellCasting
+                ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[number]
                 : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[number];
         }
 
