@@ -67,7 +67,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
     }
 
     // AoWTC.pas:5244
-    public void NewFrame(object sender)
+    public void NewFrame(object? sender, EventArgs e)
     {
         BattleEffectSprite? effect;
         int j = default;

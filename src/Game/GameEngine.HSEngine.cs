@@ -28,13 +28,13 @@ public partial class GameEngine : OwningNode
 {
     private GameMap? _hexSpriteMap;
 
-    internal event NotifyEvent<GameMap>? HexSpriteMapLoaded;
+    internal event EventHandler<GameMapEventArgs>? HexSpriteMapLoaded;
 
-    internal event NotifyEvent<GameMap>? HexSpriteMapClosing;
+    internal event EventHandler<GameMapEventArgs>? HexSpriteMapClosing;
 
-    internal event NotifyEvent<GameEngine>? HexSpriteSetLoaded;
+    internal event EventHandler? HexSpriteSetLoaded;
 
-    internal event NotifyEvent<GameEngine>? HexSpriteSetClosing;
+    internal event EventHandler? HexSpriteSetClosing;
 
     // HSEngine.pas:5210
     // The preflight of the file boundary finishes before the current map is freed. A refused
@@ -73,7 +73,7 @@ public partial class GameEngine : OwningNode
                 ReadTree(tree, objectValue: _hexSpriteMap, progress: progress, onError: EditorErrorHandler(_hexSpriteMap), dropped: dropped);
                 ActivateEngineObject(_hexSpriteMap);
                 _hexSpriteMap.SetProgressHandler(null);
-                HexSpriteMapLoaded?.Invoke(_hexSpriteMap);
+                HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
             }
             catch
             {
@@ -167,9 +167,9 @@ public partial class GameEngine : OwningNode
     // HSEngine.pas:5093
     public virtual void CloseHss()
     {
-        NotifyEvent<GameEngine>? handlers = HexSpriteSetClosing;
+        EventHandler? handlers = HexSpriteSetClosing;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(HexSpriteSetClosing));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
         GamePack.Clear();
         HssFileName = "noname.hss";
     }
@@ -234,9 +234,9 @@ public partial class GameEngine : OwningNode
             EngineMessage.InitializeMessage(out EngineMessage message, messageId: 65556, sender: this);
             GamePack.MessageProc(ref message, sender: this);
             ControlNode.MessageProc(ref message, sender: this);
-            NotifyEvent<GameEngine>? handlers = HexSpriteSetLoaded;
+            EventHandler? handlers = HexSpriteSetLoaded;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(HexSpriteSetLoaded));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
         }
         finally
         {
@@ -333,7 +333,7 @@ public partial class GameEngine : OwningNode
                 ReadTree(tree, objectValue: result, progress: progress, onError: EditorErrorHandler(result));
                 ActivateEngineObject(result);
                 result.SetProgressHandler(null);
-                HexSpriteMapLoaded?.Invoke(result);
+                HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(result));
             }
             catch
             {
@@ -392,7 +392,7 @@ public partial class GameEngine : OwningNode
                     ReadTree(tree, objectValue: _hexSpriteMap, progress: progress, onError: EditorErrorHandler(_hexSpriteMap), dropped: dropped);
                     ActivateEngineObject(_hexSpriteMap);
                     _hexSpriteMap.SetProgressHandler(null);
-                    HexSpriteMapLoaded?.Invoke(_hexSpriteMap);
+                    HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
                 }
                 catch
                 {
@@ -492,7 +492,7 @@ public partial class GameEngine : OwningNode
         SetHexSpriteMap(CreateEngineObject<GameMap>(classId, owner: this));
         _hexSpriteMap.Status |= HexSpriteMapStatuses.Editting;
         ActivateEngineObject(_hexSpriteMap);
-        HexSpriteMapLoaded?.Invoke(_hexSpriteMap);
+        HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
         return _hexSpriteMap;
     }
 

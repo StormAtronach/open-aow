@@ -112,13 +112,13 @@ public sealed partial class StrategicMap : GameMap
 
     private string _sessionName = "";
 
-    public event NotifyEvent<Leader>? LeaderChanged;
+    public event EventHandler<LeaderEventArgs>? LeaderChanged;
 
     internal void OnLeaderChanged(Leader leader)
     {
-        NotifyEvent<Leader>? handlers = LeaderChanged;
+        EventHandler<LeaderEventArgs>? handlers = LeaderChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(LeaderChanged));
-        handlers?.Invoke(leader);
+        handlers?.Invoke(this, e: new LeaderEventArgs(leader));
     }
 
     public bool ShowIndependentMoves { get; set; }
@@ -131,51 +131,51 @@ public sealed partial class StrategicMap : GameMap
 
     private int _relationsChangedLockCount;
 
-    public event NotifyEvent<StrategicMap>? PlayerChanged;
+    public event EventHandler? PlayerChanged;
 
-    public event NotifyEvent<PlayerControl>? DayStarted;
+    public event EventHandler<PlayerControlEventArgs>? DayStarted;
 
     internal void OnDayStarted(PlayerControl playerControl)
     {
-        NotifyEvent<PlayerControl>? handlers = DayStarted;
+        EventHandler<PlayerControlEventArgs>? handlers = DayStarted;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(DayStarted));
-        handlers?.Invoke(playerControl);
+        handlers?.Invoke(this, e: new PlayerControlEventArgs(playerControl));
     }
 
-    public event NotifyEvent<sbyte>? TurnStarted;
+    public event EventHandler<PlayerIndexEventArgs>? TurnStarted;
 
     internal void OnTurnStarted(sbyte value)
     {
-        NotifyEvent<sbyte>? handlers = TurnStarted;
+        EventHandler<PlayerIndexEventArgs>? handlers = TurnStarted;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(TurnStarted));
-        handlers?.Invoke(value);
+        handlers?.Invoke(this, e: new PlayerIndexEventArgs(value));
     }
 
-    public event NotifyEvent<sbyte>? TurnEnded;
+    public event EventHandler<PlayerIndexEventArgs>? TurnEnded;
 
-    public event NotifyEvent<StrategicMap>? CurrentPlayerChanged;
+    public event EventHandler? CurrentPlayerChanged;
 
-    public event NotifyEvent<StrategicMap>? SeatedPlayerChanged;
+    public event EventHandler? SeatedPlayerChanged;
 
-    public event NotifyEvent<Battle>? CombatTriggered;
+    public event EventHandler<BattleEventArgs>? CombatTriggered;
 
-    public event NotifyEvent<sbyte>? PlayerTerminated;
+    public event EventHandler<PlayerIndexEventArgs>? PlayerTerminated;
 
-    public event NotifyEvent<StrategicMap>? GameEnded;
+    public event EventHandler? GameEnded;
 
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Public event GameTerminated keeps this backing field until the port raises it.")]
-    private NotifyEvent<StrategicMap>? _gameTerminated;
+    private EventHandler? _gameTerminated;
 
-    public event NotifyEvent<StrategicMap>? GameTerminated { add => _gameTerminated += value; remove => _gameTerminated -= value; }
+    public event EventHandler? GameTerminated { add => _gameTerminated += value; remove => _gameTerminated -= value; }
 
     public bool ExitPending { get; private set; }
 
-    public event NotifyEvent<StrategicMap>? ExitingGame;
+    public event EventHandler? ExitingGame;
 
     private int _gameOverLockCount;
     private readonly EventLogList _executeEventLogBuffer;
 
-    public event NotifyEvent<ExecuteEventLogNotification>? ExecutingEventLog;
+    public event EventHandler<ExecuteEventLogEventArgs>? ExecutingEventLog;
 
     private readonly ExecuteEventLogCallbackList _executeEventLogCallBacks;
 
@@ -183,25 +183,25 @@ public sealed partial class StrategicMap : GameMap
 
     private int _executeEventLogDelay;
 
-    public event NotifyEvent<AbilityActivation>? AbilityActivated;
+    public event EventHandler<AbilityActivationEventArgs>? AbilityActivated;
 
     internal void OnAbilityActivated(AbilityActivation abilityActivation)
     {
-        NotifyEvent<AbilityActivation>? handlers = AbilityActivated;
+        EventHandler<AbilityActivationEventArgs>? handlers = AbilityActivated;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(AbilityActivated));
-        handlers?.Invoke(abilityActivation);
+        handlers?.Invoke(this, e: new AbilityActivationEventArgs(abilityActivation));
     }
 
-    public event NotifyEvent<EngineObject>? DiplomaticRelationsChanged;
+    public event EventHandler<DiplomaticRelationsEventArgs>? DiplomaticRelationsChanged;
 
     internal void OnDiplomaticRelationsChanged(EngineObject engineObject)
     {
-        NotifyEvent<EngineObject>? handlers = DiplomaticRelationsChanged;
+        EventHandler<DiplomaticRelationsEventArgs>? handlers = DiplomaticRelationsChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(DiplomaticRelationsChanged));
-        handlers?.Invoke(engineObject);
+        handlers?.Invoke(this, e: new DiplomaticRelationsEventArgs(engineObject));
     }
 
-    public event NotifyEvent<StrategicMap>? VisibilityUpdated;
+    public event EventHandler? VisibilityUpdated;
 
     public List<WorldEffectHexSprite> Effects { get; }
 
@@ -213,36 +213,36 @@ public sealed partial class StrategicMap : GameMap
 
     // Issue 326 keeps the ordered store: TargetSelectionControl.UnitChanged deactivates the target
     // selection when its source dies, and MapControl's relay refreshes the unit window before it.
-    private readonly EventStore<Troop?> _unitChangedEventsStore;
+    private readonly EventStore<TroopEventArgs> _unitChangedEventsStore;
 
-    public event NotifyEvent<Troop> UnitChanged
+    public event EventHandler<TroopEventArgs> UnitChanged
     {
         add => _unitChangedEventsStore.Add(value);
         remove => _unitChangedEventsStore.Remove(value);
     }
 
-    public event NotifyEvent<Army>? ArmyChanged;
+    public event EventHandler<ArmyEventArgs>? ArmyChanged;
 
-    public event NotifyEvent<Structure>? StructureChanged;
+    public event EventHandler<StructureEventArgs>? StructureChanged;
 
-    public event NotifyEvent<Troop>? UnitDestroyed;
+    public event EventHandler<TroopEventArgs>? UnitDestroyed;
 
-    public event NotifyEvent<Army>? ArmyDestroyed;
+    public event EventHandler<ArmyEventArgs>? ArmyDestroyed;
 
-    public event NotifyEvent<Structure>? StructureDestroyed;
+    public event EventHandler<StructureEventArgs>? StructureDestroyed;
 
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Public event TokenControlActivated keeps this backing field until the port raises it.")]
-    private NotifyEvent<StrategicMap>? _tokenControlActivated;
+    private EventHandler? _tokenControlActivated;
 
-    public event NotifyEvent<StrategicMap>? TokenControlActivated { add => _tokenControlActivated += value; remove => _tokenControlActivated -= value; }
+    public event EventHandler? TokenControlActivated { add => _tokenControlActivated += value; remove => _tokenControlActivated -= value; }
 
-    public event NotifyEvent<StrategicMap>? CombatMapCreated;
+    public event EventHandler? CombatMapCreated;
 
-    internal void OnCombatMapCreated(StrategicMap strategicMap) => CombatMapCreated?.Invoke(strategicMap);
+    internal void OnCombatMapCreated() => CombatMapCreated?.Invoke(this, e: EventArgs.Empty);
 
-    public event NotifyEvent<StrategicMap>? CombatMapDestroyed;
+    public event EventHandler? CombatMapDestroyed;
 
-    internal void OnCombatMapDestroyed(StrategicMap strategicMap) => CombatMapDestroyed?.Invoke(strategicMap);
+    internal void OnCombatMapDestroyed() => CombatMapDestroyed?.Invoke(this, e: EventArgs.Empty);
 
     public int InitialRandomSeed { get; set; }
     public int DefendersSeed { get; set; }
@@ -625,9 +625,9 @@ public sealed partial class StrategicMap : GameMap
         {
             if (message.MessageId == 537001989)
             {
-                NotifyEvent<StrategicMap>? handlers = VisibilityUpdated;
+                EventHandler? handlers = VisibilityUpdated;
                 EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(VisibilityUpdated));
-                handlers?.Invoke(this);
+                handlers?.Invoke(this, e: EventArgs.Empty);
             }
         }
     }
@@ -890,24 +890,24 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:1887
     public void TriggerCombatEvent(Battle combat)
     {
-        NotifyEvent<Battle>? handlers = CombatTriggered;
+        EventHandler<BattleEventArgs>? handlers = CombatTriggered;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(CombatTriggered));
-        handlers?.Invoke(combat);
+        handlers?.Invoke(this, e: new BattleEventArgs(combat));
     }
 
     // AoWHSMap.PAS:1892
     public void TriggerGameTerminatedEvent()
     {
         GameStatus = StrategicMapGameStatus.Terminated;
-        GameEnded?.Invoke(this);
+        GameEnded?.Invoke(this, e: EventArgs.Empty);
     }
 
     // AoWHSMap.PAS:2012
     public void TriggerPlayerTerminatedEvent(PlayerId? player)
     {
-        NotifyEvent<sbyte>? handlers = PlayerTerminated;
+        EventHandler<PlayerIndexEventArgs>? handlers = PlayerTerminated;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(PlayerTerminated));
-        handlers?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player));
+        handlers?.Invoke(this, e: new PlayerIndexEventArgs((sbyte)PlayerIdExtensions.ToOriginal(player)));
     }
 
     // AoWHSMap.PAS:2586
@@ -971,8 +971,7 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:1996
     public void TriggerExecuteEventLog(EventLog log, bool immediate, ExecuteDoneEvent? done)
     {
-        ExecuteEventLogNotification notification = new();
-        ExecuteEventLogInfo info = notification.Info;
+        ExecuteEventLogInfo info = default;
         info.Log = log;
         info.Done = done;
         info.Immediate = immediate;
@@ -983,14 +982,11 @@ public sealed partial class StrategicMap : GameMap
             if (AILockCount == 0)
             {
                 ExecuteNextEventLog();
-
-                notification.Info = info;
             }
         }
         else
         {
-            notification.Info = info;
-            ExecutingEventLog?.Invoke(notification);
+            ExecutingEventLog?.Invoke(this, e: new ExecuteEventLogEventArgs(info));
         }
     }
 
@@ -1340,9 +1336,9 @@ public sealed partial class StrategicMap : GameMap
         MapContainer.SendMessage(ref message, sender: this);
         EngineMessage.InitializeMessage(out message, messageId: 537001993, sender: this);
         MapContainer.SendMessage(ref message, sender: this);
-        NotifyEvent<StrategicMap>? handlers = SeatedPlayerChanged;
+        EventHandler? handlers = SeatedPlayerChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(SeatedPlayerChanged));
-        handlers?.Invoke(GetEngine().StrategicMap);
+        handlers?.Invoke(this, e: EventArgs.Empty);
         ShowMessage("");
     }
 
@@ -1364,7 +1360,7 @@ public sealed partial class StrategicMap : GameMap
     {
         if (_unitUpdateCount == 0)
         {
-            _unitChangedEventsStore.Raise(troop);
+            _unitChangedEventsStore.Raise(this, e: new TroopEventArgs(troop));
         }
     }
 
@@ -1373,9 +1369,9 @@ public sealed partial class StrategicMap : GameMap
     {
         if (!GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
         {
-            NotifyEvent<Troop>? handlers = UnitDestroyed;
+            EventHandler<TroopEventArgs>? handlers = UnitDestroyed;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(UnitDestroyed));
-            handlers?.Invoke(troop);
+            handlers?.Invoke(this, e: new TroopEventArgs(troop));
         }
     }
 
@@ -1397,16 +1393,16 @@ public sealed partial class StrategicMap : GameMap
     {
         if (_armyUpdateCount == 0)
         {
-            NotifyEvent<Army>? handlers = ArmyChanged;
+            EventHandler<ArmyEventArgs>? handlers = ArmyChanged;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ArmyChanged));
-            handlers?.Invoke(army);
+            handlers?.Invoke(this, e: new ArmyEventArgs(army));
         }
     }
 
     // AoWHSMap.PAS:1860
     public void NotifyArmyDestroyed(Army army)
         // TArmy.Destroy passes its Self pointer
-        => ArmyDestroyed?.Invoke(army);
+        => ArmyDestroyed?.Invoke(this, e: new ArmyEventArgs(army));
 
     // AoWHSMap.PAS:1866
     // TArmy.Destroy passes TArmy
@@ -1427,27 +1423,27 @@ public sealed partial class StrategicMap : GameMap
     {
         if (_structureUpdateCount == 0)
         {
-            NotifyEvent<Structure>? handlers = StructureChanged;
+            EventHandler<StructureEventArgs>? handlers = StructureChanged;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(StructureChanged));
-            handlers?.Invoke(structure);
+            handlers?.Invoke(this, e: new StructureEventArgs(structure));
         }
     }
 
     // AoWHSMap.PAS:1882
     public void NotifyStructureDestroyed(Structure structure)
     {
-        NotifyEvent<Structure>? handlers = StructureDestroyed;
+        EventHandler<StructureEventArgs>? handlers = StructureDestroyed;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(StructureDestroyed));
-        handlers?.Invoke(structure);
+        handlers?.Invoke(this, e: new StructureEventArgs(structure));
     }
 
     // AoWHSMap.PAS:1898
     public void ExecuteExitGame()
     {
         ExitPending = true;
-        NotifyEvent<StrategicMap>? handlers = ExitingGame;
+        EventHandler? handlers = ExitingGame;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ExitingGame));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
     }
 
     // AoWHSMap.PAS:1904
@@ -1475,9 +1471,9 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:1921
     public void TriggerEndTurnEvent(PlayerId? player)
     {
-        NotifyEvent<sbyte>? handlers = TurnEnded;
+        EventHandler<PlayerIndexEventArgs>? handlers = TurnEnded;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(TurnEnded));
-        handlers?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player));
+        handlers?.Invoke(this, e: new PlayerIndexEventArgs((sbyte)PlayerIdExtensions.ToOriginal(player)));
     }
 
     // AoWHSMap.PAS:1926
@@ -1499,15 +1495,13 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:1937
     public void ExecuteNextEventLog()
     {
-        ExecuteEventLogNotification notification = new();
-        ExecuteEventLogInfo info = notification.Info;
+        ExecuteEventLogInfo info = default;
         if (_executeEventLogCallBacks.GetCount() != 0)
         {
             AILockCount += 1;
             info = _executeEventLogCallBacks.GetItem(0);
             info.Done = ExecuteEventLogDone;
-            notification.Info = info;
-            ExecutingEventLog?.Invoke(notification);
+            ExecutingEventLog?.Invoke(this, e: new ExecuteEventLogEventArgs(info));
         }
     }
 
@@ -1879,7 +1873,7 @@ public sealed partial class StrategicMap : GameMap
     }
 
     // AoWHSMap.PAS:2474
-    public void MouseMoved(object sender)
+    public void MouseMoved(object? sender, EventArgs e)
     {
         // The original tests Xhx only and with Yhx -1 read memory before the field block. The
         // port treats that point as off the map.
@@ -1979,13 +1973,13 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:2546
     public void NotifyPlayerChanged()
     {
-        NotifyEvent<StrategicMap>? handlers = CurrentPlayerChanged;
+        EventHandler? handlers = CurrentPlayerChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(CurrentPlayerChanged));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
     }
 
     // AoWHSMap.PAS:2552
-    public void TokenControlActivatedEvent(object sender)
+    public void TokenControlActivatedEvent(object? sender, EventArgs e)
     {
         if (CombatMap is null)
         {
@@ -2175,7 +2169,7 @@ public sealed partial class StrategicMap : GameMap
 
             // The tactical profile loads a combat map, and the loader returns the game map it loads.
             CombatMap = GetEngine().LoadHsmMap<CombatMap>(FileBoundary.ReadName(GetEngine().StartupDirectory + fileName), edit: false, progress: null, profile: GameProfile.TacticalMap);
-            CombatMapCreated?.Invoke(this);
+            CombatMapCreated?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -2184,7 +2178,7 @@ public sealed partial class StrategicMap : GameMap
     {
         if (CombatMap is not null)
         {
-            CombatMapDestroyed?.Invoke(this);
+            CombatMapDestroyed?.Invoke(this, e: EventArgs.Empty);
             CombatMap?.Dispose();
             CombatMap = null;
             ResetSeatedPlayerView();
@@ -2306,9 +2300,9 @@ public sealed partial class StrategicMap : GameMap
         {
             BeginUnitUpdate();
             UnitControl.TriggerUnitsChanged();
-            NotifyEvent<StrategicMap>? handlers = PlayerChanged;
+            EventHandler? handlers = PlayerChanged;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(PlayerChanged));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
             EndUnitUpdate();
         }
     }

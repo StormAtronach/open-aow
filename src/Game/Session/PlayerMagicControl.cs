@@ -78,7 +78,7 @@ public sealed class PlayerMagicControl : EngineObject
 
     public PlayerEnchantmentTypes EnemyEnchantments { get; private set; }
 
-    public event NotifyEvent<PlayerMagicControl>? Changed;
+    public event EventHandler? Changed;
 
     // Spells.PAS:1927
     public override void Dispose()
@@ -555,9 +555,9 @@ public sealed class PlayerMagicControl : EngineObject
         if (_updateCount == 0)
         {
             UpdateEnemyEnchantments();
-            NotifyEvent<PlayerMagicControl>? handlers = Changed;
+            EventHandler? handlers = Changed;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Changed));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
         }
     }
 

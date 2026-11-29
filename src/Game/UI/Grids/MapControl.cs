@@ -262,19 +262,19 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:291
-    public void engine_HexSpriteMapLoaded(GameMap map)
+    public void engine_HexSpriteMapLoaded(object? sender, GameMapEventArgs e)
     {
-        if (map.EngineClass.ClassId == StrategicMap.ClassId)
+        if (e.Map.EngineClass.ClassId == StrategicMap.ClassId)
         {
-            LinkToHsm((StrategicMap)map);
+            LinkToHsm((StrategicMap)e.Map);
             HexSpriteMapLoaded?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
     // MapCtrl.pas:300
-    public void engine_HexSpriteMapClosing(GameMap map)
+    public void engine_HexSpriteMapClosing(object? sender, GameMapEventArgs e)
     {
-        if (map.EngineClass.ClassId == StrategicMap.ClassId)
+        if (e.Map.EngineClass.ClassId == StrategicMap.ClassId)
         {
             HexSpriteMapClosing?.Invoke(this);
 
@@ -283,7 +283,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:309
-    public void DoubleClick(object sender)
+    public void DoubleClick(object? sender, EventArgs e)
     {
         HexSprite? hexSprite;
         if (ArmyDoubleClicked is not null)
@@ -306,15 +306,14 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:350
-    public void StrategicMap_MapChanged(MapChangedNotification sender)
+    public void StrategicMap_MapChanged(object? sender, MapChangedEventArgs e)
     {
         try
         {
             if (MapChanged is not null)
             {
-                MapChangedInfo info = sender.Info;
+                MapChangedInfo info = e.Info;
                 MapChanged(in info);
-                sender.Info = info;
             }
         }
         catch
@@ -324,15 +323,14 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:359
-    public void StrategicMap_ScannerIconsChanged(MapChangedNotification sender)
+    public void StrategicMap_ScannerIconsChanged(object? sender, MapChangedEventArgs e)
     {
         try
         {
             if (ScannerIconsChanged is not null)
             {
-                MapChangedInfo info = sender.Info;
+                MapChangedInfo info = e.Info;
                 ScannerIconsChanged(in info);
-                sender.Info = info;
             }
         }
         catch
@@ -342,7 +340,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:368
-    public void StrategicMap_VisibilityUpdated(object sender)
+    public void StrategicMap_VisibilityUpdated(object? sender, EventArgs e)
     {
         try
         {
@@ -355,7 +353,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:324
-    public void SelectHexSprite(object sender)
+    public void SelectHexSprite(object? sender, GameMapEventArgs e)
     {
         try
         {
@@ -383,7 +381,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:337
-    public void DeselectHexSprite(object sender)
+    public void DeselectHexSprite(object? sender, GameMapEventArgs e)
     {
         try
         {
@@ -410,7 +408,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:377
-    public void StrategicMap_CurrentPlayerChanged(object sender)
+    public void StrategicMap_CurrentPlayerChanged(object? sender, EventArgs e)
     {
         try
         {
@@ -423,7 +421,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:386
-    public void ExitGameEvent(object sender)
+    public void ExitGameEvent(object? sender, EventArgs e)
     {
         try
         {
@@ -436,11 +434,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:395
-    public void StrategicMap_TurnStarted(sbyte player)
+    public void StrategicMap_TurnStarted(object? sender, PlayerIndexEventArgs e)
     {
         try
         {
-            TurnStarted?.Invoke(this, e: new PlayerEventArgs(player));
+            TurnStarted?.Invoke(this, e: new PlayerEventArgs(e.PlayerIndex));
         }
         catch
         {
@@ -449,14 +447,14 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:404
-    public void StrategicMap_TurnEnded(sbyte player)
+    public void StrategicMap_TurnEnded(object? sender, PlayerIndexEventArgs e)
     {
         try
         {
             if (TurnEnded is not null)
             {
-                Player? listed = _engine.StrategicMap.Players.GetPlayers(player);
-                TurnEnded(player, Automatic: !listed.SingleProcessCycle);
+                Player? listed = _engine.StrategicMap.Players.GetPlayers(e.PlayerIndex);
+                TurnEnded(e.PlayerIndex, Automatic: !listed.SingleProcessCycle);
             }
         }
         catch
@@ -466,7 +464,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:413
-    public void StrategicMap_SeatedPlayerChanged(object sender)
+    public void StrategicMap_SeatedPlayerChanged(object? sender, EventArgs e)
     {
         try
         {
@@ -479,10 +477,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:422
-    public void Player_GemsChanged(Player player)
+    public void Player_GemsChanged(object? sender, EventArgs e)
     {
         try
         {
+            Player player = (Player)sender!;
             GemsChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player.PlayerIndex));
         }
         catch
@@ -492,10 +491,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:431
-    public void Player_IncomeChanged(Player player)
+    public void Player_IncomeChanged(object? sender, EventArgs e)
     {
         try
         {
+            Player player = (Player)sender!;
             IncomeChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player.PlayerIndex));
         }
         catch
@@ -505,10 +505,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:440
-    public void Player_UpkeepChanged(Player player)
+    public void Player_UpkeepChanged(object? sender, EventArgs e)
     {
         try
         {
+            Player player = (Player)sender!;
             UpkeepChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player.PlayerIndex));
         }
         catch
@@ -518,10 +519,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:449
-    public void MagicControl_Changed(PlayerMagicControl control)
+    public void MagicControl_Changed(object? sender, EventArgs e)
     {
         try
         {
+            PlayerMagicControl control = (PlayerMagicControl)sender!;
             PlayerMagicChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(control.Player.PlayerIndex));
         }
         catch
@@ -531,7 +533,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:458
-    public void GlobalMagicControl_Changed(object sender)
+    public void GlobalMagicControl_Changed(object? sender, EventArgs e)
     {
         try
         {
@@ -544,15 +546,14 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:467
-    public void StrategicMap_ShowingMessage(ShowMessageNotification sender)
+    public void StrategicMap_ShowingMessage(object? sender, ShowMessageEventArgs e)
     {
         try
         {
             if (ShowingMessage is not null)
             {
-                ShowMessageInfo info = sender.Info;
+                ShowMessageInfo info = e.Info;
                 ShowingMessage(in info);
-                sender.Info = info;
             }
         }
         catch
@@ -562,7 +563,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:476
-    public void ChangeDay(object sender)
+    public void ChangeDay(object? sender, PlayerControlEventArgs e)
     {
         try
         {
@@ -575,11 +576,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:485
-    public void CombatEvent(object sender)
+    public void CombatEvent(object? sender, BattleEventArgs e)
     {
         try
         {
-            CombatTriggered?.Invoke(this, e: new CombatEventArgs(sender));
+            CombatTriggered?.Invoke(this, e: new CombatEventArgs(e.Battle));
         }
         catch
         {
@@ -588,10 +589,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:494
-    public void Player_LogbookChanged(Player player)
+    public void Player_LogbookChanged(object? sender, EventArgs e)
     {
         try
         {
+            Player player = (Player)sender!;
             LogbookChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player.PlayerIndex));
         }
         catch
@@ -601,11 +603,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:503
-    public void StrategicMap_StructureChanged(Structure objectValue)
+    public void StrategicMap_StructureChanged(object? sender, StructureEventArgs e)
     {
         try
         {
-            StructureChanged?.Invoke(objectValue);
+            StructureChanged?.Invoke(e.Structure);
         }
         catch
         {
@@ -614,11 +616,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:512
-    public void StrategicMap_StructureDestroyed(Structure objectValue)
+    public void StrategicMap_StructureDestroyed(object? sender, StructureEventArgs e)
     {
         try
         {
-            StructureDestroyed?.Invoke(objectValue);
+            StructureDestroyed?.Invoke(e.Structure);
         }
         catch
         {
@@ -627,11 +629,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:521
-    public void StrategicMap_ArmyChanged(Army objectValue)
+    public void StrategicMap_ArmyChanged(object? sender, ArmyEventArgs e)
     {
         try
         {
-            ArmyChanged?.Invoke(objectValue);
+            ArmyChanged?.Invoke(e.Army);
         }
         catch
         {
@@ -640,11 +642,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:530
-    public void StrategicMap_ArmyDestroyed(Army objectValue)
+    public void StrategicMap_ArmyDestroyed(object? sender, ArmyEventArgs e)
     {
         try
         {
-            ArmyDestroyed?.Invoke(objectValue);
+            ArmyDestroyed?.Invoke(e.Army);
         }
         catch
         {
@@ -653,11 +655,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:539
-    public void StrategicMap_HexSpriteChanged(HexSprite sender)
+    public void StrategicMap_HexSpriteChanged(object? sender, HexSpriteEventArgs e)
     {
         try
         {
-            HexSpriteChanged?.Invoke(sender);
+            HexSpriteChanged?.Invoke(e.HexSprite);
         }
         catch
         {
@@ -666,11 +668,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:548
-    public void StrategicMap_UnitChanged(Troop objectValue)
+    public void StrategicMap_UnitChanged(object? sender, TroopEventArgs e)
     {
         try
         {
-            UnitChanged?.Invoke(objectValue);
+            UnitChanged?.Invoke(e.Troop);
         }
         catch
         {
@@ -679,11 +681,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:557
-    public void StrategicMap_UnitDestroyed(Troop objectValue)
+    public void StrategicMap_UnitDestroyed(object? sender, TroopEventArgs e)
     {
         try
         {
-            UnitDestroyed?.Invoke(this, e: new UnitDestroyedEventArgs(objectValue));
+            UnitDestroyed?.Invoke(this, e: new UnitDestroyedEventArgs(e.Troop));
         }
         catch
         {
@@ -692,7 +694,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:566
-    public void StrategicMap_GameTerminated(object sender)
+    public void StrategicMap_GameTerminated(object? sender, EventArgs e)
     {
         try
         {
@@ -705,7 +707,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:575
-    public void StrategicMap_GameEnded(object sender)
+    public void StrategicMap_GameEnded(object? sender, EventArgs e)
     {
         try
         {
@@ -718,11 +720,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:584
-    public void StrategicMap_PlayerTerminated(sbyte player)
+    public void StrategicMap_PlayerTerminated(object? sender, PlayerIndexEventArgs e)
     {
         try
         {
-            PlayerTerminated?.Invoke(player);
+            PlayerTerminated?.Invoke(e.PlayerIndex);
         }
         catch
         {
@@ -731,11 +733,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:593
-    public void StrategicMap_ExecutingEventLog(ExecuteEventLogNotification info)
+    public void StrategicMap_ExecutingEventLog(object? sender, ExecuteEventLogEventArgs e)
     {
         try
         {
-            ExecutingEventLog?.Invoke(info.Info.Log, info.Info.Immediate, info.Info.Done);
+            ExecutingEventLog?.Invoke(e.Info.Log, e.Info.Immediate, e.Info.Done);
         }
         catch
         {
@@ -744,7 +746,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:603
-    public void StrategicMap_CombatMapCreated(object sender)
+    public void StrategicMap_CombatMapCreated(object? sender, EventArgs e)
     {
         try
         {
@@ -757,7 +759,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:612
-    public void StrategicMap_CombatMapDestroyed(object sender)
+    public void StrategicMap_CombatMapDestroyed(object? sender, EventArgs e)
     {
         try
         {
@@ -772,9 +774,9 @@ public sealed class MapControl : Component
     // MapCtrl.pas:621
     public void TargetSelection_Changed(object? sender, TargetSelectionChangedEventArgs e)
     {
-        TargetSelectionControl control = (TargetSelectionControl)sender!;
         try
         {
+            TargetSelectionControl control = (TargetSelectionControl)sender!;
             if (TargetSelectionChanged is not null && control is not null && (((int)_engine.StrategicMap.TargetSelection.TargetMode) & 8) != 0)
             {
                 TargetSelectionChanged(control, e.Change);
@@ -787,7 +789,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:639
-    public void StrategicMap_ViewPortChanged(object sender)
+    public void StrategicMap_ViewPortChanged(object? sender, EventArgs e)
     {
         try
         {
@@ -800,11 +802,11 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:648
-    public void StrategicMap_AbilityActivated(AbilityActivation sender)
+    public void StrategicMap_AbilityActivated(object? sender, AbilityActivationEventArgs e)
     {
         try
         {
-            AbilityActivated?.Invoke(sender);
+            AbilityActivated?.Invoke(e.Activation);
         }
         catch
         {
@@ -813,7 +815,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:657
-    public void StrategicMap_DiplomaticRelationsChanged(object sender)
+    public void StrategicMap_DiplomaticRelationsChanged(object? sender, DiplomaticRelationsEventArgs e)
     {
         try
         {
@@ -826,7 +828,7 @@ public sealed class MapControl : Component
     }
 
     // MapCtrl.pas:666
-    public void StrategicMap_PlayerChanged(object sender)
+    public void StrategicMap_PlayerChanged(object? sender, EventArgs e)
     {
         try
         {

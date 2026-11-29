@@ -1,15 +1,10 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
-
 using Aow.Formats.Tree;
-
 using Aow.Game.Magic.Abilities;
-
-using Aow.Rtl;
 
 namespace Aow.Game.Units;
 
@@ -19,11 +14,11 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
 
     private readonly List<Item> _items = [];
 
-    public event NotifyEvent<ItemControl>? Changed;
+    public event EventHandler? Changed;
 
     private int _updateLock;
 
-    public event NotifyEvent<Item>? ItemChanged;
+    public event EventHandler<ItemEventArgs>? ItemChanged;
 
     private int _lastId;
     private Statuses _status;
@@ -102,9 +97,9 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
     // Army.PAS:4733
     public void NotifyItemChanged(Item item)
     {
-        NotifyEvent<Item>? handlers = ItemChanged;
+        EventHandler<ItemEventArgs>? handlers = ItemChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ItemChanged));
-        handlers?.Invoke(item);
+        handlers?.Invoke(this, e: new ItemEventArgs(item));
     }
 
     // Army.PAS:4738
@@ -112,9 +107,9 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
     {
         if (_updateLock == 0)
         {
-            NotifyEvent<ItemControl>? handlers = Changed;
+            EventHandler? handlers = Changed;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Changed));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
         }
     }
 

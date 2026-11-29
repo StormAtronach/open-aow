@@ -153,7 +153,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             if (_hexSpriteMap is not null)
             {
                 _hexSpriteMap.SetProgressHandler(progress);
-                HexSpriteMapClosing?.Invoke(_hexSpriteMap);
+                HexSpriteMapClosing?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
                 _hexSpriteMap?.Dispose();
                 SetHexSpriteMap(null);
             }

@@ -17,14 +17,14 @@ public sealed class EventListTests
     {
         EventStore<string> store = new();
         List<string> log = [];
-        void HandlerA(string sender) => log.Add($"A{sender}");
-        void HandlerB(string sender) => log.Add($"B{sender}");
-        void HandlerC(string sender) => log.Add($"C{sender}");
+        void HandlerA(object? sender, string e) => log.Add($"A{e}");
+        void HandlerB(object? sender, string e) => log.Add($"B{e}");
+        void HandlerC(object? sender, string e) => log.Add($"C{e}");
         store.Add(HandlerA);
         store.Add(HandlerB);
         store.Add(HandlerC);
 
-        store.Raise("1");
+        store.Raise(null, e: "1");
 
         Assert.Equal(["C1", "B1", "A1"], log);
     }
@@ -34,9 +34,9 @@ public sealed class EventListTests
     {
         EventStore<string> store = new();
         List<string> log = [];
-        void HandlerA(string sender) => log.Add("A");
-        void HandlerB(string sender) => log.Add("B");
-        void HandlerC(string sender)
+        void HandlerA(object? sender, string e) => log.Add("A");
+        void HandlerB(object? sender, string e) => log.Add("B");
+        void HandlerC(object? sender, string e)
         {
             log.Add("C");
             store.Remove(HandlerC);
@@ -45,7 +45,7 @@ public sealed class EventListTests
         store.Add(HandlerA);
         store.Add(HandlerB);
         store.Add(HandlerC);
-        store.Raise("");
+        store.Raise(null, e: "");
 
         Assert.Equal(["C", "B", "A"], log);
         Assert.Equal(2, store.Count);
@@ -56,9 +56,9 @@ public sealed class EventListTests
     {
         EventStore<string> store = new();
         List<string> log = [];
-        void HandlerA(string sender) => log.Add("A");
-        void HandlerB(string sender) => log.Add("B");
-        void HandlerC(string sender)
+        void HandlerA(object? sender, string e) => log.Add("A");
+        void HandlerB(object? sender, string e) => log.Add("B");
+        void HandlerC(object? sender, string e)
         {
             log.Add("C");
             store.Remove(HandlerA);
@@ -67,7 +67,7 @@ public sealed class EventListTests
         store.Add(HandlerA);
         store.Add(HandlerB);
         store.Add(HandlerC);
-        store.Raise("");
+        store.Raise(null, e: "");
 
         Assert.Equal(["C", "C", "B"], log);
         Assert.Equal(2, store.Count);
@@ -78,9 +78,9 @@ public sealed class EventListTests
     {
         EventStore<string> store = new();
         List<string> log = [];
-        void Added(string sender) => log.Add("added");
-        void First(string sender) => log.Add("first");
-        void Last(string sender)
+        void Added(object? sender, string e) => log.Add("added");
+        void First(object? sender, string e) => log.Add("first");
+        void Last(object? sender, string e)
         {
             log.Add("last");
             store.Add(Added);
@@ -88,12 +88,12 @@ public sealed class EventListTests
 
         store.Add(First);
         store.Add(Last);
-        store.Raise("");
+        store.Raise(null, e: "");
 
         Assert.Equal(["last", "first"], log);
         Assert.Equal(3, store.Count);
         log.Clear();
-        store.Raise("");
+        store.Raise(null, e: "");
         Assert.Equal(["added", "last", "first"], log);
     }
 
@@ -102,7 +102,7 @@ public sealed class EventListTests
     {
         EventStore<string> store = new();
         int runs = 0;
-        void Handler(string sender) => runs++;
+        void Handler(object? sender, string e) => runs++;
         store.Add(Handler);
         store.Add(Handler);
         Assert.Equal(2, store.Count);
@@ -110,7 +110,7 @@ public sealed class EventListTests
         store.Remove(Handler);
 
         Assert.Equal(1, store.Count);
-        store.Raise("");
+        store.Raise(null, e: "");
         Assert.Equal(1, runs);
     }
 
@@ -119,11 +119,35 @@ public sealed class EventListTests
     {
         EventStore<sbyte> store = new();
         sbyte seen = -1;
-        store.Add(player => seen = player);
+        store.Add((_, e) => seen = e);
 
-        store.Raise(7);
+        store.Raise(null, e: 7);
 
         Assert.Equal(7, seen);
+    }
+
+    [Fact]
+    public void NonGenericStoreRunsFromLastToFirstAndSkipsRemovedEntries()
+    {
+        EventStore store = new();
+        List<string> log = [];
+        object expectedSender = new();
+        void HandlerA(object? sender, EventArgs e) => log.Add(ReferenceEquals(sender, expectedSender) && ReferenceEquals(e, EventArgs.Empty) ? "A" : "bad");
+        void HandlerB(object? sender, EventArgs e) => log.Add("B");
+        void HandlerC(object? sender, EventArgs e)
+        {
+            log.Add("C");
+            store.Remove(HandlerC);
+        }
+
+        store.Add(HandlerA);
+        store.Add(HandlerB);
+        store.Add(HandlerC);
+
+        store.Raise(expectedSender, e: EventArgs.Empty);
+
+        Assert.Equal(["C", "B", "A"], log);
+        Assert.Equal(2, store.Count);
     }
 
     [Fact]
@@ -137,7 +161,7 @@ public sealed class EventListTests
         {
             sbyte seen = -2;
             player.PlayerIndex = PlayerId.Player2;
-            player.GemsChanged += source => seen = (sbyte)PlayerIdExtensions.ToOriginal(source.PlayerIndex);
+            player.GemsChanged += (sender, _) => seen = (sbyte)PlayerIdExtensions.ToOriginal(((Player)sender).PlayerIndex);
 
             player.SetGems(9);
 

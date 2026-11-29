@@ -337,7 +337,7 @@ internal static class Program
                     pbemTurn = new(map, order: pbemAttack, recorder: recorder);
                 }
 
-                map.GameEnded += _ =>
+                map.GameEnded += (_, _) =>
                 {
                     // The native harness stops at TriggerGameTerminatedEvent and saves once more as
                     // final-day-NN (playtest.py). The port saves at the same event.
@@ -348,9 +348,9 @@ internal static class Program
 
                     ended = true;
                 };
-                map.ExecutingEventLog += notification =>
+                map.ExecutingEventLog += (_, e) =>
                 {
-                    ExecuteEventLogInfo info = notification.Info;
+                    ExecuteEventLogInfo info = e.Info;
                     if (pbemTurn?.TryHandOff(info.Log, saveHandoff: () => SaveAs("pbem-handoff.asg", control: map.PlayerControl)) == true)
                     {
                         return;

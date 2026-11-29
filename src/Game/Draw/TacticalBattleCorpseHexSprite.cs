@@ -203,7 +203,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
     }
 
     // AoWTC.pas:3978
-    public void NewFrame(object sender)
+    public void NewFrame(object? sender, EventArgs e)
     {
         ImageSequence? sequence = GamePack.Current.ImageSequences.ImageSequences[SequenceIndex];
         int totalSequenceFrames = sequence.TotalSequenceFrames;

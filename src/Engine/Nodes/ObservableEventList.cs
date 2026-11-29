@@ -1,5 +1,4 @@
 // Translated from Engine.pas.
-using Aow.Rtl;
 
 namespace Aow.Engine.Nodes;
 
@@ -17,10 +16,10 @@ public class ObservableEventList(CustomNode owner) : ObservableNode(owner)
     // Engine.pas:8137
     protected override void OnChange()
     {
-        NotifyEvent<ObservableEventList>? handlers = Changed;
+        EventHandler? handlers = Changed;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Changed));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
     }
 
-    public event NotifyEvent<ObservableEventList>? Changed;
+    public event EventHandler? Changed;
 }

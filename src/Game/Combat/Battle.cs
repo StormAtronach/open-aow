@@ -58,7 +58,7 @@ public class Battle : EngineObject
 
     public CombatSide[] Sides { get; } = new CombatSide[2];
 
-    public event NotifyEvent<Battle>? Executed;
+    public event EventHandler? Executed;
 
     private int _executedLock;
 
@@ -175,9 +175,9 @@ public class Battle : EngineObject
             CombatData.GetObjects(i).ObjectDestroyed(combatObject);
         }
 
-        NotifyEvent<Battle>? handlers = Executed;
+        EventHandler? handlers = Executed;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Executed));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
         CheckTerminate();
     }
 

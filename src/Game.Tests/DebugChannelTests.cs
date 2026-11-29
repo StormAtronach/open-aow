@@ -33,7 +33,7 @@ public sealed class DebugChannelTests
     {
         using GameEngine engine = new(null);
         List<(DebugChannel Channel, string Text)> received = [];
-        void Handler(EngineDebugNotification notification) => received.Add((notification.Info.Channel, notification.Info.Text));
+        void Handler(object? sender, DebugMessageEventArgs e) => received.Add((e.Info.Channel, e.Info.Text));
         engine.DebugMessageWritten += Handler;
         engine.OutputDebugMessage(DebugChannel.Combat, S: "combat");
         engine.OutputDebugString("user");

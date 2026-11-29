@@ -1,12 +1,8 @@
 #nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine;
-
 using Aow.Engine.Nodes;
-
 using Aow.Game.Draw;
-
-using Aow.Rtl;
 
 namespace Aow.Game.World.Map;
 
@@ -32,15 +28,15 @@ public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleN
 
     void IOwnedSink<GameMap>.SetOwner(GameMap owner) => SetOwner(owner);
 
-    internal event NotifyEvent<CustomNode>? Selected;
+    internal event EventHandler<GameMapEventArgs>? Selected;
 
     internal void ClearSelectedHandlers() => Selected = null;
 
     // Issue 326 keeps the ordered store: TargetSelectionControl.DeselectHexSprite reselects the army
     // in nested raises and rewrites EventHexSprite before MapControl's relay reads it.
-    internal EventStore<CustomNode> OnDeselectStore { get; } = new();
+    internal EventStore<GameMapEventArgs> OnDeselectStore { get; } = new();
 
-    internal event NotifyEvent<CustomNode> Deselected
+    internal event EventHandler<GameMapEventArgs> Deselected
     {
         add => OnDeselectStore.Add(value);
         remove => OnDeselectStore.Remove(value);
@@ -66,16 +62,16 @@ public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleN
     public void TriggerDeselectEvent(HexSprite? hexSprite)
     {
         EventHexSprite = hexSprite;
-        OnDeselectStore.Raise(Owner);
+        OnDeselectStore.Raise(this, e: new GameMapEventArgs(Owner));
     }
 
     // HSEngine.pas:3705
     public void TriggerSelectEvent(HexSprite hexSprite)
     {
         EventHexSprite = hexSprite;
-        NotifyEvent<CustomNode>? handlers = Selected;
+        EventHandler<GameMapEventArgs>? handlers = Selected;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Selected));
-        handlers?.Invoke(Owner);
+        handlers?.Invoke(this, e: new GameMapEventArgs(Owner));
     }
 
     // HSEngine.pas:3711

@@ -8,10 +8,10 @@ namespace Aow.Game.AI.Groups;
 public sealed class BehaviorRegistrar
 {
     // BehaviorAG.pas:136
-    public static void MapLoaded(GameMap sender)
+    public static void MapLoaded(object? sender, GameMapEventArgs e)
     {
-        StrategicMap strategicMap = sender.GetEngine().StrategicMap;
-        if (sender == strategicMap)
+        StrategicMap strategicMap = e.Map.GetEngine().StrategicMap;
+        if (e.Map == strategicMap)
         {
             strategicMap.AIGroupManager.RegisterAIGroupClasses([AIGroupClass.Of<DefenderAIGroup>(), AIGroupClass.Of<AggressorAIGroup>(), AIGroupClass.Of<ExpanderAIGroup>(), AIGroupClass.Of<ScorcherAIGroup>(), AIGroupClass.Of<NormalAIGroup>(), AIGroupClass.Of<SkirmishAIGroup>()]);
         }

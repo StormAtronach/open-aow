@@ -65,7 +65,7 @@ public partial class GameMap : OwningNode
 
     private string _hssFileName = "";
 
-    internal event NotifyEvent<TerrainChangedNotification>? TerrainChanged;
+    internal event EventHandler<TerrainChangedEventArgs>? TerrainChanged;
 
     private Action<int, int, int>? _centerView;
 
@@ -92,33 +92,33 @@ public partial class GameMap : OwningNode
     // Issue 326 keeps the ordered store: the battle effects' frame handlers draw from the shared
     // random sequence, so the order decides which effect takes which number, and a handler can
     // end another sprite's animation during the raise, which the live walk then skips.
-    internal EventStore<GameMap> NewFrameEventsStore { get; }
+    internal EventStore NewFrameEventsStore { get; }
 
-    internal event NotifyEvent<GameMap> FrameStarted
+    internal event EventHandler FrameStarted
     {
         add => NewFrameEventsStore.Add(value);
         remove => NewFrameEventsStore.Remove(value);
     }
 
-    internal event NotifyEvent<GameMap>? ViewPortChanged;
+    internal event EventHandler? ViewPortChanged;
 
     // Issue 326 keeps the ordered store: a top-level animation disposes itself in DestroyEvent and
     // releases the animations it owns, which unsubscribe during the raise and the live walk skips.
-    internal EventStore<GameMap> DestroyEventsStore { get; }
+    internal EventStore DestroyEventsStore { get; }
 
-    internal event NotifyEvent<GameMap> MapDestroying
+    internal event EventHandler MapDestroying
     {
         add => DestroyEventsStore.Add(value);
         remove => DestroyEventsStore.Remove(value);
     }
 
-    internal event NotifyEvent<HexSprite>? HexSpriteChanged;
+    internal event EventHandler<HexSpriteEventArgs>? HexSpriteChanged;
 
     internal void OnHexSpriteChanged(HexSprite hexSprite)
     {
-        NotifyEvent<HexSprite>? handlers = HexSpriteChanged;
+        EventHandler<HexSpriteEventArgs>? handlers = HexSpriteChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(HexSpriteChanged));
-        handlers?.Invoke(hexSprite);
+        handlers?.Invoke(this, e: new HexSpriteEventArgs(hexSprite));
     }
 
     // AoWHSMap.PAS:383 around HSMAP.PAS:37.
@@ -136,7 +136,7 @@ public partial class GameMap : OwningNode
         Selection.OnDeselectStore.Clear();
         Selection.SetControlStyle(EngineServices.Shared);
         Selection.UnselectAll();
-        DestroyEventsStore.Raise(this);
+        DestroyEventsStore.Raise(this, e: EventArgs.Empty);
         HexSpriteChanged = null;
         StaticVisibleHexSprite.QuickClear();
         DynamicVisibleHexSprite.QuickClear();
@@ -271,16 +271,14 @@ public partial class GameMap : OwningNode
     // HSMAP.PAS:141, then AoWHSMap.PAS:440.
     public virtual void TriggerTerrainChangedEvent(in Rect R, int L)
     {
-        TerrainChangedNotification notification = new();
-        TerrainChangedNotification.TerrainChangedInfo info = notification.Info;
+        TerrainChangedNotification.TerrainChangedInfo info = default;
         info.Rectangle = R;
         info.Level = L;
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         info.MapLevel = mapLevel;
-        notification.Info = info;
-        NotifyEvent<TerrainChangedNotification>? handlers = TerrainChanged;
+        EventHandler<TerrainChangedEventArgs>? handlers = TerrainChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(TerrainChanged));
-        handlers?.Invoke(notification);
+        handlers?.Invoke(this, e: new TerrainChangedEventArgs(info));
 
         if (MapChangedLockCount == 0)
         {
@@ -779,7 +777,7 @@ public partial class GameMap : OwningNode
             Frame = 0;
         }
 
-        NewFrameEventsStore.Raise(this);
+        NewFrameEventsStore.Raise(this, e: EventArgs.Empty);
 
         UpdateShowMessage();
         if (_hexSelectorVisible)
@@ -993,9 +991,9 @@ public partial class GameMap : OwningNode
             ViewHeightHex = y2 - y1 + 1;
             ViewHexX = x1;
             ViewHexY = y1;
-            NotifyEvent<GameMap>? handlers = ViewPortChanged;
+            EventHandler? handlers = ViewPortChanged;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ViewPortChanged));
-            handlers?.Invoke(this);
+            handlers?.Invoke(this, e: EventArgs.Empty);
         }
         else
         {
@@ -1095,7 +1093,7 @@ public partial class GameMap : OwningNode
 
     public PlayerId? SeatedPlayer { get; set; } = PlayerId.Independent;
 
-    public event NotifyEvent<ShowMessageNotification>? ShowingMessage;
+    public event EventHandler<ShowMessageEventArgs>? ShowingMessage;
 
     private string _messageText = "";
     private int _messageFrame;
@@ -1103,9 +1101,9 @@ public partial class GameMap : OwningNode
     public int FPS { get; private set; }
     public int MapChangedLockCount { get; private set; }
 
-    public event NotifyEvent<MapChangedNotification>? MapChanged;
+    public event EventHandler<MapChangedEventArgs>? MapChanged;
 
-    public event NotifyEvent<MapChangedNotification>? ScannerIconsChanged;
+    public event EventHandler<MapChangedEventArgs>? ScannerIconsChanged;
 
     private int _scannerIconsChangedLockCount;
 
@@ -1240,8 +1238,7 @@ public partial class GameMap : OwningNode
     // AoWHSMap.PAS:578
     public virtual void ShowMessage(string text)
     {
-        ShowMessageNotification notification = new();
-        ShowMessageInfo info = notification.Info;
+        ShowMessageInfo info = default;
         if (!GetEngine().Registry.GetDebugMode() && !IsEmpty(text))
         {
             _ = AudioPlayback.PlaySample("SFX\\EVENTS\\INFO1.WAV");
@@ -1249,10 +1246,9 @@ public partial class GameMap : OwningNode
 
         info.Text = text;
         info.Color = Color.White;
-        notification.Info = info;
-        NotifyEvent<ShowMessageNotification>? handlers = ShowingMessage;
+        EventHandler<ShowMessageEventArgs>? handlers = ShowingMessage;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ShowingMessage));
-        handlers?.Invoke(notification);
+        handlers?.Invoke(this, e: new ShowMessageEventArgs(info));
         _messageText = text;
         _messageFrame = 128;
     }
@@ -1260,8 +1256,7 @@ public partial class GameMap : OwningNode
     // AoWHSMap.PAS:566
     public virtual void ShowWarning(string text)
     {
-        ShowMessageNotification notification = new();
-        ShowMessageInfo info = notification.Info;
+        ShowMessageInfo info = default;
         if (!GetEngine().Registry.GetDebugMode() && !IsEmpty(text))
         {
             _ = AudioPlayback.PlaySample("SFX\\EVENTS\\INFO2.WAV");
@@ -1269,10 +1264,9 @@ public partial class GameMap : OwningNode
 
         info.Text = text;
         info.Color = Color.White;
-        notification.Info = info;
-        NotifyEvent<ShowMessageNotification>? handlers = ShowingMessage;
+        EventHandler<ShowMessageEventArgs>? handlers = ShowingMessage;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ShowingMessage));
-        handlers?.Invoke(notification);
+        handlers?.Invoke(this, e: new ShowMessageEventArgs(info));
         _messageText = text;
         _messageFrame = 160;
     }
@@ -1354,16 +1348,14 @@ public partial class GameMap : OwningNode
     // AoWHSMap.PAS:480
     public void TriggerMapChangedEvent(in Rect R, int L)
     {
-        MapChangedNotification notification = new();
-        MapChangedInfo info = notification.Info;
+        MapChangedInfo info = default;
         info.Bounds = R;
         info.Level = L;
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         info.MapLevel = mapLevel;
-        notification.Info = info;
-        NotifyEvent<MapChangedNotification>? handlers = MapChanged;
+        EventHandler<MapChangedEventArgs>? handlers = MapChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(MapChanged));
-        handlers?.Invoke(notification);
+        handlers?.Invoke(this, e: new MapChangedEventArgs(info));
     }
 
     // AoWHSMap.PAS:490
@@ -1434,23 +1426,20 @@ public partial class GameMap : OwningNode
     // AoWHSMap.PAS:533
     public void TriggerScannerIconsChangedEvent(in Rect R, int L)
     {
-        MapChangedNotification notification = new();
-        MapChangedInfo info = notification.Info;
+        MapChangedInfo info = default;
         info.Bounds = R;
         info.Level = L;
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         info.MapLevel = mapLevel;
-        notification.Info = info;
-        NotifyEvent<MapChangedNotification>? handlers = ScannerIconsChanged;
+        EventHandler<MapChangedEventArgs>? handlers = ScannerIconsChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ScannerIconsChanged));
-        handlers?.Invoke(notification);
+        handlers?.Invoke(this, e: new MapChangedEventArgs(info));
     }
 
     // AoWHSMap.PAS:542
     public void UpdateShowMessage()
     {
-        ShowMessageNotification notification = new();
-        ShowMessageInfo info = notification.Info;
+        ShowMessageInfo info = default;
         if (_messageFrame != 0)
         {
             _messageFrame = (_messageFrame - 1).TruncateToByte();
@@ -1458,32 +1447,20 @@ public partial class GameMap : OwningNode
             {
                 info.Text = _messageText;
                 _messageFrame &= 0xF0;
-                if ((_messageFrame & 0b0001_0000) == 0)
-                {
-                    info.Color = new Color(53, 53, 53);
+                info.Color = (_messageFrame & 0b0001_0000) == 0 ? new Color(53, 53, 53) : Color.White;
 
-                    notification.Info = info;
-                }
-                else
-                {
-                    info.Color = Color.White;
-
-                    notification.Info = info;
-                }
-
-                NotifyEvent<ShowMessageNotification>? handlers = ShowingMessage;
+                EventHandler<ShowMessageEventArgs>? handlers = ShowingMessage;
                 EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ShowingMessage));
-                handlers?.Invoke(notification);
+                handlers?.Invoke(this, e: new ShowMessageEventArgs(info));
             }
 
             if (_messageFrame == 0)
             {
                 info.Text = "";
                 info.Color = Color.White;
-                notification.Info = info;
-                NotifyEvent<ShowMessageNotification>? handlers = ShowingMessage;
+                EventHandler<ShowMessageEventArgs>? handlers = ShowingMessage;
                 EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ShowingMessage));
-                handlers?.Invoke(notification);
+                handlers?.Invoke(this, e: new ShowMessageEventArgs(info));
             }
         }
     }
