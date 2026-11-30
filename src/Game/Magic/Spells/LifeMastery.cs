@@ -39,7 +39,7 @@ public class LifeMastery : GlobalEnchantmentSpell
         int l = coordinate73.MapLevel;
         _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
         TwinkleAnimation twinkle = new(null) { Holder = CreationHolder() };
-        // GlobalEnchantmentSpells.pas:1465. AoWEPACK.dpl 0x557F22FC holds 0x08 (Implode).
+        // GlobalEnchantmentSpells.pas:1468. AoWEPACK.dpl 0x557F22FC holds 0x08 (Implode).
         twinkle.Setup(GetEngine().GamePack.SpellControl[SpellId.LifeMastery].CastImages.ImageSequences[0], mode: TwinkleModes.Implode, count: 100, radius: 64, duration: 50, startDelay: 30);
         _ = GetEngine().StrategicMap.PlaceHex(twinkle, x, y, l);
         _ = CastSounds.Play(0);

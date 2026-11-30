@@ -3,6 +3,7 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Engine.Storage;
 using Aow.Formats.Tree;
+using Aow.Game.AI;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
@@ -15,6 +16,7 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Aow.Game.World.Structures;
 
 namespace Aow.Game.Tests;
 
@@ -115,6 +117,60 @@ public sealed class RecoveredConstantCorrectionsTests
     private sealed class LocatedUnitList(MapCoordinate location) : UnitList(null)
     {
         public override MapCoordinate GetLocation() => location;
+    }
+
+    private sealed class ProbeDefenseStructure(CustomNode? owner, PlayerId ownerPlayer, int requiredStrength) : Structure(owner), IFieldOwner
+    {
+        public override int GetShowPriority() => 0;
+
+        public PlayerId? GetFieldPlayer(MapFieldVisit visit) => ownerPlayer;
+
+        public override DefensePriority? GetDefensePriority(MapFieldVisit visit) => DefensePriority.Low;
+
+        public override bool GetDefenseRequirements(PlayerId? player, ref DefenseRequirements requirements, MapFieldVisit visit)
+        {
+            requirements.Strength = requiredStrength;
+            return true;
+        }
+
+        // The probe has no structure resource and no test places an army on its field.
+        public override void ArmyPlaced(ArmyHexSprite sprite, MapFieldVisit visit)
+        {
+        }
+
+        public override void ArmyRemoved(ArmyHexSprite sprite, MapFieldVisit visit)
+        {
+        }
+
+        public override void ArmyChanged(ArmyHexSprite sprite, MapFieldVisit visit)
+        {
+        }
+    }
+
+    private sealed class CountingDefenseControl(CustomNode? owner) : AIGroupDefenseControl(owner)
+    {
+        internal List<int> StatesVisited { get; } = [];
+
+        public override bool Process()
+        {
+            StatesVisited.Add(State);
+            return base.Process();
+        }
+    }
+
+    private sealed class TranslateRecordingTroop(CustomNode? owner) : Troop(owner)
+    {
+        internal bool HasBeenVisitedByTranslate { get; private set; }
+
+        public override void PersistFields(IPersister persister)
+        {
+            if (persister.Translating())
+            {
+                HasBeenVisitedByTranslate = true;
+            }
+
+            base.PersistFields(persister);
+        }
     }
 
     private sealed class PreviewFlagPersister(GameEngine engine, bool loading, bool preview) : IPersister
@@ -253,7 +309,7 @@ public sealed class RecoveredConstantCorrectionsTests
         return level;
     }
 
-    // AoWEPACK/inc/AIGroup.pas:509. AoWEPACK.dpl 0x55737CA0 holds 0x12 (Done | Split).
+    // AoWEPACK/inc/AIGroup.pas:512. AoWEPACK.dpl 0x55737CA0 holds 0x12 (Done | Split).
     [Fact]
     public void AIGroupNewTurnClearsDoneAndSplitFlags()
     {
@@ -275,7 +331,87 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.True(group.Status.Contains(AIGroupStatuses.Changed));
     }
 
-    // AoWEPACK/inc/AIGroup.pas:1808. AoWEPACK.dpl 0x55739F70 holds 0x05 (Produce | OptimizeLocation).
+    // AoWEPACK/inc/AIGroup.pas:512. Drives the real AIGroupControl split path across a turn
+    // boundary so a group that split on turn 1 can split again on turn 2 after a failed move.
+    [Fact]
+    public void AIGroupNewTurnAllowsResplitAcrossTurnBoundary()
+    {
+        StrategicMap map = new(null, holder: EngineFixture.Engine);
+        _ = AttachSingleLevel(map, width: 8, height: 8);
+        using IDisposable mapScope = EngineFixture.UseMap(map);
+
+        map.AIGroupManager!.RegisterAIGroupClasses([AIGroupClass.Of<NormalAIGroup>()]);
+        PlayerId player = new(1);
+        PlayerId otherPlayer = new(2);
+        AIGroup group = map.AIGroupManager.CreateGroup(player, relation: 0, behavior: GroupBehavior.Normal)
+            ?? throw new InvalidOperationException("NormalAIGroup creation returned null.");
+
+        LocatedUnitList leaderUnitList = new(new MapCoordinate(2, 2, 0)) { Holder = EngineFixture.Engine };
+        LocatedUnitList firstStragglerUnitList = new(new MapCoordinate(4, 2, 0)) { Holder = EngineFixture.Engine };
+        LocatedUnitList secondStragglerUnitList = new(new MapCoordinate(5, 2, 0)) { Holder = EngineFixture.Engine };
+
+        Troop leaderTroop = new(leaderUnitList) { UnitId = 1 };
+        Troop firstStragglerTroop = new(firstStragglerUnitList) { UnitId = 2 };
+        Troop secondStragglerTroop = new(secondStragglerUnitList) { UnitId = 3 };
+        _ = group.AddUnit(leaderTroop);
+        _ = group.AddUnit(firstStragglerTroop);
+
+        using AIGroupControl control = group.CreateGroupControl();
+        control.Activate();
+        PropertyInfo locationProperty = typeof(AIGroupControl).GetProperty(nameof(AIGroupControl.Location), bindingAttr: BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("AIGroupControl.Location is missing.");
+        locationProperty.SetValue(control, value: group.GetLocation());
+
+        // Turn 1: a failed move splits firstStragglerTroop into a new group and marks Split.
+        control.MoveExecutor!.Status = AIMoveExecutorStatus.Failed;
+        control.MoveExecutorDone(control.MoveExecutor);
+
+        Assert.Equal(2, map.AIGroupManager.Groups.Count);
+        Assert.Same(leaderTroop, Assert.Single(group.Units));
+        Assert.True(group.Status.Contains(AIGroupStatuses.Split));
+        Assert.False(group.Status.Contains(AIGroupStatuses.Done));
+
+        // Same turn: with Split still set, a second failed move with a straggler marks Done instead of splitting.
+        _ = group.AddUnit(secondStragglerTroop);
+        control.MoveExecutor.Status = AIMoveExecutorStatus.Failed;
+        control.MoveExecutorDone(control.MoveExecutor);
+
+        Assert.Equal(2, map.AIGroupManager.Groups.Count);
+        Assert.Equal(2, group.Units.Count);
+        Assert.True(group.Status.Contains(AIGroupStatuses.Done));
+        Assert.Equal(-1, control.State);
+
+        // Turn boundary for another player leaves both Done and Split untouched.
+        EngineMessage.InitializeMessage(out EngineMessage otherTurnMessage, messageId: 537_001_986, sender: map);
+        otherTurnMessage.Payload = Session.MsgArgIds.FromPlayer(otherPlayer);
+        map.SendMessage(ref otherTurnMessage, sender: map);
+
+        Assert.True(group.Status.Contains(AIGroupStatuses.Done));
+        Assert.True(group.Status.Contains(AIGroupStatuses.Split));
+
+        // Turn boundary for the group's player broadcasts emNewTurn through StrategicMap and AIGroupManager.
+        EngineMessage.InitializeMessage(out EngineMessage playerTurnMessage, messageId: 537_001_986, sender: map);
+        playerTurnMessage.Payload = Session.MsgArgIds.FromPlayer(player);
+        map.SendMessage(ref playerTurnMessage, sender: map);
+
+        Assert.False(group.Status.Contains(AIGroupStatuses.Done));
+        Assert.False(group.Status.Contains(AIGroupStatuses.Split));
+
+        // Turn 2: a failed move splits secondStragglerTroop into a third group instead of marking Done.
+        control.State = 0;
+        control.MoveExecutor.Status = AIMoveExecutorStatus.Failed;
+        control.MoveExecutorDone(control.MoveExecutor);
+
+        Assert.Equal(3, map.AIGroupManager.Groups.Count);
+        Assert.Same(leaderTroop, Assert.Single(group.Units));
+        Assert.True(group.Status.Contains(AIGroupStatuses.Split));
+        Assert.False(group.Status.Contains(AIGroupStatuses.Done));
+        Assert.Equal(0, control.State);
+
+        _ = group.Release();
+    }
+
+    // AoWEPACK/inc/AIGroup.pas:1811. AoWEPACK.dpl 0x55739F70 holds 0x05 (Produce | OptimizeLocation).
     [Fact]
     public void AIGroupDefenseControlStartsWithProduceAndOptimizeLocationModes()
     {
@@ -283,16 +419,69 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.Equal(binaryMode, (byte)(AIGroupDefenseControl.Modes.Produce | AIGroupDefenseControl.Modes.OptimizeLocation));
 
         using AIGroupDefenseControl control = new(null) { Holder = EngineFixture.Engine };
-        FieldInfo modeField = typeof(AIGroupDefenseControl).GetField("_mode", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("AIGroupDefenseControl._mode is missing.");
-        AIGroupDefenseControl.Modes actualMode = (AIGroupDefenseControl.Modes)(modeField.GetValue(control)
-            ?? throw new InvalidOperationException("AIGroupDefenseControl._mode is null."));
-
-        Assert.Equal((AIGroupDefenseControl.Modes)binaryMode, actualMode);
+        Assert.Equal((AIGroupDefenseControl.Modes)binaryMode, control.Mode);
         Assert.Equal(AIGroupDefenseControl.GroupDefendMode.Wait, control.DefendMode);
     }
 
-    // AoWEPACK/inc/AoWAb.PAS:1999. AoWEPACK.dpl 0x55768614 holds 0x0101 (Fire | Wall).
+    // AoWEPACK/inc/AIGroup.pas:1811,1834. Runs AIGroupDefenseControl in Wait mode with a non-empty
+    // defender list through MainProcess to completion, verifying it finishes in two Process steps
+    // (state 0 -> state 1 -> Done) and runs GroupDefenseSelector once.
+    [Fact]
+    public void AIGroupDefenseControlWaitModeCompletesWithoutRerunningSelector()
+    {
+        StrategicMap map = new(null, holder: EngineFixture.Engine);
+        MapLevel level = AttachSingleLevel(map, width: 8, height: 8);
+        using IDisposable mapScope = EngineFixture.UseMap(map);
+
+        map.AIGroupManager!.RegisterAIGroupClasses([AIGroupClass.Of<PatrolAIGroup>()]);
+        PlayerId ownerPlayer = PlayerId.Independent;
+        AIGroup group = map.AIGroupManager.CreateGroup(ownerPlayer, relation: 0, behavior: GroupBehavior.Patrol)
+            ?? throw new InvalidOperationException("PatrolAIGroup creation returned null.");
+
+        LocatedUnitList defenderUnitList = new(new MapCoordinate(3, 3, 0)) { Holder = EngineFixture.Engine };
+        Troop defenderTroop = new(defenderUnitList) { UnitId = 1 };
+        defenderTroop.UnitStatus |= UnitStatuses.Activated;
+        defenderTroop.OffensiveStrengths[(int)DamageType.Physical] = 20;
+        defenderTroop.DefensiveStrength = 3;
+        _ = group.AddUnit(defenderTroop);
+
+        MapField field = level.GetField(3, 3)
+            ?? throw new InvalidOperationException("Strategic map field (3,3) is missing.");
+        _ = new ProbeDefenseStructure(field, ownerPlayer: ownerPlayer, requiredStrength: 100);
+        field.FieldFlags |= MapField.OwnerFlag;
+
+        using AIGroupControl groupControl = group.CreateGroupControl();
+        PropertyInfo locationProperty = typeof(AIGroupControl).GetProperty(nameof(AIGroupControl.Location), bindingAttr: BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("AIGroupControl.Location is missing.");
+        locationProperty.SetValue(groupControl, value: group.GetLocation());
+
+        PropertyInfo executorStatusProperty = typeof(AIExecutor).GetProperty(nameof(AIExecutor.Status), bindingAttr: BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("AIExecutor.Status is missing.");
+        executorStatusProperty.SetValue(map.AIExecutor, value: AIExecutorStatuses.Enabled | AIExecutorStatuses.Executing);
+
+        using CountingDefenseControl defenseControl = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            DefendMode = AIGroupDefenseControl.GroupDefendMode.Wait,
+        };
+        _ = defenseControl.Activate(groupControl);
+
+        bool isStillBusy = defenseControl.MainProcess();
+
+        GroupDefenseSelector selector = defenseControl.Selector;
+        Assert.False(isStillBusy);
+        Assert.Equal(-1, defenseControl.State);
+        Assert.Equal([0, 1], defenseControl.StatesVisited);
+        Assert.Equal(1, selector.Defenders.Count);
+        Assert.Same(defenderTroop, selector.Defenders[0]);
+        Assert.Equal(30, map.AIExecutor.ProcessTimeElapsed);
+        Assert.True(group.Status.Contains(AIGroupStatuses.Done));
+        Assert.Equal(-1, groupControl.State);
+
+        _ = group.Release();
+    }
+
+    // AoWEPACK/inc/AoWAb.PAS:2002. AoWEPACK.dpl 0x55768614 holds 0x0101 (Fire | Wall).
     [Fact]
     public void WallCrushingGetDamageValueUsesFireAndWallDamageTypes()
     {
@@ -317,7 +506,7 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.Equal(0, ability.GetDamageValue(attacker, defender: fireAndWallImmune));
     }
 
-    // AoWEPACK/inc/AoWAb.PAS:2808. AoWEPACK.dpl 0x5576A208 holds 0x0041 (Unit | UseItem).
+    // AoWEPACK/inc/AoWAb.PAS:2811. AoWEPACK.dpl 0x5576A208 holds 0x0041 (Unit | UseItem).
     [Fact]
     public void WebAbilitySelectionTypesIncludeUnitAndUseItem()
     {
@@ -329,7 +518,7 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.Equal((AbilitySelectionTypes)binarySelectionMask, ability.SelectionTypes);
     }
 
-    // AoWEPACK/inc/AoWAb.PAS:5088. AoWEPACK.dpl 0x5576FDF4 holds 0x0201 (Unit | Editor).
+    // AoWEPACK/inc/AoWAb.PAS:5091. AoWEPACK.dpl 0x5576FDF4 holds 0x0201 (Unit | Editor).
     // CharmAbility inherits SelectionTypes from CommandAbility (AoWEPACK.dpl 0x55770727).
     [Fact]
     public void CommandAbilitySelectionTypesIncludeUnitAndEditor()
@@ -346,7 +535,7 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.Equal((AbilitySelectionTypes)binarySelectionMask, charm.SelectionTypes);
     }
 
-    // AoWEPACK/inc/Army.PAS:4084. AoWEPACK.dpl 0x55793AA8 holds 0x0100 (Wall), masked out of 0x03FF (dtAll).
+    // AoWEPACK/inc/Army.PAS:4087. AoWEPACK.dpl 0x55793AA8 holds 0x0100 (Wall), masked out of 0x03FF (dtAll).
     [Fact]
     public void SelectedArmyOutputGroupInfoExcludesWallNotNonSpecific()
     {
@@ -357,15 +546,10 @@ public sealed class RecoveredConstantCorrectionsTests
 
         Troop troop = new(null) { Holder = EngineFixture.Engine };
         troop.UnitStatus |= UnitStatuses.Activated;
-        FieldInfo offensiveField = typeof(Troop).GetField("_offensiveStrength", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("Troop._offensiveStrength is missing.");
-        FieldInfo defensiveField = typeof(Troop).GetField("_defensiveStrength", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("Troop._defensiveStrength is missing.");
-        byte[] offensive = (byte[])(offensiveField.GetValue(troop)
-            ?? throw new InvalidOperationException("Troop._offensiveStrength is null."));
-        offensive[(int)DamageType.Wall] = 50;
-        offensive[(int)DamageType.NonSpecific] = 7;
-        defensiveField.SetValue(troop, value: 3);
+        Span<byte> offensiveStrengths = troop.OffensiveStrengths;
+        offensiveStrengths[(int)DamageType.Wall] = 50;
+        offensiveStrengths[(int)DamageType.NonSpecific] = 7;
+        troop.DefensiveStrength = 3;
 
         ArmyHexSprite armyHexSprite = new(null) { Holder = EngineFixture.Engine };
         Army army = armyHexSprite.Army ?? throw new InvalidOperationException("ArmyHexSprite.Army is null.");
@@ -373,7 +557,7 @@ public sealed class RecoveredConstantCorrectionsTests
 
         using SelectedArmy selectedArmy = new(EngineFixture.Engine);
         _ = selectedArmy.MoveSettingsList.AddChild(new MoveSettings(null) { Holder = EngineFixture.Engine, MoveObject = armyHexSprite });
-        MemberNames.Field(typeof(MoveSelector), name: "CurrentMove")!.SetValue(selectedArmy, value: 0);
+        MemberNames.Field(typeof(MoveSelector), name: nameof(MoveSelector.CurrentMove))!.SetValue(selectedArmy, value: 0);
 
         List<string> messages = [];
         void Handler(object? sender, DebugMessageEventArgs args) => messages.Add(args.Info.Text);
@@ -393,25 +577,21 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.DoesNotContain("Army strength: 180", collection: messages);
     }
 
-    // AoWEPACK/inc/Ability.PAS:196. AoWEPACK.dpl 0x5574CC28 masks [smRead, smTextOnly, smPreview] (0x0D).
+    // AoWEPACK/inc/Ability.PAS:199. AoWEPACK.dpl 0x5574CC28 masks [smRead, smTextOnly, smPreview] (0x0D).
     [Fact]
     public void GamePackMainPersistSkipsDictionaryTranslationOnPreviewLoad()
     {
-        const byte binaryStorageMask = 0x0D;
-        // smRead (bit 0) | smTextOnly (bit 2) | smPreview (bit 3) = 0x0D.
-        Assert.Equal(0b0000_1101, binaryStorageMask);
-
-        string tempDir = Path.Combine(EngineFixture.Root, $"preview-test-{Guid.NewGuid():N}");
-        string dictDir = Path.Combine(tempDir, "Dict");
-        _ = Directory.CreateDirectory(dictDir);
-        string dictPath = Path.Combine(dictDir, "Release.mld");
+        string temporaryDirectory = Path.Combine(EngineFixture.Root, $"preview-test-{Guid.NewGuid():N}");
+        string dictionaryDirectory = Path.Combine(temporaryDirectory, "Dict");
+        _ = Directory.CreateDirectory(dictionaryDirectory);
+        string dictionaryPath = Path.Combine(dictionaryDirectory, "Release.mld");
         // Write invalid bytes so attempting to open and parse the dictionary throws.
-        File.WriteAllBytes(dictPath, bytes: [0xDE, 0xAD, 0xBE, 0xEF]);
+        File.WriteAllBytes(dictionaryPath, bytes: [0xDE, 0xAD, 0xBE, 0xEF]);
 
         string previousStartup = EngineFixture.Engine.StartupDirectory;
         try
         {
-            EngineFixture.Engine.StartupDirectory = tempDir + Path.DirectorySeparatorChar;
+            EngineFixture.Engine.StartupDirectory = temporaryDirectory + Path.DirectorySeparatorChar;
             using RecordingGamePack pack = new();
 
             PreviewFlagPersister previewPersister = new(EngineFixture.Engine, loading: true, preview: true);
@@ -424,41 +604,52 @@ public sealed class RecoveredConstantCorrectionsTests
         finally
         {
             EngineFixture.Engine.StartupDirectory = previousStartup;
-            if (File.Exists(dictPath))
+            if (File.Exists(dictionaryPath))
             {
-                File.Delete(dictPath);
+                File.Delete(dictionaryPath);
             }
 
-            if (Directory.Exists(dictDir))
+            if (Directory.Exists(dictionaryDirectory))
             {
-                Directory.Delete(dictDir);
+                Directory.Delete(dictionaryDirectory);
             }
 
-            if (Directory.Exists(tempDir))
+            if (Directory.Exists(temporaryDirectory))
             {
-                Directory.Delete(tempDir);
+                Directory.Delete(temporaryDirectory);
             }
         }
     }
 
-    // AoWEPACK/inc/Hero.PAS:2437. AoWEPACK.dpl 0x5578A364 masks [smRead, smSetupCompare, smCompare] (0x61),
+    // AoWEPACK/inc/Combat.pas:1386 (local U declared at 1383). AoWEPACK.dpl 0x5572527C masks
+    // [smRead, smCompare] (0x41), so the original translate stream enters the load branch with an
+    // uninitialized local and replaces FUnit. The port keeps the in-place visit on
+    // TranslatePersister (docs/specs/deviations.md, issue 439).
+    [Fact]
+    public void CombatUnitPersistFieldsKeepsTroopDuringTranslateVisit()
+    {
+        using CombatUnit combatUnit = new(null) { Holder = EngineFixture.Engine };
+        TranslateRecordingTroop troop = new(null) { Holder = EngineFixture.Engine };
+        combatUnit.SetUnit(troop);
+        Assert.Same(troop, combatUnit.Troop);
+
+        using TranslateVisit visit = new(EngineFixture.Engine);
+        visit.Object(combatUnit, id: 0);
+
+        Assert.True(troop.HasBeenVisitedByTranslate);
+        Assert.Same(troop, combatUnit.Troop);
+    }
+
+    // AoWEPACK/inc/Hero.PAS:2440. AoWEPACK.dpl 0x5578A364 masks [smRead, smSetupCompare, smCompare] (0x61),
     // so TTranslateStorageStream ([smRead, smTextOnly, smTranslate] = 0x15) enters the registration loop.
     [Fact]
     public void HeroControlPersistFieldsMarksHeroesRegisteredDuringTranslateVisit()
     {
-        const byte binaryStorageMask = 0x61;
-        const byte translateStreamMode = 0x15;
-        Assert.Equal(0x01, translateStreamMode & binaryStorageMask);
-
         using HeroControl heroControl = new(null) { Holder = EngineFixture.Engine };
-        FieldInfo heroesField = typeof(HeroControl).GetField("_heroes", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("HeroControl._heroes is missing.");
-        HeroList heroes = (HeroList)(heroesField.GetValue(heroControl)
-            ?? throw new InvalidOperationException("HeroControl._heroes is null."));
 
         using Hero hero = new(null) { Holder = EngineFixture.Engine };
         hero.Registered = false;
-        _ = heroes.AddChild(hero);
+        _ = heroControl.Heroes.AddChild(hero);
         Assert.False(hero.Registered);
 
         using TranslateVisit visit = new(EngineFixture.Engine);
@@ -467,7 +658,7 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.True(hero.Registered);
     }
 
-    // AoWEPACK/GlobalEnchantmentSpells.pas:1465. AoWEPACK.dpl 0x557F22FC holds 0x08 (TwinkleModes.Implode).
+    // AoWEPACK/GlobalEnchantmentSpells.pas:1468. AoWEPACK.dpl 0x557F22FC holds 0x08 (TwinkleModes.Implode).
     [Fact]
     public void LifeMasteryPlacesImplodeTwinkleAnimation()
     {
@@ -501,15 +692,10 @@ public sealed class RecoveredConstantCorrectionsTests
         }
 
         Assert.NotNull(twinkle);
-        FieldInfo modeField = typeof(TwinkleAnimation).GetField("_mode", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("TwinkleAnimation._mode is missing.");
-        TwinkleModes actualMode = (TwinkleModes)(modeField.GetValue(twinkle)
-            ?? throw new InvalidOperationException("TwinkleAnimation._mode is null."));
-
-        Assert.Equal((TwinkleModes)binaryTwinkleMode, actualMode);
+        Assert.Equal((TwinkleModes)binaryTwinkleMode, twinkle.Mode);
     }
 
-    // AoWEPACK/GlobalTargetSpells.pas:1962. AoWEPACK.dpl 0x557A1398 holds 25.0f (0x41C80000).
+    // AoWEPACK/GlobalTargetSpells.pas:1965. AoWEPACK.dpl 0x557A1398 holds 25.0f (0x41C80000).
     [Fact]
     public void VortexShowAnimationUsesRadiusFactorTwentyFive()
     {
@@ -533,14 +719,12 @@ public sealed class RecoveredConstantCorrectionsTests
         sequence.ImageIndex = 0;
         _ = spell.CastImages.Add(sequence);
 
-        MemberNames.Field(typeof(GameEngine), name: "AnimationDetail")!.SetValue(EngineFixture.Engine, value: 0);
+        MemberNames.Field(typeof(GameEngine), name: nameof(GameEngine.AnimationDetail))!.SetValue(EngineFixture.Engine, value: 0);
 
         using VortexTokenEvent vortex = new(null) { Holder = EngineFixture.Engine };
-        MemberNames.Field(typeof(GlobalTargetSpellTokenEvent), name: "Location")!.SetValue(vortex, value: new MapCoordinate(4, 4, 0));
+        vortex.SetLocation(new MapCoordinate(4, 4, 0));
         Animation animation = new(null) { Holder = EngineFixture.Engine, FrameCounter = 60 };
-        FieldInfo animationField = typeof(VortexTokenEvent).GetField("_animation", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("VortexTokenEvent._animation is missing.");
-        animationField.SetValue(vortex, value: animation);
+        vortex.CurrentAnimation = animation;
 
         LockedSurface surface = default;
         int savedSeed = DelphiRandom.RandSeed;
@@ -557,7 +741,7 @@ public sealed class RecoveredConstantCorrectionsTests
 
         // Compute the first drawn coordinate for i = 0 with the binary factor 25.0f versus the old 35.0f.
         HexGeometry.HexToPixel(4, 4, out int pixelX, out int pixelY);
-        int expectedAngleDeg = 20 + (animation.FrameCounter / 5);
+        int expectedAngleDegrees = 20 + (animation.FrameCounter / 5);
         int firstDirection;
         savedSeed = DelphiRandom.RandSeed;
         try
@@ -570,7 +754,7 @@ public sealed class RecoveredConstantCorrectionsTests
             DelphiRandom.RandSeed = savedSeed;
         }
 
-        float angle = (float)(-(firstDirection + expectedAngleDeg) * Math.PI / 180.0);
+        float angle = (float)(-(firstDirection + expectedAngleDegrees) * Math.PI / 180.0);
         int expectedRadius = DelphiRounding.Round((2.997 - Math.Log(1.0)) * binaryFactor) + 18;
         int oldRadius = DelphiRounding.Round((2.997 - Math.Log(1.0)) * 35.0) + 18;
         int expectedX = pixelX + DelphiRounding.Round(Math.Cos(angle) * expectedRadius) + 16;
@@ -581,7 +765,7 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.NotEqual(oldX, image.Draws[0].X);
     }
 
-    // AoWTCPCK/AoWTC.pas:2676. AoWTCPCK.dpl 0x004206EC holds 0.1 (cd cc cc cc cc cc cc cc fb 3f).
+    // AoWTCPCK/AoWTC.pas:2679,2681. AoWTCPCK.dpl 0x004206EC holds 0.1 (cd cc cc cc cc cc cc cc fb 3f).
     [Fact]
     public void TacticalBattleUnitDecayCometsUseZeroPointOneSpeedScale()
     {
@@ -630,19 +814,19 @@ public sealed class RecoveredConstantCorrectionsTests
             _ = DelphiRandom.Random(10);
             _ = DelphiRandom.Random(10);
             float speed = (float)((DelphiRandom.Random(50) + 50) * binaryScale);
-            float vz = (float)((DelphiRandom.Random(25) + 25) * binaryScale);
+            float verticalSpeed = (float)((DelphiRandom.Random(25) + 25) * binaryScale);
             int angle = DelphiRandom.Random(360);
             float z = 0;
-            EffectPaths.MakeArcPath(expectedStart.X, expectedStart.Y - expectedStart.Z, angle: angle, z: ref z, speed: speed, vz: ref vz, gravity: 1.5f, list: expectedPath);
+            EffectPaths.MakeArcPath(expectedStart.X, expectedStart.Y - expectedStart.Z, angle: angle, z: ref z, speed: speed, vz: ref verticalSpeed, gravity: 1.5f, list: expectedPath);
 
             DelphiRandom.RandSeed = seed;
             _ = DelphiRandom.Random(10);
             _ = DelphiRandom.Random(10);
             float oldSpeed = (float)((DelphiRandom.Random(50) + 50) * 0.05);
-            float oldVz = (float)((DelphiRandom.Random(25) + 25) * 0.05);
+            float oldVerticalSpeed = (float)((DelphiRandom.Random(25) + 25) * 0.05);
             int oldAngle = DelphiRandom.Random(360);
             float oldZ = 0;
-            EffectPaths.MakeArcPath(oldStart.X, oldStart.Y - oldStart.Z, angle: oldAngle, z: ref oldZ, speed: oldSpeed, vz: ref oldVz, gravity: 1.5f, list: oldPath);
+            EffectPaths.MakeArcPath(oldStart.X, oldStart.Y - oldStart.Z, angle: oldAngle, z: ref oldZ, speed: oldSpeed, vz: ref oldVerticalSpeed, gravity: 1.5f, list: oldPath);
         }
         finally
         {
@@ -662,7 +846,7 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.NotEqual(oldPath.Count, expectedPath.Count);
     }
 
-    // AoWTCPCK/AoWTC.pas:4061. AoWTCPCK.dpl 0x0042414C holds 0.1 (cd cc cc cc cc cc cc cc fb 3f).
+    // AoWTCPCK/AoWTC.pas:4064,4066. AoWTCPCK.dpl 0x0042414C holds 0.1 (cd cc cc cc cc cc cc cc fb 3f).
     [Fact]
     public void CorpseGeyserWaterUsesZeroPointOneSpeedScale()
     {
@@ -707,18 +891,18 @@ public sealed class RecoveredConstantCorrectionsTests
         try
         {
             DelphiRandom.RandSeed = seed;
-            int n = DelphiRandom.Random(6) + 25;
+            int particleCount = DelphiRandom.Random(6) + 25;
             float speed = (float)((DelphiRandom.Random(10) + 10) * binaryScale);
-            float vz = (float)((DelphiRandom.Random(50) + 50) * binaryScale);
+            float verticalSpeed = (float)((DelphiRandom.Random(50) + 50) * binaryScale);
             float z = 0;
-            EffectPaths.MakeArcPath(startX + 16, startY + 16, angle: 360 / n, z: ref z, speed: speed, vz: ref vz, gravity: 0.5f, list: expectedPath);
+            EffectPaths.MakeArcPath(startX + 16, startY + 16, angle: 360 / particleCount, z: ref z, speed: speed, vz: ref verticalSpeed, gravity: 0.5f, list: expectedPath);
 
             DelphiRandom.RandSeed = seed;
-            int oldN = DelphiRandom.Random(6) + 25;
+            int oldParticleCount = DelphiRandom.Random(6) + 25;
             float oldSpeed = (float)((DelphiRandom.Random(10) + 10) * 0.05);
-            float oldVz = (float)((DelphiRandom.Random(50) + 50) * 0.05);
+            float oldVerticalSpeed = (float)((DelphiRandom.Random(50) + 50) * 0.05);
             float oldZ = 0;
-            EffectPaths.MakeArcPath(startX + 16, startY + 16, angle: 360 / oldN, z: ref oldZ, speed: oldSpeed, vz: ref oldVz, gravity: 0.5f, list: oldPath);
+            EffectPaths.MakeArcPath(startX + 16, startY + 16, angle: 360 / oldParticleCount, z: ref oldZ, speed: oldSpeed, vz: ref oldVerticalSpeed, gravity: 0.5f, list: oldPath);
         }
         finally
         {
@@ -738,7 +922,7 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.NotEqual(oldPath.Count, expectedPath.Count);
     }
 
-    // AoWTCPCK/AoWTC.pas:4894. AoWTCPCK.dpl index table at 0x00428296 routes spells 124 and 128
+    // AoWTCPCK/AoWTC.pas:4897,4904. AoWTCPCK.dpl index table at 0x00428296 routes spells 124 and 128
     // to the 0..18 (19-hex) loop at 0x004282BD and spells 104, 106, 116, 117, 120, 129, 130 to
     // the 0..6 (7-hex) loop at 0x004283A4.
     [Fact]
@@ -747,7 +931,7 @@ public sealed class RecoveredConstantCorrectionsTests
         using CombatUnitSelectionControl selection = new(EngineFixture.Engine);
         PlacedUnitHexSprite unitSprite = new(null, hexX: 5, hexY: 5) { Holder = EngineFixture.Engine, SelectedAbility = AbilityId.SpellCasting.OriginalValue };
         _ = selection.MoveSettingsList.AddChild(new MoveSettings(null) { Holder = EngineFixture.Engine, MoveObject = unitSprite });
-        MemberNames.Field(typeof(MoveSelector), name: "CurrentMove")!.SetValue(selection, value: 0);
+        MemberNames.Field(typeof(MoveSelector), name: nameof(MoveSelector.CurrentMove))!.SetValue(selection, value: 0);
 
         HexGeometry.HexToPixel(5, 5, out int targetX, out int targetY);
         selection.RangedPath.Add(new Point3D { X = targetX, Y = targetY, Z = 0 });
@@ -756,21 +940,21 @@ public sealed class RecoveredConstantCorrectionsTests
         RecordingLibraryImage targetHex = new(targetImages);
         targetImages.Add(targetHex);
 
-        CustomImageLibrary miscImages = new(null);
-        RecordingLibraryImage[] miscEntries = new RecordingLibraryImage[5];
-        for (int i = 0; i < miscEntries.Length; i++)
+        CustomImageLibrary miscellaneousImages = new(null);
+        RecordingLibraryImage[] miscellaneousEntries = new RecordingLibraryImage[5];
+        for (int i = 0; i < miscellaneousEntries.Length; i++)
         {
-            miscEntries[i] = new RecordingLibraryImage(miscImages);
-            miscImages.Add(miscEntries[i]);
+            miscellaneousEntries[i] = new RecordingLibraryImage(miscellaneousImages);
+            miscellaneousImages.Add(miscellaneousEntries[i]);
         }
 
-        RangedPathHexSprite rangedPath = new(null) { Holder = EngineFixture.Engine, Selection = selection, Range = 100 };
-        FieldInfo targetField = typeof(RangedPathHexSprite).GetField("_targetImages", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("RangedPathHexSprite._targetImages is missing.");
-        FieldInfo miscField = typeof(RangedPathHexSprite).GetField("_miscellaneousImages", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("RangedPathHexSprite._miscellaneousImages is missing.");
-        targetField.SetValue(rangedPath, value: targetImages);
-        miscField.SetValue(rangedPath, value: miscImages);
+        RangedPathHexSprite rangedPath = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            Selection = selection,
+            Range = 100,
+        };
+        rangedPath.SetImages(targetImages, miscellaneousImages: miscellaneousImages);
 
         LockedSurface surface = default;
         for (int spell = 103; spell <= 130; spell++)
@@ -781,8 +965,8 @@ public sealed class RecoveredConstantCorrectionsTests
             }
 
             targetHex.Draws.Clear();
-            miscEntries[3].Draws.Clear();
-            miscEntries[4].Draws.Clear();
+            miscellaneousEntries[3].Draws.Clear();
+            miscellaneousEntries[4].Draws.Clear();
             unitSprite.SelectedSpell = spell;
 
             rangedPath.Show(pixelXSurface: 0, pixelYSurface: 0, lockedSurface: surface);
@@ -800,15 +984,7 @@ public sealed class RecoveredConstantCorrectionsTests
             int expectedCrosshairDraws = expectedBranch == TargetDefaultBranch ? 1 : 0;
 
             Assert.Equal(expectedTargetDraws, targetHex.Draws.Count);
-            Assert.Equal(expectedCrosshairDraws, miscEntries[3].Draws.Count + miscEntries[4].Draws.Count);
-        }
-
-        // Explicitly confirm the swapped spells from 80d11c9.
-        Assert.Equal(TargetRadiusTwoBranch, s_rangedPathSpellJumpTable[124 - 104]);
-        Assert.Equal(TargetRadiusTwoBranch, s_rangedPathSpellJumpTable[128 - 104]);
-        foreach (int radiusOneSpell in new[] { 104, 106, 116, 117, 120, 129, 130 })
-        {
-            Assert.Equal(TargetRadiusOneBranch, s_rangedPathSpellJumpTable[radiusOneSpell - 104]);
+            Assert.Equal(expectedCrosshairDraws, miscellaneousEntries[3].Draws.Count + miscellaneousEntries[4].Draws.Count);
         }
     }
 }

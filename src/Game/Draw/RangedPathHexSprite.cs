@@ -25,6 +25,14 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
     public CombatUnitSelectionControl? Selection { get; set; }
     public int Range { get; set; }
 
+    // The two libraries form a pair and are set together.
+    // Test fixture writer for image libraries without Activate linking.
+    internal void SetImages(CustomImageLibrary? targetImages, CustomImageLibrary? miscellaneousImages)
+    {
+        _targetImages = targetImages;
+        _miscellaneousImages = miscellaneousImages;
+    }
+
     // AoWTC.pas:4849
     public override int GetShowPriority() => 1_811_939_328;
 
@@ -158,7 +166,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                         switch (Selection.TacticalBattleUnitHexSprite.SelectedAbility)
                         {
                             case 52:
-                                // AoWTC.pas:4894. AoWTCPCK.dpl index table at 0x00428296 routes 124 and 128 to the 0..18 arm (0x004282BD)
+                                // AoWTC.pas:4897,4904. AoWTCPCK.dpl index table at 0x00428296 routes 124 and 128 to the 0..18 arm (0x004282BD)
                                 // and 104, 106, 116, 117, 120, 129, 130 to the 0..6 arm (0x004283A4).
                                 switch (Selection.TacticalBattleUnitHexSprite.SelectedSpell)
                                 {

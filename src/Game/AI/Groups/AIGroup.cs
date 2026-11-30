@@ -381,7 +381,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     {
         if (player == Player)
         {
-            // AIGroup.pas:509. AoWEPACK.dpl 0x55737CA0 holds 0x12 (Done | Split).
+            // AIGroup.pas:512. AoWEPACK.dpl 0x55737CA0 holds 0x12 (Done | Split).
             Status &= ~(AIGroupStatuses.Done | AIGroupStatuses.Split);
         }
     }
