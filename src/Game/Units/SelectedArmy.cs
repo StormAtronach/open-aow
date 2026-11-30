@@ -691,7 +691,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             Creator.GetEngine().OutputDebugString(text);
         }
 
-        int strengthMax = ArmyHexSprite.Army.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.NonSpecific);
+        // Army.PAS:4084. AoWEPACK.dpl 0x55793AA8 holds 0x0100 (Wall), masked out of AllDamageTypes (0x03FF).
+        int strengthMax = ArmyHexSprite.Army.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
         Creator.GetEngine().OutputDebugString($"Army strength: {strengthMax.ToString(CultureInfo.InvariantCulture)}");
     }
 

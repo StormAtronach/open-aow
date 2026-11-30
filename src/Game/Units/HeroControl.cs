@@ -49,7 +49,8 @@ public sealed class HeroControl : EngineObject
     {
         base.PersistFields(persister);
         persister.Object("Heroes", objectValue: _heroes);
-        if (persister.Loading)
+        // Hero.PAS:2437. AoWEPACK.dpl 0x5578A364 masks [smRead, smSetupCompare, smCompare] (0x61), so the translate stream sets Registered too.
+        if (persister.Loading || persister.Translating())
         {
             for (int i = _heroes.GetCount() - 1; i >= 0; i--)
             {

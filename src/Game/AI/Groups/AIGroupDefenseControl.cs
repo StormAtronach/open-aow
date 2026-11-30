@@ -13,7 +13,8 @@ public class AIGroupDefenseControl : AIGroupTask
     public AIGroupDefenseControl(CustomNode? owner) : base(owner)
     {
         _selector = new GroupDefenseSelector(this);
-        _mode = Modes.None;
+        // AIGroup.pas:1808. AoWEPACK.dpl 0x55739F70 holds 0x05 (Produce | OptimizeLocation).
+        _mode = Modes.Produce | Modes.OptimizeLocation;
         DefendMode = GroupDefendMode.Wait;
         State = 0;
     }

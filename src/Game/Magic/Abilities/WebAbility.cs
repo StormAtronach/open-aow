@@ -17,7 +17,8 @@ public class WebAbility : TouchAbility
     {
         AbilityId = AbilityId.Web;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_webText);
-        SelectionTypes = AbilitySelectionTypes.Unit;
+        // AoWAb.PAS:2808. AoWEPACK.dpl 0x5576A208 holds 0x0041 (Unit | UseItem).
+        SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
     }
 
     // AoWAb.PAS:2901

@@ -107,9 +107,10 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                         effect.Path = path3;
                         for (int j = 0; j <= 10; j++)
                         {
-                            float speed = (float)((Random(50) + 50) * 0.05);
+                            // AoWTC.pas:2676. AoWTCPCK.dpl 0x004206EC holds 0.1 for both speed and vertical speed.
+                            float speed = (float)((Random(50) + 50) * 0.1);
                             float gravity = (float)1.5;
-                            float vz = (float)((Random(25) + 25) * 0.05);
+                            float vz = (float)((Random(25) + 25) * 0.1);
                             float z = 0;
                             int count = effect.Path.Count;
                             Point3D? path = effect.Path[count - 1];
