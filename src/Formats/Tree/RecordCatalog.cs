@@ -169,7 +169,15 @@ internal sealed class ReflectionRecordCatalog : IRecordCatalog
         {
             if (list.Count == 1)
             {
-                _described.Add(stored, RecordTypeInfo.Describe(list[0]));
+                Type recordType = list[0];
+                try
+                {
+                    _described.Add(stored, RecordTypeInfo.Describe(recordType));
+                }
+                catch (Exception error)
+                {
+                    throw new InvalidOperationException($"Failed to describe record '{stored}' ({recordType.FullName ?? recordType.Name}) during catalog registration.", innerException: error);
+                }
             }
         }
     }

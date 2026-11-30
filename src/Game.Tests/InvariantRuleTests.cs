@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using Aow.Engine.Nodes;
+using Aow.Formats.Json;
 using Aow.Game.AI.Groups;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
@@ -1064,9 +1065,48 @@ public sealed class InvariantRuleTests
     public void TokenRecorderRecordsForbidEqualsAndGetHashCode()
     {
         using TokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
-        AssertObserverRecordForbidsEqualityAndHash("InputEvent", arguments: [tokenEvent, default(TokenEventQueue), PlayerId.Player1, TokenEventOrigin.Host, 0, 0L, null]);
+        AssertObserverRecordForbidsEqualityAndHash("InputEvent", arguments: [tokenEvent, default(TokenEventQueue), PlayerId.Player1, TokenEventOrigin.Host, 0, 0, 0, 0L, null]);
         AssertObserverRecordForbidsEqualityAndHash("HostAction", arguments: ["end-turn", false, false, 0, 0, 1, 0L, null]);
         AssertObserverRecordForbidsEqualityAndHash("DerivedEvent", arguments: [typeof(TokenEvent), default(TokenEventQueue), PlayerId.Player1, null]);
+    }
+
+    [Fact]
+    public void RecordedStreamRecordsForbidEqualsAndGetHashCode()
+    {
+        RecordedInput recordedInput = new()
+        {
+            LineNumber = 1,
+            Seat = PlayerId.Player1,
+            Queue = TokenEventQueue.Player,
+            Origin = TokenEventOrigin.Human,
+            Counter = 0,
+            Round = 0,
+            AddCounter = 0,
+            AddRound = 0,
+            AddDay = 1,
+            AddIndex = 0,
+            Day = 1,
+            ClassName = "SyncTokenEvent",
+            EventDocument = new JsonObject(),
+        };
+        _ = Assert.Throws<NotSupportedException>(() => recordedInput.GetHashCode());
+        _ = Assert.Throws<NotSupportedException>(() => recordedInput.Equals((object)recordedInput));
+        _ = Assert.Throws<NotSupportedException>(() => recordedInput.Equals(recordedInput));
+
+        RecordedHostAction recordedHostAction = new()
+        {
+            LineNumber = 1,
+            Action = "end-turn",
+            OutsideStream = false,
+            Counter = 0,
+            Round = 0,
+            Day = 1,
+            AddsAtStart = 0,
+            Adds = 1,
+        };
+        _ = Assert.Throws<NotSupportedException>(() => recordedHostAction.GetHashCode());
+        _ = Assert.Throws<NotSupportedException>(() => recordedHostAction.Equals((object)recordedHostAction));
+        _ = Assert.Throws<NotSupportedException>(() => recordedHostAction.Equals(recordedHostAction));
     }
 
     private static void AssertObserverRecordForbidsEqualityAndHash(string nestedTypeName, object?[] arguments)

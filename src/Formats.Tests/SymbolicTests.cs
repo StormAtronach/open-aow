@@ -1,7 +1,10 @@
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using Aow.Formats.Json;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
+using Aow.Rtl;
 
 namespace Aow.Formats.Tests;
 
@@ -163,6 +166,38 @@ public sealed class SymbolicTests : FormatsTest
         ConversionException error = Assert.Throws<ConversionException>(() => DocumentBackend.Read(wrong, classValue, schema, engine: "game"));
         Assert.Equal(Codes.UnknownMember, error.Diagnostic.Code);
         Assert.Equal("root.GroupId", error.Diagnostic.Path);
+    }
+
+    [Fact]
+    public void EagerCatalogRegistrationRethrowsWithFailingTypeName()
+    {
+        AssemblyBuilder recordAssembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("BrokenRecordCatalogProbe"), access: AssemblyBuilderAccess.Run);
+        ModuleBuilder recordModule = recordAssembly.DefineDynamicModule("BrokenRecordCatalogProbe");
+        TypeBuilder brokenRecord = recordModule.DefineType(
+            "ProbeNamespace.BrokenStoredRecord",
+            attr: TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.SequentialLayout,
+            parent: typeof(ValueType));
+        ConstructorInfo storedRecordConstructor = typeof(StoredRecordAttribute).GetConstructor([typeof(string)])!;
+        brokenRecord.SetCustomAttribute(new CustomAttributeBuilder(storedRecordConstructor, constructorArgs: ["TBrokenRecord"]));
+        _ = brokenRecord.DefineField("Value", type: typeof(int), attributes: FieldAttributes.Public);
+        _ = brokenRecord.CreateType();
+
+        InvalidOperationException recordError = Assert.Throws<InvalidOperationException>(() => _ = new ReflectionRecordCatalog(recordAssembly));
+        Assert.Contains("TBrokenRecord", actualString: recordError.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("ProbeNamespace.BrokenStoredRecord", actualString: recordError.Message, comparisonType: StringComparison.Ordinal);
+        Assert.NotNull(recordError.InnerException);
+
+        AssemblyBuilder enumAssembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("BrokenEnumCatalogProbe"), access: AssemblyBuilderAccess.Run);
+        ModuleBuilder enumModule = enumAssembly.DefineDynamicModule("BrokenEnumCatalogProbe");
+        EnumBuilder brokenEnum = enumModule.DefineEnum("ProbeNamespace.BrokenFlagsEnum", visibility: TypeAttributes.Public, underlyingType: typeof(byte));
+        brokenEnum.SetCustomAttribute(new CustomAttributeBuilder(typeof(FlagsAttribute).GetConstructor(Type.EmptyTypes)!, constructorArgs: []));
+        brokenEnum.SetCustomAttribute(new CustomAttributeBuilder(typeof(FlagsOfAttribute).GetConstructor([typeof(Type)])!, constructorArgs: [typeof(string)]));
+        _ = brokenEnum.DefineLiteral("BadBit", literalValue: (byte)1);
+        _ = brokenEnum.CreateType();
+
+        InvalidOperationException enumError = Assert.Throws<InvalidOperationException>(() => _ = new ReflectionEnumCatalog(enumAssembly));
+        Assert.Contains("ProbeNamespace.BrokenFlagsEnum", actualString: enumError.Message, comparisonType: StringComparison.Ordinal);
+        Assert.NotNull(enumError.InnerException);
     }
 
     private static void AssertMembers(JsonObject document, params (string Name, object Value)[] expected)

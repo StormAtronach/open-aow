@@ -1,11 +1,12 @@
+using System.Globalization;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
-using Aow.Game.Host;
 using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
+using Aow.Rtl;
 
 namespace Aow.Game.Recording;
 
@@ -15,22 +16,27 @@ namespace Aow.Game.Recording;
 /// added are skipped because re-running the action adds them again. In
 /// <see cref="TokenReplayMode.Injected"/> mode every other input event is materialized from its
 /// recorded document node and injected into its recorded queue. In
-/// <see cref="TokenReplayMode.LiveAI"/> mode AI-origin inputs are skipped so the live AI produces
-/// them, while recorded human and host inputs are injected at their recorded places.
+/// <see cref="TokenReplayMode.LiveAI"/> mode AI-origin inputs stay in the schedule for live add
+/// verification while the live AI produces them, and recorded human and host inputs are injected
+/// at their recorded add clock (<c>addIndex</c>), token counter (<c>addCounter</c>) and add day
+/// (<c>addDay</c>).
 /// </summary>
 /// <remarks>
 /// <para>
 /// Production callers construct the injector through <see cref="FromFile"/>, which parses the
 /// stream, builds the schedule, decodes event documents and materializes events on an
 /// <see cref="IsolatedThread"/> while the game thread waits, so replay adds no identity hash to the
-/// game thread (#417). The public <see cref="RecordedStream"/> constructor is a test seam that
-/// builds its schedule on the calling thread. No hashed table keyed by a live game object is used.
+/// game thread (#417). The public constructor taking a <see cref="RecordedStream"/> is a test seam
+/// that builds its schedule on the calling thread. No hashed table keyed by a live game object is
+/// used.
 /// </para>
 /// </remarks>
 public sealed class TokenInjector : IDisposable
 {
     private const int DefaultStallFrames = 60;
-    private const int DefaultActiveStallFrames = 4_000;
+    // Calibrated from the 14-scenario oracle corpus peak (429 active no-progress frames in
+    // large_igor): 2_000 frames leaves a 4.66x margin while bounding wedged loops.
+    private const int DefaultActiveStallFrames = 2_000;
 
     private readonly StrategicMap _map;
     private readonly GameEngine _engine;
@@ -39,17 +45,19 @@ public sealed class TokenInjector : IDisposable
     private readonly Func<RecordedInput, TokenEvent>? _customMaterialize;
     private readonly IsolatedThread _isolated;
     private readonly List<ScheduledStep> _steps;
-    private readonly List<RecordedInput> _skippedAIInputs;
+    private readonly List<RecordedInput> _expectedAIInputs;
     private readonly int _stallFrames;
     private readonly int _activeStallFrames;
     private int _nextIndex;
+    private int _nextExpectedAIIndex;
+    private long _addCount;
     private int _completedExecutions;
     private ProgressSnapshot _lastProgress;
     private bool _hasProgress;
+    private int _noProgressFrames;
     private int _idleFrames;
     private int _stalledActiveFrames;
-    private bool _checkedSkippedOrigins;
-    private bool _disposed;
+    private bool _isDisposed;
 
     /// <summary>
     /// Test seam that accepts an in-memory <see cref="RecordedStream"/> and builds its replay
@@ -96,7 +104,7 @@ public sealed class TokenInjector : IDisposable
         Mode = mode;
         _isolated = isolated;
         _steps = schedule.Steps;
-        _skippedAIInputs = schedule.SkippedAIInputs;
+        _expectedAIInputs = schedule.ExpectedAIInputs;
         int scheduledInputs = 0;
         int scheduledActions = 0;
         for (int i = 0; i < _steps.Count; i++)
@@ -113,6 +121,7 @@ public sealed class TokenInjector : IDisposable
 
         TotalScheduledInputs = scheduledInputs;
         TotalScheduledHostActions = scheduledActions;
+        TokenExecutor.TokenEventAdded += OnAdded;
         TokenExecutor.TokenEventExecuted += OnExecuted;
     }
 
@@ -171,19 +180,39 @@ public sealed class TokenInjector : IDisposable
     /// <summary>Outside-stream host actions re-run so far.</summary>
     public int HostActionsRun { get; private set; }
 
+    /// <summary>Longest run of consecutive frames with no change in progress state.</summary>
+    public int MaxNoProgressFrames { get; private set; }
+
+    /// <summary>Longest run of consecutive active-work frames with no change in progress state.</summary>
+    public int MaxActiveNoProgressFrames { get; private set; }
+
     /// <summary>True when every scheduled input and host action has been injected or run.</summary>
     public bool IsExhausted => _nextIndex >= _steps.Count;
 
-    /// <summary>True when replay stopped because a scheduled place was passed, an AI-origin input targeted a human seat, or no progress happened inside the stall window.</summary>
+    /// <summary>True when replay stopped because a scheduled place was passed, a live add diverged from a skipped AI-origin input, or no progress happened inside the stall window.</summary>
     public bool IsStalled { get; private set; }
 
     /// <summary>Names the waiting step and game state when <see cref="IsStalled"/> is true.</summary>
     public string? StallReason { get; private set; }
 
+    /// <summary>Names the currently waiting scheduled step (or exhaustion summary) for diagnostics and watchdog timeouts.</summary>
+    public string DescribeWaitingStep()
+    {
+        if (_nextIndex < _steps.Count)
+        {
+            ScheduledStep waitingStep = _steps[_nextIndex];
+            return waitingStep.HostAction is { } action
+                ? $"waiting for host action '{action.Action}' (line {action.LineNumber}, day {action.Day}, counter {action.Counter}, addsAtStart {action.AddsAtStart})"
+                : $"waiting for {waitingStep.Input!.ClassName} (line {waitingStep.Input.LineNumber}, seat {FormatSeat(waitingStep.Input.Seat)}, addDay {waitingStep.Input.AddDay}, day {waitingStep.Input.Day}, addCounter {waitingStep.Input.AddCounter}, counter {waitingStep.Input.Counter}, addIndex {waitingStep.Input.AddIndex})";
+        }
+
+        return $"exhausted all {TotalScheduledInputs} recorded inputs and {TotalScheduledHostActions} host actions";
+    }
+
     /// <summary>
     /// Runs any leading outside-stream host actions that belong to initial setup before the first
     /// day save: <c>equip-items</c>, <c>research-spell</c> and the initial <c>cast-global</c>.
-    /// Applies the same day, queue and busy gates as <see cref="Step"/>.
+    /// Checks the recorded day, token counter and add clock.
     /// </summary>
     public void RunInitialActions()
     {
@@ -192,11 +221,11 @@ public sealed class TokenInjector : IDisposable
             return;
         }
 
-        bool ranInitialCast = false;
-        while (_nextIndex < _steps.Count && _steps[_nextIndex].HostAction is { } action)
+        bool hasRunInitialCast = false;
+        while (!IsStalled && _nextIndex < _steps.Count && _steps[_nextIndex].HostAction is { } action)
         {
             bool isInitial = action.Action is "equip-items" or "research-spell"
-                || (action.Action == "cast-global" && !ranInitialCast && action.Counter == 0 && action.AddsAtStart == 0);
+                || (action.Action == "cast-global" && !hasRunInitialCast && action.Counter == 0 && action.AddsAtStart == 0);
             if (!isInitial)
             {
                 break;
@@ -213,10 +242,26 @@ public sealed class TokenInjector : IDisposable
                 break;
             }
 
-            if (!CanRunHostActionNow())
+            if (_addCount > action.AddsAtStart)
             {
-                SetStall($"initial host action '{action.Action}' (line {action.LineNumber}, day {action.Day}, counter {action.Counter}) was not ready at day {_map.Day}, seat {CurrentSeatNumber()}, counter {_executor.TokenCounter}");
+                SetStall($"add clock {_addCount} passed recorded addsAtStart {action.AddsAtStart} for initial host action '{action.Action}' (line {action.LineNumber}, day {action.Day}, counter {action.Counter}) at day {_map.Day}, seat {CurrentSeatNumber()}, counter {_executor.TokenCounter}");
                 return;
+            }
+
+            if (_addCount < action.AddsAtStart)
+            {
+                break;
+            }
+
+            if (_executor.TokenCounter > action.Counter)
+            {
+                SetStall($"token counter {_executor.TokenCounter} passed recorded counter {action.Counter} for initial host action '{action.Action}' (line {action.LineNumber}, day {action.Day}) at day {_map.Day}, seat {CurrentSeatNumber()}, addClock {_addCount}");
+                return;
+            }
+
+            if (_executor.TokenCounter < action.Counter)
+            {
+                break;
             }
 
             if (_runHostAction is null)
@@ -231,7 +276,7 @@ public sealed class TokenInjector : IDisposable
 
             if (action.Action == "cast-global")
             {
-                ranInitialCast = true;
+                hasRunInitialCast = true;
             }
 
             _nextIndex += 1;
@@ -240,8 +285,9 @@ public sealed class TokenInjector : IDisposable
     }
 
     /// <summary>
-    /// Called once per frame before <see cref="StrategicMap.NewFrame"/>. Injects the next due
-    /// event or re-runs the next due outside-stream host action, and tracks progress stalls.
+    /// Called once per frame before <see cref="StrategicMap.NewFrame"/>. Injects every consecutive
+    /// due input across queues and seats before any execution runs, re-runs due outside-stream host
+    /// actions, and tracks progress stalls.
     /// </summary>
     public void Step()
     {
@@ -250,14 +296,8 @@ public sealed class TokenInjector : IDisposable
             return;
         }
 
-        ValidateSkippedOrigins();
-        if (IsStalled)
-        {
-            return;
-        }
-
-        bool acted = false;
-        while (_nextIndex < _steps.Count)
+        bool hasActed = false;
+        while (!IsStalled && _nextIndex < _steps.Count)
         {
             ScheduledStep step = _steps[_nextIndex];
             if (step.HostAction is { } action)
@@ -265,6 +305,18 @@ public sealed class TokenInjector : IDisposable
                 if (_map.Day > action.Day)
                 {
                     SetStall($"passed recorded day for host action '{action.Action}' (line {action.LineNumber}, day {action.Day}, counter {action.Counter}) at day {_map.Day}, seat {CurrentSeatNumber()}, counter {_executor.TokenCounter}");
+                    return;
+                }
+
+                if (_addCount > action.AddsAtStart)
+                {
+                    SetStall($"add clock {_addCount} passed recorded addsAtStart {action.AddsAtStart} for host action '{action.Action}' (line {action.LineNumber}, day {action.Day}, counter {action.Counter}) at day {_map.Day}, seat {CurrentSeatNumber()}, counter {_executor.TokenCounter}");
+                    return;
+                }
+
+                if (_executor.TokenCounter > action.Counter)
+                {
+                    SetStall($"token counter {_executor.TokenCounter} passed recorded counter {action.Counter} for host action '{action.Action}' (line {action.LineNumber}, day {action.Day}) at day {_map.Day}, seat {CurrentSeatNumber()}, addClock {_addCount}");
                     return;
                 }
 
@@ -278,32 +330,44 @@ public sealed class TokenInjector : IDisposable
                     throw new InvalidOperationException($"Recorded outside-stream host action '{action.Action}' (line {action.LineNumber}) has no replay handler.");
                 }
 
-                bool ran;
+                bool wasRun;
                 _map.SynchronizeBegin();
                 try
                 {
-                    ran = _runHostAction(action);
+                    wasRun = _runHostAction(action);
                 }
                 finally
                 {
                     _map.SynchronizeEnd();
                 }
 
-                if (!ran)
+                if (!wasRun)
                 {
                     break;
                 }
 
                 _nextIndex += 1;
                 HostActionsRun += 1;
-                acted = true;
+                hasActed = true;
                 continue;
             }
 
             RecordedInput input = step.Input!;
-            if (_map.Day > input.Day)
+            if (_map.Day > input.AddDay)
             {
-                SetStall($"passed recorded day for {input.ClassName} (line {input.LineNumber}, seat {PlayerIdExtensions.ToOriginal(input.Seat)}, day {input.Day}, counter {input.Counter}) at day {_map.Day}, seat {CurrentSeatNumber()}, counter {_executor.TokenCounter}");
+                SetStall($"passed recorded addDay for {input.ClassName} (line {input.LineNumber}, seat {FormatSeat(input.Seat)}, addDay {input.AddDay}, day {input.Day}, addCounter {input.AddCounter}, counter {input.Counter}) at day {_map.Day}, seat {CurrentSeatNumber()}, counter {_executor.TokenCounter}");
+                return;
+            }
+
+            if (_addCount > input.AddIndex)
+            {
+                SetStall($"add clock {_addCount} passed recorded addIndex {input.AddIndex} for {input.ClassName} (line {input.LineNumber}, seat {FormatSeat(input.Seat)}, addDay {input.AddDay}, day {input.Day}, addCounter {input.AddCounter}, counter {input.Counter}) at day {_map.Day}, seat {CurrentSeatNumber()}, counter {_executor.TokenCounter}");
+                return;
+            }
+
+            if (_executor.TokenCounter > input.AddCounter)
+            {
+                SetStall($"token counter {_executor.TokenCounter} passed recorded addCounter {input.AddCounter} for {input.ClassName} (line {input.LineNumber}, seat {FormatSeat(input.Seat)}, addDay {input.AddDay}, day {input.Day}, addIndex {input.AddIndex}) at day {_map.Day}, seat {CurrentSeatNumber()}, addClock {_addCount}");
                 return;
             }
 
@@ -315,15 +379,58 @@ public sealed class TokenInjector : IDisposable
             Inject(step);
             _nextIndex += 1;
             InjectedCount += 1;
-            acted = true;
-
-            if (!SharesLocalBatch(input))
-            {
-                break;
-            }
+            hasActed = true;
         }
 
-        ObserveProgress(acted);
+        if (IsStalled)
+        {
+            return;
+        }
+
+        ObserveProgress(hasActed);
+    }
+
+    private void OnAdded(object? sender, TokenEventAddedEventArgs e)
+    {
+        if (!ReferenceEquals(sender, _executor))
+        {
+            return;
+        }
+
+        long observedAddIndex = _addCount;
+        _addCount += 1;
+        if (IsStalled || _nextExpectedAIIndex >= _expectedAIInputs.Count)
+        {
+            return;
+        }
+
+        while (_nextExpectedAIIndex < _expectedAIInputs.Count && _expectedAIInputs[_nextExpectedAIIndex].AddIndex < observedAddIndex)
+        {
+            _nextExpectedAIIndex += 1;
+        }
+
+        if (_nextExpectedAIIndex >= _expectedAIInputs.Count)
+        {
+            return;
+        }
+
+        RecordedInput expected = _expectedAIInputs[_nextExpectedAIIndex];
+        if (expected.AddIndex != observedAddIndex)
+        {
+            return;
+        }
+
+        _nextExpectedAIIndex += 1;
+        string actualClass = NameTable.Stored(e.TokenEvent.GetType());
+        PlayerId? actualSeat = e.Queue == TokenEventQueue.Player ? e.Player : null;
+        if (_executor.Executing || actualClass != expected.ClassName || actualSeat != expected.Seat || e.Queue != expected.Queue)
+        {
+            string kind = _executor.Executing ? "derived " : "";
+            SetStall(
+                $"live {kind}add at addIndex {observedAddIndex} did not match recorded ai-origin input (line {expected.LineNumber}): " +
+                $"got {actualClass} (queue {e.Queue}, seat {FormatSeat(actualSeat)}), " +
+                $"expected {expected.ClassName} (queue {expected.Queue}, seat {FormatSeat(expected.Seat)})");
+        }
     }
 
     private void OnExecuted(object? sender, TokenEventExecutedEventArgs e)
@@ -334,42 +441,11 @@ public sealed class TokenInjector : IDisposable
         }
     }
 
-    private void ValidateSkippedOrigins()
-    {
-        if (_checkedSkippedOrigins)
-        {
-            return;
-        }
-
-        _checkedSkippedOrigins = true;
-        if (Mode != TokenReplayMode.LiveAI || HeadlessHooks.HandSeatToAI(PlayerType.Human))
-        {
-            return;
-        }
-
-        for (int i = 0; i < _skippedAIInputs.Count; i++)
-        {
-            RecordedInput skipped = _skippedAIInputs[i];
-            if (skipped.Queue != TokenEventQueue.Player || skipped.Seat is not { } seat)
-            {
-                continue;
-            }
-
-            Player? player = _map.Players.GetPlayers(seat);
-            if (player?.PlayerType == PlayerType.Human)
-            {
-                int seatNumber = PlayerIdExtensions.ToOriginal(seat);
-                SetStall($"recorded ai-origin input {skipped.ClassName} (line {skipped.LineNumber}, day {skipped.Day}, counter {skipped.Counter}) targets human seat {seatNumber}");
-                return;
-            }
-        }
-    }
-
     private static Schedule BuildSchedule(RecordedStream stream, TokenReplayMode mode)
     {
         List<RecordedHostAction> outsideActions = [.. stream.HostActions.Where(static action => action.OutsideStream)];
         List<ScheduledStep> steps = [];
-        List<RecordedInput> skippedAIInputs = [];
+        List<RecordedInput> expectedAIInputs = [];
         foreach (RecordedHostAction action in outsideActions)
         {
             steps.Add(new ScheduledStep(clockIndex: action.AddsAtStart, kind: 0, lineNumber: action.LineNumber, hostAction: action, input: null));
@@ -384,7 +460,7 @@ public sealed class TokenInjector : IDisposable
 
             if (mode == TokenReplayMode.LiveAI && input.Origin == TokenEventOrigin.AI)
             {
-                skippedAIInputs.Add(input);
+                expectedAIInputs.Add(input);
                 continue;
             }
 
@@ -402,7 +478,12 @@ public sealed class TokenInjector : IDisposable
             int kind = left.Kind.CompareTo(right.Kind);
             return kind != 0 ? kind : left.LineNumber.CompareTo(right.LineNumber);
         });
-        return new Schedule(steps, skippedAIInputs);
+        expectedAIInputs.Sort(static (left, right) =>
+        {
+            int clock = left.AddIndex.CompareTo(right.AddIndex);
+            return clock != 0 ? clock : left.LineNumber.CompareTo(right.LineNumber);
+        });
+        return new Schedule(steps, expectedAIInputs: expectedAIInputs);
     }
 
     private static bool CoveredByOutsideAction(long addIndex, List<RecordedHostAction> outsideActions)
@@ -419,30 +500,25 @@ public sealed class TokenInjector : IDisposable
         return false;
     }
 
-    private bool CanRunHostActionNow()
-    {
-        return _map.CombatMap is null
-            && !_executor.State.Contains(TokenExecutorStates.Executing)
-            && _executor.SystemEvents.Count == 0
-            && !AnyQueuedEvents()
-            && (_map.Players.GetPlayers(_map.CurrentPlayer) is not { } current || !current.GetBusy());
-    }
-
     private bool CanRunHostAction(RecordedHostAction action)
-        => _map.Day == action.Day && CanRunHostActionNow();
+        => _map.CombatMap is null
+            && _addCount == action.AddsAtStart
+            && _executor.TokenCounter == action.Counter
+            && _map.Day == action.Day;
 
     private bool CanInject(RecordedInput input)
     {
-        if (_map.Day != input.Day)
+        if (_addCount != input.AddIndex
+            || _executor.TokenCounter != input.AddCounter
+            || _map.Day != input.AddDay
+            || (_map.PlayMode == PlayMode.Simultaneous && _executor.Round < input.AddRound))
         {
             return false;
         }
 
         if (input.Queue == TokenEventQueue.System)
         {
-            return !_executor.State.Contains(TokenExecutorStates.Executing)
-                && _executor.SystemEvents.Count == 0
-                && (_map.PlayMode != PlayMode.Simultaneous || _executor.Round >= input.AddRound);
+            return true;
         }
 
         if (input.Queue != TokenEventQueue.Player || input.Seat is not { } seat)
@@ -450,44 +526,19 @@ public sealed class TokenInjector : IDisposable
             throw new InvalidDataException($"Recorded input at line {input.LineNumber} has unsupported queue '{input.Queue}' or missing seat.");
         }
 
-        if (_map.CombatMap is { } combat)
+        TokenControl? control = _map.TokenManager!.GetTokenControl(seat);
+        if (control is null || control.Remote())
         {
-            return combat.EndTurnPending
-                && combat.Effects.Count == 0
-                && combat.CurrentPlayer == seat
-                && _map.TokenManager!.PlayerReady(seat);
+            return false;
         }
 
+        // PBEM EndTurn is gated at add time by StrategicMap.EndTurn (SeatedPlayer and pending
+        // event logs), so event logs drain and the side-window layout settles before handoff.
         Player? player = _map.Players.GetPlayers(seat);
-        bool pbemReady = _map.PlayerControl is not PbemPlayerControl
+        bool isPbemReady = _map.PlayerControl is not PbemPlayerControl
             || player?.PlayerType != PlayerType.Human
             || (_map.SeatedPlayer == seat && (input.ClassName != "EndTurnTokenEvent" || !_map.RequestCombatType || !_map.HasPendingEventLogs));
-        return player is not null
-            && !player.GetBusy()
-            && _map.TokenManager!.PlayerReady(seat)
-            && (_map.PlayMode == PlayMode.Simultaneous
-                ? _executor.Round >= input.AddRound
-                : _map.CurrentPlayer == seat && pbemReady);
-    }
-
-    private bool SharesLocalBatch(RecordedInput previous)
-    {
-        if (_nextIndex >= _steps.Count || previous.Queue != TokenEventQueue.Player || previous.Seat is not { } seat)
-        {
-            return false;
-        }
-
-        if (_steps[_nextIndex].Input is not { } next || next.Queue != TokenEventQueue.Player || next.Seat != seat)
-        {
-            return false;
-        }
-
-        TokenControl? control = _map.TokenManager!.GetTokenControl(seat);
-        return control is not null
-            && control.Local()
-            && next.Day == previous.Day
-            && next.AddRound == previous.AddRound
-            && next.Counter == previous.Counter + 1;
+        return player is not null && isPbemReady;
     }
 
     private void Inject(ScheduledStep step)
@@ -500,17 +551,17 @@ public sealed class TokenInjector : IDisposable
         }
         else
         {
-            (TokenEvent? materialized, string? error) = _isolated.Run(() =>
+            (TokenEvent? decodedEvent, string? error) = _isolated.Run(() =>
             {
                 step.DecodedTree ??= TokenEventDocument.ReadTree(input.EventDocument, className: input.ClassName);
                 return TokenEventDocument.Materialize(step.DecodedTree, className: input.ClassName, engine: _engine);
             });
-            if (error is not null || materialized is null)
+            if (error is not null || decodedEvent is null)
             {
                 throw new InvalidDataException($"Failed to materialize {input.ClassName} (events.jsonl line {input.LineNumber}): {error ?? "null event"}");
             }
 
-            tokenEvent = materialized;
+            tokenEvent = decodedEvent;
         }
 
         tokenEvent.TokenCounter = -1;
@@ -528,34 +579,47 @@ public sealed class TokenInjector : IDisposable
         _ = tokenEvent.Release();
     }
 
-    private void ObserveProgress(bool acted)
+    private void ObserveProgress(bool hasActed)
     {
-        ProgressSnapshot current = new(
+        ProgressSnapshot snapshot = new(
             Counter: _executor.TokenCounter,
             CompletedExecutions: _completedExecutions,
+            AddCount: _addCount,
             Day: _map.Day,
             CurrentSeat: CurrentSeatNumber(),
             NextIndex: _nextIndex);
-        bool changed = acted || !_hasProgress || current != _lastProgress;
-        _lastProgress = current;
+        bool hasChanged = hasActed || !_hasProgress || snapshot != _lastProgress;
+        _lastProgress = snapshot;
         _hasProgress = true;
-        if (changed)
+        if (hasChanged)
         {
+            _noProgressFrames = 0;
             _idleFrames = 0;
             _stalledActiveFrames = 0;
             return;
+        }
+
+        _noProgressFrames += 1;
+        if (_noProgressFrames > MaxNoProgressFrames)
+        {
+            MaxNoProgressFrames = _noProgressFrames;
         }
 
         if (IsWaitingOnActiveWork())
         {
             _idleFrames = 0;
             _stalledActiveFrames += 1;
+            if (_stalledActiveFrames > MaxActiveNoProgressFrames)
+            {
+                MaxActiveNoProgressFrames = _stalledActiveFrames;
+            }
+
             if (_stalledActiveFrames < _activeStallFrames)
             {
                 return;
             }
 
-            SetStall(FormatStallReason(activeTimeout: true));
+            SetStall(FormatStallReason(isActiveTimeout: true));
             return;
         }
 
@@ -566,15 +630,15 @@ public sealed class TokenInjector : IDisposable
             return;
         }
 
-        SetStall(FormatStallReason(activeTimeout: false));
+        SetStall(FormatStallReason(isActiveTimeout: false));
     }
 
     private bool IsWaitingOnActiveWork()
     {
-        bool liveAIBusy = Mode == TokenReplayMode.LiveAI
+        bool isLiveAIBusy = Mode == TokenReplayMode.LiveAI
             && (_map.AIExecutor.Status.Contains(AIExecutorStatuses.Enabled)
                 || _map.CombatMap is { AI.Status: not BattleAI.AIStatus.Idle });
-        if (liveAIBusy
+        if (isLiveAIBusy
             || _executor.State.Contains(TokenExecutorStates.Executing)
             || _executor.SystemEvents.Count != 0
             || AnyQueuedEvents()
@@ -592,29 +656,29 @@ public sealed class TokenInjector : IDisposable
             }
         }
 
-        return _map.Players.GetPlayers(_map.CurrentPlayer) is { } current && current.GetBusy();
+        return _map.Players.GetPlayers(_map.CurrentPlayer) is { } currentPlayer && currentPlayer.GetBusy();
     }
 
     private int CurrentSeatNumber()
         => PlayerIdExtensions.ToOriginal(_map.CombatMap is { } activeCombat ? activeCombat.CurrentPlayer : _map.CurrentPlayer);
 
-    private string FormatStallReason(bool activeTimeout)
+    private static string FormatSeat(PlayerId? seat)
+        => seat is { } player ? PlayerIdExtensions.ToOriginal(player).ToString(CultureInfo.InvariantCulture) : "none";
+
+    private string FormatStallReason(bool isActiveTimeout)
     {
         int currentSeat = CurrentSeatNumber();
-        string prefix = activeTimeout ? $"stalled without progress for {_activeStallFrames} active frames" : "stalled";
-        if (_nextIndex < _steps.Count)
-        {
-            ScheduledStep waiting = _steps[_nextIndex];
-            return waiting.HostAction is { } action
-                ? $"{prefix} waiting for host action '{action.Action}' (line {action.LineNumber}, day {action.Day}, counter {action.Counter}) at day {_map.Day}, seat {currentSeat}, counter {_executor.TokenCounter}"
-                : $"{prefix} waiting for {waiting.Input!.ClassName} (line {waiting.Input.LineNumber}, seat {PlayerIdExtensions.ToOriginal(waiting.Input.Seat)}, day {waiting.Input.Day}, counter {waiting.Input.Counter}) at day {_map.Day}, seat {currentSeat}, counter {_executor.TokenCounter}";
-        }
-
-        return $"{prefix} after exhausting all {TotalScheduledInputs} recorded inputs at day {_map.Day}, seat {currentSeat}, counter {_executor.TokenCounter}";
+        string prefix = isActiveTimeout ? $"stalled without progress for {_activeStallFrames} active frames" : "stalled";
+        return $"{prefix} {DescribeWaitingStep()} at day {_map.Day}, seat {currentSeat}, counter {_executor.TokenCounter}, addClock {_addCount}";
     }
 
     private void SetStall(string reason)
     {
+        if (IsStalled)
+        {
+            return;
+        }
+
         IsStalled = true;
         StallReason = reason;
     }
@@ -635,23 +699,24 @@ public sealed class TokenInjector : IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
+        if (_isDisposed)
         {
             return;
         }
 
-        _disposed = true;
+        _isDisposed = true;
+        TokenExecutor.TokenEventAdded -= OnAdded;
         TokenExecutor.TokenEventExecuted -= OnExecuted;
         _isolated.Dispose();
     }
 
-    private readonly record struct ProgressSnapshot(int Counter, int CompletedExecutions, int Day, int CurrentSeat, int NextIndex);
+    private readonly record struct ProgressSnapshot(int Counter, int CompletedExecutions, long AddCount, int Day, int CurrentSeat, int NextIndex);
 
-    private sealed class Schedule(List<ScheduledStep> steps, List<RecordedInput> skippedAIInputs)
+    private sealed class Schedule(List<ScheduledStep> steps, List<RecordedInput> expectedAIInputs)
     {
         public List<ScheduledStep> Steps { get; } = steps;
 
-        public List<RecordedInput> SkippedAIInputs { get; } = skippedAIInputs;
+        public List<RecordedInput> ExpectedAIInputs { get; } = expectedAIInputs;
     }
 
     private sealed class ScheduledStep(long clockIndex, int kind, int lineNumber, RecordedHostAction? hostAction, RecordedInput? input)

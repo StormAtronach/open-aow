@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Aow.Formats.Json;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
@@ -56,6 +57,7 @@ public sealed class TokenRecorder : IDisposable
     private readonly Func<TokenEvent, Func<JsonObject>> _capture;
     private readonly List<PendingLine> _pending = [];
     private readonly Func<string?>? _site;
+    private readonly Func<int>? _sampleHash;
     private readonly IsolatedThread _isolated;
     // Lists found by reference, not tables: a table hashes the event, and the first identity hash
     // of an object takes the next value of the thread's hash sequence. The game reads identity
@@ -82,7 +84,17 @@ public sealed class TokenRecorder : IDisposable
     /// <param name="site">
     /// Names the code that adds an event, written as <c>site</c> on its line. Null writes no site.
     /// </param>
-    public TokenRecorder(StrategicMap map, TextWriter events, TextWriter trace, Func<TokenEvent, Func<JsonObject>>? capture = null, Func<string?>? site = null)
+    /// <param name="recordHashSamples">
+    /// Diagnostic mode (issue 417): samples <see cref="RuntimeHelpers.GetHashCode(object?)"/> on a
+    /// fresh object on the game thread at each executed event and writes <c>hashSample</c> into
+    /// <c>trace.jsonl</c>. Off for normal runs and never minted into baselines.
+    /// </param>
+    public TokenRecorder(StrategicMap map, TextWriter events, TextWriter trace, Func<TokenEvent, Func<JsonObject>>? capture = null, Func<string?>? site = null, bool recordHashSamples = false)
+        : this(map, events: events, trace: trace, capture: capture, site: site, sampleHash: recordHashSamples ? SampleGameThreadHash : null)
+    {
+    }
+
+    internal TokenRecorder(StrategicMap map, TextWriter events, TextWriter trace, Func<TokenEvent, Func<JsonObject>>? capture, Func<string?>? site, Func<int>? sampleHash)
     {
         _map = map;
         _executor = (map.TokenManager ?? throw new InvalidOperationException("The map has no token manager.")).TokenExecutor;
@@ -96,6 +108,7 @@ public sealed class TokenRecorder : IDisposable
             return () => TokenEventDocument.AsAdded(TokenEventDocument.Write(tree, className: className));
         });
         _site = site;
+        _sampleHash = sampleHash;
         _isolated = new IsolatedThread("Token recorder");
         TokenExecutor.TokenEventAdded += OnAdded;
         TokenExecutor.TokenEventExecuting += OnExecuting;
@@ -103,6 +116,8 @@ public sealed class TokenRecorder : IDisposable
         TokenExecutor.TokenEventValidated += OnValidated;
         _isSubscribed = true;
     }
+
+    private static int SampleGameThreadHash() => RuntimeHelpers.GetHashCode(new object());
 
     /// <summary>The input events recorded for <c>events.jsonl</c>.</summary>
     public int InputCount { get; private set; }
@@ -194,9 +209,9 @@ public sealed class TokenRecorder : IDisposable
         }
     }
 
-    // Provisional until replay (step 2) checks it per seat: an add is the AI's while the strategic
-    // AI executor processes, or while the battle AI holds the turn of the add's seat. The battle AI
-    // stays Done until its end of turn succeeds, so another seat's add in that window is human.
+    // An add is the AI's while the strategic AI executor processes, or while the battle AI holds
+    // the turn of the add's seat. The battle AI stays Done until its end of turn succeeds, so
+    // another seat's add in that window is human.
     private TokenEventOrigin Origin(PlayerId? player)
         => _hostActions.Count != 0 ? TokenEventOrigin.Host
             : _map.AIExecutor.Status.Contains(AIExecutorStatuses.Executing)
@@ -306,7 +321,7 @@ public sealed class TokenRecorder : IDisposable
         else
         {
             _ = _inputs.RemoveAll(input => ReferenceEquals(input.TokenEvent, e.TokenEvent));
-            _inputs.Add(new InputEvent(TokenEvent: e.TokenEvent, Queue: e.Queue, Player: e.Player, Origin: Origin(e.Player), AddRound: _executor.Round, AddIndex: addIndex, Site: site));
+            _inputs.Add(new InputEvent(TokenEvent: e.TokenEvent, Queue: e.Queue, Player: e.Player, Origin: Origin(e.Player), AddCounter: _executor.TokenCounter, AddRound: _executor.Round, AddDay: _map.Day, AddIndex: addIndex, Site: site));
         }
     }
 
@@ -393,7 +408,9 @@ public sealed class TokenRecorder : IDisposable
             .Add("origin", new JsonString(OriginName(added.Origin)))
             .Add("counter", new JsonInteger(execution.Counter))
             .Add("round", new JsonInteger(execution.Round))
+            .Add("addCounter", new JsonInteger(added.AddCounter))
             .Add("addRound", new JsonInteger(added.AddRound))
+            .Add("addDay", new JsonInteger(added.AddDay))
             .Add("addIndex", new JsonInteger(added.AddIndex))
             .Add("day", new JsonInteger(execution.Day))
             .Add("class", new JsonString(input.ClassName));
@@ -439,6 +456,7 @@ public sealed class TokenRecorder : IDisposable
     {
         int randSeed = DelphiRandom.RandSeed;
         int defendersSeed = _map.DefendersSeed;
+        int? hashSample = _sampleHash?.Invoke();
         bool written = Isolated(where: "trace write", work: () =>
         {
             string className = NameTable.Stored(execution.EventType);
@@ -473,8 +491,13 @@ public sealed class TokenRecorder : IDisposable
 
             _ = line
                 .Add("randSeed", new JsonInteger(randSeed))
-                .Add("defendersSeed", new JsonInteger(defendersSeed))
-                .Add("derived", derived);
+                .Add("defendersSeed", new JsonInteger(defendersSeed));
+            if (hashSample is int sample)
+            {
+                _ = line.Add("hashSample", new JsonInteger(sample));
+            }
+
+            _ = line.Add("derived", derived);
             if (execution.IsNested)
             {
                 _ = line.Add("nested", new JsonBoolean(true));
@@ -554,7 +577,7 @@ public sealed class TokenRecorder : IDisposable
 
     // Holds a live TokenEvent on the game thread, so Equals and GetHashCode throw instead of
     // synthesizing an identity hash over TokenEvent (issue 417).
-    private sealed record InputEvent(TokenEvent TokenEvent, TokenEventQueue Queue, PlayerId? Player, TokenEventOrigin Origin, int AddRound, long AddIndex, string? Site)
+    private sealed record InputEvent(TokenEvent TokenEvent, TokenEventQueue Queue, PlayerId? Player, TokenEventOrigin Origin, int AddCounter, int AddRound, int AddDay, long AddIndex, string? Site)
     {
         public bool Equals(InputEvent? other)
             => throw new NotSupportedException("TokenRecorder.InputEvent does not support value equality or identity hashing (issue 417).");

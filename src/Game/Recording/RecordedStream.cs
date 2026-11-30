@@ -5,6 +5,8 @@ using Aow.Game.Session;
 namespace Aow.Game.Recording;
 
 /// <summary>One recorded input event line from <c>events.jsonl</c>.</summary>
+// Holds a JsonObject reference on the game thread, so Equals and GetHashCode throw instead of
+// synthesizing an identity hash (issue 417).
 public sealed record RecordedInput
 {
     public required int LineNumber { get; init; }
@@ -19,7 +21,11 @@ public sealed record RecordedInput
 
     public required int Round { get; init; }
 
+    public required int AddCounter { get; init; }
+
     public required int AddRound { get; init; }
+
+    public required int AddDay { get; init; }
 
     public required long AddIndex { get; init; }
 
@@ -30,9 +36,17 @@ public sealed record RecordedInput
     public required JsonObject EventDocument { get; init; }
 
     public int? Step { get; init; }
+
+    public bool Equals(RecordedInput? other)
+        => throw new NotSupportedException("RecordedInput does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("RecordedInput does not support identity hashing on the game thread (issue 417).");
 }
 
 /// <summary>One recorded host action marker line from <c>events.jsonl</c>.</summary>
+// Held in replay schedules on the game thread, so Equals and GetHashCode throw instead of
+// synthesizing a record hash (issue 417).
 public sealed record RecordedHostAction
 {
     public required int LineNumber { get; init; }
@@ -52,6 +66,12 @@ public sealed record RecordedHostAction
     public required long Adds { get; init; }
 
     public int? Step { get; init; }
+
+    public bool Equals(RecordedHostAction? other)
+        => throw new NotSupportedException("RecordedHostAction does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("RecordedHostAction does not support identity hashing on the game thread (issue 417).");
 }
 
 /// <summary>
@@ -152,7 +172,9 @@ public sealed class RecordedStream(IReadOnlyList<RecordedInput> inputs, IReadOnl
             Origin = ParseOrigin(RequireString(entry, name: "origin", lineNumber: lineNumber), lineNumber: lineNumber),
             Counter = RequireInt(entry, name: "counter", lineNumber: lineNumber),
             Round = RequireInt(entry, name: "round", lineNumber: lineNumber),
+            AddCounter = RequireAddPlaceField(entry, name: "addCounter", fieldDescription: "the add-counter field", lineNumber: lineNumber),
             AddRound = RequireInt(entry, name: "addRound", lineNumber: lineNumber),
+            AddDay = RequireAddPlaceField(entry, name: "addDay", fieldDescription: "the add-day field", lineNumber: lineNumber),
             AddIndex = RequireLong(entry, name: "addIndex", lineNumber: lineNumber),
             Day = RequireInt(entry, name: "day", lineNumber: lineNumber),
             ClassName = RequireString(entry, name: "class", lineNumber: lineNumber),
@@ -191,6 +213,14 @@ public sealed class RecordedStream(IReadOnlyList<RecordedInput> inputs, IReadOnl
         => entry[name] is JsonInteger number
             ? checked((int)number.Value)
             : throw new InvalidDataException($"events.jsonl line {lineNumber} is missing integer '{name}'.");
+
+    private static int RequireAddPlaceField(JsonObject entry, string name, string fieldDescription, int lineNumber)
+        => entry[name] switch
+        {
+            JsonInteger number => checked((int)number.Value),
+            null => throw new InvalidDataException($"events.jsonl line {lineNumber} is missing integer '{name}': the recording predates {fieldDescription}."),
+            _ => throw new InvalidDataException($"events.jsonl line {lineNumber} has non-integer '{name}'."),
+        };
 
     private static long RequireLong(JsonObject entry, string name, int lineNumber)
         => entry[name] is JsonInteger number

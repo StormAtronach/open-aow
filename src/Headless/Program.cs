@@ -116,7 +116,7 @@ internal static class Program
             string randomTracePath = request.RandomTracePath;
             string fileLogPath = request.FileLogPath;
             bool traceMovement = request.TraceMovement;
-            bool recordTokens = request.RecordTokens, recordSites = request.RecordSites;
+            bool recordTokens = request.RecordTokens, recordSites = request.RecordSites, recordHashSamples = request.RecordHashSamples;
             replayTokensPath = request.ReplayTokensPath;
             replayMode = request.ReplayMode;
             replayStep = request.ReplayStep;
@@ -330,7 +330,7 @@ internal static class Program
                     // Recordings, step 1 (issue 343): the token stream of the run next to its day saves.
                     recordedEvents = new StreamWriter(Path.Combine(output, "events.jsonl"), append: false, encoding: new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
                     recordedTrace = new StreamWriter(Path.Combine(output, "trace.jsonl"), append: false, encoding: new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
-                    recorder = new TokenRecorder(map, events: recordedEvents, trace: recordedTrace, site: recordSites ? TokenSites.Describe : null);
+                    recorder = new TokenRecorder(map, events: recordedEvents, trace: recordedTrace, site: recordSites ? TokenSites.Describe : null, recordHashSamples: recordHashSamples);
                 }
 
                 _ = map.SetViewPort(map.ViewPixelX, map.ViewPixelY, lHitPoints: map.ViewMapLevel, 0, 0);
@@ -548,6 +548,12 @@ internal static class Program
                     }
 
                     map.NewFrame();
+                    if (injector?.IsStalled == true)
+                    {
+                        HostLog.Information(logger, text: $"replay stalled: {injector.StallReason}");
+                        break;
+                    }
+
                     CheckTodos();
                     if (day != previous)
                     {
@@ -556,7 +562,8 @@ internal static class Program
                     }
                     if (watchdog.Elapsed > TimeSpan.FromMinutes(5))
                     {
-                        throw new TimeoutException($"no day transition for five minutes at day {map.Day}, frame {frames}");
+                        string waiting = injector is not null ? $", replay {injector.DescribeWaitingStep()}" : "";
+                        throw new TimeoutException($"no day transition for five minutes at day {map.Day}, frame {frames}{waiting}");
                     }
                 }
                 if (injector is null)
@@ -684,6 +691,8 @@ internal static class Program
                         inputs_injected = injector.InjectedCount,
                         host_actions_total = injector.TotalScheduledHostActions,
                         host_actions_run = injector.HostActionsRun,
+                        max_no_progress_frames = injector.MaxNoProgressFrames,
+                        max_active_no_progress_frames = injector.MaxActiveNoProgressFrames,
                         exhausted = injector.IsExhausted,
                         stalled = injector.IsStalled,
                         stall_reason = injector.StallReason,

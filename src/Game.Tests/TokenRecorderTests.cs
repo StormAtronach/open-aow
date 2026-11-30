@@ -35,7 +35,7 @@ public sealed class TokenRecorderTests
         recorded.Drain();
 
         string line = Assert.Single(recorded.EventLines());
-        Assert.Equal("""{"seat":2,"queue":"player","origin":"human","counter":0,"round":0,"addRound":0,"addIndex":0,"day":4,"class":"TokenRecorderTests.ProbeTokenEvent","event":{"name":"order"}}""", line);
+        Assert.Equal("""{"seat":2,"queue":"player","origin":"human","counter":0,"round":0,"addCounter":0,"addRound":0,"addDay":4,"addIndex":0,"day":4,"class":"TokenRecorderTests.ProbeTokenEvent","event":{"name":"order"}}""", line);
         using JsonDocument trace = JsonDocument.Parse(Assert.Single(recorded.TraceLines()));
         JsonElement root = trace.RootElement;
         Assert.Equal(["counter", "round", "day", "seat", "class", "input", "result", "attempts", "randSeed", "defendersSeed", "derived"],
@@ -537,6 +537,66 @@ public sealed class TokenRecorderTests
         }
     }
 
+    [Fact]
+    public void InputQueuedAcrossDayChangeRecordsAddDaySeparatelyFromExecutionDay()
+    {
+        using RecordedMap recorded = new();
+        recorded.Map.Day = 1;
+        recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("queued-early"));
+        recorded.Map.Day = 2;
+
+        recorded.Drain();
+
+        using JsonDocument input = JsonDocument.Parse(Assert.Single(recorded.EventLines()));
+        Assert.Equal(1, input.RootElement.GetProperty("addDay").GetInt32());
+        Assert.Equal(2, input.RootElement.GetProperty("day").GetInt32());
+        Assert.Equal(0, input.RootElement.GetProperty("addIndex").GetInt64());
+    }
+
+    [Fact]
+    public void RecordHashSamplesSamplesOnGameThreadAndShiftsFirstSampleOnGameThreadInsert()
+    {
+        // Control vs insert on a thread-local counter proves the sample runs on the game thread
+        // rather than IsolatedThread: an insert on the game thread before the first execution
+        // moves the first sample against a matching control run.
+        using ThreadLocal<int> gameThreadSequence = new(static () => 0);
+        int RecordFirstSample(bool insertOnGameThread)
+        {
+            gameThreadSequence.Value = 0;
+            using RecordedMap recorded = new(sampleHash: () => ++gameThreadSequence.Value);
+            recorded.Map.Day = 1;
+            if (insertOnGameThread)
+            {
+                _ = ++gameThreadSequence.Value;
+            }
+
+            recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("first"));
+            recorded.Drain();
+            using JsonDocument traceLine = JsonDocument.Parse(Assert.Single(recorded.TraceLines()));
+            return traceLine.RootElement.GetProperty("hashSample").GetInt32();
+        }
+
+        int controlRun = RecordFirstSample(insertOnGameThread: false);
+        int repeatControl = RecordFirstSample(insertOnGameThread: false);
+        int shiftedRun = RecordFirstSample(insertOnGameThread: true);
+        Assert.Equal(controlRun, repeatControl);
+        Assert.NotEqual(controlRun, shiftedRun);
+
+        // Production recordHashSamples: true writes an integer hashSample on every executed line.
+        using RecordedMap sampled = new(recordHashSamples: true);
+        sampled.Map.Day = 1;
+        sampled.AddToPlayer(PlayerId.Player1, probe: sampled.Probe("one"));
+        sampled.AddToPlayer(PlayerId.Player1, probe: sampled.Probe("two"));
+        sampled.Drain();
+        List<string> lines = sampled.TraceLines();
+        Assert.Equal(2, lines.Count);
+        foreach (string line in lines)
+        {
+            using JsonDocument parsed = JsonDocument.Parse(line);
+            Assert.Equal(JsonValueKind.Number, parsed.RootElement.GetProperty("hashSample").ValueKind);
+        }
+    }
+
     private sealed class RecordedMap : IDisposable
     {
         private readonly IDisposable _restore;
@@ -553,7 +613,7 @@ public sealed class TokenRecorderTests
 
         // A null capture names the probe. The default capture is the recorder's own, through the
         // persistence tree and the document backend.
-        public RecordedMap(PlayerId? localSeat = null, bool isDefaultCapture = false, Func<TokenEvent, Func<FormatJson.JsonObject>>? capture = null, StringWriter? trace = null)
+        public RecordedMap(PlayerId? localSeat = null, bool isDefaultCapture = false, Func<TokenEvent, Func<FormatJson.JsonObject>>? capture = null, StringWriter? trace = null, bool recordHashSamples = false, Func<int>? sampleHash = null)
         {
             _trace = trace ?? new StringWriter { NewLine = "\n" };
             Map = new StrategicMap(null, holder: EngineFixture.Engine);
@@ -568,7 +628,9 @@ public sealed class TokenRecorderTests
             _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
             communication.Release();
             Map.TokenManager!.Initialize(Map.PlayerCommunicator);
-            Recorder = new TokenRecorder(Map, events: _events, trace: _trace, capture: isDefaultCapture ? null : capture ?? NameCapture);
+            Recorder = sampleHash is not null
+                ? new TokenRecorder(Map, events: _events, trace: _trace, capture: isDefaultCapture ? null : capture ?? NameCapture, site: null, sampleHash: sampleHash)
+                : new TokenRecorder(Map, events: _events, trace: _trace, capture: isDefaultCapture ? null : capture ?? NameCapture, recordHashSamples: recordHashSamples);
         }
 
         // The probe's name and the executions it had when the recorder captured it.
