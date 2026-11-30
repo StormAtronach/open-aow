@@ -1735,12 +1735,8 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:2359
     public void UpdatePlayerSeen(PlayerId? player, int X, int Y, int L, int sightRadius, int radius)
     {
-        MapFieldMessage message = default;
+        bool seenAlways = false;
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
-        message.MessageId = 4400;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = Session.MsgArgIds.FromPlayer(player);
-        message.Param = param;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         while (walk.Radius <= sightRadius || walk.Radius <= radius)
         {
@@ -1749,25 +1745,23 @@ public sealed partial class StrategicMap : GameMap
                 MapField field = mapLevel.GetField(walk.X, walk.Y);
                 if ((field.FieldFlags & MapField.OwnerFlag) != 0)
                 {
-                    message.Result = -1;
                     if (walk.Radius <= radius)
                     {
-                        // { Original leaves the flag uninitialized outside Radius. }
-                        MapFieldMessageParameters param2 = message.Param;
-                        param2[1] = 1;
-                        message.Param = param2;
+                        // { Original leaves the flag set across later loop iterations once any owner-flagged field within radius is visited. }
+                        seenAlways = true;
                     }
 
-                    field.SendMapFieldMessage(ref message);
-                    if (message.Result.Int != -1 && message.Result.Int != PlayerIdExtensions.ToOriginal(player))
+                    bool alwaysSeen = seenAlways;
+                    PlayerId? seenPlayer = field.Ask<IFieldOwner, PlayerId>((owner, visit) => owner.GetPlayerSeen(visit, seenAlways: alwaysSeen));
+                    if (seenPlayer is { } otherPlayer && otherPlayer != player)
                     {
                         StrategicMap strategicMap = GetEngine().StrategicMap;
-                        strategicMap.Players.GetPlayers(player).PlayerSeen(PlayerId.FromOriginal((sbyte)message.Result.Int));
+                        strategicMap.Players.GetPlayers(player).PlayerSeen(otherPlayer);
                         for (int i = 0, last = Players.Count - 1; i <= last; i++)
                         {
                             if (i != PlayerIdExtensions.ToOriginal(player) && Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player)), otherPlayer: PlayerId.FromOriginal((sbyte)i)) == DiplomaticRelation.Alliance)
                             {
-                                strategicMap.Players.GetPlayers(i).PlayerSeen(PlayerId.FromOriginal((sbyte)message.Result.Int));
+                                strategicMap.Players.GetPlayers(i).PlayerSeen(otherPlayer);
                             }
                         }
                     }

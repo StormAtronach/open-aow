@@ -72,17 +72,12 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
     // Diplomacy.pas:247
     public override ExecuteResult Execute(TokenExecutor tokenEvent)
     {
-        MapFieldMessage message = default;
         bool valid = Validate();
         tokenEvent.ReportValidated(this, isValid: valid);
         if (valid)
         {
-            message.MessageId = 4367;
-            MapFieldMessageParameters param = message.Param;
-            param[0] = this;
-            message.Param = param;
-            message.Result = 0;
-            GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).SendMapFieldMessage(ref message);
+            _ = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel)
+                .Ask<INegotiationParty, bool>((party, visit) => party.IncomingNegotiateOffer(this, visit: visit));
         }
 
         return ExecuteResult.Done;

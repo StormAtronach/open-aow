@@ -439,21 +439,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     }
 
     // AoWHSMap.PAS:90
-    public PlayerId? GetPlayer()
-    {
-        MapFieldMessage message = default;
-        if ((FieldFlags & OwnerFlag) != 0)
-        {
-            message.MessageId = 4352;
-            message.Result = -1;
-            SendMapFieldMessage(ref message);
-            return PlayerId.FromOriginal((sbyte)message.Result.Int);
-        }
-        else
-        {
-            return null;
-        }
-    }
+    public PlayerId? GetPlayer() => (FieldFlags & OwnerFlag) != 0 ? Ask<IFieldOwner, PlayerId>(static (owner, visit) => owner.GetFieldPlayer(visit)) : null;
 
     // AoWHSMap.PAS:103
     public int GetScannerIcon()
@@ -505,48 +491,28 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     }
 
     // AoWHSMap.PAS:142
-    public ProductionControl? GetProductionControl()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 4609;
-        message.Result = 0;
-        SendMapFieldMessage(ref message);
-        return message.Result.As<ProductionControl>();
-    }
+    public ProductionControl? GetProductionControl() => AskReference<PlayerStructure, ProductionControl>(static (structure, visit) => structure.GetProductionControl(visit));
 
     // AoWHSMap.PAS:165
     public MoveAction GetMoveAction(PlayerId? player)
     {
-        MapFieldMessage message = default;
-        message.MessageId = 4353;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = Session.MsgArgIds.FromPlayer(player);
-        message.Param = param;
-        MapFieldMessageParameters param2 = message.Param;
-        param2[1] = 0;
-        message.Param = param2;
-        SendMapFieldMessage(ref message);
-        return (MoveAction)message.Param[1].Int;
+        return Fold<IFieldOwner, MoveAction>(
+            MoveAction.Normal,
+            fold: (action, owner, visit) => owner.GetMoveAction(player, currentAction: action, visit: visit));
     }
 
     // AoWHSMap.PAS:175
     public int GetIndependentRelation()
     {
-        MapFieldMessage message = default;
-        message.MessageId = 4389;
-        message.Result = -1;
-        SendMapFieldMessage(ref message);
-        return message.Result.Int.TruncateToByte();
+        sbyte relation = Ask<INegotiationParty, sbyte>(static (party, visit) => party.GetIndependentRelation(visit)) ?? -1;
+        return ((int)relation).TruncateToByte();
     }
 
     // AoWHSMap.PAS:184
     public int GetDefensePriority()
     {
-        MapFieldMessage message = default;
-        message.MessageId = 4390;
-        message.Result = 0;
-        SendMapFieldMessage(ref message);
-        return message.Result.Int.TruncateToByte();
+        DefensePriority priority = Ask<Structure, DefensePriority>(static (structure, visit) => structure.GetDefensePriority(visit)) ?? DefensePriority.None;
+        return ((int)priority).TruncateToByte();
     }
 
     // AoWHSMap.PAS:204

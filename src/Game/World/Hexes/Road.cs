@@ -2,8 +2,8 @@
 // Translated from Road.pas and AoWRoad.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
-
 using Aow.Game.World.Map;
+using Aow.Game.World.Structures;
 using Aow.Rtl;
 
 namespace Aow.Game.World.Hexes;
@@ -138,14 +138,9 @@ public class Road(CustomNode owner) : AbstractRoad(owner)
     {
         int hexX = default;
         int hexY = default;
-        MapFieldMessage message = default;
         int oldTransitions = Transitions;
         MapLevel level = Owner.Owner;
         Transitions = 0;
-        message.MessageId = 4401;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = Owner;
-        message.Param = param;
         for (int hexNumber = 1; hexNumber <= 6; hexNumber++)
         {
             HexGeometry.HexNumberToHex(hexNumber, ref hexX, ref hexY);
@@ -153,20 +148,8 @@ public class Road(CustomNode owner) : AbstractRoad(owner)
             if (hexX >= 0 && hexY >= 0 && level.Width > hexX && level.Height > hexY)
             {
                 MapField mapField = level.GetField(hexX, hexY);
-                bool hasRoad;
-                if (mapField.FindOwnedHexSprite(typeof(AbstractRoad)) is null)
-                {
-                    // { Original message stores its response in Param[1], rather than Result. }
-                    MapFieldMessageParameters param2 = message.Param;
-                    param2[1] = 0;
-                    message.Param = param2;
-                    mapField.SendMapFieldMessage(ref message);
-                    hasRoad = message.Param[1].Int != 0;
-                }
-                else
-                {
-                    hasRoad = true;
-                }
+                bool hasRoad = mapField.FindOwnedHexSprite(typeof(AbstractRoad)) is not null
+                    || mapField.Fold<Structure, bool>(false, fold: static (any, structure, visit) => structure.ConnectsRoads(visit) || any);
 
                 if (hasRoad)
                 {

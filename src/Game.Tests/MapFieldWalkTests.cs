@@ -113,13 +113,27 @@ public sealed class MapFieldWalkTests
         bool connectsRoads,
         int? lastValue) : HexSprite(null!), IFieldConditionReceiver
     {
+        public int BoolCalls { get; private set; }
+
         public override int GetShowPriority() => priority;
 
-        public bool IsConcealing(MapFieldVisit visit) => conceals;
+        public bool IsConcealing(MapFieldVisit visit)
+        {
+            BoolCalls++;
+            return conceals;
+        }
 
-        public bool IsMagicShieldActive(MapFieldVisit visit) => magicShield;
+        public bool IsMagicShieldActive(MapFieldVisit visit)
+        {
+            BoolCalls++;
+            return magicShield;
+        }
 
-        public bool ConnectsRoads(MapFieldVisit visit) => connectsRoads;
+        public bool ConnectsRoads(MapFieldVisit visit)
+        {
+            BoolCalls++;
+            return connectsRoads;
+        }
 
         public int? LastValue(MapFieldVisit visit) => lastValue;
 
@@ -580,9 +594,9 @@ public sealed class MapFieldWalkTests
         MapFieldMessage message = default;
         field.SendMapFieldMessage(ref message);
 
-        bool conceals = field.Fold<IFieldConditionReceiver, bool>(false, fold: static (any, receiver, visit) => any || receiver.IsConcealing(visit));
-        bool magicShield = field.Fold<IFieldConditionReceiver, bool>(false, fold: static (any, receiver, visit) => any || receiver.IsMagicShieldActive(visit));
-        bool connectsRoads = field.Fold<IFieldConditionReceiver, bool>(false, fold: static (any, receiver, visit) => any || receiver.ConnectsRoads(visit));
+        bool conceals = field.Fold<IFieldConditionReceiver, bool>(false, fold: static (any, receiver, visit) => receiver.IsConcealing(visit) || any);
+        bool magicShield = field.Fold<IFieldConditionReceiver, bool>(false, fold: static (any, receiver, visit) => receiver.IsMagicShieldActive(visit) || any);
+        bool connectsRoads = field.Fold<IFieldConditionReceiver, bool>(false, fold: static (any, receiver, visit) => receiver.ConnectsRoads(visit) || any);
         int? lastValue = field.Fold<IFieldConditionReceiver, int?>(null, fold: static (last, receiver, visit) => receiver.LastValue(visit) ?? last);
 
         Assert.True(message.Param[0].Int != 0);
@@ -591,6 +605,8 @@ public sealed class MapFieldWalkTests
         Assert.True(magicShield);
         Assert.True(message.Param[2].Int != 0);
         Assert.True(connectsRoads);
+        Assert.Equal(3, writer.BoolCalls);
+        Assert.Equal(3, silent.BoolCalls);
         Assert.Equal(17, message.Param[3].Int);
         Assert.Equal(17, lastValue);
     }

@@ -23,6 +23,7 @@ namespace Aow.Game.Draw;
 
 // Army. UnitIndex. UnitYOffset. MoveSteps
 public partial class ArmyHexSprite : UnitHexSprite
+, IFieldOwner, INegotiationParty, IAITarget
 {
 
     public new const int ClassId = 131_607;
@@ -167,160 +168,81 @@ public partial class ArmyHexSprite : UnitHexSprite
             }
             else
             {
-                if (message.MessageId == 4608)
+                if (message.MessageId == 4360)
                 {
-                    AITargetData data = message.Param[0].As<AITargetQuery>().Data;
-                    Army.UpdateAITarget(message.Param[0].As<AITargetQuery>().Info, ref data);
-                    message.Param[0].As<AITargetQuery>().Data = data;
-                    if (message.Param[0].As<AITargetQuery>().Data.Priority < 0)
-                    {
-                        message.Result = 1;
-                    }
+                    BattleFieldInfo info = message.Param[0].As<BattleFieldQuery>().Info;
+                    Army.ReturnBattleFieldInfo(ref info);
+                    message.Param[0].As<BattleFieldQuery>().Info = info;
                 }
                 else
                 {
-                    if (message.MessageId == 4360)
+                    if (message.MessageId == 4362)
                     {
-                        BattleFieldInfo info = message.Param[0].As<BattleFieldQuery>().Info;
-                        Army.ReturnBattleFieldInfo(ref info);
-                        message.Param[0].As<BattleFieldQuery>().Info = info;
+                        if (PlayerIdExtensions.ToOriginal(Army.Player) == message.Param[1].Int || StrategicMap.Current.Players.GetPlayers(Army.Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
+                        {
+                            int visibilityRange = Army.VisibilityRange();
+                            if (message.Param[0].Int <= visibilityRange)
+                            {
+                                message.Result = 1;
+                            }
+                        }
                     }
                     else
                     {
-                        if (message.MessageId == 4353)
+                        if (message.MessageId == 4363)
                         {
-                            MoveAction moveAction = Army.GetMoveAction(PlayerId.FromOriginal((sbyte)message.Param[0].Int));
-                            MapFieldMessageParameters param3 = message.Param;
-                            param3[1] = (int)moveAction;
-                            message.Param = param3;
+                            if (PlayerIdExtensions.ToOriginal(Army.Player) == message.Param[1].Int || StrategicMap.Current.Players.GetPlayers(Army.Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
+                            {
+                                int trueVisionRange = Army.TrueVisionRange();
+                                if (message.Param[0].Int <= trueVisionRange)
+                                {
+                                    message.Result = 1;
+                                }
+                            }
                         }
                         else
                         {
-                            if (message.MessageId == 4352)
+                            if (message.MessageId == 4365)
                             {
-                                message.Result = Session.MsgArgIds.FromPlayer(Army.Player);
+                                if (message.Param[0].Int <= 8)
+                                {
+                                    Army.UpdateConcealment();
+                                }
+
+                                bool condition = PlayerIdExtensions.ToOriginal(Army.Player) > 0;
+                                if (condition)
+                                {
+                                    int visibilityRange = Army.VisibilityRange();
+                                    condition = message.Param[0].Int <= visibilityRange;
+                                }
+
+                                if (condition)
+                                {
+                                    int trueVisionRange = Army.TrueVisionRange();
+                                    StrategicMap.Current.UpdatePlayerSeen(Army.Player, message.MapField.HexX, message.MapField.HexY, L: message.MapField.HexLevel, sightRadius: message.Param[0].Int, radius: trueVisionRange);
+                                }
                             }
                             else
                             {
-                                if (message.MessageId == 4389)
+                                if (message.MessageId == 4432 && !message.MapField.GetMagicShieldActive())
                                 {
-                                    if (Army.Player == PlayerId.Independent)
-                                    {
-                                        message.Result = (sbyte)Army.IndependentRelation;
-                                    }
+                                    Army.IncomingStorm((StormType)message.Param[0].Int, distance: message.Param[1].Int, player: PlayerId.FromOriginal((sbyte)message.Param[2].Int));
+                                    return;
                                 }
                                 else
                                 {
-                                    if (message.MessageId == 4400)
+                                    if (message.MessageId == 4433 && !message.MapField.GetMagicShieldActive())
                                     {
-                                        if (message.Param[1].Int == 1)
-                                        {
-                                            message.Result = Session.MsgArgIds.FromPlayer(Army.Player);
-                                        }
-                                        else
-                                        {
-                                            if (Army.ConcealedUnits != AbilityRules.ArmySelectionMasks[Army.Units.Count])
-                                            {
-                                                message.Result = Session.MsgArgIds.FromPlayer(Army.Player);
-                                            }
-                                        }
+                                        StormDamageInfo info2 = message.Param[2].As<StormDamageQuery>().Info;
+                                        Army.RetrieveStormDamageInfo((StormType)message.Param[0].Int, distance: message.Param[1].Int, info: ref info2);
+                                        message.Param[2].As<StormDamageQuery>().Info = info2;
+                                        return;
                                     }
                                     else
                                     {
-                                        if (message.MessageId == 4362)
+                                        if (message.MessageId == 4357)
                                         {
-                                            if (PlayerIdExtensions.ToOriginal(Army.Player) == message.Param[1].Int || StrategicMap.Current.Players.GetPlayers(Army.Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
-                                            {
-                                                int visibilityRange = Army.VisibilityRange();
-                                                if (message.Param[0].Int <= visibilityRange)
-                                                {
-                                                    message.Result = 1;
-                                                }
-                                            }
-                                        }
-                                        else
-                                        {
-                                            if (message.MessageId == 4363)
-                                            {
-                                                if (PlayerIdExtensions.ToOriginal(Army.Player) == message.Param[1].Int || StrategicMap.Current.Players.GetPlayers(Army.Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
-                                                {
-                                                    int trueVisionRange = Army.TrueVisionRange();
-                                                    if (message.Param[0].Int <= trueVisionRange)
-                                                    {
-                                                        message.Result = 1;
-                                                    }
-                                                }
-                                            }
-                                            else
-                                            {
-                                                if (message.MessageId == 4365)
-                                                {
-                                                    if (message.Param[0].Int <= 8)
-                                                    {
-                                                        Army.UpdateConcealment();
-                                                    }
-
-                                                    bool condition = PlayerIdExtensions.ToOriginal(Army.Player) > 0;
-                                                    if (condition)
-                                                    {
-                                                        int visibilityRange = Army.VisibilityRange();
-                                                        condition = message.Param[0].Int <= visibilityRange;
-                                                    }
-
-                                                    if (condition)
-                                                    {
-                                                        int trueVisionRange = Army.TrueVisionRange();
-                                                        StrategicMap.Current.UpdatePlayerSeen(Army.Player, message.MapField.HexX, message.MapField.HexY, L: message.MapField.HexLevel, sightRadius: message.Param[0].Int, radius: trueVisionRange);
-                                                    }
-                                                }
-                                                else
-                                                {
-                                                    if (message.MessageId == 4366)
-                                                    {
-                                                        if (Army.IncomingNegotiateRequest(message.Param[0].As<NegotiateRequestEventLog>()))
-                                                        {
-                                                            MapFieldMessageParameters param4 = message.Param;
-                                                            param4[1] = 1;
-                                                            message.Param = param4;
-                                                        }
-                                                    }
-                                                    else
-                                                    {
-                                                        if (message.MessageId == 4367)
-                                                        {
-                                                            if (Army.IncomingNegotiateOffer(message.Param[0].As<NegotiateTokenEvent>()))
-                                                            {
-                                                                message.Result = 1;
-                                                            }
-                                                        }
-                                                        else
-                                                        {
-                                                            if (message.MessageId == 4432 && !message.MapField.GetMagicShieldActive())
-                                                            {
-                                                                Army.IncomingStorm((StormType)message.Param[0].Int, distance: message.Param[1].Int, player: PlayerId.FromOriginal((sbyte)message.Param[2].Int));
-                                                                return;
-                                                            }
-                                                            else
-                                                            {
-                                                                if (message.MessageId == 4433 && !message.MapField.GetMagicShieldActive())
-                                                                {
-                                                                    StormDamageInfo info2 = message.Param[2].As<StormDamageQuery>().Info;
-                                                                    Army.RetrieveStormDamageInfo((StormType)message.Param[0].Int, distance: message.Param[1].Int, info: ref info2);
-                                                                    message.Param[2].As<StormDamageQuery>().Info = info2;
-                                                                    return;
-                                                                }
-                                                                else
-                                                                {
-                                                                    if (message.MessageId == 4357)
-                                                                    {
-                                                                        Army.TriggerFireDamage();
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
+                                            Army.TriggerFireDamage();
                                         }
                                     }
                                 }
@@ -330,6 +252,50 @@ public partial class ArmyHexSprite : UnitHexSprite
                 }
             }
         }
+    }
+
+    public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
+            => visit.HexNumber == 0 ? Army.Player : null;
+
+    public virtual MoveAction GetMoveAction(PlayerId? player, MoveAction currentAction, MapFieldVisit visit)
+            => visit.HexNumber == 0 ? Army.GetMoveAction(player) : currentAction;
+
+    public virtual PlayerId? GetPlayerSeen(MapFieldVisit visit, bool seenAlways)
+            => visit.HexNumber == 0 && (seenAlways || Army.ConcealedUnits != AbilityRules.ArmySelectionMasks[Army.Units.Count])
+                ? Army.Player
+                : null;
+
+    public virtual bool IncomingNegotiateRequest(NegotiateRequestEventLog request, MapFieldVisit visit)
+            => visit.HexNumber == 0 && Army.IncomingNegotiateRequest(request);
+
+    public virtual bool? IncomingNegotiateOffer(NegotiateTokenEvent offer, MapFieldVisit visit)
+            => visit.HexNumber == 0 && Army.IncomingNegotiateOffer(offer) ? true : null;
+
+    public virtual sbyte? GetIndependentRelation(MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0 && Army.Player == PlayerId.Independent)
+        {
+            sbyte relation = (sbyte)Army.IndependentRelation;
+            return relation == -1 ? null : relation;
+        }
+
+        return null;
+    }
+
+    public virtual bool? UpdateAITarget(AITargetQuery query, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0)
+        {
+            AITargetData data = query.Data;
+            Army.UpdateAITarget(query.Info, ref data);
+            query.Data = data;
+            if (query.Data.Priority < 0)
+            {
+                return true;
+            }
+        }
+
+        return null;
     }
 
     // Army.PAS:3114

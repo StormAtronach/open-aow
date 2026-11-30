@@ -11,19 +11,9 @@ public partial class MapField
     public bool GetAITarget(AIGroupControl control, in AITargetInfo info, out AITargetData data)
     {
         AITargetQuery query = new() { Info = info };
-        MapFieldMessage message = new() { MessageId = 0x1200, Result = 0 };
-        MapFieldMessageParameters param = message.Param;
-        param[0] = query;
-        message.Param = param;
-        MapFieldMessageParameters param2 = message.Param;
-        param2[1] = query;
-        message.Param = param2;
-        MapFieldMessageParameters param3 = message.Param;
-        param3[2] = control;
-        message.Param = param3;
         try
         {
-            SendMapFieldMessage(ref message);
+            _ = Ask<IAITarget, bool>((target, visit) => target.UpdateAITarget(query, visit: visit));
         }
         finally
         {
@@ -32,23 +22,5 @@ public partial class MapField
         return data.Priority != 0;
     }
 
-    public void GetDefenseRequirements(PlayerId? player, out DefenseRequirements requirements)
-    {
-        DefenseRequirementsQuery query = new();
-        MapFieldMessage message = new() { MessageId = 0x1127, Result = 0 };
-        MapFieldMessageParameters param = message.Param;
-        param[0] = Session.MsgArgIds.FromPlayer(player);
-        message.Param = param;
-        MapFieldMessageParameters param2 = message.Param;
-        param2[1] = query;
-        message.Param = param2;
-        try
-        {
-            SendMapFieldMessage(ref message);
-        }
-        finally
-        {
-            requirements = query.Requirements;
-        }
-    }
+    public void GetDefenseRequirements(PlayerId? player, out DefenseRequirements requirements) => requirements = Ask<Structure, DefenseRequirements>((structure, visit) => structure.GetDefenseRequirements(player, visit: visit)) ?? default;
 }
