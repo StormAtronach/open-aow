@@ -12,12 +12,19 @@ internal sealed class KeyedReferenceSet<TKey, TValue>
     where TKey : struct, IEquatable<TKey>
     where TValue : class
 {
-    // Plain readonly struct so the compiler synthesizes no GetHashCode over TValue (issue 417).
+    // Plain readonly struct whose Equals and GetHashCode throw so ValueType.GetHashCode never
+    // hashes TValue by identity on the game thread (issue 417).
     private readonly struct Entry(TValue value, bool isMarked)
     {
         public TValue Value { get; } = value;
 
         public bool IsMarked { get; } = isMarked;
+
+        public override bool Equals(object? obj)
+            => throw new NotSupportedException("KeyedReferenceSet.Entry does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("KeyedReferenceSet.Entry does not support identity hashing on the game thread (issue 417).");
     }
 
     private readonly Dictionary<TKey, Entry> _first = [];

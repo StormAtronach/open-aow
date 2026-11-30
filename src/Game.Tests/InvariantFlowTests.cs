@@ -500,7 +500,7 @@ public sealed class InvariantFlowTests
         private readonly StrategicMap? _savedEngineMap;
         private readonly GamePack? _savedEnginePack;
         private readonly CombatMap? _savedEngineCombatMap;
-        private readonly bool _savedSuppressRandomize;
+        private readonly bool _wasRandomizeSuppressed;
         private readonly int _savedRandSeed;
         private readonly HexSpriteMapViewer _viewer;
 
@@ -518,7 +518,7 @@ public sealed class InvariantFlowTests
             _savedEngineMap = EngineFixture.Engine.StrategicMap;
             _savedEnginePack = EngineFixture.Engine.GamePack;
             _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
-            _savedSuppressRandomize = DelphiRandom.SuppressRandomize;
+            _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
             _savedRandSeed = DelphiRandom.RandSeed;
 
             PhysicalFileSystem physical = new();
@@ -572,7 +572,7 @@ public sealed class InvariantFlowTests
             InvariantChecks.Violated -= OnViolation;
             _viewer.Dispose();
             Engine.Dispose();
-            DelphiRandom.SuppressRandomize = _savedSuppressRandomize;
+            DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
             DelphiRandom.RandSeed = _savedRandSeed;
             Directory.SetCurrentDirectory(_savedCurrentDirectory);
             RtlHost.Files = _savedFiles;
