@@ -144,7 +144,9 @@ public sealed class TokenInjectorTests
                 .Add("origin", new FormatJson.JsonString("human"))
                 .Add("counter", new FormatJson.JsonInteger(root.GetProperty("counter").GetInt32()))
                 .Add("round", new FormatJson.JsonInteger(0))
+                .Add("addCounter", new FormatJson.JsonInteger(root.GetProperty("addCounter").GetInt32()))
                 .Add("addRound", new FormatJson.JsonInteger(0))
+                .Add("addDay", new FormatJson.JsonInteger(root.GetProperty("addDay").GetInt32()))
                 .Add("addIndex", new FormatJson.JsonInteger(root.GetProperty("addIndex").GetInt64()))
                 .Add("day", new FormatJson.JsonInteger(root.GetProperty("day").GetInt32()))
                 .Add("class", new FormatJson.JsonString("SyncTokenEvent"))
@@ -173,23 +175,27 @@ public sealed class TokenInjectorTests
         Assert.True(removeIndex >= 0);
         lines.RemoveAt(removeIndex);
 
-        List<string> replayedTrace = ReplaySequence(string.Join('\n', values: lines) + "\n", summary: out _);
+        List<string> replayedTrace = ReplaySequence(string.Join('\n', values: lines) + "\n", summary: out TokenInjectorSummary summary);
 
+        Assert.True(summary.IsStalled);
+        Assert.NotNull(summary.StallReason);
+        Assert.Contains("NegotiateTokenEvent", actualString: summary.StallReason, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("addIndex 2", actualString: summary.StallReason, comparisonType: StringComparison.Ordinal);
         TraceMismatch? mismatch = FirstMismatch(replayedTrace, expected: recordedTrace);
         Assert.NotNull(mismatch);
         Assert.Equal(2, mismatch.LineNumber);
         Assert.Equal(1, mismatch.Seat);
-        Assert.Equal("NegotiateTokenEvent", mismatch.ActualClass);
+        Assert.Null(mismatch.ActualClass);
         Assert.Equal("StructureTokenEvent", mismatch.ExpectedClass);
     }
 
     [Fact]
-    public void MissingSeatTransitionStallsAndNamesTheWaitingEvent()
+    public void MissingProgressStallsAndNamesTheWaitingEvent()
     {
         using ReplayMap replay = new();
         replay.Map.Day = 1;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        string eventsText = """{"seat":2,"queue":"player","origin":"ai","counter":0,"round":0,"addRound":0,"addIndex":0,"day":1,"class":"SyncTokenEvent","event":{"TokenCounter":-1}}""" + "\n";
+        string eventsText = """{"seat":2,"queue":"player","origin":"ai","counter":1,"round":0,"addCounter":1,"addRound":0,"addDay":1,"addIndex":0,"day":1,"class":"SyncTokenEvent","event":{"TokenCounter":-1}}""" + "\n";
         RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 3);
 
@@ -236,7 +242,9 @@ public sealed class TokenInjectorTests
                 .Add("origin", new FormatJson.JsonString("host"))
                 .Add("counter", new FormatJson.JsonInteger(root.GetProperty("counter").GetInt32()))
                 .Add("round", new FormatJson.JsonInteger(0))
+                .Add("addCounter", new FormatJson.JsonInteger(root.GetProperty("addCounter").GetInt32()))
                 .Add("addRound", new FormatJson.JsonInteger(0))
+                .Add("addDay", new FormatJson.JsonInteger(root.GetProperty("addDay").GetInt32()))
                 .Add("addIndex", new FormatJson.JsonInteger(root.GetProperty("addIndex").GetInt64()))
                 .Add("day", new FormatJson.JsonInteger(root.GetProperty("day").GetInt32()))
                 .Add("class", new FormatJson.JsonString("SyncTokenEvent"))
@@ -394,7 +402,7 @@ public sealed class TokenInjectorTests
         RetryingProbeTokenEvent retrying = new();
         replay.Add(PlayerId.Player1, tokenEvent: retrying);
 
-        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"host\",\"counter\":5,\"round\":0,\"addRound\":0,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":9}}\n";
+        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"host\",\"counter\":5,\"round\":0,\"addCounter\":5,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":9}}\n";
         RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 3, mode: TokenReplayMode.LiveAI, activeStallFrames: 8);
 
@@ -417,16 +425,16 @@ public sealed class TokenInjectorTests
     {
         using ReplayMap replay = new();
         replay.InstallField();
-        replay.Map.Day = 2;
+        replay.Map.Day = 1;
         replay.Map.CurrentPlayer = PlayerId.Player1;
         Player player = replay.Map.Players.GetPlayers(PlayerId.Player1)!;
         player.LockBusy();
 
-        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addRound\":0,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":11}}\n";
+        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":11}}\n";
         RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 4, mode: TokenReplayMode.Injected, activeStallFrames: 15);
 
-        // Stay busy past the 4-frame idle stall window with an empty queue and still counter.
+        // Stay busy on day 1 past the 4-frame idle stall window while waiting for day 2.
         for (int i = 0; i < 7; i++)
         {
             injector.Step();
@@ -436,6 +444,7 @@ public sealed class TokenInjectorTests
 
         Assert.Equal(0, injector.InjectedCount);
         player.UnlockBusy();
+        replay.Map.Day = 2;
         injector.Step();
         replay.Drain();
 
@@ -452,7 +461,7 @@ public sealed class TokenInjectorTests
         replay.Map.Day = 3;
         replay.Map.CurrentPlayer = PlayerId.Player1;
 
-        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addRound\":0,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":19}}\n";
+        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":19}}\n";
         RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10);
 
@@ -462,9 +471,9 @@ public sealed class TokenInjectorTests
         Assert.False(injector.IsExhausted);
         Assert.Equal(0, injector.InjectedCount);
         Assert.NotNull(injector.StallReason);
-        Assert.Contains("passed recorded day", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("passed recorded addDay", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
         Assert.Contains("SyncTokenEvent", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
-        Assert.Contains("day 2", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("addDay 2", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
         Assert.Contains("day 3", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
     }
 
@@ -478,23 +487,23 @@ public sealed class TokenInjectorTests
 
         string eventsText = "{\"host\":\"equip-items\",\"outsideStream\":true,\"counter\":0,\"round\":0,\"day\":1,\"addsAtStart\":0,\"adds\":0}\n";
         RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
-        bool ran = false;
+        bool wasRun = false;
         using TokenInjector injector = new(replay.Map, stream: stream, runHostAction: _ =>
         {
-            ran = true;
+            wasRun = true;
             return true;
         });
 
         injector.RunInitialActions();
 
-        Assert.False(ran);
+        Assert.False(wasRun);
         Assert.True(injector.IsStalled);
         Assert.NotNull(injector.StallReason);
         Assert.Contains("equip-items", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]
-    public void LiveAIReplayStallsWhenAIOriginInputTargetsHumanSeat()
+    public void LiveAIReplayStallsOnAddClockWhenFlippedHumanInputLeavesGap()
     {
         using ReplayMap replay = new();
         replay.InstallField();
@@ -502,24 +511,357 @@ public sealed class TokenInjectorTests
         replay.Map.CurrentPlayer = PlayerId.Player1;
         replay.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Human;
 
-        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"ai\",\"counter\":0,\"round\":0,\"addRound\":0,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":23}}\n";
+        // First human input is flipped to ai (skipped), leaving the second input waiting at addIndex 1.
+        string eventsText =
+            "{\"seat\":1,\"queue\":\"player\",\"origin\":\"ai\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":23}}\n" +
+            "{\"seat\":1,\"queue\":\"player\",\"origin\":\"host\",\"counter\":1,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":1,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":24}}\n";
         RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
-        using TokenInjector injector = new(replay.Map, stream: stream, mode: TokenReplayMode.LiveAI);
+        using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 3, mode: TokenReplayMode.LiveAI);
 
+        for (int i = 0; i < 6 && !injector.IsStalled; i++)
+        {
+            injector.Step();
+            replay.Map.TokenManager!.Process();
+        }
+
+        Assert.True(injector.IsStalled);
+        Assert.Equal(0, injector.InjectedCount);
+        Assert.NotNull(injector.StallReason);
+        Assert.Contains("addIndex 1", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("addClock 0", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LiveAIReplayStallsWhenFlippedHumanInputOnBusySeatIsOvertakenByOtherAIActivity()
+    {
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.Day = 2;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+        replay.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Human;
+        replay.Map.Players.GetPlayers(PlayerId.Player2)!.PlayerType = PlayerType.Cpu3;
+
+        // Human input on seat 1 is flipped to ai at addIndex 0 while AI activity on seat 2 adds
+        // NegotiateTokenEvent, advancing the add clock to 1.
+        string eventsText =
+            "{\"seat\":1,\"queue\":\"player\",\"origin\":\"ai\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":23}}\n" +
+            "{\"seat\":2,\"queue\":\"player\",\"origin\":\"ai\",\"counter\":1,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":1,\"day\":2,\"class\":\"NegotiateTokenEvent\",\"event\":{\"TokenCounter\":-1}}\n" +
+            "{\"seat\":1,\"queue\":\"player\",\"origin\":\"host\",\"counter\":2,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":2,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":24}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+        using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10, mode: TokenReplayMode.LiveAI);
+
+        replay.Add(PlayerId.Player2, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
+
+        Assert.True(injector.IsStalled);
+        Assert.NotNull(injector.StallReason);
+        Assert.Contains("addIndex 0", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("NegotiateTokenEvent", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("SyncTokenEvent", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("seat 2", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("seat 1", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LiveAIReplayStallsWhenLiveAIAddsEventAtHumanAddIndex()
+    {
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.Day = 2;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+        replay.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Cpu3;
+
+        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"host\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":25}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+        using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10, mode: TokenReplayMode.LiveAI);
+
+        // Live AI adds at addIndex 0 where the recording had a host input: the add-clock gate stalls.
+        replay.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
         injector.Step();
 
         Assert.True(injector.IsStalled);
         Assert.NotNull(injector.StallReason);
+        Assert.Contains("add clock 1 passed recorded addIndex 0", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
         Assert.Contains("SyncTokenEvent", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
-        Assert.Contains("human seat 1", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]
-    public void InjectingIntoFreshMapWithNoPriorSaveMatchesRecordedRandomTrace()
+    public void InjectsConsecutiveCoQueuedInputsAcrossQueuesAndSeatsBeforeExecution()
     {
-        // Issue 343 / #417: inject a real recorded move event (carrying PathStepImage and
-        // ArmyMoveModes) via TokenInjector.FromFile into a fresh map with no prior save, and verify
-        // both the recorded trace and the full DelphiRandom.RandomTrace match recording.
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.Day = 2;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+        TokenExecutor executor = replay.Map.TokenManager!.TokenExecutor;
+        int derivedAdded = 0;
+
+        // Input A (Player1, addIndex 0) derives a system event when executed. Input B (Player2,
+        // addIndex 1) and Input C (System, addIndex 2) were co-queued at addCounter 0 before A ran.
+        string eventsText =
+            "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":1}}\n" +
+            "{\"seat\":2,\"queue\":\"player\",\"origin\":\"human\",\"counter\":2,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":1,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":2}}\n" +
+            "{\"seat\":null,\"queue\":\"system\",\"origin\":\"human\",\"counter\":1,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":2,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":3}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+        using TokenInjector injector = new(
+            replay.Map,
+            stream: stream,
+            materialize: input => input.AddIndex == 0
+                ? new DerivingProbeTokenEvent(() =>
+                {
+                    derivedAdded += 1;
+                    TokenEvent derived = new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 99 };
+                    executor.AddSystemEvent(derived);
+                    _ = derived.Release();
+                })
+                : new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = (int)input.AddIndex + 1 },
+            stallFrames: 10);
+
+        // First Step must inject all three co-queued inputs before Process executes A and derives.
+        injector.Step();
+        Assert.False(injector.IsStalled, userMessage: injector.StallReason ?? "");
+        Assert.Equal(3, injector.InjectedCount);
+        Assert.True(injector.IsExhausted);
+        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player1)!.Count);
+        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player2)!.Count);
+        Assert.Equal(1, executor.SystemEvents.Count);
+
+        replay.Map.TokenManager.Process();
+        injector.Step();
+        replay.Drain();
+        Assert.False(injector.IsStalled, userMessage: injector.StallReason ?? "");
+        Assert.Equal(1, derivedAdded);
+    }
+
+    [Fact]
+    public void ParsingRecordingWithoutAddDayFailsNamingMissingFieldAndPredatingRecording()
+    {
+        // A real recording from before the add-place fields lacks both addCounter and addDay.
+        string preChangeLine = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addRound\":0,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1}}\n";
+
+        InvalidDataException preChangeError = Assert.Throws<InvalidDataException>(() => RecordedStream.Parse(new StringReader(preChangeLine)));
+
+        Assert.Contains("addCounter", actualString: preChangeError.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("predates the add-counter field", actualString: preChangeError.Message, comparisonType: StringComparison.Ordinal);
+
+        // A line with addCounter present and addDay absent fails naming addDay and the add-day field.
+        string missingAddDayLine = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1}}\n";
+
+        InvalidDataException missingAddDayError = Assert.Throws<InvalidDataException>(() => RecordedStream.Parse(new StringReader(missingAddDayLine)));
+
+        Assert.Contains("addDay", actualString: missingAddDayError.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("predates the add-day field", actualString: missingAddDayError.Message, comparisonType: StringComparison.Ordinal);
+
+        // A present non-integer addDay reports the type error instead of blaming an old recording.
+        string nonIntegerAddDayLine = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":\"2\",\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1}}\n";
+
+        InvalidDataException nonIntegerError = Assert.Throws<InvalidDataException>(() => RecordedStream.Parse(new StringReader(nonIntegerAddDayLine)));
+
+        Assert.Contains("non-integer 'addDay'", actualString: nonIntegerError.Message, comparisonType: StringComparison.Ordinal);
+        Assert.DoesNotContain("predates", actualString: nonIntegerError.Message, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StallDuringHostActionStopsStepAndKeepsFirstStallReason()
+    {
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.Day = 2;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+
+        string eventsText =
+            "{\"host\":\"capture-locations\",\"outsideStream\":true,\"counter\":0,\"round\":0,\"day\":2,\"addsAtStart\":0,\"adds\":1}\n" +
+            "{\"seat\":1,\"queue\":\"player\",\"origin\":\"ai\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":1,\"day\":2,\"class\":\"NegotiateTokenEvent\",\"event\":{\"TokenCounter\":-1}}\n" +
+            "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":2,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":9}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+
+        // The host action adds two events instead of one, colliding with the kept ai-origin line at
+        // addIndex 1. Step stops before the human input at addIndex 2 and preserves the first reason.
+        using TokenInjector injector = new(
+            replay.Map,
+            stream: stream,
+            mode: TokenReplayMode.LiveAI,
+            runHostAction: _ =>
+            {
+                replay.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!.AddEvent(new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 1 });
+                replay.Map.TokenManager.GetTokenControl(PlayerId.Player1)!.AddEvent(new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 2 });
+                return true;
+            },
+            materialize: static _ => new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 9 },
+            stallFrames: 10);
+
+        injector.Step();
+
+        Assert.True(injector.IsStalled);
+        Assert.Equal(1, injector.HostActionsRun);
+        Assert.Equal(0, injector.InjectedCount);
+        Assert.Contains("addIndex 1", actualString: injector.StallReason ?? "", comparisonType: StringComparison.Ordinal);
+        Assert.Contains("SyncTokenEvent", actualString: injector.StallReason ?? "", comparisonType: StringComparison.Ordinal);
+        Assert.Contains("NegotiateTokenEvent", actualString: injector.StallReason ?? "", comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InjectsSystemQueueInputAtRecordedAddIndexWhenExecutorIsIdle()
+    {
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.Day = 2;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+        List<int> executedValues = [];
+        replay.Map.TokenManager!.TokenExecutor.SetExecuteTokenEventHandler(tokenEvent =>
+        {
+            if (tokenEvent is SyncTokenEvent sync)
+            {
+                executedValues.Add(sync.SyncValue);
+            }
+        });
+
+        string eventsText = "{\"seat\":null,\"queue\":\"system\",\"origin\":\"human\",\"counter\":1,\"round\":0,\"addCounter\":1,\"addRound\":0,\"addDay\":2,\"addIndex\":1,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":303}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+        using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10);
+
+        // At addClock 0 the system input at addIndex 1 must wait.
+        injector.Step();
+        Assert.Equal(0, injector.InjectedCount);
+        Assert.False(injector.IsStalled);
+
+        // Adding and executing one prior event advances the add clock and token counter to 1.
+        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 101 });
+        replay.Drain();
+
+        injector.Step();
+        Assert.Equal(1, injector.InjectedCount);
+        Assert.True(injector.IsExhausted);
+        Assert.Equal(1, replay.Map.TokenManager.TokenExecutor.SystemEvents.Count);
+        replay.Drain();
+        Assert.Equal([101, 303], executedValues);
+    }
+
+    [Fact]
+    public void InjectsSimultaneousPlayerAndSystemInputsAtRecordedAddRoundAndAddIndex()
+    {
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        replay.Map.Day = 2;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+        TokenExecutor executor = replay.Map.TokenManager!.TokenExecutor;
+        void AdvanceToRound(int targetRound)
+        {
+            while (executor.Round < targetRound)
+            {
+                executor.ActivateNextTacticalBattle();
+            }
+        }
+
+        AdvanceToRound(1);
+
+        string eventsText =
+            "{\"seat\":2,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":2,\"addCounter\":0,\"addRound\":2,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":401}}\n" +
+            "{\"seat\":null,\"queue\":\"system\",\"origin\":\"human\",\"counter\":1,\"round\":3,\"addCounter\":0,\"addRound\":3,\"addDay\":2,\"addIndex\":1,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":402}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+        using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10);
+
+        // Round 1 is before addRound 2, so Player2 stays waiting even in Simultaneous mode.
+        injector.Step();
+        Assert.Equal(0, injector.InjectedCount);
+
+        // At Round 2, Player2 injects even though CurrentPlayer is Player1.
+        AdvanceToRound(2);
+        injector.Step();
+        Assert.Equal(1, injector.InjectedCount);
+        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player2)!.Count);
+
+        // System event at addRound 3 waits until Round reaches 3.
+        injector.Step();
+        Assert.Equal(1, injector.InjectedCount);
+        AdvanceToRound(3);
+        injector.Step();
+        Assert.Equal(2, injector.InjectedCount);
+        Assert.True(injector.IsExhausted);
+        Assert.Equal(1, executor.SystemEvents.Count);
+    }
+
+    [Fact]
+    public void InjectsInputQueuedAcrossDayChangeOnRecordedAddDay()
+    {
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.Day = 1;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+
+        // Recorded with addDay 1 (day when added) and day 2 (day when first executed).
+        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":1,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":505}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+        using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10);
+
+        // Must inject on day 1 (addDay), not wait for day 2 (execution day).
+        injector.Step();
+        Assert.False(injector.IsStalled, userMessage: injector.StallReason ?? "");
+        Assert.True(injector.IsExhausted);
+        Assert.Equal(1, injector.InjectedCount);
+        Assert.Equal(1, replay.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!.Count);
+    }
+
+    [Fact]
+    public void StallsWhenAddClockPassesRecordedAddIndex()
+    {
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.Day = 2;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+
+        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":606}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+        using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10);
+
+        // Advance the add clock to 1 before Step runs.
+        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 1 });
+        injector.Step();
+
+        Assert.True(injector.IsStalled);
+        Assert.Equal(0, injector.InjectedCount);
+        Assert.NotNull(injector.StallReason);
+        Assert.Contains("add clock 1 passed recorded addIndex 0", actualString: injector.StallReason, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TracksMaxNoProgressFramesAndDescribesWaitingStep()
+    {
+        using ReplayMap replay = new();
+        replay.InstallField();
+        replay.Map.Day = 1;
+        replay.Map.CurrentPlayer = PlayerId.Player1;
+        Player player = replay.Map.Players.GetPlayers(PlayerId.Player1)!;
+        player.LockBusy();
+
+        string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":707}}\n";
+        RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
+        using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 4, mode: TokenReplayMode.Injected, activeStallFrames: 15);
+
+        Assert.Contains("SyncTokenEvent", actualString: injector.DescribeWaitingStep(), comparisonType: StringComparison.Ordinal);
+        Assert.Contains("addIndex 0", actualString: injector.DescribeWaitingStep(), comparisonType: StringComparison.Ordinal);
+
+        for (int i = 0; i < 6; i++)
+        {
+            injector.Step();
+        }
+
+        // First Step establishes the initial snapshot, next 5 frames have no progress while busy.
+        Assert.Equal(5, injector.MaxNoProgressFrames);
+        Assert.Equal(5, injector.MaxActiveNoProgressFrames);
+        player.UnlockBusy();
+        replay.Map.Day = 2;
+        injector.Step();
+        Assert.True(injector.IsExhausted);
+        Assert.Contains("exhausted all 1 recorded inputs", actualString: injector.DescribeWaitingStep(), comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InjectingIntoFreshMapWithoutPriorSaveReplaysRecordedTrace()
+    {
+        // Inject a real recorded move event (carrying PathStepImage and ArmyMoveModes) via
+        // TokenInjector.FromFile into a fresh map with no prior save, verifying trace and explicit
+        // random-draw replay without a prior save. The game-thread #417 hazard is tested separately
+        // through --record-hash-samples.
         List<RandomTraceEvent> recordedRandom = [];
         List<string> recordedTrace;
         string tempEvents = Path.Combine(Path.GetTempPath(), $"openaow-fresh-inject-{Guid.NewGuid():N}.jsonl");
@@ -821,6 +1163,15 @@ public sealed class TokenInjectorTests
         {
             Attempts += 1;
             return ExecuteResult.Retry;
+        }
+    }
+
+    private sealed class DerivingProbeTokenEvent(Action onExecute) : TokenEvent(null!)
+    {
+        public override ExecuteResult Execute(TokenExecutor? tokenExecutor)
+        {
+            onExecute();
+            return ExecuteResult.Done;
         }
     }
 
