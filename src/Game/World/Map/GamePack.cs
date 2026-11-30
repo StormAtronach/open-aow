@@ -374,7 +374,8 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     public override void MainPersist(IPersister persister)
     {
         base.MainPersist(persister);
-        if (persister.Loading)
+        // Ability.PAS:196. AoWEPACK.dpl 0x5574CC28 masks [smRead, smTextOnly, smPreview] (0x0D), so preview loads skip translation.
+        if (persister.Loading && !persister.Preview)
         {
             string dictionaryFile = $"{GetEngine().StartupDirectory}Dict\\Release.mld";
             GetEngine().TranslateEngineObjectFromFile(this, fileName: dictionaryFile);

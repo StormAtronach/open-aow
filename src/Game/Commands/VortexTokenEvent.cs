@@ -151,7 +151,8 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                 int direction = Random(360);
                 if (animation.FrameCounter >= (200 - i) >>> 2 && animation.FrameCounter <= (i >>> 4) + 68)
                 {
-                    int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 35) + 18;
+                    // GlobalTargetSpells.pas:1962. AoWEPACK.dpl 0x557A1398 holds 25.0f (0x41C80000).
+                    int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 25) + 18;
                     int height = -16;
                     int xShift = 16;
                     double pi = Math.PI;

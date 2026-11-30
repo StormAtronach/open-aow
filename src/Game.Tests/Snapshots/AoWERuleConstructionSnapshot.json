@@ -707,7 +707,7 @@
         "$type": "Aow.Game.AI.Groups.AIGroupDefenseControl",
         "AIGroupDefenseControl.CustomState": 0,
         "AIGroupDefenseControl.DefendMode": 1,
-        "AIGroupDefenseControl._mode": 0,
+        "AIGroupDefenseControl._mode": 5,
         "AIGroupDefenseControl._selector": {
           "$type": "Aow.Game.AI.Groups.GroupDefenseSelector",
           "GroupDefenseSelector.Defenders": {
@@ -10542,7 +10542,7 @@
           },
           "ImageSequenceList.Linked": false
         },
-        "Ability.SelectionTypes": 65,
+        "Ability.SelectionTypes": 513,
         "Ability.SfxLibrary": {
           "$type": "Aow.Game.Audio.SfxLibrary",
           "EngineObject._owner": null,
@@ -11748,7 +11748,7 @@
           },
           "ImageSequenceList.Linked": false
         },
-        "Ability.SelectionTypes": 65,
+        "Ability.SelectionTypes": 513,
         "Ability.SfxLibrary": {
           "$type": "Aow.Game.Audio.SfxLibrary",
           "EngineObject._owner": null,
@@ -28179,7 +28179,7 @@
           },
           "ImageSequenceList.Linked": false
         },
-        "Ability.SelectionTypes": 1,
+        "Ability.SelectionTypes": 65,
         "Ability.SfxLibrary": {
           "$type": "Aow.Game.Audio.SfxLibrary",
           "EngineObject._owner": null,
