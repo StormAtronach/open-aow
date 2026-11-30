@@ -39,6 +39,7 @@ namespace Aow.Game.World.Structures;
 
 // ID, update count, building player, days left, shadow, fogged
 public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner)
+, IAITarget
 {
 
     public new const int ClassId = 131_914;
@@ -202,83 +203,37 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             }
             else
             {
-                if (message.MessageId == 4608)
+                if (message.MessageId == 4388)
                 {
-                    AITargetData data = message.Param[0].As<AITargetQuery>().Data;
-                    UpdateAITarget(message.Param[0].As<AITargetQuery>().Info, ref data);
-                    message.Param[0].As<AITargetQuery>().Data = data;
-                    if (message.Param[0].As<AITargetQuery>().Data.Priority < 0)
-                    {
-                        message.Result = 1;
-                    }
+                    ArmyChanged(message.Param[0].As<ArmyHexSprite>());
                 }
                 else
                 {
-                    if (message.MessageId == 4388)
+                    if (message.MessageId == 4354)
                     {
-                        ArmyChanged(message.Param[0].As<ArmyHexSprite>());
+                        ArmyPlaced(message.Param[0].As<ArmyHexSprite>());
                     }
                     else
                     {
-                        if (message.MessageId == 4354)
+                        if (message.MessageId == 4355)
                         {
-                            ArmyPlaced(message.Param[0].As<ArmyHexSprite>());
+                            ArmyRemoved(message.Param[0].As<ArmyHexSprite>());
                         }
                         else
                         {
-                            if (message.MessageId == 4355)
+                            if (message.MessageId == 4386)
                             {
-                                ArmyRemoved(message.Param[0].As<ArmyHexSprite>());
+                                message.Result = Resource.ScannerIcon;
                             }
                             else
                             {
-                                if (message.MessageId == 4401)
+                                if (message.MessageId == 4364 && message.HexNumber == 0)
                                 {
-                                    if (Resource.ConnectRoads)
+                                    if (Resource.TerrainList.Terrain[message.HexNumber].Value is not null && (!GetEngine().StrategicMap.FogEnabled || !Fogged))
                                     {
-                                        MapFieldMessageParameters param = message.Param;
-                                        param[1] = 1;
-                                        message.Param = param;
-                                    }
-                                }
-                                else
-                                {
-                                    if (message.MessageId == 4386)
-                                    {
-                                        message.Result = Resource.ScannerIcon;
-                                    }
-                                    else
-                                    {
-                                        if (message.MessageId == 4390)
-                                        {
-                                            DefensePriority defensePriority = GetDefensePriority();
-                                            message.Result = (int)defensePriority;
-                                        }
-                                        else
-                                        {
-                                            if (message.MessageId == 4391)
-                                            {
-                                                DefenseRequirements requirements = message.Param[1].As<DefenseRequirementsQuery>().Requirements;
-                                                bool stored = GetDefenseRequirements(PlayerId.FromOriginal((sbyte)message.Param[0].Int), ref requirements);
-                                                message.Param[1].As<DefenseRequirementsQuery>().Requirements = requirements;
-                                                if (stored)
-                                                {
-                                                    message.Result = 1;
-                                                }
-                                            }
-                                            else
-                                            {
-                                                if (message.MessageId == 4364 && message.HexNumber == 0)
-                                                {
-                                                    if (Resource.TerrainList.Terrain[message.HexNumber].Value is not null && (!GetEngine().StrategicMap.FogEnabled || !Fogged))
-                                                    {
-                                                        MapFieldMessageParameters param2 = message.Param;
-                                                        param2[0] = param2[0].Int + 3584;
-                                                        message.Param = param2;
-                                                    }
-                                                }
-                                            }
-                                        }
+                                        MapFieldMessageParameters param2 = message.Param;
+                                        param2[0] = param2[0].Int + 3584;
+                                        message.Param = param2;
                                     }
                                 }
                             }
@@ -288,6 +243,50 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             }
         }
     }
+
+    public virtual bool? UpdateAITarget(AITargetQuery query, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            AITargetData data = query.Data;
+            UpdateAITarget(query.Info, ref data);
+            query.Data = data;
+            if (query.Data.Priority < 0)
+            {
+                return true;
+            }
+        }
+
+        return null;
+    }
+
+    public virtual DefensePriority? GetDefensePriority(MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            DefensePriority defensePriority = GetDefensePriority();
+            return defensePriority == DefensePriority.None ? null : defensePriority;
+        }
+
+        return null;
+    }
+
+    public virtual DefenseRequirements? GetDefenseRequirements(PlayerId? player, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            DefenseRequirements requirements = default;
+            if (GetDefenseRequirements(player, ref requirements))
+            {
+                return requirements;
+            }
+        }
+
+        return null;
+    }
+
+    public virtual bool ConnectsRoads(MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && Resource.ConnectRoads;
 
     // Structur.PAS:1585
     public override void Activate()

@@ -16,7 +16,7 @@ using static Aow.Rtl.DelphiFormat;
 namespace Aow.Game.World.Terrain;
 
 // Amount, Size
-public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner)
+public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget
 {
 
     // ManaCrystals.pas:80
@@ -52,34 +52,29 @@ public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner
             ArmyEntered(message.Param[0].As<ArmyHexSprite>());
             return;
         }
+    }
 
-        if (message.MessageId == 4608)
+    public virtual bool? UpdateAITarget(AITargetQuery query, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
+            CrystalAIInfo info = new() { Player = query.Info.Player.GetValueOrDefault(), OtherPlayer = query.Info.IndependentRelation, Kind = (byte)query.Info.Mode };
+            AITargetData data = query.Data;
+            int priority = data.Priority;
+            priority = UpdateAITarget(info, priority);
+            data.Priority = priority;
+            query.Data = data;
+            AITargetInfo updatedInfo = query.Info;
+            updatedInfo.Player = info.Player;
+            query.Info = updatedInfo;
+            // { Original marks the message only when the resulting priority is negative. }
+            if (query.Data.Priority < 0)
             {
-                AITargetQuery? query = message.Param[0].As<AITargetQuery>();
-                CrystalAIInfo info = new() { Player = query.Info.Player.GetValueOrDefault(), OtherPlayer = query.Info.IndependentRelation, Kind = (byte)query.Info.Mode };
-                AITargetData data = query.Data;
-                int priority = data.Priority;
-                priority = UpdateAITarget(info, priority);
-                data.Priority = priority;
-                query.Data = data;
-                AITargetInfo info2 = query.Info;
-                info2.Player = info.Player;
-                query.Info = info2;
-                AITargetInfo info3 = query.Info;
-                info3.IndependentRelation = info.OtherPlayer;
-                query.Info = info3;
-                AITargetInfo info4 = query.Info;
-                info4.Mode = (AITargetMode)info.Kind;
-                query.Info = info4;
-                // { Original marks the message only when the resulting priority is negative. }
-                if (message.Param[0].As<AITargetQuery>().Data.Priority < 0)
-                {
-                    message.Result = 1;
-                }
+                return true;
             }
         }
+
+        return null;
     }
 
     // ManaCrystals.pas:111

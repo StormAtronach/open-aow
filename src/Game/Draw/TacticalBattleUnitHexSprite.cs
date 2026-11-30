@@ -24,6 +24,7 @@ namespace Aow.Game.Draw;
 // Unit. MoveIndicator. IndicatorStep. Action. ActionDone. ActionFrame. OffsetX.
 // OffsetY. SelectedAbility. SelectedSpell. CombatAbilityCount. Abilities. Busy
 public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSprite(owner)
+, IFieldOwner
 {
 
     // AoWTC.pas:3348
@@ -83,33 +84,40 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         }
         else
         {
-            if (message.MessageId == 4352 && message.HexNumber == 0)
+            if (message.MessageId == 200704 && message.HexNumber == 0)
             {
-                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
-                message.Result = player;
+                RandSeed = StrategicMap.Current.Random(16777215);
+                SelfDestructCombatAction selfDestruct = GamePack.Current.AbilityControl.GetAbility<SelfDestructAbility>(AbilityId.SelfDestruct).CreateSelfDestructCombatAction(message.Param[0].As<CombatObject>(), target: Unit);
+                if (selfDestruct.Damage > 0)
+                {
+                    SetAction(SpriteAction.Hit);
+                }
+
+                CombatMap.Current.Combat.ExecuteCombatAction(selfDestruct);
+                _ = selfDestruct.Release();
             }
             else
             {
-                if (message.MessageId == 200704 && message.HexNumber == 0)
+                // The spell factory returns the base action type by design. Each spell id in this cascade builds a damage action.
+                DamageCombatAction spellDamage;
+                if (message.MessageId == 200707 && message.HexNumber == 0)
                 {
                     RandSeed = StrategicMap.Current.Random(16777215);
-                    SelfDestructCombatAction selfDestruct = GamePack.Current.AbilityControl.GetAbility<SelfDestructAbility>(AbilityId.SelfDestruct).CreateSelfDestructCombatAction(message.Param[0].As<CombatObject>(), target: Unit);
-                    if (selfDestruct.Damage > 0)
+                    spellDamage = GamePack.Current.SpellControl[SpellId.Fireball].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                    if (spellDamage.Damage > 0)
                     {
                         SetAction(SpriteAction.Hit);
                     }
 
-                    CombatMap.Current.Combat.ExecuteCombatAction(selfDestruct);
-                    _ = selfDestruct.Release();
+                    CombatMap.Current.Combat.ExecuteCombatAction(spellDamage);
+                    _ = spellDamage.Release();
                 }
                 else
                 {
-                    // The spell factory returns the base action type by design. Each spell id in this cascade builds a damage action.
-                    DamageCombatAction spellDamage;
-                    if (message.MessageId == 200707 && message.HexNumber == 0)
+                    if (message.MessageId == 200715 && message.HexNumber == 0)
                     {
                         RandSeed = StrategicMap.Current.Random(16777215);
-                        spellDamage = GamePack.Current.SpellControl[SpellId.Fireball].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                        spellDamage = GamePack.Current.SpellControl[SpellId.CallFlames].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                         if (spellDamage.Damage > 0)
                         {
                             SetAction(SpriteAction.Hit);
@@ -120,67 +128,67 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                     }
                     else
                     {
-                        if (message.MessageId == 200715 && message.HexNumber == 0)
+                        RangedAttackCombatAction rangedDamage;
+                        if (message.MessageId == 200714 && message.HexNumber == 0)
                         {
                             RandSeed = StrategicMap.Current.Random(16777215);
-                            spellDamage = GamePack.Current.SpellControl[SpellId.CallFlames].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
-                            if (spellDamage.Damage > 0)
+                            rangedDamage = GamePack.Current.AbilityControl.GetAbility<RangedAttackAbility>(AbilityId.CallFlames).CreateRangedAttackCombatAction(message.Param[0].As<CombatObject>(), target: Unit, attackPenalty: 0);
+                            if (rangedDamage.Damage > 0)
                             {
                                 SetAction(SpriteAction.Hit);
                             }
 
-                            CombatMap.Current.Combat.ExecuteCombatAction(spellDamage);
-                            _ = spellDamage.Release();
+                            CombatMap.Current.Combat.ExecuteCombatAction(rangedDamage);
+                            _ = rangedDamage.Release();
                         }
                         else
                         {
-                            RangedAttackCombatAction rangedDamage;
-                            if (message.MessageId == 200714 && message.HexNumber == 0)
+                            if (message.MessageId == 200723 && message.HexNumber == 0)
                             {
                                 RandSeed = StrategicMap.Current.Random(16777215);
-                                rangedDamage = GamePack.Current.AbilityControl.GetAbility<RangedAttackAbility>(AbilityId.CallFlames).CreateRangedAttackCombatAction(message.Param[0].As<CombatObject>(), target: Unit, attackPenalty: 0);
-                                if (rangedDamage.Damage > 0)
+                                spellDamage = GamePack.Current.SpellControl[SpellId.FromInt32(message.Param[1].Int)].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                if (spellDamage.Damage > 0)
                                 {
                                     SetAction(SpriteAction.Hit);
                                 }
 
-                                CombatMap.Current.Combat.ExecuteCombatAction(rangedDamage);
-                                _ = rangedDamage.Release();
+                                CombatMap.Current.Combat.ExecuteCombatAction(spellDamage);
+                                _ = spellDamage.Release();
                             }
                             else
                             {
-                                if (message.MessageId == 200723 && message.HexNumber == 0)
+                                if (message.MessageId == 200722 && message.HexNumber == 0)
                                 {
                                     RandSeed = StrategicMap.Current.Random(16777215);
-                                    spellDamage = GamePack.Current.SpellControl[SpellId.FromInt32(message.Param[1].Int)].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
-                                    if (spellDamage.Damage > 0)
+                                    rangedDamage = GamePack.Current.AbilityControl.GetAbility<RangedAttackAbility>(AbilityId.FromInt32(message.Param[1].Int)).CreateRangedAttackCombatAction(message.Param[0].As<CombatObject>(), target: Unit, attackPenalty: 0);
+                                    if (rangedDamage.Damage > 0)
                                     {
                                         SetAction(SpriteAction.Hit);
                                     }
 
-                                    CombatMap.Current.Combat.ExecuteCombatAction(spellDamage);
-                                    _ = spellDamage.Release();
+                                    CombatMap.Current.Combat.ExecuteCombatAction(rangedDamage);
+                                    _ = rangedDamage.Release();
                                 }
                                 else
                                 {
-                                    if (message.MessageId == 200722 && message.HexNumber == 0)
+                                    if (message.MessageId == 200709 && message.HexNumber == 0)
                                     {
                                         RandSeed = StrategicMap.Current.Random(16777215);
-                                        rangedDamage = GamePack.Current.AbilityControl.GetAbility<RangedAttackAbility>(AbilityId.FromInt32(message.Param[1].Int)).CreateRangedAttackCombatAction(message.Param[0].As<CombatObject>(), target: Unit, attackPenalty: 0);
-                                        if (rangedDamage.Damage > 0)
+                                        spellDamage = GamePack.Current.SpellControl[SpellId.DiseaseCloud].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                        if (spellDamage.Damage > 0)
                                         {
                                             SetAction(SpriteAction.Hit);
                                         }
 
-                                        CombatMap.Current.Combat.ExecuteCombatAction(rangedDamage);
-                                        _ = rangedDamage.Release();
+                                        CombatMap.Current.Combat.ExecuteCombatAction(spellDamage);
+                                        _ = spellDamage.Release();
                                     }
                                     else
                                     {
-                                        if (message.MessageId == 200709 && message.HexNumber == 0)
+                                        if (message.MessageId == 200716 && message.HexNumber == 0)
                                         {
                                             RandSeed = StrategicMap.Current.Random(16777215);
-                                            spellDamage = GamePack.Current.SpellControl[SpellId.DiseaseCloud].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                            spellDamage = GamePack.Current.SpellControl[SpellId.FrostBeam].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                             if (spellDamage.Damage > 0)
                                             {
                                                 SetAction(SpriteAction.Hit);
@@ -191,10 +199,10 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                         }
                                         else
                                         {
-                                            if (message.MessageId == 200716 && message.HexNumber == 0)
+                                            if (message.MessageId == 200710 && message.HexNumber == 0)
                                             {
                                                 RandSeed = StrategicMap.Current.Random(16777215);
-                                                spellDamage = GamePack.Current.SpellControl[SpellId.FrostBeam].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                spellDamage = GamePack.Current.SpellControl[SpellId.GreatHail].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                                 if (spellDamage.Damage > 0)
                                                 {
                                                     SetAction(SpriteAction.Hit);
@@ -205,10 +213,10 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                             }
                                             else
                                             {
-                                                if (message.MessageId == 200710 && message.HexNumber == 0)
+                                                if (message.MessageId == 200717 && message.HexNumber == 0)
                                                 {
                                                     RandSeed = StrategicMap.Current.Random(16777215);
-                                                    spellDamage = GamePack.Current.SpellControl[SpellId.GreatHail].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                    spellDamage = GamePack.Current.SpellControl[SpellId.ShockWave].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                                     if (spellDamage.Damage > 0)
                                                     {
                                                         SetAction(SpriteAction.Hit);
@@ -219,10 +227,10 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                                 }
                                                 else
                                                 {
-                                                    if (message.MessageId == 200717 && message.HexNumber == 0)
+                                                    if (message.MessageId == 200718 && message.HexNumber == 0)
                                                     {
                                                         RandSeed = StrategicMap.Current.Random(16777215);
-                                                        spellDamage = GamePack.Current.SpellControl[SpellId.ShockWave].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                        spellDamage = GamePack.Current.SpellControl[SpellId.SacrificialFlame].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
                                                         if (spellDamage.Damage > 0)
                                                         {
                                                             SetAction(SpriteAction.Hit);
@@ -233,48 +241,33 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                                                     }
                                                     else
                                                     {
-                                                        if (message.MessageId == 200718 && message.HexNumber == 0)
+                                                        if (message.MessageId == 200720 && message.HexNumber == 0)
                                                         {
-                                                            RandSeed = StrategicMap.Current.Random(16777215);
-                                                            spellDamage = GamePack.Current.SpellControl[SpellId.SacrificialFlame].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
-                                                            if (spellDamage.Damage > 0)
-                                                            {
-                                                                SetAction(SpriteAction.Hit);
-                                                            }
-
-                                                            CombatMap.Current.Combat.ExecuteCombatAction(spellDamage);
-                                                            _ = spellDamage.Release();
+                                                            OffsetX = Random((message.Param[0].Int * 2) + 1) - message.Param[0].Int;
+                                                            OffsetY = Random((message.Param[0].Int * 2) + 1) - message.Param[0].Int;
                                                         }
                                                         else
                                                         {
-                                                            if (message.MessageId == 200720 && message.HexNumber == 0)
+                                                            if (message.MessageId == 200721 && message.HexNumber == 0)
                                                             {
-                                                                OffsetX = Random((message.Param[0].Int * 2) + 1) - message.Param[0].Int;
-                                                                OffsetY = Random((message.Param[0].Int * 2) + 1) - message.Param[0].Int;
+                                                                OffsetX = 0;
+                                                                OffsetY = 0;
                                                             }
                                                             else
                                                             {
-                                                                if (message.MessageId == 200721 && message.HexNumber == 0)
+                                                                if (message.MessageId == 200708 && message.HexNumber == 0)
                                                                 {
-                                                                    OffsetX = 0;
-                                                                    OffsetY = 0;
-                                                                }
-                                                                else
-                                                                {
-                                                                    if (message.MessageId == 200708 && message.HexNumber == 0)
+                                                                    if (!Unit.Troop.GetMoveTypes().Contains(MoveTypes.Flying) && Owner.Terrain != TerrainType.Water && Owner.Terrain != TerrainType.Lava)
                                                                     {
-                                                                        if (!Unit.Troop.GetMoveTypes().Contains(MoveTypes.Flying) && Owner.Terrain != TerrainType.Water && Owner.Terrain != TerrainType.Lava)
+                                                                        RandSeed = StrategicMap.Current.Random(16777215);
+                                                                        spellDamage = GamePack.Current.SpellControl[SpellId.Tremors].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
+                                                                        if (spellDamage.Damage > 0)
                                                                         {
-                                                                            RandSeed = StrategicMap.Current.Random(16777215);
-                                                                            spellDamage = GamePack.Current.SpellControl[SpellId.Tremors].CreateCombatAction<DamageCombatAction>(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
-                                                                            if (spellDamage.Damage > 0)
-                                                                            {
-                                                                                SetAction(SpriteAction.Hit);
-                                                                            }
-
-                                                                            CombatMap.Current.Combat.ExecuteCombatAction(spellDamage);
-                                                                            _ = spellDamage.Release();
+                                                                            SetAction(SpriteAction.Hit);
                                                                         }
+
+                                                                        CombatMap.Current.Combat.ExecuteCombatAction(spellDamage);
+                                                                        _ = spellDamage.Release();
                                                                     }
                                                                 }
                                                             }
@@ -292,6 +285,9 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
             }
         }
     }
+
+    public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
+            => visit.HexNumber == 0 ? Unit.GetPlayer() : null;
 
     // AoWTC.pas:3370
     public override void CanMoveOn(in HexSpriteMoveOnInfo info, ref HexSpriteMoveOnResult moveResult)
