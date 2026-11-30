@@ -16,7 +16,7 @@ using static Aow.Rtl.DelphiFormat;
 namespace Aow.Game.World.Terrain;
 
 // Amount, Size
-public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget
+public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver
 {
 
     // ManaCrystals.pas:80
@@ -43,16 +43,7 @@ public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner
         }
     }
 
-    // ManaCrystals.pas:148
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 4354)
-        {
-            ArmyEntered(message.Param[0].As<ArmyHexSprite>());
-            return;
-        }
-    }
+    public virtual void ArmyPlaced(ArmyHexSprite sprite, MapFieldVisit visit) => ArmyEntered(sprite);
 
     public virtual bool? UpdateAITarget(AITargetQuery query, MapFieldVisit visit)
     {
@@ -61,7 +52,7 @@ public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner
             CrystalAIInfo info = new() { Player = query.Info.Player.GetValueOrDefault(), OtherPlayer = query.Info.IndependentRelation, Kind = (byte)query.Info.Mode };
             AITargetData data = query.Data;
             int priority = data.Priority;
-            priority = UpdateAITarget(info, priority);
+            priority = UpdateAITarget(info, priority: priority);
             data.Priority = priority;
             query.Data = data;
             AITargetInfo updatedInfo = query.Info;

@@ -24,7 +24,7 @@ namespace Aow.Game.World.Terrain;
 
 // { Interface declaration run owned by P1. }
 // Mode, TurnsLeft, Age, _showPriority, Player, ExplosionFrame
-public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner)
+public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard
 {
 
     public new const int ClassId = 132_990;
@@ -139,27 +139,32 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner)
         }
     }
 
-    // Structur.PAS:3589
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public override void ClearTerrain(MapFieldVisit visit)
     {
-        if (message.MessageId != 16 || GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        if (GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            base.MapFieldMessageProc(ref message);
+            base.ClearTerrain(visit);
         }
+    }
 
-        if (message.MessageId == 4418 && base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
+    public virtual void ArmyArrived(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null)
         {
-            ArmyPlaced(message.Param[0].As<ArmyHexSprite>());
-            return;
+            ArmyPlaced(sprite);
         }
+    }
 
-        if (message.MessageId == 4384 && base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
+    public virtual bool? Endangers(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null)
         {
-            if (!message.Param[0].As<ArmyHexSprite>().Army.ImmunityTypes(255).Contains(DamageTypes.Fire))
+            if (!sprite.Army.ImmunityTypes(255).Contains(DamageTypes.Fire))
             {
-                message.Result = 1;
+                return true;
             }
         }
+        return null;
     }
 
     // Structur.PAS:3570
@@ -279,16 +284,7 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner)
     }
 
     // Structur.PAS:3539
-    public void TriggerDamage()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 4357;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = this;
-        message.Param = param;
-        message.Result = 0;
-        Owner.SendMapFieldMessage(ref message);
-    }
+    public void TriggerDamage() => Owner.Visit<IFireTarget>((target, visit) => target.Burn(this, visit: visit));
 
     // Structur.PAS:3549
     public bool CanDoDamage(UnitUserList units)

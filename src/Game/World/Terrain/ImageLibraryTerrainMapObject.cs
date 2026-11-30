@@ -220,4 +220,6 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
 
     public int ImageIndex { get; protected set; }
     public int TerrainType { get; protected set; } = -1;
+
+    public virtual void RestoreTerrain(MapFieldVisit visit) { }
 }

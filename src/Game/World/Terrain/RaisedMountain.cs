@@ -56,16 +56,11 @@ public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(own
         }
     }
 
-    // Mountain.pas:216
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public override void RestoreTerrain(MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 4402)
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
-            {
-                RestoreTerrain();
-            }
+            RestoreTerrain();
         }
     }
 

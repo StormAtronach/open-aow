@@ -87,9 +87,6 @@ public partial class ProductionPlace : PlayerStructure
         }
     }
 
-    // PrdPlace.pas:692
-    public override void MapFieldMessageProc(ref MapFieldMessage message) => base.MapFieldMessageProc(ref message);
-
     public override ProductionControl? GetProductionControl(MapFieldVisit visit)
         => visit.HexNumber == 0 ? ProductionControl : null;
 

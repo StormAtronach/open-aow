@@ -54,14 +54,7 @@ public class AbstractHexagon(CustomNode owner) : MapObject(owner)
     // MAPOBJ.PAS:728
     public override void TerrainChanged(in HexSpriteTerrainInfo message) => ChangeTerrain(message);
 
-    // MAPOBJ.PAS:762
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-        if (message.MessageId != 16)
-        {
-            base.MapFieldMessageProc(ref message);
-        }
-    }
+    public override void ClearTerrain(MapFieldVisit visit) { }
 
     // MAPOBJ.PAS:698
     public override void Activate()

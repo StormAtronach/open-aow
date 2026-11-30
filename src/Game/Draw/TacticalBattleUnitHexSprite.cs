@@ -23,8 +23,7 @@ namespace Aow.Game.Draw;
 
 // Unit. MoveIndicator. IndicatorStep. Action. ActionDone. ActionFrame. OffsetX.
 // OffsetY. SelectedAbility. SelectedSpell. CombatAbilityCount. Abilities. Busy
-public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSprite(owner)
-, IFieldOwner
+public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSprite(owner), IFieldOwner
 {
 
     // AoWTC.pas:3348
@@ -287,7 +286,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     }
 
     public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
-            => visit.HexNumber == 0 ? Unit.GetPlayer() : null;
+        => visit.HexNumber == 0 && Unit.GetPlayer() is { Value: not -1 } player ? player : null;
 
     // AoWTC.pas:3370
     public override void CanMoveOn(in HexSpriteMoveOnInfo info, ref HexSpriteMoveOnResult moveResult)
