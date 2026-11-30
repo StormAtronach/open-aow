@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 
 using Aow.Engine.Nodes;
@@ -27,7 +28,10 @@ public sealed class HeroControl : EngineObject
 
     public event EventHandler<HeroEventArgs>? HeroChanged;
 
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private readonly HeroList _heroes;
+
+    internal HeroList Heroes => _heroes;
 
     // Hero.PAS:2421
     public override void Dispose()
@@ -49,7 +53,7 @@ public sealed class HeroControl : EngineObject
     {
         base.PersistFields(persister);
         persister.Object("Heroes", objectValue: _heroes);
-        // Hero.PAS:2437. AoWEPACK.dpl 0x5578A364 masks [smRead, smSetupCompare, smCompare] (0x61), so the translate stream sets Registered too.
+        // Hero.PAS:2440. AoWEPACK.dpl 0x5578A364 masks [smRead, smSetupCompare, smCompare] (0x61), so the translate stream sets Registered too.
         if (persister.Loading || persister.Translating())
         {
             for (int i = _heroes.GetCount() - 1; i >= 0; i--)

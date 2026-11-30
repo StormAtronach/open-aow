@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat;
@@ -25,9 +26,17 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
     public new const int ClassId = 135_973;
 
     private int _angle;
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private Animation _animation;
 
     public ArmyId? ArmyId { get; set; }
+
+    // Test fixture writer for animation setup without Process creation.
+    internal Animation? CurrentAnimation
+    {
+        get => _animation;
+        set => _animation = value;
+    }
 
     // GlobalTargetSpells.pas:1899
     public override void Dispose()
@@ -151,7 +160,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                 int direction = Random(360);
                 if (animation.FrameCounter >= (200 - i) >>> 2 && animation.FrameCounter <= (i >>> 4) + 68)
                 {
-                    // GlobalTargetSpells.pas:1962. AoWEPACK.dpl 0x557A1398 holds 25.0f (0x41C80000).
+                    // GlobalTargetSpells.pas:1965. AoWEPACK.dpl 0x557A1398 holds 25.0f (0x41C80000).
                     int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 25) + 18;
                     int height = -16;
                     int xShift = 16;

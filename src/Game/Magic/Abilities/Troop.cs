@@ -109,7 +109,18 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     public int MaxOffensiveStrength { get; private set; }
 
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private int _defensiveStrength;
+
+    // Test fixture writer for offensive strength bytes in selected army facts.
+    internal Span<byte> OffensiveStrengths => _offensiveStrength;
+
+    // Test fixture writer for defensive strength values in selected army facts.
+    internal int DefensiveStrength
+    {
+        get => _defensiveStrength;
+        set => _defensiveStrength = value;
+    }
 
     public int LegacyGroupBehavior { get; private set; }
 

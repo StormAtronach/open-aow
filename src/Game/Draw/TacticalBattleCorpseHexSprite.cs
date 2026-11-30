@@ -138,7 +138,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                         effect.AbilityIndex = AbilityId.SpellCasting;
                         effect.SpellIndex = SpellId.FromOriginal(message.Param[1].Int);
-                        // AoWTC.pas:4061. AoWTCPCK.dpl 0x0042414C holds 0.1 for both horizontal and vertical speed.
+                        // AoWTC.pas:4064,4066. AoWTCPCK.dpl 0x0042414C holds 0.1 for both horizontal and vertical speed.
                         float speed = (float)((Random(10) + 10) * 0.1);
                         float gravity = (float)0.5;
                         float vz = (float)((Random(50) + 50) * 0.1);

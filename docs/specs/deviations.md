@@ -138,3 +138,22 @@ Before the fix that player saw the previous player's list.
 | product tests | `GlobalEnchantmentLifetimeTests` pins the refresh on `MagicWindow` (both restore paths) and `RealmWindow` when an object is disposed while hidden |
 | oracle, persistence | unaffected: UI list refreshes change no game state and no save |
 | scenarios, frames | unaffected: no compared fixture restores a window over a stale list, and live lists match when nothing changed while hidden |
+
+## 6. CombatUnit translate pass visits its troop in place (issue 439)
+
+**Original.** `TCombatUnit.ReadWrite` tests `Stream.StorageMode * [smRead, smCompare] = [smRead]`
+(`AoWEPACK/inc/Combat.pas:1386`, binary mask `0x41` at `AoWEPACK.dpl 0x5572527C`).
+`TTranslateStorageStream` sets `[smRead, smText, smTranslate]`, so it enters the load branch,
+passes the uninitialized local `U: TAbstractUnit` (declared at `Combat.pas:1383`) to
+`rwCreateEObject` (which visits whatever the stack holds), calls `SetUnit(U)`, and replaces `FUnit`.
+
+**Port.** `CombatUnit.PersistFields` tests `if (persister.Loading)` (`src/Game/Combat/CombatUnit.cs:54`).
+`TranslatePersister` reports `Loading` as `false`, so a translate visit takes the `else` branch
+and visits `Troop` in place through `persister.Created` without replacing it. No translate pass in
+the port reaches a `Battle` today (only `GamePack`, `Campaign`, and day-0 `StrategicMap` run
+translation).
+
+| layer | handling |
+|---|---|
+| product tests | `RecoveredConstantCorrectionsTests.CombatUnitPersistFieldsKeepsTroopDuringTranslateVisit` pins that a `TranslateVisit` over `CombatUnit` visits `Troop` in place and keeps it |
+| oracle, scenarios, frames, persistence | unaffected: no translate pass in the port visits a `Battle` or `CombatUnit`, and no compared run takes the translate branch on `CombatUnit` |

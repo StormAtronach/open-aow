@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from Animation.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Draw.Images;
@@ -22,7 +23,10 @@ public sealed class TwinkleAnimation : Animation
     private int _radius;
     private int _duration;
     private int _startDelay;
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private TwinkleModes _mode;
+
+    internal TwinkleModes Mode => _mode;
 
     // Animation.pas:538
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)

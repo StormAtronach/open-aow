@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Units;
@@ -13,19 +14,25 @@ public class AIGroupDefenseControl : AIGroupTask
     public AIGroupDefenseControl(CustomNode? owner) : base(owner)
     {
         _selector = new GroupDefenseSelector(this);
-        // AIGroup.pas:1808. AoWEPACK.dpl 0x55739F70 holds 0x05 (Produce | OptimizeLocation).
+        // AIGroup.pas:1811. AoWEPACK.dpl 0x55739F70 holds 0x05 (Produce | OptimizeLocation).
         _mode = Modes.Produce | Modes.OptimizeLocation;
         DefendMode = GroupDefendMode.Wait;
         State = 0;
     }
 
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private readonly GroupDefenseSelector _selector;
 
     public int CustomState { get; init; }
 
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private readonly Modes _mode;
 
     public GroupDefendMode DefendMode { get; init; }
+
+    internal GroupDefenseSelector Selector => _selector;
+
+    internal Modes Mode => _mode;
 
     // AIGroup.pas:1816
     public override void Dispose()
