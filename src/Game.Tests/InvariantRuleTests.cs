@@ -7,6 +7,7 @@ using Aow.Game.Draw;
 using Aow.Game.Invariants;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
+using Aow.Game.Recording;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World;
@@ -990,15 +991,19 @@ public sealed class InvariantRuleTests
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         FieldInfo armySpritesField = typeof(InvariantWorld).GetField("_armySprites", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!;
         FieldInfo unownedSpritesField = typeof(InvariantWorld).GetField("_unownedArmySprites", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!;
+        FieldInfo? siteArmiesField = typeof(InvariantWorld).GetField("<SiteArmies>k__BackingField", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(siteArmiesField);
 
         // WithExtraRuleForTest runs before Rules, so the observer sees the world state produced
         // directly by InvariantWorld.Of before any built-in rule triggers lazy fills.
         bool? hasCheapPrebuiltSprites = null;
+        bool? hasCheapPrebuiltSites = null;
         InvariantWorld? observedCheapWorld = null;
         CapturingRule cheapObserver = new(isCheap: true, inspect: invariants =>
         {
             observedCheapWorld = invariants;
             hasCheapPrebuiltSprites = armySpritesField.GetValue(invariants) is not null;
+            hasCheapPrebuiltSites = siteArmiesField.GetValue(invariants) is not null;
         });
         using (InvariantChecks.WithExtraRuleForTest(cheapObserver))
         {
@@ -1006,12 +1011,15 @@ public sealed class InvariantRuleTests
         }
 
         Assert.False(hasCheapPrebuiltSprites);
+        Assert.False(hasCheapPrebuiltSites);
         Assert.NotNull(observedCheapWorld);
         Assert.Null(armySpritesField.GetValue(observedCheapWorld));
         Assert.Null(unownedSpritesField.GetValue(observedCheapWorld));
+        Assert.Null(siteArmiesField.GetValue(observedCheapWorld));
 
         bool? hasFullPrebuiltSprites = null;
         bool? hasFullPrebuiltUnowned = null;
+        bool? hasFullPrebuiltSites = null;
         InvariantWorld? observedFullWorld = null;
         IReadOnlyList<(MapField Field, ArmyHexSprite Sprite)>? spritesBeforeRules = null;
         IReadOnlyList<(MapField Field, ArmyHexSprite Sprite)>? unownedBeforeRules = null;
@@ -1021,6 +1029,7 @@ public sealed class InvariantRuleTests
             observedFullWorld = invariants;
             hasFullPrebuiltSprites = armySpritesField.GetValue(invariants) is not null;
             hasFullPrebuiltUnowned = unownedSpritesField.GetValue(invariants) is not null;
+            hasFullPrebuiltSites = siteArmiesField.GetValue(invariants) is not null;
             spritesBeforeRules = invariants.ArmySprites;
             unownedBeforeRules = invariants.UnownedArmySprites;
             sitesBeforeRules = invariants.SiteArmies;
@@ -1032,11 +1041,48 @@ public sealed class InvariantRuleTests
 
         Assert.True(hasFullPrebuiltSprites);
         Assert.True(hasFullPrebuiltUnowned);
+        Assert.True(hasFullPrebuiltSites);
         Assert.NotNull(observedFullWorld);
         Assert.NotNull(spritesBeforeRules);
         Assert.Same(spritesBeforeRules, observedFullWorld.ArmySprites);
         Assert.Same(unownedBeforeRules, observedFullWorld.UnownedArmySprites);
         Assert.Same(sitesBeforeRules, observedFullWorld.SiteArmies);
+    }
+
+    [Fact]
+    public void KeyedReferenceSetEntryForbidsEqualsAndGetHashCode()
+    {
+        Type? entryType = typeof(KeyedReferenceSet<int, object>).GetNestedType("Entry", bindingAttr: BindingFlags.NonPublic);
+        Assert.NotNull(entryType);
+        Type closedEntryType = entryType.MakeGenericType(typeof(int), typeof(object));
+        object entry = Activator.CreateInstance(closedEntryType, args: [new object(), false])!;
+        _ = Assert.Throws<NotSupportedException>(() => entry.GetHashCode());
+        _ = Assert.Throws<NotSupportedException>(() => entry.Equals(entry));
+    }
+
+    [Fact]
+    public void TokenRecorderRecordsForbidEqualsAndGetHashCode()
+    {
+        using TokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
+        AssertObserverRecordForbidsEqualityAndHash("InputEvent", arguments: [tokenEvent, default(TokenEventQueue), PlayerId.Player1, TokenEventOrigin.Host, 0, 0L, null]);
+        AssertObserverRecordForbidsEqualityAndHash("HostAction", arguments: ["end-turn", false, false, 0, 0, 1, 0L, null]);
+        AssertObserverRecordForbidsEqualityAndHash("DerivedEvent", arguments: [typeof(TokenEvent), default(TokenEventQueue), PlayerId.Player1, null]);
+    }
+
+    private static void AssertObserverRecordForbidsEqualityAndHash(string nestedTypeName, object?[] arguments)
+    {
+        Type? recordType = typeof(TokenRecorder).GetNestedType(nestedTypeName, bindingAttr: BindingFlags.NonPublic);
+        Assert.NotNull(recordType);
+        ConstructorInfo constructor = recordType
+            .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .Single(ctor => ctor.GetParameters().Length == arguments.Length);
+        object instance = constructor.Invoke(arguments);
+        _ = Assert.Throws<NotSupportedException>(() => instance.GetHashCode());
+        _ = Assert.Throws<NotSupportedException>(() => instance.Equals(instance));
+        MethodInfo? typedEquals = recordType.GetMethod("Equals", types: [recordType]);
+        Assert.NotNull(typedEquals);
+        TargetInvocationException invocationError = Assert.Throws<TargetInvocationException>(() => typedEquals.Invoke(instance, parameters: [instance]));
+        _ = Assert.IsType<NotSupportedException>(invocationError.InnerException);
     }
 
     private static void InjectRawChild(CustomNode node, EngineObject child)

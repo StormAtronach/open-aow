@@ -541,9 +541,27 @@ public sealed class TokenRecorder : IDisposable
         public void Dispose() => _recorder?.EndHostInput();
     }
 
-    private sealed record HostAction(string Name, bool AlwaysMarks, bool OutsideStream, int Counter, int Round, int Day, long AddsAtStart, PendingLine? Placeholder);
+    // Holds a PendingLine reference on the game thread, so Equals and GetHashCode throw instead of
+    // synthesizing an identity hash (issue 417).
+    private sealed record HostAction(string Name, bool AlwaysMarks, bool OutsideStream, int Counter, int Round, int Day, long AddsAtStart, PendingLine? Placeholder)
+    {
+        public bool Equals(HostAction? other)
+            => throw new NotSupportedException("TokenRecorder.HostAction does not support value equality or identity hashing (issue 417).");
 
-    private sealed record InputEvent(TokenEvent TokenEvent, TokenEventQueue Queue, PlayerId? Player, TokenEventOrigin Origin, int AddRound, long AddIndex, string? Site);
+        public override int GetHashCode()
+            => throw new NotSupportedException("TokenRecorder.HostAction does not support identity hashing on the game thread (issue 417).");
+    }
+
+    // Holds a live TokenEvent on the game thread, so Equals and GetHashCode throw instead of
+    // synthesizing an identity hash over TokenEvent (issue 417).
+    private sealed record InputEvent(TokenEvent TokenEvent, TokenEventQueue Queue, PlayerId? Player, TokenEventOrigin Origin, int AddRound, long AddIndex, string? Site)
+    {
+        public bool Equals(InputEvent? other)
+            => throw new NotSupportedException("TokenRecorder.InputEvent does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("TokenRecorder.InputEvent does not support identity hashing on the game thread (issue 417).");
+    }
 
     // An input with the writer of its document node, or a host action's marker placeholder filled
     // when its scope ends so outer markers stay ahead of inner markers.
@@ -556,7 +574,16 @@ public sealed class TokenRecorder : IDisposable
         public string? Site { get; } = site;
     }
 
-    private sealed record DerivedEvent(Type EventType, TokenEventQueue Queue, PlayerId? Player, string? Site);
+    // Holds a Type on the game thread, so Equals and GetHashCode throw instead of synthesizing an
+    // identity hash over EventType (issue 417).
+    private sealed record DerivedEvent(Type EventType, TokenEventQueue Queue, PlayerId? Player, string? Site)
+    {
+        public bool Equals(DerivedEvent? other)
+            => throw new NotSupportedException("TokenRecorder.DerivedEvent does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("TokenRecorder.DerivedEvent does not support identity hashing on the game thread (issue 417).");
+    }
 
     // Mutable: an event that returns Retry executes again on later frames, and its attempts and
     // the events it derives add up until it completes.
