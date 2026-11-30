@@ -267,7 +267,7 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     }
 
     // Animation.pas:138
-    public void DestroyEvent(object sender)
+    public void DestroyEvent(object? sender, EventArgs e)
     {
         if (Owner is null)
         {
@@ -276,7 +276,7 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     }
 
     // Animation.pas:148
-    public void NewFrameEvent(object sender) => NewFrame();
+    public void NewFrameEvent(object? sender, EventArgs e) => NewFrame();
 
     // Animation.pas:255
     public void SetDimensions(Rect R)

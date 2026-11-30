@@ -99,11 +99,11 @@ public class TouchAbility : AdjustableAbility
         bool result = source.Side == CombatSideIndex.Defender
             ? !source.FastBattleBehindWall() || !source.FastBattleWallInBetween(target.Position) || target.WallCombatFeatures().Contains(WallCombatFeatures.WallPassing)
             : !target.FastBattleBehindWall() || !source.FastBattleWallInBetween(target.Position) || source.WallCombatFeatures().Contains(WallCombatFeatures.WallPassing);
-        return source.Side != target.Side ? result && (!target.GetAbilityEnabled(1) || source.GetAbilityEnabled(1)) : result;
+        return source.Side != target.Side ? result && (!target.GetAbilityEnabled(AbilityId.Flying) || source.GetAbilityEnabled(AbilityId.Flying)) : result;
     }
 
     // AoWAb.PAS:1937
-    public virtual bool CanTouchUnit(Troop source, Troop? target) => !target.GetAbilityEnabled(1) || source.GetAbilityEnabled(1);
+    public virtual bool CanTouchUnit(Troop source, Troop? target) => !target.GetAbilityEnabled(AbilityId.Flying) || source.GetAbilityEnabled(AbilityId.Flying);
 
     // AoWAb.PAS:1947
     public void FastBattleValidateMoveOutsideWall(CombatObject source, CombatObject? target)

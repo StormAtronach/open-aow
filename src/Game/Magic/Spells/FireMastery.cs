@@ -22,7 +22,7 @@ public class FireMastery : GlobalEnchantmentSpell
     {
         SpellType = SpellType.Global;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FireMasteryText);
-        SpellId = 63;
+        SpellId = SpellId.FireMastery;
         BaseManaCost = 1;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Fire;

@@ -17,7 +17,7 @@ public class SpellTokenEvent(CustomNode owner) : TokenEvent(owner)
 {
     public new const int ClassId = 135_936;
 
-    public int EventSpellId { get; protected set; }
+    public SpellId? EventSpellId { get; protected set; } = null;
     public int EventSourceId { get; set; }
     public PlayerId? EventPlayerIndex { get; protected set; } = PlayerId.Independent;
     public int EventMana { get; protected set; }
@@ -26,14 +26,14 @@ public class SpellTokenEvent(CustomNode owner) : TokenEvent(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        EventSpellId = persister.Int32("EventSpellId", value: EventSpellId);
+        EventSpellId = persister.OptionalId("EventSpellId", value: EventSpellId, width: IdWidth.Int32, fallback: 0);
         EventSourceId = persister.Int32("EventSourceId", value: EventSourceId);
         EventPlayerIndex = persister.OptionalPlayer("EventPlayerIndex", value: EventPlayerIndex, width: IdWidth.Byte, fallback: 0);
         EventMana = persister.Int32("EventMana", value: EventMana);
     }
 
     // Spells.PAS:431
-    public void Initialize(int spellId, PlayerId? playerIndex, int sourceId, int mana)
+    public void Initialize(SpellId spellId, PlayerId? playerIndex, int sourceId, int mana)
     {
         EventSpellId = spellId;
         EventSourceId = sourceId;
@@ -47,10 +47,10 @@ public class SpellTokenEvent(CustomNode owner) : TokenEvent(owner)
     public virtual bool Validate(Hero source)
     {
         string reason = "";
-        return (byte)PlayerIdExtensions.ToOriginal(source.Player) == (byte)PlayerIdExtensions.ToOriginal(EventPlayerIndex) && source.CanCastSpellInstantly(EventSpellId, mana: EventMana, ref reason);
+        return (byte)PlayerIdExtensions.ToOriginal(source.Player) == (byte)PlayerIdExtensions.ToOriginal(EventPlayerIndex) && source.CanCastSpellInstantly(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId)), mana: EventMana, ref reason);
     }
 
-    public virtual bool Process(Troop source, int value) => GetEngine().GamePack.SpellControl[EventSpellId].ExecuteTokenEvent(this, source, executeCount: value);
+    public virtual bool Process(Troop source, int value) => GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].ExecuteTokenEvent(this, source, executeCount: value);
 
     public virtual void PlayDefaultCastEffects(int unused1, int unused2)
     {
@@ -58,7 +58,7 @@ public class SpellTokenEvent(CustomNode owner) : TokenEvent(owner)
         int x = coordinate10.X;
         int y = coordinate10.Y;
         int l = coordinate10.MapLevel;
-        Spell spell = GetEngine().GamePack.SpellControl[EventSpellId];
+        Spell spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
         spell.PlayDefaultCastEffects(Source.Player, x, y, layer: l.TruncateToSByte());
     }
 

@@ -3,6 +3,8 @@ using System.Globalization;
 using Aow.Game.Combat;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.PCharStrings;
@@ -18,8 +20,8 @@ public sealed partial class BattleEffectSprite
         ImageSequence? sequence;
         void SelectSequence(int number)
         {
-            sequence = AbilityIndex == 52
-                ? GamePack.Current.SpellControl[SpellIndex].CastImages.ImageSequences[number]
+            sequence = AbilityIndex == AbilityId.SpellCasting
+                ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[number]
                 : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[number];
         }
 
@@ -595,12 +597,12 @@ public sealed partial class BattleEffectSprite
                         break;
                     case BattleEffectType.GeyserWater:
                         SelectSequence(0);
-                        ShowParticle(SpellIndex is 130 or 106);
+                        ShowParticle(SpellIndex == SpellId.AnimateDead || SpellIndex == SpellId.MindDecay);
                         FinishPath();
                         break;
                     case BattleEffectType.Frost:
                         SelectSequence(1);
-                        ShowParticle(SpellIndex == 130);
+                        ShowParticle(SpellIndex == SpellId.AnimateDead);
                         FinishPath();
                         break;
                     case BattleEffectType.DecayLeg:
@@ -633,7 +635,7 @@ public sealed partial class BattleEffectSprite
         {
             // { Original puts the diagnostic in the message-box caption. }
             HostLog.DebugFallback(Logger, error: error, location: "BattleEffectSprite.Show");
-            _ = MessageBox(0, text: "Error during Show", caption: NullTerminatedText($"Error - fxHS {AbilityIndex.ToString(CultureInfo.InvariantCulture)} {SpellIndex.ToString(CultureInfo.InvariantCulture)}"), flags: 0);
+            _ = MessageBox(0, text: "Error during Show", caption: NullTerminatedText($"Error - fxHS {AbilityIndex.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(SpellIndex).ToString(CultureInfo.InvariantCulture)}"), flags: 0);
         }
     }
 }

@@ -46,10 +46,31 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
     {
         for (int index = Count - 1; index >= 0; index--)
         {
-            _ = this[index].Release();
+            DropHeldTroop(this[index]);
         }
 
         ClearChildren();
+    }
+
+    // A scope troop ends when this list is its holder. A counted troop is released once.
+    // A scope troop another list owns stays alive. Clear and SetUnit call this method. RemoveChild
+    // stays release-only, because SetOwner moves a troop through it while the owner is still this
+    // list. The owner clear does not call SetOwner, because SetOwner routes through RemoveChild.
+    private void DropHeldTroop(Troop troop)
+    {
+        if (troop.IsScopeTemporary && (troop.Owner is null || ReferenceEquals(troop.Owner, this)))
+        {
+            if (ReferenceEquals(troop.Owner, this))
+            {
+                troop.SetOwnerWithoutNotify(null);
+            }
+
+            troop.DiscardScope();
+        }
+        else
+        {
+            _ = troop.Release();
+        }
     }
 
     // Unit.PAS:2184
@@ -61,7 +82,24 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
         int result = base.RemoveChild(child);
         if (result != -1)
         {
-            _ = child.Release();
+            if (child is Troop troop)
+            {
+                // Release-only. SetOwner moves a troop to a new owner through this path while the
+                // owner is still this list, and the troop lives on with its new owner. A real
+                // removal ends a scope troop through DeleteUnit, Clear or SetUnit instead.
+                if (troop.IsScopeTemporary && troop.Owner is null)
+                {
+                    troop.DiscardScope();
+                }
+                else
+                {
+                    _ = troop.Release();
+                }
+            }
+            else
+            {
+                _ = child.Release();
+            }
         }
 
         return result;
@@ -124,7 +162,15 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
     {
         if (CanDeleteUnit(troop))
         {
-            _ = RemoveChild(troop);
+            int removed = RemoveChild(troop);
+            if (removed != -1 && troop is not null && troop.IsScopeTemporary && ReferenceEquals(troop.Owner, this))
+            {
+                // A real removal ends a scope troop this list owns. The owner clear does not call
+                // SetOwner, because SetOwner routes through RemoveChild.
+                troop.SetOwnerWithoutNotify(null);
+                troop.DiscardScope();
+            }
+
             return true;
         }
 
@@ -186,9 +232,9 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
             PlaceChild(index, child: null);
         }
 
-        if (GetChild(index) is not null)
+        if (GetChild(index) is Troop occupied)
         {
-            _ = this[index].Release();
+            DropHeldTroop(occupied);
         }
 
         PlaceChild(index, child: troop);

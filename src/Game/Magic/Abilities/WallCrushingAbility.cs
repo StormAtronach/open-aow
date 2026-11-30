@@ -13,7 +13,7 @@ public partial class WallCrushingAbility : TouchAbility
     // AoWAb.PAS:1991
     public WallCrushingAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 117;
+        AbilityId = AbilityId.WallCrushing;
         AbilityType = AbilityType.Combat;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_wallCrushingText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem | AbilitySelectionTypes.UseItem;
@@ -30,7 +30,8 @@ public partial class WallCrushingAbility : TouchAbility
         int resistance = defender.GetResistance();
         DamageTypes immunityTypes = defender.GetImmunityTypes();
         DamageTypes protectionTypes = defender.GetProtectionTypes();
-        return AbilityRules.StatisticsToLimitedDamageValue(6, damage: 6, damageTypes: DamageTypes.Wall, maximum: hitPoints, defense, resistance, immunityTypes, protectionTypes);
+        // AoWAb.PAS:1999. AoWEPACK.dpl 0x55768614 holds 0x0101 (Fire | Wall).
+        return AbilityRules.StatisticsToLimitedDamageValue(6, damage: 6, damageTypes: DamageTypes.Fire | DamageTypes.Wall, maximum: hitPoints, defense, resistance, immunityTypes, protectionTypes);
     }
 
     // AoWAb.PAS:2006

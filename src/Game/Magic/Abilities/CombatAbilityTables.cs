@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Aow.Game.Combat;
 using Aow.Game.Session;
 using Aow.Rtl;
@@ -6,9 +7,9 @@ namespace Aow.Game.Magic.Abilities;
 
 internal static class CombatAbilityTables
 {
-    internal static ReadOnlySpan<int> CommandingPriorityAbilityIds => [29, 28, 148];
+    internal static ImmutableArray<AbilityId> CommandingPriorityAbilityIds { get; } = [AbilityId.Seduce, AbilityId.Dominate, AbilityId.Charm];
 
-    internal static ReadOnlySpan<int> CommandingStrengthAbilityIds => [29, 28, 148];
+    internal static ImmutableArray<AbilityId> CommandingStrengthAbilityIds { get; } = [AbilityId.Seduce, AbilityId.Dominate, AbilityId.Charm];
 
     internal static CombatSideIndex GetCombatSide(int attacker, int attackerRelation, PlayerId? defender, int defenderRelation, sbyte player, int relation, GameEngine engine)
     {

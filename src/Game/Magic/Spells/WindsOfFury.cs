@@ -17,7 +17,7 @@ public class WindsOfFury : CombatSpell
     public WindsOfFury(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_windsOfFuryText);
-        SpellId = 126;
+        SpellId = SpellId.WindsOfFury;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 5;
@@ -36,7 +36,7 @@ public class WindsOfFury : CombatSpell
             Holder = CreationHolder(),
             SpellId = SpellId
         };
-        if (target.GetAbilityEnabled(1) || target.GetAbilityEnabled(59))
+        if (target.GetAbilityEnabled(AbilityId.Flying) || target.GetAbilityEnabled(AbilityId.Floating))
         {
             action.Generate(source, target, attack: (CombatInfo.Attack + 2).TruncateToSByte(), CombatInfo.Damage, CombatInfo.DamageTypes);
         }

@@ -29,5 +29,5 @@ public class DurationAbilityData(CustomNode owner) : AbilityData(owner)
     }
 
     // AoWAb.PAS:11
-    public override int GetAbilityId() => AbilityId;
+    public override AbilityId? GetAbilityId() => Abilities.AbilityId.FromOriginal(AbilityId);
 }

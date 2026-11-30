@@ -5,6 +5,7 @@ using Aow.Formats.Tree;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using static Aow.Rtl.DelphiFormat;
@@ -61,9 +62,9 @@ public class DisjunctionTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         int layer = coordinate7.MapLevel;
         _ = strategicMap.ValidateObservation(source.Player, x, y, layer, radius: 0);
         TwinkleAnimation twinkle = new(null) { Holder = CreationHolder() };
-        twinkle.Setup(GetEngine().GamePack.SpellControl[51].CastImages.ImageSequences[0], mode: TwinkleModes.Expand | TwinkleModes.Explode, count: EventMana + 50, radius: 192, duration: 50, startDelay: 30);
+        twinkle.Setup(GetEngine().GamePack.SpellControl[SpellId.Disjunction].CastImages.ImageSequences[0], mode: TwinkleModes.Expand | TwinkleModes.Explode, count: EventMana + 50, radius: 192, duration: 50, startDelay: 30);
         _ = GetEngine().StrategicMap.PlaceHex(twinkle, x, y, L: layer);
-        _ = GetEngine().GamePack.SpellControl[EventSpellId].CastSounds.Play(0);
+        _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);
         int mana = Round((double)(enchantment.DispelMana * 0.02) * DispelChance);
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
         Player? player = engineStrategicMap.Players.GetPlayers(source.Player);
@@ -90,7 +91,7 @@ public class DisjunctionTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             }
         }
 
-        GetEngine().GamePack.SpellControl[EventSpellId].CastingDone(source, mana: EventMana);
+        GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         return false;
     }
 

@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 
 using Aow.Formats.Tree;
@@ -25,13 +26,13 @@ public class UnitEnchantment : Enchantment
         => Source = -1;
 
     public int UnitId { get; set; }
-    public int EnchantmentAbilityId { get; set; }
+    public AbilityId EnchantmentAbilityId { get; set; }
 
     // AoWAb.PAS:797
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        EnchantmentAbilityId = persister.Int32("EnchantmentAbilityId", value: EnchantmentAbilityId);
+        EnchantmentAbilityId = persister.Id("EnchantmentAbilityId", value: EnchantmentAbilityId, width: IdWidth.Int32, fallback: 0);
         UnitId = persister.Int32("UnitId", value: UnitId);
     }
 

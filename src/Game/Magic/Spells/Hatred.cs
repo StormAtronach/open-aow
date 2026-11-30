@@ -17,7 +17,7 @@ public class Hatred : GlobalEnchantmentSpell
     public Hatred(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HatredText);
-        SpellId = 46;
+        SpellId = SpellId.Hatred;
         SpellType = SpellType.Global;
         BaseManaCost = 20;
         SpellLevel = 4;

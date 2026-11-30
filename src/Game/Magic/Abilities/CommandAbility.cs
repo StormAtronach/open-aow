@@ -17,10 +17,10 @@ namespace Aow.Game.Magic.Abilities;
 // (commanded ability ID)
 public class CommandAbility : TouchAbility
 {
-    // AoWAb.PAS:5088
-    public CommandAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder) => SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
+    // AoWAb.PAS:5088. AoWEPACK.dpl 0x5576FDF4 holds 0x0201 (Unit | Editor).
+    public CommandAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder) => SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.Editor;
 
-    public int CommandedAbilityId { get; protected init; }
+    public AbilityId CommandedAbilityId { get; protected init; }
 
     // AoWAb.PAS:5190
     public override AbilityType GetAbilityType() => AbilityType.Combat;
@@ -109,7 +109,7 @@ public class CommandAbility : TouchAbility
     // AoWAb.PAS:5213
     public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
-        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1)) && defender.GetUnitType() != UnitType.Machine)
+        if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)) && defender.GetUnitType() != UnitType.Machine)
         {
             float probability = TouchRoleProbability(attacker, target: defender);
             int hitPoints = defender.GetHitPoints();
@@ -181,7 +181,7 @@ public class CommandAbility : TouchAbility
     public override void CombatDone(CombatObject combatObject) => combatObject.AbilityOwner.RemoveAbilityDataId(AbilityId);
 
     // AoWAb.PAS:5176
-    public override bool CanTouch(CombatObject? source, CombatObject? target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() != UnitType.Machine && !target.GetAbilityEnabled(107);
+    public override bool CanTouch(CombatObject? source, CombatObject? target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() != UnitType.Machine && !target.GetAbilityEnabled(AbilityId.Possessed);
 
     // AoWAb.PAS:5184
     public override bool CanTouchUnit(Troop source, Troop? target) => base.CanTouchUnit(source, target) && target.GetUnitType() != UnitType.Machine;

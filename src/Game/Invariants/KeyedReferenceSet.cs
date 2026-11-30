@@ -12,62 +12,143 @@ internal sealed class KeyedReferenceSet<TKey, TValue>
     where TKey : struct, IEquatable<TKey>
     where TValue : class
 {
-    private readonly Dictionary<TKey, TValue> _first = [];
-    private Dictionary<TKey, List<TValue>>? _overflow;
+    // Plain readonly struct whose Equals and GetHashCode throw so ValueType.GetHashCode never
+    // hashes TValue by identity on the game thread (issue 417).
+    private readonly struct Entry(TValue value, bool isMarked)
+    {
+        public TValue Value { get; } = value;
+
+        public bool IsMarked { get; } = isMarked;
+
+        public override bool Equals(object? obj)
+            => throw new NotSupportedException("KeyedReferenceSet.Entry does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("KeyedReferenceSet.Entry does not support identity hashing on the game thread (issue 417).");
+    }
+
+    private readonly Dictionary<TKey, Entry> _first = [];
+    private Dictionary<TKey, List<Entry>>? _overflow;
 
     public bool Add(TKey key, TValue value)
     {
-        if (_first.TryAdd(key, value: value))
+        if (_first.TryAdd(key, value: new Entry(value, isMarked: false)))
         {
             return true;
         }
 
-        if (ReferenceEquals(_first[key], value))
+        if (ReferenceEquals(_first[key].Value, value))
         {
             return false;
         }
 
         _overflow ??= [];
-        if (!_overflow.TryGetValue(key, out List<TValue>? bucket))
+        if (!_overflow.TryGetValue(key, out List<Entry>? bucket))
         {
-            _overflow[key] = [value];
+            _overflow[key] = [new Entry(value, isMarked: false)];
             return true;
         }
 
         for (int i = 0; i < bucket.Count; i++)
         {
-            if (ReferenceEquals(bucket[i], value))
+            if (ReferenceEquals(bucket[i].Value, value))
             {
                 return false;
             }
         }
 
-        bucket.Add(value);
+        bucket.Add(new Entry(value, isMarked: false));
         return true;
     }
 
     public bool Contains(TKey key, TValue value)
     {
-        if (!_first.TryGetValue(key, out TValue? first))
+        if (!_first.TryGetValue(key, out Entry first))
         {
             return false;
         }
 
-        if (ReferenceEquals(first, value))
+        if (ReferenceEquals(first.Value, value))
         {
             return true;
         }
 
-        if (_overflow is null || !_overflow.TryGetValue(key, out List<TValue>? bucket))
+        if (_overflow is null || !_overflow.TryGetValue(key, out List<Entry>? bucket))
         {
             return false;
         }
 
         for (int i = 0; i < bucket.Count; i++)
         {
-            if (ReferenceEquals(bucket[i], value))
+            if (ReferenceEquals(bucket[i].Value, value))
             {
                 return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool TryMark(TKey key, TValue value)
+    {
+        if (!_first.TryGetValue(key, out Entry first))
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(first.Value, value))
+        {
+            if (!first.IsMarked)
+            {
+                _first[key] = new Entry(first.Value, isMarked: true);
+            }
+
+            return true;
+        }
+
+        if (_overflow is null || !_overflow.TryGetValue(key, out List<Entry>? bucket))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < bucket.Count; i++)
+        {
+            if (ReferenceEquals(bucket[i].Value, value))
+            {
+                if (!bucket[i].IsMarked)
+                {
+                    bucket[i] = new Entry(bucket[i].Value, isMarked: true);
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool IsMarked(TKey key, TValue value)
+    {
+        if (!_first.TryGetValue(key, out Entry first))
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(first.Value, value))
+        {
+            return first.IsMarked;
+        }
+
+        if (_overflow is null || !_overflow.TryGetValue(key, out List<Entry>? bucket))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < bucket.Count; i++)
+        {
+            if (ReferenceEquals(bucket[i].Value, value))
+            {
+                return bucket[i].IsMarked;
             }
         }
 

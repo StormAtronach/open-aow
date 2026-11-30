@@ -84,9 +84,9 @@ public partial class Hero : Troop
     public HeroPowerSource PowerSource { get; }
 
     public int CastingPoints { get; private set; }
-    public int CastingSpellId { get; private set; }
+    public SpellId? CastingSpellId { get; private set; } = null;
 
-    public override int GetCastingSpellId() => CastingSpellId;
+    public override SpellId? GetCastingSpellId() => CastingSpellId;
 
     public int CastingManaValue { get; private set; }
     public int CastingProgress { get; private set; }
@@ -98,6 +98,11 @@ public partial class Hero : Troop
     // Hero.PAS:631
     public override void Dispose()
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
         _ = AddRef();
         _ = AddRef();
         _ = AddRef();
@@ -151,7 +156,7 @@ public partial class Hero : Troop
         Nickname = persister.String("Nickname", value: Nickname);
         Race = persister.UnsignedByte(name: "Race", value: Race.TruncateToSByte());
         CastingPoints = persister.UnsignedByte(name: "CastingPoints", value: CastingPoints.TruncateToSByte());
-        CastingSpellId = persister.Int32("CastingSpellId", value: CastingSpellId);
+        CastingSpellId = persister.OptionalId("CastingSpellId", value: CastingSpellId, width: IdWidth.Int32, fallback: 0);
         _gender = persister.Enum("Gender", value: _gender);
         UnitAttack = persister.UnsignedByte(name: "UnitAttack", value: UnitAttack.TruncateToSByte());
         UnitDefense = persister.UnsignedByte(name: "UnitDefense", value: UnitDefense.TruncateToSByte());
@@ -222,10 +227,10 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:1347
-    public override bool GetAbilitySetAt(int index) => base.GetAbilitySetAt(index);
+    public override bool GetAbilitySetAt(AbilityId index) => base.GetAbilitySetAt(index);
 
     // Hero.PAS:1344
-    public override void SetAbilitySet(int index, int value) => base.SetAbilitySet(index, value);
+    public override void SetAbilitySet(AbilityId index, int value) => base.SetAbilitySet(index, value);
 
     // Hero.PAS:697
     public override AbilitySelectionTypes GetAbilitySelectionTypes() => AbilitySelectionTypes.Editor;
@@ -270,10 +275,10 @@ public partial class Hero : Troop
         // { Original includes the ability-count index in the scan. }
         for (int i = 0; i <= count; i++)
         {
-            AbilityOwner? owner = GetSuperlativeEnabledAbilityOwner(i);
+            AbilityOwner? owner = GetSuperlativeEnabledAbilityOwner(AbilityId.FromInt32(i));
             if (owner is not null)
             {
-                result = (result + owner.GetAbilityAttack(i)).TruncateToSByte();
+                result = (result + owner.GetAbilityAttack(AbilityId.FromInt32(i))).TruncateToSByte();
             }
         }
 
@@ -294,10 +299,10 @@ public partial class Hero : Troop
         // { Original includes the ability-count index in the scan. }
         for (int i = 0; i <= count; i++)
         {
-            AbilityOwner? owner = GetSuperlativeEnabledAbilityOwner(i);
+            AbilityOwner? owner = GetSuperlativeEnabledAbilityOwner(AbilityId.FromInt32(i));
             if (owner is not null)
             {
-                result = (result + owner.GetAbilityDefense(i)).TruncateToSByte();
+                result = (result + owner.GetAbilityDefense(AbilityId.FromInt32(i))).TruncateToSByte();
             }
         }
 
@@ -320,10 +325,10 @@ public partial class Hero : Troop
         // { Original includes the ability-count index in the scan. }
         for (int i = 0; i <= count; i++)
         {
-            AbilityOwner? owner = GetSuperlativeEnabledAbilityOwner(i);
+            AbilityOwner? owner = GetSuperlativeEnabledAbilityOwner(AbilityId.FromInt32(i));
             if (owner is not null)
             {
-                result = (result + owner.GetAbilityDamage(i)).TruncateToSByte();
+                result = (result + owner.GetAbilityDamage(AbilityId.FromInt32(i))).TruncateToSByte();
             }
         }
 
@@ -344,10 +349,10 @@ public partial class Hero : Troop
         // { Original includes the ability-count index in the scan. }
         for (int i = 0; i <= count; i++)
         {
-            AbilityOwner? owner = GetSuperlativeEnabledAbilityOwner(i);
+            AbilityOwner? owner = GetSuperlativeEnabledAbilityOwner(AbilityId.FromInt32(i));
             if (owner is not null)
             {
-                result = (result + owner.GetAbilityResistance(i)).TruncateToSByte();
+                result = (result + owner.GetAbilityResistance(AbilityId.FromInt32(i))).TruncateToSByte();
             }
         }
 
@@ -447,14 +452,14 @@ public partial class Hero : Troop
     // Hero.PAS:1596
     public override LibraryImage? GetFace()
     {
-        if (!GetAbilityEnabled(126))
+        if (!GetAbilityEnabled(AbilityId.CosmagicSurgery))
         {
             FaceResource? resource = GetEngine().GamePack.FaceResources.GetFaceResource(FaceIndex);
             return resource?.GetCellImage();
         }
         else
         {
-            int index = ((CosmagicSurgeryEnchantment)GetAbilityData<UnitEnchantmentAbilityData>(126).Enchantment).FaceIndex;
+            int index = ((CosmagicSurgeryEnchantment)GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.CosmagicSurgery).Enchantment).FaceIndex;
             return GetEngine().GamePack.FaceResources.GetFaceResource(index).GetCellImage();
         }
     }
@@ -465,7 +470,7 @@ public partial class Hero : Troop
     // Hero.PAS:862
     public override Alignment GetAlignment()
     {
-        if (GetAbilityEnabled(107))
+        if (GetAbilityEnabled(AbilityId.Possessed))
         {
             return Alignment.PureEvil;
         }
@@ -499,7 +504,7 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:1522
-    public override int GetCastingPointsMax() => GetAbilityEnabled(52) ? (GetAbilityLevel(52) * 10).TruncateToSByte() : 0;
+    public override int GetCastingPointsMax() => GetAbilityEnabled(AbilityId.SpellCasting) ? (GetAbilityLevel(AbilityId.SpellCasting) * 10).TruncateToSByte() : 0;
 
     // Hero.PAS:1528
     public override int GetCastingPoints() => CastingPoints;
@@ -517,7 +522,7 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:1516
-    public override int GetPowerGeneration() => GetAbilityEnabled(52) ? GetAbilityLevel(52) * 5 : 0;
+    public override int GetPowerGeneration() => GetAbilityEnabled(AbilityId.SpellCasting) ? GetAbilityLevel(AbilityId.SpellCasting) * 5 : 0;
 
     // Hero.PAS:738
     public override void NewDay()
@@ -544,7 +549,7 @@ public partial class Hero : Troop
             ValidateHeroUpgrade();
             sbyte castingPoints = (sbyte)GetCastingPointsMax();
             CastingPoints = castingPoints;
-            if (CastingSpellId != 0 && CastingManaValue < CastingProgress)
+            if (CastingSpellId is not null && CastingManaValue < CastingProgress)
             {
                 CastingManaValue += castingPoints;
                 CastingPoints = 0;
@@ -576,27 +581,27 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:1418
-    public override int GetAbilityLevel(int abilityId)
+    public override int GetAbilityLevel(AbilityId abilityId)
     {
         AbilityOwner owner = GetSuperlativeAbilityOwner(abilityId) ?? this;
         return GetEngine().GamePack.AbilityControl[abilityId].GetLevel(owner);
     }
 
     // Hero.PAS:1396
-    public override bool GetAbilityEnabled(int abilityId) => base.GetAbilityEnabled(abilityId) || HeroItems.GetAbilityEnabled(abilityId) || Inventory.GetAbilityEnabled(abilityId);
+    public override bool GetAbilityEnabled(AbilityId abilityId) => base.GetAbilityEnabled(abilityId) || HeroItems.GetAbilityEnabled(abilityId) || Inventory.GetAbilityEnabled(abilityId);
 
     // Hero.PAS:1403
-    public override bool GetAbilitySet(int abilityId) => base.GetAbilitySet(abilityId) || HeroItems.GetAbilitySet(abilityId) || Inventory.GetAbilitySet(abilityId);
+    public override bool GetAbilitySet(AbilityId abilityId) => base.GetAbilitySet(abilityId) || HeroItems.GetAbilitySet(abilityId) || Inventory.GetAbilitySet(abilityId);
 
     // Hero.PAS:1410
-    public override string GetAbilityName(int abilityId)
+    public override string GetAbilityName(AbilityId abilityId)
     {
         AbilityOwner owner = GetSuperlativeAbilityOwner(abilityId) ?? this;
         return GetEngine().GamePack.AbilityControl[abilityId].GetName(owner);
     }
 
     // Hero.PAS:1393
-    public override AbilityOwner? GetAbilityOwner(int abilityId) => GetSuperlativeAbilityOwner(abilityId);
+    public override AbilityOwner? GetAbilityOwner(AbilityId abilityId) => GetSuperlativeAbilityOwner(abilityId);
 
     // Hero.PAS:1353
     public override int GetAbilityCount()
@@ -774,7 +779,7 @@ public partial class Hero : Troop
                 bool condition = Group is null || Group.GroupClass.Behavior != GroupBehavior.Refuge;
                 if (condition)
                 {
-                    bool test = !GetAbilityEnabled(128) || player != _deathPlayer;
+                    bool test = !GetAbilityEnabled(AbilityId.Resurrected) || player != _deathPlayer;
                     if (!test)
                     {
                         Player? players = strategicMap.Players.GetPlayers(player);
@@ -807,7 +812,7 @@ public partial class Hero : Troop
             Player? playerLocal = GetEngine().StrategicMap.Players.GetPlayers(player);
             if (EmergedToPlayer() is null)
             {
-                if ((!GetAbilityEnabled(128) || player != _deathPlayer) && (Group is null || Group.GroupClass.Behavior != GroupBehavior.Refuge))
+                if ((!GetAbilityEnabled(AbilityId.Resurrected) || player != _deathPlayer) && (Group is null || Group.GroupClass.Behavior != GroupBehavior.Refuge))
                 {
                     int chance = playerLocal.GetHeroJoinChance(GetLevel());
                     int seed = RandSeed;
@@ -982,13 +987,13 @@ public partial class Hero : Troop
         int result = (UnitAttack * 5) + (UnitDefense * 5) + (UnitDamage * 10) + (UnitResistance * 5) + (UnitHits * 5) + (UnitMoves * 2);
         for (int i = OwnAbilityCount - 1; i >= 0; i--)
         {
-            if (GetAbilitySetAt(i))
+            if (GetAbilitySetAt(AbilityId.FromInt32(i)))
             {
                 GamePack gamePack = GetEngine().GamePack;
-                result += gamePack.AbilityControl[i].GetSkillPoints(this);
-                if (HeroResource.Abilities.GetAbilitySetAt(i))
+                result += gamePack.AbilityControl[AbilityId.FromInt32(i)].GetSkillPoints(this);
+                if (HeroResource.Abilities.GetAbilitySetAt(AbilityId.FromInt32(i)))
                 {
-                    result -= gamePack.AbilityControl[i].GetSkillPoints(HeroResource.Abilities);
+                    result -= gamePack.AbilityControl[AbilityId.FromInt32(i)].GetSkillPoints(HeroResource.Abilities);
                 }
             }
         }
@@ -1377,19 +1382,19 @@ public partial class Hero : Troop
             }
 
             GamePack gamePack = GetEngine().GamePack;
-            if (gamePack.AbilityControl[46].CanExpand(this) && points >= gamePack.AbilityControl[46].ExpandCost(this))
+            if (gamePack.AbilityControl[AbilityId.Leadership].CanExpand(this) && points >= gamePack.AbilityControl[AbilityId.Leadership].ExpandCost(this))
             {
                 _ = choices.AddAbility(5, 10);
             }
 
-            if (gamePack.AbilityControl[22].CanExpand(this) && points >= gamePack.AbilityControl[22].ExpandCost(this))
+            if (gamePack.AbilityControl[AbilityId.Archery].CanExpand(this) && points >= gamePack.AbilityControl[AbilityId.Archery].ExpandCost(this))
             {
                 _ = choices.AddAbility(6, 10);
             }
 
-            if (gamePack.AbilityControl[52].CanExpand(this))
+            if (gamePack.AbilityControl[AbilityId.SpellCasting].CanExpand(this))
             {
-                _ = points >= gamePack.AbilityControl[52].ExpandCost(this)
+                _ = points >= gamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this)
                     ? choices.AddAbility(7, 9999)
                     : choices.AddAbility(7, 100);
             }
@@ -1417,15 +1422,15 @@ public partial class Hero : Troop
                         SetUnitHits((UnitHits + 1).TruncateToSByte());
                         break;
                     case 5:
-                        _ = ExpandAbility(46);
+                        _ = ExpandAbility(AbilityId.Leadership);
                         break;
                     case 6:
-                        _ = ExpandAbility(22);
+                        _ = ExpandAbility(AbilityId.Archery);
                         break;
                     case 7:
-                        if (points >= GetEngine().GamePack.AbilityControl[52].ExpandCost(this))
+                        if (points >= GetEngine().GamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this))
                         {
-                            _ = ExpandAbility(52);
+                            _ = ExpandAbility(AbilityId.SpellCasting);
                         }
                         else
                         {
@@ -1515,10 +1520,10 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:1350
-    public bool GetUnitAbilityEnabled(int abilityId) => base.GetAbilityEnabled(abilityId);
+    public bool GetUnitAbilityEnabled(AbilityId abilityId) => base.GetAbilityEnabled(abilityId);
 
     // Hero.PAS:1363
-    public AbilityOwner? GetSuperlativeEnabledAbilityOwner(int abilityId)
+    public AbilityOwner? GetSuperlativeEnabledAbilityOwner(AbilityId abilityId)
     {
         AbilityOwner? best = GetOwnAbilityEnabled(abilityId) ? this : (AbilityOwner)null;
         AbilityOwner? candidate = HeroItems.GetSuperlativeEnabledAbilityOwner(abilityId);
@@ -1543,7 +1548,7 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:1378
-    public AbilityOwner? GetSuperlativeAbilityOwner(int abilityId)
+    public AbilityOwner? GetSuperlativeAbilityOwner(AbilityId abilityId)
     {
         AbilityOwner? best = GetAbilitySetAt(abilityId) ? this : (AbilityOwner)null;
         AbilityOwner? candidate = HeroItems.GetSuperlativeAbilityOwner(abilityId);
@@ -1876,9 +1881,9 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:1876
-    public override bool ExecuteStartCasting(int spellId)
+    public override bool ExecuteStartCasting(SpellId spellId)
     {
-        if (CastingSpellId != 0)
+        if (CastingSpellId is not null)
         {
             _ = ExecuteCancelCasting();
         }
@@ -1926,7 +1931,7 @@ public partial class Hero : Troop
     // Hero.PAS:1907
     public bool ExecuteCancelCasting()
     {
-        if (CastingSpellId != 0)
+        if (CastingSpellId is not null)
         {
             RemoveCastingReadyEventLog();
             CastingPoints = GetCastingPointsMax() < CastingPoints + CastingManaValue
@@ -1936,7 +1941,7 @@ public partial class Hero : Troop
             StrategicMap strategicMap = GetEngine().StrategicMap;
             Player? players = strategicMap.Players.GetPlayers(Player);
             strategicMap.Players.GetPlayers(Player).MagicControl.SetMana(players.MagicControl.Mana + CastingProgress);
-            CastingSpellId = 0;
+            CastingSpellId = null;
             CastingManaValue = 0;
             CastingProgress = 0;
             Changed();
@@ -1949,19 +1954,19 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:1925
-    public void CastingDone(int spellId, int mana)
+    public void CastingDone(SpellId spellId, int mana)
     {
         if (spellId == CastingSpellId)
         {
             Assert(CastingReady(), message: "", file: "Hero.PAS", line: 2080);
             CastingManaValue = 0;
             CastingProgress = 0;
-            CastingSpellId = 0;
+            CastingSpellId = null;
             RemoveCastingReadyEventLog();
         }
         else
         {
-            if (CastingSpellId != 0)
+            if (CastingSpellId is not null)
             {
                 _ = ExecuteCancelCasting();
             }
@@ -2004,16 +2009,16 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:2118
-    public bool Casting() => CastingSpellId != 0;
+    public bool Casting() => CastingSpellId is not null;
 
     // Hero.PAS:2121
-    public bool CastingReady() => CastingSpellId != 0 && CastingManaValue == CastingProgress;
+    public bool CastingReady() => CastingSpellId is not null && CastingManaValue == CastingProgress;
 
     // Hero.PAS:2124
     public int CastingTurnsLeft()
     {
         int result;
-        if (CastingSpellId != 0 && GetCastingPointsMax() != 0)
+        if (CastingSpellId is not null && GetCastingPointsMax() != 0)
         {
             if (CastingManaValue < CastingProgress)
             {
@@ -2039,7 +2044,7 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:2136
-    public override bool CanCastSpellInstantly(int spellId, int mana, ref string reason)
+    public override bool CanCastSpellInstantly(SpellId spellId, int mana, ref string reason)
     {
         if (!GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.GetCheatEnabled())
         {
@@ -2061,10 +2066,10 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:2149
-    public override bool CanCastSpell(int spellId, ref string reason)
+    public override bool CanCastSpell(SpellId spellId, ref string reason)
     {
         bool result;
-        if (CastingSpellId == 0)
+        if (CastingSpellId is null)
         {
             Spell? spell = GetEngine().GamePack.SpellControl[spellId];
             StrategicMap strategicMap = GetEngine().StrategicMap;
@@ -2094,12 +2099,12 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:2176
-    public bool CastSpell(int spellId, ref string reason)
+    public bool CastSpell(SpellId spellId, ref string reason)
     {
         if (CanCastSpell(spellId, ref reason))
         {
             Spell? spell;
-            if (CastingSpellId == 0)
+            if (CastingSpellId is null)
             {
                 spell = GetEngine().GamePack.SpellControl[spellId];
                 if (CastingMana(spell) <= CastingPoints || GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.GetCheatEnabled())
@@ -2117,7 +2122,7 @@ public partial class Hero : Troop
                         {
                             HeroUpdateTokenEvent tokenEvent = CreateHeroUpdateTokenEvent();
                             tokenEvent.Mode = HeroUpdateTokenEventMode.StartCasting;
-                            tokenEvent.ItemId = spellId;
+                            tokenEvent.ItemId = spellId.Value;
                             strategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
                             _ = tokenEvent.Release();
                             return true;
@@ -2155,11 +2160,11 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:2220
-    public bool CanCastCombatSpell(int spellId, ref string reason)
+    public bool CanCastCombatSpell(SpellId spellId, ref string reason)
     {
         bool result;
         Spell? spell;
-        if (CastingSpellId == 0)
+        if (CastingSpellId is null)
         {
             spell = GetEngine().GamePack.SpellControl[spellId];
             if (CastingMana(spell) <= CastingPoints || GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.GetCheatEnabled())
@@ -2193,7 +2198,7 @@ public partial class Hero : Troop
     }
 
     // Hero.PAS:2252
-    public bool CastCombatSpell(int spellId, ref string reason)
+    public bool CastCombatSpell(SpellId spellId, ref string reason)
     {
         Spell? spell = GetEngine().GamePack.SpellControl[spellId];
         return CanCastCombatSpell(spellId, ref reason) && spell.CanActivateCombat(this, ref reason) && spell.ActivateCombat(this);
@@ -2203,7 +2208,7 @@ public partial class Hero : Troop
     public bool CancelCasting()
     {
         // { Original tests -1 although zero is the idle spell ID. }
-        if (CastingSpellId != -1 && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
+        if (SpellIdExtensions.ToOriginal(CastingSpellId) != -1 && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             HeroUpdateTokenEvent tokenEvent = CreateHeroUpdateTokenEvent();
             tokenEvent.Mode = HeroUpdateTokenEventMode.CancelCasting;

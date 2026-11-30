@@ -15,7 +15,7 @@ public class EntangleAbility : TouchAbility
     // AoWAb.PAS:2968
     public EntangleAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 40;
+        AbilityId = AbilityId.Entangle;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.EntangleText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
     }
@@ -121,7 +121,7 @@ public class EntangleAbility : TouchAbility
     public override int GetTouchAttack(int level) => 7;
 
     // AoWAb.PAS:2984
-    public override bool CanTouch(CombatObject? source, CombatObject? target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit && !target.GetAbilityEnabled(94);
+    public override bool CanTouch(CombatObject? source, CombatObject? target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit && !target.GetAbilityEnabled(AbilityId.Entangled);
 
     // AoWAb.PAS:2979. Draws the random value the touch event used to draw, then builds the action.
     public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit? target)

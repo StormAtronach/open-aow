@@ -19,20 +19,8 @@ public sealed class PlayerHeroesRule : InvariantRule
 
     public override IEnumerable<InvariantViolation> Check(InvariantWorld world)
     {
-        KeyedReferenceSet<int, Hero>? registered = null;
-        if (world.HeroControl is HeroControl registry)
-        {
-            registered = new();
-            for (int i = 0; i < registry.GetCount(); i++)
-            {
-                if (registry.GetRawChild(i) is Hero hero)
-                {
-                    _ = registered.Add(hero.UnitId, value: hero);
-                }
-            }
-        }
-
         KeyedReferenceSet<int, Hero> listed = new();
+        List<(int Slot, Hero Hero)> toVerify = [];
         for (int slot = 0; slot < world.Players.Count; slot++)
         {
             Player player = world.Players[slot];
@@ -58,9 +46,9 @@ public sealed class PlayerHeroesRule : InvariantRule
                 {
                     yield return Violation(world, key: $"no-holder:u{hero.UnitId}", subject: hero, message: $"is in the hero list of player {slot} and has no holder");
                 }
-                else if (registered is not null && !registered.Contains(hero.UnitId, value: hero))
+                else
                 {
-                    yield return Violation(world, key: $"unregistered:u{hero.UnitId}", subject: hero, message: $"is in the hero list of player {slot} and is not registered in the hero registry");
+                    toVerify.Add((slot, hero));
                 }
             }
         }
@@ -70,17 +58,35 @@ public sealed class PlayerHeroesRule : InvariantRule
             yield break;
         }
 
+        List<InvariantViolation>? missing = null;
         for (int i = 0; i < control.GetCount(); i++)
         {
             if (control.GetRawChild(i) is Hero hero
+                && !listed.TryMark(hero.UnitId, value: hero)
                 && hero.UnitStatus.Contains(UnitStatuses.Activated)
                 && hero.Owner is not null
                 && hero.Player is PlayerId player
                 && player != PlayerId.Independent
-                && player.Index < world.Players.Count
-                && !listed.Contains(hero.UnitId, value: hero))
+                && player.Index < world.Players.Count)
             {
-                yield return Violation(world, key: $"missing:u{hero.UnitId}", subject: hero, message: $"is activated for player {player} and not in that player's hero list");
+                missing ??= [];
+                missing.Add(Violation(world, key: $"missing:u{hero.UnitId}", subject: hero, message: $"is activated for player {player} and not in that player's hero list"));
+            }
+        }
+
+        foreach ((int slot, Hero hero) in toVerify)
+        {
+            if (!listed.IsMarked(hero.UnitId, value: hero))
+            {
+                yield return Violation(world, key: $"unregistered:u{hero.UnitId}", subject: hero, message: $"is in the hero list of player {slot} and is not registered in the hero registry");
+            }
+        }
+
+        if (missing is not null)
+        {
+            foreach (InvariantViolation violation in missing)
+            {
+                yield return violation;
             }
         }
     }

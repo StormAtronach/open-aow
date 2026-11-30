@@ -352,29 +352,29 @@ public sealed class AsmStubsProbeTests
         abilities.SetAbilityCount(0);
         for (int i = 1; i < s_indices.Length; i++)
         {
-            abilities.SetAbilitySet(s_indices[i], value: i.TruncateToByte());
+            abilities.SetAbilitySet(AbilityId.FromInt32(s_indices[i]), value: i.TruncateToByte());
             AddNumber(lines, label: $"AoWE.TCustomAbilityList.SetAbSet_count_{Decrement(i)}", value: abilities.AbilityCount);
             for (int k = -1; k <= abilities.AbilityCount; k++)
             {
-                AddNumber(lines, label: $"AoWE.TCustomAbilityList.GetAbSet_{Decrement(i)}_{Decrement(k)}", value: abilities.GetAbilitySetAt(k) ? 1 : 0);
+                AddNumber(lines, label: $"AoWE.TCustomAbilityList.GetAbSet_{Decrement(i)}_{Decrement(k)}", value: abilities.GetAbilitySetAt(AbilityId.FromInt32(k)) ? 1 : 0);
             }
 
-            abilities.SetAbilitySet(s_indices[i], value: 0);
-            AddNumber(lines, label: $"AoWE.TCustomAbilityList.SetAbSet_clear_{Decrement(i)}", value: abilities.GetAbilitySetAt(s_indices[i]) ? 1 : 0);
+            abilities.SetAbilitySet(AbilityId.FromInt32(s_indices[i]), value: 0);
+            AddNumber(lines, label: $"AoWE.TCustomAbilityList.SetAbSet_clear_{Decrement(i)}", value: abilities.GetAbilitySetAt(AbilityId.FromInt32(s_indices[i])) ? 1 : 0);
         }
 
         for (int j = 0; j <= 1; j++)
         {
             for (int i = 0; i <= abilities.AbilityCount - 1; i++)
             {
-                abilities.SetAbilitySet(i, value: (i + j) & 1);
+                abilities.SetAbilitySet(AbilityId.FromInt32(i), value: (i + j) & 1);
             }
 
             troop.AbilityCount = abilities.AbilityCount;
             troop.AbilityBits = abilities.AbilityBits;
             for (int i = -1; i <= troop.AbilityCount + 1; i++)
             {
-                AddNumber(lines, label: $"AoWE.TAbstractUnit.GetAbilitySet_{Decrement(j)}_{Decrement(i)}", value: troop.GetAbilitySet(i) ? 1 : 0);
+                AddNumber(lines, label: $"AoWE.TAbstractUnit.GetAbilitySet_{Decrement(j)}_{Decrement(i)}", value: troop.GetAbilitySet(AbilityId.FromInt32(i)) ? 1 : 0);
             }
         }
 

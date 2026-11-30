@@ -24,7 +24,7 @@ public class SmokeCloudEnchantment : GlobalEnchantment
     }
 
     // SmokeCloud.pas:102
-    public override string GetName() => GetEngine().GamePack.SpellControl[74].SpellName;
+    public override string GetName() => GetEngine().GamePack.SpellControl[SpellId.SmokeCloud].SpellName;
 
     // SmokeCloud.pas:156
     public override bool VisibleForPlayer(PlayerId? player)

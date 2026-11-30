@@ -119,9 +119,9 @@ public sealed partial class ItemBanner(UIContext ui) : UIModule(ui)
             x = 1;
             for (; x <= 169; x += 1)
             {
-                if (item.GetOwnAbilityEnabled(x))
+                if (item.GetOwnAbilityEnabled(AbilityId.FromInt32(x)))
                 {
-                    string name = UI.Engine.GamePack.AbilityControl[x].GetName(item);
+                    string name = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(x)].GetName(item);
                     _ = AbilityList.Items.AddObject(name, item: IntToObject(x));
                 }
             }

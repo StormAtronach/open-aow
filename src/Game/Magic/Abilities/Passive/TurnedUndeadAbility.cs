@@ -11,7 +11,7 @@ public class TurnedUndeadAbility : UnitEnchantmentAbility
     public TurnedUndeadAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_turnedUndeadText);
-        AbilityId = 34;
+        AbilityId = AbilityId.TurnedUndead;
         SelectionTypes = AbilitySelectionTypes.None;
     }
 

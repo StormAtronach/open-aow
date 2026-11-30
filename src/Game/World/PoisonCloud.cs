@@ -182,7 +182,7 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner)
         {
             i -= 1;
             Troop? troop = units.GetUnit(i);
-            result = !troop.GetImmunityTypes().Contains(DamageTypes.Poison) && !troop.GetAbilityEnabled(1);
+            result = !troop.GetImmunityTypes().Contains(DamageTypes.Poison) && !troop.GetAbilityEnabled(AbilityId.Flying);
         }
 
         return result;

@@ -15,7 +15,7 @@ public class Disjunction : Spell
     public Disjunction(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_disjunctionText);
-        SpellId = 51;
+        SpellId = SpellId.Disjunction;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 2;

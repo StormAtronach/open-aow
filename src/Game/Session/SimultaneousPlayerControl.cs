@@ -51,7 +51,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
                     }
 
                     StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                    if (engineStrategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId == 0)
+                    if (engineStrategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId is null)
                     {
                         SpellList spells = new();
                         engineStrategicMap.Players.GetPlayers(player).MagicControl.ListResearchSpells(spells, spellTypes: SpellTypes.Combat | SpellTypes.Unit | SpellTypes.Global);

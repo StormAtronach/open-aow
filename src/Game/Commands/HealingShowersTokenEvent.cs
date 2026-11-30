@@ -6,6 +6,7 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
@@ -34,7 +35,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (source.Player == strategicMap.SeatedPlayer || strategicMap.WatchingTerrain(Location.X, Location.Y, L: Location.MapLevel, radius: 2))
             {
-                _ = GetEngine().GamePack.SpellControl[73].CastSounds.Play(0);
+                _ = GetEngine().GamePack.SpellControl[SpellId.HealingShowers].CastSounds.Play(0);
             }
 
             // The original constructs a plain animation and stores it on the event. The later shower uses an image sequence.
@@ -48,7 +49,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                 Tag = (engineStrategicMap.ViewWidth & 0xFFFF) | (engineStrategicMap.ViewHeight << 16)
             };
             _animation.Activate();
-            GetEngine().GamePack.SpellControl[EventSpellId].CastingDone(source, mana: EventMana);
+            GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         }
 
         if (value == 50)
@@ -76,9 +77,9 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                                     healed2 = true;
                                 }
 
-                                if (troopObject.GetAbilityEnabled(96))
+                                if (troopObject.GetAbilityEnabled(AbilityId.Poisoned))
                                 {
-                                    _ = troopObject.RemoveAbility(96);
+                                    _ = troopObject.RemoveAbility(AbilityId.Poisoned);
                                     healed2 = true;
                                 }
                             }
@@ -105,7 +106,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
 
                                 playSound = condition;
                                 ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                                animation.SetImageSequence(GetEngine().GamePack.AbilityControl[47].ImageSequences.ImageSequences[0]);
+                                animation.SetImageSequence(GetEngine().GamePack.AbilityControl[AbilityId.Healing].ImageSequences.ImageSequences[0]);
                                 animation.AnimationLevel = 27;
                                 int armyHexY = army.HexY;
                                 int armyHexX = army.HexX;
@@ -123,7 +124,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
 
             if (playSound)
             {
-                _ = GetEngine().GamePack.AbilityControl[47].SfxLibrary.Play(0);
+                _ = GetEngine().GamePack.AbilityControl[AbilityId.Healing].SfxLibrary.Play(0);
             }
         }
         if (value == 80)
@@ -171,7 +172,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                         {
                             int xShift = x - Round(j * 2 * 0.1);
                             int yShift = y + Round(j * 10 * 0.1);
-                            _ = GetEngine().GamePack.SpellControl[73].CastImages.Show(0, pixelX + xShift + 120, pixelY + yShift - 500 + 30, frame: 0, lockedSurface);
+                            _ = GetEngine().GamePack.SpellControl[SpellId.HealingShowers].CastImages.Show(0, pixelX + xShift + 120, pixelY + yShift - 500 + 30, frame: 0, lockedSurface);
                         }
                     }
                 }

@@ -22,7 +22,7 @@ public class CallHero : Spell
     public CallHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_callHeroText);
-        SpellId = 69;
+        SpellId = SpellId.CallHero;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 2;

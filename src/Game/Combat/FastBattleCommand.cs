@@ -1,15 +1,17 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 
+using Aow.Game.Magic.Abilities;
+
 namespace Aow.Game.Combat;
 
 // { Interface declaration run owned by P5. }
 // ability ID, source DV, target DV, expected DV, move cost, target
 public record class FastBattleCommand
 {
-    public FastBattleCommand(int abilityId) => AbilityId = abilityId;
+    public FastBattleCommand(AbilityId abilityId) => AbilityId = abilityId;
 
-    public int AbilityId { get; }
+    public AbilityId AbilityId { get; }
     public int SourceDamageValue { get; init; }
     public int TargetDamageValue { get; init; }
     public int ExpectedDamageValue { get; init; }

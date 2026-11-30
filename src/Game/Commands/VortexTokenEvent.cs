@@ -50,13 +50,13 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
         {
             _angle = 0;
             GamePack gamePack = GetEngine().GamePack;
-            Spell? spell = gamePack.SpellControl[EventSpellId];
-            gamePack.SpellControl[EventSpellId].CastingDone(source, mana: spell.BaseManaCost);
+            Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
+            gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
             _ = GetEngine().StrategicMap.ValidateObservation(source.Player, Location.X, Location.Y, Location.MapLevel, radius: 2);
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (source.Player == strategicMap.SeatedPlayer || strategicMap.Watching(Location.X, Location.Y, L: Location.MapLevel, radius: 2))
             {
-                _ = GetEngine().GamePack.SpellControl[EventSpellId].CastSounds.Play(0);
+                _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);
             }
 
             Animation animation = new(null, show: ShowAnimation) { Holder = CreationHolder() };
@@ -91,7 +91,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                         int damage;
                         if (!troopObject.GetMoveTypes().Contains(MoveTypes.Flying))
                         {
-                            damage = troopObject.GetAbilityEnabled(2) ? 7 : troopObject.GetAbilityEnabled(23) ? 10 : 0;
+                            damage = troopObject.GetAbilityEnabled(AbilityId.Swimming) ? 7 : troopObject.GetAbilityEnabled(AbilityId.Sailing) ? 10 : 0;
 
                             damage = troopObject.ExecuteDamageRole(8, damage, damageTypes: DamageTypes.Physical);
                             if (damage > troopObject.GetHitPoints())
@@ -151,7 +151,8 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                 int direction = Random(360);
                 if (animation.FrameCounter >= (200 - i) >>> 2 && animation.FrameCounter <= (i >>> 4) + 68)
                 {
-                    int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 35) + 18;
+                    // GlobalTargetSpells.pas:1962. AoWEPACK.dpl 0x557A1398 holds 25.0f (0x41C80000).
+                    int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 25) + 18;
                     int height = -16;
                     int xShift = 16;
                     double pi = Math.PI;
@@ -164,7 +165,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                     {
                         int x = Round((double)Math.Cos(angle) * radius) + xShift;
                         int y = Round((double)((double)Math.Sin(angle) * radius) / 1.75) + height;
-                        _ = GetEngine().GamePack.SpellControl[70].CastImages.Show(0, pixelX + x, pixelY - y, frame: 0, lockedSurface);
+                        _ = GetEngine().GamePack.SpellControl[SpellId.Vortex].CastImages.Show(0, pixelX + x, pixelY - y, frame: 0, lockedSurface);
                         angle = (float)((double)0.035 + angle);
                     }
                 }

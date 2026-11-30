@@ -11,7 +11,10 @@ namespace Aow.Game.Units;
 internal static class RandomUnits
 {
     // PlayerC.PAS:2263
-    internal static int FillWithRandomUnits(Int32List indexes, UnitCollection units, int level, int value, UnitTypes types)
+    internal static int FillWithRandomUnits(Int32List indexes, UnitCollection units, int level, int value, UnitTypes types) => FillWithRandomUnits(indexes, units, level, value, types, scratchEnded: null);
+
+    // scratchEnded observes the roster scratch this fill creates and discards. Production passes null.
+    internal static int FillWithRandomUnits(Int32List indexes, UnitCollection units, int level, int value, UnitTypes types, Action<Unit>? scratchEnded)
     {
         bool CanUse(Unit unit)
         {
@@ -77,7 +80,8 @@ internal static class RandomUnits
                 }
             }
         }
-        _ = testUnit.Release();
+        testUnit.Dispose();
+        scratchEnded?.Invoke(testUnit);
         return result;
     }
 }

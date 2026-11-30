@@ -1,9 +1,11 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
 using Aow.Game.Draw;
+using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.Combat.Actions;
 
@@ -12,13 +14,13 @@ public class RangedAttackCombatAction(CustomNode? owner) : DamageCombatAction(ow
 {
     public new const int ClassId = 131_753;
 
-    public int AbilityId { get; set; }
+    public AbilityId AbilityId { get; set; }
 
     // AoWAb.PAS:4631
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        AbilityId = persister.RawInt32("AbilityId", value: AbilityId);
+        AbilityId = persister.RawId("AbilityId", value: AbilityId, width: IdWidth.Int32);
     }
 
     // AoWAb.PAS:4643

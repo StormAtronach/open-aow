@@ -11,7 +11,7 @@ public class VertigoAbility : DurationAbility
     public VertigoAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_vertigoText);
-        AbilityId = 98;
+        AbilityId = AbilityId.Vertigo;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.Day;
         SelectionTypes = AbilitySelectionTypes.None;

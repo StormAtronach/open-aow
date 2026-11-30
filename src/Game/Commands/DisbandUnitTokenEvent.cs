@@ -39,12 +39,12 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
         if (troop is not null && troop.Player == Player)
         {
             _ = troop.AddRef();
-            if (troop.GetRace() == 5 && PlayerIdExtensions.ToOriginal(troop.Player) > 0 && strategicMap.Players.GetPlayers(troop.Player).PlayerRace == 5 && (troop.GetAbilityEnabled(162) || troop.GetAbilityEnabled(164) || troop.GetAbilityEnabled(165)))
+            if (troop.GetRace() == 5 && PlayerIdExtensions.ToOriginal(troop.Player) > 0 && strategicMap.Players.GetPlayers(troop.Player).PlayerRace == 5 && (troop.GetAbilityEnabled(AbilityId.ConcealmentEnchantment) || troop.GetAbilityEnabled(AbilityId.WaterWalking) || troop.GetAbilityEnabled(AbilityId.WindWalking)))
             {
                 strategicMap.Players.GetPlayers(troop.Player).HeroEmerging = true;
             }
 
-            if (!troop.GetAbilityEnabled(155))
+            if (!troop.GetAbilityEnabled(AbilityId.Summoned))
             {
                 MapCoordinate coordinate5 = troop.GetLocation();
                 int x = coordinate5.X;

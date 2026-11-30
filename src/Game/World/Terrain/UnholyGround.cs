@@ -161,7 +161,7 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
                 condition = AlignmentTables.PureGoodAlignments.Contains(alignment.ToFlag());
             }
 
-            if (condition && !troop.GetAbilityEnabled(1))
+            if (condition && !troop.GetAbilityEnabled(AbilityId.Flying))
             {
                 int damage = troop.ExecuteDamageRole(4, damage: 3, damageTypes: DamageTypes.Death);
                 if (damage > troop.GetHitPoints())
@@ -255,7 +255,7 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
                 condition = AlignmentTables.PureGoodAlignments.Contains(alignment.ToFlag());
             }
 
-            result = condition && !troop.GetAbilityEnabled(1);
+            result = condition && !troop.GetAbilityEnabled(AbilityId.Flying);
         }
 
         return result;
@@ -282,7 +282,7 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
 
             if (condition)
             {
-                _ = GetEngine().GamePack.SpellControl[14].CastSounds.Play(0);
+                _ = GetEngine().GamePack.SpellControl[SpellId.EvilWoods].CastSounds.Play(0);
             }
         }
     }

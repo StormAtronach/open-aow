@@ -13,7 +13,7 @@ public class StoneSkin : UnitSpell
     public StoneSkin(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneSkinText);
-        SpellId = 17;
+        SpellId = SpellId.StoneSkin;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Earth;
@@ -28,7 +28,7 @@ public class StoneSkin : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(153);
+        return result && !target.GetAbilityEnabled(AbilityId.StoneSkin);
     }
 
     // UnitSpells.pas:271
@@ -36,9 +36,9 @@ public class StoneSkin : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(153))
+            if (target.ExpandAbility(AbilityId.StoneSkin))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(153).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.StoneSkin).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

@@ -21,8 +21,8 @@ public sealed class EventLogDestinationTests
         StrategicMap.Current = globalMap;
         List<EventLog> engineLogs = [];
         List<EventLog> globalLogs = [];
-        engineMap.ExecutingEventLog += notification => engineLogs.Add(notification.Info.Log);
-        globalMap.ExecutingEventLog += notification => globalLogs.Add(notification.Info.Log);
+        engineMap.ExecutingEventLog += (_, e) => engineLogs.Add(e.Info.Log);
+        globalMap.ExecutingEventLog += (_, e) => globalLogs.Add(e.Info.Log);
         FlagMessageEvent flag = new(null!) { Holder = engine };
 
         Assert.True(flag.Trigger(PlayerId.Player1));
@@ -41,8 +41,8 @@ public sealed class EventLogDestinationTests
         StrategicMap.Current = globalMap;
         List<EventLog> engineLogs = [];
         List<EventLog> globalLogs = [];
-        engineMap.ExecutingEventLog += notification => engineLogs.Add(notification.Info.Log);
-        globalMap.ExecutingEventLog += notification => globalLogs.Add(notification.Info.Log);
+        engineMap.ExecutingEventLog += (_, e) => engineLogs.Add(e.Info.Log);
+        globalMap.ExecutingEventLog += (_, e) => globalLogs.Add(e.Info.Log);
         FlagMessageEvent flag = new(null!) { Holder = engine };
 
         Assert.True(flag.Trigger(PlayerId.Player1));
@@ -61,8 +61,8 @@ public sealed class EventLogDestinationTests
         StrategicMap.Current = globalMap;
         List<EventLog> engineLogs = [];
         List<EventLog> globalLogs = [];
-        engineMap.ExecutingEventLog += notification => engineLogs.Add(notification.Info.Log);
-        globalMap.ExecutingEventLog += notification => globalLogs.Add(notification.Info.Log);
+        engineMap.ExecutingEventLog += (_, e) => engineLogs.Add(e.Info.Log);
+        globalMap.ExecutingEventLog += (_, e) => globalLogs.Add(e.Info.Log);
         FlagMessageEvent flag = new(null!) { Holder = engine };
 
         Assert.True(flag.Trigger(PlayerId.Player1));

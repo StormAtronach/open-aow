@@ -24,7 +24,7 @@ public class AnimateHero : Spell
     public AnimateHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateHeroText);
-        SpellId = 67;
+        SpellId = SpellId.AnimateHero;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 2;

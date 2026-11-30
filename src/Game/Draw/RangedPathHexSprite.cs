@@ -158,15 +158,12 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                         switch (Selection.TacticalBattleUnitHexSprite.SelectedAbility)
                         {
                             case 52:
+                                // AoWTC.pas:4894. AoWTCPCK.dpl index table at 0x00428296 routes 124 and 128 to the 0..18 arm (0x004282BD)
+                                // and 104, 106, 116, 117, 120, 129, 130 to the 0..6 arm (0x004283A4).
                                 switch (Selection.TacticalBattleUnitHexSprite.SelectedSpell)
                                 {
-                                    case 104:
-                                    case 106:
-                                    case 116:
-                                    case 117:
-                                    case 120:
-                                    case 129:
-                                    case 130:
+                                    case 124:
+                                    case 128:
                                         {
                                             for (int i = 0; i <= 18; i++)
                                             {
@@ -181,8 +178,13 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                                         }
 
                                         break;
-                                    case 124:
-                                    case 128:
+                                    case 104:
+                                    case 106:
+                                    case 116:
+                                    case 117:
+                                    case 120:
+                                    case 129:
+                                    case 130:
                                         {
                                             for (int i = 0; i <= 6; i++)
                                             {

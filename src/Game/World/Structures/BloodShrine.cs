@@ -40,7 +40,7 @@ public class BloodShrine(CustomNode owner) : Structure(owner)
         for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
         {
             Troop? troop = armyHexSprite.Army.Units.GetUnit(i);
-            _ = GetEngine().GamePack.AbilityControl[168].Expand(troop);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Bloodlust].Expand(troop);
         }
 
         StrategicMap watchMap = GetEngine().StrategicMap;

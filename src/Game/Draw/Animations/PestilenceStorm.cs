@@ -74,7 +74,7 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
         _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, X, Y, L, radius: 2);
         if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(X, Y, L, radius: 2))
         {
-            _ = GamePack.Current.SpellControl[9].CastSounds.Play(0);
+            _ = GamePack.Current.SpellControl[SpellId.Pestilence].CastSounds.Play(0);
         }
 
         _ = PlaceHex(StrategicMap.Current.MapContainer, X, Y, L);

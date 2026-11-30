@@ -16,7 +16,7 @@ public class RoundAttackAbility : TouchAbility
     // AoWAb.PAS:2262
     public RoundAttackAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 114;
+        AbilityId = AbilityId.RoundAttack;
         AbilityType = AbilityType.Combat;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_roundAttackText);
     }
@@ -57,7 +57,7 @@ public class RoundAttackAbility : TouchAbility
         {
             CombatSideIndex side = target.Side;
             other = combat.Sides[(int)side].GetObjects(i);
-            if (other != target && other.GetEnabled() && other.Position >>> 4 == target.Position >>> 4 && (!other.GetAbilityEnabled(1) || source.GetAbilityEnabled(1)) && !source.FastBattleWallInBetween(other.Position) && other.FastBattleRoundDistance() <= combat.Round - 1 && (damageTypes & ~other.GetImmunityTypes()) != DamageTypes.None)
+            if (other != target && other.GetEnabled() && other.Position >>> 4 == target.Position >>> 4 && (!other.GetAbilityEnabled(AbilityId.Flying) || source.GetAbilityEnabled(AbilityId.Flying)) && !source.FastBattleWallInBetween(other.Position) && other.FastBattleRoundDistance() <= combat.Round - 1 && (damageTypes & ~other.GetImmunityTypes()) != DamageTypes.None)
             {
                 _ = targets.Add(other);
             }
@@ -94,7 +94,7 @@ public class RoundAttackAbility : TouchAbility
             int unitStrikeDamageValueLocal = Troop.UnitStrikeDamageValue(attacker, target: defender);
             damageValues.TargetDamage = unitStrikeDamageValueLocal;
             damageValues.TargetCost = 0;
-            DamageTypes damageTypes = GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(attacker);
+            DamageTypes damageTypes = GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(attacker);
             DamageTypes immunityTypes = defender.GetImmunityTypes();
             damageValues.DamageTypes = damageTypes & ~immunityTypes;
         }
@@ -117,7 +117,7 @@ public class RoundAttackAbility : TouchAbility
             int damage = troop.GetDamage();
 
             strength = AbilityRules.LimitedDamage(attack, defense: damage, damage: 1) * 3;
-            types = GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(owner);
+            types = GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(owner);
         }
     }
 
@@ -145,7 +145,7 @@ public class RoundAttackAbility : TouchAbility
                 CombatSideIndex side = defender.Side;
                 CombatObject target = combat.Sides[(int)side].GetObjects(i);
                 // { Original tests Defender's flying ability here, rather than Target's. }
-                if (target != defender && target.GetEnabled() && target.Position >>> 4 == defender.Position >>> 4 && (!defender.GetAbilityEnabled(1) || attacker.GetAbilityEnabled(1)) && !attacker.FastBattleWallInBetween(target.Position) && target.FastBattleRoundDistance() <= combat.RoundDistance && (damageTypes & ~target.GetImmunityTypes()) != DamageTypes.None)
+                if (target != defender && target.GetEnabled() && target.Position >>> 4 == defender.Position >>> 4 && (!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)) && !attacker.FastBattleWallInBetween(target.Position) && target.FastBattleRoundDistance() <= combat.RoundDistance && (damageTypes & ~target.GetImmunityTypes()) != DamageTypes.None)
                 {
                     count += 1;
                 }
@@ -208,7 +208,7 @@ public class RoundAttackAbility : TouchAbility
             info.Attack = (sbyte)attack;
             int damage = source.GetDamage();
             info.Damage = (sbyte)damage;
-            DamageTypes damageTypes = GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(source);
+            DamageTypes damageTypes = GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(source);
             info.DamageTypes = damageTypes;
             info.RepeatCount = 2;
             info.TargetTypes = CombatTargetTypes.Enemy;

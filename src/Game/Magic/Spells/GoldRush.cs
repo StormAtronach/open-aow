@@ -13,7 +13,7 @@ public class GoldRush : CityEnchantmentSpell
     public GoldRush(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.GoldRushText);
-        SpellId = 53;
+        SpellId = SpellId.GoldRush;
         CityTargetMode = CityTargetModes.Own;
         BaseManaCost = 1;
         SpellLevel = 4;
@@ -23,6 +23,6 @@ public class GoldRush : CityEnchantmentSpell
         AIPriority = 500;
         AICastSituation = CityEnchantmentCastSpellSituations.Hex4City;
         AIBudget = 600;
-        EnchantmentSpellId = 25;
+        EnchantmentSpellId = SpellId.SummonGoldDragon;
     }
 }

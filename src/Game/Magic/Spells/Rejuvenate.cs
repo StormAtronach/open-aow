@@ -18,7 +18,7 @@ public class Rejuvenate : GlobalTargetSpell
     public Rejuvenate(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_rejuvenateText);
-        SpellId = 41;
+        SpellId = SpellId.Rejuvenate;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Life;

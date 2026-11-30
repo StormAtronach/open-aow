@@ -8,7 +8,7 @@ public class DominatedAbility : CommandedAbility
     // AoWAb.PAS:5315
     public DominatedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 150;
+        AbilityId = AbilityId.Dominated;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_dominatedText);
     }
 

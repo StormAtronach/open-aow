@@ -32,7 +32,7 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
                 {
                     if (source is Hero hero)
                     {
-                        Spell? spell = GetEngine().GamePack.SpellControl[51];
+                        Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Disjunction];
                         int mana = GetMana();
                         if (GetEngine().StrategicMap.Players.GetPlayers(source.Player).MagicControl.Mana + hero.CastingProgress >= spell.BaseManaCost + mana)
                         {
@@ -75,7 +75,7 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
             if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
             {
                 DisjunctionTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-                Spell? spell = GetEngine().GamePack.SpellControl[51];
+                Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Disjunction];
                 eventValue.Initialize(CasterSpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: spell.BaseManaCost);
                 eventValue.EnchantmentId = EnchantmentId;
                 eventValue.DispelChance = DispelChance;
@@ -144,7 +144,7 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
                 if (source is Hero hero)
                 {
                     int mana2 = strategicMap.Players.GetPlayers(source.Player).MagicControl.Mana + hero.CastingProgress;
-                    Spell? spell = GetEngine().GamePack.SpellControl[51];
+                    Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Disjunction];
                     int mana = GetMana();
                     if (mana2 >= spell.BaseManaCost + mana)
                     {

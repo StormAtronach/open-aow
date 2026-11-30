@@ -61,7 +61,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     public string Name { get; set; } = "";
     public ItemType ItemType { get; set; }
 
-    private int _spellId;
+    private SpellId? _spellId = null;
     private readonly DelphiStringList _description;
     private int _itemGraphicsIndex;
     private bool _hidden;
@@ -145,7 +145,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         ItemId = persister.Int32("ItemId", value: ItemId);
         persister.Lines(name: "Description", lines: _description);
         _obtainValue = persister.Int32("ObtainValue", value: _obtainValue);
-        _spellId = persister.Int32("SpellId", value: _spellId);
+        _spellId = persister.OptionalId("SpellId", value: _spellId, width: IdWidth.Int32, fallback: 0);
         LibraryId = persister.Int32("LibraryId", value: LibraryId, fallback: -1);
         if (!translating)
         {
@@ -230,16 +230,16 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     public bool CanUse(Hero hero, ref string reason)
     {
         bool result;
-        if (ItemType == ItemType.Scroll && _spellId != 0)
+        if (ItemType == ItemType.Scroll && _spellId is not null)
         {
-            if (GetEngine().StrategicMap.Players.GetPlayers(hero.Player).MagicControl.Spells.IndexOf(_spellId) == -1)
+            if (GetEngine().StrategicMap.Players.GetPlayers(hero.Player).MagicControl.Spells.IndexOf(SpellIdExtensions.ToOriginal(_spellId)) == -1)
             {
                 return true;
             }
             else
             {
                 result = false;
-                Spell? spell = GetEngine().GamePack.SpellControl[_spellId];
+                Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_spellId))];
                 reason = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_itemSpellAlreadyResearchedFormat), arguments: [spell.SpellName]);
             }
         }
@@ -284,11 +284,11 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
             switch (ItemType)
             {
                 case ItemType.Scroll:
-                    _ = GetEngine().StrategicMap.Players.GetPlayers(hero.Player).MagicControl.ExecuteSpellResearched(_spellId);
+                    _ = GetEngine().StrategicMap.Players.GetPlayers(hero.Player).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(SpellIdExtensions.ToOriginal(_spellId)));
                     if (GetEngine().StrategicMap.SeatedPlayer == hero.Player)
                     {
                         _ = AudioPlayback.PlaySample("SFX\\ATTACK\\MAGICB01.WAV");
-                        Spell? spell = GetEngine().GamePack.SpellControl[_spellId];
+                        Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_spellId))];
                         string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_itemSpellResearchedFormat), arguments: [spell.SpellName]);
                         GetEngine().StrategicMap.ShowMessage(format);
                     }

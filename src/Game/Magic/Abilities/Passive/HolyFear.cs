@@ -11,7 +11,7 @@ public class HolyFear : DurationAbility
     public HolyFear(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_holyFearText);
-        AbilityId = 53;
+        AbilityId = AbilityId.HolyFear;
         AbilityType = AbilityType.Handicap;
         SelectionTypes = AbilitySelectionTypes.None;
         DurationMode = DurationMode.Day;

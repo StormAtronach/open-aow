@@ -149,9 +149,9 @@
       "HexSpriteMapMouse.CaptureChanged": null,
       "HexSpriteMapMouse.DoubleClicked": null,
       "HexSpriteMapMouse.OnDownStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "HexSpriteMapMouse.Moved": null,
       "HexSpriteMapMouse.ButtonReleased": null,
@@ -11156,9 +11156,9 @@
       "HexSpriteMapMouse.CaptureChanged": null,
       "HexSpriteMapMouse.DoubleClicked": null,
       "HexSpriteMapMouse.OnDownStore": {
-        "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-        "EventStore\u00601.Count": 0,
-        "EventStore\u00601._items": null
+        "$type": "Aow.Engine.EventStore",
+        "EventStore.Count": 0,
+        "EventStore._items": null
       },
       "HexSpriteMapMouse.Moved": null,
       "HexSpriteMapMouse.ButtonReleased": null,

@@ -1,4 +1,5 @@
 // Translated from AoWE.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 
 using Aow.Formats.Tree;
@@ -10,22 +11,22 @@ public class CommandedAbilityData(CustomNode owner) : AbilityData(owner)
 {
     public new const int ClassId = 131_757;
 
-    public int AbilityId { get; set; }
+    public AbilityId AbilityId { get; set; }
     public byte SourceId { get; set; }
-    public int CommandAbilityId { get; set; }
+    public AbilityId CommandAbilityId { get; set; }
     public byte OriginalCombatPlayer { get; set; }
 
     // AoWAb.PAS:5005
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        AbilityId = persister.Int32("AbilityId", value: AbilityId);
-        CommandAbilityId = persister.Int32("CommandAbilityId", value: CommandAbilityId);
+        AbilityId = persister.Id("AbilityId", value: AbilityId, width: IdWidth.Int32, fallback: 0);
+        CommandAbilityId = persister.Id("CommandAbilityId", value: CommandAbilityId, width: IdWidth.Int32, fallback: 0);
         SourceId = persister.Byte("SourceId", value: SourceId);
         OriginalCombatPlayer = persister.Byte("OriginalCombatPlayer", value: OriginalCombatPlayer);
     }
 
     // AoWAb.PAS:5001
-    public override int GetAbilityId() => AbilityId;
+    public override AbilityId? GetAbilityId() => AbilityId;
 
 }

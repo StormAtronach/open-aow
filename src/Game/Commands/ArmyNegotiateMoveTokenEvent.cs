@@ -109,7 +109,6 @@ public class ArmyNegotiateMoveTokenEvent(CustomNode? owner) : MoveArmyTokenEvent
 
     private static void NegotiateArmy(PlayerId? player, ArmyHexSprite armyHexSprite, int selection, int X, int Y, int L, int movePoints)
     {
-        MapFieldMessage message = default;
         StrategicMap strategicMap = armyHexSprite.GetEngine().StrategicMap;
         if (strategicMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
         {
@@ -122,16 +121,10 @@ public class ArmyNegotiateMoveTokenEvent(CustomNode? owner) : MoveArmyTokenEvent
                     Hex = new MapCoordinate(unchecked((sbyte)(byte)X), unchecked((sbyte)(byte)Y), unchecked((sbyte)(byte)L)),
                     Player = PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(player))
                 };
-                message.MessageId = 4366;
-                MapFieldMessageParameters param = message.Param;
-                param[0] = new MsgArg(negotiateRequestEventLog);
-                message.Param = param;
-                MapFieldMessageParameters param2 = message.Param;
-                param2[1] = (MsgArg)0;
-                message.Param = param2;
-                message.Result = (MsgArg)0;
-                strategicMap.MapContainer.GetField(X, Y, L).SendMapFieldMessage(ref message);
-                if (message.Param[1].Int != 0)
+                bool accepted = strategicMap.MapContainer.GetField(X, Y, L).Fold<INegotiationParty, bool>(
+                    false,
+                    fold: (any, party, visit) => party.IncomingNegotiateRequest(negotiateRequestEventLog, visit: visit) || any);
+                if (accepted)
                 {
                     _ = negotiateRequestEventLog.Execute(mode: true, trigger: ExecuteTrigger.Event, done: null);
                 }
@@ -147,17 +140,11 @@ public class ArmyNegotiateMoveTokenEvent(CustomNode? owner) : MoveArmyTokenEvent
                 Hex = new MapCoordinate(unchecked((sbyte)(byte)X), unchecked((sbyte)(byte)Y), unchecked((sbyte)(byte)L)),
                 Player = PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(player))
             };
-            message.MessageId = 4366;
-            MapFieldMessageParameters param3 = message.Param;
-            param3[0] = new MsgArg(negotiateRequestEventLog);
-            message.Param = param3;
-            MapFieldMessageParameters param4 = message.Param;
-            param4[1] = (MsgArg)0;
-            message.Param = param4;
-            message.Result = (MsgArg)0;
-            armyHexSprite.GetEngine().StrategicMap.MapContainer.GetField(X, Y, L).SendMapFieldMessage(ref message);
+            bool accepted = armyHexSprite.GetEngine().StrategicMap.MapContainer.GetField(X, Y, L).Fold<INegotiationParty, bool>(
+                false,
+                fold: (any, party, visit) => party.IncomingNegotiateRequest(negotiateRequestEventLog, visit: visit) || any);
             string errorText = "";
-            _ = message.Param[1].Int != 0 && armyHexSprite.GetEngine().StrategicMap.Players.GetPlayers(player).Gems >= negotiateRequestEventLog.Gold
+            _ = accepted && armyHexSprite.GetEngine().StrategicMap.Players.GetPlayers(player).Gems >= negotiateRequestEventLog.Gold
                 ? negotiateRequestEventLog.Accept(ref errorText)
                 : negotiateRequestEventLog.Reject(ref errorText);
             _ = negotiateRequestEventLog.Release();

@@ -16,7 +16,7 @@ public class LiquidForm : UnitSpell
     public LiquidForm(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LiquidFormText);
-        SpellId = 49;
+        SpellId = SpellId.LiquidForm;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Water;
@@ -41,8 +41,8 @@ public class LiquidForm : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        result = result && !target.GetAbilityEnabled(166);
-        return result && ((!target.GetAbilityEnabled(13) && !target.GetAbilityEnabled(77)) || (!target.GetAbilityEnabled(2) && !target.GetAbilityEnabled(1) && !target.GetAbilityEnabled(59)));
+        result = result && !target.GetAbilityEnabled(AbilityId.LiquidForm);
+        return result && ((!target.GetAbilityEnabled(AbilityId.PhysicalImmunity) && !target.GetAbilityEnabled(AbilityId.PhysicalProtection)) || (!target.GetAbilityEnabled(AbilityId.Swimming) && !target.GetAbilityEnabled(AbilityId.Flying) && !target.GetAbilityEnabled(AbilityId.Floating)));
     }
 
     // UnitSpells.pas:755
@@ -50,9 +50,9 @@ public class LiquidForm : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(166))
+            if (target.ExpandAbility(AbilityId.LiquidForm))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(166).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.LiquidForm).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

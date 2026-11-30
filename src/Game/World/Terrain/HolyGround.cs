@@ -163,7 +163,7 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
                 condition = AlignmentTables.PureEvilAlignments.Contains(alignment.ToFlag());
             }
 
-            if (condition && !troop.GetAbilityEnabled(1))
+            if (condition && !troop.GetAbilityEnabled(AbilityId.Flying))
             {
                 int damage = troop.ExecuteDamageRole(3, damage: 4, damageTypes: DamageTypes.Holy);
                 if (damage > troop.GetHitPoints())
@@ -253,7 +253,7 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
                 condition = AlignmentTables.PureEvilAlignments.Contains(alignment.ToFlag());
             }
 
-            result = condition && !troop.GetAbilityEnabled(1);
+            result = condition && !troop.GetAbilityEnabled(AbilityId.Flying);
         }
 
         return result;
@@ -280,7 +280,7 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
 
             if (condition)
             {
-                _ = GetEngine().GamePack.SpellControl[13].CastSounds.Play(0);
+                _ = GetEngine().GamePack.SpellControl[SpellId.HolyWoods].CastSounds.Play(0);
             }
         }
     }

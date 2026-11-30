@@ -99,9 +99,9 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     {
         DisjunctionManaLabel.TextColor = _caster.GetEnoughMana() ? Color.Silver : Color.Red;
 
-        Spell? spell = UI.Engine.GamePack.SpellControl[51];
+        Spell? spell = UI.Engine.GamePack.SpellControl[SpellId.Disjunction];
         int mana = _caster.GetMana();
-        Spell? fSpellControlSpell = UI.Engine.GamePack.SpellControl[51];
+        Spell? fSpellControlSpell = UI.Engine.GamePack.SpellControl[SpellId.Disjunction];
         int fCasterMana = _caster.GetMana();
         DisjunctionManaLabel.Text = $"{spell.BaseManaCost.ToString(CultureInfo.InvariantCulture)}+{mana.ToString(CultureInfo.InvariantCulture)}={(fSpellControlSpell.BaseManaCost + fCasterMana).ToString(CultureInfo.InvariantCulture)}";
         DisjunctionChanceLabel.Text = $"{_caster.DispelChance.ToString(CultureInfo.InvariantCulture)}%";

@@ -161,7 +161,7 @@ public class Campaign : EngineObject
             {
                 for (int j = 0, lastJ = GetEngine().GamePack.SpellControl.GetCount() - 1; j <= lastJ; j++)
                 {
-                    Spell? spell = GetEngine().GamePack.SpellControl[j];
+                    Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(j)];
                     bool condition = spell is not null && spell.SpellLevel <= level;
                     if (condition)
                     {

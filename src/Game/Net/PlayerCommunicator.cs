@@ -11,12 +11,12 @@ namespace Aow.Game.Net;
 public sealed class PlayerCommunicator(CustomNode? owner) : EngineObject(owner)
 {
 
-    internal event NotifyEvent<PlayerCommunicator>? Received;
+    internal event EventHandler? Received;
 
     internal MemoryStream SendStream { get; } = new MemoryStream();
     internal MemoryStream ReceiveStream { get; } = new MemoryStream();
 
-    internal event NotifyEvent<PlayerCommunicator>? Processed;
+    internal event EventHandler? Processed;
 
     // NetworkE.pas:629
     public bool ActivatePlayerCommunicationControl(PlayerCommunicationControl playerCommunicationControl)
@@ -51,9 +51,9 @@ public sealed class PlayerCommunicator(CustomNode? owner) : EngineObject(owner)
         {
         }
 
-        NotifyEvent<PlayerCommunicator>? handlers = Processed;
+        EventHandler? handlers = Processed;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Processed));
-        handlers?.Invoke(this);
+        handlers?.Invoke(this, e: EventArgs.Empty);
     }
 
     // NetworkE.pas:615
@@ -82,9 +82,9 @@ public sealed class PlayerCommunicator(CustomNode? owner) : EngineObject(owner)
                 if (objectValue is DataPackage received)
                 {
                     ReceivedPackage = received;
-                    NotifyEvent<PlayerCommunicator>? handlers = Received;
+                    EventHandler? handlers = Received;
                     EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(Received));
-                    handlers?.Invoke(this);
+                    handlers?.Invoke(this, e: EventArgs.Empty);
                     _ = ReceivedPackage.Release();
                 }
                 else

@@ -20,7 +20,7 @@ public class DispelMagicAbility : TouchAbility
     // AoWAb.PAS:4040
     public DispelMagicAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 60;
+        AbilityId = AbilityId.DispelMagic;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DispelMagicText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem | AbilitySelectionTypes.Editor;
         AbilityType = AbilityType.Enhancement;
@@ -40,7 +40,7 @@ public class DispelMagicAbility : TouchAbility
     {
         if (owner is not null)
         {
-            if (owner.GetAbilitySetAt(60))
+            if (owner.GetAbilitySetAt(AbilityId.DispelMagic))
             {
                 DispelMagicAbilityData data = GetData(owner);
                 return data is not null ? data.Level : 1;

@@ -7,6 +7,7 @@ using Aow.Game.Draw;
 using Aow.Game.Invariants;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
+using Aow.Game.Recording;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World;
@@ -840,6 +841,250 @@ public sealed class InvariantRuleTests
         Assert.Empty(debugFailures);
     }
 
+    [Fact]
+    public void ASharedArmySpriteListFailureReportsOnceAsWorld()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        MapField brokenField = world.Field(1, 1);
+        FieldInfo spriteListField = typeof(MapField).GetField("_hexSpriteList", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!;
+        object? saved = spriteListField.GetValue(brokenField);
+
+        List<InvariantViolation> reported = [];
+        List<string> debugFailures = [];
+        void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
+
+        using IDisposable listenerScope = WithRecordingListener(debugFailures);
+        InvariantChecks.Violated += Record;
+        try
+        {
+            spriteListField.SetValue(brokenField, value: null);
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
+        }
+        finally
+        {
+            spriteListField.SetValue(brokenField, value: saved);
+            InvariantChecks.Violated -= Record;
+        }
+
+        InvariantViolation fault = Assert.Single(reported);
+        Assert.Equal(InvariantChecks.CheckerFaultRule, fault.Rule);
+        Assert.StartsWith($"{InvariantChecks.CheckerFaultRule}:world:", fault.Key, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("world after EndTurnTokenEvent", fault.Subject, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASharedSiteArmyListFailureReportsOnceAsWorld()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        StructureControl control = world.Map.StructureControl!;
+        FieldInfo structuresField = typeof(StructureControl).GetField("_structures", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!;
+        object? saved = structuresField.GetValue(control);
+
+        List<InvariantViolation> reported = [];
+        List<string> debugFailures = [];
+        void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
+
+        using IDisposable listenerScope = WithRecordingListener(debugFailures);
+        InvariantChecks.Violated += Record;
+        try
+        {
+            structuresField.SetValue(control, value: null);
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
+        }
+        finally
+        {
+            structuresField.SetValue(control, value: saved);
+            InvariantChecks.Violated -= Record;
+        }
+
+        InvariantViolation fault = Assert.Single(reported);
+        Assert.Equal(InvariantChecks.CheckerFaultRule, fault.Rule);
+        Assert.StartsWith($"{InvariantChecks.CheckerFaultRule}:world:", fault.Key, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("world after EndTurnTokenEvent", fault.Subject, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PublicCheckReportsASharedListBuildFailureOnceAsWorld()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+
+        MapField brokenField = world.Field(1, 1);
+        FieldInfo spriteListField = typeof(MapField).GetField("_hexSpriteList", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!;
+        object? savedSprites = spriteListField.GetValue(brokenField);
+        IReadOnlyList<InvariantViolation> spriteViolations;
+        try
+        {
+            spriteListField.SetValue(brokenField, value: null);
+            spriteViolations = InvariantChecks.Check(world.Invariants);
+        }
+        finally
+        {
+            spriteListField.SetValue(brokenField, value: savedSprites);
+        }
+
+        InvariantViolation spriteFault = Assert.Single(spriteViolations);
+        Assert.Equal(InvariantChecks.CheckerFaultRule, spriteFault.Rule);
+        Assert.StartsWith($"{InvariantChecks.CheckerFaultRule}:world:", spriteFault.Key, comparisonType: StringComparison.Ordinal);
+
+        StructureControl control = world.Map.StructureControl!;
+        FieldInfo structuresField = typeof(StructureControl).GetField("_structures", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!;
+        object? savedStructures = structuresField.GetValue(control);
+        IReadOnlyList<InvariantViolation> siteViolations;
+        try
+        {
+            structuresField.SetValue(control, value: null);
+            siteViolations = InvariantChecks.Check(world.Invariants);
+        }
+        finally
+        {
+            structuresField.SetValue(control, value: savedStructures);
+        }
+
+        InvariantViolation siteFault = Assert.Single(siteViolations);
+        Assert.Equal(InvariantChecks.CheckerFaultRule, siteFault.Rule);
+        Assert.StartsWith($"{InvariantChecks.CheckerFaultRule}:world:", siteFault.Key, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SharedListsAreBuiltOnceOnThePublicPath()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        CountingFields fields = new(world.Invariants.Fields);
+        InvariantWorld invariants = new()
+        {
+            Day = world.Map.Day,
+            Players = world.Invariants.Players,
+            UnitControl = world.Map.UnitControl,
+            HeroControl = world.Map.HeroControl,
+            StructureControl = world.Map.StructureControl,
+            GroupManager = world.Map.AIGroupManager,
+            Groups = world.Invariants.Groups,
+            TurnOrder = world.Invariants.TurnOrder,
+            Fields = fields,
+        };
+
+        Assert.Empty(InvariantChecks.Check(invariants));
+        // One enumeration builds ArmySprites and UnownedArmySprites in BuildSharedLists, and one runs FieldSpriteListRule.
+        Assert.Equal(2, fields.EnumerationCount);
+
+        IReadOnlyList<(MapField Field, ArmyHexSprite Sprite)> spritesFirst = invariants.ArmySprites;
+        IReadOnlyList<(MapField Field, ArmyHexSprite Sprite)> spritesSecond = invariants.ArmySprites;
+        IReadOnlyList<(MapField Field, ArmyHexSprite Sprite)> unownedFirst = invariants.UnownedArmySprites;
+        IReadOnlyList<(MapField Field, ArmyHexSprite Sprite)> unownedSecond = invariants.UnownedArmySprites;
+        IReadOnlyList<(Structure Site, Army Army)> sitesFirst = invariants.SiteArmies;
+        IReadOnlyList<(Structure Site, Army Army)> sitesSecond = invariants.SiteArmies;
+
+        Assert.Same(spritesFirst, spritesSecond);
+        Assert.Same(unownedFirst, unownedSecond);
+        Assert.Same(sitesFirst, sitesSecond);
+        Assert.Equal(2, fields.EnumerationCount);
+    }
+
+    [Fact]
+    public void SharedListsAreBuiltOnceOnTheInPlayPathAndSkippedOnCheapChecks()
+    {
+        using World world = new();
+        _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
+        FieldInfo armySpritesField = typeof(InvariantWorld).GetField("_armySprites", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!;
+        FieldInfo unownedSpritesField = typeof(InvariantWorld).GetField("_unownedArmySprites", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!;
+        FieldInfo? siteArmiesField = typeof(InvariantWorld).GetField("<SiteArmies>k__BackingField", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(siteArmiesField);
+
+        // WithExtraRuleForTest runs before Rules, so the observer sees the world state produced
+        // directly by InvariantWorld.Of before any built-in rule triggers lazy fills.
+        bool? hasCheapPrebuiltSprites = null;
+        bool? hasCheapPrebuiltSites = null;
+        InvariantWorld? observedCheapWorld = null;
+        CapturingRule cheapObserver = new(isCheap: true, inspect: invariants =>
+        {
+            observedCheapWorld = invariants;
+            hasCheapPrebuiltSprites = armySpritesField.GetValue(invariants) is not null;
+            hasCheapPrebuiltSites = siteArmiesField.GetValue(invariants) is not null;
+        });
+        using (InvariantChecks.WithExtraRuleForTest(cheapObserver))
+        {
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+        }
+
+        Assert.False(hasCheapPrebuiltSprites);
+        Assert.False(hasCheapPrebuiltSites);
+        Assert.NotNull(observedCheapWorld);
+        Assert.Null(armySpritesField.GetValue(observedCheapWorld));
+        Assert.Null(unownedSpritesField.GetValue(observedCheapWorld));
+        Assert.Null(siteArmiesField.GetValue(observedCheapWorld));
+
+        bool? hasFullPrebuiltSprites = null;
+        bool? hasFullPrebuiltUnowned = null;
+        bool? hasFullPrebuiltSites = null;
+        InvariantWorld? observedFullWorld = null;
+        IReadOnlyList<(MapField Field, ArmyHexSprite Sprite)>? spritesBeforeRules = null;
+        IReadOnlyList<(MapField Field, ArmyHexSprite Sprite)>? unownedBeforeRules = null;
+        IReadOnlyList<(Structure Site, Army Army)>? sitesBeforeRules = null;
+        CapturingRule fullObserver = new(isCheap: false, inspect: invariants =>
+        {
+            observedFullWorld = invariants;
+            hasFullPrebuiltSprites = armySpritesField.GetValue(invariants) is not null;
+            hasFullPrebuiltUnowned = unownedSpritesField.GetValue(invariants) is not null;
+            hasFullPrebuiltSites = siteArmiesField.GetValue(invariants) is not null;
+            spritesBeforeRules = invariants.ArmySprites;
+            unownedBeforeRules = invariants.UnownedArmySprites;
+            sitesBeforeRules = invariants.SiteArmies;
+        });
+        using (InvariantChecks.WithExtraRuleForTest(fullObserver))
+        {
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
+        }
+
+        Assert.True(hasFullPrebuiltSprites);
+        Assert.True(hasFullPrebuiltUnowned);
+        Assert.True(hasFullPrebuiltSites);
+        Assert.NotNull(observedFullWorld);
+        Assert.NotNull(spritesBeforeRules);
+        Assert.Same(spritesBeforeRules, observedFullWorld.ArmySprites);
+        Assert.Same(unownedBeforeRules, observedFullWorld.UnownedArmySprites);
+        Assert.Same(sitesBeforeRules, observedFullWorld.SiteArmies);
+    }
+
+    [Fact]
+    public void KeyedReferenceSetEntryForbidsEqualsAndGetHashCode()
+    {
+        Type? entryType = typeof(KeyedReferenceSet<int, object>).GetNestedType("Entry", bindingAttr: BindingFlags.NonPublic);
+        Assert.NotNull(entryType);
+        Type closedEntryType = entryType.MakeGenericType(typeof(int), typeof(object));
+        object entry = Activator.CreateInstance(closedEntryType, args: [new object(), false])!;
+        _ = Assert.Throws<NotSupportedException>(() => entry.GetHashCode());
+        _ = Assert.Throws<NotSupportedException>(() => entry.Equals(entry));
+    }
+
+    [Fact]
+    public void TokenRecorderRecordsForbidEqualsAndGetHashCode()
+    {
+        using TokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
+        AssertObserverRecordForbidsEqualityAndHash("InputEvent", arguments: [tokenEvent, default(TokenEventQueue), PlayerId.Player1, TokenEventOrigin.Host, 0, 0L, null]);
+        AssertObserverRecordForbidsEqualityAndHash("HostAction", arguments: ["end-turn", false, false, 0, 0, 1, 0L, null]);
+        AssertObserverRecordForbidsEqualityAndHash("DerivedEvent", arguments: [typeof(TokenEvent), default(TokenEventQueue), PlayerId.Player1, null]);
+    }
+
+    private static void AssertObserverRecordForbidsEqualityAndHash(string nestedTypeName, object?[] arguments)
+    {
+        Type? recordType = typeof(TokenRecorder).GetNestedType(nestedTypeName, bindingAttr: BindingFlags.NonPublic);
+        Assert.NotNull(recordType);
+        ConstructorInfo constructor = recordType
+            .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .Single(ctor => ctor.GetParameters().Length == arguments.Length);
+        object instance = constructor.Invoke(arguments);
+        _ = Assert.Throws<NotSupportedException>(() => instance.GetHashCode());
+        _ = Assert.Throws<NotSupportedException>(() => instance.Equals(instance));
+        MethodInfo? typedEquals = recordType.GetMethod("Equals", types: [recordType]);
+        Assert.NotNull(typedEquals);
+        TargetInvocationException invocationError = Assert.Throws<TargetInvocationException>(() => typedEquals.Invoke(instance, parameters: [instance]));
+        _ = Assert.IsType<NotSupportedException>(invocationError.InnerException);
+    }
+
     private static void InjectRawChild(CustomNode node, EngineObject child)
     {
         FieldInfo? field = null;
@@ -877,6 +1122,34 @@ public sealed class InvariantRuleTests
 
         public override IEnumerable<InvariantViolation> Check(InvariantWorld world)
             => throw new InvalidOperationException("simulated rule failure");
+    }
+
+    private sealed class CapturingRule(bool isCheap, Action<InvariantWorld> inspect) : InvariantRule
+    {
+        public override string Name => "capturing-test-rule";
+
+        public override bool IsCheap => isCheap;
+
+        public override IEnumerable<InvariantViolation> Check(InvariantWorld world)
+        {
+            inspect(world);
+            yield break;
+        }
+    }
+
+    private sealed class CountingFields(IEnumerable<MapField> inner) : IEnumerable<MapField>
+    {
+        private readonly List<MapField> _fields = [.. inner];
+
+        public int EnumerationCount { get; private set; }
+
+        public IEnumerator<MapField> GetEnumerator()
+        {
+            EnumerationCount++;
+            return _fields.GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private sealed class NestedParentTokenEvent() : TokenEvent(null!)

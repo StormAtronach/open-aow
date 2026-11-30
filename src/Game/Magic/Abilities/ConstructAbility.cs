@@ -15,7 +15,7 @@ public class ConstructAbility : AdjustableAbility
     public ConstructAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_constructText);
-        AbilityId = 125;
+        AbilityId = AbilityId.Construct;
         AbilityType = AbilityType.Enhancement;
         SelectionTypes = AbilitySelectionTypes.Unit;
         ConstructionControls = new ConstructionControlList(null) { Holder = CreationHolder() };

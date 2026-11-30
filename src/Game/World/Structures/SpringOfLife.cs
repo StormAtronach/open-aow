@@ -43,7 +43,7 @@ public partial class SpringOfLife(CustomNode owner) : Structure(owner)
         // { Keep the parameter in its original stack slot. }
         for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
         {
-            _ = armyHexSprite.Army.Units.GetUnit(i).ExpandAbility(99);
+            _ = armyHexSprite.Army.Units.GetUnit(i).ExpandAbility(AbilityId.NaturesBlessing);
         }
 
         StrategicMap watchMap = GetEngine().StrategicMap;

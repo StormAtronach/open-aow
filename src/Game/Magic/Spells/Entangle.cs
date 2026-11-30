@@ -17,7 +17,7 @@ public class Entangle : CombatSpell
     public Entangle(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.EntangleText);
-        SpellId = 111;
+        SpellId = SpellId.Entangle;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 7;
         spellCombatInfo.Damage = 0;
@@ -43,7 +43,7 @@ public class Entangle : CombatSpell
             action.ManaCost = BaseManaCost;
         }
 
-        if (!target.GetAbilityEnabled(1) && !target.GetAbilityEnabled(94))
+        if (!target.GetAbilityEnabled(AbilityId.Flying) && !target.GetAbilityEnabled(AbilityId.Entangled))
         {
             int resistance = target.GetResistance();
             action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance);
@@ -55,7 +55,7 @@ public class Entangle : CombatSpell
     // CombatSpells.pas:1383
     public override void GetCombatDamageValues(CombatObject? source, CombatObject? target, ref AbilityDamageValues values)
     {
-        if (!target.GetAbilityEnabled(1) && !target.GetAbilityEnabled(94))
+        if (!target.GetAbilityEnabled(AbilityId.Flying) && !target.GetAbilityEnabled(AbilityId.Entangled))
         {
             int resistance = target.GetResistance();
             float hitRoleProbability = HitChance.HitRoleProbability(CombatInfo.Attack - resistance);

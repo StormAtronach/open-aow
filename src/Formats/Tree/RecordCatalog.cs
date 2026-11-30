@@ -161,6 +161,17 @@ internal sealed class ReflectionRecordCatalog : IRecordCatalog
             }
             list.Add(type);
         }
+
+        // Describe every unique record at registration, matching ReflectionEnumCatalog, so the
+        // first mid-game lookup (including one on an isolated thread, #417) never performs
+        // first-sight reflection lazily on a different thread than the game thread.
+        foreach ((string stored, List<Type> list) in _types)
+        {
+            if (list.Count == 1)
+            {
+                _described.Add(stored, RecordTypeInfo.Describe(list[0]));
+            }
+        }
     }
 
     public bool TryGet(string typeName, out RecordTypeInfo type)
@@ -193,6 +204,9 @@ internal sealed partial class RecordTypeInfo
 
     internal static RecordTypeInfo Describe(Type type)
     {
+        // Touch [StoredLayout] here so RecordValues.Transfer<T> never triggers first-sight
+        // reflection lazily mid-game or on an isolated thread (#417).
+        _ = type.IsDefined(typeof(StoredLayoutAttribute), inherit: false);
         StructLayoutAttribute? layout = type.StructLayoutAttribute;
         if (type is not { IsValueType: true, IsEnum: false } || layout is null || layout.Value != LayoutKind.Explicit || layout.Size <= 0)
         {
@@ -203,7 +217,7 @@ internal sealed partial class RecordTypeInfo
         List<(FieldInfo Field, FieldOffsetAttribute? Offset)> raw = [.. type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             .Select(field => (Field: field, Offset: field.GetCustomAttribute<FieldOffsetAttribute>()))
             .Where(field => field.Offset is not null)];
-        HashSet<FieldInfo> consumed = [];
+        HashSet<string> consumed = [with(StringComparer.Ordinal)];
         List<RecordFieldInfo> named = [];
         List<(int Offset, int Length)> padding = [];
         foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
@@ -215,7 +229,7 @@ internal sealed partial class RecordTypeInfo
 
             FieldInfo image = raw.FirstOrDefault(field => field.Field.Name == $"{property.Name}Image").Field
                 ?? throw new InvalidOperationException($"{type.Name}.{property.Name} has no image field.");
-            _ = consumed.Add(image);
+            _ = consumed.Add(image.Name);
             int offset = image.GetCustomAttribute<FieldOffsetAttribute>()!.Value;
             int fieldSize = FieldSize(image);
             int storage = FlagsExtensions.StorageSize(property.PropertyType);
@@ -238,7 +252,7 @@ internal sealed partial class RecordTypeInfo
         }
         foreach ((FieldInfo? field, FieldOffsetAttribute? offset) in raw)
         {
-            if (consumed.Contains(field))
+            if (consumed.Contains(field.Name))
             {
                 continue;
             }

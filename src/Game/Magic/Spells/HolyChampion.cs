@@ -15,7 +15,7 @@ public class HolyChampion : UnitSpell
     public HolyChampion(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HolyChampionText);
-        SpellId = 36;
+        SpellId = SpellId.HolyChampion;
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Life;
@@ -28,7 +28,7 @@ public class HolyChampion : UnitSpell
     public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
-        return result && !target.GetAbilityEnabled(146) && !target.GetAbilityEnabled(160) && GetEngine().GamePack.AbilityControl[146].CanExpand(target);
+        return result && !target.GetAbilityEnabled(AbilityId.HolyChampion) && !target.GetAbilityEnabled(AbilityId.HolyChampionEnchantment) && GetEngine().GamePack.AbilityControl[AbilityId.HolyChampion].CanExpand(target);
     }
 
     // UnitSpells.pas:510
@@ -36,9 +36,9 @@ public class HolyChampion : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            if (target.ExpandAbility(160))
+            if (target.ExpandAbility(AbilityId.HolyChampionEnchantment))
             {
-                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(160).Enchantment;
+                UnitEnchantment enchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.HolyChampionEnchantment).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.SetSource(source.Player);
                 enchantment.DispelResistance = UnitDispelResistance.TruncateToSByte();

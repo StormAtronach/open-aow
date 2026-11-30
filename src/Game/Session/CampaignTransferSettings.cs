@@ -8,7 +8,7 @@ using Aow.Formats.Tree;
 
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
-
+using Aow.Game.Magic.Spells;
 using Aow.Game.Units;
 
 using Aow.Game.World.Map;
@@ -48,7 +48,7 @@ public sealed class CampaignTransferSettings : EngineObject
 
     private int _researchPercentage;
     private readonly Int32List _spells;
-    private int _researchSpellId;
+    private SpellId? _researchSpellId = null;
     private int _researchPointsLeft;
 
     public Int32List SelectedHeroes { get; }
@@ -81,15 +81,25 @@ public sealed class CampaignTransferSettings : EngineObject
         persister.Object("Items", objectValue: Items);
         persister.Object("Units", objectValue: Units);
         persister.Int32List(name: "Spells", list: _spells);
-        _researchSpellId = persister.Int32("ResearchSpellId", value: _researchSpellId);
+        _researchSpellId = persister.OptionalId("ResearchSpellId", value: _researchSpellId, width: IdWidth.Int32, fallback: 0);
         _researchPointsLeft = persister.Int32("ResearchPointsLeft", value: _researchPointsLeft);
         _researchPercentage = persister.Int32("ResearchPercentage", value: _researchPercentage);
         if (persister.Loading)
         {
+            for (int i = 0; i < Heroes.Count; i++)
+            {
+                Heroes.GetHero(i).MarkScopeTemporary();
+            }
+
+            for (int i = 0; i < Units.Count; i++)
+            {
+                Units.GetUnit(i).MarkScopeTemporary();
+            }
+
             Leader? leader = null;
             leader = persister.Created("Leader", objectValue: leader);
+            leader?.MarkScopeTemporary();
             SetLeader(leader);
-            _ = (leader?.Release());
         }
         else
         {
@@ -101,8 +111,24 @@ public sealed class CampaignTransferSettings : EngineObject
     public override void Clear()
     {
         base.Clear();
-        _ = (Leader?.Release());
-        Leader = null;
+        if (Leader is not null)
+        {
+            if (Leader.IsScopeTemporary)
+            {
+                Leader.DiscardScope();
+            }
+            else
+            {
+                _ = Leader.Release();
+            }
+
+            Leader = null;
+        }
+
+        for (int i = Heroes.Count - 1; i >= 0; i--)
+        {
+            Heroes.GetHero(i).DiscardScope();
+        }
 
         Heroes.Clear();
         Items.Clear();
@@ -113,10 +139,29 @@ public sealed class CampaignTransferSettings : EngineObject
     // Diplomacy.pas:1797
     public void SetLeader(Leader? leader)
     {
-        _ = (Leader?.Release());
+        if (ReferenceEquals(leader, Leader))
+        {
+            return;
+        }
 
+        Leader? previous = Leader;
         Leader = leader;
-        _ = (Leader?.AddRef());
+        if (previous is not null)
+        {
+            if (previous.IsScopeTemporary)
+            {
+                previous.DiscardScope();
+            }
+            else
+            {
+                _ = previous.Release();
+            }
+        }
+
+        if (Leader is not null && !Leader.IsScopeTemporary)
+        {
+            _ = Leader.AddRef();
+        }
     }
 
     // Diplomacy.pas:1804
@@ -167,6 +212,7 @@ public sealed class CampaignTransferSettings : EngineObject
             UnitUserList units = new(null) { Holder = CreationHolder() };
             sbyte player = (sbyte)strategicMap.Players.LocalPlayers[0];
             Leader = strategicMap.Players.GetPlayers(player).Leader.Copy<Leader>(GetEngine());
+            Leader.MarkScopeTemporary();
             Leader.RemoveEnchantments();
             Leader.RemoveHandicaps();
             _ = Leader.ExecuteCancelCasting();
@@ -201,11 +247,12 @@ public sealed class CampaignTransferSettings : EngineObject
             for (int i = 0, last = GetEngine().StrategicMap.UnitControl.GetCount() - 1; i <= last; i++)
             {
                 Troop troop = GetEngine().StrategicMap.UnitControl[i];
-                if (PlayerIdExtensions.ToOriginal(troop.Player) == player && troop.GetUnitType() != UnitType.Machine && (troop.GetMoveTypes() & (MoveTypes.Walking | MoveTypes.Flying)) != MoveTypes.None && troop is not Magic.Abilities.Leader && !troop.GetAbilityEnabled(155))
+                if (PlayerIdExtensions.ToOriginal(troop.Player) == player && troop.GetUnitType() != UnitType.Machine && (troop.GetMoveTypes() & (MoveTypes.Walking | MoveTypes.Flying)) != MoveTypes.None && troop is not Magic.Abilities.Leader && !troop.GetAbilityEnabled(AbilityId.Summoned))
                 {
                     if (troop is Hero)
                     {
                         Hero hero = troop.Copy<Hero>(GetEngine());
+                        hero.MarkScopeTemporary();
                         hero.SetOwner(Heroes);
                         hero.RemoveEnchantments();
                         hero.RemoveHandicaps();
@@ -236,15 +283,14 @@ public sealed class CampaignTransferSettings : EngineObject
                         }
 
                         hero.HeroItems.Clear();
-                        _ = hero.Release();
                     }
                     else
                     {
                         Troop newUnit = troop.Copy<Troop>(GetEngine());
+                        newUnit.MarkScopeTemporary();
                         newUnit.RemoveEnchantments();
                         newUnit.RemoveHandicaps();
                         _ = units.AddUnit(newUnit);
-                        _ = newUnit.Release();
                     }
                 }
             }

@@ -11,7 +11,7 @@ public class MarksmanshipAbility : MultiLevelAbility
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_marksmanshipText);
         AbilityType = AbilityType.Enhancement;
-        AbilityId = 32;
+        AbilityId = AbilityId.Marksmanship;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;
         MaxLevel = 4;
         LevelCosts[1] = 5;

@@ -14,7 +14,7 @@ public class CallFlames : CombatSpell
     public CallFlames(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_callFlamesText);
-        SpellId = 113;
+        SpellId = SpellId.CallFlames;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 9;
         spellCombatInfo.Damage = 3;

@@ -40,9 +40,8 @@ namespace Aow.Game;
 // DebugMessage, FStartupDirectory, FOptions
 public partial class GameEngine : OwningNode
 {
-    private int _messageCount;
 
-    internal event NotifyEvent<EngineDebugNotification>? DebugMessageWritten;
+    internal event EventHandler<DebugMessageEventArgs>? DebugMessageWritten;
 
     private string _startupDirectory = "";
 
@@ -202,14 +201,12 @@ public partial class GameEngine : OwningNode
         {
             HostLog.DebugChannel(logger, channel: nameof(DebugChannel.User), text: S);
         }
-        EngineDebugNotification notification = new();
-        EngineDebugNotification.DebugInfo info = notification.Info;
+        EngineDebugNotification.DebugInfo info = default;
         info.Channel = DebugChannel.User;
         info.Text = S;
-        notification.Info = info;
-        NotifyEvent<EngineDebugNotification>? handlers = DebugMessageWritten;
+        EventHandler<DebugMessageEventArgs>? handlers = DebugMessageWritten;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(DebugMessageWritten));
-        handlers?.Invoke(notification);
+        handlers?.Invoke(this, e: new DebugMessageEventArgs(info));
     }
 
     // Engine.pas:8805
@@ -220,34 +217,12 @@ public partial class GameEngine : OwningNode
         {
             HostLog.DebugChannel(logger, channel: channel.ToString(), text: S);
         }
-        EngineDebugNotification notification = new();
-        EngineDebugNotification.DebugInfo info = notification.Info;
+        EngineDebugNotification.DebugInfo info = default;
         info.Channel = channel;
         info.Text = S;
-        notification.Info = info;
-        NotifyEvent<EngineDebugNotification>? handlers = DebugMessageWritten;
+        EventHandler<DebugMessageEventArgs>? handlers = DebugMessageWritten;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(DebugMessageWritten));
-        handlers?.Invoke(notification);
-    }
-
-    // Engine.pas:8819
-    public void ResetMessageCount()
-    {
-        InitializeMessage(out EngineMessage message, messageId: 1, sender: this, sequence: _messageCount + 1);
-        MessageProc(ref message, sender: this);
-        _messageCount = 0;
-    }
-
-    // Engine.pas:8828
-    public int IncrementMessageCount()
-    {
-        _messageCount += 1;
-        if (_messageCount > 268435455)
-        {
-            ResetMessageCount();
-        }
-
-        return _messageCount;
+        handlers?.Invoke(this, e: new DebugMessageEventArgs(info));
     }
 
     // Engine.pas:8835
@@ -536,33 +511,24 @@ public partial class GameEngine : OwningNode
 
     internal const EngineModes VerifyClasses = EngineModes.VerifyEObjects;
 
-    private static void InitializeMessage(out EngineMessage message, int messageId, EngineObject sender, int sequence)
-    {
-        message = default;
-        message.MessageId = messageId;
-        message.Sequence = sequence;
-        message.Sender = sender;
-        message.Result = -1;
-    }
-
     internal static void UnregisterSoundEngineClasses(GameEngine engine) => engine.UnregisterEngineClasses([EngineClass.Of<SfxSequence>(), EngineClass.Of<SfxLibrary>(), EngineClass.Of<Sfx>()]);
 
     internal static void UnregisterStorms(GameEngine engine)
     {
         SpellControl spells = engine.GamePack.SpellControl;
-        spells.UnregisterSpellId(3);
-        spells.UnregisterSpellId(5);
-        spells.UnregisterSpellId(6);
-        spells.UnregisterSpellId(7);
-        spells.UnregisterSpellId(4);
-        spells.UnregisterSpellId(9);
+        spells.UnregisterSpellId(SpellId.FireStorm);
+        spells.UnregisterSpellId(SpellId.DeathStorm);
+        spells.UnregisterSpellId(SpellId.DivineStorm);
+        spells.UnregisterSpellId(SpellId.LightningStorm);
+        spells.UnregisterSpellId(SpellId.IceStorm);
+        spells.UnregisterSpellId(SpellId.Pestilence);
     }
 
     internal static void UnregisterMountain(GameEngine engine)
     {
         engine.UnregisterEngineClasses([EngineClass.Of<MountainMapObject>(), EngineClass.Of<MountainMapObjectResource>(), EngineClass.Of<RaiseTerrainTokenEvent>(), EngineClass.Of<RaisedMountain>(), EngineClass.Of<RaisedMountain.Resource>()]);
         // { Original unregisters spell 12, although Raise Terrain registers as spell 19. }
-        engine.GamePack.SpellControl.UnregisterSpellId(12);
+        engine.GamePack.SpellControl.UnregisterSpellId(SpellId.PoisonPlants);
     }
 
     internal static void RegisterBorderHex(GameEngine engine) => engine.RegisterEngineClasses([EngineClass.Of<BorderHex>(), EngineClass.Of<BorderHex.Resource>()]);
@@ -590,7 +556,7 @@ public partial class GameEngine : OwningNode
     internal static void UnregisterHolyGround(GameEngine engine)
     {
         engine.UnregisterEngineClasses([EngineClass.Of<HolyGround>(), EngineClass.Of<HolyGround.Resource>(), EngineClass.Of<HolyGroundSpellTokenEvent>()]);
-        engine.GamePack.SpellControl.UnregisterSpellId(13);
+        engine.GamePack.SpellControl.UnregisterSpellId(SpellId.HolyWoods);
     }
 
     internal static void UnregisterOverlayObject(GameEngine engine) => engine.UnregisterEngineClasses([EngineClass.Of<OverlayObject>(), EngineClass.Of<OverlayObject.Resource>()]);

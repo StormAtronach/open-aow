@@ -1,8 +1,9 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
+using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 
 namespace Aow.Game.Combat.Actions;
@@ -13,14 +14,14 @@ public class DispelMagicSpellCombatAction(CustomNode owner) : DispelMagicCombatA
     // UnitSpells.pas:975
     public new const int ClassId = 131_793;
 
-    public int SpellId { get; set; }
+    public SpellId? SpellId { get; set; } = null;
     public int ManaCost { get; set; }
 
     // UnitSpells.pas:980
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        SpellId = persister.Int32("SpellId", value: SpellId);
+        SpellId = persister.OptionalId("SpellId", value: SpellId, width: IdWidth.Int32, fallback: 0);
         ManaCost = persister.Int32("ManaCost", value: ManaCost);
     }
 
@@ -31,10 +32,10 @@ public class DispelMagicSpellCombatAction(CustomNode owner) : DispelMagicCombatA
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
             GamePack gamePack = GetEngine().GamePack;
-            if (gamePack.SpellControl[SpellId] is not null)
+            if (gamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))] is not null)
             {
                 CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-                gamePack.SpellControl[SpellId].CastingDone(source.Troop, mana: ManaCost);
+                gamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastingDone(source.Troop, mana: ManaCost);
             }
         }
     }

@@ -20,7 +20,7 @@ public class DispelMagic : UnitSpell
     public DispelMagic(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DispelMagicText);
-        SpellId = 8;
+        SpellId = SpellId.DispelMagic;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Cosmos;
@@ -114,5 +114,5 @@ public class DispelMagic : UnitSpell
     }
 
     // UnitSpells.pas:1013
-    public int GetDispelMana(Troop? source) => (source.GetOwnAbilityLevel(52) * 15) + 25;
+    public int GetDispelMana(Troop? source) => (source.GetOwnAbilityLevel(AbilityId.SpellCasting) * 15) + 25;
 }

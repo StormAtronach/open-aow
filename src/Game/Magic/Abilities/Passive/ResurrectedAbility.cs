@@ -10,7 +10,7 @@ public class ResurrectedAbility : AdjustableAbility
     public ResurrectedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ResurrectedText);
-        AbilityId = 128;
+        AbilityId = AbilityId.Resurrected;
         AbilityType = AbilityType.Handicap;
         SelectionTypes = AbilitySelectionTypes.None;
     }

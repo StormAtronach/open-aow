@@ -12,7 +12,7 @@ public class CosmagicSurgeryAbility : UnitEnchantmentAbility
     public CosmagicSurgeryAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CosmagicSurgeryText);
-        AbilityId = 126;
+        AbilityId = AbilityId.CosmagicSurgery;
     }
 
     // AoWAb.PAS:917

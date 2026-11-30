@@ -19,7 +19,7 @@ public class Tornado : GlobalTargetSpell
     public Tornado(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TornadoText);
-        SpellId = 68;
+        SpellId = SpellId.Tornado;
         AboveGroundOnly = true;
     }
 

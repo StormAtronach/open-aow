@@ -14,7 +14,7 @@ public class SacrificialFlame : CombatSpell
     public SacrificialFlame(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_sacrificialFlameText);
-        SpellId = 128;
+        SpellId = SpellId.SacrificialFlame;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 5;

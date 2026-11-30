@@ -11,7 +11,7 @@ public class NaturesBlessingAbility : DurationAbility
     public NaturesBlessingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_naturesBlessingText);
-        AbilityId = 99;
+        AbilityId = AbilityId.NaturesBlessing;
         AbilityType = AbilityType.Enchantment;
         SelectionTypes = AbilitySelectionTypes.None;
         DurationMode = DurationMode.Day;

@@ -16,7 +16,7 @@ namespace Aow.Game.World.Terrain;
 
 // { ot=1 }
 // Amount, GenerateMode
-public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner)
+public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget
 {
 
     // Gems.pas:53
@@ -52,21 +52,26 @@ public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner)
             ArmyEntered(message.Param[0].As<ArmyHexSprite>());
             return;
         }
+    }
 
-        if (message.MessageId == 4608 && message.HexNumber == 0)
+    public virtual bool? UpdateAITarget(AITargetQuery query, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0)
         {
-            AITargetInfo info = message.Param[0].As<AITargetQuery>().Info;
-            AITargetData data = message.Param[0].As<AITargetQuery>().Data;
+            AITargetInfo info = query.Info;
+            AITargetData data = query.Data;
             int priority = data.Priority;
             priority = UpdateAITarget(in info, priority);
-            message.Param[0].As<AITargetQuery>().Info = info;
+            query.Info = info;
             data.Priority = priority;
-            message.Param[0].As<AITargetQuery>().Data = data;
-            if (message.Param[0].As<AITargetQuery>().Data.Priority < 0)
+            query.Data = data;
+            if (query.Data.Priority < 0)
             {
-                message.Result = 1;
+                return true;
             }
         }
+
+        return null;
     }
 
     // Gems.pas:87

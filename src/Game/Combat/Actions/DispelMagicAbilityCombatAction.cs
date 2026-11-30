@@ -17,6 +17,6 @@ public class DispelMagicAbilityCombatAction(CustomNode owner) : DispelMagicComba
     {
         base.Execute(combat);
         CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-        GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(60).SetEnabled(source.Troop, enabled: false);
+        GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic).SetEnabled(source.Troop, enabled: false);
     }
 }

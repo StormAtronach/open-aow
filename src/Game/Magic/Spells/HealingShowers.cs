@@ -18,7 +18,7 @@ public class HealingShowers : GlobalTargetSpell
     public HealingShowers(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_healingShowersText);
-        SpellId = 73;
+        SpellId = SpellId.HealingShowers;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Water;

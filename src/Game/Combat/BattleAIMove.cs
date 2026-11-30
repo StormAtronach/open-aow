@@ -1,6 +1,8 @@
 #nullable disable warnings
 // Translated from AoWTC.pas.
 using Aow.Game.Draw;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 
 namespace Aow.Game.Combat;
 
@@ -8,8 +10,8 @@ namespace Aow.Game.Combat;
 public class BattleAIMove
 {
     public BattleAIMoveType MoveType { get; init; }
-    public short Ability { get; init; }
-    public short Spell { get; init; }
+    public AbilityId Ability { get; init; }
+    public SpellId? Spell { get; init; } = null;
     public int Value { get; set; }
     public int GroupValue { get; set; }
     public TacticalBattleUnitHexSprite? UnitHexSprite { get; init; }

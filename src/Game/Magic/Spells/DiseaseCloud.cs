@@ -14,7 +14,7 @@ public class DiseaseCloud : CombatSpell
     public DiseaseCloud(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_diseaseCloudText);
-        SpellId = 104;
+        SpellId = SpellId.DiseaseCloud;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 3;

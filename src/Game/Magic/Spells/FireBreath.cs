@@ -14,7 +14,7 @@ public class FireBreath : CombatSpell
     public FireBreath(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireBreathText);
-        SpellId = 114;
+        SpellId = SpellId.FireBreath;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 5;

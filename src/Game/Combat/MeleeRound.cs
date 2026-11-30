@@ -109,18 +109,18 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
             strike.Side = side;
             if (i == 0 || (i == 1 && side != firstSide))
             {
-                if (side == CombatSideIndex.Attacker && i == 0 && source.GetAbilityEnabled(111))
+                if (side == CombatSideIndex.Attacker && i == 0 && source.GetAbilityEnabled(AbilityId.Charge))
                 {
                     strike.DamageBonus += 2;
                 }
 
-                if (target.GetAbilityEnabled(113))
+                if (target.GetAbilityEnabled(AbilityId.Parry))
                 {
                     strike.AttackBonus -= 2;
                 }
             }
 
-            bool condition = source.GetAbilityEnabled(146) || source.GetAbilityEnabled(160);
+            bool condition = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
             if (condition)
             {
                 Alignment alignment = target.GetAlignment();
@@ -133,7 +133,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 strike.AttackBonus += 2;
             }
 
-            bool test = source.GetAbilityEnabled(147) || source.GetAbilityEnabled(161);
+            bool test = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
             if (test)
             {
                 Alignment alignment = target.GetAlignment();
@@ -146,7 +146,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 strike.AttackBonus += 2;
             }
 
-            if (source.GetAbilityEnabled(112) && target.GetAbilityEnabled(63))
+            if (source.GetAbilityEnabled(AbilityId.DragonSlaying) && target.GetAbilityEnabled(AbilityId.Dragon))
             {
                 strike.AttackBonus += 3;
                 strike.DamageBonus += 3;
@@ -191,7 +191,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         Reset();
         _attackerUnit = attacker;
         _defenderUnit = defender;
-        AttackerDamageTypes = Creator.GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(attacker);
+        AttackerDamageTypes = Creator.GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(attacker);
         _defenderDamageTypes = DamageTypes.None;
         if (AttackerDamageTypes != DamageTypes.None)
         {
@@ -207,11 +207,11 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         _attackerUnit = attacker;
         _defenderUnit = defender;
         GamePack gamePack = Creator.GetEngine().GamePack;
-        AttackerDamageTypes = gamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(attacker);
+        AttackerDamageTypes = gamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(attacker);
         if (AttackerDamageTypes != DamageTypes.None)
         {
             _attackerStrikes = 2;
-            if (_attackerUnit.GetAbilityEnabled(115))
+            if (_attackerUnit.GetAbilityEnabled(AbilityId.ExtraStrike))
             {
                 _attackerStrikes += 1;
             }
@@ -221,10 +221,10 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
             _attackerStrikes = 0;
         }
 
-        _defenderDamageTypes = gamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(defender);
+        _defenderDamageTypes = gamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(defender);
         _defenderStrikes = _defenderDamageTypes != DamageTypes.None ? 2 : 0;
 
-        CombatSideIndex side = _defenderUnit.GetAbilityEnabled(116) && !_attackerUnit.GetAbilityEnabled(116) && _defenderStrikes != 0
+        CombatSideIndex side = _defenderUnit.GetAbilityEnabled(AbilityId.FirstStrike) && !_attackerUnit.GetAbilityEnabled(AbilityId.FirstStrike) && _defenderStrikes != 0
             ? CombatSideIndex.Defender
             : CombatSideIndex.Attacker;
 
@@ -257,18 +257,18 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
             strike.Side = side;
             if (i == 0 || (i == 1 && side != firstSide))
             {
-                if (side == CombatSideIndex.Attacker && i == 0 && source.GetAbilityEnabled(111))
+                if (side == CombatSideIndex.Attacker && i == 0 && source.GetAbilityEnabled(AbilityId.Charge))
                 {
                     strike.DamageBonus += 2;
                 }
 
-                if (target.GetAbilityEnabled(113))
+                if (target.GetAbilityEnabled(AbilityId.Parry))
                 {
                     strike.AttackBonus -= 2;
                 }
             }
 
-            bool condition = source.GetAbilityEnabled(146) || source.GetAbilityEnabled(160);
+            bool condition = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
             if (condition)
             {
                 Alignment alignment = target.GetAlignment();
@@ -281,7 +281,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 strike.DamageBonus += 2;
             }
 
-            bool test = source.GetAbilityEnabled(147) || source.GetAbilityEnabled(161);
+            bool test = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
             if (test)
             {
                 Alignment alignment = target.GetAlignment();
@@ -294,7 +294,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 strike.DamageBonus += 2;
             }
 
-            if (source.GetAbilityEnabled(112) && target.GetAbilityEnabled(63))
+            if (source.GetAbilityEnabled(AbilityId.DragonSlaying) && target.GetAbilityEnabled(AbilityId.Dragon))
             {
                 strike.AttackBonus += 3;
                 strike.DamageBonus += 3;
@@ -343,7 +343,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         if (AttackerDamageTypes != DamageTypes.None && !attacker.GetLocked())
         {
             _attackerStrikes = 2;
-            if (_attacker.GetAbilityEnabled(115))
+            if (_attacker.GetAbilityEnabled(AbilityId.ExtraStrike))
             {
                 _attackerStrikes += 1;
             }
@@ -356,7 +356,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         _defenderDamageTypes = CombatObject.MeleeDamageTypes(defender);
         _defenderStrikes = _defenderDamageTypes != DamageTypes.None && !defender.GetLocked() ? 2 : 0;
 
-        CombatSideIndex side = defender.GetAbilityEnabled(116) && !attacker.GetAbilityEnabled(116) && _defenderStrikes != 0
+        CombatSideIndex side = defender.GetAbilityEnabled(AbilityId.FirstStrike) && !attacker.GetAbilityEnabled(AbilityId.FirstStrike) && _defenderStrikes != 0
             ? CombatSideIndex.Defender
             : CombatSideIndex.Attacker;
 
@@ -374,7 +374,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         if (AttackerDamageTypes != DamageTypes.None && !_attacker.GetLocked())
         {
             _attackerStrikes = 2;
-            if (_attacker.GetAbilityEnabled(115))
+            if (_attacker.GetAbilityEnabled(AbilityId.ExtraStrike))
             {
                 _attackerStrikes += 1;
             }
@@ -399,7 +399,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                         int damage = _attacker.GetDamage();
                         int attack = _attacker.GetAttack();
                         result.Generate(_attacker, target: _defender, attack: (attack + strike.AttackBonus).TruncateToSByte(), damage: (damage + strike.DamageBonus).TruncateToSByte(), damageTypes: AttackerDamageTypes);
-                        if (_attacker.GetAbilityEnabled(118))
+                        if (_attacker.GetAbilityEnabled(AbilityId.LifeStealing))
                         {
                             result.StrikeMode |= StrikeModes.LifeStealing;
                         }
@@ -437,7 +437,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         bool lifeStealing;
         if (source is not null)
         {
-            lifeStealing = source.GetAbilityEnabled(118);
+            lifeStealing = source.GetAbilityEnabled(AbilityId.LifeStealing);
             if (lifeStealing && _defender is CombatUnit defender && defender.Troop.GetUnitType() == UnitType.Machine)
             {
                 lifeStealing = false;
@@ -445,7 +445,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         }
         else
         {
-            lifeStealing = _attackerUnit.GetAbilityEnabled(118);
+            lifeStealing = _attackerUnit.GetAbilityEnabled(AbilityId.LifeStealing);
             if (lifeStealing && _defenderUnit.GetUnitType() == UnitType.Machine)
             {
                 lifeStealing = false;

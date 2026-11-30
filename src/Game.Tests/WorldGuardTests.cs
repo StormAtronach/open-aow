@@ -24,7 +24,7 @@ public sealed class WorldGuardTests
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable scope = EngineFixture.UseMap(map);
         int notifiedCount = 0;
-        map.StructureDestroyed += _ => notifiedCount++;
+        map.StructureDestroyed += (_, _) => notifiedCount++;
         Structure structure = new(null);
         Assert.Null(structure.GetEngine());
 
@@ -86,10 +86,10 @@ public sealed class WorldGuardTests
         StrategicMap.Current = unslottedMap;
         try
         {
-            CityRegistrar.MapLoaded(unslottedMap);
+            CityRegistrar.MapLoaded(null, e: new GameMapEventArgs(unslottedMap));
             GameMap detachedMap = new(null);
             Assert.Null(detachedMap.GetEngine());
-            CityRegistrar.MapLoaded(detachedMap);
+            CityRegistrar.MapLoaded(null, e: new GameMapEventArgs(detachedMap));
         }
         finally
         {

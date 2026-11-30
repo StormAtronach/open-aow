@@ -48,10 +48,22 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
     {
         for (int i = Count - 1; i >= 0; i--)
         {
-            this[i].SetOwner(null);
+            Troop troop = this[i];
+            troop.SetOwner(null);
+            troop.DiscardScope();
         }
 
         ClearChildren();
+    }
+
+    // Marks every troop in this list as a scope temporary. The caller discards the list inside
+    // the same operation, and none of the troops enter play.
+    internal void MarkScopeTemporaries()
+    {
+        for (int i = 0; i < Count; i++)
+        {
+            this[i].MarkScopeTemporary();
+        }
     }
 
     // Unit.PAS:2184
@@ -125,6 +137,7 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
         if (CanDeleteUnit(troop))
         {
             troop.SetOwner(null);
+            troop.DiscardScope();
         }
         else
         {
@@ -177,9 +190,16 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
             PlaceChild(index, child: null);
         }
 
-        if (GetChild(index) is not null)
+        if (GetChild(index) is Troop occupied)
         {
-            _ = this[index].Release();
+            if (occupied.IsScopeTemporary)
+            {
+                occupied.DiscardScope();
+            }
+            else
+            {
+                _ = occupied.Release();
+            }
         }
 
         PlaceChild(index, child: troop);

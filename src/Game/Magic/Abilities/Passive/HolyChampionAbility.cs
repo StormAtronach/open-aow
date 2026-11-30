@@ -12,7 +12,7 @@ public class HolyChampionAbility : EnhancementAbility
     public HolyChampionAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HolyChampionText);
-        AbilityId = 146;
+        AbilityId = AbilityId.HolyChampion;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;
     }
 

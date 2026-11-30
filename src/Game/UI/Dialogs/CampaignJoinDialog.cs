@@ -71,8 +71,8 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
         if (leaderSetupControl.Status == LeaderSetupControl.LeaderSetupStatus.Done)
         {
             Leader leader = leaderSetupControl.OriginalLeader.Copy<Leader>(UI.Engine);
+            leader.MarkScopeTemporary();
             UI.WorldMap.Campaign.TransferSettings.SetLeader(leader);
-            _ = leader.Release();
             FinishSelection();
         }
         else

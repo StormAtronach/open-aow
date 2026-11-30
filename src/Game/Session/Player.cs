@@ -116,13 +116,13 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
     private int _updateCount;
 
-    public event NotifyEvent<Player>? GemsChanged;
+    public event EventHandler? GemsChanged;
 
-    public event NotifyEvent<Player>? IncomeChanged;
+    public event EventHandler? IncomeChanged;
 
-    public event NotifyEvent<Player>? UpkeepChanged;
+    public event EventHandler? UpkeepChanged;
 
-    public event NotifyEvent<Player>? LogbookChanged;
+    public event EventHandler? LogbookChanged;
 
     public PlayerStructureList Structures { get; }
 
@@ -796,7 +796,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     {
         if (_updateCount == 0)
         {
-            LogbookChanged?.Invoke(this);
+            LogbookChanged?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -815,10 +815,10 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         _updateCount -= 1;
         if (_updateCount == 0)
         {
-            GemsChanged?.Invoke(this);
-            UpkeepChanged?.Invoke(this);
+            GemsChanged?.Invoke(this, e: EventArgs.Empty);
+            UpkeepChanged?.Invoke(this, e: EventArgs.Empty);
             UpdateIncome();
-            LogbookChanged?.Invoke(this);
+            LogbookChanged?.Invoke(this, e: EventArgs.Empty);
         }
 
         Structures.EndUpdate();
@@ -827,7 +827,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:586
-    public void ArmiesChanged(object sender)
+    public void ArmiesChanged(object? sender, EventArgs e)
     {
         if (Armies.Count == 0)
         {
@@ -841,7 +841,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         Gems = value;
         if (_updateCount == 0)
         {
-            GemsChanged?.Invoke(this);
+            GemsChanged?.Invoke(this, e: EventArgs.Empty);
         }
 
         StrategicMap strategicMap = GetEngine().StrategicMap;
@@ -889,7 +889,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
         if (_updateCount == 0)
         {
-            IncomeChanged?.Invoke(this);
+            IncomeChanged?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -924,7 +924,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         ArmyUpkeep = value;
         if (_updateCount == 0)
         {
-            UpkeepChanged?.Invoke(this);
+            UpkeepChanged?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -934,7 +934,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         _magicUpkeep = value;
         if (_updateCount == 0)
         {
-            UpkeepChanged?.Invoke(this);
+            UpkeepChanged?.Invoke(this, e: EventArgs.Empty);
         }
     }
 
@@ -1109,7 +1109,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 {
                     StrategicMap strategicMap = GetEngine().StrategicMap;
                     hero = strategicMap.HeroControl[i];
-                    if (!hero.HeroStatus.Contains(HeroStatuses.Died) && PlayerIdExtensions.ToOriginal(hero.Player) <= 0 && hero.Owner is null && hero.GetAbilityEnabled(52) && hero.GetLevel() >= 2 && hero.GetLevel() <= 3)
+                    if (!hero.HeroStatus.Contains(HeroStatuses.Died) && PlayerIdExtensions.ToOriginal(hero.Player) <= 0 && hero.Owner is null && hero.GetAbilityEnabled(AbilityId.SpellCasting) && hero.GetLevel() >= 2 && hero.GetLevel() <= 3)
                     {
                         Status playerRelation = strategicMap.Races.GetRace(hero.Race).GetPlayerRelation(PlayerIndex);
                         if (playerRelation is Session.Status.Polite or Session.Status.Friendly && hero.JoinAmount(PlayerIndex) < Gems)

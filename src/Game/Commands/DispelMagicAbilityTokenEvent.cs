@@ -41,7 +41,7 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         Troop? source = strategicMap.UnitControl.FindUnit(SourceId);
         Troop? target = strategicMap.UnitControl.FindUnit(TargetId);
-        DispelMagicAbility ability = GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(60);
+        DispelMagicAbility ability = GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic);
         bool success = source is not null && (byte)PlayerIdExtensions.ToOriginal(source.Player) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) && target is not null && (byte)PlayerIdExtensions.ToOriginal(target.Player) == (byte)PlayerIdExtensions.ToOriginal(TargetPlayer);
         success = success && ability.GetEnabled(source);
         if (success)

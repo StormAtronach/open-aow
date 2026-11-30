@@ -14,7 +14,7 @@ public class SolarFlare : CombatSpell
     public SolarFlare(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_solarFlareText);
-        SpellId = 100;
+        SpellId = SpellId.SolarFlare;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 4;

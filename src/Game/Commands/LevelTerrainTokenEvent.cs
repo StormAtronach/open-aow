@@ -23,8 +23,8 @@ public class LevelTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
         PlayDefaultEffects(Location.X, Location.Y, layer: Location.MapLevel);
         LevelTerrain();
         GamePack gamePack = GetEngine().GamePack;
-        Spell? spell = gamePack.SpellControl[EventSpellId];
-        gamePack.SpellControl[EventSpellId].CastingDone(source, mana: spell.BaseManaCost);
+        Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
         return false;
     }
 
@@ -38,7 +38,7 @@ public class LevelTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
                 MapField mapField = level.Field[walk.X, walk.Y];
-                if (((GlobalTargetSpell)(object?)GetEngine().GamePack.SpellControl[18]).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
+                if (((GlobalTargetSpell)(object?)GetEngine().GamePack.SpellControl[SpellId.LevelTerrain]).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
                 {
                     GetEngine().StrategicMap.ClearTerrain(walk.X, walk.Y, L: Location.MapLevel, radius: 0, terrainType: -1);
                     if (mapField.Terrain == TerrainType.Earth)

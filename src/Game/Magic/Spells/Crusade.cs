@@ -22,7 +22,7 @@ public class Crusade : Spell
     public Crusade(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_crusadeText);
-        SpellId = 75;
+        SpellId = SpellId.Crusade;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 4;
@@ -60,7 +60,7 @@ public class Crusade : Spell
                 {
                     newUnit = new Unit(null) { Holder = CreationHolder() };
                     newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(LargeUnitResourceIds[unitIndex]));
-                    _ = newUnit.ExpandAbility(101);
+                    _ = newUnit.ExpandAbility(AbilityId.Crusader);
                     _ = party.Army.AddUnit(newUnit);
                     _ = newUnit.Release();
                 }
@@ -82,7 +82,7 @@ public class Crusade : Spell
                         newUnit = new Unit(null) { Holder = CreationHolder() };
                         unitIndex = GetEngine().StrategicMap.Random(2);
                         newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(FootUnitResourceIds[unitIndex]));
-                        _ = newUnit.ExpandAbility(101);
+                        _ = newUnit.ExpandAbility(AbilityId.Crusader);
                         _ = party.Army.AddUnit(newUnit);
                         _ = newUnit.Release();
                     }
@@ -106,7 +106,7 @@ public class Crusade : Spell
                 {
                     newUnit = new Unit(null) { Holder = CreationHolder() };
                     newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(MountedUnitResourceIds[unitIndex]));
-                    _ = newUnit.ExpandAbility(101);
+                    _ = newUnit.ExpandAbility(AbilityId.Crusader);
                     _ = party.Army.AddUnit(newUnit);
                     _ = newUnit.Release();
                 }
@@ -165,11 +165,11 @@ public class Crusade : Spell
             if (strategicMap.Watching(hexX, hexY, L: hexLevel, radius: 0))
             {
                 GamePack gamePack = GetEngine().GamePack;
-                if (gamePack.SpellControl[34].CastImages.GetImageSequence(0) is not null)
+                if (gamePack.SpellControl[SpellId.WarpParty].CastImages.GetImageSequence(0) is not null)
                 {
                     // { Original uses Warp Party's images for Crusade parties. }
                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                    animation.SetImageSequence(gamePack.SpellControl[34].CastImages.GetImageSequence(0));
+                    animation.SetImageSequence(gamePack.SpellControl[SpellId.WarpParty].CastImages.GetImageSequence(0));
                     animation.AnimationLevel = 28;
                     int partyHexLevel = party.HexLevel;
                     int partyHexY = party.HexY;

@@ -11,7 +11,7 @@ public class EnchantedWeaponAbility : UnitEnchantmentAbility
     public EnchantedWeaponAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_enchantedWeaponText);
-        AbilityId = 154;
+        AbilityId = AbilityId.EnchantedWeapon;
     }
 
     // PassiveAb.pas:1081

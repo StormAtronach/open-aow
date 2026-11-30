@@ -70,7 +70,7 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
             {
                 CombatAbilityRef ability = UI.General.CombatUnit.Abilities[drawItem];
                 CombatMode combatMode = UI.Engine.GamePack.AbilityControl[ability.Ability].GetCombatMode(UI.General.CombatUnit.Unit.Troop);
-                bool test = combatMode is not (>= CombatMode.ShortRange and <= CombatMode.LongRange) && UI.General.CombatUnit.Abilities[drawItem].Ability != 52;
+                bool test = combatMode is not (>= CombatMode.ShortRange and <= CombatMode.LongRange) && UI.General.CombatUnit.Abilities[drawItem].Ability != AbilityId.SpellCasting;
                 if (!test)
                 {
                     int moves = UI.General.CombatUnit.Unit.Troop.Moves;
@@ -112,7 +112,7 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
                 if (button == MouseButton.Right && UI.General.CombatUnit is not null)
                 {
                     object? objectValue = UnitAbilityList.Items.Objects[UnitAbilityList.Selected];
-                    Ability? ability = UI.Engine.GamePack.AbilityControl[ObjectToInt(objectValue)];
+                    Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
                     if (ability is not null)
                     {
                         InfoBanner.SetInfoBanner(caption: ability.GetName(UI.General.CombatUnit.Unit.Troop), banner: UI.InfoBanner, description: ability.Description);
@@ -131,7 +131,7 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
             {
                 CombatAbilityRef ability = UI.General.CombatUnit.Abilities[UnitAbilityList.HoverItem];
                 CombatMode combatMode = UI.Engine.GamePack.AbilityControl[ability.Ability].GetCombatMode(UI.General.CombatUnit.Unit.Troop);
-                if (combatMode is not (>= CombatMode.ShortRange and <= CombatMode.LongRange) && UI.General.CombatUnit.Abilities[UnitAbilityList.HoverItem].Ability != 52)
+                if (combatMode is not (>= CombatMode.ShortRange and <= CombatMode.LongRange) && UI.General.CombatUnit.Abilities[UnitAbilityList.HoverItem].Ability != AbilityId.SpellCasting)
                 {
                     return;
                 }

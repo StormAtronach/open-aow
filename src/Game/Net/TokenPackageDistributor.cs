@@ -66,9 +66,9 @@ public sealed class TokenPackageDistributor(TokenManager manager)
     }
 
     // NetworkE.pas:1128
-    public void DataPackageReceived(PlayerCommunicator sender)
+    public void DataPackageReceived(object? sender, EventArgs e)
     {
-        if (sender.ReceivedPackage is TokenPackage package)
+        if (((PlayerCommunicator)sender!).ReceivedPackage is TokenPackage package)
         {
             TokenPackageReceived(package);
         }

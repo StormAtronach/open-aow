@@ -51,13 +51,13 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
         {
             _angle = 0;
             GamePack gamePack = GetEngine().GamePack;
-            Spell? spell = gamePack.SpellControl[EventSpellId];
-            gamePack.SpellControl[EventSpellId].CastingDone(source, mana: spell.BaseManaCost);
+            Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
+            gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
             _ = GetEngine().StrategicMap.ValidateObservation(source.Player, Location.X, Location.Y, Location.MapLevel, radius: 2);
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (source.Player == strategicMap.SeatedPlayer || strategicMap.Watching(Location.X, Location.Y, L: Location.MapLevel, radius: 2))
             {
-                _ = GetEngine().GamePack.SpellControl[EventSpellId].CastSounds.Play(0);
+                _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);
             }
 
             // The original constructs a plain animation and stores it on the event. The later warp uses an image sequence.
@@ -126,13 +126,13 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                     log.ArmyView.Setup(army.Army, selection);
                     EventLog.DistributeLocationEventLog(y: army.HexY, x: army.HexX, log: log, player: PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(EventPlayerIndex)), level: army.HexLevel, execute: true);
                     _ = log.Release();
-                    MapCoordinate location = GetEngine().GamePack.SpellControl.GetSpell<Tornado>(68).CalculateWarpLocation(army, selection);
+                    MapCoordinate location = GetEngine().GamePack.SpellControl.GetSpell<Tornado>(SpellId.Tornado).CalculateWarpLocation(army, selection);
                     if (location != MapCoordinate.None)
                     {
                         StrategicMap watchingStrategicMap = GetEngine().StrategicMap;
                         if (source.Player == watchingStrategicMap.SeatedPlayer || watchingStrategicMap.Watching(Location.X, Location.Y, L: Location.MapLevel, radius: 2))
                         {
-                            _ = GetEngine().GamePack.SpellControl[EventSpellId].CastSounds.Play(1);
+                            _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(1);
                         }
 
                         ImageSequenceAnimation animation;
@@ -140,10 +140,10 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                         if (visibleForPlayerStrategicMap.SeatedPlayer == source.Player || visibleForPlayerStrategicMap.VisibleForPlayer(Location.X, Location.Y, Location.MapLevel, player: visibleForPlayerStrategicMap.SeatedPlayer))
                         {
                             GamePack engineGamePack = GetEngine().GamePack;
-                            if (engineGamePack.SpellControl[EventSpellId].CastImages.ImageSequences[1] is not null)
+                            if (engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[1] is not null)
                             {
                                 animation = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
-                                animation.SetImageSequence(engineGamePack.SpellControl[EventSpellId].CastImages.ImageSequences[1]);
+                                animation.SetImageSequence(engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[1]);
                                 _ = GetEngine().StrategicMap.PlaceHex(animation, Location.X, Location.Y, L: Location.MapLevel);
                             }
                         }
@@ -152,10 +152,10 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                         if (seatedPlayerStrategicMap.SeatedPlayer == source.Player || seatedPlayerStrategicMap.VisibleForPlayer(location.X, location.Y, location.MapLevel, player: seatedPlayerStrategicMap.SeatedPlayer))
                         {
                             GamePack setImageSequenceGamePack = GetEngine().GamePack;
-                            if (setImageSequenceGamePack.SpellControl[EventSpellId].CastImages.ImageSequences[1] is not null)
+                            if (setImageSequenceGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[1] is not null)
                             {
                                 animation = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
-                                animation.SetImageSequence(setImageSequenceGamePack.SpellControl[EventSpellId].CastImages.ImageSequences[1]);
+                                animation.SetImageSequence(setImageSequenceGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[1]);
                                 _ = GetEngine().StrategicMap.PlaceHex(animation, location.X, location.Y, L: location.MapLevel);
                             }
                         }
@@ -234,7 +234,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                     {
                         int x = Round((double)Math.Cos(angle) * radius) + xShift;
                         int y = Round((double)((double)Math.Sin(angle) * radius) * 0.5) + height;
-                        _ = GetEngine().GamePack.SpellControl[68].CastImages.Show(0, pixelX + x, pixelY - y, frame: 0, lockedSurface);
+                        _ = GetEngine().GamePack.SpellControl[SpellId.Tornado].CastImages.Show(0, pixelX + x, pixelY - y, frame: 0, lockedSurface);
                         angle = (float)((double)0.035 + angle);
                     }
                 }

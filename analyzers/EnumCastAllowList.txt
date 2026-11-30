@@ -49,7 +49,7 @@ M:Aow.Game.Combat.DamageTypeConversions.<G>$C2508D54DDEF202676F918945F876A91.ToF
 M:Aow.Game.Commands.CombatAbilityRangedTokenEvent.NextStrike
 M:Aow.Game.Commands.HeroUpdateTokenEvent.Execute(Aow.Game.Net.TokenExecutor)~Aow.Game.Net.ExecuteResult
 M:Aow.Game.Draw.ArmyHexSprite.MapFieldMessageProc(Aow.Game.World.Map.MapFieldMessage@)
-M:Aow.Game.Draw.BattleEffectSprite.NewFrame(System.Object)
+M:Aow.Game.Draw.BattleEffectSprite.NewFrame(System.Object,System.EventArgs)
 M:Aow.Game.Draw.DisplayController.BlitInvalidatedSurface(System.Int32)~Aow.Game.Draw.DisplayControllerError
 M:Aow.Game.Draw.DisplayController.BlitSurface(System.Int32)~Aow.Game.Draw.DisplayControllerError
 M:Aow.Game.Draw.DisplayController.FlipSurface(System.Int32)~Aow.Game.Draw.DisplayControllerError
@@ -129,7 +129,6 @@ M:Aow.Game.Units.UnitResource.#ctor(Aow.Engine.Nodes.CustomNode)
 M:Aow.Game.Units.UnitResource.Dispose
 M:Aow.Game.Units.UnitTypeConversions.<G>$285AA75683558D828475A8C1CD18FE78.ToUnitType~Aow.Game.Units.UnitType
 M:Aow.Game.Units.UnitTypeConversions.<G>$6B5F6652558ACAC4DE36017D44833FC7.ToFlag~Aow.Game.Units.UnitTypes
-M:Aow.Game.World.Map.MapField.GetMoveAction(System.Nullable{Aow.Game.Session.PlayerId})~Aow.Game.World.Movement.MoveAction
 M:Aow.Game.World.Map.MapField.GetWallType~Aow.Game.Combat.WallType
 M:Aow.Game.World.Map.OverlayCellConversions.<G>$402DE8865E11A561AF3EB29AF9ED9B77.FromOriginal(System.Int32)~Aow.Game.World.Map.FootprintCell{Aow.Game.World.Map.OverlayType}
 M:Aow.Game.World.Map.OverlayTypeConversions.<G>$D88A1712CA5ADB6947CE40915561F3FC.FromOriginal(System.Int32)~System.Nullable{Aow.Game.World.Map.OverlayType}
@@ -149,10 +148,8 @@ M:Aow.Game.World.Structures.CityEnchantmentIdConversions.<G>$8E8D400D7F2A8B18DCE
 M:Aow.Game.World.Structures.Dungeon.GeneratePrisoners
 M:Aow.Game.World.Structures.ExplorationSite.ExecuteTokenEvent(Aow.Game.Commands.StructureTokenEvent,Aow.Game.Net.TokenExecutor)~Aow.Game.Net.ExecuteResult
 M:Aow.Game.World.Structures.ExplorationSite.GenerateDefenders
-M:Aow.Game.World.Structures.PlayerStructure.MapFieldMessageProc(Aow.Game.World.Map.MapFieldMessage@)
 M:Aow.Game.World.Structures.ProductionPlace.MessageProc(Aow.Engine.Nodes.EngineMessage@,Aow.Engine.Nodes.EngineObject)
 M:Aow.Game.World.Terrain.Gems.GenerateGemsAmount
-M:Aow.Game.World.Terrain.ManaCrystals.MapFieldMessageProc(Aow.Game.World.Map.MapFieldMessage@)
 M:Aow.Headless.DirectedInputs.EquipItems
 M:Aow.Rtl.Host.PhysicalFileSystem.SetAttributes(System.String,System.Int32)~System.Int32
 M:Aow.SdlVerification.Run~System.Int32

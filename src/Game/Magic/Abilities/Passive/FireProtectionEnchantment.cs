@@ -11,7 +11,7 @@ public class FireProtectionEnchantment : UnitEnchantmentAbility
     public FireProtectionEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: FireProtectionText);
-        AbilityId = 167;
+        AbilityId = AbilityId.FireProtectionEnchantment;
     }
 
     // PassiveAb.pas:1062

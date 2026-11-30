@@ -25,7 +25,7 @@ public class Anarchy : CityTargetSpell
     public Anarchy(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_anarchyText);
-        SpellId = 72;
+        SpellId = SpellId.Anarchy;
         CityTargetMode = CityTargetModes.Enemy;
     }
 

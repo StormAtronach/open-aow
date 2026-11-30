@@ -21,9 +21,9 @@ public class SlowCombatAction(CustomNode owner) : ExclusiveCombatSpellCombatActi
         {
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
             CombatObject source = combat.CombatData.FindId(SourceId);
-            if (target.Troop.ExpandAbility(132))
+            if (target.Troop.ExpandAbility(AbilityId.Slow))
             {
-                UnitEnchantment enchantment = target.Troop.GetAbilityData<UnitEnchantmentAbilityData>(132).Enchantment;
+                UnitEnchantment enchantment = target.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Slow).Enchantment;
                 enchantment.SetUpkeep(0);
                 enchantment.SetSource(source.GetPlayer());
             }

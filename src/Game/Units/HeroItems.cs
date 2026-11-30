@@ -192,7 +192,7 @@ public sealed partial class HeroItems : ObservableNode, IChildList<Item>, IItemH
         => Items.Select(static item => item is not null ? item.OwnAbilityCount : 0).Prepend(0).Max();
 
     // Hero.PAS:498
-    public AbilityOwner? GetSuperlativeEnabledAbilityOwner(int abilityId)
+    public AbilityOwner? GetSuperlativeEnabledAbilityOwner(AbilityId abilityId)
     {
         AbilityOwner? result = null;
         for (int i = 0, last = Items.Count - 1; i <= last; i++)
@@ -211,7 +211,7 @@ public sealed partial class HeroItems : ObservableNode, IChildList<Item>, IItemH
     }
 
     // Hero.PAS:511
-    public AbilityOwner? GetSuperlativeAbilityOwner(int abilityId)
+    public AbilityOwner? GetSuperlativeAbilityOwner(AbilityId abilityId)
     {
         AbilityOwner? result = null;
         for (int i = 0, last = Items.Count - 1; i <= last; i++)
@@ -230,7 +230,7 @@ public sealed partial class HeroItems : ObservableNode, IChildList<Item>, IItemH
     }
 
     // Hero.PAS:524
-    public bool GetAbilityEnabled(int abilityId)
+    public bool GetAbilityEnabled(AbilityId abilityId)
     {
         bool result = false;
         result = Items.Any(item => item is not null && item.GetOwnAbilityEnabled(abilityId));
@@ -238,7 +238,7 @@ public sealed partial class HeroItems : ObservableNode, IChildList<Item>, IItemH
     }
 
     // Hero.PAS:537
-    public bool GetAbilitySet(int abilityId)
+    public bool GetAbilitySet(AbilityId abilityId)
     {
         bool result = false;
         result = Items.Any(item => item is not null && item.GetAbilitySetAt(abilityId));

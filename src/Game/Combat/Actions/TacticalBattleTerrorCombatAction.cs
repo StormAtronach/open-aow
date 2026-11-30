@@ -3,6 +3,7 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Units;
 
 namespace Aow.Game.Combat.Actions;
@@ -35,13 +36,13 @@ public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(o
         if (_succeeded)
         {
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(_targetId);
-            _ = GetEngine().GamePack.AbilityControl[108].Expand(target.Troop);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(target.Troop);
         }
 
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
             CombatUnit source = combat.CombatData.FindId<CombatUnit>(_sourceId);
-            GetEngine().GamePack.SpellControl[105].CastingDone(source.Troop, mana: ManaCost);
+            GetEngine().GamePack.SpellControl[SpellId.Terror].CastingDone(source.Troop, mana: ManaCost);
         }
     }
 
@@ -58,7 +59,7 @@ public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(o
         _succeeded = false;
         _sourceId = source.Id;
         _targetId = target.Id;
-        if (!target.GetAbilityEnabled(108) && !target.GetAbilityEnabled(67) && target is CombatUnit targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine)
+        if (!target.GetAbilityEnabled(AbilityId.Panicked) && !target.GetAbilityEnabled(AbilityId.Fearless) && target is CombatUnit targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine)
         {
             _succeeded = HitChance.HitRole(6 - target.GetResistance());
         }

@@ -8,7 +8,7 @@ public class AbilityActivation(CustomNode owner) : EngineObject(owner)
     private int _references = 1;
 
     public int UnitId { get; init; }
-    public int AbilityId { get; init; }
+    public AbilityId AbilityId { get; init; }
 
     // Ability.PAS:926
     public override int AddRef()

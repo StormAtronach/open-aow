@@ -174,23 +174,23 @@ public class DamageCombatAction(CustomNode owner) : SingleTargetCombatAction(own
         bool flag = false;
         if (damageTypes.Contains(DamageTypes.Fire))
         {
-            flag = flag || GetEngine().GamePack.AbilityControl[127].ImageSequences.Show(0, X + 32, Y + 32, frame, lockedSurface: in surface);
+            flag = flag || GetEngine().GamePack.AbilityControl[AbilityId.Burning].ImageSequences.Show(0, X + 32, Y + 32, frame, lockedSurface: in surface);
         }
         if (damageTypes.Contains(DamageTypes.Poison))
         {
-            flag = flag || GetEngine().GamePack.AbilityControl[96].ImageSequences.Show(0, X + 32, Y + 32, frame, lockedSurface: in surface);
+            flag = flag || GetEngine().GamePack.AbilityControl[AbilityId.Poisoned].ImageSequences.Show(0, X + 32, Y + 32, frame, lockedSurface: in surface);
         }
         if (damageTypes.Contains(DamageTypes.Cold))
         {
-            flag = flag || GetEngine().GamePack.AbilityControl[95].ImageSequences.Show(1, X + 32, Y + 32, frame, lockedSurface: in surface);
+            flag = flag || GetEngine().GamePack.AbilityControl[AbilityId.Frozen].ImageSequences.Show(1, X + 32, Y + 32, frame, lockedSurface: in surface);
         }
         if (damageTypes.Contains(DamageTypes.Death))
         {
-            flag = flag || GetEngine().GamePack.AbilityControl[93].ImageSequences.Show(0, X + 32, Y + 32, frame, lockedSurface: in surface);
+            flag = flag || GetEngine().GamePack.AbilityControl[AbilityId.Cursed].ImageSequences.Show(0, X + 32, Y + 32, frame, lockedSurface: in surface);
         }
         if (damageTypes.Contains(DamageTypes.Holy))
         {
-            flag = flag || GetEngine().GamePack.AbilityControl[98].ImageSequences.Show(0, X + 32, Y + 32, frame, lockedSurface: in surface);
+            flag = flag || GetEngine().GamePack.AbilityControl[AbilityId.Vertigo].ImageSequences.Show(0, X + 32, Y + 32, frame, lockedSurface: in surface);
         }
         return flag;
     }
@@ -200,7 +200,7 @@ public class DamageCombatAction(CustomNode owner) : SingleTargetCombatAction(own
         int number = 0;
         if (damageTypes.Contains(DamageTypes.Fire))
         {
-            int framesCount = GetEngine().GamePack.AbilityControl[127].ImageSequences.GetFramesCount(0);
+            int framesCount = GetEngine().GamePack.AbilityControl[AbilityId.Burning].ImageSequences.GetFramesCount(0);
             if (framesCount > number)
             {
                 number = framesCount;
@@ -208,7 +208,7 @@ public class DamageCombatAction(CustomNode owner) : SingleTargetCombatAction(own
         }
         if (damageTypes.Contains(DamageTypes.Poison))
         {
-            int framesCount = GetEngine().GamePack.AbilityControl[96].ImageSequences.GetFramesCount(0);
+            int framesCount = GetEngine().GamePack.AbilityControl[AbilityId.Poisoned].ImageSequences.GetFramesCount(0);
             if (framesCount > number)
             {
                 number = framesCount;
@@ -216,7 +216,7 @@ public class DamageCombatAction(CustomNode owner) : SingleTargetCombatAction(own
         }
         if (damageTypes.Contains(DamageTypes.Cold))
         {
-            int framesCount = GetEngine().GamePack.AbilityControl[95].ImageSequences.GetFramesCount(1);
+            int framesCount = GetEngine().GamePack.AbilityControl[AbilityId.Frozen].ImageSequences.GetFramesCount(1);
             if (framesCount > number)
             {
                 number = framesCount;
@@ -224,7 +224,7 @@ public class DamageCombatAction(CustomNode owner) : SingleTargetCombatAction(own
         }
         if (damageTypes.Contains(DamageTypes.Death))
         {
-            int framesCount = GetEngine().GamePack.AbilityControl[93].ImageSequences.GetFramesCount(0);
+            int framesCount = GetEngine().GamePack.AbilityControl[AbilityId.Cursed].ImageSequences.GetFramesCount(0);
             if (framesCount > number)
             {
                 number = framesCount;
@@ -232,7 +232,7 @@ public class DamageCombatAction(CustomNode owner) : SingleTargetCombatAction(own
         }
         if (damageTypes.Contains(DamageTypes.Holy))
         {
-            int framesCount = GetEngine().GamePack.AbilityControl[98].ImageSequences.GetFramesCount(0);
+            int framesCount = GetEngine().GamePack.AbilityControl[AbilityId.Vertigo].ImageSequences.GetFramesCount(0);
             if (framesCount > number)
             {
                 number = framesCount;

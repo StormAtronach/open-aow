@@ -13,7 +13,7 @@ public class SlowEnchantmentAbility : UnitEnchantmentAbility
     public SlowEnchantmentAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SlowText);
-        AbilityId = 132;
+        AbilityId = AbilityId.Slow;
         SelectionTypes = AbilitySelectionTypes.None;
     }
 

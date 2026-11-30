@@ -17,7 +17,7 @@ public class Terror : CombatSpell
     public Terror(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_terrorText);
-        SpellId = 105;
+        SpellId = SpellId.Terror;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 0;
@@ -44,7 +44,7 @@ public class Terror : CombatSpell
     // CombatSpells.pas:1862
     public override void TacticalBattleGetDamageValues(CombatObject source, CombatObject target, ref AbilityDamageValues values)
     {
-        int value = !target.GetAbilityEnabled(108) && target.CombatValue != 0 && target is CombatUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death)
+        int value = !target.GetAbilityEnabled(AbilityId.Panicked) && target.CombatValue != 0 && target is CombatUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death)
             ? Round((double)HitChance.HitRoleProbability(6 - target.GetResistance()) * 100)
             : 0;
         if (value != 0)
@@ -74,7 +74,7 @@ public class Terror : CombatSpell
         for (int i = side.GetCount() - 1; i >= 0; i--)
         {
             CombatObject target = side.GetObjects(i);
-            if (!target.GetAbilityEnabled(108) && target.CombatValue != 0 && target is CombatUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death))
+            if (!target.GetAbilityEnabled(AbilityId.Panicked) && target.CombatValue != 0 && target is CombatUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death))
             {
                 value += target.GetTargetPriority();
             }
@@ -82,7 +82,7 @@ public class Terror : CombatSpell
 
         if (value != 0)
         {
-            FastBattleSpellCommand command = new(52, creator: this)
+            FastBattleSpellCommand command = new(AbilityId.SpellCasting, creator: this)
             {
                 Target = null,
                 MoveCost = 1,
@@ -113,7 +113,7 @@ public class Terror : CombatSpell
     {
         CombatSideIndex opponentSide = source.OpponentSide;
         CombatSide side = source.Combat.Sides[(int)opponentSide];
-        int value = side.Sum(static opponent => !opponent.GetAbilityEnabled(108) && opponent.CombatValue != 0 && opponent is CombatUnit && !opponent.GetImmunityTypes().Contains(DamageTypes.Death) ? Round((double)HitChance.HitRoleProbability(6 - opponent.GetResistance()) * 100) : 0);
+        int value = side.Sum(static opponent => !opponent.GetAbilityEnabled(AbilityId.Panicked) && opponent.CombatValue != 0 && opponent is CombatUnit && !opponent.GetImmunityTypes().Contains(DamageTypes.Death) ? Round((double)HitChance.HitRoleProbability(6 - opponent.GetResistance()) * 100) : 0);
 
         if (value != 0)
         {

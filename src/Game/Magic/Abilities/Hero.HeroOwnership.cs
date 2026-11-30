@@ -28,7 +28,7 @@ public partial class Hero
         HeroResourceIndex = -1;
         HeroStatus = default;
         Level = 1;
-        CastingSpellId = 0;
+        CastingSpellId = null;
         CastingManaValue = 0;
         CastingProgress = 0;
         LibraryId = -1;

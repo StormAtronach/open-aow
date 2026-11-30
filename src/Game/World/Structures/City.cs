@@ -35,6 +35,7 @@ namespace Aow.Game.World.Structures;
 // Enchantments, _overlay, EnchantmentsVisible, WallBackImage, WallFrontImage, CityImage,
 // DefendersMode
 public partial class City : PlayerCropStructure
+, INegotiationParty
 {
     public City(CustomNode owner, EngineObject holder) : base(owner)
     {
@@ -250,84 +251,44 @@ public partial class City : PlayerCropStructure
             }
             else
             {
-                if (message.MessageId == 4609)
+                if (message.MessageId == 4360)
                 {
-                    message.Result = Production;
+                    BattleFieldInfo info = message.Param[0].As<BattleFieldQuery>().Info;
+                    ReturnBattleFieldInfo(ref info);
+                    message.Param[0].As<BattleFieldQuery>().Info = info;
                 }
                 else
                 {
-                    if (message.MessageId == 4360)
+                    if (message.MessageId == 4359)
                     {
-                        BattleFieldInfo info = message.Param[0].As<BattleFieldQuery>().Info;
-                        ReturnBattleFieldInfo(ref info);
-                        message.Param[0].As<BattleFieldQuery>().Info = info;
+                        InitializeCombat(message.Param[0].As<Battle>(), army: message.Param[1].As<ArmyHexSprite>());
+                        message.Result = 1;
                     }
                     else
                     {
-                        if (message.MessageId == 4359)
+                        if (message.MessageId == 4365)
                         {
-                            InitializeCombat(message.Param[0].As<Battle>(), army: message.Param[1].As<ArmyHexSprite>());
-                            message.Result = 1;
+                            UpdateVisibleForSeatedPlayer();
                         }
                         else
                         {
-                            if (message.MessageId == 4365)
+                            if (message.MessageId == 4387)
                             {
-                                UpdateVisibleForSeatedPlayer();
+                                if (WallType != 0 && !Mode.Contains(Modes.WarMode) && !GetRazed())
+                                {
+                                    if (this == message.Param[0].As<MapField>().FindNoneTransparentHexSprite(typeof(City)))
+                                    {
+                                        message.Result = (byte)WallType;
+                                    }
+                                }
                             }
                             else
                             {
-                                if (message.MessageId == 4387)
+                                if (message.MessageId == 4393 && Enchantments.Contains(CityEnchantmentIds.AntiMagicShell))
                                 {
-                                    if (WallType != 0 && !Mode.Contains(Modes.WarMode) && !GetRazed())
-                                    {
-                                        if (this == message.Param[0].As<MapField>().FindNoneTransparentHexSprite(typeof(City)))
-                                        {
-                                            message.Result = (byte)WallType;
-                                        }
-                                    }
-                                }
-                                else
-                                {
-                                    if (message.MessageId == 4389)
-                                    {
-                                        if (Player == PlayerId.Independent)
-                                        {
-                                            int independentRelation = GetIndependentRelation();
-                                            message.Result = (sbyte)independentRelation;
-                                        }
-                                    }
-                                    else
-                                    {
-                                        if (message.MessageId == 4366)
-                                        {
-                                            if (IncomingNegotiateRequest(message.Param[0].As<NegotiateRequestEventLog>()))
-                                            {
-                                                MapFieldMessageParameters param5 = message.Param;
-                                                param5[1] = 1;
-                                                message.Param = param5;
-                                            }
-                                        }
-                                        else
-                                        {
-                                            if (message.MessageId == 4367)
-                                            {
-                                                if (IncomingNegotiateOffer(message.Param[0].As<NegotiateTokenEvent>()))
-                                                {
-                                                    message.Result = 1;
-                                                }
-                                            }
-                                            else
-                                            {
-                                                if (message.MessageId == 4393 && Enchantments.Contains(CityEnchantmentIds.AntiMagicShell))
-                                                {
-                                                    MapFieldMessageParameters param6 = message.Param;
-                                                    param6[0] = 1;
-                                                    message.Param = param6;
-                                                }
-                                            }
-                                        }
-                                    }
+                                    MapFieldMessageParameters param6 = message.Param;
+                                    param6[0] = 1;
+                                    message.Param = param6;
                                 }
                             }
                         }
@@ -336,6 +297,26 @@ public partial class City : PlayerCropStructure
             }
         }
     }
+
+    public virtual bool IncomingNegotiateRequest(NegotiateRequestEventLog request, MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && IncomingNegotiateRequest(request);
+
+    public virtual bool? IncomingNegotiateOffer(NegotiateTokenEvent offer, MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && IncomingNegotiateOffer(offer) ? true : null;
+
+    public virtual sbyte? GetIndependentRelation(MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && Player == PlayerId.Independent)
+        {
+            sbyte relation = (sbyte)GetIndependentRelation();
+            return relation == -1 ? null : relation;
+        }
+
+        return null;
+    }
+
+    public override ProductionControl? GetProductionControl(MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null ? Production : null;
 
     // City.pas:2124
     public override void Deactivate()
@@ -1276,7 +1257,7 @@ public partial class City : PlayerCropStructure
                 if (strategicMap.VisibleForPlayer(hexX, hexY, hexLevel, player: strategicMap.SeatedPlayer))
                 {
                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                    animation.SetImageSequence(GetEngine().GamePack.AbilityControl[47].ImageSequences.ImageSequences[0]);
+                    animation.SetImageSequence(GetEngine().GamePack.AbilityControl[AbilityId.Healing].ImageSequences.ImageSequences[0]);
                     animation.AnimationLevel = 27;
                     int hexLevel2 = armies[i].HexLevel;
                     int hexY2 = armies[i].HexY;
@@ -1300,7 +1281,7 @@ public partial class City : PlayerCropStructure
 
         if (playSound)
         {
-            _ = GetEngine().GamePack.AbilityControl[47].SfxLibrary.Play(0);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Healing].SfxLibrary.Play(0);
         }
 
         armies?.Dispose();
@@ -1943,6 +1924,7 @@ public partial class City : PlayerCropStructure
 
             UnitList units = new(null) { Holder = CreationHolder() };
             GenerateRebelUnits(units);
+            units.MarkScopeTemporaries();
             for (int j = 0, last = units.Count - 1; j <= last; j++)
             {
                 predictor.AddOpponent(units.GetUnit(j), behindWall: 0);
@@ -1967,6 +1949,7 @@ public partial class City : PlayerCropStructure
                 _ = list.Add(Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_occupationForcesFormat), args: [weak]));
             }
 
+            // The predictor borrows the scope rebels, so it lets go before the list discards them.
             predictor?.Dispose();
             units?.Dispose();
             armies?.Dispose();
@@ -2031,10 +2014,12 @@ public partial class City : PlayerCropStructure
                 }
 
                 armies?.Dispose();
+                UnitList units = null;
                 if (relation is Session.Status.Hostile or Session.Status.Wary)
                 {
-                    UnitList units = new(null) { Holder = CreationHolder() };
+                    units = new(null) { Holder = CreationHolder() };
                     GenerateRebelUnits(units);
+                    units.MarkScopeTemporaries();
                     for (int i = 0, last = units.Count - 1; i <= last; i++)
                     {
                         predictor.AddOpponent(units.GetUnit(i), behindWall: 0);
@@ -2056,7 +2041,6 @@ public partial class City : PlayerCropStructure
                     }
 
                     value += bonus;
-                    units?.Dispose();
                 }
                 else
                 {
@@ -2072,7 +2056,9 @@ public partial class City : PlayerCropStructure
                     }
                 }
 
+                // The predictor borrows the scope rebels, so it lets go before the list discards them.
                 predictor?.Dispose();
+                units?.Dispose();
                 return value < -30
                     ? CivilStatus.Unruly
                     : value < -10

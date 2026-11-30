@@ -14,7 +14,7 @@ public class FrostBeams : CombatSpell
     public FrostBeams(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_frostBeamsText);
-        SpellId = 120;
+        SpellId = SpellId.FrostBeam;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 9;
         spellCombatInfo.Damage = 3;

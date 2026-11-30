@@ -19,7 +19,7 @@ public class TurnUndeadAbility : TouchAbility
     // AoWAb.PAS:3121
     public TurnUndeadAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 38;
+        AbilityId = AbilityId.TurnUndead;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.UseItem | AbilitySelectionTypes.Editor;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TurnUndeadText);
         AbilityType = AbilityType.Combat;
@@ -93,7 +93,7 @@ public class TurnUndeadAbility : TouchAbility
             data = new MultiLevelAbilityData(null)
             {
                 Holder = CreationHolder(),
-                LevelAbilityId = (ushort)AbilityId,
+                LevelAbilityId = (ushort)AbilityId.Value,
                 Level = 1
             };
             SetAbility(owner, index: AbilityId, value: 1);
@@ -162,7 +162,7 @@ public class TurnUndeadAbility : TouchAbility
             damageValues.SourceDamage = Round((double)((double)hitPoints * probability) * 100);
             int unitStrikeDamageValue = Troop.UnitStrikeDamageValue(defender, target: attacker);
             damageValues.TargetDamage = Round(unitStrikeDamageValue * ((double)1 - probability));
-            int statisticsToMaxDamage = AbilityRules.StatisticsToMaxDamage(protectionTypes: attacker.GetProtectionTypes(), damageTypes: GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(21).GetDamageTypes(defender), immunityTypes: attacker.GetImmunityTypes(), damage: defender.GetDamage());
+            int statisticsToMaxDamage = AbilityRules.StatisticsToMaxDamage(protectionTypes: attacker.GetProtectionTypes(), damageTypes: GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(defender), immunityTypes: attacker.GetImmunityTypes(), damage: defender.GetDamage());
             damageValues.TargetCost = statisticsToMaxDamage;
             damageValues.DamageTypes = DamageTypes.Holy;
         }
@@ -249,7 +249,7 @@ public class TurnUndeadAbility : TouchAbility
     {
         bool result = base.CanTouch(source, target);
         return result
-            ? source is CombatUnit && target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && ((ushort)targetUnit.Troop.GetRace() == 11 || targetUnit.Troop.GetAbilityEnabled(129))
+            ? source is CombatUnit && target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && ((ushort)targetUnit.Troop.GetRace() == 11 || targetUnit.Troop.GetAbilityEnabled(AbilityId.Animated))
             : result;
     }
 
@@ -260,7 +260,7 @@ public class TurnUndeadAbility : TouchAbility
         if (result)
         {
             UnitType unitType = target.GetUnitType();
-            return unitType is UnitType.Humanoid or UnitType.Creature && ((ushort)target.GetRace() == 11 || target.GetAbilityEnabled(129));
+            return unitType is UnitType.Humanoid or UnitType.Creature && ((ushort)target.GetRace() == 11 || target.GetAbilityEnabled(AbilityId.Animated));
         }
 
         return result;

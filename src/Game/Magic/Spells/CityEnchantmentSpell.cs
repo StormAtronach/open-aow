@@ -17,7 +17,7 @@ public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder) : City
 {
 
     public CityEnchantmentId EnchantmentId { get; protected init; }
-    public int EnchantmentSpellId { get; protected init; }
+    public SpellId EnchantmentSpellId { get; protected init; }
     public int AIPriority { get; protected init; } = -1;
     public int AIBudget { get; protected init; }
     public CityEnchantmentCastSpellSituations AICastSituation { get; protected init; }
@@ -34,7 +34,7 @@ public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder) : City
         };
         MapCoordinate mapCoordinate = targetCity.Owner.MapCoordinate;
         enchantment.EnchantmentLocation = mapCoordinate;
-        enchantment.DispelMana = EnchantmentSpellId;
+        enchantment.DispelMana = EnchantmentSpellId.Value;
         enchantment.PlayerIndex = source.Player;
         targetCity.ActivateEnchantment(enchantment);
         PlayDefaultCityEffects(eventValue.Source, targetCity);

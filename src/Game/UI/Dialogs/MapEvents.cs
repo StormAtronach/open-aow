@@ -63,13 +63,13 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
     // aowMapEvents.pas:93
     public void TheMapActivateAbility(AbilityActivation request)
     {
-        if (request.AbilityId == 52)
+        if (request.AbilityId == AbilityId.SpellCasting)
         {
             UI.SpellBook.ShowCasting(request);
         }
         else
         {
-            if (request.AbilityId == 125)
+            if (request.AbilityId == AbilityId.Construct)
             {
                 UI.ConstructDialog.Execute(request);
             }

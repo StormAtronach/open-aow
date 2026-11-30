@@ -19,7 +19,7 @@ public class HealingAbility : TouchAbility
     // AoWAb.PAS:3616
     public HealingAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 47;
+        AbilityId = AbilityId.Healing;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_healingText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem | AbilitySelectionTypes.Editor;
         AbilityType = AbilityType.Enhancement;
@@ -233,7 +233,7 @@ public class HealingAbility : TouchAbility
     {
         bool result = base.CanTouch(source, target);
         return result
-            ? source is CombatUnit && target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (target.GetHits() != target.HitPoints || target.GetAbilityEnabled(96) || target.GetAbilityEnabled(53) || target.GetAbilityEnabled(108))
+            ? source is CombatUnit && target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (target.GetHits() != target.HitPoints || target.GetAbilityEnabled(AbilityId.Poisoned) || target.GetAbilityEnabled(AbilityId.HolyFear) || target.GetAbilityEnabled(AbilityId.Panicked))
             : result;
     }
 
@@ -244,7 +244,7 @@ public class HealingAbility : TouchAbility
         if (result)
         {
             UnitType unitType = target.GetUnitType();
-            return unitType is UnitType.Humanoid or UnitType.Creature && (target.GetHits() != target.GetHitPoints() || target.GetAbilityEnabled(96) || target.GetAbilityEnabled(53) || target.GetAbilityEnabled(108));
+            return unitType is UnitType.Humanoid or UnitType.Creature && (target.GetHits() != target.GetHitPoints() || target.GetAbilityEnabled(AbilityId.Poisoned) || target.GetAbilityEnabled(AbilityId.HolyFear) || target.GetAbilityEnabled(AbilityId.Panicked));
         }
 
         return result;
@@ -304,21 +304,21 @@ public class HealingAbility : TouchAbility
             result = true;
         }
 
-        if (troop.GetAbilityEnabled(96))
+        if (troop.GetAbilityEnabled(AbilityId.Poisoned))
         {
-            _ = troop.RemoveAbility(96);
+            _ = troop.RemoveAbility(AbilityId.Poisoned);
             result = true;
         }
 
-        if (troop.GetAbilityEnabled(53))
+        if (troop.GetAbilityEnabled(AbilityId.HolyFear))
         {
-            _ = troop.RemoveAbility(53);
+            _ = troop.RemoveAbility(AbilityId.HolyFear);
             result = true;
         }
 
-        if (troop.GetAbilityEnabled(108))
+        if (troop.GetAbilityEnabled(AbilityId.Panicked))
         {
-            _ = troop.RemoveAbility(108);
+            _ = troop.RemoveAbility(AbilityId.Panicked);
             result = true;
         }
 

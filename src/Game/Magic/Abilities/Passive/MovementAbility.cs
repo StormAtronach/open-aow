@@ -25,7 +25,7 @@ public class MovementAbility : AdjustableAbility
     // PassiveAb.pas:1422
     public override WallCombatFeatures GetWallCombatFeatures(AbilityOwner owner)
     {
-        return AbilityId == 1
+        return AbilityId == AbilityId.Flying
             ? WallCombatFeatures.WallPassing | WallCombatFeatures.Participate
             : WallCombatFeatures.None;
     }

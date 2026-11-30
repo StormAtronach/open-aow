@@ -8,10 +8,10 @@ namespace Aow.Game.World.Structures;
 public sealed class CityRegistrar
 {
     // City.pas:3306
-    public static void MapLoaded(GameMap sender)
+    public static void MapLoaded(object? sender, GameMapEventArgs e)
     {
-        StrategicMap? strategicMap = sender.GetEngine()?.StrategicMap;
-        if (strategicMap is not null && sender == strategicMap)
+        StrategicMap? strategicMap = e.Map.GetEngine()?.StrategicMap;
+        if (strategicMap is not null && e.Map == strategicMap)
         {
             strategicMap.AIPlayerActionManager.RegisterClasses([AIPlayerActionClass.Of<CityAIPlayerAction>()]);
         }

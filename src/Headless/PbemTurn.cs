@@ -21,7 +21,7 @@ namespace Aow.Headless;
 /// the send event and ends the run. pbem_chain.py states what the dialog's modes do instead. The
 /// native harness stops at the same points (playtest.py run-pbem).
 /// </summary>
-internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder? recorder = null)
+internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder? recorder = null, bool replay = false)
 {
     private readonly PlayerId? _seat = map.CurrentPlayer;
 
@@ -87,18 +87,28 @@ internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder
             _seatedPlayer = PlayerIdExtensions.ToOriginal(map.SeatedPlayer);
             _seatedEmailGame = EmailGameFacts.Of(map, _seat);
             saveLoaded();
+            if (replay)
+            {
+                return;
+            }
+
             if (order is { } given)
             {
-                using (recorder?.HostInput("pbem-order", changesState: true))
+                using (recorder?.HostInput("pbem-order", alwaysMarks: true, outsideStream: false))
                 {
                     OrderRecord = Attack(given);
                 }
             }
         }
 
+        if (replay)
+        {
+            return;
+        }
+
         EndTurnRequests++;
         // A refused request adds nothing and leaves no marker.
-        using (recorder?.HostInput("pbem-end-turn", changesState: false))
+        using (recorder?.HostInput("pbem-end-turn", alwaysMarks: false, outsideStream: false))
         {
             if (map.EndTurn())
             {

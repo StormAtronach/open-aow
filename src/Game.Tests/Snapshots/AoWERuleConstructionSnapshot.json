@@ -707,7 +707,7 @@
         "$type": "Aow.Game.AI.Groups.AIGroupDefenseControl",
         "AIGroupDefenseControl.CustomState": 0,
         "AIGroupDefenseControl.DefendMode": 1,
-        "AIGroupDefenseControl._mode": 0,
+        "AIGroupDefenseControl._mode": 5,
         "AIGroupDefenseControl._selector": {
           "$type": "Aow.Game.AI.Groups.GroupDefenseSelector",
           "GroupDefenseSelector.Defenders": {
@@ -10542,7 +10542,7 @@
           },
           "ImageSequenceList.Linked": false
         },
-        "Ability.SelectionTypes": 65,
+        "Ability.SelectionTypes": 513,
         "Ability.SfxLibrary": {
           "$type": "Aow.Game.Audio.SfxLibrary",
           "EngineObject._owner": null,
@@ -11748,7 +11748,7 @@
           },
           "ImageSequenceList.Linked": false
         },
-        "Ability.SelectionTypes": 65,
+        "Ability.SelectionTypes": 513,
         "Ability.SfxLibrary": {
           "$type": "Aow.Game.Audio.SfxLibrary",
           "EngineObject._owner": null,
@@ -16379,6 +16379,7 @@
           },
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -16398,7 +16399,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         },
         "LeaderSetupControl.Mode": 7,
         "LeaderSetupControl._done": null,
@@ -16478,6 +16482,7 @@
           },
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -16497,7 +16502,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         },
         "LeaderSetupControl.Status": 0,
         "LeaderSetupControl._refCount": 1
@@ -16714,9 +16722,9 @@
           "EngineObject._owner": null,
           "GameMap.CurrentPlayer": 0,
           "GameMap.DestroyEventsStore": {
-            "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-            "EventStore\u00601.Count": 0,
-            "EventStore\u00601._items": null
+            "$type": "Aow.Engine.EventStore",
+            "EventStore.Count": 0,
+            "EventStore._items": null
           },
           "GameMap.DynamicFixedVisibleHexSprite": {
             "$type": "Aow.Game.World.Map.VisibilityList",
@@ -16766,9 +16774,9 @@
             "HexSpriteMapMouse.CaptureChanged": null,
             "HexSpriteMapMouse.DoubleClicked": null,
             "HexSpriteMapMouse.OnDownStore": {
-              "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.HexSpriteMapMouse, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-              "EventStore\u00601.Count": 0,
-              "EventStore\u00601._items": null
+              "$type": "Aow.Engine.EventStore",
+              "EventStore.Count": 0,
+              "EventStore._items": null
             },
             "HexSpriteMapMouse.Moved": [
               "Aow.Game.World.Map.StrategicMap.MouseMoved"
@@ -16782,9 +16790,9 @@
             "HexSpriteMapMouse._status": 0
           },
           "GameMap.NewFrameEventsStore": {
-            "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMap, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-            "EventStore\u00601.Count": 0,
-            "EventStore\u00601._items": null
+            "$type": "Aow.Engine.EventStore",
+            "EventStore.Count": 0,
+            "EventStore._items": null
           },
           "GameMap._centerView": null,
           "GameMap._changeView": null,
@@ -16798,7 +16806,7 @@
             "HexSpriteSelection.EventHexSprite": null,
             "HexSpriteSelection.LocationHexSprite": [],
             "HexSpriteSelection.OnDeselectStore": {
-              "$type": "Aow.Engine.EventStore\u00601[[Aow.Engine.Nodes.CustomNode, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+              "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.World.Map.GameMapEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
               "EventStore\u00601.Count": 0,
               "EventStore\u00601._items": null
             },
@@ -17964,6 +17972,7 @@
                     },
                     "Troop.Group": null,
                     "Troop.GroupId": 0,
+                    "Troop.IsDisposed": false,
                     "Troop.LegacyGroupBehavior": 0,
                     "Troop.MaxOffensiveStrength": 0,
                     "Troop.MoraleValue": 0,
@@ -17983,7 +17992,10 @@
                       0,
                       0,
                       0
-                    ]
+                    ],
+                    "Troop._predictorHolds": false,
+                    "Troop._productionHolds": false,
+                    "Troop._use": 0
                   },
                   "Player.LegacyNewRelations": {
                     "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -18460,6 +18472,7 @@
                     },
                     "Troop.Group": null,
                     "Troop.GroupId": 0,
+                    "Troop.IsDisposed": false,
                     "Troop.LegacyGroupBehavior": 0,
                     "Troop.MaxOffensiveStrength": 0,
                     "Troop.MoraleValue": 0,
@@ -18479,7 +18492,10 @@
                       0,
                       0,
                       0
-                    ]
+                    ],
+                    "Troop._predictorHolds": false,
+                    "Troop._productionHolds": false,
+                    "Troop._use": 0
                   },
                   "Player.LegacyNewRelations": {
                     "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -18956,6 +18972,7 @@
                     },
                     "Troop.Group": null,
                     "Troop.GroupId": 0,
+                    "Troop.IsDisposed": false,
                     "Troop.LegacyGroupBehavior": 0,
                     "Troop.MaxOffensiveStrength": 0,
                     "Troop.MoraleValue": 0,
@@ -18975,7 +18992,10 @@
                       0,
                       0,
                       0
-                    ]
+                    ],
+                    "Troop._predictorHolds": false,
+                    "Troop._productionHolds": false,
+                    "Troop._use": 0
                   },
                   "Player.LegacyNewRelations": {
                     "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -19891,7 +19911,7 @@
           "StrategicMap._turnTimeElapsed": 0,
           "StrategicMap._turnTimerStart": -1,
           "StrategicMap._unitChangedEventsStore": {
-            "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.Magic.Abilities.Troop, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+            "$type": "Aow.Engine.EventStore\u00601[[Aow.Game.Magic.Abilities.TroopEventArgs, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
             "EventStore\u00601.Count": 1,
             "EventStore\u00601._items": [
               [
@@ -21688,6 +21708,7 @@
           },
           "Troop.Group": null,
           "Troop.GroupId": 0,
+          "Troop.IsDisposed": false,
           "Troop.LegacyGroupBehavior": 0,
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
@@ -21707,7 +21728,10 @@
             0,
             0,
             0
-          ]
+          ],
+          "Troop._predictorHolds": false,
+          "Troop._productionHolds": false,
+          "Troop._use": 0
         },
         "Player.LegacyNewRelations": {
           "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -22197,6 +22221,7 @@
                 },
                 "Troop.Group": null,
                 "Troop.GroupId": 0,
+                "Troop.IsDisposed": false,
                 "Troop.LegacyGroupBehavior": 0,
                 "Troop.MaxOffensiveStrength": 0,
                 "Troop.MoraleValue": 0,
@@ -22216,7 +22241,10 @@
                   0,
                   0,
                   0
-                ]
+                ],
+                "Troop._predictorHolds": false,
+                "Troop._productionHolds": false,
+                "Troop._use": 0
               },
               "Player.LegacyNewRelations": {
                 "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -22693,6 +22721,7 @@
                 },
                 "Troop.Group": null,
                 "Troop.GroupId": 0,
+                "Troop.IsDisposed": false,
                 "Troop.LegacyGroupBehavior": 0,
                 "Troop.MaxOffensiveStrength": 0,
                 "Troop.MoraleValue": 0,
@@ -22712,7 +22741,10 @@
                   0,
                   0,
                   0
-                ]
+                ],
+                "Troop._predictorHolds": false,
+                "Troop._productionHolds": false,
+                "Troop._use": 0
               },
               "Player.LegacyNewRelations": {
                 "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -23189,6 +23221,7 @@
                 },
                 "Troop.Group": null,
                 "Troop.GroupId": 0,
+                "Troop.IsDisposed": false,
                 "Troop.LegacyGroupBehavior": 0,
                 "Troop.MaxOffensiveStrength": 0,
                 "Troop.MoraleValue": 0,
@@ -23208,7 +23241,10 @@
                   0,
                   0,
                   0
-                ]
+                ],
+                "Troop._predictorHolds": false,
+                "Troop._productionHolds": false,
+                "Troop._use": 0
               },
               "Player.LegacyNewRelations": {
                 "$type": "Aow.Game.Session.DiplomaticRelationList",
@@ -28143,7 +28179,7 @@
           },
           "ImageSequenceList.Linked": false
         },
-        "Ability.SelectionTypes": 1,
+        "Ability.SelectionTypes": 65,
         "Ability.SfxLibrary": {
           "$type": "Aow.Game.Audio.SfxLibrary",
           "EngineObject._owner": null,

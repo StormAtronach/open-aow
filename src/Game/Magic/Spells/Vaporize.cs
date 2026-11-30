@@ -14,7 +14,7 @@ public class Vaporize : CombatSpell
     public Vaporize(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_vaporizeText);
-        SpellId = 121;
+        SpellId = SpellId.Vaporize;
         DamageMode = 1;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 7;

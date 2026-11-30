@@ -22,5 +22,5 @@ public class MultiLevelAbilityData(CustomNode owner) : AbilityData(owner)
     }
 
     // AoWAb.PAS:243
-    public override int GetAbilityId() => LevelAbilityId;
+    public override AbilityId? GetAbilityId() => AbilityId.FromOriginal(LevelAbilityId);
 }

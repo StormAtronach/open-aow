@@ -12,7 +12,7 @@ public class SelfDestructAbility : TouchAbility
     // AoWAb.PAS:2136
     public SelfDestructAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        AbilityId = 65;
+        AbilityId = AbilityId.SelfDestruct;
         AbilityType = AbilityType.Combat;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_selfDestructText);
         SelectionTypes = AbilitySelectionTypes.Unit;

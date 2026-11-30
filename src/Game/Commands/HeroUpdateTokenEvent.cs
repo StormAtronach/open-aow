@@ -3,6 +3,7 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -55,7 +56,7 @@ public class HeroUpdateTokenEvent(CustomNode? owner) : TokenEvent(owner)
                     success = hero.ExecuteSwapItem(ItemId, Parameter);
                     break;
                 case HeroUpdateTokenEventMode.StartCasting:
-                    success = hero.ExecuteStartCasting(ItemId);
+                    success = hero.ExecuteStartCasting(SpellId.FromInt32(ItemId));
                     break;
                 case HeroUpdateTokenEventMode.CancelCasting:
                     success = hero.ExecuteCancelCasting();

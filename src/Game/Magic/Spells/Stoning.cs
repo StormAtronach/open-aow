@@ -14,7 +14,7 @@ public class Stoning : CombatSpell
     public Stoning(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_stoningText);
-        SpellId = 122;
+        SpellId = SpellId.Stoning;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 5;
         spellCombatInfo.Damage = 2;

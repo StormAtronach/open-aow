@@ -1,7 +1,7 @@
 #nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Magic.Abilities;
 using Aow.Game.Units;
 
 namespace Aow.Game.Combat.Actions;
@@ -23,7 +23,7 @@ public class AnimateDeadCombatAction(CustomNode? owner) : ExclusiveCombatSpellCo
             Unit newUnit = new(null) { Holder = CreationHolder() };
             newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(201));
             newUnit.SetPlayer(source.Troop.Player);
-            _ = newUnit.ExpandAbility(130);
+            _ = newUnit.ExpandAbility(AbilityId.CombatResurrected);
             newUnit.Activate();
             target.SetUnit(newUnit);
             _ = newUnit.Release();

@@ -24,8 +24,8 @@ public class FireBarrierTokenEvent(CustomNode owner) : GlobalTargetSpellTokenEve
         _ = base.Process(source, value);
         CreateFireBarrier();
         GamePack gamePack = GetEngine().GamePack;
-        Spell spell = gamePack.SpellControl[EventSpellId];
-        gamePack.SpellControl[EventSpellId].CastingDone(source, mana: spell.BaseManaCost);
+        Spell spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
         return false;
     }
 
@@ -41,7 +41,7 @@ public class FireBarrierTokenEvent(CustomNode owner) : GlobalTargetSpellTokenEve
             {
                 MapField mapField = level.Field[walk.X, walk.Y];
                 GamePack gamePack = GetEngine().GamePack;
-                if (((GlobalTargetSpell)(object)gamePack.SpellControl[11]).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
+                if (((GlobalTargetSpell)(object)gamePack.SpellControl[SpellId.FireBarrier]).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
                 {
                     Fire fire = gamePack.FireControl.PlaceFire(walk.X, walk.Y, L: Location.MapLevel, fireType: FireType.Large);
                     if (fire is not null)

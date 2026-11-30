@@ -65,7 +65,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
     }
 
     // AoWTC.pas:3080
-    public override void MouseDownEvent(object sender)
+    public override void MouseDownEvent(object? sender, EventArgs e)
     {
         TacticalBattleUnitHexSprite unitHexSprite;
         CombatMap combatMap = Creator.GetEngine().CombatMap;
@@ -227,7 +227,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                             TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
                                             TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite2 = TacticalBattleUnitHexSprite;
                                             SpellCombatInfo spellInfo = default;
-                                            Creator.GetEngine().GamePack.SpellControl[tacticalBattleUnitHexSprite2.SelectedSpell].GetCombatInfo(tacticalBattleUnitHexSprite.Unit.Troop, info: ref spellInfo);
+                                            Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(tacticalBattleUnitHexSprite2.SelectedSpell)].GetCombatInfo(tacticalBattleUnitHexSprite.Unit.Troop, info: ref spellInfo);
                                             targets = spellInfo.TargetTypes;
                                         }
                                         else
@@ -235,7 +235,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                             TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
                                             TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite2 = TacticalBattleUnitHexSprite;
                                             AbilityCombatInfo abilityInfo = default;
-                                            Creator.GetEngine().GamePack.AbilityControl[tacticalBattleUnitHexSprite2.SelectedAbility].GetCombatInfo(tacticalBattleUnitHexSprite.Unit.Troop, info: ref abilityInfo);
+                                            Creator.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(tacticalBattleUnitHexSprite2.SelectedAbility)].GetCombatInfo(tacticalBattleUnitHexSprite.Unit.Troop, info: ref abilityInfo);
                                             targets = abilityInfo.TargetTypes;
                                         }
                                     }
@@ -456,12 +456,12 @@ public sealed class CombatUnitSelectionControl : MoveSelector
 
             if (unitHexSprite.SelectedAbility == 52)
             {
-                Creator.GetEngine().GamePack.SpellControl[unitHexSprite.SelectedSpell].GetCombatInfo(unitHexSprite.Unit.Troop, info: ref spellInfo);
+                Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(unitHexSprite.SelectedSpell)].GetCombatInfo(unitHexSprite.Unit.Troop, info: ref spellInfo);
                 targets = spellInfo.TargetTypes;
             }
             else
             {
-                Creator.GetEngine().GamePack.AbilityControl[unitHexSprite.SelectedAbility].GetCombatInfo(unitHexSprite.Unit.Troop, info: ref abilityInfo);
+                Creator.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(unitHexSprite.SelectedAbility)].GetCombatInfo(unitHexSprite.Unit.Troop, info: ref abilityInfo);
                 targets = abilityInfo.TargetTypes;
             }
 
@@ -475,9 +475,9 @@ public sealed class CombatUnitSelectionControl : MoveSelector
             else
             {
                 GamePack gamePack = Creator.GetEngine().GamePack;
-                if (gamePack.AbilityControl[unitHexSprite.SelectedAbility].GetCombatMode(unitHexSprite.Unit.Troop) == CombatMode.Touch)
+                if (gamePack.AbilityControl[AbilityId.FromInt32(unitHexSprite.SelectedAbility)].GetCombatMode(unitHexSprite.Unit.Troop) == CombatMode.Touch)
                 {
-                    if (((targets.Contains(CombatTargetTypes.Friend) && unitHexSprite.Unit.Side == targetHexSprite.Unit.Side) || (targets.Contains(CombatTargetTypes.Enemy) && unitHexSprite.Unit.Side != targetHexSprite.Unit.Side)) && gamePack.AbilityControl.GetAbility<TouchAbility>(unitHexSprite.SelectedAbility).CanTouch(unitHexSprite.Unit, target: targetHexSprite.Unit))
+                    if (((targets.Contains(CombatTargetTypes.Friend) && unitHexSprite.Unit.Side == targetHexSprite.Unit.Side) || (targets.Contains(CombatTargetTypes.Enemy) && unitHexSprite.Unit.Side != targetHexSprite.Unit.Side)) && gamePack.AbilityControl.GetAbility<TouchAbility>(AbilityId.FromInt32(unitHexSprite.SelectedAbility)).CanTouch(unitHexSprite.Unit, target: targetHexSprite.Unit))
                     {
                         if (_cursorImage is < 105 or > 107)
                         {
@@ -519,7 +519,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                 }
                 else
                 {
-                    if (unitHexSprite.Unit.GetAbilityEnabled(1) || !targetHexSprite.Unit.GetAbilityEnabled(1))
+                    if (unitHexSprite.Unit.GetAbilityEnabled(AbilityId.Flying) || !targetHexSprite.Unit.GetAbilityEnabled(AbilityId.Flying))
                     {
                         Creator.GetEngine().CombatMap.Mouse.CursorMode = 258;
                     }
@@ -577,12 +577,12 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                         cost = -1;
                     }
 
-                    if (wall is not CityWallDoor && unitHexSprite.Unit.Troop.GetAbilityEnabled(36))
+                    if (wall is not CityWallDoor && unitHexSprite.Unit.Troop.GetAbilityEnabled(AbilityId.WallClimbing))
                     {
                         cost = 1;
                     }
 
-                    if (unitHexSprite.Unit.Troop.GetAbilityEnabled(66) || unitHexSprite.Unit.Troop.GetAbilityEnabled(1))
+                    if (unitHexSprite.Unit.Troop.GetAbilityEnabled(AbilityId.PassWall) || unitHexSprite.Unit.Troop.GetAbilityEnabled(AbilityId.Flying))
                     {
                         cost = 1;
                     }
@@ -684,10 +684,10 @@ public sealed class CombatUnitSelectionControl : MoveSelector
     }
 
     // AoWTC.pas:2777
-    public void RectangleSelectEvent(GameMapMouse sender)
+    public void RectangleSelectEvent(object? sender, EventArgs e)
     {
         DelphiList<TacticalBattleUnitHexSprite> units = [];
-        Rect r = sender.SelectionRectangle;
+        Rect r = ((GameMapMouse)sender!).SelectionRectangle;
         CombatMap combatMap = Creator.GetEngine().CombatMap;
         MapLevel level = combatMap.MapContainer.MapLevels[combatMap.ViewMapLevel];
         HexGeometry.PixelToHex(r.Left, vertical: r.Top, out int x1, out int y1);
@@ -792,21 +792,21 @@ public sealed class CombatUnitSelectionControl : MoveSelector
             if (unitHexSprite.SelectedAbility == 52)
             {
                 SpellCombatInfo info = default;
-                Creator.GetEngine().GamePack.SpellControl[unitHexSprite.SelectedSpell].GetCombatInfo(unitHexSprite.Unit.Troop, ref info);
+                Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(unitHexSprite.SelectedSpell)].GetCombatInfo(unitHexSprite.Unit.Troop, ref info);
                 range = info.Range > 0 ? info.Range.TruncateToUInt16() : 100;
             }
             else
             {
                 TacticalBattleUnitHexSprite? tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
                 GamePack gamePack = Creator.GetEngine().GamePack;
-                if (gamePack.AbilityControl[unitHexSprite.SelectedAbility].GetCombatMode(tacticalBattleUnitHexSprite.Unit.Troop) == CombatMode.LongRange)
+                if (gamePack.AbilityControl[AbilityId.FromInt32(unitHexSprite.SelectedAbility)].GetCombatMode(tacticalBattleUnitHexSprite.Unit.Troop) == CombatMode.LongRange)
                 {
                     range = 12;
                 }
                 else
                 {
                     TacticalBattleUnitHexSprite? tacticalBattleUnitHexSprite2 = TacticalBattleUnitHexSprite;
-                    range = gamePack.AbilityControl[unitHexSprite.SelectedAbility].GetCombatMode(tacticalBattleUnitHexSprite2.Unit.Troop) == CombatMode.MediumRange
+                    range = gamePack.AbilityControl[AbilityId.FromInt32(unitHexSprite.SelectedAbility)].GetCombatMode(tacticalBattleUnitHexSprite2.Unit.Troop) == CombatMode.MediumRange
                         ? 8
                         : 4;
                 }
@@ -854,7 +854,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                 TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
                 Point3DList rangedPath = RangedPath;
                 DelphiList<RangedObstacle> obstacles = Obstacles;
-                TacticalTables.MakeAbilityPath(side, ability: (short)TacticalBattleUnitHexSprite.SelectedAbility, spell: (short)tacticalBattleUnitHexSprite.SelectedSpell, xhx, hexY3, hexX.TruncateToInt16(), hexY.TruncateToInt16(), path: rangedPath, obstacles, engine: Creator.GetEngine()!);
+                TacticalTables.MakeAbilityPath(side, ability: AbilityId.FromOriginal((short)TacticalBattleUnitHexSprite.SelectedAbility), spell: SpellId.FromOriginal((short)tacticalBattleUnitHexSprite.SelectedSpell), xhx, hexY3, hexX.TruncateToInt16(), hexY.TruncateToInt16(), path: rangedPath, obstacles, engine: Creator.GetEngine()!);
                 RangedPath = rangedPath;
                 Obstacles = obstacles;
             }
@@ -910,7 +910,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                             }
                             else
                             {
-                                if (Creator.GetEngine().GamePack.AbilityControl[unitHexSprite.SelectedAbility].GetCombatMode(unitHexSprite.Unit.Troop) == CombatMode.Touch)
+                                if (Creator.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(unitHexSprite.SelectedAbility)].GetCombatMode(unitHexSprite.Unit.Troop) == CombatMode.Touch)
                                 {
                                     if (TacticalBattleUnitHexSprite.AbilityTouchMoveTacticalBattle(moveSettings.Path))
                                     {
@@ -1323,7 +1323,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
             Deactivate();
             RangedPath.Clear();
             MoveSettingsList.Clear();
-            Creator.GetEngine().CombatMap.MouseMoveEvent(this);
+            Creator.GetEngine().CombatMap.MouseMoveEvent(this, e: EventArgs.Empty);
         }
     }
 

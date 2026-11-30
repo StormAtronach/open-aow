@@ -10,7 +10,7 @@ public class AnimatedAbility : AdjustableAbility
     public AnimatedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_animatedText);
-        AbilityId = 129;
+        AbilityId = AbilityId.Animated;
         AbilityType = AbilityType.Handicap;
         SelectionTypes = AbilitySelectionTypes.None;
     }

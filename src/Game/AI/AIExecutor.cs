@@ -4,6 +4,7 @@ using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Draw;
+using Aow.Game.Host;
 
 using Aow.Game.Session;
 
@@ -122,9 +123,9 @@ public sealed partial class AIExecutor(CustomNode owner) : EngineObject(owner)
     }
 
     // AI.pas:644
-    public void TokenControlDoneEvent(object sender)
+    public void TokenControlDoneEvent(object? sender, EventArgs e)
     {
-        if (Status.Contains(AIExecutorStatuses.Enabled) && GetEngine().StrategicMap.PlayMode == PlayMode.Simultaneous)
+        if (!HeadlessHooks.SuppressAI && Status.Contains(AIExecutorStatuses.Enabled) && GetEngine().StrategicMap.PlayMode == PlayMode.Simultaneous)
         {
             _tokenControlDone = true;
             StrategicMap strategicMap = GetEngine().StrategicMap;

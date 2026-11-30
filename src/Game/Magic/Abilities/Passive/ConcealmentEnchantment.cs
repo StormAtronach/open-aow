@@ -10,6 +10,6 @@ public class ConcealmentEnchantment : UnitEnchantmentAbility
     public ConcealmentEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ConcealmentText);
-        AbilityId = 162;
+        AbilityId = AbilityId.ConcealmentEnchantment;
     }
 }

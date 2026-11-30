@@ -42,10 +42,10 @@ public class MoveSelector : IDisposable
     }
 
     // Structur.PAS:4192
-    public virtual void MouseMoveEvent(object sender) => UpdateMoveCursor();
+    public virtual void MouseMoveEvent(object? sender, EventArgs e) => UpdateMoveCursor();
 
     // Structur.PAS:4214
-    public virtual void MouseDownEvent(object sender)
+    public virtual void MouseDownEvent(object? sender, EventArgs e)
     {
         HexSpriteMapMouse mouse = Map.Mouse;
         object? capture = mouse.Capture;

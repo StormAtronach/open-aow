@@ -3,6 +3,7 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
 using Aow.Game.Session;
 
@@ -43,7 +44,7 @@ public class ChangePlayerMagicTokenEvent(CustomNode owner) : TokenEvent(owner)
                 success = magic.ExecuteChangePowerSettings(Value);
                 break;
             case ChangePlayerMagicTokenEventMode.ResearchSpell:
-                success = magic.ExecuteResearchSpell(Value);
+                success = magic.ExecuteResearchSpell(SpellId.FromOriginal(Value));
                 break;
             default:
                 break;

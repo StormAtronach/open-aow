@@ -60,7 +60,7 @@ public sealed class WallCrushingFastBattleTests
         using Fixture fixture = new();
         (Battle? combat, Attacker? source, RecordingWall? wall) = Build();
         WallCrushingAbility ability = new(null, holder: EngineFixture.Engine);
-        FastBattleCommand command = new(117) { Target = wall };
+        FastBattleCommand command = new(AbilityId.WallCrushing) { Target = wall };
         Assert.Equal(10, wall.HitPoints);
         int seed = DelphiRandom.RandSeed;
         try
@@ -97,7 +97,7 @@ public sealed class WallCrushingFastBattleTests
         (Battle? combat, Attacker? source, RecordingWall? wall) = Build();
         wall.Status |= CombatObjectStatuses.Destroyed;
         WallCrushingAbility ability = new(null, holder: EngineFixture.Engine);
-        Assert.True(ability.FastBattleExecuteCombatCommand(command: new FastBattleCommand(117) { Target = wall }, source: source));
+        Assert.True(ability.FastBattleExecuteCombatCommand(command: new FastBattleCommand(AbilityId.WallCrushing) { Target = wall }, source: source));
         Assert.Empty(wall.Rolls);
         Assert.Equal(0, combat.Logbook.Actions.Count);
         Assert.Equal(10, wall.HitPoints);

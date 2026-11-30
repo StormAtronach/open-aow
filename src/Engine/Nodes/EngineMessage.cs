@@ -8,7 +8,6 @@ namespace Aow.Engine.Nodes;
 public struct EngineMessage
 {
     public int MessageId { get; set; }
-    public int Sequence { get; set; }
     public EngineObject Sender { get; set; }
 
     public EngineMessageParameters Param { get; set; }

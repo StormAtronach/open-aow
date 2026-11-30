@@ -12,7 +12,7 @@ public sealed class SmallClassTargetTests
     {
         // GameEngine.HexSpriteMapLoaded is a plain event (issue 326, decision 4), so a removal
         // matches the static method a registrar subscribed.
-        NotifyEvent<GameMap>? events = null;
+        EventHandler<GameMapEventArgs>? events = null;
         events += BehaviorRegistrar.MapLoaded;
         events += CityRegistrar.MapLoaded;
         events += IndependentRegistrar.MapLoaded;

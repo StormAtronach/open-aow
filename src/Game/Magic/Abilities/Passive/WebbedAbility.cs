@@ -11,7 +11,7 @@ public class WebbedAbility : DurationAbility
     public WebbedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_webbedText);
-        AbilityId = 97;
+        AbilityId = AbilityId.Webbed;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.CombatTurn;
         SelectionTypes = AbilitySelectionTypes.None;

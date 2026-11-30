@@ -4,6 +4,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
 using Aow.Game.Draw;
+using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.Combat.Actions;
 
@@ -29,7 +30,7 @@ public class WebCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
         if (Successful)
         {
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
-            _ = GetEngine().GamePack.AbilityControl[97].Expand(target.Troop);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Webbed].Expand(target.Troop);
         }
     }
 
@@ -38,7 +39,7 @@ public class WebCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
     {
         if (viewer.Time == 0)
         {
-            _ = GetEngine().GamePack.AbilityControl[27].SfxLibrary.Play(0);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Web].SfxLibrary.Play(0);
         }
 
         if (viewer.Delay == viewer.Time)
@@ -55,7 +56,7 @@ public class WebCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
         base.ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
         if (objectValue.Id == TargetId)
         {
-            _ = GetEngine().GamePack.AbilityControl[27].ImageSequences.Show(0, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.Web].ImageSequences.Show(0, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
         }
     }
 

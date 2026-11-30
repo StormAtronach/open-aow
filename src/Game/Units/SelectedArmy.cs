@@ -36,7 +36,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     }
 
     // Army.PAS:3837
-    public override void MouseDownEvent(object sender)
+    public override void MouseDownEvent(object? sender, EventArgs e)
     {
         if (!IgnoreMouseDown)
         {
@@ -505,13 +505,13 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     }
 
     // Army.PAS:3673
-    public void OnDestroyArmy(Army sender)
+    public void OnDestroyArmy(object? sender, ArmyEventArgs e)
     {
         if (Status.Contains(MoveSelectorStatuses.Activated))
         {
-            if (sender is not null)
+            if (e.Army is not null)
             {
-                ArmyHexSprite? armyHexSprite = sender.GetArmyHexSprite();
+                ArmyHexSprite? armyHexSprite = e.Army.GetArmyHexSprite();
                 int index = MoveSettingsList.IndexOfMoveObject(armyHexSprite);
                 if (index != -1)
                 {
@@ -526,10 +526,10 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     }
 
     // Army.PAS:3685
-    public void RectangleSelectEvent(GameMapMouse sender)
+    public void RectangleSelectEvent(object? sender, EventArgs e)
     {
         ArmyHSList armies = new(null) { Holder = Creator.CreationHolder() };
-        Rect r = sender.SelectionRectangle;
+        Rect r = ((GameMapMouse)sender!).SelectionRectangle;
         StrategicMap strategicMap = Creator.GetEngine().StrategicMap;
         MapLevel level = strategicMap.MapContainer.GetMapLevel(strategicMap.ViewMapLevel);
         HexGeometry.PixelToHex(r.Left, vertical: r.Top, out int x1, out int y1);
@@ -691,7 +691,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             Creator.GetEngine().OutputDebugString(text);
         }
 
-        int strengthMax = ArmyHexSprite.Army.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.NonSpecific);
+        // Army.PAS:4084. AoWEPACK.dpl 0x55793AA8 holds 0x0100 (Wall), masked out of AllDamageTypes (0x03FF).
+        int strengthMax = ArmyHexSprite.Army.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
         Creator.GetEngine().OutputDebugString($"Army strength: {strengthMax.ToString(CultureInfo.InvariantCulture)}");
     }
 

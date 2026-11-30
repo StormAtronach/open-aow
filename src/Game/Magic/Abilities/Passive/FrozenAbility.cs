@@ -12,7 +12,7 @@ public class FrozenAbility : UnitEnchantmentAbility
     public FrozenAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_frozenText);
-        AbilityId = 95;
+        AbilityId = AbilityId.Frozen;
         AbilityType = AbilityType.Enchantment;
         SelectionTypes = AbilitySelectionTypes.None;
     }

@@ -38,7 +38,7 @@ public sealed class ForcedTacticalCityTests
         public override MoveTypes GetMoveTypes() => MoveTypes.Walking;
 
         // The sight check reads ability 64. That slot is empty on this unit, and the range falls back to 4.
-        public override int GetAbilityLevel(int abilityId) => 0;
+        public override int GetAbilityLevel(AbilityId abilityId) => 0;
 
         // The party army asks for morale while it adopts the unit. This unit has no race record.
         public override int GetUnitMoraleValue(PlayerId? player, int independentRelation) => 0;
@@ -197,7 +197,7 @@ public sealed class ForcedTacticalCityTests
             Breacher troop = new(null) { Holder = EngineFixture.Engine };
             if (breacher)
             {
-                troop.SetAbilitySet(24, value: 1);
+                troop.SetAbilitySet(AbilityId.HurlBoulder, value: 1);
             }
 
             Army army = sprite.Army ?? throw new InvalidOperationException("The army is missing.");

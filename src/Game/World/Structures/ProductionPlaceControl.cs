@@ -35,9 +35,9 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
         int hexY = productionPlace.HexY;
         int hexX = productionPlace.HexX;
         bool result = Settings.Unit.Place(hexX, hexY, L: productionPlace.HexLevel, productionPlace.Player, mode: UnitPlaceModes.ScanArea) is not null;
-        if (result && ProductionPlace.GetMagicSphere() != Magic.MagicSphere.None && Settings.Unit.ExpandAbility(155))
+        if (result && ProductionPlace.GetMagicSphere() != Magic.MagicSphere.None && Settings.Unit.ExpandAbility(AbilityId.Summoned))
         {
-            UnitEnchantment? enchantment = Settings.Unit.GetAbilityData<UnitEnchantmentAbilityData>(155).Enchantment;
+            UnitEnchantment? enchantment = Settings.Unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
             enchantment.SetUpkeep((Settings.Unit.UnitLevel + 1) * 2);
             enchantment.SetSource(ProductionPlace.Player);
             enchantment.DispelResistance = (Settings.Unit.UnitLevel + 3).TruncateToSByte();

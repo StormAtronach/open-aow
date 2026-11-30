@@ -23,5 +23,5 @@ public class DispelMagicAbilityData(CustomNode owner) : AbilityData(owner)
     }
 
     // AoWAb.PAS:4030
-    public override int GetAbilityId() => 60;
+    public override AbilityId? GetAbilityId() => AbilityId.DispelMagic;
 }

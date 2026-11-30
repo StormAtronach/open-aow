@@ -22,6 +22,7 @@ namespace Aow.Game.World.Structures;
 
 // player, turns owned (FProductionPriority), flag ID, victory-location bits, unfog range
 public partial class PlayerStructure(CustomNode? owner) : Structure(owner)
+, IFieldOwner
 {
 
     public new const int ClassId = 131_916;
@@ -142,59 +143,31 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner)
         {
             base.MapFieldMessageProc(ref message);
         }
-
-        if (message.MessageId == 4352)
+        if (message.MessageId == 4365 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
         {
-            if (Resource.TerrainList.Terrain[message.HexNumber].Value is not null && !GetRazed())
+            bool condition = PlayerIdExtensions.ToOriginal(Player) > 0;
+            if (condition)
             {
-                message.Result = Player == PlayerId.Independent ? Resource.Claimed ? (Rtl.MsgArg)0 : (Rtl.MsgArg)(-1) : Session.MsgArgIds.FromPlayer(Player);
+                int visibilityRange = VisibilityRange();
+                condition = message.Param[0].Int <= visibilityRange;
+            }
+
+            if (condition)
+            {
+                int trueVisionRange = TrueVisionRange();
+                GetEngine().StrategicMap.UpdatePlayerSeen(Player, message.MapField.HexX, message.MapField.HexY, L: message.MapField.HexLevel, sightRadius: message.Param[0].Int, radius: trueVisionRange);
             }
         }
         else
         {
-            if (message.MessageId == 4365 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
+            if (message.MessageId == 4362 && PlayerIdExtensions.ToOriginal(Player) > 0)
             {
-                bool condition = PlayerIdExtensions.ToOriginal(Player) > 0;
-                if (condition)
+                if (PlayerIdExtensions.ToOriginal(Player) == message.Param[1].Int || GetEngine().StrategicMap.Players.GetPlayers(Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
                 {
                     int visibilityRange = VisibilityRange();
-                    condition = message.Param[0].Int <= visibilityRange;
-                }
-
-                if (condition)
-                {
-                    int trueVisionRange = TrueVisionRange();
-                    GetEngine().StrategicMap.UpdatePlayerSeen(Player, message.MapField.HexX, message.MapField.HexY, L: message.MapField.HexLevel, sightRadius: message.Param[0].Int, radius: trueVisionRange);
-                }
-            }
-            else
-            {
-                if (message.MessageId == 4400 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
-                {
-                    message.Result = Session.MsgArgIds.FromPlayer(Player);
-                }
-                else
-                {
-                    if (message.MessageId == 4353 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
+                    if (message.Param[0].Int <= visibilityRange)
                     {
-                        MoveAction moveAction = GetMoveAction(PlayerId.FromOriginal((sbyte)message.Param[0].Int), action: (MoveAction)message.Param[1].Int);
-                        MapFieldMessageParameters param6 = message.Param;
-                        param6[1] = (int)moveAction;
-                        message.Param = param6;
-                    }
-                    else
-                    {
-                        if (message.MessageId == 4362 && PlayerIdExtensions.ToOriginal(Player) > 0)
-                        {
-                            if (PlayerIdExtensions.ToOriginal(Player) == message.Param[1].Int || GetEngine().StrategicMap.Players.GetPlayers(Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
-                            {
-                                int visibilityRange = VisibilityRange();
-                                if (message.Param[0].Int <= visibilityRange)
-                                {
-                                    message.Result = 1;
-                                }
-                            }
-                        }
+                        message.Result = 1;
                     }
                 }
             }
@@ -227,6 +200,21 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner)
             }
         }
     }
+
+    public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && !GetRazed()
+                ? Player == PlayerId.Independent ? (Resource.Claimed ? PlayerId.Independent : null) : Player
+                : null;
+
+    public virtual MoveAction GetMoveAction(PlayerId? player, MoveAction currentAction, MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
+                ? GetMoveAction(player, action: currentAction)
+                : currentAction;
+
+    public virtual PlayerId? GetPlayerSeen(MapFieldVisit visit, bool seenAlways)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null ? Player : null;
+
+    public virtual ProductionControl? GetProductionControl(MapFieldVisit visit) => null;
 
     // Structur.PAS:2302
     public override void CanMoveOn(in HexSpriteMoveOnInfo info, ref HexSpriteMoveOnResult moveResult)

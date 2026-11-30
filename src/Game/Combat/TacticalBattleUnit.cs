@@ -7,6 +7,7 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.Units;
 
@@ -49,7 +50,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
             if (GetEnabled() && UnitHexSprite is not null && Troop.BloodType != BloodType.None)
             {
                 int hitPoints = HitPoints;
-                int count = damage >= hitPoints && (GetAbilityEnabled(131) || DeathMethod == TacticalBattleUnitDeathMethod.Explode)
+                int count = damage >= hitPoints && (GetAbilityEnabled(AbilityId.Decay) || DeathMethod == TacticalBattleUnitDeathMethod.Explode)
                     ? Random(5) + 10
                     : Random(damage + 7) - 4;
 
@@ -86,14 +87,14 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
         {
             if (UnitHexSprite is not null)
             {
-                if (GetAbilityEnabled(131))
+                if (GetAbilityEnabled(AbilityId.Decay))
                 {
                     MakeHitBlood(this, damage: 100);
                     for (int i = 0; i <= 9; i++)
                     {
                         BattleEffectSprite effect = GetEngine().CombatMap.AddEffect(BattleEffectType.DecayComet);
-                        effect.AbilityIndex = 52;
-                        effect.SpellIndex = 106;
+                        effect.AbilityIndex = AbilityId.SpellCasting;
+                        effect.SpellIndex = SpellId.MindDecay;
                         int hexY = UnitHexSprite.HexY;
                         HexGeometry.HexToPixel(UnitHexSprite.HexX, hexY, out int x, out int y);
                         Point3D xyz = new();
@@ -106,9 +107,10 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                         effect.Path = path3;
                         for (int j = 0; j <= 10; j++)
                         {
-                            float speed = (float)((Random(50) + 50) * 0.05);
+                            // AoWTC.pas:2676. AoWTCPCK.dpl 0x004206EC holds 0.1 for both speed and vertical speed.
+                            float speed = (float)((Random(50) + 50) * 0.1);
                             float gravity = (float)1.5;
-                            float vz = (float)((Random(25) + 25) * 0.05);
+                            float vz = (float)((Random(25) + 25) * 0.1);
                             float z = 0;
                             int count = effect.Path.Count;
                             Point3D? path = effect.Path[count - 1];
@@ -238,7 +240,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
             MovePoints = 0;
         }
 
-        if (GetAbilityEnabled(43))
+        if (GetAbilityEnabled(AbilityId.Ignition))
         {
             int hexY = UnitHexSprite.HexY;
             EffectPaths.CreateFire(50, UnitHexSprite.HexX, hexY, engine: GetEngine());

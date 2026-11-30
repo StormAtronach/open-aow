@@ -77,9 +77,9 @@ public sealed class NetworkTroopHoldTests
         ExitGameMode callbackMode = ExitGameMode.Load;
         bool callbackExited = false;
         List<MessageEventLog> messageLogs = [];
-        void RecordLog(ExecuteEventLogNotification notification)
+        void RecordLog(object? sender, ExecuteEventLogEventArgs e)
         {
-            if (notification.Info.Log is MessageEventLog message)
+            if (e.Info.Log is MessageEventLog message)
             {
                 messageLogs.Add(message);
             }
@@ -208,12 +208,12 @@ public sealed class NetworkTroopHoldTests
 
         CombatTypeRequestEventLog? capturedRequest = null;
         ExecuteDoneEvent? capturedDone = null;
-        void CaptureLog(ExecuteEventLogNotification notification)
+        void CaptureLog(object? sender, ExecuteEventLogEventArgs e)
         {
-            if (notification.Info.Log is CombatTypeRequestEventLog request)
+            if (e.Info.Log is CombatTypeRequestEventLog request)
             {
                 capturedRequest = request;
-                capturedDone = notification.Info.Done;
+                capturedDone = e.Info.Done;
             }
         }
 
@@ -446,7 +446,7 @@ public sealed class NetworkTroopHoldTests
             _ = targets.AddUnit(targetUnit);
 
             UnitSpellTokenEvent validatedSpell = new(null) { Holder = EngineFixture.Engine };
-            validatedSpell.Initialize(spellId: spellId, source: caster, targets: targets, mana: 0);
+            validatedSpell.Initialize(spellId: SpellId.FromInt32(spellId), source: caster, targets: targets, mana: 0);
             targets.Clear();
             Assert.Equal(targetRefBefore, targetUnit.RefCount);
 
@@ -754,7 +754,7 @@ public sealed class NetworkTroopHoldTests
 
         public override MoveTypes GetMoveTypes() => MoveTypes.Walking;
 
-        public override int GetAbilityLevel(int abilityId) => 0;
+        public override int GetAbilityLevel(AbilityId abilityId) => 0;
 
         public override int GetRace() => -1;
 

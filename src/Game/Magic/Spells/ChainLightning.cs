@@ -14,7 +14,7 @@ public class ChainLightning : CombatSpell
     public ChainLightning(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_chainLightningText);
-        SpellId = 107;
+        SpellId = SpellId.ChainLightning;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 4;
