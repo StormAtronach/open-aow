@@ -9,7 +9,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Hexes;
 
-public class Terrain(CustomNode owner) : TerrainMapObject(owner)
+public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget
 {
 
     // AoWTer.pas:89
@@ -45,15 +45,13 @@ public class Terrain(CustomNode owner) : TerrainMapObject(owner)
                 return;
             }
         }
-        else
+    }
+
+    public virtual void Burn(Fire fire, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            if (message.MessageId == 4357)
-            {
-                if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
-                {
-                    ValidateDenseVegetationBurned(message.Param[0].As<Fire>());
-                }
-            }
+            ValidateDenseVegetationBurned(fire);
         }
     }
 

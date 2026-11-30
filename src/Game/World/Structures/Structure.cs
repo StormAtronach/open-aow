@@ -38,8 +38,7 @@ using static Aow.Rtl.DelphiStrings;
 namespace Aow.Game.World.Structures;
 
 // ID, update count, building player, days left, shadow, fogged
-public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner)
-, IAITarget
+public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver
 {
 
     public new const int ClassId = 131_914;
@@ -203,46 +202,51 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             }
             else
             {
-                if (message.MessageId == 4388)
+                if (message.MessageId == 4386)
                 {
-                    ArmyChanged(message.Param[0].As<ArmyHexSprite>());
+                    message.Result = Resource.ScannerIcon;
                 }
                 else
                 {
-                    if (message.MessageId == 4354)
+                    if (message.MessageId == 4364 && message.HexNumber == 0)
                     {
-                        ArmyPlaced(message.Param[0].As<ArmyHexSprite>());
-                    }
-                    else
-                    {
-                        if (message.MessageId == 4355)
+                        if (Resource.TerrainList.Terrain[message.HexNumber].Value is not null && (!GetEngine().StrategicMap.FogEnabled || !Fogged))
                         {
-                            ArmyRemoved(message.Param[0].As<ArmyHexSprite>());
-                        }
-                        else
-                        {
-                            if (message.MessageId == 4386)
-                            {
-                                message.Result = Resource.ScannerIcon;
-                            }
-                            else
-                            {
-                                if (message.MessageId == 4364 && message.HexNumber == 0)
-                                {
-                                    if (Resource.TerrainList.Terrain[message.HexNumber].Value is not null && (!GetEngine().StrategicMap.FogEnabled || !Fogged))
-                                    {
-                                        MapFieldMessageParameters param2 = message.Param;
-                                        param2[0] = param2[0].Int + 3584;
-                                        message.Param = param2;
-                                    }
-                                }
-                            }
+                            MapFieldMessageParameters param2 = message.Param;
+                            param2[0] = param2[0].Int + 3584;
+                            message.Param = param2;
                         }
                     }
                 }
             }
         }
     }
+
+    public virtual void ArmyPlaced(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            ArmyPlaced(sprite);
+        }
+    }
+
+    public virtual void ArmyRemoved(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            ArmyRemoved(sprite);
+        }
+    }
+
+    public virtual void ArmyChanged(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            ArmyChanged(sprite);
+        }
+    }
+
+    public virtual void ArmyMoving(ArmyHexSprite sprite, MapField destination, MapFieldVisit visit) { }
 
     public virtual bool? UpdateAITarget(AITargetQuery query, MapFieldVisit visit)
     {
@@ -271,19 +275,9 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         return null;
     }
 
-    public virtual DefenseRequirements? GetDefenseRequirements(PlayerId? player, MapFieldVisit visit)
-    {
-        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
-        {
-            DefenseRequirements requirements = default;
-            if (GetDefenseRequirements(player, ref requirements))
-            {
-                return requirements;
-            }
-        }
-
-        return null;
-    }
+    public virtual bool GetDefenseRequirements(PlayerId? player, ref DefenseRequirements requirements, MapFieldVisit visit)
+        => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
+            && GetDefenseRequirements(player, requirements: ref requirements);
 
     public virtual bool ConnectsRoads(MapFieldVisit visit)
             => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && Resource.ConnectRoads;

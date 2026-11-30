@@ -22,7 +22,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.World.Terrain;
 
 // Mode, Player, Duration, OriginalOverlay
-public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
+public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard
 {
 
     // UnHolyG.pas:93
@@ -84,40 +84,31 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
         UpdateMapFields(level, StoredHexX, StoredHexY);
     }
 
-    // UnHolyG.pas:222
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void ArmyArrived(ArmyHexSprite sprite, MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 4418)
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
+            ArmyPlaced(sprite);
+        }
+    }
+
+    public virtual bool? Endangers(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            if (CanDoDamage(sprite.Army.Units))
             {
-                ArmyPlaced(message.Param[0].As<ArmyHexSprite>());
-                return;
+                return true;
             }
         }
-        else
+        return null;
+    }
+
+    public override void RestoreTerrain(MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && PlayerIdExtensions.ToOriginal(Player) > 0 && Duration > 0)
         {
-            if (message.MessageId == 4384)
-            {
-                if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
-                {
-                    if (CanDoDamage(message.Param[0].As<ArmyHexSprite>().Army.Units))
-                    {
-                        message.Result = 1;
-                    }
-                }
-            }
-            else
-            {
-                if (message.MessageId == 4402)
-                {
-                    if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null && PlayerIdExtensions.ToOriginal(Player) > 0 && Duration > 0)
-                    {
-                        RestoreTerrain();
-                    }
-                }
-            }
+            RestoreTerrain();
         }
     }
 

@@ -15,7 +15,7 @@ using static Aow.Rtl.DelphiRounding;
 namespace Aow.Game.Draw;
 
 // Status. _showPriority. UnitGraphicsResource. Direction. MoveStep. FlagId. Shadow
-public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner)
+public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClearableSprite
 {
 
     public new const int ClassId = 131_604;
@@ -201,11 +201,9 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner)
         }
     }
 
-    // UnitHS.PAS:986
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void ClearTerrain(MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 16 && message.HexNumber == 0 && StrategicMap.Current.Status.Contains(HexSpriteMapStatuses.Editting))
+        if (visit.HexNumber == 0 && StrategicMap.Current.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             Dispose();
         }

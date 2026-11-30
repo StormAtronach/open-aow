@@ -34,8 +34,7 @@ namespace Aow.Game.World.Structures;
 // Mode, Race, Name, WallType, UpgradeLevel, Production, _flagId, EnchantmentList,
 // Enchantments, _overlay, EnchantmentsVisible, WallBackImage, WallFrontImage, CityImage,
 // DefendersMode
-public partial class City : PlayerCropStructure
-, INegotiationParty
+public partial class City : PlayerCropStructure, INegotiationParty
 {
     public City(CustomNode owner, EngineObject holder) : base(owner)
     {

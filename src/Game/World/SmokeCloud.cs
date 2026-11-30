@@ -120,10 +120,7 @@ public class SmokeCloud : MultiHexMapObject
     // SmokeCloud.pas:245
     public override void MapFieldMessageProc(ref MapFieldMessage message)
     {
-        if (message.MessageId != 16 || GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
-        {
-            base.MapFieldMessageProc(ref message);
-        }
+        base.MapFieldMessageProc(ref message);
 
         if (base.Resource.TerrainList.Terrain[message.HexNumber].IsCovered)
         {
@@ -140,6 +137,14 @@ public class SmokeCloud : MultiHexMapObject
                     UpdateVisibleForSeatedPlayer();
                 }
             }
+        }
+    }
+
+    public override void ClearTerrain(MapFieldVisit visit)
+    {
+        if (GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        {
+            base.ClearTerrain(visit);
         }
     }
 

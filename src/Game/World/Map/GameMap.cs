@@ -892,17 +892,15 @@ public partial class GameMap : OwningNode
     // HSMAP.PAS:459
     public void ClearTerrain(int X, int Y, int L, int radius, int terrainType)
     {
-        MapFieldMessage message = default;
         Rect r = default;
         LockTerrainChangedEvent();
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
-        message.MessageId = 16;
         while (walk.Radius <= radius)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
-                mapLevel.GetField(walk.X, walk.Y).SendMapFieldMessage(ref message);
+                mapLevel.GetField(walk.X, walk.Y).Visit<IClearableSprite>(static (sprite, visit) => sprite.ClearTerrain(visit));
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);

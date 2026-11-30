@@ -577,66 +577,50 @@ public static class AbilityRules
     public static void RetrieveStormDamageInfo(PlayerId? player, StormType storm, int x, int y,
                 int level, int innerRadius, int outerRadius, out StormDamageInfo info, GameEngine engine)
     {
-        StormDamageQuery query = new()
+        StormDamageInfo context = new()
         {
-            Info = new()
-            {
-                Player = player.GetValueOrDefault(),
-                FriendlyRelations = DiplomaticRelations.Peace | DiplomaticRelations.Alliance,
-                EnemyRelations = DiplomaticRelations.War | DiplomaticRelations.Unknown
-            }
+            Player = player.GetValueOrDefault(),
+            FriendlyRelations = DiplomaticRelations.Peace | DiplomaticRelations.Alliance,
+            EnemyRelations = DiplomaticRelations.War | DiplomaticRelations.Unknown
         };
+        StormDamage total = default;
         MapLevel mapLevel = engine.StrategicMap.MapContainer.GetMapLevel(level);
-        MapFieldMessage message = new() { MessageId = 0x1151 };
-        MapFieldMessageParameters param = message.Param;
-        param[0] = (int)storm;
-        message.Param = param;
-        MapFieldMessageParameters param2 = message.Param;
-        param2[2] = query;
-        message.Param = param2;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: innerRadius);
-        try
+        while (walk.Radius <= outerRadius)
         {
-            while (walk.Radius <= outerRadius)
+            if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
-                if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
-                {
-                    MapFieldMessageParameters param3 = message.Param;
-                    param3[1] = walk.Radius;
-                    message.Param = param3;
-                    mapLevel.GetField(walk.X, walk.Y).SendMapFieldMessage(ref message);
-                }
-                HexNumberWalkData.WalkToNextHexNumber(ref walk);
+                int distance = walk.Radius;
+                total = mapLevel.GetField(walk.X, walk.Y).Fold<ArmyHexSprite, StormDamage>(
+                    total,
+                    fold: (sum, sprite, visit) => sum + sprite.GetStormDamage(storm, distance: distance, context: in context, visit: visit));
             }
+
+            HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
-        finally
+
+        info = context with
         {
-            info = query.Info;
-        }
+            FriendlyValue = total.FriendlyValue,
+            EnemyValue = total.EnemyValue,
+            FriendlyDamage = total.FriendlyDamage,
+            EnemyDamage = total.EnemyDamage
+        };
     }
 
     internal static DamageTypes AllDamageTypes { get; } = DamageTypes.Fire | DamageTypes.Cold | DamageTypes.Lightning | DamageTypes.Magic | DamageTypes.Poison | DamageTypes.Death | DamageTypes.Holy | DamageTypes.Physical | DamageTypes.Wall | DamageTypes.NonSpecific;
 
     internal static void TriggerStormDamage(StormType storm, int x, int y, int mapLevel, int innerRadius, int outerRadius, PlayerId? player, GameEngine engine)
     {
-        MapFieldMessage message = default;
         MapLevel level = engine.StrategicMap.MapContainer.MapLevels[mapLevel];
-        message.MessageId = 4432;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = (int)storm;
-        message.Param = param;
-        MapFieldMessageParameters param2 = message.Param;
-        param2[2] = Session.MsgArgIds.FromPlayer(player);
-        message.Param = param2;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: innerRadius);
         while (walk.Radius <= outerRadius)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
-                MapFieldMessageParameters param3 = message.Param;
-                param3[1] = walk.Radius;
-                message.Param = param3;
-                level.Field[walk.X, walk.Y].SendMapFieldMessage(ref message);
+                int distance = walk.Radius;
+                level.Field[walk.X, walk.Y].Visit<IStormTarget>((target, visit) =>
+                    target.TakeStorm(storm, distance: distance, player: player, visit: visit));
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);

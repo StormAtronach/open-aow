@@ -60,21 +60,12 @@ public class Tornado : GlobalTargetSpell
     // GlobalTargetSpells.pas:1806
     public bool ValidWarpLocation(ArmyHexSprite army, int X, int Y, int layer)
     {
-        MapFieldMessage message = default;
         MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(X, Y, layer);
         bool result = mapField.GetArmyHexSprite() is null && mapField.GetPlayer() is null;
-        if (result)
-        {
-            message.MessageId = 4384;
-            MapFieldMessageParameters param = message.Param;
-            param[0] = army;
-            message.Param = param;
-            message.Result = 0;
-            mapField.SendMapFieldMessage(ref message);
-            return message.Result.Int == 0 && army.Army.CanPlace(X, Y, L: layer);
-        }
-
-        return result;
+        return result
+            ? mapField.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(army, visit: visit)) is null
+                && army.Army.CanPlace(X, Y, L: layer)
+            : result;
     }
 
     // GlobalTargetSpells.pas:1823

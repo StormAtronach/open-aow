@@ -23,9 +23,6 @@ public class CombatImageLibraryTerrain(CustomNode? owner) : ImageLibraryTerrainM
         base.Dispose();
     }
 
-    // CombatILTer.pas:166
-    public override void MapFieldMessageProc(ref MapFieldMessage message) => base.MapFieldMessageProc(ref message);
-
     // CombatILTer.pas:151
     public override void Activate()
     {

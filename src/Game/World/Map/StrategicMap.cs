@@ -1747,12 +1747,11 @@ public sealed partial class StrategicMap : GameMap
                 {
                     if (walk.Radius <= radius)
                     {
-                        // { Original leaves the flag set across later loop iterations once any owner-flagged field within radius is visited. }
+                        // { Original leaves the flag uninitialized outside Radius and keeps it set across later iterations once set. }
                         seenAlways = true;
                     }
 
-                    bool alwaysSeen = seenAlways;
-                    PlayerId? seenPlayer = field.Ask<IFieldOwner, PlayerId>((owner, visit) => owner.GetPlayerSeen(visit, seenAlways: alwaysSeen));
+                    PlayerId? seenPlayer = field.Ask<IFieldOwner, PlayerId>((owner, visit) => owner.GetPlayerSeen(visit, seenAlways: seenAlways));
                     if (seenPlayer is { } otherPlayer && otherPlayer != player)
                     {
                         StrategicMap strategicMap = GetEngine().StrategicMap;

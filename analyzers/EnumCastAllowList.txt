@@ -48,7 +48,6 @@ M:Aow.Game.Combat.DamageTypeConversions.<G>$639BF2643C6240B9770A6B61A98165C8.ToD
 M:Aow.Game.Combat.DamageTypeConversions.<G>$C2508D54DDEF202676F918945F876A91.ToFlag~Aow.Game.Combat.DamageTypes
 M:Aow.Game.Commands.CombatAbilityRangedTokenEvent.NextStrike
 M:Aow.Game.Commands.HeroUpdateTokenEvent.Execute(Aow.Game.Net.TokenExecutor)~Aow.Game.Net.ExecuteResult
-M:Aow.Game.Draw.ArmyHexSprite.MapFieldMessageProc(Aow.Game.World.Map.MapFieldMessage@)
 M:Aow.Game.Draw.BattleEffectSprite.NewFrame(System.Object,System.EventArgs)
 M:Aow.Game.Draw.DisplayController.BlitInvalidatedSurface(System.Int32)~Aow.Game.Draw.DisplayControllerError
 M:Aow.Game.Draw.DisplayController.BlitSurface(System.Int32)~Aow.Game.Draw.DisplayControllerError

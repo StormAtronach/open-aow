@@ -37,11 +37,9 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
         State = persister.Set("State", value: State);
     }
 
-    // Teleport.pas:157
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public override void ArmyMoving(ArmyHexSprite sprite, MapField destination, MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.HexNumber == 0 && message.MessageId == 4416 && message.Param[1].As<MapField>().HexX == Destination.X && message.Param[1].As<MapField>().HexY == Destination.Y && message.Param[1].As<MapField>().HexLevel == Destination.MapLevel)
+        if (visit.HexNumber == 0 && destination.HexX == Destination.X && destination.HexY == Destination.Y && destination.HexLevel == Destination.MapLevel)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
             bool notFogEnabled = !strategicMap.FogEnabled;
