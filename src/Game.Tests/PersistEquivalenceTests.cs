@@ -1083,9 +1083,9 @@ public sealed partial class PersistEquivalenceTests
         List<Ability> placed = [];
         try
         {
-            placed.Add(PlaceAbility(0));
-            placed.Add(PlaceAbility(1));
-            placed.Add(PlaceAbility(3));
+            placed.Add(PlaceAbility(AbilityId.Walking));
+            placed.Add(PlaceAbility(AbilityId.Flying));
+            placed.Add(PlaceAbility(AbilityId.Forestry));
             CustomAbilityList list = new(null) { Holder = EngineFixture.Engine };
             list.SetAbilityCount(8);
             list.SetAbilitySet(AbilityId.Walking, value: 1);
@@ -1111,7 +1111,7 @@ public sealed partial class PersistEquivalenceTests
         CustomAbilityList list = new(null) { Holder = EngineFixture.Engine };
         try
         {
-            placed = PlaceAbility(0);
+            placed = PlaceAbility(AbilityId.Walking);
             list.SetAbilityCount(3);
             list.SetAbilitySet(AbilityId.Walking, value: 1);
             list.SetAbilitySet(AbilityId.Flying, value: 1);
@@ -1342,7 +1342,7 @@ public sealed partial class PersistEquivalenceTests
         Ability? placed = null;
         try
         {
-            placed = PlaceAbility(0);
+            placed = PlaceAbility(AbilityId.Walking);
             using AbilityOwner target = new(null) { Holder = EngineFixture.Engine };
             using AbilityOwner source = new(null) { Holder = EngineFixture.Engine };
             target.SetAbilitySet(AbilityId.Walking, value: 1);
@@ -1641,19 +1641,19 @@ public sealed partial class PersistEquivalenceTests
         TreeReader.Read(OriginalBackend.Read(engine: GameBoundary.PacketClassTable(classValue), image: image, classValue: classValue, schema: s_schema), objectValue: objectValue, factory: Factory, onError: onError);
     }
 
-    private static Ability PlaceAbility(int id)
+    private static Ability PlaceAbility(AbilityId id)
     {
         Ability ability = new(null, holder: EngineFixture.Engine)
         {
-            AbilityId = AbilityId.FromInt32(id)
+            AbilityId = id
         };
         List<Ability?> list = EngineFixture.Engine.GamePack.AbilityControl.Abilities;
-        while (id >= list.Count)
+        while (id.Value >= list.Count)
         {
             list.Add(null);
         }
 
-        list[id] = ability;
+        list[id.Value] = ability;
         return ability;
     }
 
