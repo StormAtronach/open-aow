@@ -42,6 +42,7 @@ public sealed class CombatSide(CustomNode? owner) : OwningNode(owner), IChildLis
     // Combat.pas:6026
     public int GetUndestroyedConquerObjects() => this.Count(static combatObject =>
         ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & combatObject.Status) == CombatObjectStatuses.None
+        && combatObject is not CombatUnit { Troop.IsRetired: true }
         && combatObject.ControlMode.Contains(CombatObjectControlModes.ConquerObject));
 
     // Combat.pas:6038

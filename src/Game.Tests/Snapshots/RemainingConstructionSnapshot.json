@@ -33633,6 +33633,7 @@
             "CombatUnit.Disabled": false,
             "CombatUnit.Troop": null,
             "CombatUnit.WallCombatFeaturesValue": 0,
+            "CombatUnit._holdsBattlePin": false,
             "CombatUnit._party": null,
             "CombatUnit._unitGraphicsResourceIndex": -1,
             "EngineObject._owner": null,
@@ -33697,6 +33698,7 @@
             "CombatUnit.Disabled": false,
             "CombatUnit.Troop": null,
             "CombatUnit.WallCombatFeaturesValue": 0,
+            "CombatUnit._holdsBattlePin": false,
             "CombatUnit._party": null,
             "CombatUnit._unitGraphicsResourceIndex": -1,
             "EngineObject._owner": "$owner",
@@ -33748,6 +33750,7 @@
               "CombatUnit.Disabled": false,
               "CombatUnit.Troop": null,
               "CombatUnit.WallCombatFeaturesValue": 0,
+              "CombatUnit._holdsBattlePin": false,
               "CombatUnit._party": null,
               "CombatUnit._unitGraphicsResourceIndex": 0,
               "EngineObject._owner": "$owner",
@@ -36132,6 +36135,7 @@
                 0,
                 0
               ],
+              "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
               "Troop._use": 0
@@ -36234,6 +36238,7 @@
                 0,
                 0
               ],
+              "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
               "Troop._use": 0
@@ -36370,6 +36375,7 @@
                 0,
                 0
               ],
+              "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
               "Troop._use": 0
@@ -36472,6 +36478,7 @@
                 0,
                 0
               ],
+              "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
               "Troop._use": 0
@@ -36625,6 +36632,7 @@
                 0,
                 0
               ],
+              "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
               "Troop._use": 0
@@ -36764,6 +36772,7 @@
                 0,
                 0
               ],
+              "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
               "Troop._use": 0

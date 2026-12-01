@@ -132,6 +132,8 @@ public class Leader(CustomNode? owner) : Hero(owner)
     // Hero.PAS:2932
     public override void Activate()
     {
+        ThrowIfDisposed();
+        ThrowIfRetired();
         LibraryId = -1;
         if (Player == PlayerId.Independent)
         {

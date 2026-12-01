@@ -72,17 +72,21 @@ public sealed partial class CombatPredictorUnit : IDisposable
         Troop? u = Troop;
         if (u is not null)
         {
-            if (u.IsProductionPrototype)
+            if (u.IsScopeTemporary)
+            {
+                Debug.Assert(!u.IsDisposed, message: "A predictor slot still points at a discarded scope troop.");
+            }
+            else if (u.IsDisposed)
+            {
+                // Retired in-play troop already disposed when it left play.
+            }
+            else if (u.IsProductionPrototype)
             {
                 u.ProductionPredictorDetached();
             }
             else if (u.IsPredictorOwned)
             {
                 u.Dispose();
-            }
-            else if (u.IsScopeTemporary)
-            {
-                Debug.Assert(!u.IsDisposed, message: "A predictor slot still points at a discarded scope troop.");
             }
             else
             {
@@ -107,6 +111,14 @@ public sealed partial class CombatPredictorUnit : IDisposable
     public void UpdateTargets()
     {
         Targets ??= [];
+        if (Troop is null || Troop.IsDisposed)
+        {
+            Debug.Assert(Troop is null, message: "CombatPredictor timing gate broke: cached troop was disposed before UpdateTargets.");
+            Targets.Clear();
+            CombatValue = 0;
+            _targetsInvalid = 0;
+            return;
+        }
 
         int j;
         for (int i = Targets.Count - 1; i >= 0; i--)
@@ -127,6 +139,12 @@ public sealed partial class CombatPredictorUnit : IDisposable
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
                 u = _opponents.GetUnits(i);
+                if (u.Troop is null || u.Troop.IsDisposed)
+                {
+                    Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateTargets.");
+                    continue;
+                }
+
                 j = Targets.IndexOfItemC(u.CpuId);
                 if (j == -1)
                 {
@@ -149,6 +167,12 @@ public sealed partial class CombatPredictorUnit : IDisposable
             {
                 _predictor.Work += 1;
                 u = _opponents.List[i];
+                if (u.Troop is null || u.Troop.IsDisposed)
+                {
+                    Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateTargets.");
+                    continue;
+                }
+
                 v = Troop.GetCombatValue(u.Troop, mode: 0);
                 if (v < 0)
                 {
@@ -166,8 +190,17 @@ public sealed partial class CombatPredictorUnit : IDisposable
     // CombatPredictor.pas:89
     public void UpdateWallTargets()
     {
-        bool passing = Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing);
         WallTargets ??= [];
+        if (Troop is null || Troop.IsDisposed)
+        {
+            Debug.Assert(Troop is null, message: "CombatPredictor timing gate broke: cached troop was disposed before UpdateWallTargets.");
+            WallTargets.Clear();
+            WallCombatValue = 0;
+            _wallTargetsInvalid = 0;
+            return;
+        }
+
+        bool passing = Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing);
 
         int j;
         for (int i = WallTargets.Count - 1; i >= 0; i--)
@@ -189,6 +222,12 @@ public sealed partial class CombatPredictorUnit : IDisposable
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
                 u = _opponents.List[i];
+                if (u.Troop is null || u.Troop.IsDisposed)
+                {
+                    Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
+                    continue;
+                }
+
                 j = WallTargets.IndexOfItemC(u.CpuId);
                 if (j == -1)
                 {
@@ -212,6 +251,12 @@ public sealed partial class CombatPredictorUnit : IDisposable
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
                 u = _opponents.List[i];
+                if (u.Troop is null || u.Troop.IsDisposed)
+                {
+                    Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
+                    continue;
+                }
+
                 mode = !passing ? BehindWall != 0 ? u.BehindWall == 0 ? 1 : 0 : u.BehindWall != 0 ? 2 : 0 : 0;
 
                 _predictor.Work += 1;

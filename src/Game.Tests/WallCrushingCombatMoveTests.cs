@@ -106,7 +106,8 @@ public sealed class WallCrushingCombatMoveTests
             TacticalBattle combat = new(null) { Holder = EngineFixture.Engine };
             TacticalBattlePlayer combatPlayer = new(null) { Holder = EngineFixture.Engine, Player = (sbyte)PlayerIdExtensions.ToOriginal(PlayerId.Player1) };
             combatPlayer.SetOwner(combat.CombatData.Players);
-            TacticalBattleUnit unit = new(null) { Holder = EngineFixture.Engine, Troop = troop, MovePoints = 40, Combat = combat };
+            TacticalBattleUnit unit = new(null) { Holder = EngineFixture.Engine, MovePoints = 40, Combat = combat };
+            unit.SetUnit(troop);
             unit.SetCombatPlayer(player: 0);
             PlacedUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
             sprite.Initialize(unit);

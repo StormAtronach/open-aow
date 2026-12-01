@@ -404,7 +404,7 @@ public class AIGroupControl : EngineObject
         for (int i = CombatPredictor.Sides[0].Count - 1; i >= 0; i--)
         {
             CombatPredictorUnit? units = CombatPredictor.Sides[0].GetUnits(i);
-            if (Group.Units.IndexOf(units.Troop) == -1)
+            if (units.Troop is null || units.Troop.IsDisposed || Group.Units.IndexOf(units.Troop) == -1)
             {
                 CombatPredictorUnit? units2 = CombatPredictor.Sides[0].GetUnits(i);
                 CombatPredictor.DeleteUnit(units2.Troop);

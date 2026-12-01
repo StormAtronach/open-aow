@@ -106,12 +106,14 @@ public sealed class BattleAISpellEffectTests
     private static (TacticalBattleUnit Unit, TacticalBattleUnit AllyTarget, CombatMoveControlSettings Settings) CreateUnitPair()
     {
         Troop troop = new(null) { Holder = EngineFixture.Engine };
-        TacticalBattleUnit unit = new(null) { Holder = EngineFixture.Engine, Troop = troop, MovePoints = 0 };
+        TacticalBattleUnit unit = new(null) { Holder = EngineFixture.Engine, MovePoints = 0 };
+        unit.SetUnit(troop);
         PlacedUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
         sprite.Initialize(unit);
 
         Troop allyTroop = new(null) { Holder = EngineFixture.Engine };
-        TacticalBattleUnit allyTarget = new(null) { Holder = EngineFixture.Engine, Troop = allyTroop, MovePoints = 0 };
+        TacticalBattleUnit allyTarget = new(null) { Holder = EngineFixture.Engine, MovePoints = 0 };
+        allyTarget.SetUnit(allyTroop);
 
         CombatMoveControlSettings settings = new(null!) { Holder = EngineFixture.Engine };
         return (unit, allyTarget, settings);

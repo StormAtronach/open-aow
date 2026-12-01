@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics;
 using Aow.Engine.Collections;
 
 using Aow.Engine.Nodes;
@@ -212,7 +213,16 @@ public sealed class CombatPredictor : IDisposable
     {
         try
         {
-            return _allUnits.FindLastIndex(static unit => unit.Troop is not null && unit.Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing)) != -1;
+            return _allUnits.FindLastIndex(static unit =>
+            {
+                if (unit.Troop is { IsDisposed: true })
+                {
+                    Debug.Assert(false, message: "CombatPredictor timing gate broke: cached troop was disposed before CanPassWall.");
+                    return false;
+                }
+
+                return unit.Troop is not null && unit.Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing);
+            }) != -1;
         }
         catch
         {
@@ -315,11 +325,14 @@ public sealed class CombatPredictor : IDisposable
                 Sides[u.Side].Delete(j);
                 Sides[u.Side].UnitRemovedFlags[0] = 1;
                 // { Original adds strength when deleting a unit. }
-                for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+                if (!troop.IsDisposed)
                 {
-                    DamageType d = (DamageType)dOrdinal;
-                    int strength = troop.GetStrength(d);
-                    Sides[u.Side].Strength[(int)d] += strength;
+                    for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+                    {
+                        DamageType d = (DamageType)dOrdinal;
+                        int strength = troop.GetStrength(d);
+                        Sides[u.Side].Strength[(int)d] += strength;
+                    }
                 }
             }
 
@@ -617,6 +630,12 @@ public sealed class CombatPredictor : IDisposable
                 for (int i = Sides[side].Count - 1; i >= 0; i--)
                 {
                     CombatPredictorUnit? u = Sides[side].List[i];
+                    if (u.Troop is null || u.Troop.IsDisposed)
+                    {
+                        Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached troop was disposed before GetEfficiency.");
+                        continue;
+                    }
+
                     if (u.Status.Contains(CombatPredictorUnitStatuses.Destroyed))
                     {
                         int obtainValue = u.Troop.GetObtainValue();
@@ -747,7 +766,7 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = 0; i <= minimum - 1; i++)
                 {
-                    _ = required.AddUnit(list.List[i].First.Troop);
+                    AddLiveUnit(required, troop: list.List[i].First.Troop, caller: nameof(ListRequiredUnits));
                 }
             }
 
@@ -755,7 +774,7 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = list.Count - 1; i >= minimum; i--)
                 {
-                    _ = optional.AddUnit(list.List[i].First.Troop);
+                    AddLiveUnit(optional, troop: list.List[i].First.Troop, caller: nameof(ListRequiredUnits));
                 }
             }
 
@@ -766,7 +785,7 @@ public sealed class CombatPredictor : IDisposable
                     u = list.List[i].First;
                     if (u.CombatValueTotal <= 0)
                     {
-                        _ = useless.AddUnit(u.Troop);
+                        AddLiveUnit(useless, troop: u.Troop, caller: nameof(ListRequiredUnits));
                     }
                 }
             }
@@ -776,7 +795,7 @@ public sealed class CombatPredictor : IDisposable
             for (int i = Sides[0].Count - 1; i >= 0; i--)
             {
                 u = Sides[0].List[i];
-                _ = u.CombatValueTotal == 0 ? (useless?.AddUnit(u.Troop)) : (required?.AddUnit(u.Troop));
+                AddLiveUnit(u.CombatValueTotal == 0 ? useless : required, troop: u.Troop, caller: nameof(ListRequiredUnits));
             }
         }
     }
@@ -795,9 +814,41 @@ public sealed class CombatPredictor : IDisposable
             CombatPredictorUnit? u = Sides[0].List[i];
             if (u.CombatValueTotal <= 0)
             {
-                _ = useless.AddUnit(u.Troop);
+                AddLiveUnit(useless, troop: u.Troop, caller: nameof(ListUselessUnits));
             }
         }
+    }
+
+    private static void AddLiveUnit(UnitUserList? list, Troop? troop, string caller)
+    {
+        if (list is null || troop is null)
+        {
+            return;
+        }
+
+        if (troop.IsDisposed)
+        {
+            Debug.Assert(false, message: $"CombatPredictor timing gate broke: cached troop was disposed before {caller}.");
+            return;
+        }
+
+        _ = list.AddUnit(troop);
+    }
+
+    private static void AddLiveUnit(UnitList? list, Troop? troop, string caller)
+    {
+        if (list is null || troop is null)
+        {
+            return;
+        }
+
+        if (troop.IsDisposed)
+        {
+            Debug.Assert(false, message: $"CombatPredictor timing gate broke: cached troop was disposed before {caller}.");
+            return;
+        }
+
+        _ = list.AddUnit(troop);
     }
 
     // CombatPredictor.pas:1004
