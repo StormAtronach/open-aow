@@ -247,6 +247,62 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
         }
     }
 
+    // Matches SendMessage directly: reads _children.List[i] (non-owned) and _children[i] (owned),
+    // skipping null slots only under KeepIndex and throwing NullReferenceException otherwise.
+    protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
+    {
+        EngineObjectList children = _children;
+        if (GetControlStyle().Contains(EngineServices.KeepIndex))
+        {
+            if (!notice.OwnedOnly)
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    if (children.List[i] is { } node)
+                    {
+                        visit(node);
+                    }
+                }
+            }
+            else
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    if (children.List[i] is not null)
+                    {
+                        EngineObject node = children[i]!;
+                        if (node.Owner == this)
+                        {
+                            visit(node);
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            if (!notice.OwnedOnly)
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    EngineObject node = children.List[i] ?? throw new NullReferenceException();
+                    visit(node);
+                }
+            }
+            else
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    EngineObject node = children[i] ?? throw new NullReferenceException();
+                    if (node.Owner == this)
+                    {
+                        visit(node);
+                    }
+                }
+            }
+        }
+    }
+
     // Engine.pas:8080
     public override int RemoveChild(EngineObject? child)
     {

@@ -160,6 +160,18 @@ public abstract class CustomNode : EngineObject, IOwner
         }
     }
 
+    protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
+    {
+        for (int i = Count - 1; i >= 0; i--)
+        {
+            EngineObject? child = GetChild(i);
+            if (child is not null && (!notice.OwnedOnly || child.Owner == this))
+            {
+                visit(child);
+            }
+        }
+    }
+
     // Engine.pas:601
     public abstract int RemoveChild(EngineObject? child);
 

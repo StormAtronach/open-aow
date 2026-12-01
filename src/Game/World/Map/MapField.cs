@@ -353,6 +353,38 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         }
     }
 
+    // Takes a per-call local snapshot for owned-only walks instead of sharing s_sendMessageList,
+    // so a reentrant nested owned walk does not overwrite an enclosing walk's snapshot.
+    protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
+    {
+        if (!notice.OwnedOnly)
+        {
+            for (int i = Count - 1; i >= 0; i--)
+            {
+                HexSprite sprite = _hexSpriteList[i] ?? throw new NullReferenceException();
+                visit(sprite);
+            }
+        }
+        else
+        {
+            int count = StoredCount;
+            HexSprite?[] snapshot = new HexSprite?[count];
+            for (int i = 0; i < count; i++)
+            {
+                snapshot[i] = _hexSpriteList[i];
+            }
+
+            for (int i = count - 1; i >= 0; i--)
+            {
+                HexSprite sprite = snapshot[i] ?? throw new NullReferenceException();
+                if (sprite.Owner == this)
+                {
+                    visit(sprite);
+                }
+            }
+        }
+    }
+
     private static ReadOnlySpan<byte> OppositeHexDirectionTable => [4, 5, 6, 1, 2, 3];
 
     private static readonly HexSprite?[] s_sendMessageList = new HexSprite[256];
