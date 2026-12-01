@@ -38,4 +38,7 @@ public readonly record struct PlayerId(sbyte Value) : IOptionalOriginalId<Player
 public static class PlayerIdExtensions
 {
     public static int ToOriginal(this PlayerId? player) => player?.Value ?? PlayerId.NoneValue;
+
+    /// <summary>Maps a sentinel <see cref="PlayerId"/> with <see cref="PlayerId.NoneValue"/> (-1) to null, matching <see cref="PlayerId.FromOriginal"/>.</summary>
+    public static PlayerId? NormalizeOptional(this PlayerId? player) => player is { Value: not -1 } value ? value : null;
 }

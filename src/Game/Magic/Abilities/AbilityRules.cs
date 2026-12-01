@@ -612,6 +612,7 @@ public static class AbilityRules
 
     internal static void TriggerStormDamage(StormType storm, int x, int y, int mapLevel, int innerRadius, int outerRadius, PlayerId? player, GameEngine engine)
     {
+        PlayerId? normalizedPlayer = player.NormalizeOptional();
         MapLevel level = engine.StrategicMap.MapContainer.MapLevels[mapLevel];
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: innerRadius);
         while (walk.Radius <= outerRadius)
@@ -620,7 +621,7 @@ public static class AbilityRules
             {
                 int distance = walk.Radius;
                 level.Field[walk.X, walk.Y].Visit<IStormTarget>((target, visit) =>
-                    target.TakeStorm(storm, distance: distance, player: player, visit: visit));
+                    target.TakeStorm(storm, distance: distance, player: normalizedPlayer, visit: visit));
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);

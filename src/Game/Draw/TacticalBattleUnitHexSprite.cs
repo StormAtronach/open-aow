@@ -286,7 +286,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     }
 
     public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
-        => visit.HexNumber == 0 && Unit.GetPlayer() is { Value: not -1 } player ? player : null;
+        => visit.HexNumber == 0 ? Unit.GetPlayer().NormalizeOptional() : null;
 
     // AoWTC.pas:3370
     public override void CanMoveOn(in HexSpriteMoveOnInfo info, ref HexSpriteMoveOnResult moveResult)

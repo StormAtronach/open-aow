@@ -491,9 +491,10 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     // AoWHSMap.PAS:165
     public MoveAction GetMoveAction(PlayerId? player)
     {
+        PlayerId? normalizedPlayer = player.NormalizeOptional();
         return Fold<IFieldOwner, MoveAction>(
             MoveAction.Normal,
-            fold: (action, owner, visit) => owner.GetMoveAction(player, currentAction: action, visit: visit));
+            fold: (action, owner, visit) => owner.GetMoveAction(normalizedPlayer, currentAction: action, visit: visit));
     }
 
     // AoWHSMap.PAS:175

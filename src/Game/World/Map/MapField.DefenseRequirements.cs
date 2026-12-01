@@ -24,9 +24,10 @@ public partial class MapField
 
     public void GetDefenseRequirements(PlayerId? player, out DefenseRequirements requirements)
     {
+        PlayerId? normalizedPlayer = player.NormalizeOptional();
         DefenseRequirements running = default;
         _ = Ask<Structure, bool>((structure, visit) =>
-            structure.GetDefenseRequirements(player, requirements: ref running, visit: visit) ? true : null);
+            structure.GetDefenseRequirements(normalizedPlayer, requirements: ref running, visit: visit) ? true : null);
         requirements = running;
     }
 }

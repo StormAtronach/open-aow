@@ -56,7 +56,7 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
     {
         if (Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null)
         {
-            ClearTerrain(visit.Field, visit.HexNumber);
+            ClearTerrain(visit.Field, hexNumber: visit.HexNumber);
         }
         else
         {
