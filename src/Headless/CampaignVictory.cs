@@ -16,7 +16,7 @@ namespace Aow.Headless;
 /// own campaign branch (Player.PAS:425) then runs FinishScenario, the transfer Retrieve takes the
 /// first local human, and the campaign is saved under the finished name (Diplomacy.pas:2416). The
 /// native harness does the same at breakpoints on the entries of TAoWHSMap.StartLoadedMap and
-/// TPlayer.SetGameOverStatus (playtest.py --campaign-victory). <see cref="Finish"/> reads what
+/// TPlayer.SetGameOverStatus (--campaign-victory). <see cref="Finish"/> reads what
 /// FinishScenario and Retrieve left behind, after they ran.
 /// </summary>
 internal sealed class CampaignVictory(GameEngine engine, PlayerType seatType)

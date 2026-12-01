@@ -57,7 +57,7 @@ public sealed class CliTests : FormatsTest, IDisposable
         Assert.Equal(File.ReadAllBytes(HeroList), File.ReadAllBytes(In("x.ahl")));
     }
 
-    [GameFact]
+    [Fact]
     public void AFailedConversionWritesNothing()
     {
         File.WriteAllBytes(In("bad.ahl"), bytes: [1, 0, 0, 1, 99, 0, 5, 0, 0, 0]);

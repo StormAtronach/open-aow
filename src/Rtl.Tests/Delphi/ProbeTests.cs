@@ -309,7 +309,7 @@ public sealed class ProbeTests(ITestOutputHelper output)
             probe.Fact($"boolean_raw_{n}", value: (int)raw);
             probe.Fact($"boolean_branch_{n}", value: raw != 0 ? 1 : 0);
             probe.Fact($"boolean_eq_true_{n}", value: raw == 1 ? 1 : 0);
-            // DCC32 integers.pas:89 emits XOR DL,1 then AND EDX,$7F for Ord(not Bool).
+            // DCC32 emits XOR DL,1 then AND EDX,$7F for Ord(not Bool).
             probe.Fact($"boolean_not_{n}", value: (raw ^ 1) & 0x7f);
         }
         probe.End();

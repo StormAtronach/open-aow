@@ -1,17 +1,21 @@
-using Aow.Convert;
-
 namespace Aow.Formats.Tests;
 
-/// <summary>Whether the installed game is present at AOW_GAME_ROOT or the default root.</summary>
+/// <summary>Whether the installed game is present at AOW_GAME_ROOT.</summary>
 internal static class InstalledGame
 {
-    public static string Root => Path.GetFullPath(Checker.GameRoot);
+    public static string? ConfiguredRoot => ConfiguredPaths.ConfiguredFullGameRoot;
+
+    public static string Root => ConfiguredPaths.RequireConfiguredFullGameRoot();
 
     public static bool Present
-        => File.Exists(Path.Combine(Root, "Release", "Release.hss")) && Directory.Exists(Path.Combine(Root, "Scenario", "Custom"));
+        => ConfiguredRoot is { } root
+            && File.Exists(Path.Combine(root, "Release", "Release.hss"))
+            && Directory.Exists(Path.Combine(root, "Scenario", "Custom"));
 
     public static string? SkipReason
-        => Present ? null : $"The installed game is absent: {Root}. Set AOW_GAME_ROOT to the game installation.";
+        => ConfiguredRoot is null
+            ? ConfiguredPaths.MissingGameRootEnvironmentMessage
+            : Present ? null : ConfiguredPaths.AbsentGameRootMessage(ConfiguredRoot);
 }
 
 /// <summary>A fact that skips with the resolved root when the installed game is absent.</summary>

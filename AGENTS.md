@@ -1,17 +1,16 @@
-# Rules for every Codex run in this repository
+# Rules for this repository
 
 This is the product repository of OpenAoW, a C# port of Age of Wonders (1999). It holds `docs/`
 (the design, the process, the milestones and the specifications) and `src/` (the .NET solution).
-The port's tooling, catalogues, probes and correspondence live in `D:\git\open-aow-private`, and
-the recovered Delphi 3 source in `D:\git\aow`. `docs/process.md` describes how work flows.
+The port derives its rules from the recovered Delphi 3 source of the `aow` recovery project.
+`docs/process.md` describes how work flows.
 
 - Work from the brief you were given. It names the specification, the files to change and the
   done measure. Read `docs/design.md` and the named specification before writing code.
 - Do not commit, do not switch branches, do not push, do not change git configuration.
-- The game library under `src/Game/` and `src/Engine/` is source and is edited by hand. Every edit keeps
-  `python tools/check.py` passing from `D:\git\open-aow-private`. The transpiler emits only
-  reference diffs outside the product repository.
-- Never change anything under `D:\git\aow` or `C:\git\int19h\aow`.
+- The game library under `src/Game/` and `src/Engine/` is source and is edited by hand. Every edit
+  keeps the build, the tests and the verification checks passing.
+- Never modify the recovered Delphi 3 source of the `aow` recovery project.
 - Every delete names each file or directory as a literal absolute path, written out in the
   command after you have listed what is there. Never pass a glob, a wildcard or a variable
   expansion to `rm`, `rm -f`, `rm -rf`, `del`, `rmdir`, `Remove-Item` or any other delete, and

@@ -6,6 +6,7 @@ using Aow.Formats;
 using Aow.Formats.Original;
 using Aow.Formats.Schema;
 using Aow.Game.Saves;
+using Aow.Rtl.Host;
 
 namespace Aow.Convert;
 
@@ -39,11 +40,22 @@ public sealed class Checker(TextWriter output, TextWriter errors)
     private readonly SortedDictionary<string, (int Occurrences, List<string> Files)> _corpusLegacy = [with(StringComparer.Ordinal)];
     private readonly List<(string Name, string Profile, long Size, long Inflated, double ImportMs, double ExportMs, long Json)> _timings = [];
 
-    public static string GameRoot => Environment.GetEnvironmentVariable("AOW_GAME_ROOT") is { Length: > 0 } r ? r : @"D:\Games\GOG\Age of Wonders";
-    public static string OracleRoot => Environment.GetEnvironmentVariable("AOW_ORACLE_ROOT") is { Length: > 0 } r ? r : @"D:\Build\oracle";
+    public static string? ConfiguredGameRoot => ConfiguredPaths.ConfiguredGameRoot;
+
+    public static string? ConfiguredOracleRoot => ConfiguredPaths.ConfiguredOracleRoot;
+
+    public static string GameRoot => ConfiguredPaths.RequireConfiguredGameRoot();
+
+    public static string OracleRoot => ConfiguredPaths.RequireConfiguredOracleRoot();
 
     public int Run(Options o)
     {
+        if (ConfiguredGameRoot is null)
+        {
+            errors.WriteLine(ConfiguredPaths.MissingGameRootEnvironmentMessage);
+            return Program.Error;
+        }
+
         int pinned = 0, expected = 0;
         Expectation? expectation = null;
         CensusFacts? census = null;
@@ -61,8 +73,14 @@ public sealed class Checker(TextWriter output, TextWriter errors)
             foreach (CensusRow row in census.Rows)
             {
                 expected++;
-                string root = row.SourceRoot == "install" ? GameRoot : OracleRoot;
-                string path = Path.Combine(root, row.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+                string? configuredRoot = row.SourceRoot == "install" ? ConfiguredGameRoot : ConfiguredOracleRoot;
+                if (configuredRoot is null)
+                {
+                    errors.WriteLine(ConfiguredPaths.MissingOracleRootEnvironmentMessage);
+                    return Program.Error;
+                }
+
+                string path = Path.Combine(configuredRoot, row.RelativePath.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(path))
                 {
                     Failure(row.Identity, message: $"pinned file {path} is missing");
@@ -86,6 +104,7 @@ public sealed class Checker(TextWriter output, TextWriter errors)
                 CheckFile(file, o.Kind, o.Profile);
             }
         }
+
         Fixtures.Summary fixtures = Fixtures.Run(errors);
 
         FormatSchema schema = GameFiles.Schema;
@@ -124,7 +143,7 @@ public sealed class Checker(TextWriter output, TextWriter errors)
 
         output.WriteLine(_legacy.Count == 0 ? "Legacy rules: none fired" :
             $"Legacy rules: {string.Join(", ", values: _legacy.Select(l => $"{l.Key} {l.Value.Occurrences} in {l.Value.Files.Count} file(s) ({string.Join(", ", values: l.Value.Files)})"))}");
-        output.WriteLine("G3: unavailable in aowconv. The independent reader is tools/oracle/asg.py ModelReader (world-hsm and tactical-hsm payloads), run by the 9.7-2 gate. Other profiles have no independent reader yet.");
+        output.WriteLine("G3: unavailable in aowconv. Independent model-reader checks for world-hsm and tactical-hsm payloads run in the external verification suite. Other profiles have no independent reader yet.");
         foreach ((string name, string profile, long size, long inflated, double importMs, double exportMs, long json) in _timings.OrderByDescending(t => t.Inflated).Take(3))
         {
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,

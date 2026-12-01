@@ -759,15 +759,22 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
     private static string Root => InstalledSave.Root;
 
     internal static string? SkipReason
-        => File.Exists(Path.Combine(Root, "Release", "Release.hss")) && Directory.Exists(Path.Combine(Root, "Scenario", "Custom"))
-            ? null
-            : $"The installed game is absent: {Root}. Set AOW_GAME_ROOT to the game installation.";
+        => InstalledSave.ConfiguredRoot is not { } root
+            ? ConfiguredPaths.MissingGameRootEnvironmentMessage
+            : File.Exists(Path.Combine(root, "Release", "Release.hss")) && Directory.Exists(Path.Combine(root, "Scenario", "Custom"))
+                ? null
+                : ConfiguredPaths.AbsentGameRootMessage(root);
 
     private static IEnumerable<string> Files()
     {
+        if (InstalledSave.ConfiguredRoot is not { } root)
+        {
+            yield break;
+        }
+
         foreach (string pattern in s_patterns)
         {
-            string directory = Path.Combine(Root, Path.GetDirectoryName(pattern));
+            string directory = Path.Combine(root, Path.GetDirectoryName(pattern));
             if (!Directory.Exists(directory))
             {
                 continue;
@@ -775,7 +782,7 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
 
             foreach (string file in Directory.EnumerateFiles(directory, searchPattern: Path.GetFileName(pattern), enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }))
             {
-                yield return Path.GetRelativePath(Root, path: file);
+                yield return Path.GetRelativePath(root, path: file);
             }
         }
     }

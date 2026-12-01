@@ -47,8 +47,8 @@ public sealed class CampaignVictoryHookTests
     [Fact]
     public void TheVictoryRunIsOffUnlessAsked()
     {
-        Assert.False(HostRequest.Parse(["--load", "save.acg", "--turns", "1", "--out", "out"]).CampaignVictory);
-        Assert.True(HostRequest.Parse(["--load", "save.acg", "--turns", "1", "--out", "out", "--campaign-victory"]).CampaignVictory);
+        Assert.False(HostRequest.Parse(["--game-root", "game", "--load", "save.acg", "--turns", "1", "--out", "out"]).CampaignVictory);
+        Assert.True(HostRequest.Parse(["--game-root", "game", "--load", "save.acg", "--turns", "1", "--out", "out", "--campaign-victory"]).CampaignVictory);
     }
 
     [Fact]
@@ -63,9 +63,9 @@ public sealed class CampaignVictoryHookTests
     [Fact]
     public void TheCaptureInputNamesAPlayer()
     {
-        Assert.Equal(0, HostRequest.Parse(["--load", "save.acg", "--turns", "1", "--out", "out"]).CaptureLocations);
-        Assert.Equal(1, HostRequest.Parse(["--load", "save.acg", "--turns", "1", "--out", "out", "--capture-locations", "1"]).CaptureLocations);
-        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--load", "save.acg", "--turns", "1", "--out", "out", "--capture-locations", "0"]));
+        Assert.Equal(0, HostRequest.Parse(["--game-root", "game", "--load", "save.acg", "--turns", "1", "--out", "out"]).CaptureLocations);
+        Assert.Equal(1, HostRequest.Parse(["--game-root", "game", "--load", "save.acg", "--turns", "1", "--out", "out", "--capture-locations", "1"]).CaptureLocations);
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "save.acg", "--turns", "1", "--out", "out", "--capture-locations", "0"]));
         Assert.Contains("--capture-locations takes a player", error.Message);
     }
 

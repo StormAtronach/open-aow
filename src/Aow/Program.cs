@@ -33,15 +33,14 @@ internal static class Program
                     log.Flush();
                 };
             }
-            string root = Value(arguments, name: "--game-root") ?? @"D:\Games\GOG\Age of Wonders";
             if (arguments.Contains("--verify"))
             {
-                return Verification.Run(root, sourceRoot: Value(arguments, name: "--source-root"));
+                return Verification.Run(RequireGameRoot(arguments), sourceRoot: Value(arguments, name: "--source-root"));
             }
 
             if (arguments.Contains("--verify-frame-inputs"))
             {
-                return FrameFixtureChecks.Run(root);
+                return FrameFixtureChecks.Run(RequireGameRoot(arguments));
             }
 
             if (arguments.Contains("--verify-pacing"))
@@ -56,24 +55,25 @@ internal static class Program
 
             if (arguments.Contains("--smoke-test"))
             {
-                return FrameFixture.Run(Value(arguments, name: "--fixtures") ?? @"D:\git\open-aow-private\tests\frames\fixtures.toml", name: "title-60", gameRoot: root,
+                return FrameFixture.Run(RequireFixtures(arguments), name: "title-60", gameRoot: RequireGameRoot(arguments),
                     output: Value(arguments, name: "--out") ?? Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "obj", "smoke", Guid.NewGuid().ToString("N")),
                     frameLimit: int.Parse(Value(arguments, name: "--frames") ?? "3"));
             }
 
             if (Value(arguments, name: "--fixture") is { } fixture)
             {
-                return FrameFixture.Run(Value(arguments, name: "--fixtures") ?? @"D:\git\open-aow-private\tests\frames\fixtures.toml", name: fixture, gameRoot: root,
+                return FrameFixture.Run(RequireFixtures(arguments), name: fixture, gameRoot: RequireGameRoot(arguments),
                     output: Value(arguments, name: "--out") ?? throw new ArgumentException("--fixture requires --out PATH"));
             }
 
             if (arguments.Contains("--help"))
             {
-                Console.WriteLine("OpenAoW [--game-root PATH] [--user-data PATH | --single-directory PATH] [--scale N] [--fullscreen] [--no-vsync] [--mute] [--smoke-test] [--frames N] [--file-log PATH]");
+                Console.WriteLine("OpenAoW [--game-root PATH] [--user-data PATH | --single-directory PATH] [--scale N] [--fullscreen] [--no-vsync] [--mute] [--smoke-test --fixtures PATH] [--frames N] [--file-log PATH]");
                 Console.WriteLine("OpenAoW --verify [--game-root PATH] [--source-root RECOVERED_DELPHI_DIRECTORY]");
                 Console.WriteLine("OpenAoW --verify-sdl");
                 Console.WriteLine("OpenAoW --fixture NAME --fixtures PATH --out PATH [--game-root PATH]");
-                Console.WriteLine("OpenAoW --verify-frame-inputs");
+                Console.WriteLine("OpenAoW --verify-frame-inputs [--game-root PATH]");
+                Console.WriteLine($"Set {ConfiguredPaths.GameRootVariable} when omitting --game-root, and {ConfiguredPaths.FrameFixturesVariable} when omitting --fixtures.");
                 return 0;
             }
             string? single = Value(arguments, name: "--single-directory");
@@ -82,10 +82,7 @@ internal static class Program
                 throw new ArgumentException("Choose one user data option.");
             }
 
-            if (single is not null)
-            {
-                root = single;
-            }
+            string root = single ?? RequireGameRoot(arguments);
 
             int scale = int.Parse(Value(arguments, name: "--scale") ?? "1");
             int frames = int.Parse(Value(arguments, name: "--frames") ?? "0");
@@ -112,6 +109,12 @@ internal static class Program
             fileLog?.Dispose();
         }
     }
+
+    private static string RequireGameRoot(string[] arguments)
+        => ConfiguredPaths.RequireGameRoot(Value(arguments, name: "--game-root"));
+
+    private static string RequireFixtures(string[] arguments)
+        => ConfiguredPaths.RequireFrameFixtures(Value(arguments, name: "--fixtures"));
 
     private static string? Value(string[] arguments, string name)
     {

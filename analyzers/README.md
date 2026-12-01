@@ -12,18 +12,15 @@ tests, which run with the product's `dotnet test OpenAow.slnx`.
 
 ## Where the analyzers live and how builds load them
 
-The analyzers are part of the product build, so they live in the product repository, beside
-`src/` and outside it. The product's `Directory.Build.props` imports `Aow.Analyzers.props`, which
-gives every product project a project reference to `Aow.Analyzers.csproj` as an analyzer. A clone
-of the product alone builds and enforces the rules, with no path into the private repository. The
-folder stays outside `src/` because the private rewrite tools load every project under `src/` as
-game code.
+The analyzers are part of the product build, so they live in this repository, beside `src/` and
+outside it. `Directory.Build.props` imports `Aow.Analyzers.props`, which gives every product
+project a project reference to `Aow.Analyzers.csproj` as an analyzer. A clone of this repository
+alone builds and enforces the rules. The folder stays outside `src/` because Roslyn analysis tools
+load every project under `src/` as game code.
 
-A project of the private repository loads the same analyzers with
-`<Import Project="$(ProductRoot)/analyzers/Aow.Analyzers.props" />`, the direction the private
-repository already depends on the product. A private generator that writes calls without a
-semantic model references `Aow.Analyzers.csproj` and asks `NamedArgumentRules.NeedsNames` which
-arguments to name (the forms generator does this).
+External projects that build against this tree load the same analyzers by importing
+`analyzers/Aow.Analyzers.props`. A code generator that writes calls without a semantic model
+references `Aow.Analyzers.csproj` and asks `NamedArgumentRules.NeedsNames` which arguments to name.
 
 The project compiles against the Roslyn assemblies of the SDK that `global.json` pins (the
 compiler's `bincore` and the workspace layer of its `dotnet-format`), so the analyzers bind to the

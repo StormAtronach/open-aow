@@ -6,8 +6,11 @@ playlist plays Songs/TITLE.IT through libopenmpt and SDL audio. The SDL window p
 integer scaling. Alt+Enter toggles desktop fullscreen.
 
 ```
-dotnet run --no-build --project src/Aow -- --game-root "D:\Games\GOG\Age of Wonders" --scale 1
+dotnet run --no-build --project src/Aow -- --game-root "<path to Age of Wonders install>" --scale 1
 ```
+
+Pass `--game-root PATH` or set the `AOW_GAME_ROOT` environment variable to the installed game
+directory. Without either (unless `--single-directory PATH` is given), the host exits with an error.
 
 Files and typed JSON settings go to the user data directory. `--user-data PATH`
 selects that directory. `--single-directory PATH` selects one directory for both
@@ -29,10 +32,13 @@ The title reference numbers presentations, including the initial paint of the
 cleared back surface. Presentation 60 contains title scene update 59.
 
 ```text
-dotnet run --no-build --project src/Aow -- --mute --fixture title-60 --fixtures D:\git\open-aow-private\tests\frames\fixtures.toml --out D:\git\open-aow-private\tools\oracle\obj\3.4-title
-dotnet run --no-build --project src/Aow -- --mute --smoke-test
-dotnet run --no-build --project src/Aow -- --mute --verify --source-root D:\git\aow\src\delphi3
+dotnet run --no-build --project src/Aow -- --mute --game-root "<path to Age of Wonders install>" --fixture title-60 --fixtures "<path to fixtures manifest>" --out "<output directory>"
+dotnet run --no-build --project src/Aow -- --mute --game-root "<path to Age of Wonders install>" --smoke-test --fixtures "<path to fixtures manifest>"
+dotnet run --no-build --project src/Aow -- --mute --game-root "<path to Age of Wonders install>" --verify --source-root "<path to recovered Delphi source>"
 ```
+
+`--fixture` and `--smoke-test` require `--fixtures PATH` (or the `AOW_FRAME_FIXTURES` environment
+variable).
 
 The fixture mode reads its dimensions, pointer, seed, clock and registry inputs
 from the TOML file. It currently accepts title scenes. Scripted map and tactical

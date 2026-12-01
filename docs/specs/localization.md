@@ -3,12 +3,10 @@
 State: draft, 2026-10-25. Covers the Multilizer dictionaries (`Dict\*.mld`), the engine's three
 translation paths, the translator components on the forms, what the shipped English game does with
 all of it, and how the port reproduces that while making the four other languages available. The
-file format itself is documented in `data/localization/mld-format.md` of the private repository
-(`../design.md` section 8), reversed from the shipped `Localize.dpl` on 2026-10-25 with a reference
-parser in `tools/localization/mld_dump.py` and the content analysis in
-`data/localization/mld-analysis.md`, both there too. The recovered Localize units
+file format was reversed from the shipped `Localize.dpl` on 2026-10-25 and checked with an
+independent reference parser and content analysis. The recovered Localize units
 (`IvDictio`, `IvBinDic`, `IvAMulti`, `IvMulti`, 303 lines) are stubs with empty bodies, so this part
-of the port is written from that format document, not transpiled.
+of the port is written from that format analysis, not transpiled.
 
 ## 1. Decisions
 
@@ -43,7 +41,7 @@ of the port is written from that format document, not transpiled.
 
 ## 2. The dictionaries
 
-Eight files in `Dict\`, 6 KB to 675 KB. Per `mld-format.md`: a 42-byte header (`MLD`, version 3,
+Eight files in `Dict\`, 6 KB to 675 KB. Each file holds a 42-byte header (`MLD`, version 3,
 byte order, character set, a flag that says entries carry two context strings), six language
 records (Native, en-US, de-DE, fr-FR, it-IT, es-ES, code page 1252), the entries, and a trailer
 with description, owner and save time. An entry is eight strings, each a 16-bit length and cp1252
@@ -66,7 +64,7 @@ entries of the city screen and party controls and one German entry.
 
 ## 3. Lookup
 
-From the disassembly of `Localize.dpl` (`mld-format.md`): `Open` reads the file, keeps the source
+From the disassembly of `Localize.dpl`: `Open` reads the file, keeps the source
 text, the two context strings and the selected language's column, and sorts the entries with an
 exact byte comparison of the source text (the on-disk order is not used). `Translate(S)` does a
 binary search for `S` with the same comparison and returns the translation, or `S` itself when
@@ -74,7 +72,7 @@ there is no entry or the translation is empty. Case and trailing spaces matter. 
 entries share a source text, the search returns the one it lands on, so the port's sort and search
 are the same algorithm, not a dictionary type: a stable sort by ordinal byte comparison and the
 standard binary search that stops at the first equal element it probes, as the disassembly shows
-(`mld-format.md` names the comparison and the probe order). The translator's context lookup
+(the disassembly pins the comparison and the probe order). The translator's context lookup
 searches for source plus form class plus component name first and falls back to the source-only
 lookup.
 
@@ -127,8 +125,8 @@ maps it to English unless the system language is one of the four others.
 
 `src/Rtl/Host/Localize/`:
 
-- `MldDictionary`: the reader (header, language records, entries, trailer) with the byte-exact
-  validation `mld_dump.py check` performs; `Open`, `Close`, `SetLanguage`, `Translate(S)`,
+- `MldDictionary`: the reader (header, language records, entries, trailer) with byte-exact
+  validation, `Open`, `Close`, `SetLanguage`, `Translate(S)`,
   `TranslateContext(S, Form, Component)` with the sort and search of section 3.
 - `IvDictionary`, `IvBinaryDictionary`: the component shells the engine holds, with `FileName`, `Language`, `SetDictionaryName`, `Open`, `Close`, `SetLanguage`,
   `Translate`, backed by one `MldDictionary`. `SetDictionaryName('ResourceStringDictionary')` is the
@@ -140,12 +138,12 @@ maps it to English unless the system language is one of the four others.
 
 ## 7. Tests and done measures
 
-- L1: `mld_dump.py check` and the C# reader agree on every entry of the eight files, and the reader
+- L1: the reference parser and the C# reader agree on every entry of the eight files, and the reader
   consumes every byte.
 - L2: for every source text of `ResStr.mld`, `AoW.mld`, `Release.mld`, `CampMaps.mld`,
-  `CustMaps.mld` and `Campaign.mld`, the port's `Translate` returns the column `mld_dump.py tsv`
-  shows for each of the five languages, including the duplicate-source cases, where the expected
-  answer is produced by a Python transcription of the same sort and search.
+  `CustMaps.mld` and `Campaign.mld`, the port's `Translate` returns the expected column for each of
+  the five languages, including the duplicate-source cases, where the expected answer is produced by
+  an independent transcription of the same sort and search.
 - L3: an English run of the title scene and the first map day shows the source texts (the frame
   fixtures of `graphics.md` section 9 cover this), and `Undead(plural)` renders as `Undead`.
 - L4: with `Language` set to German, the title scene fixture renders the German texts of `AoW.mld`
@@ -156,7 +154,7 @@ maps it to English unless the system language is one of the four others.
 1. Glyph coverage of the ILB fonts for the accented characters of the four other languages. A scan
    of `UIFonts`'s libraries against the characters used in the de, fr, it and es columns settles
    it; characters without glyphs render as 5-pixel gaps (`graphics.md` 6.6).
-2. Closed on 2026-10-25 (`../correspondence/2026-10-25c-replies-from-recovery.md`): the recovered
+2. Closed on 2026-10-25 (confirmed by the recovery project): the recovered
    source spelled `P2FireDamageRStr` as "Fire damage" against "Fire Damage" in the binary and in
    `ResStr.mld`, and the recovery corrected it in `aow` commit d898ee4 together with two other
    string table differences its new `tools/rstrcheck.py` found. The transpiler still compares every
