@@ -71,27 +71,17 @@ public class WarpParty : Spell
     // GlobalSpells.pas:643
     public bool ValidTarget(ArmyHexSprite? army, int X, int Y, int layer)
     {
-        MapFieldMessage message = default;
         MapField field = GetEngine().StrategicMap.MapContainer.GetField(X, Y, layer);
         bool result = field.GetArmyHexSprite() is null && field.GetPlayer() is null;
-        if (result)
-        {
-            message.MessageId = 4384;
-            MapFieldMessageParameters param = message.Param;
-            param[0] = army;
-            message.Param = param;
-            message.Result = 0;
-            field.SendMapFieldMessage(ref message);
-            return message.Result.Int == 0 && army.Army.CanPlace(X, Y, L: layer);
-        }
-
-        return result;
+        return result
+            ? field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(army, visit: visit)) is null
+                && army.Army.CanPlace(X, Y, L: layer)
+            : result;
     }
 
     // GlobalSpells.pas:660
     public MapCoordinate CalculateWarpLocation(ArmyHexSprite? army)
     {
-        MapFieldMessage message = default;
         DelphiList<MapField> candidates = [];
         MovePointTable table = army.Army.CreateMovePointTable(255);
         int hexY = army.HexY;
@@ -146,13 +136,7 @@ public class WarpParty : Spell
             field = candidates[i];
             if (field.GetArmyHexSprite() is null && field.GetPlayer() is null)
             {
-                message.MessageId = 4384;
-                MapFieldMessageParameters param = message.Param;
-                param[0] = army;
-                message.Param = param;
-                message.Result = 0;
-                field.SendMapFieldMessage(ref message);
-                found = message.Result.Int == 0 && army.Army.CanPlace(field.HexX, field.HexY, L: field.HexLevel);
+                found = field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(army, visit: visit)) is null && army.Army.CanPlace(field.HexX, field.HexY, L: field.HexLevel);
             }
 
             if (found)

@@ -13,7 +13,7 @@ using Aow.Game.World.Structures;
 namespace Aow.Game.World.Terrain;
 
 // CropOwner
-public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
+public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFireTarget
 {
 
     // Crops.pas:119
@@ -62,19 +62,9 @@ public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
         }
     }
 
-    // Crops.pas:157
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-        if (message.MessageId != 16)
-        {
-            base.MapFieldMessageProc(ref message);
-        }
+    public override void ClearTerrain(MapFieldVisit visit) { }
 
-        if (message.MessageId == 4357)
-        {
-            Dispose();
-        }
-    }
+    public virtual void Burn(Fire fire, MapFieldVisit visit) => Dispose();
 
     // Crops.pas:183
     public override void Activate()

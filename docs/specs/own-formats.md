@@ -1,13 +1,13 @@
 # Own save and map formats (milestone 9.7)
 
-State: implemented, 2026-11-06. Revised 2026-10-30 with `9.7-second-opinion.md` F1 to F12,
-`9.7-roadmap-amendments.md` and the driver's transition decision (private `data/rewrite/`). The
-review's product snapshot is `main` at `41dd67a7e3958181bda692c5fa50144bfa2e3e30`. Each brief
+State: implemented, 2026-11-06. Revised 2026-10-30 with second-opinion findings F1 to F12,
+roadmap amendments and the transition decision. The
+review's product snapshot is `main` at `41dd67a7e3958181bda692c5fa50144bfa2e3e30`. Each step
 records its actual base. The census is reconciled after C10 before the game switches.
 
-Implemented. The private census 9.7-0 ran on 2026-10-30. Brief 9.7-1 (formats library, converter
-and `aowconv`) merged on 2026-11-05 (PR #94), the private oracle adapter 9.7-2 the same day, and
-the game switch 9.7-3 on 2026-11-06 (PR #111, main `fb52e0c`). Brief 9.7-4 read this document
+Implemented. The 9.7-0 census ran on 2026-10-30. Step 9.7-1 (formats library, converter
+and `aowconv`) merged on 2026-11-05 (PR #94), the oracle adapter 9.7-2 the same day, and
+the game switch 9.7-3 on 2026-11-06 (PR #111, main `fb52e0c`). Step 9.7-4 read this document
 against the code of `fb52e0c` and the gate run on its tree: sections 1 to 6 name the code as it
 is, with the deviations of the briefs written in place, section 7 records the briefs, section 8
 stays the disposition of the second opinion, and section 9 holds the result and its evidence.
@@ -89,7 +89,7 @@ campaign's exact payload. `Engine.cs:14629-14651` and recovered
 count-of-prefixed-strings description in product persistence section 1.4 was stale until 9.7-4
 corrected it.
 
-The independent comparator is `tools/oracle/asg.py` `ModelReader`, backed by
+The independent comparator is an external Python `ModelReader`, backed by
 recovery metadata rather than the product codec. Its public reader requires an
 HSM header. Native load itself changes state, as persistence M1b records.
 Conversion never invokes that load or constructs a game object.
@@ -98,11 +98,11 @@ Conversion never invokes that load or constructs a game object.
 
 The old baseline is 556 physical files: 23 custom maps, 41 campaign maps, 2 campaign
 definitions, `Release/Release.hss`, 2 release hero lists, 4 saves, 59 tactical maps,
-7 oracle inputs and 417 native autosaves under `D:/Build/oracle`. These are census
+7 oracle inputs and 417 native autosaves in the oracle archive (`AOW_ORACLE_ROOT`). These are census
 inputs, not verified completion evidence. The 417 native archive saves and 177
 behavior-gate saves have separate provenance and counts.
 
-9.7-0 writes `data/rewrite/9.7-0/census.json` and its Markdown summary `census.md`. It pins
+Step 9.7-0 writes a JSON census and Markdown summary. It pins
 source-relative identity, kind, profile, size, SHA-256 and provenance. Physical
 files, nested objects and synthetic fixtures have separate counts. Excluded PFS
 files and their callers are inventoried, not counted as conversion passes.
@@ -120,7 +120,7 @@ inventory only (the 12 shipped PFS files and 198 rebuilt archive saves). By prof
 `campaign` 2, `hero-list` 2 and `scenario-set` 1. No original item list or campaign save exists in
 the install or the oracle, so those families and the encodings above are synthetic fixtures of
 `aowconv check` (`src/Convert/FixtureCases.cs`, 85 cases at the gate). The census was refreshed
-over the product tree of each later brief with `census.py --refresh` and reviewed against the
+over the product tree of each later brief with the census refresh tool and reviewed against the
 accepted one. The last refresh is over tree `89a686b`, the tree of main `fb52e0c`, and its corpus
 pins are unchanged.
 
@@ -202,10 +202,9 @@ record fields and canonical ordinals. Objects specify allowed families. Referenc
 properties and list/record elements name domains, null sentinels and missing-target
 rules.
 
-What version 1 holds, and versions 2 and 3 keep: 970 classes, generated once by the private
-`tools/formats/schema-build` from the 9.7-0 census proposal, the class baseline
-`src/Game.Tests/EClassBaseline.json`, registration reachability and corpus order evidence, then
-hand-owned. `python -B tools/formats/schema-build/regenerate.py` reproduces it. A class records
+What version 1 holds, and versions 2 and 3 keep: 970 classes, generated once from the 9.7-0 census
+proposal, the class baseline `src/Game.Tests/EClassBaseline.json`, registration reachability and
+corpus order evidence, then hand-owned. A class records
 its name, class id, parent, the engine tables that enlist it (game, tactical, campaign) and,
 for three classes whose corpus order differs from inherited `ReadWrite` order (`StrategicMap`,
 `Hero` (Delphi `THero`), `Leader` (Delphi `TLeader`)), an explicit order. A property records its name, id, codec and, where they
@@ -423,7 +422,7 @@ outside declared don't-care rules backed by 1.36 Delphi evidence:
 When an original file differs from its canonical export due to a non-canonical layout
 encoding that in-place marks cannot express (out-of-order property data such as
 `Valley01.CSM` storing `StrategicMap` id 31 after id 30, gap bytes such as the seven
-oracle inputs written by `tools/oracle/playtest.py seed_map`, a long string prefix for
+oracle inputs prepared by the seed-map tool, a long string prefix for
 a string below 255 bytes, a non-canonical run-list or image-sequence boolean byte, or
 nested compressed bytes of a campaign map), G1 verifies the CFS prefix where present,
 decodes both files and compares their canonical documents byte-for-byte. Any difference
@@ -912,7 +911,7 @@ Expected originals are never imported and re-exported for comparison.
 
 Resolve artifacts once for every comparison and diagnostic reader. Inventory
 `compare_saves`, `normalized_save`, `state_fields`, `compare_runs`' direct
-`inflate` for `raw_equal`, `check_scenarios_75.py`'s direct source/state reads,
+`inflate` for `raw_equal`, the scenarios checker's direct source/state reads,
 frame-state readers and all other save readers. Adapt only the actual own-document
 side. Native scenario sources and expected states stay native. Never reuse stale
 outputs without matching source hashes and current conversion contracts.
@@ -939,14 +938,14 @@ skipped artifacts and incomplete runs fail. Negative checks change a seed,
 remove a required child and introduce port-only state. They fail at comparison,
 validation or strict export respectively, never vanish through normalization.
 
-The private `tools/oracle/artifacts.py` (9.7-2) does this. It detects own documents by content,
+The oracle artifact resolver (9.7-2) does this. It detects own documents by content,
 stages them, runs one strict `aowconv to-original --dir` batch per run directory into
 `<run>.export/original` and writes `<run>.export/manifest.json` with each source and output
 SHA-256, kind, profile, version and zero losses, plus the SHA-256 of `aowconv.dll`,
 `Aow.Formats.dll` and `Aow.Rtl.dll`. A later resolution reuses outputs only when every hash
 matches. A refused batch writes `failure.json` and leaves nothing readable. `asg.inflate` and
 `ModelReader` refuse an own document, so a reader that skips the resolution fails. Since 9.7-3
-the gate passes `--require-own` in the oracle, frames, language-frames and scenarios layers.
+the verification suite passes `--require-own` in the oracle, frames, language-frames and scenarios layers.
 Two of the negative checks differ from the plan above: the removed child is a map field, refused
 at validation with `E_DIMENSIONS`, and the port-only state is a non-empty `PrisonersArmy.Items`, refused at strict export with
 `E_UNREPRESENTABLE` and the member's path. The mapping anchors take their ids and bytes from the engine's `ReadWrite` methods, the
@@ -959,15 +958,14 @@ native reload fixture under the harness rules. An uninterrupted native run does
 not prove a reload. Keep existing resumption cases and add own cases with separate
 counts. Codec G2 is not game resumption evidence.
 
-`tools/oracle/own_resumption.py` (9.7-3) takes the native evidence the oracle already has: every
+The own-resumption runner (9.7-3) takes the native evidence the oracle already has: every
 native run loaded its prepared input, an original save, and played on. Each of the seven cases
 converts that input with `aowconv to-own`, checks that the strict export preserves the five-byte
-CFS prefix and satisfies G2 (the seven prepared inputs come from `tools/oracle/playtest.py
-seed_map`, not 1.36, and compare as documents under G1), loads the own document
-through the Headless host, plays three turns and compares
-the four day saves with the native run's in byte and model modes. A port-written own save loaded
-in the middle of a run had no native evidence, because the native runs never reload. The native
-reload fixture (`tools/oracle/README.md` in the private repository) was recorded on 2026-11-06:
+CFS prefix and satisfies G2 (the seven prepared inputs come from the map seeder, not 1.36, and
+compare as documents under G1), loads the own document through the Headless host, plays three turns
+and compares the four day saves with the native run's in byte and model modes. A port-written own
+save loaded in the middle of a run had no native evidence, because the native runs never reload.
+A native reload fixture was recorded on 2026-11-06:
 the original game loads `small50-original-a/day-05.asg` and plays three turns, with the harness's
 isolation and the registry restored. The port, loading its own day-05 document with the view size
 of that native run (416 by 408), writes days 06 to 08 equal to it in byte and model modes. The
@@ -1005,14 +1003,14 @@ and unavailable families. Counts reduced by skipped inputs fail.
 | Integration | Zero fallback loads. Valid edits preserve identity. Invalid preflight leaves the live game intact. Failed writes preserve prior files. Hand edits and changed layers invalidate previews |
 | Additional own checks | Separate exact counts for native-backed own resumptions, mapping anchors and negative adapter checks, without replacing or reducing the 177-save or 92-state measures |
 
-`tools/formats/schema_check.py` verifies the entire section 1.3 inventory. Dynamic
+The external schema checker verifies the entire section 1.3 inventory. Dynamic
 and conditional sites name reviewed rules. Drift, unexplained size changes and
 unclassified readers fail. Missing G3 support never reduces G1 coverage.
 
-Section 9 gives the lines each layer printed at the gate. Two assertions of the table have no
-separate line there: G2 and G-own of the 177 game-written oracle saves (the layer exports them
-strictly and compares the exports), and the mapping anchors and negative checks, which run as
-cases of `test_compare.py` and `test_model_compare.py` inside the oracle layer's test totals.
+Section 9 gives the lines each layer printed at the verification run. Two assertions of the table
+have no separate line there: G2 and G-own of the 177 game-written oracle saves (the layer exports
+them strictly and compares the exports), and the mapping anchors and negative checks, which run as
+cases of the comparator tests inside the oracle layer's test totals.
 
 ## 6. Transition cost, exit and adjacent specifications
 
@@ -1032,8 +1030,7 @@ migration from flat fields. Amend 9.6 assumption 2 to name both the converter
 and transitional adapter as owners of numeric legacy knowledge.
 
 The mappings merged inside 9.7-3, so version 1 holds them and no migration from flat fields
-exists. 9.7-4 amended assumption 2 in `unions-and-kinds.md` 4 and the private
-`9.6-spec-draft.md` 4. The cost is measurable: a load holds the file bytes,
+exists. 9.7-4 amended assumption 2 in `unions-and-kinds.md` 4. The cost is measurable: a load holds the file bytes,
 the inflated payload, the JSON tree, the engine image, the engine's memory stream copy and
 then the game objects, and a save adds the engine image, its JSON tree, the re-encoded image of
 the check and the UTF-8 text (section 9).
@@ -1075,7 +1072,7 @@ and no object names it. Missing or incompatible gameplay dependencies refuse
 normal loading. Any explicit recovery action is separate and reports changed
 rules. Port migrations precede mod migrations in dependency/load order, with
 stable names and source provenance. Conversion never executes mod assemblies.
-These contracts supersede the weaker missing-mod rule in mods-design section 5.2.
+These contracts supersede the weaker missing-mod rule in the mod design notes (section 5.2).
 
 PFS conversion remains milestone 10 game-set work, including CRC semantics and
 non-property data. It is not already shipped by 9.7. The race lift adds port-owned
@@ -1091,7 +1088,7 @@ not an unowned cleanup after milestone 10. 9.7 ships the transition and specifie
 the exit, without claiming its implementation complete.
 
 1. Define a typed persistence tree API with stable names, identity, presence,
-   defaults, references and extensible records/lists. Give it a direct document
+   defaults, references and extensible records and lists. Give it a direct document
    backend. Renaming numeric `rw*` methods alone is insufficient.
 2. Move original ids, widths, raw layouts, order and compression into legacy codec
    adapters over the tree. Replace raw persisted record copies with explicit
@@ -1113,7 +1110,7 @@ the exit, without claiming its implementation complete.
 Milestone 10 planning allocates named implementation briefs for these steps before
 publishing a persistence API baseline. Until then `ReadWrite`, numeric `rw*` and
 raw `rwData` are transitional reachable APIs, not stable contracts. This replaces
-mods-design's proposal to stabilize them and the roadmap's deferral of named
+the mod design notes' proposal to stabilize them and the roadmap's deferral of named
 persistence until after milestone 10. 9.6 is not blocked by exit implementation.
 Mod work that still uses the bridge carries the stated temporary costs.
 
@@ -1151,22 +1148,24 @@ legacy image cannot carry, including port-range state and a list longer than its
 is refused with its document path and is not truncated. The own document keeps it. The same
 refusal applies to the disk image (`persistence-tree.md` 17). The adapter stays that legacy
 image until `docs/specs/networking.md` replaces it. This specification does not define that
-file. Steps 1, 2, 3 and 4 are done. Step 5 is done for port-only state, one extended array, validation through the document backend, and the inventory of the own disk path and the public persistence interface (`persistence-tree.md` 18). The migration chain (PE-5-b) is dropped. Own formats are not stable yet, so there is no chain to keep. There is no pinned schema and no `versions.json` history for a migration. The private roadmap allocates the five steps as briefs
-PE-1 to PE-5 in its phase 8, before 10.4 publishes the API baseline. `milestones.md`
-section 10 names the done part of the exit as that step's prerequisite. 10.4 itself is not done.
+file. Steps 1, 2, 3 and 4 are done. Step 5 is done for port-only state, one extended array,
+validation through the document backend, and the inventory of the own disk path and the public
+persistence interface (`persistence-tree.md` 18). The migration chain (PE-5-b) is dropped. Own
+formats are not stable yet, so there is no chain to keep. There is no pinned schema and no
+`versions.json` history for a migration. `milestones.md` section 10 names the done part of the exit
+as step 10.4's prerequisite. 10.4 itself is not done.
 
 ### 6.4 Cross-document reconciliation
 
-9.7-4 records these resolutions in the named documents. Its brief names exact
-paths before editing them.
+Step 9.7-4 records these resolutions in the named documents.
 
 | document | resolution | recorded by 9.7-4 in |
 | --- | --- | --- |
-| 9.6 specification | Current brief numbers, stable case names, lossless unknown cases, meaningful unused values in the model, numeric knowledge in the transitional adapter as well as converter | private `data/rewrite/9.6-spec-draft.md` 4, product `unions-and-kinds.md` 4 |
-| Construction form | Third `ClassRegistry` block and completeness checks. Descriptors before kinds before mappings. The mod facade owns allocation rather than mod module initializers | private `data/rewrite/construction-form.md` 2.4 and 2.6 |
-| 9.5 specification | P1b supplies frozen `Cp1252` and `IsMapped`. Engine byte boundaries remain during transition. Strict JSON refusal does not change font/input normalization | private `data/rewrite/9.5-spec-draft.md` 2.7, product `strings.md` 2.7 |
-| Mods design | PFS stays milestone 10 work. Reference annotations, qualified names, declared rules dependencies, strict export and the API exit prerequisite apply | private `data/rewrite/mods-design.md` 1, 4.3, 5.1 to 5.3 and 7 |
-| Roadmap | Apply X12, X19, X24, split ranges and zero rule of X15, and C10 dependency. Strengthen export over X15, limit X28 adapters to transition, move exit before stable milestone 10 persistence API | private `data/rewrite/roadmap.md` X12, X15, X19, X24, X28, phases 1, 6 and 8, sections 3 and 4 |
+| 9.6 specification | Current step numbers, stable case names, lossless unknown cases, meaningful unused values in the model, numeric knowledge in the transitional adapter as well as converter | `unions-and-kinds.md` 4 |
+| Construction form | Third `ClassRegistry` block and completeness checks. Descriptors before kinds before mappings. The mod facade owns allocation rather than mod module initializers | design notes |
+| 9.5 specification | P1b supplies frozen `Cp1252` and `IsMapped`. Engine byte boundaries remain during transition. Strict JSON refusal does not change font/input normalization | `strings.md` 2.7 |
+| Mods design | PFS stays milestone 10 work. Reference annotations, qualified names, declared rules dependencies, strict export and the API exit prerequisite apply | modding plan |
+| Roadmap | Split ranges, zero rule, C10 dependency, strict export, transitional adapters and exit before stable milestone 10 persistence API | `../milestones.md` section 10 |
 | Product persistence | Correct `rwStrings`, specify profiles and G1 domains, distinguish JSON disk format from retained image, defer plain persisted records until explicit adapters exist | `persistence.md` 1 and 5 |
 | Product testing | Independent Python model reads, untouched native references, strict actual-side export, exact corpus checks versus timer-normalized behavior, own resumptions | `testing.md` 3.2 |
 | Product design, platform and milestones | Primary JSON for scoped families, PFS exclusion, safe user writes, extensions, export rules, transition cost and exit | `../design.md` 5 and 9, `platform.md` 7, `../milestones.md` row 9.7 and section 10 |
@@ -1174,22 +1173,21 @@ paths before editing them.
 These stronger contracts resolve conflicts. Older wording in another document
 never authorizes automatic loss, stable numeric persistence API or an oracle bypass.
 
-## 7. Brief sequence and done measures
+## 7. Step sequence and done measures
 
-Each implementation brief records command output, file scope and actual base.
-The commands here are future acceptance work, not evidence from revising this
-specification. Product implementation briefs keep `python tools/check.py` passing,
-build with zero warnings and run relevant tests. The 13 gate layers retain their
-established counts, with new fixture counts reported separately. A changed
-established count is a finding, not an automatic pass.
+Each implementation step records command output, file scope and actual base.
+The commands here are acceptance criteria for each step. Product changes keep the
+verification suite passing, build with zero warnings and run relevant tests. The 13
+layers retain their established counts, with new fixture counts reported separately.
+A changed established count is a finding, not an automatic pass.
 
-| brief | scope | done beyond the existing gate |
+| step | scope | done beyond the existing suite |
 | --- | --- | --- |
-| 9.7-0 census | Private `tools/formats/census.py`, schema draft, `9.7-census.json` and Markdown summary. Profile, site, oracle-reader, reference-domain, opaque-data and residue inventories, pinned corpus and fixture plan | `python -B tools/formats/census.py --out data/rewrite` reports baseline files by kind/hash, explains additions to 556, inventories 12 shipped PFS files and the e-mail list as excluded, lists zero unexplained sites and registration ambiguities, and identifies missing fixtures. Reports data maxima and model coverage |
-| 9.7-1 formats and CLI | `src/Formats`, `src/Formats.Tests`, `src/Convert`, solution/project entries. No Units edit. Data-only validation interfaces, schema, profiles, codecs, source spans, diagnostics, residue, normalization, migrations and safe CLI output | `dotnet test src/Formats.Tests` passes. `aowconv check --expect data/rewrite/9.7-census.json` over corpus and fixtures prints section 5.2 with actual counts. All profiles pass G1, eligible documents pass G2 and all own fixtures pass G-own. Fixtures pin edits, locations, limits, nested compression and migration chains. Report size, latency and peak memory |
-| 9.7-2 oracle adapter | Private oracle readers and tests from census, including `compare.py`, `check_scenarios_75.py`, `test_compare.py`, `test_model_compare.py` and frame-state readers, plus `tools/formats/schema_check.py` and `tools/check.py` | `python -B tools/oracle/test_compare.py` and `python -B tools/oracle/test_model_compare.py` pass with native/own pairs, independent anchors and negative cases. Reference hashes remain unchanged and exports lose nothing. `python tools/check.py` passes on unchanged product with native actuals still supported. Full own-output and game-resumption assertions activate at 9.7-3 |
-| 9.7-3 game switch | Profiled Engine/HSEngine and census calls after C10, Units project reference and registration, content validation and tests, atomic replacement in file service and hosts, Headless/Game logs, preview measurement and any required cache. Private native reload fixtures and resumption checks where existing evidence is insufficient | `python tools/check.py` passes with section 5 assertions, 177 current own saves and 92 current own scenario states, zero fallback and zero losses. Valid-edit and every 2.7 refusal test passes before live mutation. Write-failure and cache tests pass. Own resumed play matches established native reload evidence, with separate counts |
-| 9.7-4 documents | Product design 5/9, persistence 1/5, testing 3.2, platform 7, milestone row and report. Private adjacent specifications and roadmap rows in 6.4, with exact paths listed in the brief | All dispositions and cross-document resolutions describe implemented code and actual evidence. Reports carry command outputs, counts, supported/unavailable G3 families, PFS exclusion, transition cost and milestone 10 exit prerequisite |
+| 9.7-0 census | External census tool, schema draft, JSON census and Markdown summary. Profile, site, oracle-reader, reference-domain, opaque-data and residue inventories, pinned corpus and fixture plan | Census reports baseline files by kind/hash, explains additions to 556, inventories 12 shipped PFS files and the e-mail list as excluded, lists zero unexplained sites and registration ambiguities, and identifies missing fixtures. Reports data maxima and model coverage |
+| 9.7-1 formats and CLI | `src/Formats`, `src/Formats.Tests`, `src/Convert`, solution/project entries. No Units edit. Data-only validation interfaces, schema, profiles, codecs, source spans, diagnostics, residue, normalization, migrations and safe CLI output | `dotnet test src/Formats.Tests` passes. `aowconv check --expect <census.json>` over corpus and fixtures prints section 5.2 with actual counts. All profiles pass G1, eligible documents pass G2 and all own fixtures pass G-own. Fixtures pin edits, locations, limits, nested compression and migration chains. Report size, latency and peak memory |
+| 9.7-2 oracle adapter | External oracle readers and comparator tests from census, plus schema check and verification runner | Comparator tests pass with native/own pairs, independent anchors and negative cases. Reference hashes remain unchanged and exports lose nothing. Verification suite passes on unchanged product with native actuals still supported. Full own-output and game-resumption assertions activate at 9.7-3 |
+| 9.7-3 game switch | Profiled Engine/HSEngine and census calls after C10, Units project reference and registration, content validation and tests, atomic replacement in file service and hosts, Headless/Game logs, preview measurement and any required cache. Native reload fixtures and resumption checks where existing evidence is insufficient | Full verification passes with section 5 assertions, 177 current own saves and 92 current own scenario states, zero fallback and zero losses. Valid-edit and every 2.7 refusal test passes before live mutation. Write-failure and cache tests pass. Own resumed play matches established native reload evidence, with separate counts |
+| 9.7-4 documents | Product design 5/9, persistence 1/5, testing 3.2, platform 7, milestone row and report | All dispositions and cross-document resolutions describe implemented code and actual evidence. Reports carry command outputs, counts, supported/unavailable G3 families, PFS exclusion, transition cost and milestone 10 exit prerequisite |
 
 Before 9.7-3, reconcile the early schema and inventory against main after C10 and
 9.6-4. Record moved symbols and changed codecs while retaining persisted names.
@@ -1204,21 +1202,21 @@ for 9.7-0 and 9.5-P1b, and merges between whole-tree passes outside the 9.5 free
 CF-3 establishes the registry, 9.5-1 moves file entries to `string`, C10 finishes
 file/member renames, and 9.6-4 finishes Engine/HSEngine message slots. Work beside
 9.6-5 to 9.6-7 requires coordinated disjoint edits. The second merge rebases and
-reruns affected checks. Registry and project edits also overlap, so the roadmap's
-file-access-only overlap description does not replace inspection of those changes.
+reruns affected checks. Registry and project edits also overlap, so file-access-only
+overlap descriptions do not replace inspection of those changes.
 
 Order and proposal mappings land with whichever of 9.7-3, 9.6-6 and 9.6-7 lands
 later. A mapping added after the switch carries a version bump and migration from
 flat fields. 9.7-4 follows both 9.7-3 and 9.6-7.
 
-How the briefs ran:
+How the steps ran:
 
-| brief | landed | notes |
+| step | landed | notes |
 | --- | --- | --- |
-| 9.7-0 census | private `8a2f4d0`, 2026-10-30 | The tool is `tools/rewrite/formats/census.py` and its output `data/rewrite/9.7-0/` (`census.json`, `census.md`, `schema.json`). The corpus reproduced the 556-file baseline with delta 0. The census was refreshed with `--refresh` over the trees of 9.7-3, last over `89a686b` |
-| 9.7-1 formats and CLI | PR #94, 2026-11-05, private side `23c9501` | The gate command is `aowconv check --expect data/rewrite/9.7-1/check-expect.json` (since 9.7-3 `check-expect.9.7-3.json`), an expectation file that names the census by path and SHA-256 and pins the layout counts. The schema generator is the private `tools/formats/schema-build` |
-| 9.7-2 oracle adapter | private `0c3794c` and the review fixes `bb5b4cc`, 2026-11-05 | `artifacts.py` resolves own actuals through one strict batch per run directory (5.1). The gate kept native actuals until 9.7-3 |
-| 9.7-3 game switch | PR #111, 2026-11-06, main `fb52e0c`, private `e933328` to `351deab` | The production order and diplomatic proposal mappings landed here, in version 1, after 9.6-6 and 9.6-7 merged. Review fixes A to H: the file dialog close order (2.7), the unit validators in `aowconv check`, the CRC forms over the engine image (4.1), the preview cache bound (4.3), the flush before the replacement (4.2), the logged header listing (4.2) and two tests of 2.7 |
+| 9.7-0 census | 2026-10-30 | The census reproduced the 556-file baseline with delta 0 and was refreshed over the trees of 9.7-3, last over `89a686b` |
+| 9.7-1 formats and CLI | PR #94, 2026-11-05 | Checked with `aowconv check --expect <expectation.json>` pinning the census SHA-256 and layout counts |
+| 9.7-2 oracle adapter | 2026-11-05 | Resolves own actuals through one strict batch per run directory (5.1). Kept native actuals until 9.7-3 |
+| 9.7-3 game switch | PR #111, 2026-11-06, main `fb52e0c` | The production order and diplomatic proposal mappings landed here, in version 1, after 9.6-6 and 9.6-7 merged. Review fixes A to H: the file dialog close order (2.7), the unit validators in `aowconv check`, the CRC forms over the engine image (4.1), the preview cache bound (4.3), the flush before the replacement (4.2), the logged header listing (4.2) and two tests of 2.7 |
 | 9.7-4 documents | this revision | The report is section 9 |
 
 ## 8. Second opinion disposition
@@ -1245,10 +1243,10 @@ dependencies are specified, not that implementation or gate evidence already exi
 
 ## 9. Result
 
-### 9.1 The gate
+### 9.1 Verification summary
 
-`python tools/check.py` passed all 13 layers on the tree of main `fb52e0c` (tree `89a686b`,
-private gate log `tools/obj/check-3o2it0g3`, 2026-11-06, 1,260 s with 8 jobs). Its summary:
+All 13 verification layers passed on the tree of main `fb52e0c` (tree `89a686b`, 2026-11-06,
+1,260 s with 8 jobs):
 
 ```text
 product: PASS (3646 tests, 2497 platform assertions, 36 headless checks, sort dump 2994 lines, Strings check: 0 findings, zero build warnings)
@@ -1257,7 +1255,7 @@ remaining-todos: PASS (remaining TODO checks: 53 passed, 0 failed, movement chec
 forms: PASS (253 tests, reference diff 81 of 81 files in forms-reference.diff)
 localization: PASS (L1/L2: PASS, 6683 entries, 100245 lookup checks, 181410 assertions | Behavior: PASS, 1051 assertions across format variants, malformed files, context fallback, native restoration and language settings | Components: PASS, 66900 assertions for TIvDictionary, generated resource startup, object trees, shared form dictionary and reload)
 probes: PASS (46 matched)
-persistence: PASS (7200 byte fixtures, 200 resumptions, 12 structural/profile checks | Schema: 0 unclassified sites, 0 registration ambiguities (1152 sites, 980 property rules, 43 dynamic sites naming 7 reviewed rules, 110 conditional property sites with reviewed presence and absence rules) | 766 census pins | 306 oracle readers classified | Product sources: 0 of 638 pinned sources differ from D:\git\open-aow and 0 are absent, census base 89a686b | Corpus: 556 original files, 556 G1 equal, 556 imported documents G2 equal, 0 unknown properties | Fixtures: 85 cases, all expected results matched | Own: all eligible documents G-own equal (595 documents), 0 strict export losses | Layout: 3142 parts in 61 original files, 0 unexpected case residues | Validation: 556 imported documents pass the unit validators (unit-content, 4 mapped classes), 0 refused | Expect: layout parts, residue files, categories, per-profile residue, legacy rules and case residues match check-expect.9.7-3.json (b89a84c16793))
+persistence: PASS (7200 byte fixtures, 200 resumptions, 12 structural/profile checks | Schema: 0 unclassified sites, 0 registration ambiguities (1152 sites, 980 property rules, 43 dynamic sites naming 7 reviewed rules, 110 conditional property sites with reviewed presence and absence rules) | 766 census pins | 306 oracle readers classified | Product sources: 0 of 638 pinned sources differ and 0 are absent, census base 89a686b | Corpus: 556 original files, 556 G1 equal, 556 imported documents G2 equal, 0 unknown properties | Fixtures: 85 cases, all expected results matched | Own: all eligible documents G-own equal (595 documents), 0 strict export losses | Layout: 3142 parts in 61 original files, 0 unexpected case residues | Validation: 556 imported documents pass the unit validators (unit-content, 4 mapped classes), 0 refused | Expect: layout parts, residue files, categories, per-profile residue, legacy rules and case residues match the pinned expectation file (b89a84c16793))
 oracle: PASS (7 scenarios, 177/177 saves equal to original in byte and model modes, export: 177 own documents, 0 strict export losses, 0 native actual states, Own resumptions: 7 scenarios, 7 own inputs loaded, 28/28 following saves equal to native reload evidence, 0 losses, oracle tests: 48 run, 0 skipped)
 frames: PASS (100/100 pixel-identical, zero masks, 61 states and 7 dialog saves equal, export: 68 own documents, 0 strict export losses, 0 native actual states)
 audio: PASS (P5 audio: PASS, 214 WAV decoded, 24 songs rendered 5 seconds each to memory, song end and loop, Galaxy fades and samples, 4 muted SDL presets, title startup, missing library, 460 assertions)
@@ -1267,17 +1265,16 @@ scenarios: PASS (Scenarios: PASS, 23 shipped maps started through menus, shipped
 ```
 
 The product layer's 3,646 tests are `Rtl.Tests` 338, `Units.Tests` 3,033 and `Formats.Tests` 275.
-The persistence layer ran `schema_check.py`:
+The persistence layer ran the schema check and passed:
 
 ```text
 Schema: 0 unclassified sites, 0 registration ambiguities (1152 sites, 980 property rules, 43 dynamic sites naming 7 reviewed rules, 110 conditional property sites with reviewed presence and absence rules)
 Pins: 766 of 766 census files present with their pinned size and SHA-256 (556 in scope, 210 inventory only), census 22b21ce4ad56
 Oracle readers: 306 call sites in 23 files, 0 unclassified or drifted (native-only 142, not-a-reader 8, original-only 30, pinned-native-product 3, resolved 28, test 95), 9.7-0 census listed 306
-Product sources: 0 of 638 pinned sources differ from D:\git\open-aow and 0 are absent, census base 89a686b
-schema_check: PASS
+Product sources: 0 of 638 pinned sources differ and 0 are absent, census base 89a686b
 ```
 
-and `aowconv check --expect data/rewrite/9.7-1/check-expect.9.7-3.json`:
+and `aowconv check --expect <expectation.json>`:
 
 ```text
 Corpus: 556 original files, 556 G1 equal, 556 imported documents G2 equal, 0 unknown properties
@@ -1294,21 +1291,21 @@ Profile tactical-hsm: 59 files, 59 G1, 59 G2, 59 G-own, 2999 layout parts in 52 
 Profile world-hsm: 492 files, 492 G1, 492 G2, 492 G-own, 142 layout parts in 8 files
 Layout parts by category: gaps 5, header-extensions 1, table-form-order 3136
 Legacy rules: LEGACY_VALLEY01_SPRITE 1 in 1 file(s) (install:Scenario/Campaign/Valley01.CSM)
-G3: unavailable in aowconv. The independent reader is tools/oracle/asg.py ModelReader (world-hsm and tactical-hsm payloads), run by the 9.7-2 gate. Other profiles have no independent reader yet.
+G3: unavailable in aowconv. Independent model-reader checks for world-hsm and tactical-hsm payloads run in the external verification suite. Other profiles have no independent reader yet.
 Measure: install:Release/Release.hss (scenario-set), 1060096 bytes, 1060096 payload bytes, own JSON 2222594 bytes, import 16 ms, export 33 ms
 Measure: oracle:original/large/large-original-a/day-20.asg (world-hsm), 116037 bytes, 908397 payload bytes, own JSON 4127313 bytes, import 404 ms, export 162 ms
 Measure: oracle:original/large/large-original-b/day-20.asg (world-hsm), 116037 bytes, 908397 payload bytes, own JSON 4127313 bytes, import 402 ms, export 163 ms
-Expect: layout parts, residue files, categories, per-profile residue, legacy rules and case residues match check-expect.9.7-3.json (b89a84c16793)
+Expect: layout parts, residue files, categories, per-profile residue, legacy rules and case residues match the pinned expectation file (b89a84c16793)
 ```
 
 The oracle layer's per-scenario lines are `Oracle small: 51/51 saves equal in byte and model modes,
 list normalizations [], 51 own documents exported with 0 losses, 0 native actuals` and the same
 with 21 of 21 for `large`, `underground`, `large_igor`, `heroes`, `magic` and `water`, then
 `Oracle export: 177 of 177 actual saves own documents, 177 strict exports, 0 losses, 0 native
-actuals`. `own_resumption.py` printed `Own resumption <scenario>: 4 day saves from an own input,
+actuals`. The own-resumption runner printed `Own resumption <scenario>: 4 day saves from an own input,
 all equal to the native run in byte and model modes` for each of the seven, then `Own
 resumptions: 7 scenarios, 7 own inputs loaded, 28/28 following saves equal to native reload
-evidence, 0 losses`. `test_compare.py` ran 21 tests and `test_model_compare.py` 27, all OK.
+evidence, 0 losses`. The comparator unit tests ran 48 tests, all OK.
 
 What holds. Every in-scope corpus file, 556 of 556, round trips byte for byte under unmasked G1,
 and every imported document satisfies G2. The game writes only own documents: 177 oracle saves,
@@ -1375,8 +1372,8 @@ its size differs from the converter's document of the original file in the table
 
 A world map or save as an own document is 3.9 to 4.5 times the size of its engine image and 36
 to 38 times the size of its compressed original. The listing and the preview cache are in 4.3, the live representations in
-6.1. Pacing at the gate: 300 frames at 32.895 to 33.108 ms. The last gate before the switch with
-13 layers passing (`tools/obj/check-418vf8mt`, 2026-11-05, native actuals) took 1,178 s and
+6.1. Pacing at the gate: 300 frames at 32.895 to 33.108 ms. The last full verification run before
+the switch with 13 layers passing (2026-11-05, native actuals) took 1,178 s and
 paced at 32.988 to 33.273 ms. The switch gate took 1,260 s. Both gates ran 8 jobs on a machine
 in use, so the difference is not attributed.
 
@@ -1427,9 +1424,8 @@ pins the rule to exactly one occurrence in that file.
   step 3: the game loads and saves the in-scope profiles through the tree, with no engine image
   on that path. Steps 4 and the rest of step 3 are done, and so are port-only state and the
   inventory of step 5. The migration chain of step 5 is dropped. Own formats are not stable yet, so there is no chain to keep. The exit is a
-  prerequisite of milestone 10: no persistence interface becomes stable mod API before it, and
-  the private roadmap allocates it as briefs PE-1 to PE-5 before step 10.4 publishes the API
-  baseline. 10.4 itself is not done.
+  prerequisite of milestone 10: no persistence interface becomes stable mod API before it. Step 10.4
+  itself is not done.
 
 ### 9.6 Open items
 

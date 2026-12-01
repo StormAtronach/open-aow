@@ -12,8 +12,8 @@ using Aow.Game.World.Structures;
 
 namespace Aow.Headless;
 
-// The directed inputs mirror equip_test_items, cast_test_global, dispel_test_global,
-// end_test_global, leader_attack_turn and capture_locations_turn in playtest.py. One
+// The directed inputs mirror the native playtest harness's item, global-spell, dispel,
+// enchantment-end, leader-attack and victory-location hooks. One
 // player can own more than one input. The pending set is re-armed after each day save,
 // and each input runs once on that player's turn.
 //
@@ -758,7 +758,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
     // for that player changes owner through the structure's own SetPlayer, in structure-control
     // order. The victory check inside SetPlayer then runs when the new owner has that location.
     // The native driver calls the same method from the same turn boundary
-    // (playtest.py --capture-locations).
+    // (--capture-locations).
     private void CaptureLocations()
     {
         PlayerId playerId = PlayerId.FromOriginal(captureLocations) ?? throw new InvalidOperationException("capture locations names no player");
@@ -806,7 +806,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
 }
 
 /// <summary>
-/// The leader to send and the unit whose army it attacks, as leader_target.py prints them. With
+/// The leader to send and the unit whose army it attacks, in the PLAYER:UNIT format. With
 /// <see cref="WholeArmy"/> (PLAYER:UNIT:army) the leader's whole army moves, not the leader alone.
 /// </summary>
 internal readonly record struct LeaderAttackTarget(int Player, int UnitId, bool WholeArmy = false)

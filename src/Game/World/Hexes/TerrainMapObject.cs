@@ -52,35 +52,30 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
         }
     }
 
-    // Terrain.pas:275
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public override void ClearTerrain(MapFieldVisit visit)
     {
-        if (message.MessageId == 16)
+        if (Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null)
         {
-            if (Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
-            {
-                ClearTerrain(message.MapField, message.HexNumber);
-            }
-            else
-            {
-                if (message.HexNumber == 0)
-                {
-                    Dispose();
-                }
-            }
+            ClearTerrain(visit.Field, hexNumber: visit.HexNumber);
         }
         else
         {
-            base.MapFieldMessageProc(ref message);
-        }
-
-        if (message.MessageId == 17)
-        {
-            if (Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
+            if (visit.HexNumber == 0)
             {
-                message.Result = (sbyte)Resource.DecorationType;
+                Dispose();
             }
         }
+    }
+
+    public virtual sbyte? GetDecorationType(MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null)
+        {
+            sbyte decorationType = (sbyte)Resource.DecorationType;
+            return decorationType == -1 ? null : decorationType;
+        }
+
+        return null;
     }
 
     // Terrain.pas:291

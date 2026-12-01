@@ -15,7 +15,7 @@ public sealed class HeadlessPbemRequestTests
     [Fact]
     public void ARunIsNoPbemTurnUnlessAsked()
     {
-        HostRequest request = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out"]);
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out"]);
 
         Assert.False(request.Pbem);
         Assert.Null(request.PbemAttack);
@@ -24,7 +24,7 @@ public sealed class HeadlessPbemRequestTests
     [Fact]
     public void ThePbemOptionTakesNoValue()
     {
-        HostRequest request = HostRequest.Parse(["--load", "turn.asg", "--pbem", "--turns", "0", "--out", "out"]);
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "turn.asg", "--pbem", "--turns", "0", "--out", "out"]);
 
         Assert.True(request.Pbem);
         Assert.Equal(0, request.Turns);
@@ -33,7 +33,7 @@ public sealed class HeadlessPbemRequestTests
     [Fact]
     public void TheOrderNamesAUnitAndATarget()
     {
-        HostRequest request = HostRequest.Parse(["--load", "turn.asg", "--pbem", "--pbem-attack", "203:243", "--turns", "0", "--out", "out"]);
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "turn.asg", "--pbem", "--pbem-attack", "203:243", "--turns", "0", "--out", "out"]);
 
         Assert.Equal(new PbemOrder(UnitId: 203, TargetUnitId: 243), request.PbemAttack);
     }

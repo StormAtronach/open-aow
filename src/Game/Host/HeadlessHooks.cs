@@ -24,8 +24,10 @@ public static class HeadlessHooks
     /// <summary>
     /// Suppresses strategic AI processing, simultaneous AI token locking and tactical battle AI
     /// execution for every seat during injected replay (issue 343, step 2). Seat activation still
-    /// runs so <see cref="AI.AIPlayerControl.DefenseStrengthMultiplier"/> stays exact, while no
-    /// AI action executes and seat types stay unchanged.
+    /// runs so <see cref="AI.AIPlayerControl.DefenseStrengthMultiplier"/> stays exact, and
+    /// rules-side AI branches (such as city migration, hero level-up upgrades and Wizard's Tower
+    /// spell purchase on arrival) still run identically in recording and replay while seat types
+    /// stay unchanged.
     /// </summary>
     public static bool SuppressAI { get; set; }
 

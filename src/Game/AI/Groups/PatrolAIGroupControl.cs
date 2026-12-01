@@ -13,7 +13,7 @@ namespace Aow.Game.AI.Groups;
 
 public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
 {
-    // Heading 0 is the centre, 1 to 6 the hex sides (fixed-arrays.md, named constant).
+    // Heading 0 is the centre, 1 to 6 the hex sides.
     public const int HexDirectionSlotCount = 7;
 
     public new PatrolAIGroup Group => GetGroup<PatrolAIGroup>();
@@ -197,7 +197,6 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
     public bool ResetPatrolToLocation()
     {
         DoubleItemList<MapField>[] lists = new DoubleItemList<MapField>[HexDirectionSlotCount];
-        MapFieldMessage message = default;
         PatrolAIGroup group = Group;
         if (group.PatrolFrom.X == -1)
         {
@@ -244,11 +243,6 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         {
             lists[i].Sort(ComparePatrolFields);
         }
-
-        message.MessageId = 4384;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = ArmyHexSprite;
-        message.Param = param;
         for (int i = 1; i < HexDirectionSlotCount; i++)
         {
             DoubleItemList<MapField> newList = [];
@@ -258,9 +252,7 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 mapField = lists[i].List[j].First;
                 if (mapField.GetPlayer() is null)
                 {
-                    message.Result = 0;
-                    mapField.SendMapFieldMessage(ref message);
-                    if (message.Result.Int == 0)
+                    if (mapField.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(ArmyHexSprite, visit: visit)) is null)
                     {
                         DoubleItem<MapField> item = lists[i][j];
                         _ = newList.Add(item);

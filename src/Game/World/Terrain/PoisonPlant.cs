@@ -22,7 +22,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.World.Terrain;
 
 // summoning status. caster player. remaining turns. original overlay
-public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
+public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard
 {
 
     // PoisonP.pas:87
@@ -84,37 +84,27 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
         UpdateMapFields(level, StoredHexX, StoredHexY);
     }
 
-    // PoisonP.pas:218
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void ArmyArrived(ArmyHexSprite sprite, MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 4418)
+        if (base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null)
         {
-            if (base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
-            {
-                ArmyPlaced(message.Param[0].As<ArmyHexSprite>());
-            }
+            ArmyPlaced(sprite);
         }
-        else
+    }
+
+    public virtual bool? Endangers(ArmyHexSprite sprite, MapFieldVisit visit)
+        => base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null
+            && !sprite.Army.ImmunityTypes(255).Contains(DamageTypes.Poison)
+            && PoisonPlantActive()
+            ? true
+            : null;
+
+    public override void RestoreTerrain(MapFieldVisit visit)
+    {
+        // { Original excludes player zero from early restoration. }
+        if (base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null && PlayerIdExtensions.ToOriginal(CasterPlayer) > 0 && DaysRemaining > 0)
         {
-            if (message.MessageId == 4384)
-            {
-                if (base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null && !message.Param[0].As<ArmyHexSprite>().Army.ImmunityTypes(255).Contains(DamageTypes.Poison) && PoisonPlantActive())
-                {
-                    message.Result = 1;
-                }
-            }
-            else
-            {
-                if (message.MessageId == 4402)
-                {
-                    // { Original excludes player zero from early restoration. }
-                    if (base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null && PlayerIdExtensions.ToOriginal(CasterPlayer) > 0 && DaysRemaining > 0)
-                    {
-                        RestoreTerrain();
-                    }
-                }
-            }
+            RestoreTerrain();
         }
     }
 

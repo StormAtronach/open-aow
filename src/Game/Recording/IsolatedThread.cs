@@ -9,7 +9,7 @@ namespace Aow.Game.Recording;
 /// sequence. They can still fill a cache the game thread later reads, a reflection cache or a
 /// record catalog entry, and then the game thread skips a first-sight hash it would take without
 /// the recorder. The scenarios whose random traces the oracle compares with the recorder on and off
-/// show no such case (tools/oracle/README.md in the private repository). The game thread waits,
+/// show no such case. The game thread waits,
 /// so the work reads the game state while nothing changes it. A failed work item returns its error
 /// text, built here, and never throws on the game thread.
 /// </summary>

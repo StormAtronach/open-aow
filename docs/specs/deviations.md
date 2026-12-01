@@ -45,8 +45,8 @@ in 54 files, 50 attack lists in 15 files). No `VictoryLocations` has a short cou
 |---|---|
 | product tests | The tests pin the game's load (stored bits only) for all three lists and the emulated load with a factory that sets the switch (`PersistEquivalenceTests`, `ListShapeTests`). The persistence equivalence and corpus tests compare two port paths that share `PersistSupport.BitList`, so they run without the switch and prove the game's load |
 | persistence | unaffected: G1, G2, the own round trip and the converter check move the stored count and bits, never a load's raised list |
-| oracle | emulated: `tools/oracle/run.py` starts each headless host with the switch, so the scenario runs and the own resumptions (which run through `run.py`) load as the original does. The play-by-email and campaign transfer starts hold short lists, and their later days depend on the attack bits. The campaign victory start stores the sign at count 32 (`prepare_campaign_victory.py`) and the campaign heroes start does the same (`prepare_campaign_heroes.py`), so those two load alike with or without the switch |
-| scenarios, frames | emulated: `tools/oracle/verify_frames.py` starts each game host with the switch, because the fixtures compare state with the original's |
+| oracle | emulated: the oracle runner starts each headless host with the switch, so the scenario runs and the own resumptions load as the original does. The play-by-email and campaign transfer starts hold short lists, and their later days depend on the attack bits. The campaign victory and campaign heroes starts store the sign at count 32, so those two load alike with or without the switch |
+| scenarios, frames | emulated: the frame verification harness starts each game host with the switch, because the fixtures compare state with the original's |
 
 ## 2. The battle camera follows the seated player's units (issue 346)
 
@@ -105,8 +105,8 @@ such units and `underground` (`Mine All Mine.hsm`) carries 6.
 |---|---|
 | product tests | `PersistEquivalenceTests` pins both sides of the switch (normal load clamps `HitPoints` and `MovePoints`, emulated load keeps the raw stored values). `InvariantRuleTests` pins the upper-bound waiver and active lower bounds of `HitPointsRule` and `MovePointsRule` |
 | persistence | unaffected: G1, G2, the converter check and the own-format round trips move stored fields without running `Unit.PersistFields`, and `PersistCorpusTests` compares two port paths that share `Unit.PersistFields` |
-| oracle | emulated: `tools/oracle/run.py` runs each headless host with `AOW_EMULATE_ORIGINAL_BUGS=1`, so `large` and `underground` load the raw values and match `AoW.exe` saves and day-1 AI evaluation, while the invariant checker waives only the upper bounds |
-| scenarios, frames | emulated: `tools/oracle/verify_frames.py` runs each game host with `AOW_EMULATE_ORIGINAL_BUGS=1` so state and frame comparisons match the original, and the invariant checker waives only the upper bounds |
+| oracle | emulated: the oracle runner runs each headless host with `AOW_EMULATE_ORIGINAL_BUGS=1`, so `large` and `underground` load the raw values and match `AoW.exe` saves and day-1 AI evaluation, while the invariant checker waives only the upper bounds |
+| scenarios, frames | emulated: the frame verification harness runs each game host with `AOW_EMULATE_ORIGINAL_BUGS=1` so state and frame comparisons match the original, and the invariant checker waives only the upper bounds |
 
 ## 5. Restored windows refresh cached game-object lists (issue 334)
 
@@ -138,3 +138,22 @@ Before the fix that player saw the previous player's list.
 | product tests | `GlobalEnchantmentLifetimeTests` pins the refresh on `MagicWindow` (both restore paths) and `RealmWindow` when an object is disposed while hidden |
 | oracle, persistence | unaffected: UI list refreshes change no game state and no save |
 | scenarios, frames | unaffected: no compared fixture restores a window over a stale list, and live lists match when nothing changed while hidden |
+
+## 6. CombatUnit translate pass visits its troop in place (issue 439)
+
+**Original.** `TCombatUnit.ReadWrite` tests `Stream.StorageMode * [smRead, smCompare] = [smRead]`
+(`AoWEPACK/inc/Combat.pas:1386`, binary mask `0x41` at `AoWEPACK.dpl 0x5572527C`).
+`TTranslateStorageStream` sets `[smRead, smText, smTranslate]`, so it enters the load branch,
+passes the uninitialized local `U: TAbstractUnit` (declared at `Combat.pas:1383`) to
+`rwCreateEObject` (which visits whatever the stack holds), calls `SetUnit(U)`, and replaces `FUnit`.
+
+**Port.** `CombatUnit.PersistFields` tests `if (persister.Loading)` (`src/Game/Combat/CombatUnit.cs:54`).
+`TranslatePersister` reports `Loading` as `false`, so a translate visit takes the `else` branch
+and visits `Troop` in place through `persister.Created` without replacing it. No translate pass in
+the port reaches a `Battle` today (only `GamePack`, `Campaign`, and day-0 `StrategicMap` run
+translation).
+
+| layer | handling |
+|---|---|
+| product tests | `RecoveredConstantCorrectionsTests.CombatUnitPersistFieldsKeepsTroopDuringTranslateVisit` pins that a `TranslateVisit` over `CombatUnit` visits `Troop` in place and keeps it |
+| oracle, scenarios, frames, persistence | unaffected: no translate pass in the port visits a `Battle` or `CombatUnit`, and no compared run takes the translate branch on `CombatUnit` |

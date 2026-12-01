@@ -21,8 +21,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.World.Structures;
 
 // player, turns owned (FProductionPriority), flag ID, victory-location bits, unfog range
-public partial class PlayerStructure(CustomNode? owner) : Structure(owner)
-, IFieldOwner
+public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFieldOwner
 {
 
     public new const int ClassId = 131_916;
@@ -202,17 +201,17 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner)
     }
 
     public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
-            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && !GetRazed()
-                ? Player == PlayerId.Independent ? (Resource.Claimed ? PlayerId.Independent : null) : Player
-                : null;
+        => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && !GetRazed() && Player.NormalizeOptional() is { } player
+            ? player == PlayerId.Independent ? (Resource.Claimed ? PlayerId.Independent : null) : player
+            : null;
 
     public virtual MoveAction GetMoveAction(PlayerId? player, MoveAction currentAction, MapFieldVisit visit)
-            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
-                ? GetMoveAction(player, action: currentAction)
-                : currentAction;
+        => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
+            ? GetMoveAction(player.NormalizeOptional(), action: currentAction)
+            : currentAction;
 
     public virtual PlayerId? GetPlayerSeen(MapFieldVisit visit, bool seenAlways)
-            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null ? Player : null;
+        => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null ? Player.NormalizeOptional() : null;
 
     public virtual ProductionControl? GetProductionControl(MapFieldVisit visit) => null;
 

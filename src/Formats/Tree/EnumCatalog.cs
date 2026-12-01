@@ -132,7 +132,14 @@ internal sealed class ReflectionEnumCatalog : IEnumCatalog
                 list = [];
                 _types.Add(stored, list);
             }
-            list.Add(EnumTypeInfo.Describe(type));
+            try
+            {
+                list.Add(EnumTypeInfo.Describe(type));
+            }
+            catch (Exception error)
+            {
+                throw new InvalidOperationException($"Failed to describe enum '{stored}' ({type.FullName ?? type.Name}) during catalog registration.", innerException: error);
+            }
         }
     }
 

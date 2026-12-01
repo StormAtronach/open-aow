@@ -38,12 +38,6 @@ internal static class Program
             return 1;
         }
         GateSwitches.Enter("Headless", arguments);
-        // --measure-persistence <map|set|campaign> <file> [--map <file>] --out <dir> (own-formats.md 9.3).
-        if (arguments.Length >= 3 && arguments[0] == "--measure-persistence")
-        {
-            string? Option(string name) => Array.IndexOf(arguments, value: name) is int at and >= 0 && at + 1 < arguments.Length ? arguments[at + 1] : null;
-            return PersistenceMeasurement.Run(Option("--game-root") ?? Environment.GetEnvironmentVariable("AOW_GAME_ROOT") ?? @"D:\Games\GOG\Age of Wonders", kind: arguments[1], file: arguments[2], map: Option("--map"), output: Option("--out") ?? throw new ArgumentException("--measure-persistence needs --out"), loggerFactory: loggerFactory);
-        }
         string? output = null;
         List<object> saves = [];
         SortedSet<string> todos = [with(StringComparer.Ordinal)];
@@ -95,6 +89,19 @@ internal static class Program
         string? recordingClose = null;
         try
         {
+            // --measure-persistence <map|set|campaign> <file> [--map <file>] --out <dir> (own-formats.md 9.3).
+            if (arguments.Length >= 1 && arguments[0] == "--measure-persistence")
+            {
+                if (arguments.Length < 3)
+                {
+                    throw new ArgumentException("--measure-persistence <map|set|campaign> <file> [--map <file>] --out <dir> [--game-root <dir>]");
+                }
+
+                string? Option(string name) => Array.IndexOf(arguments, value: name) is int at and >= 0 && at + 1 < arguments.Length ? arguments[at + 1] : null;
+                string gameRoot = ConfiguredPaths.RequireGameRoot(Option("--game-root"));
+                return PersistenceMeasurement.Run(gameRoot, kind: arguments[1], file: arguments[2], map: Option("--map"), output: Option("--out") ?? throw new ArgumentException("--measure-persistence needs --out"), loggerFactory: loggerFactory);
+            }
+
             HostRequest request = HostRequest.Parse(arguments);
             input = request.Input;
             output = request.Output;
@@ -116,7 +123,7 @@ internal static class Program
             string randomTracePath = request.RandomTracePath;
             string fileLogPath = request.FileLogPath;
             bool traceMovement = request.TraceMovement;
-            bool recordTokens = request.RecordTokens, recordSites = request.RecordSites;
+            bool recordTokens = request.RecordTokens, recordSites = request.RecordSites, recordHashSamples = request.RecordHashSamples;
             replayTokensPath = request.ReplayTokensPath;
             replayMode = request.ReplayMode;
             replayStep = request.ReplayStep;
@@ -330,7 +337,7 @@ internal static class Program
                     // Recordings, step 1 (issue 343): the token stream of the run next to its day saves.
                     recordedEvents = new StreamWriter(Path.Combine(output, "events.jsonl"), append: false, encoding: new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
                     recordedTrace = new StreamWriter(Path.Combine(output, "trace.jsonl"), append: false, encoding: new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
-                    recorder = new TokenRecorder(map, events: recordedEvents, trace: recordedTrace, site: recordSites ? TokenSites.Describe : null);
+                    recorder = new TokenRecorder(map, events: recordedEvents, trace: recordedTrace, site: recordSites ? TokenSites.Describe : null, recordHashSamples: recordHashSamples);
                 }
 
                 _ = map.SetViewPort(map.ViewPixelX, map.ViewPixelY, lHitPoints: map.ViewMapLevel, 0, 0);
@@ -362,7 +369,7 @@ internal static class Program
                 map.GameEnded += (_, _) =>
                 {
                     // The native harness stops at TriggerGameTerminatedEvent and saves once more as
-                    // final-day-NN (playtest.py). The port saves at the same event.
+                    // final-day-NN. The port saves at the same event.
                     if (!ended && saves.Count != 0)
                     {
                         FinalSave(map.PlayerControl);
@@ -437,7 +444,7 @@ internal static class Program
                     HostLog.Information(logger, text: $"day {day}: {name}, frame {frames}, viewport {map.ViewWidth}x{map.ViewHeight}");
                 }
                 // A PBEM turn's loaded state and the next seat's turn file, written by AutoSave as the
-                // native harness writes them (playtest.py run-pbem).
+                // native harness writes them.
                 void SaveAs(string name, PlayerControl control)
                 {
                     CheckTodos();
@@ -548,6 +555,12 @@ internal static class Program
                     }
 
                     map.NewFrame();
+                    if (injector?.IsStalled == true)
+                    {
+                        HostLog.Information(logger, text: $"replay stalled: {injector.StallReason}");
+                        break;
+                    }
+
                     CheckTodos();
                     if (day != previous)
                     {
@@ -556,7 +569,8 @@ internal static class Program
                     }
                     if (watchdog.Elapsed > TimeSpan.FromMinutes(5))
                     {
-                        throw new TimeoutException($"no day transition for five minutes at day {map.Day}, frame {frames}");
+                        string waiting = injector is not null ? $", replay {injector.DescribeWaitingStep()}" : "";
+                        throw new TimeoutException($"no day transition for five minutes at day {map.Day}, frame {frames}{waiting}");
                     }
                 }
                 if (injector is null)
@@ -567,7 +581,7 @@ internal static class Program
                 if (campaignVictory?.FinishedName is { } finishedName)
                 {
                     // FinishScenario saved the campaign in the run's Save folder. The native harness
-                    // copies the same file as finished-day-NN.acg (playtest.py).
+                    // copies the same file as finished-day-NN.acg.
                     string name = $"finished-day-{campaignVictory.Day:D2}.acg";
                     string file = Path.Combine(output, name);
                     using (Stream source = RtlHost.Files.Open($"{engine.StartupDirectory}Save\\{finishedName}", mode: FileOpenMode.Read))
@@ -684,6 +698,8 @@ internal static class Program
                         inputs_injected = injector.InjectedCount,
                         host_actions_total = injector.TotalScheduledHostActions,
                         host_actions_run = injector.HostActionsRun,
+                        max_no_progress_frames = injector.MaxNoProgressFrames,
+                        max_active_no_progress_frames = injector.MaxActiveNoProgressFrames,
                         exhausted = injector.IsExhausted,
                         stalled = injector.IsStalled,
                         stall_reason = injector.StallReason,

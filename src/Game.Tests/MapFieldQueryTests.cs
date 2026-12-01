@@ -1,11 +1,15 @@
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
+using Aow.Game.World;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
@@ -19,6 +23,67 @@ namespace Aow.Game.Tests;
 [EngineState]
 public sealed class MapFieldQueryTests
 {
+    private sealed class RecordingOwnerSprite(int priority, MoveAction resultAction) : HexSprite(null!), IFieldOwner
+    {
+        public bool MoveActionCalled { get; private set; }
+        public PlayerId? LastMoveActionPlayer { get; private set; }
+
+        public override int GetShowPriority() => priority;
+
+        public MoveAction GetMoveAction(PlayerId? player, MoveAction currentAction, MapFieldVisit visit)
+        {
+            MoveActionCalled = true;
+            LastMoveActionPlayer = player;
+            return resultAction;
+        }
+    }
+
+    private sealed class RecordingDefenseStructure(int priority) : Structure(null)
+    {
+        public bool Called { get; private set; }
+        public PlayerId? LastPlayer { get; private set; }
+
+        public override int GetShowPriority() => priority;
+
+        public override bool GetDefenseRequirements(PlayerId? player, ref DefenseRequirements requirements)
+        {
+            Called = true;
+            LastPlayer = player;
+            return true;
+        }
+    }
+
+    private sealed class RecordingStormTarget(int priority) : HexSprite(null!), IStormTarget
+    {
+        public int Calls { get; private set; }
+        public PlayerId? LastPlayer { get; private set; }
+
+        public override int GetShowPriority() => priority;
+
+        public void TakeStorm(StormType storm, int distance, PlayerId? player, MapFieldVisit visit)
+        {
+            Calls++;
+            LastPlayer = player;
+        }
+    }
+
+    private sealed class TestCloudResource : MultiHexMapObjectResource
+    {
+        public TestCloudResource() : base(null!)
+        {
+            Holder = EngineFixture.Engine;
+            TerrainList.SetTerrain(0, value: 1);
+            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
+            attach.Payload = EngineFixture.Engine;
+            MessageProc(ref attach, sender: this);
+        }
+    }
+
+    private sealed class PrioritizedTacticalUnitSprite(int priority) : TacticalBattleUnitHexSprite(null)
+    {
+        public override int GetShowPriority() => priority;
+    }
+
     private sealed class StubOwnerSprite(int priority, PlayerId? player = null, MoveAction moveAction = MoveAction.Normal) : HexSprite(null!), IFieldOwner
     {
         public override int GetShowPriority() => priority;
@@ -76,9 +141,11 @@ public sealed class MapFieldQueryTests
         int priority,
         DefensePriority defensePriority,
         int? requiredStrength,
-        bool connectsRoads) : Structure(null)
+        bool connectsRoads,
+        bool stopOnRequirements = true) : Structure(null)
     {
         public int ConnectsRoadsCalls { get; private set; }
+        public int ObservedIncomingStrength { get; private set; }
 
         public override int GetShowPriority() => priority;
 
@@ -86,10 +153,11 @@ public sealed class MapFieldQueryTests
 
         public override bool GetDefenseRequirements(PlayerId? player, ref DefenseRequirements requirements)
         {
+            ObservedIncomingStrength = requirements.Strength;
             if (requiredStrength is int strength)
             {
-                requirements.Strength = strength;
-                return true;
+                requirements.Strength += strength;
+                return stopOnRequirements;
             }
 
             return false;
@@ -356,27 +424,238 @@ public sealed class MapFieldQueryTests
         Assert.Equal(2, field.GetIndependentRelation());
     }
 
-    // M7 0x110E and 0x110F pins: 0x110E folds without short-circuiting, 0x110F stops on first true.
+    // M7 0x110E and 0x110F pins: 0x110E folds without short-circuiting through ArmyNegotiateMoveTokenEvent,
+    // and 0x110F stops on first true.
     [Fact]
     public void NegotiationRequestFoldVisitsAllPartiesAndOfferAskStopsAtFirstAccept()
     {
-        MapField field = CreateField();
+        using StrategicMap map = new(null, holder: EngineFixture.Engine) { Day = 2 };
+        using IDisposable scope = EngineFixture.UseMap(map);
+
+        MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = map };
+        MapLevel level = new(container);
+        level.CreateMapFieldList(4, 4);
+        container.Width = 4;
+        container.Height = 4;
+        container.LevelCount = 1;
+        map.MapContainer = container;
+        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
+        attach.Payload = EngineFixture.Engine;
+        level.MessageProc(ref attach, sender: map);
+
+        while (map.Players.Count < 2)
+        {
+            Player added = new(null) { Holder = EngineFixture.Engine };
+            added.SetOwner(map.Players);
+        }
+
+        map.Players[0].PlayerIndex = PlayerId.Independent;
+        map.Players[0].PlayerType = PlayerType.Independent;
+        map.Players[1].PlayerIndex = PlayerId.Player1;
+        map.Players[1].PlayerType = PlayerType.Cpu1;
+        map.Players[1].Status = PlayerStatus.Playing;
+        map.Players[1].SetGems(100);
+        PlayerCommunicationControl communicationControl = new(map);
+        _ = communicationControl.Setup(2);
+        communicationControl.GetPlayers(1)!.ConnectionMode = ConnectionMode.Local;
+        _ = map.PlayerCommunicator.ActivatePlayerCommunicationControl(communicationControl);
+        map.TokenManager!.Initialize(map.PlayerCommunicator);
+
+        MapField origin = level.GetField(1, 1);
+        ArmyHexSprite armySprite = new(null) { Holder = EngineFixture.Engine };
+        armySprite.SetOwner(origin);
+        armySprite.Connect();
+        armySprite.Army!.Player = PlayerId.Player1;
+        MinimalUnit unit = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        _ = armySprite.Army.AddChild(unit);
+        unit.SetOwnerWithoutNotify(armySprite.Army);
+
+        MapField targetField = level.GetField(2, 1);
         StubNegotiationSprite top = new(priority: 2_130_706_440, acceptRequest: true, acceptOffer: true);
         StubNegotiationSprite bottom = new(priority: 2_130_706_400, acceptRequest: false, acceptOffer: true);
-        _ = field.AddHexSprite(bottom, hexNumber: 0);
-        _ = field.AddHexSprite(top, hexNumber: 0);
+        _ = targetField.AddHexSprite(bottom, hexNumber: 0);
+        _ = targetField.AddHexSprite(top, hexNumber: 0);
 
-        bool accepted = field.Fold<INegotiationParty, bool>(
-            false,
-            fold: static (any, party, visit) => party.IncomingNegotiateRequest(null!, visit: visit) || any);
-        Assert.True(accepted);
+        ArmyNegotiateMoveTokenEvent.NegotiateArmy(
+            PlayerId.Player1,
+            armyHexSprite: armySprite,
+            selection: 1,
+            X: 2,
+            Y: 1,
+            L: 0,
+            movePoints: 10);
+
         Assert.Equal(1, top.RequestCalls);
         Assert.Equal(1, bottom.RequestCalls);
+        TokenControl control = map.TokenManager.GetTokenControl(PlayerId.Player1)!;
+        Assert.Equal(1, control.Events.Count);
+        NegotiateTokenEvent queued = Assert.IsType<NegotiateTokenEvent>(control.Events[0]);
+        Assert.Equal(NegotiateTokenEvent.NegotiateResult.Accept, queued.Result);
 
-        bool? offered = field.Ask<INegotiationParty, bool>(static (party, visit) => party.IncomingNegotiateOffer(null!, visit: visit));
+        bool? offered = targetField.Ask<INegotiationParty, bool>(static (party, visit) => party.IncomingNegotiateOffer(null!, visit: visit));
         Assert.True(offered);
         Assert.Equal(1, top.OfferCalls);
         Assert.Equal(0, bottom.OfferCalls);
+    }
+
+    // M8 0x1127 item 6 pin: running DefenseRequirements survives a non-stopping structure into lower structures.
+    [Fact]
+    public void GetDefenseRequirementsThreadsRunningStructThroughNonStoppingStructure()
+    {
+        using PlayerStructureResource resource = CreateStructureResource();
+        MapField field = CreateField();
+
+        TestDefenseStructure topPartial = new(
+            priority: 2_130_706_440,
+            defensePriority: DefensePriority.None,
+            requiredStrength: 75,
+            connectsRoads: false,
+            stopOnRequirements: false)
+        {
+            Holder = EngineFixture.Engine,
+        };
+        topPartial.SetResource(resource);
+        TestDefenseStructure bottomFinal = new(
+            priority: 2_130_706_400,
+            defensePriority: DefensePriority.Low,
+            requiredStrength: 25,
+            connectsRoads: false,
+            stopOnRequirements: true)
+        {
+            Holder = EngineFixture.Engine,
+        };
+        bottomFinal.SetResource(resource);
+        _ = field.AddHexSprite(bottomFinal, hexNumber: 0);
+        _ = field.AddHexSprite(topPartial, hexNumber: 0);
+
+        field.GetDefenseRequirements(PlayerId.Player1, requirements: out DefenseRequirements requirements);
+
+        Assert.Equal(75, bottomFinal.ObservedIncomingStrength);
+        Assert.Equal(100, requirements.Strength);
+    }
+
+    // M2 0x1100 and 0x1130 item 7 pin: a PlayerId whose Value is -1 maps to null so the walk continues.
+    [Fact]
+    public void GetFieldPlayerAndGetPlayerSeenContinuePastMinusOnePlayerId()
+    {
+        using StrategicMap map = new(null, holder: EngineFixture.Engine);
+        using IDisposable scope = EngineFixture.UseMap(map);
+        MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = map };
+        MapLevel level = new(container);
+        level.CreateMapFieldList(3, 3);
+        container.Width = 3;
+        container.Height = 3;
+        container.LevelCount = 1;
+        map.MapContainer = container;
+        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
+        attach.Payload = EngineFixture.Engine;
+        level.MessageProc(ref attach, sender: map);
+
+        using PlayerStructureResource resource = CreateStructureResource(claimed: true);
+        MapField field = level.GetField(1, 1);
+        field.FieldFlags |= MapField.OwnerFlag;
+
+        PlayerStructure minusOneStructure = new(null) { Holder = EngineFixture.Engine, Player = new PlayerId(-1) };
+        minusOneStructure.SetResource(resource);
+        StubOwnerSprite lowerOwner = new(priority: minusOneStructure.GetShowPriority() - 10, player: PlayerId.Player2);
+        _ = field.AddHexSprite(lowerOwner, hexNumber: 0);
+        _ = field.AddHexSprite(minusOneStructure, hexNumber: 0);
+
+        Assert.Equal(PlayerId.Player2, field.GetPlayer());
+        Assert.Equal(
+            PlayerId.Player2,
+            field.Ask<IFieldOwner, PlayerId>(static (owner, visit) => owner.GetPlayerSeen(visit, seenAlways: true)));
+
+        ArmyHexSprite minusOneArmy = new(null) { Holder = EngineFixture.Engine };
+        minusOneArmy.SetOwner(field);
+        minusOneArmy.Connect();
+        minusOneArmy.Army!.Player = new PlayerId(-1);
+
+        Assert.Equal(PlayerId.Player2, field.GetPlayer());
+        Assert.Equal(
+            PlayerId.Player2,
+            field.Ask<IFieldOwner, PlayerId>(static (owner, visit) => owner.GetPlayerSeen(visit, seenAlways: true)));
+
+        // Item 6 extension: TacticalBattleUnitHexSprite.GetFieldPlayer maps -1/null to null so walk continues,
+        // and answers when the tactical unit belongs to a real player.
+        Battle battle = new(null) { Holder = EngineFixture.Engine };
+        CombatPlayer combatPlayer = battle.CreateCombatPlayer();
+        combatPlayer.Player = -1;
+        combatPlayer.SetOwner(battle.CombatData.Players);
+
+        TacticalBattleUnit tacticalUnit = new(null) { Holder = EngineFixture.Engine, Combat = battle };
+        typeof(CombatObject).GetProperty(nameof(CombatObject.CombatPlayer))!.SetValue(tacticalUnit, value: (sbyte)0);
+
+        PrioritizedTacticalUnitSprite tacticalSprite = new(priority: minusOneArmy.GetShowPriority() + 10)
+        {
+            Holder = EngineFixture.Engine,
+            Unit = tacticalUnit,
+        };
+        _ = field.AddHexSprite(tacticalSprite, hexNumber: 0);
+
+        Assert.Equal(PlayerId.Player2, field.GetPlayer());
+
+        combatPlayer.Player = 1;
+        Assert.Equal(PlayerId.Player1, field.GetPlayer());
+    }
+
+    // Item 6 pin: PlayerId with Value -1 normalizes to null across GetMoveAction (0x1101),
+    // GetDefenseRequirements (0x1127), and TakeStorm (0x1150, both AbilityRules and PoisonCloud senders).
+    [Fact]
+    public void MinusOnePlayerIdNormalizesToNullAcrossMoveActionDefenseAndStorm()
+    {
+        Assert.Null(((PlayerId?)null).NormalizeOptional());
+        Assert.Null(((PlayerId?)new PlayerId(-1)).NormalizeOptional());
+        Assert.Equal(PlayerId.Independent, ((PlayerId?)PlayerId.Independent).NormalizeOptional());
+        Assert.Equal(PlayerId.Player1, ((PlayerId?)PlayerId.Player1).NormalizeOptional());
+
+        using StrategicMap map = new(null, holder: EngineFixture.Engine) { Day = 2 };
+        using IDisposable scope = EngineFixture.UseMap(map);
+        MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = map };
+        MapLevel level = new(container);
+        level.CreateMapFieldList(5, 5);
+        container.Width = 5;
+        container.Height = 5;
+        container.LevelCount = 1;
+        map.MapContainer = container;
+        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
+        attach.Payload = EngineFixture.Engine;
+        level.MessageProc(ref attach, sender: map);
+
+        using PlayerStructureResource structureResource = CreateStructureResource();
+        using TestCloudResource cloudResource = new();
+        MapField field = level.GetField(2, 2);
+
+        RecordingOwnerSprite ownerSpy = new(priority: 200, resultAction: MoveAction.Normal);
+        _ = field.AddHexSprite(ownerSpy, hexNumber: 0);
+        _ = field.GetMoveAction(new PlayerId(-1));
+        Assert.True(ownerSpy.MoveActionCalled);
+        Assert.Null(ownerSpy.LastMoveActionPlayer);
+
+        RecordingDefenseStructure defenseSpy = new(priority: 200) { Holder = EngineFixture.Engine };
+        defenseSpy.SetResource(structureResource);
+        _ = field.AddHexSprite(defenseSpy, hexNumber: 0);
+        field.GetDefenseRequirements(new PlayerId(-1), requirements: out _);
+        Assert.True(defenseSpy.Called);
+        Assert.Null(defenseSpy.LastPlayer);
+
+        // Direct receiver call also normalizes PlayerId(-1) to null.
+        DefenseRequirements directRequirements = default;
+        _ = defenseSpy.GetDefenseRequirements(new PlayerId(-1), requirements: ref directRequirements, visit: new MapFieldVisit(field, HexNumber: 0));
+        Assert.Null(defenseSpy.LastPlayer);
+
+        RecordingStormTarget stormSpy = new(priority: 200);
+        _ = field.AddHexSprite(stormSpy, hexNumber: 0);
+        AbilityRules.TriggerStormDamage(StormType.Fire, x: 2, y: 2, mapLevel: 0, innerRadius: 0, outerRadius: 0, player: new PlayerId(-1), engine: EngineFixture.Engine);
+        Assert.Equal(1, stormSpy.Calls);
+        Assert.Null(stormSpy.LastPlayer);
+
+        PoisonCloud cloud = new(null!) { Holder = EngineFixture.Engine, Player = new PlayerId(-1) };
+        cloud.SetResource(cloudResource);
+        _ = cloud.PlaceHex(container, hexX: 2, hexY: 2, hexLevel: 0);
+        cloud.TriggerDamage();
+        Assert.Equal(2, stormSpy.Calls);
+        Assert.Null(stormSpy.LastPlayer);
     }
 
     // M8 0x1126 and 0x1127 preset 0 pins: Structure returning DefensePriority.None (0) continues to lower structure.

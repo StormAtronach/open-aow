@@ -18,8 +18,7 @@ namespace Aow.Headless;
 /// gives the seat's directed order if the run has one, and then asks before each frame to end
 /// the seat's turn the way the end turn button does (TAoWHSMap.EndTurn). The send dialog for the
 /// next seat belongs to the host. It replaces the dialog, writes the game state with AutoSave at
-/// the send event and ends the run. pbem_chain.py states what the dialog's modes do instead. The
-/// native harness stops at the same points (playtest.py run-pbem).
+/// the send event and ends the run. The native harness stops at the same points during a PBEM turn.
 /// </summary>
 internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder? recorder = null, bool replay = false)
 {
@@ -249,7 +248,7 @@ internal sealed record EmailGameFacts(int UniqueLocalId, int UniqueId, int Secur
 /// the second frame after, if the seat is still seated then. Once taken they stay, also after
 /// the seat leaves. Until then the map view is wider by the side windows. The view size decides
 /// the seat's saved view centre and where the view clamps when it centres. The timing is the
-/// native window's, measured by playtest.py run-pbem at each save and each seated frame, and
+/// native window's, measured during native PBEM runs at each save and each seated frame, and
 /// holds for the headless host only.
 /// </summary>
 internal sealed class SideWindowsLayout

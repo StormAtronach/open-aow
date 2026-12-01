@@ -46,10 +46,10 @@ public sealed class TokenExecutor : IDisposable
 
     // The four token stream events below are a port addition for the recordings of issue 343. They
     // are static, with the executor as the sender, so an executor keeps the fields of the original
-    // (the construction snapshots compare them). All four events and the execute log callback are
-    // observation only: every dispatch site catches exceptions and logs through
-    // HostLog.FallbackAtCallSite, so no subscriber stops the game through them. The invariant
-    // checker (InvariantChecks.BeginTokenEvent and EndTokenEvent) is the one barrier.
+    // (the construction snapshots compare them). A fault in any of the four events or the execute
+    // callback is logged through HostLog.FallbackAtCallSite and the event still executes and is
+    // deleted, so no subscriber stops the game through them. The invariant checker
+    // (InvariantChecks.BeginTokenEvent and EndTokenEvent) is the one barrier.
 
     /// <summary>
     /// A token event entered a token control, the system events or the executing batch of the

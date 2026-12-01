@@ -7,8 +7,10 @@ using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Magic;
 using Aow.Game.Session;
+using Aow.Game.World.Hexes;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
+using Aow.Game.World.Terrain;
 using Aow.Rtl;
 
 namespace Aow.Game.World.Map;
@@ -270,14 +272,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     }
 
     // HSEngine.pas:2581
-    public int GetDecorationType()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 17;
-        message.Result = -1;
-        SendMapFieldMessage(ref message);
-        return message.Result.Int.TruncateToSByte();
-    }
+    public int GetDecorationType() => Ask<TerrainMapObject, sbyte>(static (terrain, visit) => terrain.GetDecorationType(visit)) ?? -1;
 
     // HSEngine.pas:2591
     public void UpdateNeighbourTerrain()
@@ -496,9 +491,10 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     // AoWHSMap.PAS:165
     public MoveAction GetMoveAction(PlayerId? player)
     {
+        PlayerId? normalizedPlayer = player.NormalizeOptional();
         return Fold<IFieldOwner, MoveAction>(
             MoveAction.Normal,
-            fold: (action, owner, visit) => owner.GetMoveAction(player, currentAction: action, visit: visit));
+            fold: (action, owner, visit) => owner.GetMoveAction(normalizedPlayer, currentAction: action, visit: visit));
     }
 
     // AoWHSMap.PAS:175
@@ -533,16 +529,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     public ArmyHexSprite GetArmyHexSprite() => FindOwnedChild<ArmyHexSprite>(ArmyHexSprite.ClassId);
 
     // AoWHSMap.PAS:218
-    public void RestoreTerrain()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 4402;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = this;
-        message.Param = param;
-        message.Result = 0;
-        SendMapFieldMessage(ref message);
-    }
+    public void RestoreTerrain() => Visit<ImageLibraryTerrainMapObject>(static (terrain, visit) => terrain.RestoreTerrain(visit));
 
     public bool GetExplored(PlayerId? player)
     {
@@ -569,7 +556,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     internal static int IgnitionChance(MapField mapField)
     {
         int result;
-        if (mapField.TerrainType is (>= Map.TerrainType.Grass and <= Map.TerrainType.Wasteland) or Map.TerrainType.Dirt && mapField.FindOwnedChild(World.Terrain.Fire.ClassId) is null && !mapField.GetMagicShieldActive())
+        if (mapField.TerrainType is (>= Map.TerrainType.Grass and <= Map.TerrainType.Wasteland) or Map.TerrainType.Dirt && mapField.FindOwnedChild(Fire.ClassId) is null && !mapField.GetMagicShieldActive())
         {
             result = mapField.OverlayType == Map.OverlayType.DenseVegetation
                 ? mapField.TerrainType == Map.TerrainType.Snow ? 40 : mapField.TerrainType == Map.TerrainType.Desert ? 80 : 60

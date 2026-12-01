@@ -1,21 +1,19 @@
 # Strings (milestone 9.5)
 
-Amended by roadmap.md, 2026-10-30
+Amended by the 2026-10-30 roadmap
 
-State: draft, 2026-10-29, Fable. Revised 2026-10-30 by Claude (Opus) with the amendments of
-`9.5-second-opinion.md` (section 7 lists each), ready to brief. Covers the retirement of the shim's
+State: draft, 2026-10-29. Revised 2026-10-30 with the second-opinion amendments
+(section 7 lists each). Covers the retirement of the shim's
 `AnsiString` in favour of .NET `string`, with code page 1252 bytes only at the data and font
 boundaries, in one pass over the whole tree (`docs/design.md` open question 1 and section 9,
 `docs/milestones.md` row 9.5). Done measure of the row: O3 holds, the frame fixtures hold. The base
 of the pass is the commit section 3.5 names.
 
-Implemented. Brief 9.5-1 merged on 2026-11-05 (PR #95, main `c55a631`). It ran on main `8949ebb`,
+Implemented. Step 9.5-1 merged on 2026-11-05 (PR #95, main `c55a631`). It ran on main `8949ebb`,
 one merge past the P5 base `b6a1c3d`, which adds the 9.7-1 projects and leaves `src/Rtl` as it was.
-Brief 9.5-2 read this document against the code the same day and corrected what the pass changed:
+Step 9.5-2 read this document against the code the same day and corrected what the pass changed:
 section 1 stays the survey before the pass, sections 2 to 4 name the code after it, and section 8
-holds the result. The pass's record (the rule counts, every hand fix by member, the Layout
-comparison, the test mapping and every `Cp1252` call site by boundary of 2.4) is
-`data/rewrite/strings.md` in the private repository. Milestone 9.6 then replaced `TVarRec` with the
+holds the result. Milestone 9.6 then replaced `TVarRec` with the
 union `FormatArg` (`rtl-shim.md` 1.6) and moved the message and blend slots off `IntOrRef`
 (`unions-and-kinds.md`), so where this document names `TVarRec` or those slots it names the code as
 9.5 left it.
@@ -32,7 +30,7 @@ Units, 21 `FromPChar`, 20 `AsPtr`, 4 `ShortString` images (`ReadShortString`, `W
 523 `AnsiString X = default` locals, 5 `default(AnsiString)`, 14 string arrays, 34 string fields of
 structs (12 of them `[InlineArray]` element fields), 17 `ref byte Key` key-press handlers, 27
 retained `Ptr<byte>` lines of byte string character walks in `AoWMemo.cs`, `AoWHTMLMemo.cs` and
-`AoWRealm.cs` (`ptr.md`). The survey's 1,368 index reads counted list indexers too
+`AoWRealm.cs` (the pointer retirement notes). The survey's 1,368 index reads counted list indexers too
 (`Menu.cs:1052` `Value[I]` is a `StringList` (Delphi `TStringList`)). Comparison calls: 43 `CompareText`, 4
 `CompareStr`, 4 `AnsiCompareStr`, 31 `UpperCase`, 23 `LowerCase`. Four ordering sites (operators
 and `CompareTo`) sit in `src/Rtl`, none in Units, and one implicit comparer sorts the dictionary
@@ -52,13 +50,10 @@ Host text enters game strings through the shim's implicit operator: explicit cas
 and implicit ones at `FilesAndTime.cs:155, 156, 198` (`ExpandFileName`, `GetCurrentDir`,
 `FindFirst` names). The other non-literal casts wrap class names, which are ASCII.
 
-The private repository depends on the type too: `tests/localization` (48 uses), `tools/forms`
-(5), `tools/oracle/Tests` (2) and the transpiler emitter (38 sites in 7 files, `Emitter.cs:276`
-maps `TypeKind.String` to `Aow.Rtl.AnsiString`). The gate no longer translates the `.pas` probes.
-The forms model still builds the transpiler, because `Forms.Model` references that assembly. The
-forms generator holds form text as Latin-1 byte chars (`tools/forms/Generator/FormTree.cs:17`,
-`Program.cs:41`), and the Python tools read game text with the `cp1252` codec
-(`tests/localization/generate.py:15`).
+External verification tools depend on the type too: the localization tests (48 uses), the layout
+generator (5), the host checks (2) and the transpiler emitter (38 sites in 7 files). The suite no
+longer translates the `.pas` probes. The forms generator held form text as Latin-1 byte chars, and
+the Python tools read game text with the `cp1252` codec before the switch.
 
 ## 2. The decision
 
@@ -109,10 +104,10 @@ pass `default(AnsiString) == ""` held. In C# `s.Length` on null throws, and `s =
   null as Delphi does and become observable.
 - `Rtl.IsEmpty`, `Length(s)`, the RTL text routines and `Cp1252.Encode` read the switch
   `Rtl.StrictStrings`. Off, a null reads as empty, as Delphi reads nil, and that is the game. On, a
-  null argument throws `NullStringException`. Game, Headless, HostChecks and Localization.Tests turn
+  null argument throws `NullStringException`. Game, Headless and external test hosts turn
   it on at entry (`GateSwitches.Enter`) when the environment variable `AOW_STRICT_STRINGS` is `1`,
-  which `check.py` sets for every command it starts. The `Rtl.Tests` and `Aow.Game.Tests` projects turn
-  it on in a module initializer. Every gate run is strict.
+  which the verification runner sets for every command it starts. The `Rtl.Tests` and `Aow.Game.Tests` projects turn
+  it on in a module initializer. Every verification run is strict.
 - Null sources that skip initializers get a reviewed fix each. They are the 34 string fields of
   structs, since `default(S)`, array elements and struct fields of classes skip constructors and
   code resets view structs such as `HeroCtrl.cs:290` `HeroView.Name` (Delphi `THeroView`) with `= default`. Among them
@@ -177,7 +172,7 @@ transpiler's symbol table.
 |---|---|
 | Saves, maps, scenario sets, campaigns, user lists (`rwString`, `rwStrings`, `StringToStream`, `SaveStringToStream`, `StringFromStream`, `StringsToStream`, `StringCollection.LoadFromStream` (Delphi `TStrings`) and `SaveToStream`) | bytes. The length prefix counts bytes, which equals the char count. `Encode` at the writer, `Decode` at the reader. The storage stream's property values (`FValues`, a `StringList`) hold strings. Every save-path `Encode` and `Decode` sits inside these routines, and a `ReadWrite` override never calls `Cp1252` itself (3.4) |
 | `ShortString` images (ILB `ID`, `HSEngine` `ID` and `Name`, `FileSecurity` `ID`) | bytes. `ReadShortString` decodes, `WriteShortString` encodes and truncates to the image size as today. The `ShortString` class fields that lost their truncation in the transpiler (`AoWSMTPDlg.cs:75` `FSubject`, `E3IMSTypes.cs:16` `FFrom`) are outside 9.5 |
-| Dictionaries (`.mld`) | bytes on disk, decoded at load with `Decode`. The sort and the binary search both use `Cp1252.Compare`, because `mld-format.md` names an exact byte comparison and 395 bytes in the 128 to 159 range occur in the eight files. The binary search (`MldDictionary.Search`) calls `Cp1252.Compare`. The sort (`MldDictionary.Read`) is an `OrderBy` that keeps the on-disk order of equal keys and passes `Cp1252.Comparer`, because without a comparer it sorts a `string` key in UTF-16 ordinal order. The context separator byte 127 is the char `\u007F`. UTF-16 dictionaries enter through `Normalize` (2.5) |
+| Dictionaries (`.mld`) | bytes on disk, decoded at load with `Decode`. The sort and the binary search both use `Cp1252.Compare`, because `Localize.dpl` uses an exact byte comparison and 395 bytes in the 128 to 159 range occur in the eight files. The binary search (`MldDictionary.Search`) calls `Cp1252.Compare`. The sort (`MldDictionary.Read`) is an `OrderBy` that keeps the on-disk order of equal keys and passes `Cp1252.Comparer`, because without a comparer it sorts a `string` key in UTF-16 ordinal order. The context separator byte 127 is the char `\u007F`. UTF-16 dictionaries enter through `Normalize` (2.5) |
 | Fonts and glyph indices (`ImageLibraryFont.TextWidth` (Delphi `TImageLibraryFont`), `ShowText`, `GetSafe`) | bytes. The glyph index of a char is `Cp1252.Byte(c)`, one table lookup per char, no allocation. A char outside the table draws glyph 63. `CharCase` goes through `UpperCase` and `LowerCase`, ASCII only, as today |
 | Text input (`ref byte Key` handlers, `InputMapper`) | bytes, unchanged (2.3). The mapper drops a char with no code page 1252 byte, because no font has its glyph and no save can hold it |
 | Network (`GDChatMessageEvent` (Delphi `TGDChatMessageEvent`), `GDFileStartMessageEvent` (Delphi `TGDFileStartMessageEvent`), packets) | strings in the delegates, bytes in the packets through the same stream routines. The transport stand-in reports no connections, so nothing runs |
@@ -185,10 +180,10 @@ transpiler's symbol table.
 | Strings that hold binary values (`AoWE.Encode` password XOR at `AoWE.cs:105048`, `AoWReg.TransformPassword` at `AoWReg.cs:995`, `FileSecurity.EncodeSecurityID`, the zero-filled resource strings at `AoWE.cs:105811`) | strings in 9.5, exact through the bijection, C1 controls and zero chars included. `strings.md` names them as binary for the 9.7 census |
 | Registry and settings (`JsonSettingsStore`, `Registry` shim) | `string` end to end, no bytes. Values read from the file enter through `Normalize`, except the path keys (2.5) |
 | File names and paths (`ExtractFileName` and friends, `FindFirst`, `TFileStream`, `IFileSystem`) | `string` end to end, with the host's chars (2.5). The split rule stays `\` and `:` only, the enumeration order stays upper-cased ordinal UTF-16 (`rtl-shim.md` 3.5). The RTL routines are total over chars outside the table (2.6), so two such names stay distinct in `CompareText`, `AnsiCompareText` and the sorted lists. A host path reaches a save only through `Encode`, where those chars become `?`. This extends the original, whose ANSI file APIs see such a name only through best-fit lookalikes |
-| Forms text (`tools/forms`, `src/Layout`) | the forms generator and the emitter decode form text through the table, not through Latin-1, so a form byte from 0x80 to 0x9F reaches the font as its letter (3.3). No form holds one today |
+| Forms text (`src/Layout`) | the forms generator and the emitter decode form text through the table, not through Latin-1, so a form byte from 0x80 to 0x9F reaches the font as its letter (3.3). No form holds one today |
 | Dialogs, console, exceptions, `Assert` | `string`. `NullTerminatedText` stays and cuts at `'\0'` |
 | Literals | C# string literals. The pass made each cast literal of the shim a plain literal and each `FromBytes` of literal bytes a string literal. No literal of `src/Units` holds a char above 127, and its sources are pure ASCII |
-| Python tools that read or write game text | one 256-entry table, `tools/cp1252.py` in the private repository, in place of the `cp1252` codec, which has no mapping for the five undefined bytes and raises on them |
+| Python tools that read or write game text | one 256-entry table in place of the `cp1252` codec, which has no mapping for the five undefined bytes and raises on them |
 
 ### 2.5 Host text
 
@@ -263,8 +258,7 @@ the 9.7 census.
 
 ### 3.1 The tool
 
-The mechanical part is the Roslyn rewrite `tools/rewrite/strings` in the private repository (P3,
-its README). It loads a source tree, resolves every expression against the semantic model, and
+The mechanical part is a Roslyn rewrite tool (P3). It loads a source tree, resolves every expression against the semantic model, and
 applies these rules where the receiver or operand is `Aow.Rtl.AnsiString` in the tree before the
 rewrite:
 
@@ -302,10 +296,10 @@ over the nodes it creates. The shortest name that binds stands (`Cp1252` binds u
 Units file that imports `Aow.Rtl`, `Rtl` often does not, review finding 28), and the counts C7
 brought to zero (IDE0004, IDE0047) stay at zero.
 
-Scope: `src` without `src/Layout`, which the pass regenerates (3.3, D3), and without the test files
-that pin `AnsiString` itself, which the pass replaces (3.2). The tool runs over the private trees
-with another root. It is deterministic and idempotent. Rules 5, 6 and 8 in their full form, the
-emitted names and the new residue categories come with brief P3b (5.1).
+Scope: `src` without `src/Layout`, which the pass regenerates (3.3), and without the test files
+that pin `AnsiString` itself, which the pass replaces (3.2). The tool also converts external test
+trees when pointed at another root. It is deterministic and idempotent. Rules 5, 6 and 8 in their
+full form, the emitted names and the new residue categories come with step P3b (5.1).
 
 ### 3.2 Residue, the record and the freeze rehearsal
 
@@ -325,8 +319,7 @@ categories after P3b:
 
 The record is keyed by symbol, not by line. Each residue site and each hand fix carries the
 documentation comment id of its containing member and the text of its statement, and the line only
-as information. `strings.md` holds the dry-run inventory and the classification. The patch file
-`data/rewrite/strings-patch.json` holds the hand fixes, which the tool applies with `--patch`. C9,
+as information. A JSON patch file holds the hand fixes, which the tool applies with `--patch`. C9,
 C7 and C8 move nearly every line, and a member key survives them. When main moves while the pass is
 open, the implementer reruns the tool and the patch reapplies by member. A patch entry whose member
 or statement text is gone is reported, never dropped.
@@ -342,7 +335,7 @@ against that RTL, writes nothing, and prints every compile error by id and membe
 (`Values.cs:8-9`), Delphi `Char` bytes that reach routines taking `char` (2.3), and `ref` uses of
 struct fields that became properties (2.2). Each error class gets a recorded fix. A fix that repeats
 becomes a tool rule under P3b's test discipline, and the rest join the patch. P5 is done when
-`--diagnose <rtl> --patch data/rewrite/strings-patch.json` over the base prints zero errors, so
+`--diagnose <rtl> --patch <patch.json>` over the base prints zero errors, so
 9.5-1 starts from a tree that compiles.
 
 Tests. The test files that pin `AnsiString` itself (`CoreTests.cs` among them, whose line 102
@@ -351,40 +344,36 @@ they pin to a `string` test, in a table of the 9.5-1 report. The other test file
 data, and the tool rewrites them as it rewrites Units. The 9.5-1 brief states the product layer's
 test count after the pass.
 
-### 3.3 Lockstep in the private repository
+### 3.3 Lockstep in external tools
 
-P4, on a private branch that merges with the pass:
+P4, landing in lockstep with the pass:
 
-- The transpiler emitter switches outright. `Emitter.cs:276` maps `TypeKind.String` to `string`,
-  char to string conversions emit `Cp1252.Text`, literals with `#` codes emit `\u` escapes, `PChar`
-  to string conversions emit `Rtl.StrPas` (not `Cp1252.Decode`, which over a `Ptr<byte>` reads past
-  the zero terminator, amended 2026-11-05 after the P4 review), string to `PChar` emits a
-  zero-terminated copy through `Ptr<byte>.Unbox`, empty tests emit `Rtl.IsEmpty`, and names come
-  out in the simplified form of 3.1. The emitter passes no comparer: the one sort over game text,
+- The transpiler emitter switches outright, mapping `TypeKind.String` to `string`, emitting
+  `Cp1252.Text` for char-to-string conversions, `\u` escapes for `#` codes, `Rtl.StrPas` for
+  `PChar`-to-string conversions (not `Cp1252.Decode`, which over a `Ptr<byte>` reads past the zero
+  terminator), `Ptr<byte>.Unbox` for string-to-`PChar`, `Rtl.IsEmpty` for empty tests, and
+  simplified names per 3.1. The emitter passes no comparer: the one sort over game text,
   `MldDictionary.Read`, is hand-written and passes `Cp1252.Comparer` by hand. The 326
   transpiler tests update their expected text (328 after the merge). There is no dual mode,
   because the first-stage emission has no consumer once the shim type is gone. Probe `.pas`
   sources and the recorded Delphi outputs do not change.
 - The forms generator decodes form text through the table, not through Latin-1 (2.4).
-- `tools/cp1252.py` replaces the `cp1252` codec in every Python tool that reads or writes game
-  text.
+- A 256-entry Python code page 1252 table replaces the `cp1252` codec in every Python tool that
+  reads or writes game text.
 
-The pass converts `tests/localization`, `tools/oracle/Tests` (HostChecks) and `tools/forms` with the
-tool and another root, and the report pairs the product branch with the private commit.
+The pass converts the external localization, host-check and forms test trees in the same step.
 
-Layout (D3). `src/Layout` stays emitter-owned through 9.5-1. The tool skips it. The pass
-regenerates it with P4's forms generator and copies it whole, with no hand edit. The report compares
+Layout. `src/Layout` stayed emitter-owned through 9.5-1. The tool skipped it. The pass
+regenerated it with P4's forms generator and copied it whole, with no hand edit. The report compared
 the regenerated files with the tool's output for `src/Layout` (`--out`, 21 rewrites at `d31aa07`),
-every difference explained. Two independent routes to one text cross-check P4. P4 runs the
-comparison once on its own base, and 9.5-1 runs it again on the pass base. After 9.5-1, brief C11
-made `src/Layout` hand-owned on 2026-11-05, and the forms generator became a reference emitter.
+every difference explained. Two independent routes to one text cross-checked P4. After 9.5-1, step
+C11 made `src/Layout` hand-owned on 2026-11-05, and the forms generator became a reference emitter.
 
 ### 3.4 Permanent enforcement
 
 The post-check stays after the pass. From 9.5-1 on,
-`StringsRewrite --check <product>/src --allow tools/rewrite/strings/allow.txt` runs as a step of the
-`product` layer in `check.py`, after the build, with no new layer. It prints
-`Strings check: N findings` and fails unless N is 0. A finding is:
+a semantic strings checker runs as a step of the `product` layer after the build, with no new layer.
+It prints `Strings check: N findings` and fails unless N is 0. A finding is:
 
 - any `AnsiString`, the type the pass retired,
 - an explicit conversion from `char` to `byte` or `sbyte`, or to `char` from a non-constant integer
@@ -404,8 +393,8 @@ The post-check stays after the pass. From 9.5-1 on,
   on `string`, whose zero-based positions mix badly with the one-based Pascal routines, until a
   later pass retires those routines unit by unit.
 
-The allowlist names members, not lines, by documentation comment id, each group with its reason. In
-`tools/rewrite/strings/allow.txt` of the private repository after the pass it holds 31 members:
+The allowlist names members, not lines, by documentation comment id, each group with its reason.
+After the pass it holds 31 members:
 the host path code (`IFileSystem.ExtractRelativePath`, `PhysicalFileSystem.Resolve`), the
 `FindFirst` order of `rtl-shim.md` 3.5, the settings keys and dictionary paths, host text that
 never becomes game text (the language tag, the census file name, reflected property names, layout
@@ -421,7 +410,7 @@ comparisons, which is why the check is semantic.
 ### 3.5 Order
 
 D5 runs the mechanical passes C9, C7 and C8 before 9.5, after 9.3 and 9.4-7 are merged. C1 runs
-first as its own brief. `construction-form.md` carries 9.4-7 and the review's C3 to C5 as CF-1 to
+first as its own brief. The construction form plan carries 9.4-7 and the review's C3 to C5 as CF-1 to
 CF-4, and C6 follows CF-4. The base of 9.5-1 is therefore main after C1, CF-1 to CF-4, C6, P2, P6,
 C9, C7 and C8a to C8c.
 
@@ -453,9 +442,9 @@ emits simplified names (3.1). In return the 9.5 review reads clean code.
 | Frame pixels, including German glyphs and the Weltkarte caption | `frames` (100 of 100, zero masks), `language-frames` (`fixture_glyphs_equal`, `undead_equal`), `scenarios` (92 frames) | existing |
 | Glyphs of bytes 128 to 159 | for every byte `b`, `TextWidth` and the glyph `ShowText` draws for the one-char string of `b` equal glyph `b`, for every font of the English and German installs, headless. A `language-frames` fixture whose German text holds a char from bytes 128 to 159 (`„` 0x84, `“` 0x93, the dash of 0x96 or `…` 0x85, taken from the German dictionary), captured natively at volume 0 | P6 |
 | Dictionary lookup, context fallback, every entry of the eight files | `localization` (6,683 entries, 100,245 lookup checks, 174,727 assertions), which covers the 395 bytes in the 128 to 159 range. A test asserts that the sorted entry array of each of the eight dictionaries is in `Cp1252.Compare` order | existing, P6 |
-| Units sorts over German and English names | sort dump (HostChecks `--sort-dump`): `CompareItemNames`, `CompareAbilityNames`, `CompareSpellNames`, `CompareSpellLevels`, `CompareTextControlItems` and a sorted `StringList`, over the English and German names of units, items, abilities, spells and texts of the installed game's set. The dump on the base and after the pass is identical, 2,994 lines | P6, recorded in P5 |
-| Null and range errors behind broad catches and `AoWE.Format` | exception census (below). Counts equal the base, `NullStringException` 0. Every gate run is strict (2.2). A product test asserts the static string tables non-null | P6, recorded in P5, test in 9.5-1 |
-| Typed text through save and load | a player name typed through `InputMapper.Text` with €, „, ä and ß survives save and load in byte mode (the saved bytes hold 0x80, 0x84, 0xE4 and 0xDF, `TypedNameRoundTripTests`) and in model mode (the oracle's model reader reads a whole save the Headless host wrote with that leader name, `tools/oracle/typed_name.py` in the private repository) | P6 for byte mode. The model-mode read needs the oracle's Python reader over a whole save, so it landed with the oracle tooling in 9.7-2 (deferred 2026-11-05) |
+| Units sorts over German and English names | sort dump (`--sort-dump`): `CompareItemNames`, `CompareAbilityNames`, `CompareSpellNames`, `CompareSpellLevels`, `CompareTextControlItems` and a sorted `StringList`, over the English and German names of units, items, abilities, spells and texts of the installed game's set. The dump on the base and after the pass is identical, 2,994 lines | P6, recorded in P5 |
+| Null and range errors behind broad catches and `AoWE.Format` | exception census (below). Counts equal the base, `NullStringException` 0. Every verification run is strict (2.2). A product test asserts the static string tables non-null | P6, recorded in P5, test in 9.5-1 |
+| Typed text through save and load | a player name typed through `InputMapper.Text` with €, „, ä and ß survives save and load in byte mode (the saved bytes hold 0x80, 0x84, 0xE4 and 0xDF, `TypedNameRoundTripTests`) and in model mode (the oracle's model reader reads a whole save the Headless host wrote with that leader name) | P6 for byte mode. The model-mode read needs the oracle's Python reader over a whole save, so it landed with the oracle tooling in 9.7-2 (deferred 2026-11-05) |
 | Host paths outside the table | a test creates files whose names hold chars outside the table in a temporary folder, finds them through `FindFirst`, opens them, and checks that `AnsiUpperCase` keeps them and that `AnsiCompareText` and a sorted `StringList` with `dupIgnore` tell them apart (`HostPathTests`) | 9.5-1 |
 | `AnsiCompareText` and `AnsiCompareStr` order and equality | probe `strings` with the 15,568-pair pin, probe `lists` for the sorted `StringList`, `SysUtilsTests` | existing |
 | `Format`, `IntToStr`, `StrToInt`, `Copy` family edge cases | probes `format` and `strings`, `SysUtilsProbeTests`, P1's `FormatPreservesEveryHighCharAsStringCharByteAndPChar` | existing |
@@ -465,38 +454,35 @@ emits simplified names (3.1). In return the 9.5 review reads clean code.
 | Culture | Game and Headless stop at start when `System.Globalization.Invariant` is off, and a product test asserts the switch in the test process | P6 |
 | Pacing | `pacing` (300 frames at 33 ms), which catches an allocation regression in text drawing | existing |
 
-Exception census. Game, Headless, HostChecks and the private hosts of the persistence and
+Exception census. Game, Headless and external test hosts of the persistence and
 localization layers register `AppDomain.FirstChanceException` at entry when the environment variable
 `AOW_EXCEPTION_CENSUS` names a file, and append one line per run: the host, its arguments and the
 counts of `NullReferenceException`, `IndexOutOfRangeException`, `ERangeError`, `EAccessViolation`,
-`EConvertError` and `NullStringException`. `check.py` sets the variable to a file in each layer's
-run directory. P5 records two gate runs on the base in `data/rewrite/9.5-exceptions-base.json`. A
-run whose counts differ between the two is listed there with its reason and left out of the
-comparison. The census sees an exception at its throw, before `Rtl.Wrap`, a broad catch or
-`AoWE.Format` hides it.
+`EConvertError` and `NullStringException`. The verification runner sets the variable to a file in
+each layer's run directory. P5 recorded two baseline runs on the base. A run whose counts differ
+between the two is listed with its reason and left out of the comparison. The census sees an
+exception at its throw, before `Rtl.Wrap`, a broad catch or `AoWE.Format` hides it.
 
-Counts. The 13 layers of `tools/check.py` keep their counts from the base, which includes P6's tests
-and fixture. In 9.5-1 one count moves: the product test count, to the number the brief states (the
+Counts. The 13 verification layers keep their counts from the base, which includes P6's tests
+and fixture. In 9.5-1 one count moves: the product test count, to the number the step states (the
 deleted shim tests, their `string` replacements, the host path test, the static table test). Any
 other count that moves is a finding, not a pass.
 
-## 5. Briefs and done measures
+## 5. Steps and done measures
 
-Commands run from `D:/git/open-aow` in Git Bash unless they start with `python tools/` or name the
-tool, which run from `D:/git/open-aow-private`. Every product brief also runs `dotnet build` with
-zero warnings and `dotnet test`.
+Every product step runs `dotnet build` with zero warnings and `dotnet test`.
 
-| step | brief | state, waits for | done |
+| step | work | state, waits for | done |
 |---|---|---|---|
 | 9.5-0 | P1 (Rtl): `Cp1252`, `Rtl.Strings`, `Rtl.WithChar`, `Rtl.Resized`, string overloads of the Pascal routines | merged (`38bd17f`) | done |
-| 9.5-0 | P3 (private): the tool, 20 tests, the dry run over `d31aa07` | committed | done (`strings.md`, README report) |
-| 9.5-0 | P1b (Rtl): `IsMapped`, `Normalize`, `Comparer`, the total order of `Compare` and the `Ansi*` routines, case maps that keep chars outside the table, `Rtl.IsEmpty`, `Rtl.StrictStrings` with `NullStringException`, the shim's implicit operator and `ToString` through `Cp1252`, the P1b tests of section 4, the shim tests that pinned the C1 path (`CoreTests.cs:102`) updated | waits for nothing, beside every brief that leaves the string files of `src/Rtl` alone | 13 layers pass with base counts except the product test count, which the report states with each added and changed test |
-| 9.5-0 | P3b (private): the tool brief of 5.1 | waits for nothing | 5.1 |
-| 9.5-0 | P4 (private branch): emitter switch, forms generator through the table, `tools/cp1252.py` (3.3) | after P3b, which gives the tool `--out` | on the branch the transpiler builds and its 326 tests pass with updated expected text, the Layout cross-check of 3.3 lists every difference with its reason, and `git -C D:/git/open-aow-private grep -n "cp1252" -- tools tests` lists no use of the codec outside `tools/cp1252.py` |
-| 9.5-0 | P2 (Units): the string-as-buffer sites become `byte[]` while the type is still `AnsiString` (the three `ReadString` shapes, the `Span` reads in `Engine.cs`), and the 27 retained `Ptr<byte>` walks in `AoWMemo.cs`, `AoWHTMLMemo.cs` and `AoWRealm.cs` become loops over `Rtl.StringBytes(S)` | after CF-4, beside C6 and P6, before C9 | 13 layers pass with unchanged counts, none of the 27 lines `ptr.md` retains is left, and a dry run lists no `span` site that writes through a span |
-| 9.5-0 | P6 (product and private): the exception census in the hosts and `check.py`, `AOW_STRICT_STRINGS` in `check.py`, HostChecks `--sort-dump <file>`, the glyph index test, the German fixture with a char from bytes 128 to 159, the input round trip, the dictionary order test, the culture guard (section 4) | after C6, merged before C9 | 13 layers pass, with the new counts the report states, and the census file and the sort dump are written on main |
-| 9.5-0 | P5 (unmerged product branch and private): the RTL after the switch, the dry run, `--diagnose` and the patch on the base, the base recordings | after C8c (the base), P1b, P3b, P6 | on the base commit, which `strings.md` names: `--diagnose <rtl> --patch data/rewrite/strings-patch.json` prints 0 errors, `strings.md` classifies every `host-entry` site and lists the path keys and the binary-value strings, `data/rewrite/9.5-exceptions-base.json` holds two gate runs, `data/rewrite/9.5-sorts-base.txt` holds the sort dump |
-| 9.5-1 | The pass, one implementer, one worktree, `src/` frozen: switch the RTL from the P5 branch, run the tool with `--write --patch` over `src` and the private trees, merge P4 and regenerate `src/Layout`, fix what the build still reports and record each fix by member, replace the shim tests, add the host path and static table tests, wire `--check` into the `product` layer, delete `AnsiString.cs` and `Rtl.StringBytes` | after P5 and P4. Merged 2026-11-05 (PR #95, `c55a631`) | `python tools/check.py` passes all 13 layers with the counts of section 4 and zero warnings, the product summary carries `Strings check: 0 findings`. `git grep -n AnsiString -- src` prints nothing, and in the private repository `tools/` and `tests/` name it only in reports, documents and `tools/rewrite/strings`. The census of every run equals the base and `NullStringException` is 0. HostChecks `--sort-dump` equals `data/rewrite/9.5-sorts-base.txt`. `python tools/rewrite/analyze_9x.py` prints IDE0004 0 and IDE0047 0 over `src/Units`, as after C7. The report holds the Layout comparison, the test mapping table and the product layer's wall time before and after. `strings.md` lists every `Cp1252` call site by boundary of 2.4 |
+| 9.5-0 | P3 (tooling): the rewrite tool, 20 tests, the dry run over `d31aa07` | done | done |
+| 9.5-0 | P1b (Rtl): `IsMapped`, `Normalize`, `Comparer`, the total order of `Compare` and the `Ansi*` routines, case maps that keep chars outside the table, `Rtl.IsEmpty`, `Rtl.StrictStrings` with `NullStringException`, the shim's implicit operator and `ToString` through `Cp1252`, the P1b tests of section 4, the shim tests that pinned the C1 path (`CoreTests.cs:102`) updated | waits for nothing | 13 layers pass with base counts except the product test count |
+| 9.5-0 | P3b (tooling): the tool extensions of 5.1 | waits for nothing | 5.1 |
+| 9.5-0 | P4 (tooling): emitter switch, forms generator through the table, Python code page 1252 table (3.3) | after P3b | transpiler builds and its 326 tests pass with updated expected text, the Layout cross-check of 3.3 lists every difference with its reason, and Python tools use the shared 256-entry table |
+| 9.5-0 | P2 (Units): the string-as-buffer sites become `byte[]` while the type is still `AnsiString` (the three `ReadString` shapes, the `Span` reads in `Engine.cs`), and the 27 retained `Ptr<byte>` walks in `AoWMemo.cs`, `AoWHTMLMemo.cs` and `AoWRealm.cs` become loops over `Rtl.StringBytes(S)` | after CF-4, beside C6 and P6, before C9 | 13 layers pass with unchanged counts, none of the 27 lines is left, and a dry run lists no `span` site that writes through a span |
+| 9.5-0 | P6 (product and tooling): the exception census in the hosts and verification runner, `AOW_STRICT_STRINGS`, `--sort-dump <file>`, the glyph index test, the German fixture with a char from bytes 128 to 159, the input round trip, the dictionary order test, the culture guard (section 4) | after C6, merged before C9 | 13 layers pass, with the new counts recorded, and the census file and sort dump are recorded on main |
+| 9.5-0 | P5 (rehearsal): the RTL after the switch, the dry run, `--diagnose` and the patch on the base, the base recordings | after C8c (the base), P1b, P3b, P6 | on the base commit: `--diagnose` with the patch prints 0 errors, every `host-entry` site is classified, path keys and binary-value strings are listed, and the baseline exception census and sort dump are recorded |
+| 9.5-1 | The pass, `src/` frozen: switch the RTL from the P5 branch, run the tool with `--write --patch` over `src` and external test trees, merge P4 and regenerate `src/Layout`, fix what the build still reports and record each fix by member, replace the shim tests, add the host path and static table tests, wire `--check` into the `product` layer, delete `AnsiString.cs` and `Rtl.StringBytes` | after P5 and P4. Merged 2026-11-05 (PR #95, `c55a631`) | all 13 verification layers pass with the counts of section 4 and zero warnings, the product summary carries `Strings check: 0 findings`. `git grep -n AnsiString -- src` prints nothing. The census of every run equals the base and `NullStringException` is 0. The sort dump equals the base sort dump. Style analysis prints IDE0004 0 and IDE0047 0 over `src/Units`, as after C7 |
 | 9.5-2 | Documents: `rtl-shim.md` 1.2, 2.3 and 3 rewritten for `string`, `localization.md` decision 4, `design.md` open question 1, `milestones.md` row 9.5, `testing.md` for the strings check, the strict switch and the exception census, and this document against the code (section 8) | after 9.5-1 | the documents name the code as it is |
 
 Loop base shifts, `StringBuilder` in hot concatenations and span-based text drawing are a later
@@ -504,10 +490,10 @@ cleanup, measured first, and not part of the done measure. So are retyping Delph
 (2.3) and retiring the one-based Pascal routines unit by unit (3.4), each with its own
 specification.
 
-### 5.1 Brief P3b: the tool's new rules
+### 5.1 Step P3b: the tool's new rules
 
-Scope: `tools/rewrite/strings` and its tests in the private repository. No product edit. Input:
-sections 2.2, 2.3, 2.5, 3.1, 3.2 and 3.4 of this specification and the README.
+Scope: the external strings rewrite tool and its tests. No product edit. Input:
+sections 2.2, 2.3, 2.5, 3.1, 3.2 and 3.4 of this specification.
 
 | item | what the tool does | count or category |
 |---|---|---|
@@ -523,11 +509,11 @@ sections 2.2, 2.3, 2.5, 3.1, 3.2 and 3.4 of this specification and the README.
 | symbol keys | every residue site and report line carries the documentation comment id of its containing member and its statement text, the line as information | none |
 | `--exclude <path>` | repeatable, skips a folder or file (`src/Layout`, the shim test files) | none |
 | `--out <dir>` | writes the rewritten files under another root instead of in place | none |
-| `--patch <file>` | applies the member-keyed hand fixes of `strings-patch.json` after the rules, reports an entry whose member or statement is gone | none |
+| `--patch <file>` | applies the member-keyed hand fixes of the patch file after the rules, reports an entry whose member or statement is gone | none |
 | `--diagnose <rtl>` | rewrites in memory, compiles against the RTL source folder given, writes nothing, prints each compile error by id and member and a count per id | none |
 | `--check` with `--allow <file>` | the findings of 3.4 over a tree that has no `AnsiString`, the allowlist keyed by member, prints `Strings check: N findings` and exits non-zero unless N is 0 | none |
 
-Done measure: `dotnet test tools/rewrite/strings/Tests/StringsRewrite.Tests.csproj` passes, with a
+Done measure: the tool's unit tests pass, with a
 test of exact expected text for each item above, including inline-array declarations and their
 references, and for each finding kind of 3.4, among them a
 `(byte)c` cast, a `char` against `byte` comparison, a comparer-less `OrderBy`, a `Cp1252` call in a
@@ -556,8 +542,7 @@ later under the same test discipline.
 6. A long freeze. P5 compiles the rewritten tree before the freeze and records a fix for every
    error, so 9.5-1 starts from a tree that compiles. The record is keyed by member, so the
    cleanups and a late merge do not void it.
-7. The private lockstep. Product and private repository change in the same run, and `check.py`
-   reads both. The report pairs the product branch with the private commit.
+7. External tool lockstep. Product and external verification tooling update together for the switch.
 8. Performance. `Encode` allocates at every stream write and at every `Rtl.StringBytes` walk P2
    leaves, and `Byte` costs a lookup per glyph. The pacing layer measures, and the later cleanup
    optimizes where it points.
@@ -566,7 +551,7 @@ later under the same test discipline.
 
 ## 7. Second opinion disposition
 
-Every amendment of `9.5-second-opinion.md` is applied. None is rejected. Where the spec departs from
+Every amendment of the 9.5 second-opinion review is applied. None is rejected. Where the spec departs from
 the amendment's wording, the reason follows.
 
 | amendment | disposition |
@@ -579,7 +564,7 @@ the amendment's wording, the reason follows.
 | A6 enforcement | applied (3.4). The step joins the `product` layer in 9.5-1, because before the pass every file names `AnsiString` |
 | A7 one encoder | applied (P1b, P4, 2.1, 2.4) |
 | A8 9.7 | applied (2.7, the binary-value row of 2.4) |
-| A9 order | applied (3.5), with CF-1 to CF-4 of `construction-form.md` in place of 9.4-7 and C6 in the chain, as that document and the review order them |
+| A9 order | applied (3.5), with CF-1 to CF-4 of the construction form plan in place of 9.4-7 and C6 in the chain, as that plan and the review order them |
 | A10 freeze | applied (3.2, P5, 5.1), with one change. The tool skips only the test files that pin `AnsiString` itself, not all of the test project, because the other test files use strings as data and their rewrite is as mechanical as the Units'. P5 is done at zero errors with the patch applied, which is the measurable form of "each error class has a recorded fix" |
 | A11 Layout | applied (3.3). The cross-check runs first in P4 and again in 9.5-1 |
 | A12 emitted names | applied (3.1, 5.1) |
@@ -600,14 +585,13 @@ gate of the merged pass passed all 13 layers:
 - The exception census holds every count at 0 in every run, as the base does, `NullStringException`
   included. The oracle layer has one run more than the base, the Headless run of the typed-name save
   of 9.7-2.
-- The sort dump equals `data/rewrite/9.5-sorts-base.txt` byte for byte.
+- The sort dump equals the recorded baseline byte for byte.
 - The other layers pass: transpiler 328 tests, forms 172, localization 181,410
   assertions in L1 and L2, oracle 177 of 177 saves equal in byte and model modes, frames 100 of 100,
   scenarios 92 states and 92 frames equal.
 
 The tool read 545 files and changed 303 of them, with 7,127 rewrites and 164 residue sites. The 32
-`struct-field` sites are fixed by entries of the 57-entry patch `data/rewrite/strings-patch.json`,
+`struct-field` sites are fixed by entries of the 57-entry hand patch,
 the 117 `host-entry` sites are classified, and the 15 `as-ptr` sites are zero-terminated copies
-that nothing writes through. The patch entries and the hand edits outside it are recorded by member
-in the private `data/rewrite/strings.md`. The product makes 121 `Cp1252` calls outside the tests
-and `Rtl/Cp1252.cs`, and that record lists each one under its boundary of 2.4.
+that nothing writes through. The product makes 121 `Cp1252` calls outside the tests
+and `Rtl/Cp1252.cs`.

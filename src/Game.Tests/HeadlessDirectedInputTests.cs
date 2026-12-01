@@ -5,7 +5,7 @@ namespace Aow.Game.Tests;
 
 /// <summary>
 /// Issue 344, the host options of the leader-death and campaign transfer inputs. The leader
-/// attack names a player and a unit, as leader_target.py prints them. The campaign seat type is a
+/// attack names a player and a unit as PLAYER:UNIT. The campaign seat type is a
 /// stored CPU player type (Player.PAS TPlayerType), never Human, Independent or Free. The rule
 /// that the seat type needs a campaign transfer or a campaign victory sits in Program and runs in
 /// the oracle's campaign_transfer and campaign_victory scenarios, because a Program test needs a
@@ -16,7 +16,7 @@ public sealed class HeadlessDirectedInputTests
     [Fact]
     public void TheInputsAreOffUnlessAsked()
     {
-        HostRequest request = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out"]);
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out"]);
 
         Assert.Null(request.LeaderAttack);
         Assert.Null(request.CampaignSeatType);
@@ -25,7 +25,7 @@ public sealed class HeadlessDirectedInputTests
     [Fact]
     public void TheLeaderAttackNamesAPlayerAndAUnit()
     {
-        HostRequest request = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out", "--leader-attack", "1:219"]);
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--leader-attack", "1:219"]);
 
         Assert.Equal(new LeaderAttackTarget(Player: 1, UnitId: 219), request.LeaderAttack);
     }
@@ -52,7 +52,7 @@ public sealed class HeadlessDirectedInputTests
     [InlineData("7", PlayerType.Cpu5)]
     public void TheSeatTypeIsAStoredCpuType(string text, PlayerType expected)
     {
-        HostRequest request = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out", "--campaign-seat-type", text]);
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--campaign-seat-type", text]);
 
         Assert.Equal(expected, request.CampaignSeatType);
     }
@@ -64,7 +64,7 @@ public sealed class HeadlessDirectedInputTests
     [InlineData("8")]
     public void AHumanOrNonPlayingSeatTypeIsRefused(string text)
     {
-        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out", "--campaign-seat-type", text]));
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--campaign-seat-type", text]));
 
         Assert.Contains("CPU player type", error.Message);
     }

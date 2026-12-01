@@ -14,7 +14,7 @@ namespace Aow.Game.World;
 
 // a hexagon sprite drawn from a resource. FResource (the resource. until the object is linked
 // it holds the resource id, persisted as id 1), FStatus
-public partial class MapObject(CustomNode? owner) : HexSprite(owner)
+public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearableSprite
 {
     public new const int ClassId = 65_878;
 
@@ -296,16 +296,11 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner)
         return true;
     }
 
-    // MAPOBJ.PAS:373
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void ClearTerrain(MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 16)
+        if (GetTerrain(visit.HexNumber).Value is not null || visit.HexNumber == 0)
         {
-            if (GetTerrain(message.HexNumber).Value is not null || message.HexNumber == 0)
-            {
-                Dispose();
-            }
+            Dispose();
         }
     }
 

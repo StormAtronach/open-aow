@@ -17,7 +17,7 @@ namespace Aow.Game.Magic.Abilities;
 // (commanded ability ID)
 public class CommandAbility : TouchAbility
 {
-    // AoWAb.PAS:5088. AoWEPACK.dpl 0x5576FDF4 holds 0x0201 (Unit | Editor).
+    // AoWAb.PAS:5091. AoWEPACK.dpl 0x5576FDF4 holds 0x0201 (Unit | Editor).
     public CommandAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder) => SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.Editor;
 
     public AbilityId CommandedAbilityId { get; protected init; }

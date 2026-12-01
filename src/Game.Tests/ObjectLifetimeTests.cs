@@ -9,7 +9,7 @@ using Aow.Game.Magic.Spells;
 namespace Aow.Game.Tests;
 
 // The units once stored object references as integer ids, and the id table kept every mapped object
-// alive until Free (review-9x.md finding 22). The lists and phases now hold or read the object
+// alive until Free. The lists and phases now hold or read the object
 // itself, so an object its owner releases becomes garbage with no Free.
 [Collection("Engine")]
 [EngineState]

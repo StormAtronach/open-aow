@@ -1,6 +1,6 @@
 # Unions and kind families (milestone 9.6)
 
-Amended by roadmap.md, 2026-10-30
+Amended by the 2026-10-30 roadmap
 
 State: draft, revised 2026-10-30 after the user's review of `bd279cd`. Covers `docs/milestones.md`
 row 9.6 (done measure O3) and `docs/design.md` sections 2 and 9. Base: `main` at `64a05be`, with
@@ -11,8 +11,8 @@ byte. And `union` serves only data that is closed by nature: behavior that varie
 presentation included, lives in virtual methods on the kind, so that a mod adds a kind without
 touching a screen.
 
-Implemented. Briefs 9.6-1 to 9.6-7 merged on 2026-11-05 (PRs #99 and #103 to #108, main
-`a4bc2a3`), after the private census 9.6-0 (`data/rewrite/9.6-census.md`). Brief 9.6-8 read this
+Implemented. Steps 9.6-1 to 9.6-7 merged on 2026-11-05 (PRs #99 and #103 to #108, main
+`a4bc2a3`), after the 9.6-0 census. Step 9.6-8 read this
 document against the code the same day and recorded the decisions the briefs took (roadmap row
 42): section 1 stays the survey before the milestone, sections 3 and 4 name the code as it is,
 sections 2 and 5 to 7 stay the rule and the plan the briefs ran under, with the amendments of
@@ -24,7 +24,7 @@ Surveyed on main with `git grep` and a field-offset scan of every explicit-layou
 
 | category | count on main |
 |---|---|
-| Delphi variant records (`data/records/records.md`) | 8: `MapCoordinate` (Delphi `TXYL`), `Entry` (Delphi `TPaletteEntry`), `DefenseRequirements` (Delphi `TDefenseRequirements`), `EngineMessage` (Delphi `TEMsg`), `ShowInfo` (Delphi `TShowInfo`) and three anonymous combat-info buffers (four C# structs) |
+| Delphi variant records | 8: `MapCoordinate` (Delphi `TXYL`), `Entry` (Delphi `TPaletteEntry`), `DefenseRequirements` (Delphi `TDefenseRequirements`), `EngineMessage` (Delphi `TEMsg`), `ShowInfo` (Delphi `TShowInfo`) and three anonymous combat-info buffers (four C# structs) |
 | explicit-layout structs | 106, of which 7 have overlapping fields: `MapCoordinate` (`HSEngine.cs:4815`), `Entry` (`GFXE.cs:1273`), `DefenseRequirements` (`AoWE.cs:99830`), the buffers (`AoWTC.cs:66, 75, 84, 93`) |
 | `IntOrRef` slots | `EngineMessage.Payload` and `Param[3]` (`Engine.cs:6077`), `MapFieldMessage.Param[4]` and `Result` (`HSEngine.cs:5292`), `ShowInfo.Payload` (`ImageLib.cs:2474`), `HashItem.Key` (Delphi `THashItem`) (`Engine.cs:8682`, `HashTabU.cs:15`) |
 | byte views | `Unsafe.As` on 291 lines (211 views over `MapCoordinate`), `MemoryMarshal` on 102 lines |
@@ -394,13 +394,13 @@ for the converter boundary.
 | frame pixels | `frames` 100 of 100, `language-frames` 7 of 7, `scenarios` 92 frames |
 | allocation profile | `pacing` (300 frames at 33 ms) |
 
-The 13 layers of `tools/check.py` keep their counts. A count that moves is a finding, not a pass.
+The 13 verification layers keep their counts. A count that moves is a finding, not a pass.
 
-## 6. Brief sequence
+## 6. Step sequence
 
-| brief | scope | done beyond O3 |
+| step | scope | done beyond O3 |
 |---|---|---|
-| 9.6-0 census and probe | private only. `cs15probe` gains the section 2 cases. `tools/rewrite/union-census` lists the property ids present per production and diplomacy kind in oracle saves, scenario states, shipped maps and campaigns. A throwaway instrumented build logs each message slot's case written and read through the oracle and scenario runs. Output `data/rewrite/9.6-census.json` and `.md` | the probe prints its line, the census covers every message slot and every kind |
+| 9.6-0 census and probe | external tooling only: the C# 15 feature probe gains the section 2 cases, a census lists the property ids present per production and diplomacy kind in oracle saves, scenario states, shipped maps and campaigns, and a throwaway instrumented build logs each message slot's case written and read through the oracle and scenario runs | the probe prints its line, the census covers every message slot and every kind |
 | 9.6-1 `FormatArg` | `src/Rtl` (six files and new `FormatArg.cs`, now `src/Rtl/Legacy/FormatArg.cs`), five `Rtl.Tests` files, `AoWE.cs:103537` | `git grep -n "TVarRec\|VarKind" -- src` is empty, `StringFormatTests` cover every case and conversion |
 | 9.6-2 structure views | new `Structure.Views.cs`, `AoWInfoWin.cs`, `aowMapEvents.cs` (double click), `AoWTC.cs` (the id switch), tests | no type test on a structure kind in the three screen methods, no switch on `EngineClass.ClassId`, the view and map name tests pass |
 | 9.6-3 event log views | new `EventLog.Views.cs`, `aowMapEvents.cs`, `AoWE.cs` (`ProcessEventLogAIPlayerAction`), tests | both cascades hold no type test, the view tests pass |
@@ -447,12 +447,11 @@ arguments, which `FormatArg` takes over. Delphi `Char` remains `byte` until a la
 7. A switch over a union written as a statement escapes the check of section 2. Evidence: review.
 8. Transpiler reference diffs keep the old shapes. Evidence: the transpiler layer passes, and the
    9.6-8 report records the divergence. `transpiler.md` 4.3 lists it, shape by shape.
-9. The SDK is a release candidate. Evidence: the extended `cs15probe` runs first in every brief.
+9. The SDK is a release candidate. Evidence: the extended C# 15 feature probe runs first.
 
 ## 8. Result
 
-The seven product briefs merged on 2026-11-05, each after a review at high effort and a full run
-of the private gate:
+The seven product changes merged on 2026-11-05, each after review and a full verification run:
 
 | brief | PR | what holds |
 |---|---|---|

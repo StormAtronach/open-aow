@@ -107,7 +107,7 @@ public class ArmyNegotiateMoveTokenEvent(CustomNode? owner) : MoveArmyTokenEvent
         }
     }
 
-    private static void NegotiateArmy(PlayerId? player, ArmyHexSprite armyHexSprite, int selection, int X, int Y, int L, int movePoints)
+    internal static void NegotiateArmy(PlayerId? player, ArmyHexSprite armyHexSprite, int selection, int X, int Y, int L, int movePoints)
     {
         StrategicMap strategicMap = armyHexSprite.GetEngine().StrategicMap;
         if (strategicMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)

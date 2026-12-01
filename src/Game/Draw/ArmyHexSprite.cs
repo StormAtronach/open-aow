@@ -16,14 +16,14 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
+using Aow.Game.World.Terrain;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 
 namespace Aow.Game.Draw;
 
 // Army. UnitIndex. UnitYOffset. MoveSteps
-public partial class ArmyHexSprite : UnitHexSprite
-, IFieldOwner, INegotiationParty, IAITarget
+public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationParty, IAITarget, IFireTarget, IStormTarget
 {
 
     public new const int ClassId = 131_607;
@@ -98,7 +98,6 @@ public partial class ArmyHexSprite : UnitHexSprite
     // Army.PAS:2690
     public override bool PlaceOnMap()
     {
-        MapFieldMessage message = default;
         bool result = base.PlaceOnMap();
         if (result)
         {
@@ -109,11 +108,7 @@ public partial class ArmyHexSprite : UnitHexSprite
 
                 Army.UpdateUnfog();
                 Army.UpdateExploration();
-                message.MessageId = 4354;
-                MapFieldMessageParameters param = message.Param;
-                param[0] = this;
-                message.Param = param;
-                Owner.SendMapFieldMessage(ref message);
+                Owner.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyPlaced(this, visit: visit));
             }
         }
 
@@ -123,7 +118,6 @@ public partial class ArmyHexSprite : UnitHexSprite
     // Army.PAS:2707
     public override void RemoveFromMap()
     {
-        MapFieldMessage message = default;
         MapField? field = Owner;
         if (Owner is not null)
         {
@@ -133,11 +127,7 @@ public partial class ArmyHexSprite : UnitHexSprite
         base.RemoveFromMap();
         if (field is not null && StrategicMap.Current is not null && !StrategicMap.Current.Status.Contains(HexSpriteMapStatuses.Destroying))
         {
-            message.MessageId = 4355;
-            MapFieldMessageParameters param = message.Param;
-            param[0] = this;
-            message.Param = param;
-            field.SendMapFieldMessage(ref message);
+            field.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyRemoved(this, visit: visit));
         }
     }
 
@@ -222,31 +212,6 @@ public partial class ArmyHexSprite : UnitHexSprite
                                     StrategicMap.Current.UpdatePlayerSeen(Army.Player, message.MapField.HexX, message.MapField.HexY, L: message.MapField.HexLevel, sightRadius: message.Param[0].Int, radius: trueVisionRange);
                                 }
                             }
-                            else
-                            {
-                                if (message.MessageId == 4432 && !message.MapField.GetMagicShieldActive())
-                                {
-                                    Army.IncomingStorm((StormType)message.Param[0].Int, distance: message.Param[1].Int, player: PlayerId.FromOriginal((sbyte)message.Param[2].Int));
-                                    return;
-                                }
-                                else
-                                {
-                                    if (message.MessageId == 4433 && !message.MapField.GetMagicShieldActive())
-                                    {
-                                        StormDamageInfo info2 = message.Param[2].As<StormDamageQuery>().Info;
-                                        Army.RetrieveStormDamageInfo((StormType)message.Param[0].Int, distance: message.Param[1].Int, info: ref info2);
-                                        message.Param[2].As<StormDamageQuery>().Info = info2;
-                                        return;
-                                    }
-                                    else
-                                    {
-                                        if (message.MessageId == 4357)
-                                        {
-                                            Army.TriggerFireDamage();
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -254,16 +219,49 @@ public partial class ArmyHexSprite : UnitHexSprite
         }
     }
 
+    public virtual void Burn(Fire fire, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0)
+        {
+            Army.TriggerFireDamage();
+        }
+    }
+
+    public virtual void TakeStorm(StormType storm, int distance, PlayerId? player, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0 && !visit.Field.GetMagicShieldActive())
+        {
+            Army.IncomingStorm(storm, distance: distance, player: player.NormalizeOptional());
+        }
+    }
+
+    public virtual StormDamage GetStormDamage(StormType storm, int distance, in StormDamageInfo context, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0 && !visit.Field.GetMagicShieldActive())
+        {
+            StormDamageInfo part = context with { FriendlyValue = 0, EnemyValue = 0, FriendlyDamage = 0, EnemyDamage = 0 };
+            Army.RetrieveStormDamageInfo(storm, distance: distance, info: ref part);
+            return new StormDamage(
+                FriendlyValue: part.FriendlyValue,
+                EnemyValue: part.EnemyValue,
+                FriendlyDamage: part.FriendlyDamage,
+                EnemyDamage: part.EnemyDamage);
+        }
+
+        return default;
+    }
+
     public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
-            => visit.HexNumber == 0 ? Army.Player : null;
+        => visit.HexNumber == 0 ? Army.Player.NormalizeOptional() : null;
 
     public virtual MoveAction GetMoveAction(PlayerId? player, MoveAction currentAction, MapFieldVisit visit)
-            => visit.HexNumber == 0 ? Army.GetMoveAction(player) : currentAction;
+        => visit.HexNumber == 0 ? Army.GetMoveAction(player.NormalizeOptional()) : currentAction;
 
     public virtual PlayerId? GetPlayerSeen(MapFieldVisit visit, bool seenAlways)
-            => visit.HexNumber == 0 && (seenAlways || Army.ConcealedUnits != AbilityRules.ArmySelectionMasks[Army.Units.Count])
-                ? Army.Player
-                : null;
+        => visit.HexNumber == 0
+            && (seenAlways || Army.ConcealedUnits != AbilityRules.ArmySelectionMasks[Army.Units.Count])
+            ? Army.Player.NormalizeOptional()
+            : null;
 
     public virtual bool IncomingNegotiateRequest(NegotiateRequestEventLog request, MapFieldVisit visit)
             => visit.HexNumber == 0 && Army.IncomingNegotiateRequest(request);
@@ -429,60 +427,33 @@ public partial class ArmyHexSprite : UnitHexSprite
     // Army.PAS:3140
     public override bool MoveTo(MapField? field, int moveCost)
     {
-        MapFieldMessage message = default;
         using (Army.BeginUpdate())
         {
             MapField? oldField = Owner;
-            if (oldField is not null)
+            oldField?.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyMoving(this, destination: field, visit: visit));
+
+            _ = base.MoveTo(field, moveCost);
+            if (oldField is not null && (field.HexLevel != oldField.HexLevel || !ConnectingHex(oldField.HexX, oldField.HexY, field.HexX, field.HexY)))
             {
-                message.MessageId = 4416;
-                MapFieldMessageParameters param = message.Param;
-                param[0] = this;
-                message.Param = param;
-                MapFieldMessageParameters param2 = message.Param;
-                param2[1] = field;
-                message.Param = param2;
-                message.Result = 0;
-                oldField.SendMapFieldMessage(ref message);
-            }
-
-            if (oldField is null || message.Result.Int == 0)
-            {
-                _ = base.MoveTo(field, moveCost);
-                if (oldField is not null && (field.HexLevel != oldField.HexLevel || !ConnectingHex(oldField.HexX, oldField.HexY, field.HexX, field.HexY)))
-                {
-                    StrategicMap.Current.NotifyPlayerChanged(oldField.HexX, oldField.HexY, L: oldField.HexLevel);
-                    StrategicMap.Current.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel);
-                }
-                else
-                {
-                    StrategicMap.Current.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel, radius: 13);
-                }
-
-                Army.Validate();
-                Army.MovedTo(oldField, field, maxCost: moveCost);
-                message.MessageId = 4418;
-                MapFieldMessageParameters param5 = message.Param;
-                param5[0] = this;
-                message.Param = param5;
-                MapFieldMessageParameters param6 = message.Param;
-                param6[1] = oldField;
-                message.Param = param6;
-                message.Result = 0;
-                field.SendMapFieldMessage(ref message);
-                if (PlayerIdExtensions.ToOriginal(Army.Player) > 0)
-                {
-                    int visibilityRange = Army.VisibilityRange();
-                    int trueVisionRange = Army.TrueVisionRange();
-                    StrategicMap.Current.UpdatePlayerSeen(Army.Player, field.HexX, field.HexY, L: field.HexLevel, sightRadius: visibilityRange, radius: trueVisionRange);
-                }
-
-                return true;
+                StrategicMap.Current.NotifyPlayerChanged(oldField.HexX, oldField.HexY, L: oldField.HexLevel);
+                StrategicMap.Current.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel);
             }
             else
             {
-                return false;
+                StrategicMap.Current.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel, radius: 13);
             }
+
+            Army.Validate();
+            Army.MovedTo(oldField, field, maxCost: moveCost);
+            field.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyArrived(this, visit: visit));
+            if (PlayerIdExtensions.ToOriginal(Army.Player) > 0)
+            {
+                int visibilityRange = Army.VisibilityRange();
+                int trueVisionRange = Army.TrueVisionRange();
+                StrategicMap.Current.UpdatePlayerSeen(Army.Player, field.HexX, field.HexY, L: field.HexLevel, sightRadius: visibilityRange, radius: trueVisionRange);
+            }
+
+            return true;
         }
     }
 
@@ -601,14 +572,9 @@ public partial class ArmyHexSprite : UnitHexSprite
     // Army.PAS:2745
     public void ArmyUpdated(object sender)
     {
-        MapFieldMessage message = default;
         if (Army.Units.Count != 0)
         {
-            message.MessageId = 4388;
-            MapFieldMessageParameters param = message.Param;
-            param[0] = this;
-            message.Param = param;
-            Owner.SendMapFieldMessage(ref message);
+            Owner.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyChanged(this, visit: visit));
             UpdateUnitGraphicsResource();
             FlagId = Army.Player != PlayerId.Independent ? (byte)StrategicMap.Current.Players.GetPlayers(Army.Player).PlayerRace : (byte)32;
         }
@@ -679,7 +645,6 @@ public partial class ArmyHexSprite : UnitHexSprite
     // Army.PAS:3490
     public bool Place(int x, int y, int mapLevel, ArmyPlaceModes mode)
     {
-        MapFieldMessage message = default;
         bool result = false;
         MapLevel level = StrategicMap.Current.MapContainer.GetMapLevel(mapLevel);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
@@ -693,13 +658,7 @@ public partial class ArmyHexSprite : UnitHexSprite
                     int player = PlayerIdExtensions.ToOriginal(field.GetPlayer());
                     if (player == -1 || (player == PlayerIdExtensions.ToOriginal(Army.Player) && mode.Contains(ArmyPlaceModes.EnableOwnPlayerLocation)))
                     {
-                        message.MessageId = 4384;
-                        MapFieldMessageParameters param = message.Param;
-                        param[0] = this;
-                        message.Param = param;
-                        message.Result = 0;
-                        field.SendMapFieldMessage(ref message);
-                        if (message.Result.Int == 0)
+                        if (field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(this, visit: visit)) is null)
                         {
                             if (Army.CanPlace(walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), L: mapLevel))
                             {

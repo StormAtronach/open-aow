@@ -46,6 +46,11 @@ public class CombatUnit : CombatObject
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
+        // Deliberate deviation (docs/specs/deviations.md, issue 439): under the binary mask 0x41 at
+        // AoWEPACK.dpl 0x5572527C (Combat.pas:1386), TTranslateStorageStream enters the load
+        // branch with the uninitialized local U declared at Combat.pas:1383 and replaces FUnit
+        // with whatever it visited. The port keeps the in-place visit on TranslatePersister as a
+        // fix of that original bug.
         if (persister.Loading)
         {
             Troop? u = default;

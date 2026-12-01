@@ -19,7 +19,7 @@ using Aow.Rtl;
 namespace Aow.Game.World;
 
 // Player, TurnsRemaining, Drifting, Direction, Updated
-public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner)
+public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPresenceObserver, IFieldHazard, IStormTarget
 {
 
     // PoisonC.pas:64
@@ -83,39 +83,41 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner)
         UpdateMapFields(level, StoredHexX, StoredHexY);
     }
 
-    // PoisonC.pas:182
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public override void ClearTerrain(MapFieldVisit visit)
     {
-        if (message.MessageId != 16 || GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        if (GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            base.MapFieldMessageProc(ref message);
+            base.ClearTerrain(visit);
         }
+    }
 
-        if (base.Resource.TerrainList.Terrain[message.HexNumber].IsCovered)
+    public virtual void ArmyArrived(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].IsCovered)
         {
-            if (message.MessageId == 4418)
+            ArmyPlaced(sprite);
+        }
+    }
+
+    public virtual bool? Endangers(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].IsCovered)
+        {
+            if (!sprite.Army.ImmunityTypes(255).Contains(DamageTypes.Poison))
             {
-                ArmyPlaced(message.Param[0].As<ArmyHexSprite>());
+                return true;
             }
-            else
+        }
+        return null;
+    }
+
+    public virtual void TakeStorm(StormType storm, int distance, PlayerId? player, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].IsCovered)
+        {
+            if (storm == StormType.Fire && distance == 0 && visit.HexNumber == 0)
             {
-                if (message.MessageId == 4384)
-                {
-                    if (!message.Param[0].As<ArmyHexSprite>().Army.ImmunityTypes(255).Contains(DamageTypes.Poison))
-                    {
-                        message.Result = 1;
-                    }
-                }
-                else
-                {
-                    if (message.MessageId == 4432)
-                    {
-                        if ((byte)message.Param[0].Int == 1 && message.Param[1].Int == 0 && message.HexNumber == 0)
-                        {
-                            Dispose();
-                        }
-                    }
-                }
+                Dispose();
             }
         }
     }
@@ -200,27 +202,19 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner)
     // PoisonC.pas:158
     public void TriggerDamage()
     {
-        MapFieldMessage message = default;
+        PlayerId? normalizedPlayer = Player.NormalizeOptional();
         MapLevel level = Owner.Owner;
         int hexY = HexY;
         int hexX = HexX;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData hexNumberWalkData, hexX, hexY, radius: 0);
-        message.MessageId = 4432;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = (int)StormType.Pestilence;
-        message.Param = param;
-        MapFieldMessageParameters param2 = message.Param;
-        param2[2] = Session.MsgArgIds.FromPlayer(Player);
-        message.Param = param2;
         ref HexNumberWalkData walk = ref hexNumberWalkData;
         while (base.Resource.TerrainList.Count > walk.HexNumber)
         {
             if (base.Resource.TerrainList.GetTerrain(walk.HexNumber).IsCovered && walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && level.Height > walk.Y)
             {
-                MapFieldMessageParameters param3 = message.Param;
-                param3[1] = walk.Radius;
-                message.Param = param3;
-                level.GetField(walk.X, walk.Y).SendMapFieldMessage(ref message);
+                int distance = walk.Radius;
+                level.GetField(walk.X, walk.Y).Visit<IStormTarget>((target, visit) =>
+                    target.TakeStorm(StormType.Pestilence, distance: distance, player: normalizedPlayer, visit: visit));
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref hexNumberWalkData);

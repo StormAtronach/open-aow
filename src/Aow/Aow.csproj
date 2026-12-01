@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
-    <!-- Built from assets/icon/openaow.webp by the private tools/icon/make_icon.py. -->
+    <!-- Built from assets/icon/openaow.webp. -->
     <ApplicationIcon>$(MSBuildThisFileDirectory)../../assets/icon/openaow.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

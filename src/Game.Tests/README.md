@@ -37,10 +37,12 @@ image registry recording. `EClassBaseline.json` remains the readable class-id ta
 ## Run and regenerate
 
 The RTL probe recordings ship in `src/Rtl.Tests/Probes` and the tests read them
-from the build output. They do not read `AOW_PRIVATE`.
+from the build output. Set `AOW_GAME_ROOT` to your Age of Wonders installation directory
+to run the tests that read installed game files. When `AOW_GAME_ROOT` is unset, those
+tests skip.
 
 ```powershell
-$env:AOW_GAME_ROOT = 'D:\Games\GOG\Age of Wonders'
+$env:AOW_GAME_ROOT = '<path to Age of Wonders install>'
 $env:AOW_MUTE = '1'
 $env:SDL_AUDIODRIVER = 'dummy'
 dotnet build OpenAow.slnx -m:1
@@ -61,5 +63,5 @@ Remove-Item Env:AOW_CONSTRUCTION_RECORD
 ```
 
 The base count is 3034. The split count is 3036, comprising 148 RTL tests and 2888
-unit tests. Two reflection-only absence tests were removed. Three private-root
+unit tests. Two reflection-only absence tests were removed. Three standalone-root
 checks and one engine-root check were added. Guarded-family failure tests remain.

@@ -22,7 +22,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.World.Terrain;
 
 // Mode, Player, Duration, OriginalOverlay
-public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
+public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard
 {
 
     // HolyG.pas:92
@@ -84,40 +84,31 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
         UpdateMapFields(level, StoredHexX, StoredHexY);
     }
 
-    // HolyG.pas:219
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void ArmyArrived(ArmyHexSprite sprite, MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 4418)
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
-            {
-                ArmyPlaced(message.Param[0].As<ArmyHexSprite>());
-                return;
-            }
-
-            return;
+            ArmyPlaced(sprite);
         }
+    }
 
-        if (message.MessageId == 4384)
+    public virtual bool? Endangers(ArmyHexSprite sprite, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
+            if (CanDoDamage(sprite.Army.Units))
             {
-                if (CanDoDamage(message.Param[0].As<ArmyHexSprite>().Army.Units))
-                {
-                    message.Result = 1;
-                }
+                return true;
             }
         }
-        else
+        return null;
+    }
+
+    public override void RestoreTerrain(MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && PlayerIdExtensions.ToOriginal(Player) > 0 && Duration > 0)
         {
-            if (message.MessageId == 4402)
-            {
-                if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null && PlayerIdExtensions.ToOriginal(Player) > 0 && Duration > 0)
-                {
-                    RestoreTerrain();
-                }
-            }
+            RestoreTerrain();
         }
     }
 

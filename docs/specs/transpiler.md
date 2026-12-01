@@ -36,22 +36,21 @@ Lifecycle. Regeneration ended at the hand-over on 2026-10-27 after the headless 
 (`../milestones.md` 2.4). The C# tree is the source of truth. The transpiler produces reference
 diffs outside the product repository for upstream changes that are then ported by hand.
 
-The numbers in this document come from a survey of `D:\git\aow\src\delphi3` on 2026-10-24 over the
-units in the transpile set (section 3 of `../design.md`). They size the work and show which
-constructs matter. Section 10 lists them.
+The numbers in this document come from a survey of `src/delphi3` in the `aow` recovery repository
+on 2026-10-24 over the units in the transpile set (section 3 of `../design.md`). They size the
+work and show which constructs matter. Section 10 lists them.
 
 ## 1. Inputs and outputs
 
 Inputs:
 
-- The transpile set: the units listed in `../design.md` section 3, under `D:\git\aow\src\delphi3`,
-  with their include files. The set is a list in a configuration file, `tools/transpile/units.toml`,
+- The transpile set: the units listed in `../design.md` section 3, under `src/delphi3` of the
+  `aow` recovery repository, with their include files. The set is listed in a TOML unit manifest,
   one entry per unit with its path and its treatment (`transpile`, `skip`).
-- The Delphi 3 RTL and VCL sources under `C:\Tools\Delphi3\SOURCE` (`RTL\SYS`, `RTL\WIN`, `VCL`,
-  `TOOLSAPI`) and the third-party interface units under `D:\git\aow\src\delphi3\imports`. The
-  transpiler parses only their interface sections, to resolve names and types. It never emits code
-  for them.
-- Five data files from the recovery project under `D:\git\aow\data\`. Four were generated for the
+- The Delphi 3 RTL and VCL sources (`RTL\SYS`, `RTL\WIN`, `VCL`, `TOOLSAPI`) and the third-party
+  interface units under `src/delphi3/imports` of the `aow` recovery repository. The transpiler
+  parses only their interface sections, to resolve names and types. It never emits code for them.
+- Five data files from the `aow` recovery repository under `data/`. Four were generated for the
   port on 2026-10-25 (`aow` commit 8fffb88, generators under `tools/portdata/`, deterministic):
   - `class-layouts.json`: for the 1,349 classes of the transpiled modules (7,433 fields), the unit,
     file and line, parent, instance size and its source, and every field with offset, size, type,
@@ -67,35 +66,35 @@ Inputs:
   - `initialization-order.json`: the unit initialization tables of the executables and the 21
     packages they load (section 4.8).
 - The three source-derived catalogues (`class-layouts.json`, `layout-views.json`,
-  `shape-casts.json`) describe the source at one commit, and the recovery's copies under
-  `D:\git\aow\data\` date from 8fffb88. The port regenerates them at the source commit it
-  transpiles, with the recovery's own generators (`D:\git\aow\tools\portdata\`, which take an
-  output path), into `data/recovery-<commit>/` of the private repository, and passes that
-  directory as `--source-catalogues`. `classes.json` and `initialization-order.json` come from the
-  original binaries and are read from `D:\git\aow\data\` as they are. The first regeneration,
-  at d898ee4 on 2026-10-26, moved 13 views and one shape cast to their new lines.
-- The override manifest `tools/transpile/reference/overrides.toml` (section 8).
+  `shape-casts.json`) describe the source at one commit, and the recovery's copies under `data/`
+  date from 8fffb88. The port regenerates them at the source commit it transpiles, with the
+  recovery's own generators (`tools/portdata/` in the `aow` repository, which take an output path),
+  and passes that directory as `--source-catalogues`. `classes.json` and
+  `initialization-order.json` come from the original binaries and are read from the recovery's
+  `data/` as they are. The first regeneration, at d898ee4 on 2026-10-26, moved 13 views and one
+  shape cast to their new lines.
+- The reference override manifest (section 8).
 
 Outputs:
 
 - One C# file per unit, `<out>/<Unit>.cs`, in the reference project `<out>/Aow.Units.csproj`.
-- The report (section 9), written to `<out>/obj/report.md` and kept, with the shim
-  demand list, in `data/transpile/` of the private repository, since it is not product code.
+- The report (section 9), written to `<out>/obj/report.md`, kept outside the product repository
+  with the shim demand list, since it is not product code.
 - The shim demand list `shim-demand.md` beside the report: every RTL, VCL and third-party symbol the
   generated code references, with its declaring unit and the number of references. It is the work
   list for the RTL shim.
 
-The transpiler is a C# program, `tools/transpile/Transpiler.csproj` in the private repository
-(`../design.md` section 8), on the same .NET 11 SDK as the port (decided 2026-10-26). Its front
-end (preprocessor, lexer, parser, resolver, normalizer) is written for Delphi 3 by hand. Its back
-end builds the output as Roslyn syntax trees (`Microsoft.CodeAnalysis.CSharp`, `SyntaxFactory`)
-and writes them through `NormalizeWhitespace`, so that the emitter targets a typed object model of
-C#, every construct it emits is well formed by construction, and one rule formats every file.
-Before a file is written the transpiler parses it back with Roslyn, and a syntax diagnostic is an
-internal error in the report (section 9), never a file on disk. One command runs it:
+The transpiler is an external C# program on the same .NET 11 SDK as the port (decided 2026-10-26).
+Its front end (preprocessor, lexer, parser, resolver, normalizer) is written for Delphi 3 by hand.
+Its back end builds the output as Roslyn syntax trees (`Microsoft.CodeAnalysis.CSharp`,
+`SyntaxFactory`) and writes them through `NormalizeWhitespace`, so that the emitter targets a typed
+object model of C#, every construct it emits is well formed by construction, and one rule formats
+every file. Before a file is written the transpiler parses it back with Roslyn, and a syntax
+diagnostic is an internal error in the report (section 9), never a file on disk. One command runs
+it:
 
 ```bash
-dotnet tools/transpile/Transpiler/bin/Debug/net11.0/Transpiler.dll emit --source D:/git/aow/src/delphi3 --rtl C:/Tools/Delphi3/SOURCE --data D:/git/aow/data --source-catalogues data/recovery-d898ee4 --port-data data --overrides tools/transpile/reference/overrides.toml --out tools/transpile/obj/reference --set all
+dotnet Transpiler.dll emit --source <aow>/src/delphi3 --rtl <delphi3-source> --data <aow>/data --source-catalogues <catalogues> --port-data <port-data> --overrides <overrides-manifest> --out <reference-out> --set all
 ```
 
 Source files are read as Windows code page 1252. String and character literals keep their byte
@@ -235,8 +234,7 @@ of a class or of another record is a struct field, an array of records is a stru
 function or a property is a copy, as in Delphi.
 
 Why a struct and not a class. The alternative, a reference type with explicit copies, was weighed
-on 2026-10-25 against the survey in `data/records/records.md` of the private repository (script
-`tools/survey/records.py`, with the design check appended to `records.md`): 155 record types in
+on 2026-10-25 against a survey of all record types: 155 record types in
 the set, 53 pure values, 15 reached only through arrays or allocated blocks, 15 whose address is
 taken as a local or parameter, 3 alias views over those, 49 recovery layout views of class
 instances (rule N3), 4 value reinterpretations, 16 with a declared pointer type that nothing uses.
@@ -262,8 +260,8 @@ offset 16) and exposed as a `Set<E>` property, and a `string[N]` field is stored
 record) and exposed as a `string` property through `Rtl.ReadShortString` and
 `Rtl.WriteShortString`. The accessors are scaffolding inside the type, not in the methods that use
 it. The layout model implements
-the rules the recovery verified with DCC32 probes on 2026-10-25 (`layout.pas` and `enum_*.pas`,
-copied to `tests/probes/from-recovery/`; the same rules head `data/class-layouts.json`):
+the rules verified with DCC32 layout and enumeration probes on 2026-10-25
+(matching the rules that head `data/class-layouts.json` in the `aow` repository):
 
 - A field is aligned to the smaller of its natural alignment and 4. `Double`, `Comp`, `Currency`
   and method pointers align to 4, so one of them comes at offset 4 after a `Byte`, not 8.
@@ -291,10 +289,10 @@ specification, the probe is their regression test. With the layout fixed, `rwDat
 SizeOf(Rec), id)` and `Move` on records can use the struct's bytes directly. `SizeOf(T)` is a
 compile-time constant from the same model.
 
-Variant records. The set has eight (`records.md` lists them): `MapCoordinate` (Delphi `TXYL`), `Palette.Entry` (Delphi `TPaletteEntry`),
+Variant records. The set has eight: `MapCoordinate` (Delphi `TXYL`), `Palette.Entry` (Delphi `TPaletteEntry`),
 `TDefenseRequirements` and the three anonymous `TAbilityCombatInfo` buffers of `AoWTC.pas` are
 unmanaged and become explicit-layout structs whose arms are overlapping `[FieldOffset]` fields,
-which the toolchain probe `tests/toolchain/cs15probe` compiles. `EngineMessage` (Delphi `TEMsg`) (Engine) and `ShowInfo` (Delphi `TShowInfo`)
+which the C# 15 toolchain probe compiles. `EngineMessage` (Delphi `TEMsg`) (Engine) and `ShowInfo` (Delphi `TShowInfo`)
 (ImageLib) overlay a reference with an integer at one offset, which the runtime forbids, and the
 survey shows `EngineMessage` is a real pun, not a tagged union: `PlayerControl.NewTurn` (Delphi `TPlayerControl`) writes `Value` and
 `AIGroup.MessageProc` (Delphi `TAIGroup`) reads `Integer(Msg.Engine)` for the same message, and `ValidateMap` stores a
@@ -345,7 +343,7 @@ forms, and the transpiler maps each mechanically:
    `PInteger(Msg.Param[1])^` for `TAITargetData.Priority` (4 sites in `Gems.pas` and
    `ManaCrystals.pas`), unboxes the record and takes `ref .Priority`. The type to unbox comes from
    the producer of the same message id or event, which the resolver pairs and the report lists,
-   and the pairing is cross-checked against `records.json`. The copy-back for `var` parameters is
+   and the pairing is cross-checked against the records catalogue. The copy-back for `var` parameters is
    exact because the design check followed every one of these 17 aliases through its receivers
    and their overrides and found none kept past the dispatching call. The delayed event log keeps
    a heap copy (`New(Item); Item^ := Info`), which is form 5 below. The event handlers that take
@@ -426,7 +424,7 @@ records or kinds is ported by hand into the product's form.
 
 ### 4.4 Classes and metaclasses
 
-CF-3 retires the product metaclass shim. The private transpiler continues to emit the historical
+CF-3 retires the product metaclass shim. The external reference transpiler continues to emit the historical
 `Meta` reference tree described below. Its output is a reference diff, not compilable replacement
 product source. Product creation and class-side dispatch use `EngineClass`, family descriptors and
 `Catalog<TKey, TValue>`, registered in the hand-maintained `src/Game/ClassRegistry.cs`.
@@ -439,9 +437,7 @@ Metaclass. Delphi has two things C# splits: the run-time class as a thing to ask
 (`is`, `ClassName`, `ClassParent`, `InheritsFrom`, equality), and the run-time class as a receiver
 of virtual class methods and virtual constructors. The first is `System.Type` in the port. The
 second is a metaclass object, `Meta`, and it exists only where the source dispatches on a class.
-The survey in `data/metaclass/metaclass.md` of the private repository (2026-10-25, script
-`tools/survey/metaclass.py`)
-sizes both: 15 `class of` types, 702 class method declarations of which 39 introduce a virtual
+A survey on 2026-10-25 sizes both: 15 `class of` types, 702 class method declarations of which 39 introduce a virtual
 class method, 10 virtual constructors, 31 constructor calls through a class reference, 222 calls of
 a virtual class method on an instance's run-time class, 384 `is` tests, 23 `ClassName` uses, no
 `as` and no TypInfo use. The closure of classes that need a `Meta` under the rule below is 1,014 of
@@ -455,7 +451,7 @@ put a class in the closure, since every class descends from `TObject`. The trans
 closure and the report lists it. The survey's list is the cross-check.
 
 What is emitted, and only where the source has the corresponding thing (the counts are from the
-design check appended to `metaclass.md`, which read the rule against every site):
+metaclass design check, which read the rule against every site):
 
 - A class that declares or overrides a class method, or is the target of a `class of` type, gets a
   nested class `Meta` deriving from the nearest ancestor's `Meta`, holding its class methods as
@@ -760,8 +756,8 @@ is an error unless the callee is a shim routine with a known mapping (`Move`, `F
 `Stream.Read`, `Stream.Write`), section 5.8.
 
 Evaluation order. Delphi 3 does not evaluate the operands of an expression left to right. The
-recovery measured the order with DCC32 probes on 2026-10-25 (`order.pas` and `order2.pas`, 35
-routines, the same order with and without optimization; copied to `tests/probes/from-recovery/`),
+recovery measured the order with DCC32 evaluation-order probes on 2026-10-25 (35
+routines, the same order with and without optimization),
 and these are the rules. The weight of a subtree is the number of calls in it.
 
 1. The subtree with the greater weight is evaluated first. Subtrees of equal weight take the
@@ -792,7 +788,7 @@ and these are the rules. The weight of a subtree is the number of calls in it.
    operand when the left decides. Under `{$B+}` rule 1 applies: a heavier right operand runs
    first.
 
-The `evalorder` probe of 2026-10-26 (`tests/probes/evalorder.pas`) measures every rule above with
+The `evalorder` probe of 2026-10-26 measures every rule above with
 optimization on and off, and the order is the same in both. The emitter reports every expression
 of the transpile set whose order a rule decides and that the probe has no case of the same shape
 for, so that the probe grows a case before the emitted order is trusted.
@@ -840,7 +836,7 @@ them on.
 
 Delphi 3 strings are byte strings with 1-based indexing, value semantics and copy on write. The
 game depends on the bytes: file formats store them, and the bitmap fonts index glyphs by byte.
-Since brief 9.5-P4 (merged in the private repository with 9.5-1, 2026-11-05) the emitter maps a
+Since step 9.5-P4 (landed with 9.5-1 on 2026-11-05) the emitter maps a
 Delphi string to the .NET `string` with one code page 1252 char per byte (`strings.md` 2.1,
 `rtl-shim.md` 1.2). Before it, the emitter targeted the shim's byte string struct, which 9.5-1
 deleted. The emitter writes:
@@ -1036,13 +1032,13 @@ Each entry names the rule and the probe (section 11) that proves it.
 
 Retired for the product on 2026-10-27. The replacements now live beside their types in
 `src/Game` and `src/Engine`, with no product manifest or skip mechanism. The specification below records the
-first-stage mechanism. The private transpiler retains it in
-`tools/transpile/reference/overrides.toml` for upstream reference diffs and probe translation.
-Every product edit is a hand edit checked by `python tools/check.py`.
+first-stage mechanism. The external reference transpiler retains its override manifest for upstream
+reference diffs and probe translation. Every product edit is a hand edit checked by the verification
+suite.
 
 ### 8.1 The manifest
 
-`tools/transpile/reference/overrides.toml` lists what the transpiler must not emit:
+The override manifest lists what the transpiler must not emit:
 
 ```toml
 [[skip]]
@@ -1063,10 +1059,9 @@ Overrides never change generated files. A fix to a mapping goes into the transpi
 
 The transpile set has 317 routines whose body is `asm` at `aow` d898ee4 (326 at 8fffb88, before
 the recovery removed nine unreferenced adapter thunks; 16 `asm` blocks inside Pascal bodies, four
-statements and twelve `Assert` helpers, are not routines). The port's catalogue
-`data/asm-routines.json`, rebuilt on 2026-10-26 by `tools/survey/asm_routines.py` from the source, the recovery's Ghidra decompiles (`data/decomp/<Package>-typed-all/`)
-and its per-function match results, classifies every one (`data/asm-routines.md` is the readable
-summary): by unit, AoWE 137, GFXE 27, GlobalTargetSpells 19, Cave 15, Engine 14, ImageLib 11, the
+statements and twelve `Assert` helpers, are not routines). An assembler-routine catalogue rebuilt on
+2026-10-26 from the source, the recovery's Ghidra decompiles (`data/decomp/<Package>-typed-all/`)
+and its per-function match results classifies every one: by unit, AoWE 137, GFXE 27, GlobalTargetSpells 19, Cave 15, Engine 14, ImageLib 11, the
 five hero and item grid units 10 each, HSEngine 8, and smaller groups; by kind:
 
 | kind | count | what it is | treatment |
@@ -1093,7 +1088,7 @@ Every other `asm` body is an error that an override resolves, and the catalogue'
 is the override's source. The report lists every `asm` routine with its rule or its override and
 checks the catalogue the same way as the other catalogues (section 9, item 10): a routine the
 catalogue does not list, or a body shape that disagrees with the catalogue's kind, is an error.
-The semantic probe for the hand-written ones is `tests/probes/asm-stubs.pas`: it calls each bitop,
+The semantic probe for the hand-written ones is `asm-stubs`: it calls each bitop,
 fill and hex-coords routine on a battery of inputs under DCC32 (including the edge cases above) and
 prints the results, and the C# override must print the same. The `other` routines are covered by
 the oracle runs, since they are game logic.
@@ -1136,7 +1131,7 @@ that contain the construct, so they are approximate.
 | `virtual` | 1,668 | 4.4 |
 | `abstract` | 450 | 4.4 |
 | `inherited` | 2,766 | 4.4 |
-| class methods | 702 declarations, 39 virtual introductions (`data/metaclass/`) | 4.4, metaclass |
+| class methods | 702 declarations, 39 virtual introductions | 4.4, metaclass |
 | `class of` types | 15, all used as values | 4.4 |
 | virtual constructors | 10, 31 constructor calls through class references | 4.4 |
 | virtual class method calls on an instance's run-time class | 222 | 4.4 |
@@ -1146,7 +1141,7 @@ that contain the construct, so they are approximate.
 | method pointer types | 89 | 4.6 |
 | enumerations | about 900 | 4.2 |
 | set types | 140, largest base 0..31 | 4.2 |
-| records | 155, 54 packed, 8 variant; 51 address sites on 15 types, 437 record casts (`data/records/`) | 4.3 |
+| records | 155, 54 packed, 8 variant, 51 address sites on 15 types, 437 record casts | 4.3 |
 | static array types | 40 | 4.3 |
 | open array parameters | 33, 7 `array of const` | 4.3 |
 | pointer types | 169 | 5.8 |
@@ -1188,22 +1183,22 @@ replaces this guess with the exact symbol list on the first run. The most used r
 
 Three layers, cheapest first.
 
-1. Unit tests of the transpiler in `tools/transpile/Transpiler.Tests/` (xUnit): the lexer, the
+1. Unit tests of the transpiler (xUnit): the lexer, the
    parser on every construct of section 10, the resolver on scoping cases (`with`, unit order,
    class scope), the layout model against the `records-layout` probe output, and golden tests that
    map a Delphi snippet to the expected C# text, compared after `NormalizeWhitespace` on both
    sides.
-2. Probes in `tests/probes/<name>.pas`. A probe is a Delphi 3 console program that prints lines.
-   `tests/probes/run.py` compiles each probe with `C:\Tools\Delphi3\BIN\DCC32.EXE -CC`, runs it
-   and stores the output in `tests/probes/expected/<name>.txt` (committed), then transpiles the
+2. Delphi 3 probes. A probe is a Delphi 3 console program that prints lines.
+   The probe runner compiles each probe with `DCC32.EXE -CC`, runs it
+   and records its expected output, then transpiles the
    probe with the transpiler, builds it against the shim and runs it, and compares the outputs
    line by line. The probe set covers section 7: `integers`, `floats`, `random`, `strings`,
    `format`, `sets`, `enums`, `records-layout`, `arrays`, `with`, `case`, `loops`, `exceptions`,
    `classes`, `properties`, `evalorder`, `lists`, `streams`, `typed-constants`, `init-order`.
    A probe fails when a line differs. A probe is the proof of a rule, so a rule without a probe is
-   a rule under suspicion. `tests/probes/from-recovery/` holds the recovery's own DCC32 probes of
-   2026-10-25 (`layout.pas`, `enum_*.pas`, `order.pas`, `order2.pas`) as received; `records-layout`,
-   `enums` and `evalorder` are built from them.
+   a rule under suspicion. The DCC32 layout, enumeration and evaluation-order probes of 2026-10-25
+   serve as inputs for `records-layout`, `enums` and
+   `evalorder`.
 3. The transpile set itself: the transpiler runs on all units and the generated project builds.
 
 Done measures, in order:
@@ -1214,7 +1209,7 @@ Done measures, in order:
 2. T2, resolve: the report lists zero unresolved identifiers outside overridden members.
 3. T3, emit for Engine: `Engine`, `EList`, `FMemStr`, `PlugInM` and `inc/HashTab` emit, and the
    generated project builds with zero errors against the shim. The TODO count is reported.
-4. T4, probes: every probe in `tests/probes` passes.
+4. T4, probes: every probe passes.
 5. T5, emit for the set: the whole transpile set builds with zero errors. The TODO count is the
    measure of what the overrides still owe, and it goes down to zero as overrides land.
 

@@ -1,9 +1,7 @@
 # OpenAoW design
 
 OpenAoW is a source port of Age of Wonders (1999, v1.36) to modern desktop platforms, with mobile
-as a later goal. It uses the original game files and ships none of them. The source comes from the
-recovery project in the `aow` repository (upstream `C:\git\int19h\aow`, the user's working copy
-`D:\git\aow`, which the port reads). That repository
+as a later goal. It uses the original game files and ships none of them. The source comes from the recovered Delphi 3 source of the `aow` recovery project. That repository
 holds Delphi 3 source that rebuilds the shipped game with the original compiler. The rebuilt game is
 the oracle: the reference whose behavior the port must reproduce.
 
@@ -19,7 +17,7 @@ the second. Everything the first stage builds for its own needs is temporary.
 ## 1. What the source looks like
 
 The recovered source is about 340,000 lines of Pascal in 16 packages. The numbers below come from a
-survey of `D:\git\aow\src\delphi3` on 2026-10-24. They are approximate.
+survey of the recovered Delphi 3 source (`src/delphi3`) on 2026-10-24. They are approximate.
 
 | area | packages | lines | role |
 |---|---|---|---|
@@ -55,8 +53,8 @@ Facts that shape the port:
   `Power`, `Sqrt`, `Ln` and `ArcTan`. `Random` is called 428 times in the rules.
 - Three third-party packages (Multilizer localization, Toolbar97, an internet suite) are out of
   scope for recovery. The port replaces them.
-- Language features in use: 30 virtual class methods, 761 `with` statements, eight variant records
-  (`data/records/records.md`, section 2), 27 interfaces, method pointers for events, sets, pointers
+- Language features in use: 30 virtual class methods, 761 `with` statements, eight variant records,
+  27 interfaces, method pointers for events, sets, pointers
   and PChar in the graphics code.
 
 Game data on disk: `Images/` and `Int/` hold ILB image libraries. `Songs/` holds Impulse Tracker
@@ -69,7 +67,7 @@ The port is written in C# 15 on .NET 11. The build uses the stable SDK 11.0.100,
 `global.json`. C# 15 is the default language version for `net11.0` projects, and the features
 the port uses (`union` types, collection expression arguments, labeled `break` and `continue`,
 extension indexers, static abstract interface members) need no preview flag.
-`tests/toolchain/cs15probe` (private repository, section 8) compiles and runs each of them, and
+A toolchain feature probe compiles and runs each of them, and
 `closed` hierarchies besides, and is the first thing to run after an SDK update. The port declares
 no `closed` type (section 9). The memory safety preview is not used.
 
@@ -116,7 +114,7 @@ Two Delphi features need a design, not a mapping:
    stage the metaclass objects give way to generics with static abstract interface members or to
    the engine's own class registry.
 2. Records and variant records. Records are structs (value semantics as in Delphi, `ref` where
-   Delphi passed by reference). The survey of 2026-10-25 (`data/records/`) found 155 record types
+   Delphi passed by reference). A survey on 2026-10-25 found 155 record types
    and 51 address-taking sites on 20 of them: 17 are synchronous aliases that live for one call
    and become cells, the rest are array elements, allocated blocks and views, each with a
    mechanical mapping (`specs/transpiler.md` 4.3). Of the eight variant records, six are byte
@@ -162,9 +160,9 @@ overloading. Every recovered unit parses with Free Pascal in Delphi mode, so a h
 is a bounded job. Commercial converters produce code that needs a rewrite anyway.
 
 The hand-over took place on 2026-10-27 after the oracle, frames, scenarios and audio passed.
-The C# units are now source, edited by hand. Every edit keeps `python tools/check.py` passing
-from the private repository. Transpilation remains available only for reference diffs of upstream
-changes outside the product repository. The recovery is at 96 percent byte matching, the remaining functions were verified
+The C# units are now source, edited by hand. Every edit keeps the build, the tests and the
+verification suite passing. Transpilation remains available only for reference diffs of upstream
+changes outside this repository. The recovery is at 96 percent byte matching, the remaining functions were verified
 by hand, by automated computer-only games and by play, and only minor bugs are expected to remain.
 So the port does not wait for upstream to freeze: it translates the source as it stands when the
 transpiler is ready. The rules are:
@@ -175,9 +173,9 @@ transpiler is ready. The rules are:
   by regenerating.
 - After that, the C# tree is the source of truth and the second stage (section 9) begins. An
   upstream change is ported by hand: the transpiler is run on the changed unit and its output is the
-  reference diff, never a replacement of the tree. The transpiler stays in the repository for that.
-- The transpiler lives in the private repository, with the Delphi source as an input path, and
-  runs with `emit --out <dir>` into a directory outside the product repository.
+  reference diff, never a replacement of the tree.
+- The transpiler lives outside this repository, takes the recovered Delphi source as an input path,
+  and emits reference diffs into an external output directory.
 
 What gets transpiled and what gets rewritten. The list is per unit, because several packages mix
 rules code with editor dialogs. It was reviewed against `doc/modules.md` and the unit imports on
@@ -282,14 +280,14 @@ can pass:
   native interop record, a wire message) has a fixed or explicit layout, and it carries
   `[StoredLayout]`. Game data uses natural layout and is mapped to such a type at the I/O
   boundary. A record that own documents store is such an image, bound to its stored record name
-  by `[StoredRecord]`. The product test `LayoutRuleTests` and the layout check of the private gate hold this
+  by `[StoredRecord]`. The product test `LayoutRuleTests` and the external layout check hold this
   (issue #192).
 
 The transpiler reports what it cannot translate as a `TODO` comment in the output and as a line in a
 report file. `translate_readwrite.py` in the `aow` repository does the same. The transpiler is
 written in C# (decided 2026-10-26) and builds its output as Roslyn syntax trees, not as text, so
 that it targets a typed object model of C# and every construct it emits is well formed by
-construction. It lives in the private repository (section 8), because it is temporary by design:
+construction. It lives outside this repository, because it is temporary by design:
 section 3 retires it once the C# tree is the source of truth. `specs/transpiler.md` is its
 specification.
 
@@ -330,8 +328,8 @@ an archive, and the port unpacks it into app storage. The port never ships game 
 
 The `aow` repository already has the most valuable test asset: seeded computer-only playtests. Their
 per-turn saves are compared byte for byte between the original and the rebuilt game
-(`tools/playtest.py` and its module docstring). The port inherits that as its oracle. The seeded
-inputs and the original's per-day saves are kept under `D:\Build\oracle` (`specs/testing.md` 3.1).
+(in the `aow` repository's playtest harness). The port inherits that as its oracle. The seeded
+inputs and the original's per-day saves form the oracle reference archive (`specs/testing.md` 3.1).
 
 The port fixes bugs of the original where the user decides so, and bug-for-bug compatibility is
 not a goal in itself. `specs/deviations.md` lists each deliberate deviation and how each test
@@ -412,7 +410,7 @@ Milestones, each with its measure:
 2. Headless rules. HSEPack, AoWEPACK and AoWTCPCK run with a null graphics and sound backend. A
    seeded computer-only game produces saves that equal the Delphi build's saves turn for turn. The
    maps are the ones the recovery used: Mountain Clash, After the Fall, Mine All Mine, Igor's Folly,
-   Love thy Neighbor, Rocky Hollow and Blood Isles. `playtest.py` is adapted to drive both builds.
+   Love thy Neighbor, Rocky Hollow and Blood Isles. The playtest harness drives both builds.
 3. Rendering. The real platform layer draws frames that equal the Delphi build's frames pixel for
    pixel, for a fixed set of scenes.
 4. Playable game. A player completes a scenario with saves, loads, combat, diplomacy and spells.
@@ -492,7 +490,7 @@ path, and C# assemblies stay desktop only.
    hash-ordered children as sets (section 5), and the oracle tells which orders game logic depends
    on.
 3. Multilizer dictionaries. Decided on 2026-10-25 (`specs/localization.md`): the format is
-   reversed (`data/localization/mld-format.md`, parser in `tools/localization/`), the port writes
+   reversed and checked against a standalone reference parser, the port writes
    the dictionary and translator classes itself in place of the stub units, and the content analysis
    showed that the English column equals the source text in all but one of 6,683 entries, so the
    shipped English game is reproduced by running the same lookup over the same files. German,
@@ -669,31 +667,24 @@ The second stage starts when milestone 2.4 passes and the C# tree becomes the so
 
 ## 8. Repository layout
 
-Two repositories, decided on 2026-10-26. `D:\git\open-aow` (this one) holds the product: the C#
-source and the documents that specify it. `D:\git\open-aow-private` holds what the port builds on
-the way and does not ship: the transpiler, the catalogues and surveys with their scripts, the
-probes, the oracle tooling and the correspondence with the recovery project. A path in these
-documents that starts with `docs/` or `src/` is in this repository. One that starts with
-`correspondence/`, `data/`, `tools/` or `tests/` is in the private repository. What exists is
-marked. The rest is where the specifications put things.
+This repository holds the product: the C# source, the product analyzers and tests, and the
+documents that specify the design. Temporary porting tools, surveys, Delphi probes and oracle
+harnesses stay outside this repository.
 
 Since 2026-10-27 the game library is hand-owned source. There is no override manifest. Every
 directory under `src` is hand-owned source, and hand edits go through the same review. Layout
-source joined that rule with brief C11 of milestone 9.8 (2026-11-05). Until then decision D3
-(`data/rewrite/review-9x.md`) regenerated the layout files whole from the private forms generator,
-with no hand edits, so that the 9.5 strings pass changed the generator once instead of every
-layout. Issue 161 (2026-11-10) named the projects, put each namespace in its own folder and put
-each top-level type in its own file. The library project is `src/Game/Aow.Game.csproj` (assembly
-`Aow.Game`). It compiles `src/Game` and `src/Engine`. A layout partial sits beside its type and
-keeps the `.Layout.cs` suffix. The executable is `src/Aow/Aow.csproj` (assembly `Aow`, namespace
-`Aow`). The private transpiler and the forms generator are reference emitters: the transpiler
-accepts `emit --out <dir>`, the generator writes into private scratch space, and neither
-writes into `src`. Issue 365 requires each checked-in file the generator emits to equal
-that output byte for byte. A difference fails the forms layer.
+source joined that rule with milestone 9.8 (2026-11-05). Until then layout files were regenerated
+whole from the external forms generator, with no hand edits, so that the 9.5 strings pass changed
+the generator once instead of every layout. Issue 161 (2026-11-10) named the projects, put each
+namespace in its own folder and put each top-level type in its own file. The library project is
+`src/Game/Aow.Game.csproj` (assembly `Aow.Game`). It compiles `src/Game` and `src/Engine`. A layout
+partial sits beside its type and keeps the `.Layout.cs` suffix. The executable is
+`src/Aow/Aow.csproj` (assembly `Aow`, namespace `Aow`). The external transpiler and forms generator
+are reference emitters only and never write directly into `src`. Issue 365 requires each checked-in
+layout file to equal the reference generator output byte for byte.
 
 ```
-D:\git\open-aow
-docs/                 this file, process.md, milestones.md, specs/, briefs/               (exists)
+docs/                 this file, process.md, milestones.md, specs/
 src/Aow/              the game executable, assembly Aow, namespace Aow                platform.md 2
 src/Game/             the game library, assembly Aow.Game, namespace Aow.Game
 src/Engine/           namespace Aow.Engine, compiled by the game library
@@ -708,18 +699,4 @@ src/Headless/         the host without a display, for the oracle                
 src/Rtl.Tests/        xUnit tests of the RTL shim                                    rtl-shim.md 8
 src/Formats.Tests/    xUnit tests of the own formats                                 own-formats.md
 analyzers/            Roslyn analyzers that the product build loads, with tests      analyzers/README.md
-
-D:\git\open-aow-private
-correspondence/       requests to and replies from the recovery project, dated      (exists)
-data/                 catalogues the port built from the recovered source           (exists)
-tools/survey/         scripts that build the catalogues, the cross-reference check  (exists)
-tools/transpile/      the Delphi to C# transpiler, in C# on Roslyn, and its tests   transpiler.md
-tools/oracle/         seeded runs, save and frame comparison                         testing.md, graphics.md
-tools/forms/          reference layout generator, form checks, expected-tree dumps  ui-layout.md
-tools/localization/   dictionary dump                                                (exists)
-tests/probes/         Delphi 3 probe programs and their expected outputs             testing.md 2 (from-recovery/ exists)
-tests/toolchain/      the C# 15 feature probe                                        (exists)
-tests/frames/         frame fixtures                                                graphics.md 9
-tests/forms/          loaded-tree expectations                                      ui-layout.md 8
-tests/fixtures/       Delphi-made fixtures for the unit tests                       process.md 6
 ```

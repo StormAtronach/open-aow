@@ -46,7 +46,7 @@ finished frame on the screen. The UI toolkit that draws into these surfaces (aow
 | `AoWUnit.pas` (`TMainForm`) | 463 | Rewritten as the platform host (`../design.md` section 3). Its frame procedure `DisplayUpdateFrame`, `GetCursorRect`, `DrawCursor` and `ScrollMap` are transcribed as they are, because they are the game loop and the software cursor (section 7.5) |
 | `Video.pas` (VideoP) | 665 | Rewrite, `platform.md`: AVI through the Video for Windows API, one file, `IMAGES\SCENES\INTRO.AVI` (94 MB) |
 
-The transpiler meets these units with the pointer idioms of section 3.5. `tools/transpile/units.toml`
+The transpiler meets these units with the pointer idioms of section 3.5. Its unit manifest
 lists the dropped routines and classes per unit, so that a reference to a dropped member from the
 transpile set is an error, not a silent stub.
 
@@ -298,14 +298,13 @@ The exact bit handling of the paired paths is read from the assembler, not from 
 C# transcription is checked instruction group by instruction group against the listing in
 `GFXE.pas` and `ImageLib.pas`. The recovery confirmed (reply of 2026-10-25) that these are the
 original authors' assembler (the MMX instructions are `DB`-encoded because Delphi 3 has no MMX
-mnemonics), that `tools/match.py` verified assembler routines byte for byte like every other
-function, and that the per-function status is in `D:\Build\tmp\cx_rva\step10\quiet\<group>.plain.json`;
-a blitter whose status there is not `MATCH` is checked against the Ghidra decompile in
-`data/decomp/<Package>-typed-all/` before it is transcribed.
+mnemonics), that `tools/match.py` in the `aow` repository verified assembler routines byte for byte
+like every other function, and that any blitter whose per-function status is not `MATCH` is checked
+against the recovery's Ghidra decompile (`data/decomp/<Package>-typed-all/`) before it is transcribed.
 
 ### 5.3 Conformance probe
 
-`tests/probes/blitters.pas` is a DCC32 program that uses `GFXE` and `ImageLib` directly (the
+The `blitters` probe is a DCC32 program that uses `GFXE` and `ImageLib` directly (the
 units compile outside the game: they need only VCL units), fills source and destination buffers
 from a seeded `Random`, calls every routine of section 5.2 on a battery of cases (both formats,
 widths 1 to 70 so that every alignment and tail length occurs, clip rectangles that cut each edge
@@ -624,20 +623,19 @@ interface IDisplayHost {
 ## 9. Frame oracle
 
 The oracle of this layer is the rebuilt game in windowed mode, which draws in `pfRGB555` through
-`Windows16DC`. `tools/oracle/frames.py` (planned in `testing.md` 4) captures reference frames:
+`Windows16DC`. The frame capture harness (planned in `testing.md` 4) captures reference frames:
 
 1. Capture point: a debugger breakpoint on `WindowsDC.BltSurface`, where the back surface is
    complete and the cursor is drawn. The recovery has no frame capture tooling of its own (reply of
-   2026-10-25) and confirmed this is the approach it would take: run the game under cdb on the
-   hidden desktop as `playtest.py` does (the scripts under `D:\Build\oracle\cdb\` show the
-   breakpoint syntax, the module bases and the registry handling), read `FBack1`'s `Width`,
+   2026-10-25) and confirmed this approach: run the game under cdb on a hidden desktop as the
+   playtest harness does, read `FBack1`'s `Width`,
    `Height`, `Pitch` and `FBits` (bottom-up layout), dump the bits with `.writemem <file> <bits>
    L<pitch*height>`, and convert to a top-down 555 image outside the game, written as
    `frame-<n>.raw` with a small JSON of size and frame number. Copying the window with `PrintWindow`
    or `BitBlt` is not used: on the non-interactive desktop the copy can come back black. The frame
    number is `AoWHSMap.Frame` in a game and the display's frame count otherwise; a capture can also
    be conditioned on game state such as `AoWHSMap.Day`.
-2. Fixtures: a list in `tests/frames/fixtures.toml`, each with a save or scene, a frame number to
+2. Fixtures: a TOML fixture manifest, each entry with a save or scene, a frame number to
    capture, the window size (640 by 480 unless stated), the registry settings (windowed, detail
    level, no intro), the mouse position (outside the window unless the fixture states one, so that
    no cursor is drawn), and `RandSeed` fixed as the playtest harness does. The first set: the title
@@ -645,8 +643,8 @@ The oracle of this layer is the rebuilt game in windowed mode, which draws in `p
    with the map scrolled by a scripted mouse position; one city window, one unit info window, one
    spellbook page opened by scripted clicks; `heroes` at the first tactical combat frame.
 3. The port renders the same fixture with the same script through `SdlDisplayController` in headless-presenter
-   mode (a `Present` that writes the frame to a file instead of a window) and
-   `tools/oracle/compare_frames.py` compares the two 555 images pixel for pixel, writes the count of
+   mode (a `Present` that writes the frame to a file instead of a window) and the frame comparator
+   compares the two 555 images pixel for pixel, writes the count of
    differing pixels, the first differing pixel, and a PNG with the differences highlighted, and
    applies the fixture's masks (rectangles excluded from the comparison; the first known one is the
    frame rate label, drawn only in debug mode, so none is expected at first).

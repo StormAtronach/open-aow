@@ -3,7 +3,8 @@
 State: draft, 2026-10-24. Covers the engine's object persistence (property tables, storage
 streams, the compressed container), what the port must preserve, how the transpiled persistence
 code meets the shim, and the round trip milestone that proves it. The format description comes
-from `D:\git\aow\doc\persistence.md` and from `src/delphi3/Engine.pas` as read on 2026-10-24.
+from `doc/persistence.md` and `src/delphi3/Engine.pas` of the `aow` recovery repository as read on
+2026-10-24.
 Sections 1 and 5 were revised on 2026-11-06 for milestone 9.7 (brief 9.7-4): the format is the
 engine image and the format of the original files, and the disk format is the port's own
 (`own-formats.md`). Section 5 was revised on 2026-11-07 for PE-1, step 1 of the exit from the
@@ -218,7 +219,7 @@ shim's streams and strings, the metaclass registry and the layout model, on abou
 
 Caveat: the reduced engine's `EngineObject` differs from the real one (`CreateEObject` takes a
 `EngineObject` owner, the storage mode is an integer), so the units are a separate transpile input,
-under `tests/roundtrip-model/`, not part of the game's transpile set.
+not part of the game's transpile set.
 
 ### M1b: round trip on the real engine
 
@@ -231,11 +232,11 @@ extends diplomatic history and rounds the bit lists' capacity to 32 bits, as the
 decompile does. A file the original wrote before any load (a shipped save or map) therefore does
 not round trip in the original either. Found by brief 2.2 on 2026-10-26.
 
-The measure is therefore the original engine's own output after a load: the oracle's autosaves
-(`D:\Build\oracle\original\<scenario>\<label>\day-NN.asg`, `testing.md` section 3), which the
+The measure is therefore the original engine's own output after a load: the oracle's per-day
+autosaves (`testing.md` section 3), which the
 original game wrote from a loaded game. Each one, loaded and saved by the port with the headless
 host's viewport set to the size the oracle runs had, equals itself after inflation, ignoring only
-`AoWHSMap` ids `$37` and `$3A` (the wall-clock turn time, the same ids `playtest.py compare`
+`AoWHSMap` ids `$37` and `$3A` (the wall-clock turn time, the same ids the playtest comparator
 ignores). The shipped saves and maps are loaded without reaching a TODO, and their differences
 are listed by cause. The tactical maps under `TCMaps` load only inside a tactical combat and
 belong to the tactical oracle run.
@@ -293,9 +294,8 @@ byte of a file:
 - An id that no kind registered reads as `UnknownOrder` or `UnknownProposal`, which writes the
   stored values back unchanged.
 - A registered kind holds only its own fields and drops a value that a file holds in a field the
-  kind does not use, so that value writes back as 0 and the zero rule omits it (decision X20 of
-  `data/rewrite/roadmap.md`). The 9.6-0 census (`data/rewrite/9.6-census.md`) found no such value
-  in the 401 files it read. Two values outside the kinds' own fields stay in the common part:
+  kind does not use, so that value writes back as 0 and the zero rule omits it. The 9.6-0 census
+  found no such value in the 401 files it read. Two values outside the kinds' own fields stay in the common part:
   `OtherPlayer`, which the census finds written for every kind (255 for the kinds that name no
   other player), stays a field of `DiplomaticAction`, and the message is a member of the
   `DiplomaticProposal` base.

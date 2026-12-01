@@ -16,7 +16,7 @@ namespace Aow.Game.World.Terrain;
 
 // { ot=1 }
 // Amount, GenerateMode
-public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget
+public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver
 {
 
     // Gems.pas:53
@@ -43,16 +43,7 @@ public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITa
         }
     }
 
-    // Gems.pas:119
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 4354)
-        {
-            ArmyEntered(message.Param[0].As<ArmyHexSprite>());
-            return;
-        }
-    }
+    public virtual void ArmyPlaced(ArmyHexSprite sprite, MapFieldVisit visit) => ArmyEntered(sprite);
 
     public virtual bool? UpdateAITarget(AITargetQuery query, MapFieldVisit visit)
     {
@@ -61,7 +52,7 @@ public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITa
             AITargetInfo info = query.Info;
             AITargetData data = query.Data;
             int priority = data.Priority;
-            priority = UpdateAITarget(in info, priority);
+            priority = UpdateAITarget(in info, priority: priority);
             query.Info = info;
             data.Priority = priority;
             query.Data = data;

@@ -3,8 +3,8 @@
 # The rule reports a conversion in a member this file does not name. One entry allows every
 # conversion of every kind in that member, including conversions in lambdas and local functions
 # inside it and in both accessors of a property. The list shrinks as the enum work removes the
-# conversions: delete a line with the conversion it allows. Regenerate with
-# tools/rewrite/enum-census (verify mode checks the file in the product layer).
+# conversions: delete a line with the conversion it allows. Regenerate it with the enum census
+# tool, whose verify mode checks this file.
 #
 M:Aow.FlagsExtensions.MemberBits(System.Type)~System.Collections.Generic.IEnumerable{System.ValueTuple{System.String,System.Int32}}
 M:Aow.FrameFixture.Run(System.String,System.String,System.String,System.String,System.Nullable{System.Int32})~System.Int32
@@ -48,7 +48,6 @@ M:Aow.Game.Combat.DamageTypeConversions.<G>$639BF2643C6240B9770A6B61A98165C8.ToD
 M:Aow.Game.Combat.DamageTypeConversions.<G>$C2508D54DDEF202676F918945F876A91.ToFlag~Aow.Game.Combat.DamageTypes
 M:Aow.Game.Commands.CombatAbilityRangedTokenEvent.NextStrike
 M:Aow.Game.Commands.HeroUpdateTokenEvent.Execute(Aow.Game.Net.TokenExecutor)~Aow.Game.Net.ExecuteResult
-M:Aow.Game.Draw.ArmyHexSprite.MapFieldMessageProc(Aow.Game.World.Map.MapFieldMessage@)
 M:Aow.Game.Draw.BattleEffectSprite.NewFrame(System.Object,System.EventArgs)
 M:Aow.Game.Draw.DisplayController.BlitInvalidatedSurface(System.Int32)~Aow.Game.Draw.DisplayControllerError
 M:Aow.Game.Draw.DisplayController.BlitSurface(System.Int32)~Aow.Game.Draw.DisplayControllerError
