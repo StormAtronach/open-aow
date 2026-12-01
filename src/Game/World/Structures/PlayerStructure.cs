@@ -201,17 +201,17 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
     }
 
     public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
-        => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && !GetRazed() && Player is { Value: not -1 } player
+        => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && !GetRazed() && Player.NormalizeOptional() is { } player
             ? player == PlayerId.Independent ? (Resource.Claimed ? PlayerId.Independent : null) : player
             : null;
 
     public virtual MoveAction GetMoveAction(PlayerId? player, MoveAction currentAction, MapFieldVisit visit)
         => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
-            ? GetMoveAction(player, action: currentAction)
+            ? GetMoveAction(player.NormalizeOptional(), action: currentAction)
             : currentAction;
 
     public virtual PlayerId? GetPlayerSeen(MapFieldVisit visit, bool seenAlways)
-        => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && Player is { Value: not -1 } player ? player : null;
+        => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null ? Player.NormalizeOptional() : null;
 
     public virtual ProductionControl? GetProductionControl(MapFieldVisit visit) => null;
 

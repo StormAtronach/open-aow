@@ -231,7 +231,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     {
         if (visit.HexNumber == 0 && !visit.Field.GetMagicShieldActive())
         {
-            Army.IncomingStorm(storm, distance: distance, player: player);
+            Army.IncomingStorm(storm, distance: distance, player: player.NormalizeOptional());
         }
     }
 
@@ -252,16 +252,15 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     }
 
     public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
-        => visit.HexNumber == 0 && Army.Player is { Value: not -1 } player ? player : null;
+        => visit.HexNumber == 0 ? Army.Player.NormalizeOptional() : null;
 
     public virtual MoveAction GetMoveAction(PlayerId? player, MoveAction currentAction, MapFieldVisit visit)
-        => visit.HexNumber == 0 ? Army.GetMoveAction(player) : currentAction;
+        => visit.HexNumber == 0 ? Army.GetMoveAction(player.NormalizeOptional()) : currentAction;
 
     public virtual PlayerId? GetPlayerSeen(MapFieldVisit visit, bool seenAlways)
         => visit.HexNumber == 0
             && (seenAlways || Army.ConcealedUnits != AbilityRules.ArmySelectionMasks[Army.Units.Count])
-            && Army.Player is { Value: not -1 } player
-            ? player
+            ? Army.Player.NormalizeOptional()
             : null;
 
     public virtual bool IncomingNegotiateRequest(NegotiateRequestEventLog request, MapFieldVisit visit)

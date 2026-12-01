@@ -202,6 +202,7 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPres
     // PoisonC.pas:158
     public void TriggerDamage()
     {
+        PlayerId? normalizedPlayer = Player.NormalizeOptional();
         MapLevel level = Owner.Owner;
         int hexY = HexY;
         int hexX = HexX;
@@ -213,7 +214,7 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPres
             {
                 int distance = walk.Radius;
                 level.GetField(walk.X, walk.Y).Visit<IStormTarget>((target, visit) =>
-                    target.TakeStorm(StormType.Pestilence, distance: distance, player: Player, visit: visit));
+                    target.TakeStorm(StormType.Pestilence, distance: distance, player: normalizedPlayer, visit: visit));
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref hexNumberWalkData);

@@ -1,6 +1,8 @@
+using System.Reflection;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Animations;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -30,6 +32,26 @@ public sealed class MapFieldNotificationTests
         public override int GetHitPoints() => 10;
 
         public override int GetHits() => 10;
+
+        public override int GetDefense() => 2;
+
+        public override int GetResistance() => 2;
+
+        public override int GetObtainValue() => 50;
+
+        public override int UnitGraphicsResourceIndex => 0;
+
+        public override bool GetTransporter() => false;
+
+        public override int GetTransportCapacity() => 0;
+
+        public override UnitType GetUnitType() => default;
+
+        public override UnitSize UnitSize => default;
+
+        public override Alignment GetAlignment() => default;
+
+        public override string GetName() => "MinimalUnit";
 
         public override MoveTypes GetMoveTypes() => MoveTypes.Walking;
 
@@ -72,28 +94,6 @@ public sealed class MapFieldNotificationTests
             => log.Add($"{label}:{storm}:{distance}:{PlayerIdExtensions.ToOriginal(player)}:{visit.HexNumber}");
     }
 
-    private sealed class StubStormArmySprite(int priority, StormDamage part) : ArmyHexSprite(null)
-    {
-        public int StormDamageCalls { get; private set; }
-        public int TakeStormCalls { get; private set; }
-
-        public override int GetShowPriority() => priority;
-
-        public override StormDamage GetStormDamage(StormType storm, int distance, in StormDamageInfo context, MapFieldVisit visit)
-        {
-            StormDamageCalls++;
-            return visit.Field.GetMagicShieldActive() ? default : part;
-        }
-
-        public override void TakeStorm(StormType storm, int distance, PlayerId? player, MapFieldVisit visit)
-        {
-            if (visit.HexNumber == 0 && !visit.Field.GetMagicShieldActive())
-            {
-                TakeStormCalls++;
-            }
-        }
-    }
-
     private sealed class MagicShieldSprite(int priority) : HexSprite(null!)
     {
         public override int GetShowPriority() => priority;
@@ -107,15 +107,6 @@ public sealed class MapFieldNotificationTests
                 message.Param = param;
             }
         }
-    }
-
-    private sealed class SpyRestoreTerrain(int priority) : ImageLibraryTerrainMapObject(null!)
-    {
-        public int RestoreCalls { get; private set; }
-
-        public override int GetShowPriority() => priority;
-
-        public override void RestoreTerrain(MapFieldVisit visit) => RestoreCalls++;
     }
 
     private sealed class PrioritizedImageLibraryTerrain(int priority) : ImageLibraryTerrainMapObject(null!)
@@ -155,7 +146,28 @@ public sealed class MapFieldNotificationTests
 
     private sealed class TestMultiHexResource : MultiHexMapObjectResource
     {
-        public TestMultiHexResource() : base(null!)
+        public TestMultiHexResource(bool setHex0 = true, bool setHex1 = false) : base(null!)
+        {
+            Holder = EngineFixture.Engine;
+            if (setHex0)
+            {
+                TerrainList.SetTerrain(0, value: 1);
+            }
+
+            if (setHex1)
+            {
+                TerrainList.SetTerrain(1, value: 1);
+            }
+
+            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
+            attach.Payload = EngineFixture.Engine;
+            MessageProc(ref attach, sender: this);
+        }
+    }
+
+    private sealed class TestTeleportResource : Teleport.Resource
+    {
+        public TestTeleportResource() : base(null!)
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
@@ -165,7 +177,7 @@ public sealed class MapFieldNotificationTests
         }
     }
 
-    private static (StrategicMap Map, MapLevel Level) CreateStrategicMap(int width = 5, int height = 5)
+    private static (StrategicMap Map, MapLevel Level) CreateStrategicMap(int width = 5, int height = 5, bool withPlayers = false)
     {
         StrategicMap map = new(null, holder: EngineFixture.Engine) { Day = 2 };
         MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = map };
@@ -178,6 +190,24 @@ public sealed class MapFieldNotificationTests
         EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
         attach.Payload = EngineFixture.Engine;
         level.MessageProc(ref attach, sender: map);
+
+        if (withPlayers)
+        {
+            while (map.Players.Count < 3)
+            {
+                Player added = new(null) { Holder = EngineFixture.Engine };
+                added.SetOwner(map.Players);
+            }
+
+            for (int slot = 0; slot < 3; slot++)
+            {
+                Player player = map.Players[slot];
+                player.PlayerIndex = PlayerId.FromInt32(slot);
+                player.Status = PlayerStatus.Playing;
+                player.PlayerType = slot == 0 ? PlayerType.Independent : PlayerType.Human;
+            }
+        }
+
         return (map, level);
     }
 
@@ -271,43 +301,143 @@ public sealed class MapFieldNotificationTests
         }
     }
 
-    // M1 0x10 pin: ClearTerrain disposes plain MapObject, keeps AbstractHexagon, and gates UnitHexSprite and Fire on Editting.
+    private sealed class TrackedSmokeCloud(CustomNode owner, int priority = 160) : SmokeCloud(owner)
+    {
+        public bool IsDisposed { get; private set; }
+
+        public override int GetShowPriority() => priority;
+
+        public override void Dispose()
+        {
+            IsDisposed = true;
+            base.Dispose();
+        }
+    }
+
+    private sealed class TrackedTerrainMapObject(int priority = 170) : TerrainMapObject(null)
+    {
+        public int ClearTerrainCalls { get; private set; }
+        public int LastClearedHexNumber { get; private set; } = -1;
+        public bool IsDisposed { get; private set; }
+
+        public override int GetShowPriority() => priority;
+
+        public override void ClearTerrain(MapField? mapField, int hexNumber)
+        {
+            ClearTerrainCalls++;
+            LastClearedHexNumber = hexNumber;
+            base.ClearTerrain(mapField, hexNumber);
+        }
+
+        public override void Dispose()
+        {
+            IsDisposed = true;
+            base.Dispose();
+        }
+    }
+
+    private sealed class TrackedHolyGround(int priority = 180) : HolyGround(null)
+    {
+        public bool IsDisposed { get; private set; }
+
+        public override int GetShowPriority() => priority;
+
+        public override void Dispose()
+        {
+            IsDisposed = true;
+            base.Dispose();
+        }
+    }
+
+    private sealed class TrackedPoisonPlant(int priority = 190) : PoisonPlant(null)
+    {
+        public bool IsDisposed { get; private set; }
+
+        public override int GetShowPriority() => priority;
+
+        public override void Dispose()
+        {
+            IsDisposed = true;
+            base.Dispose();
+        }
+    }
+
+    // M1 0x10 pin (item 7): exercises real TerrainMapObject.ClearTerrain, Crop, PoisonCloud,
+    // SmokeCloud, Fire, AbstractHexagon, UnitHexSprite, and separates MapObject's terrain test
+    // from its hex 0 test.
     [Fact]
     public void ClearTerrainDisposesMapObjectKeepsAbstractHexagonAndGatesEditorSprites()
     {
         (StrategicMap map, MapLevel level) = CreateStrategicMap();
         using StrategicMap ownedMap = map;
         using IDisposable scope = EngineFixture.UseMap(map);
-        using TestMultiHexResource resource = new();
+        using TestMultiHexResource hex0TerrainResource = new(setHex0: true, setHex1: false);
+        using TestMultiHexResource noTerrainResource = new(setHex0: false, setHex1: false);
+        using TestMultiHexResource hex1OnlyTerrainResource = new(setHex0: false, setHex1: true);
+        using TestTerrainResource terrainMapObjectResource = new(decorationType: 2);
+        using TestImageLibraryResource cropResource = new();
 
         MapField field = level.GetField(2, 2);
-        TrackedMapObject plainObject = new() { Holder = EngineFixture.Engine };
-        plainObject.SetResource(resource);
+
+        // Separate MapObject's hex == 0 test from its terrain != null test.
+        TrackedMapObject mapObjectHexZeroNoTerrain = new(priority: 100) { Holder = EngineFixture.Engine };
+        mapObjectHexZeroNoTerrain.SetResource(noTerrainResource);
+        TrackedMapObject mapObjectHexOneWithTerrain = new(priority: 101) { Holder = EngineFixture.Engine };
+        mapObjectHexOneWithTerrain.SetResource(hex1OnlyTerrainResource);
+        TrackedMapObject mapObjectHexOneNoTerrain = new(priority: 102) { Holder = EngineFixture.Engine };
+        mapObjectHexOneNoTerrain.SetResource(noTerrainResource);
+
+        TrackedTerrainMapObject terrainObject = new() { Holder = EngineFixture.Engine };
+        terrainObject.SetResource(terrainMapObjectResource);
         TrackedAbstractHexagon hexagon = new() { Holder = EngineFixture.Engine };
-        hexagon.SetResource(resource);
+        hexagon.SetResource(hex0TerrainResource);
+        TrackedCrop crop = new() { Holder = EngineFixture.Engine };
+        crop.SetResource(cropResource);
         TrackedUnitHexSprite unitSprite = new() { Holder = EngineFixture.Engine };
         TrackedFire fire = new() { Holder = EngineFixture.Engine };
-        fire.SetResource(resource);
+        fire.SetResource(hex0TerrainResource);
+        TrackedPoisonCloud poisonCloud = new() { Holder = EngineFixture.Engine };
+        poisonCloud.SetResource(hex0TerrainResource);
+        TrackedSmokeCloud smokeCloud = new(null!) { Holder = EngineFixture.Engine };
+        smokeCloud.SetResource(hex0TerrainResource);
 
-        _ = field.AddHexSprite(plainObject, hexNumber: 0);
+        _ = field.AddHexSprite(mapObjectHexZeroNoTerrain, hexNumber: 0);
+        _ = field.AddHexSprite(mapObjectHexOneWithTerrain, hexNumber: 1);
+        _ = field.AddHexSprite(mapObjectHexOneNoTerrain, hexNumber: 1);
+        _ = field.AddHexSprite(terrainObject, hexNumber: 0);
         _ = field.AddHexSprite(hexagon, hexNumber: 0);
+        _ = field.AddHexSprite(crop, hexNumber: 0);
         _ = field.AddHexSprite(unitSprite, hexNumber: 0);
         _ = field.AddHexSprite(fire, hexNumber: 0);
+        _ = field.AddHexSprite(poisonCloud, hexNumber: 0);
+        _ = field.AddHexSprite(smokeCloud, hexNumber: 0);
 
         map.ClearTerrain(2, 2, L: 0, radius: 0, terrainType: -1);
 
-        Assert.True(plainObject.IsDisposed);
+        Assert.True(mapObjectHexZeroNoTerrain.IsDisposed);
+        Assert.True(mapObjectHexOneWithTerrain.IsDisposed);
+        Assert.False(mapObjectHexOneNoTerrain.IsDisposed);
+        Assert.Equal(1, terrainObject.ClearTerrainCalls);
+        Assert.Equal(0, terrainObject.LastClearedHexNumber);
+        Assert.True(terrainObject.IsDisposed);
         Assert.False(hexagon.IsDisposed);
+        Assert.False(crop.IsDisposed);
         Assert.False(unitSprite.IsDisposed);
         Assert.False(fire.IsDisposed);
+        Assert.False(poisonCloud.IsDisposed);
+        Assert.False(smokeCloud.IsDisposed);
 
-        // In editor mode, UnitHexSprite and Fire both clear while AbstractHexagon still keeps its sprite.
+        // In editor mode, UnitHexSprite, Fire, PoisonCloud, and SmokeCloud clear while AbstractHexagon and Crop stay.
         map.Status |= HexSpriteMapStatuses.Editting;
         map.ClearTerrain(2, 2, L: 0, radius: 0, terrainType: -1);
 
+        Assert.False(mapObjectHexOneNoTerrain.IsDisposed);
         Assert.False(hexagon.IsDisposed);
+        Assert.False(crop.IsDisposed);
         Assert.True(unitSprite.IsDisposed);
         Assert.True(fire.IsDisposed);
+        Assert.True(poisonCloud.IsDisposed);
+        Assert.True(smokeCloud.IsDisposed);
     }
 
     // M1 0x11 pin: GetDecorationType returns -1 on empty field, continues past -1 preset, and stops on first non-negative answer.
@@ -335,48 +465,69 @@ public sealed class MapFieldNotificationTests
         Assert.Equal(4, field.GetDecorationType());
     }
 
-    // M3 0x1102, 0x1103, 0x1124, 0x1140, 0x1142 pin: all five army presence events dispatch in reverse sprite order.
+    // M3 0x1102, 0x1103, 0x1124, 0x1140, 0x1142 pin (item 7): exercises real PlaceOnMap,
+    // ArmyUpdated, MoveTo (past a real Teleport), and RemoveFromMap senders.
     [Fact]
-    public void ArmyPresenceNotificationsVisitObserversInPriorityOrderAndTeleportOverridesStructure()
+    public void ArmyPresenceNotificationsRunRealSendersAndTeleportArmyMoving()
     {
-        (StrategicMap map, MapLevel level) = CreateStrategicMap();
+        using GamePack pack = GamePack.Create(null!, holder: EngineFixture.Engine);
+        using IDisposable packScope = EngineFixture.UsePack(pack);
+        _ = new UnitGraphicsResource(pack.UnitGraphicsResources) { Holder = EngineFixture.Engine };
+
+        (StrategicMap map, MapLevel level) = CreateStrategicMap(withPlayers: true);
         using StrategicMap ownedMap = map;
         using IDisposable scope = EngineFixture.UseMap(map);
+        using TestTeleportResource teleportResource = new();
 
-        MapField field = level.GetField(1, 1);
-        MapField destination = level.GetField(3, 2);
+        MapField origin = level.GetField(1, 1);
+        MapField nonTeleportTarget = level.GetField(2, 1);
+        MapField teleportDestination = level.GetField(3, 2);
+        origin.SetTerrain(TerrainType.Grass);
+        nonTeleportTarget.SetTerrain(TerrainType.Grass);
+        teleportDestination.SetTerrain(TerrainType.Grass);
+
+        Teleport teleport = new(null) { Holder = EngineFixture.Engine, EditMode = true };
+        teleport.SetResource(teleportResource);
+        typeof(Teleport)
+            .GetProperty("Destination", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(teleport, value: new MapCoordinate(3, 2, 0));
+        Assert.True(teleport.PlaceHex(map.MapContainer!, hexX: 1, hexY: 1, hexLevel: 0));
+        teleport.EditMode = false;
+
         List<string> log = [];
+        SpyPresenceObserver originBottom = new(priority: 100, log: log, label: "origin-bottom");
+        SpyPresenceObserver originTop = new(priority: 200, log: log, label: "origin-top");
+        SpyPresenceObserver destObserver = new(priority: 150, log: log, label: "dest");
+        _ = origin.AddHexSprite(originBottom, hexNumber: 0);
+        _ = origin.AddHexSprite(originTop, hexNumber: 0);
+        _ = teleportDestination.AddHexSprite(destObserver, hexNumber: 0);
 
-        SpyPresenceObserver bottom = new(priority: 100, log: log, label: "bottom");
-        SpyPresenceObserver top = new(priority: 200, log: log, label: "top");
-        _ = field.AddHexSprite(bottom, hexNumber: 0);
-        _ = field.AddHexSprite(top, hexNumber: 0);
+        ArmyHexSprite armySprite = CreateArmyOnField(origin, player: PlayerId.Player1);
+        _ = armySprite.PlaceOnMap();
+        armySprite.ArmyUpdated(sender: armySprite);
 
-        ArmyHexSprite armySprite = CreateArmyOnField(field, player: PlayerId.Player1);
+        // Moving to a non-matching hex invokes ArmyMoving without firing Teleport's destination animation.
+        _ = armySprite.MoveTo(nonTeleportTarget, moveCost: 0);
+        Assert.Null(origin.FindHexSprite(typeof(ImageSequenceAnimation)));
+        Assert.Null(nonTeleportTarget.FindHexSprite(typeof(ImageSequenceAnimation)));
 
-        field.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyPlaced(armySprite, visit: visit));
-        field.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyChanged(armySprite, visit: visit));
-        field.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyMoving(armySprite, destination: destination, visit: visit));
-        field.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyArrived(armySprite, visit: visit));
-        field.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyRemoved(armySprite, visit: visit));
+        // Move back to origin, then move to the Teleport's exact Destination: Teleport.ArmyMoving fires real animations.
+        _ = armySprite.MoveTo(origin, moveCost: 0);
+        _ = armySprite.MoveTo(teleportDestination, moveCost: 0);
+        Assert.NotNull(origin.FindHexSprite(typeof(ImageSequenceAnimation)));
+        Assert.NotNull(teleportDestination.FindHexSprite(typeof(ImageSequenceAnimation)));
 
-        Assert.Equal(
-            [
-                "top:placed:0", "bottom:placed:0",
-                "top:changed:0", "bottom:changed:0",
-                "top:moving:3,2", "bottom:moving:3,2",
-                "top:arrived:0", "bottom:arrived:0",
-                "top:removed:0", "bottom:removed:0",
-            ],
-            actual: log);
+        armySprite.RemoveFromMap();
 
-        // Pin virtual/override dispatch on Structure and Teleport: Teleport.ArmyMoving overrides Structure.ArmyMoving.
-        System.Reflection.MethodInfo structureMethod = typeof(Structure).GetMethod(nameof(IArmyPresenceObserver.ArmyMoving))!;
-        System.Reflection.MethodInfo teleportMethod = typeof(Teleport).GetMethod(nameof(IArmyPresenceObserver.ArmyMoving))!;
-        Assert.True(structureMethod.IsVirtual);
-        Assert.Equal(typeof(Structure), structureMethod.DeclaringType);
-        Assert.Equal(typeof(Teleport), teleportMethod.DeclaringType);
-        Assert.Equal(structureMethod, teleportMethod.GetBaseDefinition());
+        Assert.Contains("origin-top:placed:0", collection: log);
+        Assert.Contains("origin-bottom:placed:0", collection: log);
+        Assert.True(log.IndexOf("origin-top:placed:0") < log.IndexOf("origin-bottom:placed:0"));
+        Assert.Contains("origin-top:changed:0", collection: log);
+        Assert.Contains("origin-bottom:changed:0", collection: log);
+        Assert.Contains("origin-top:moving:3,2", collection: log);
+        Assert.Contains("origin-bottom:moving:3,2", collection: log);
+        Assert.Contains("dest:arrived:0", collection: log);
+        Assert.Contains("dest:removed:0", collection: log);
     }
 
     // M4 0x1105 pin: Fire.TriggerDamage visits every IFireTarget and burns Crop on the same field.
@@ -438,20 +589,64 @@ public sealed class MapFieldNotificationTests
         Assert.Null(field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(bothImmuneArmy, visit: visit)));
     }
 
-    // M4 0x1132 pin: MapField.RestoreTerrain visits ImageLibraryTerrainMapObject overrides.
+    // M4 0x1132 pin (item 7): MapField.RestoreTerrain runs real HolyGround and PoisonPlant
+    // restoration with player and duration guards in both passing and failing states.
     [Fact]
-    public void RestoreTerrainVisitsImageLibraryTerrainOverrides()
+    public void RestoreTerrainRunsRealHolyGroundAndPoisonPlantWithGuardsInBothStates()
     {
-        MapField field = new(null) { Holder = EngineFixture.Engine };
-        SpyRestoreTerrain spy = new(priority: 200) { Holder = EngineFixture.Engine };
+        (StrategicMap map, MapLevel level) = CreateStrategicMap();
+        using StrategicMap ownedMap = map;
+        using IDisposable scope = EngineFixture.UseMap(map);
+        using TestImageLibraryResource terrainResource = new();
+
+        MapField field = level.GetField(2, 2);
         PrioritizedImageLibraryTerrain plain = new(priority: 100) { Holder = EngineFixture.Engine };
+        plain.SetResource(terrainResource);
+
+        TrackedHolyGround holyGround = new()
+        {
+            Holder = EngineFixture.Engine,
+            Player = PlayerId.Independent,
+            Duration = 3,
+            OriginalOverlay = -1,
+        };
+        holyGround.SetResource(terrainResource);
+        holyGround.SetOwner(field);
+
+        TrackedPoisonPlant poisonPlant = new()
+        {
+            Holder = EngineFixture.Engine,
+            CasterPlayer = PlayerId.Independent,
+            DaysRemaining = 2,
+            OriginalOverlay = -1,
+        };
+        poisonPlant.SetResource(terrainResource);
+        poisonPlant.SetOwner(field);
 
         _ = field.AddHexSprite(plain, hexNumber: 0);
-        _ = field.AddHexSprite(spy, hexNumber: 0);
+        _ = field.AddHexSprite(holyGround, hexNumber: 0);
+        _ = field.AddHexSprite(poisonPlant, hexNumber: 0);
 
+        // Player <= 0 fails the player guard on both real receivers.
         field.RestoreTerrain();
+        Assert.False(holyGround.IsDisposed);
+        Assert.False(poisonPlant.IsDisposed);
 
-        Assert.Equal(1, spy.RestoreCalls);
+        // Player > 0 with duration == 0 fails the duration guard on both real receivers.
+        holyGround.Player = PlayerId.Player1;
+        holyGround.Duration = 0;
+        poisonPlant.CasterPlayer = PlayerId.Player1;
+        poisonPlant.DaysRemaining = 0;
+        field.RestoreTerrain();
+        Assert.False(holyGround.IsDisposed);
+        Assert.False(poisonPlant.IsDisposed);
+
+        // Player > 0 and duration > 0 pass both guards and run real RestoreTerrain().
+        holyGround.Duration = 3;
+        poisonPlant.DaysRemaining = 2;
+        field.RestoreTerrain();
+        Assert.True(holyGround.IsDisposed);
+        Assert.True(poisonPlant.IsDisposed);
     }
 
     // M4 0x1150 pin: TriggerStormDamage passes storm, distance and player, and PoisonCloud disposes only on Fire at distance 0.
@@ -488,39 +683,51 @@ public sealed class MapFieldNotificationTests
         Assert.True(cloud.IsDisposed);
     }
 
-    // M4 0x1151 pin: RetrieveStormDamageInfo folds StormDamage across fields and skips magic-shielded fields.
+    // M4 0x1151 pin (item 7): RetrieveStormDamageInfo folds real ArmyHexSprite.GetStormDamage
+    // across unshielded fields and skips a real army on a magic-shielded field.
     [Fact]
     public void RetrieveStormDamageInfoFoldsStormDamageAcrossFieldsAndHonorsMagicShield()
     {
-        (StrategicMap map, MapLevel level) = CreateStrategicMap();
+        (StrategicMap map, MapLevel level) = CreateStrategicMap(withPlayers: true);
         using StrategicMap ownedMap = map;
         using IDisposable scope = EngineFixture.UseMap(map);
 
-        StubStormArmySprite centerArmy = new(
-            priority: 200,
-            part: new StormDamage(FriendlyValue: 10, EnemyValue: 20, FriendlyDamage: 3, EnemyDamage: 7))
-        {
-            Holder = EngineFixture.Engine,
-        };
-        StubStormArmySprite neighborArmy = new(
-            priority: 200,
-            part: new StormDamage(FriendlyValue: 5, EnemyValue: 30, FriendlyDamage: 2, EnemyDamage: 11))
-        {
-            Holder = EngineFixture.Engine,
-        };
-        StubStormArmySprite shieldedArmy = new(
-            priority: 200,
-            part: new StormDamage(FriendlyValue: 100, EnemyValue: 200, FriendlyDamage: 50, EnemyDamage: 60))
-        {
-            Holder = EngineFixture.Engine,
-        };
+        map.Players[PlayerId.Player1].DiplomaticRelations.ValidateHistory();
+        map.Players[PlayerId.Player2].DiplomaticRelations.ValidateHistory();
+        map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
 
-        _ = level.GetField(2, 2).AddHexSprite(centerArmy, hexNumber: 0);
-        _ = level.GetField(2, 1).AddHexSprite(neighborArmy, hexNumber: 0);
+        // Real unshielded enemy army on (2, 1) and real shielded enemy army on (2, 3).
+        MapField unshieldedField = level.GetField(2, 1);
+        ArmyHexSprite realUnshieldedArmy = CreateArmyOnField(unshieldedField, player: PlayerId.Player2);
+        _ = unshieldedField.AddHexSprite(realUnshieldedArmy, hexNumber: 0);
+
         MapField shieldedField = level.GetField(2, 3);
-        _ = shieldedField.AddHexSprite(shieldedArmy, hexNumber: 0);
-        _ = shieldedField.AddHexSprite(new MagicShieldSprite(priority: 100), hexNumber: 0);
+        ArmyHexSprite realShieldedArmy = CreateArmyOnField(shieldedField, player: PlayerId.Player2);
+        MagicShieldSprite shield = new(priority: 100);
+        _ = shieldedField.AddHexSprite(realShieldedArmy, hexNumber: 0);
+        _ = shieldedField.AddHexSprite(shield, hexNumber: 0);
 
+        // Real army on center field at non-zero hexNumber must also contribute zero.
+        MapField centerField = level.GetField(2, 2);
+        ArmyHexSprite nonZeroHexArmy = CreateArmyOnField(level.GetField(4, 4), player: PlayerId.Player2);
+        _ = centerField.AddHexSprite(nonZeroHexArmy, hexNumber: 1);
+
+        // Measure the single real unshielded army alone first.
+        AbilityRules.RetrieveStormDamageInfo(
+            PlayerId.Player1,
+            storm: StormType.Fire,
+            x: 2,
+            y: 1,
+            level: 0,
+            innerRadius: 0,
+            outerRadius: 0,
+            info: out StormDamageInfo singleInfo,
+            engine: EngineFixture.Engine);
+        Assert.True(singleInfo.EnemyDamage > 0, userMessage: "Real ArmyHexSprite.GetStormDamage must produce non-zero enemy damage.");
+        Assert.True(singleInfo.EnemyValue > 0, userMessage: "Real ArmyHexSprite.GetStormDamage must produce non-zero enemy value.");
+
+        // Fold across center (2, 2) with outerRadius 1 covering unshielded (2, 1), shielded (2, 3), and non-zero hex on (2, 2).
         AbilityRules.RetrieveStormDamageInfo(
             PlayerId.Player1,
             storm: StormType.Fire,
@@ -529,17 +736,30 @@ public sealed class MapFieldNotificationTests
             level: 0,
             innerRadius: 0,
             outerRadius: 1,
-            info: out StormDamageInfo info,
+            info: out StormDamageInfo shieldedFoldInfo,
             engine: EngineFixture.Engine);
 
-        Assert.Equal(PlayerId.Player1, info.Player);
-        Assert.Equal(15, info.FriendlyValue);
-        Assert.Equal(50, info.EnemyValue);
-        Assert.Equal(5, info.FriendlyDamage);
-        Assert.Equal(18, info.EnemyDamage);
-        Assert.Equal(1, centerArmy.StormDamageCalls);
-        Assert.Equal(1, neighborArmy.StormDamageCalls);
-        Assert.Equal(1, shieldedArmy.StormDamageCalls);
+        Assert.Equal(PlayerId.Player1, shieldedFoldInfo.Player);
+        Assert.Equal(singleInfo.EnemyValue, shieldedFoldInfo.EnemyValue);
+        Assert.Equal(singleInfo.EnemyDamage, shieldedFoldInfo.EnemyDamage);
+        Assert.Equal(singleInfo.FriendlyValue, shieldedFoldInfo.FriendlyValue);
+        Assert.Equal(singleInfo.FriendlyDamage, shieldedFoldInfo.FriendlyDamage);
+
+        // Removing the magic shield causes the second real army to enter the fold and double the totals.
+        _ = shieldedField.RemoveHexSprite(shield);
+        AbilityRules.RetrieveStormDamageInfo(
+            PlayerId.Player1,
+            storm: StormType.Fire,
+            x: 2,
+            y: 2,
+            level: 0,
+            innerRadius: 0,
+            outerRadius: 1,
+            info: out StormDamageInfo unshieldedFoldInfo,
+            engine: EngineFixture.Engine);
+
+        Assert.Equal(singleInfo.EnemyValue * 2, unshieldedFoldInfo.EnemyValue);
+        Assert.Equal(singleInfo.EnemyDamage * 2, unshieldedFoldInfo.EnemyDamage);
 
         // Pin StormDamage operator + directly as well.
         StormDamage sum = new StormDamage(FriendlyValue: 1, EnemyValue: 2, FriendlyDamage: 3, EnemyDamage: 4)

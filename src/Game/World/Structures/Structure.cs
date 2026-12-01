@@ -277,7 +277,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
 
     public virtual bool GetDefenseRequirements(PlayerId? player, ref DefenseRequirements requirements, MapFieldVisit visit)
         => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
-            && GetDefenseRequirements(player, requirements: ref requirements);
+            && GetDefenseRequirements(player.NormalizeOptional(), requirements: ref requirements);
 
     public virtual bool ConnectsRoads(MapFieldVisit visit)
             => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && Resource.ConnectRoads;
