@@ -13,14 +13,13 @@ public class TurnUndeadSpellCombatAction(CustomNode owner) : CombatSpellCombatAc
     public new const int ClassId = 131_788;
 
     // CombatSpells.pas:867
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         if (Damage != 0)
         {
             CombatObject source = combat.CombatData.FindId(SourceId);
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
-            if (!target.Status.Contains(CombatObjectStatuses.Destroyed))
+            if (combat.CombatData.FindId(TargetId) is CombatUnit { Troop.IsRetired: false } target && !target.Status.Contains(CombatObjectStatuses.Destroyed))
             {
                 _ = GetEngine().GamePack.AbilityControl[AbilityId.TurnedUndead].Expand(target.Troop);
                 UnitEnchantmentAbilityData data = target.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.TurnedUndead);

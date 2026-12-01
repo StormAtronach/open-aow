@@ -10665,6 +10665,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.CombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner"
       }
     }
@@ -10998,6 +10999,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.CombatObjectTurnDoneCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "CombatObjectTurnDoneCombatAction.CombatObjectId": 0,
         "EngineObject._owner": "$owner"
       }
@@ -11790,6 +11792,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.CommandCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "CommandCombatAction.AbilityId": 0,
         "CommandCombatAction.Successful": false,
         "EngineObject._owner": "$owner",
@@ -12189,6 +12192,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.DamageCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DamageCombatAction.Damage": 0,
         "DamageCombatAction.DamageDone": 0,
         "DamageCombatAction.DamageTypes": 0,
@@ -13375,6 +13379,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.DispelMagicAbilityCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DispelMagicCombatAction.EnchantmentIds": {
           "$type": "Aow.Engine.Collections.Int32List",
           "Int32List._capacity": 0,
@@ -13435,6 +13440,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.DispelMagicCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DispelMagicCombatAction.EnchantmentIds": {
           "$type": "Aow.Engine.Collections.Int32List",
           "Int32List._capacity": 0,
@@ -14056,6 +14062,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.EntangleCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "EntangleCombatAction.Successful": false,
         "SingleTargetCombatAction.Mode": 0,
@@ -14948,6 +14955,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.FleeCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "FleeCombatAction.ObjectId": 0
       }
@@ -15195,6 +15203,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.HealingCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "SingleTargetCombatAction.Mode": 0,
         "SingleTargetCombatAction.SourceId": 0,
@@ -16085,6 +16094,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.InvokeDeathCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "InvokeDeathCombatAction.Successful": false,
         "SingleTargetCombatAction.Mode": 0,
@@ -21185,6 +21195,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.MoveWallCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "MoveWallCombatAction.CombatObjectId": 0,
         "MoveWallCombatAction.InsideWall": 0
@@ -21317,6 +21328,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.NewCombatRoundCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner"
       }
     }
@@ -21327,6 +21339,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.NewCombatTurnCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "NewCombatTurnCombatAction.CombatPlayer": 0
       }
@@ -23757,6 +23770,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.PossessCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "PossessCombatAction.Successful": false,
         "SingleTargetCombatAction.Mode": 0,
@@ -24304,6 +24318,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.RangedAttackCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DamageCombatAction.Damage": 0,
         "DamageCombatAction.DamageDone": 0,
         "DamageCombatAction.DamageTypes": 0,
@@ -25156,6 +25171,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.SelfDestructCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DamageCombatAction.Damage": 0,
         "DamageCombatAction.DamageDone": 0,
         "DamageCombatAction.DamageTypes": 0,
@@ -25197,6 +25213,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.SingleTargetCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "SingleTargetCombatAction.Mode": 0,
         "SingleTargetCombatAction.SourceId": 0,
@@ -25581,6 +25598,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.StrikeCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DamageCombatAction.Damage": 0,
         "DamageCombatAction.DamageDone": 0,
         "DamageCombatAction.DamageTypes": 0,
@@ -27274,6 +27292,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.TurnUndeadCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DamageCombatAction.Damage": 0,
         "DamageCombatAction.DamageDone": 0,
         "DamageCombatAction.DamageTypes": 0,
@@ -27967,6 +27986,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.UnitSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "UnitSpellCombatAction.Mana": 0,
         "UnitSpellCombatAction.SourceId": 0,
@@ -28001,6 +28021,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.UpdateHeaderCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "UpdateHeaderCombatAction.Header": ""
       }
@@ -28212,6 +28233,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.WebCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "SingleTargetCombatAction.Mode": 0,
         "SingleTargetCombatAction.SourceId": 0,

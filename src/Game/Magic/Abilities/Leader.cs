@@ -96,6 +96,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     // Hero.PAS:2908
     public override void SetPlayer(PlayerId? player)
     {
+        ThrowIfDisposed();
         if (player != Player)
         {
             if (Player != PlayerId.Independent)
@@ -184,6 +185,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     // Hero.PAS:2915
     public override void Killed()
     {
+        ThrowIfDisposed();
         if (UnitStatus.Contains(UnitStatuses.Activated) && GetEngine().StrategicMap.Combat is null)
         {
             GetEngine().StrategicMap.GameOver(Player, status: GameOverStatus.Lost);

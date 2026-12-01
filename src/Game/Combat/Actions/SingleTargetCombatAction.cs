@@ -13,6 +13,13 @@ public class SingleTargetCombatAction(CustomNode owner) : CombatAction(owner)
     public byte SourceId { get; set; }
     public byte TargetId { get; set; }
 
+    protected override ParticipantStatus PrepareParticipants(Battle combat)
+        => IsRetiredCombatObject(combat.CombatData.FindId(SourceId))
+            ? ParticipantStatus.Cancel
+            : IsRetiredCombatObject(combat.CombatData.FindId(TargetId))
+                ? ParticipantStatus.SkipTarget
+                : ParticipantStatus.Run;
+
     // Combat2.pas:732
     public override void PersistFields(IPersister persister)
     {

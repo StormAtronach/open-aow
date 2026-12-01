@@ -25,7 +25,7 @@ public class InvokeDeathCombatAction(CustomNode owner) : SingleTargetCombatActio
     }
 
     // AoWAb.PAS:3420
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         if (Successful)
         {

@@ -20,7 +20,12 @@ public class CombatObjectTurnDoneCombatAction(CustomNode owner) : CombatAction(o
     }
 
     // Combat2.pas:1047
-    public override void Execute(Battle combat)
+    protected override ParticipantStatus PrepareParticipants(Battle combat)
+        => IsRetiredCombatObject(combat.CombatData.FindId(CombatObjectId))
+            ? ParticipantStatus.Cancel
+            : ParticipantStatus.Run;
+
+    protected override void ExecuteCore(Battle combat)
     {
         CombatObject objectValue = combat.CombatData.FindId(CombatObjectId);
         objectValue.Status |= CombatObjectStatuses.TurnDone;

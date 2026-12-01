@@ -9,7 +9,7 @@ public class NewCombatRoundCombatAction(CustomNode owner) : CombatAction(owner)
     public new const int ClassId = 131_771;
 
     // Combat2.pas:1012
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         CombatData combatData = combat.CombatData;
         combatData.Round += 1;

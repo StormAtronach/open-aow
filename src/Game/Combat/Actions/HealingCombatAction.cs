@@ -6,8 +6,6 @@ using Aow.Game.Draw;
 
 using Aow.Game.Magic.Abilities;
 
-using Aow.Game.World.Map;
-
 namespace Aow.Game.Combat.Actions;
 
 public class HealingCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
@@ -17,13 +15,17 @@ public class HealingCombatAction(CustomNode owner) : SingleTargetCombatAction(ow
     public override bool TouchSucceeded => true;
 
     // AoWAb.PAS:3579
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
+    {
+        ExecuteSourceOnlyCore(combat);
+        CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
+        _ = GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).HealUnit(target.Troop);
+    }
+
+    protected override void ExecuteSourceOnlyCore(Battle combat)
     {
         CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-        CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
-        GamePack gamePack = GetEngine().GamePack;
-        gamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).SetEnabled(source.Troop, enabled: false);
-        _ = gamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).HealUnit(target.Troop);
+        GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).SetEnabled(source.Troop, enabled: false);
     }
 
     // AoWAb.PAS:3595

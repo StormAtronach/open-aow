@@ -377,11 +377,23 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
 
     // Combat.pas:5868
     public virtual int DoDamage(CombatObject? target, int damage)
+        => DoDamageCore(target, damage: damage, allowRetiredTarget: false);
+
+    // Narrow internal damage entry for a summon retired by DispelMagicCombatAction before its
+    // lethal damage runs, keeping public GetEnabled false for every other reader.
+    internal int DoDispelledSummonDamage(CombatUnit target, int damage)
+        => DoDamageCore(target, damage: damage, allowRetiredTarget: true);
+
+    private int DoDamageCore(CombatObject? target, int damage, bool allowRetiredTarget)
     {
         int result;
-        if (damage != 0 && target.GetEnabled())
+        bool canDamage = target is not null && (target.GetEnabled()
+            || (allowRetiredTarget && target is CombatUnit targetUnit && targetUnit.IsDamageableDispelledSummon()));
+        if (damage != 0 && canDamage)
         {
-            result = target.ExecuteDamage(damage);
+            result = allowRetiredTarget && target is CombatUnit dispelledTarget
+                ? dispelledTarget.ExecuteDispelledSummonDamageCore(damage)
+                : target.ExecuteDamage(damage);
             if (target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(AbilityId.Animated) && !target.GetAbilityEnabled(AbilityId.Resurrected))
             {
                 damage = Experience;

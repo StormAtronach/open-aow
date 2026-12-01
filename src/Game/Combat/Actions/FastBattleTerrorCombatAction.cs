@@ -12,14 +12,16 @@ public class FastBattleTerrorCombatAction(CustomNode owner) : MultiTargetCombatS
     public new const int ClassId = 131_777;
 
     // CombatSpells.pas:1672
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         for (int i = TargetIds.Count - 1; i >= 0; i--)
         {
             byte targetId = TargetIds[i];
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(targetId);
-            _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(target.Troop);
+            if (combat.CombatData.FindId(targetId) is CombatUnit { Troop.IsRetired: false } target)
+            {
+                _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(target.Troop);
+            }
         }
     }
 
@@ -35,7 +37,7 @@ public class FastBattleTerrorCombatAction(CustomNode owner) : MultiTargetCombatS
         for (int i = side.GetCount() - 1; i >= 0; i--)
         {
             CombatObject target = side.GetObjects(i);
-            if (!target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(AbilityId.Panicked) && !target.GetAbilityEnabled(AbilityId.Fearless) && target is CombatUnit targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine && HitChance.HitRole(6 - target.GetResistance()))
+            if (!target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(AbilityId.Panicked) && !target.GetAbilityEnabled(AbilityId.Fearless) && target is CombatUnit { Troop.IsRetired: false } targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine && HitChance.HitRole(6 - target.GetResistance()))
             {
                 _ = TargetIds.Add(target.Id);
             }

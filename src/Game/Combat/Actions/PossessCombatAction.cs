@@ -28,7 +28,7 @@ public class PossessCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
     }
 
     // AoWAb.PAS:2484
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         if (Successful)
         {
@@ -45,10 +45,12 @@ public class PossessCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
             }
 
             Troop? newUnit = target.Troop;
+            using Troop.OperationPin newUnitPin = newUnit.PinOperation();
             _ = newUnit.AddRef();
             target.SetUnit(null);
             target.DestroyObject();
             Troop? oldUnit = source.Troop;
+            using Troop.OperationPin oldUnitPin = oldUnit.PinOperation();
             _ = oldUnit.AddRef();
             oldUnit.Killed();
             oldUnit.SetOwner(null);

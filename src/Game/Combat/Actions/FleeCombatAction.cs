@@ -20,7 +20,12 @@ public class FleeCombatAction(CustomNode owner) : CombatAction(owner)
     }
 
     // Combat2.pas:1108
-    public override void Execute(Battle combat)
+    protected override ParticipantStatus PrepareParticipants(Battle combat)
+        => IsRetiredCombatObject(combat.CombatData.FindId(ObjectId))
+            ? ParticipantStatus.Cancel
+            : ParticipantStatus.Run;
+
+    protected override void ExecuteCore(Battle combat)
     {
         CombatObject objectValue = combat.CombatData.FindId(ObjectId);
         objectValue.Status |= CombatObjectStatuses.Fled;

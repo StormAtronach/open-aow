@@ -183,6 +183,13 @@ public class CombatUnit : CombatObject
     // Combat.pas:1136
     public override bool GetEnabled() => Troop is { IsRetired: false } && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
 
+    // Narrow gate for a summon retired by DispelMagicCombatAction before its lethal damage runs:
+    // checks Troop is non-null and retired while not Destroyed, Fled, or Disabled, leaving GetEnabled false.
+    internal bool IsDamageableDispelledSummon()
+        => Troop is { IsRetired: true } && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
+
+    internal virtual int ExecuteDispelledSummonDamageCore(int damage) => ExecuteDamage(damage);
+
     // Combat.pas:1142
     public override bool GetLocked() => Troop.GetAbilityEnabled(AbilityId.Frozen) || Troop.GetAbilityEnabled(AbilityId.Webbed) || Troop.GetAbilityEnabled(AbilityId.Stunned) || Troop.GetAbilityEnabled(AbilityId.Entangled) || Troop.GetAbilityEnabled(AbilityId.TurnedUndead);
 
@@ -226,7 +233,13 @@ public class CombatUnit : CombatObject
     public override int Experience => Troop.GetExperience();
 
     // Combat.pas:1480
-    public override void SetExperience(int value) => Troop.SetExperience(value);
+    public override void SetExperience(int value)
+    {
+        if (Troop is { IsRetired: false })
+        {
+            Troop.SetExperience(value);
+        }
+    }
 
     // Combat.pas:1483
     public override int Level => Troop.UnitLevel.TruncateToByte();
@@ -438,7 +451,10 @@ public class CombatUnit : CombatObject
     {
         base.NewTurn(combatPlayer);
         Troop? u = Troop;
-        u?.TriggerNewCombatTurn(this, player: PlayerId.FromInt32((sbyte)combatPlayer));
+        if (u is { IsRetired: false })
+        {
+            u.TriggerNewCombatTurn(this, player: PlayerId.FromInt32((sbyte)combatPlayer));
+        }
     }
 
     // Combat.pas:1124
@@ -587,7 +603,8 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1154
-    public override DamageTypes ExecuteDamageEffects(DamageTypes damageTypes) => Troop.ExecuteCombatDamageEffects(Combat, damageTypes);
+    public override DamageTypes ExecuteDamageEffects(DamageTypes damageTypes)
+        => Troop is { IsRetired: false } ? Troop.ExecuteCombatDamageEffects(Combat, damageTypes) : DamageTypes.None;
 
     // Combat.pas:1486
     public override string IdString()

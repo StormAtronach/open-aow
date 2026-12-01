@@ -31,7 +31,14 @@ public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(o
     }
 
     // CombatSpells.pas:1723
-    public override void Execute(Battle combat)
+    protected override ParticipantStatus PrepareParticipants(Battle combat)
+        => IsRetiredCombatObject(combat.CombatData.FindId(_sourceId))
+            ? ParticipantStatus.Cancel
+            : IsRetiredCombatObject(combat.CombatData.FindId(_targetId))
+                ? ParticipantStatus.SkipTarget
+                : ParticipantStatus.Run;
+
+    protected override void ExecuteCore(Battle combat)
     {
         if (_succeeded)
         {
@@ -39,6 +46,11 @@ public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(o
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(target.Troop);
         }
 
+        ExecuteSourceOnlyCore(combat);
+    }
+
+    protected override void ExecuteSourceOnlyCore(Battle combat)
+    {
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
             CombatUnit source = combat.CombatData.FindId<CombatUnit>(_sourceId);

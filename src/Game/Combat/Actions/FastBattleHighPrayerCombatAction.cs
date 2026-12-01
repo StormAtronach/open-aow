@@ -12,15 +12,17 @@ public class FastBattleHighPrayerCombatAction(CustomNode owner) : MultiTargetCom
     public new const int ClassId = 131_783;
 
     // CombatSpells.pas:943
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         for (int i = TargetIds.Count - 1; i >= 0; i--)
         {
             byte targetId = TargetIds[i];
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(targetId);
-            target.SetHitPoints((target.HitPoints + 5).TruncateToByte());
-            _ = GetEngine().GamePack.AbilityControl[AbilityId.HighPrayerBlessing].Expand(target.Troop);
+            if (combat.CombatData.FindId(targetId) is CombatUnit { Troop.IsRetired: false } target)
+            {
+                target.SetHitPoints((target.HitPoints + 5).TruncateToByte());
+                _ = GetEngine().GamePack.AbilityControl[AbilityId.HighPrayerBlessing].Expand(target.Troop);
+            }
         }
     }
 
@@ -36,7 +38,7 @@ public class FastBattleHighPrayerCombatAction(CustomNode owner) : MultiTargetCom
         for (int i = combatSide.GetCount() - 1; i >= 0; i--)
         {
             CombatObject target = combatSide.GetObjects(i);
-            if (target is CombatUnit && !target.Status.Contains(CombatObjectStatuses.Destroyed))
+            if (target is CombatUnit { Troop.IsRetired: false } && !target.Status.Contains(CombatObjectStatuses.Destroyed))
             {
                 _ = TargetIds.Add(target.Id);
             }

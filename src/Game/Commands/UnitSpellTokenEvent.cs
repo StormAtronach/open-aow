@@ -104,6 +104,7 @@ public class UnitSpellTokenEvent : SpellTokenEvent
             for (int i = 0, last = _targetUnits.GetCount() - 1; i <= last; i++)
             {
                 Troop? target = _targetUnits.GetUnit(i);
+                using Troop.OperationPin pin = target.PinOperation();
                 _ = target.AddRef();
                 if (GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ExecuteSpell(source, target, mana: EventMana, data: SpellData))
                 {

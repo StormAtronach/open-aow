@@ -39,7 +39,25 @@ public class MultiTargetCombatSpellCombatAction(CustomNode owner) : CombatAction
     }
 
     // CombatSpells.pas:579
-    public override void Execute(Battle combat)
+    protected override ParticipantStatus PrepareParticipants(Battle combat)
+    {
+        if (IsRetiredCombatObject(combat.CombatData.FindId(SourceId)))
+        {
+            return ParticipantStatus.Cancel;
+        }
+
+        for (int i = TargetIds.Count - 1; i >= 0; i--)
+        {
+            if (IsRetiredCombatObject(combat.CombatData.FindId(TargetIds[i])))
+            {
+                TargetIds.Delete(i);
+            }
+        }
+
+        return ParticipantStatus.Run;
+    }
+
+    protected override void ExecuteCore(Battle combat)
     {
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {

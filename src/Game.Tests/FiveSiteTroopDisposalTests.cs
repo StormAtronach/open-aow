@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using Aow.Engine;
 using Aow.Engine.Nodes;
+using Aow.Formats.Tree;
 using Aow.Game.AI;
 using Aow.Game.AI.Groups;
 using Aow.Game.Audio;
@@ -20,10 +22,8 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.Tests;
 
 /// <summary>
-/// Headless tests for the issue #334 five-site troop disposal rule and the first moved kind (Army.Desert).
-/// Covers the Opus finding 1 Dispel Magic / Summoned nesting reproduction, operation and temporary-list
-/// pin deferral, explicit disposal through every Army.Desert caller, ObjectDisposedException guards on
-/// post-dispose use, stale CombatPredictor cleanup, and registered hero survival.
+/// Headless tests for the issue #334 five-site troop disposal rule, package 1 (Army.Desert), and
+/// package 2 (Troop.RemoveAbility through SummonedAbility.Remove and CrusaderAbility.Remove).
 /// </summary>
 [Collection("Engine")]
 [EngineState]
@@ -32,13 +32,13 @@ public sealed class FiveSiteTroopDisposalTests
     [Fact]
     public void UnitSpellDispelMagicOnSummonedDefersDisposalUntilEventDisposes()
     {
-        // Reproduction of c334/review/review-opus.md finding 1:
+        // Reproduction of c334/review/review-opus.md finding 1 through the real retirement path:
         // Player 1 owns a summoned unit (AbilityId.Summoned sourced from Player 1) carrying a foreign
         // unit enchantment (AbilityId.Blessed sourced from Player 2). Player 1's hero casts the
         // registered DispelMagic spell through TokenExecutor. DispelMagic dispels Summoned, which
-        // calls Killed and SetOwner(null) inside UnitSpellTokenEvent.Process. The target stays alive
-        // for Process's target.Changed() call (RefCount == 1 held by _targetUnits) and disposes when
-        // the spell event is released and clears _targetUnits.
+        // retires, kills, and detaches target inside UnitSpellTokenEvent.Process. Operation pins and
+        // _targetUnits keep target alive for Process's target.Changed() call, and releasing the spell
+        // event clears _targetUnits and disposes target once.
         using DisposalWorld world = new();
         (Army casterArmy, Hero caster) = world.PlaceHeroArmy(x: 1, y: 1, player: PlayerId.Player1);
         (Army targetArmy, Unit target) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player1);
@@ -61,7 +61,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.Same(targetArmy, target.Owner);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
 
-        // Seed 0 yields Random(100) < dispelChance (DispelMana >= 25 vs resistance 0 -> chance >= 90).
+        // Seed 1 yields Random(100) < dispelChance (DispelMana >= 25 vs resistance 0 -> chance >= 90).
         world.Map.DefendersSeed = 1;
         DelphiRandom.RandSeed = 1;
 
@@ -72,23 +72,43 @@ public sealed class FiveSiteTroopDisposalTests
         targets.Clear();
         Assert.Equal(1, target.RefCount);
 
-        ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(spellEvent);
+        int destroyedNotifications = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, target))
+            {
+                destroyedNotifications += 1;
+            }
+        }
 
-        Assert.Equal(ExecuteResult.Done, result);
-        Assert.Null(target.Owner);
-        Assert.True(target.UnitStatus.Contains(UnitStatuses.Killed));
-        Assert.False(target.UnitStatus.Contains(UnitStatuses.Activated));
-        Assert.Null(world.Map.UnitControl!.FindUnit(target.UnitId));
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(spellEvent);
 
-        // After Process finishes, _targetUnits still holds target (RefCount == 1) and target is not yet disposed.
-        Assert.False(target.IsDisposed);
-        Assert.Equal(1, target.RefCount);
-        Assert.False(casterArmy.IsDisposed);
+            Assert.Equal(ExecuteResult.Done, result);
+            Assert.True(target.IsRetired);
+            Assert.Null(target.Owner);
+            Assert.True(target.UnitStatus.Contains(UnitStatuses.Killed));
+            Assert.False(target.UnitStatus.Contains(UnitStatuses.Activated));
+            Assert.Null(world.Map.UnitControl!.FindUnit(target.UnitId));
 
-        // Releasing the event disposes _targetUnits (UnitUserList.Clear), which disposes target once.
-        _ = spellEvent.Release();
+            // After Process finishes, _targetUnits still pins target and target is not yet disposed.
+            Assert.False(target.IsDisposed);
+            Assert.Equal(0, destroyedNotifications);
+            Assert.False(casterArmy.IsDisposed);
 
-        Assert.True(target.IsDisposed);
+            // Releasing the event disposes _targetUnits (UnitUserList.Clear), which disposes target once.
+            _ = spellEvent.Release();
+
+            Assert.True(target.IsDisposed);
+            Assert.Equal(1, destroyedNotifications);
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+        }
+
         AssertDisposedTroopThrowsOnUse(target, army: casterArmy);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
@@ -322,11 +342,18 @@ public sealed class FiveSiteTroopDisposalTests
 
     [Fact]
     public void DispelMagicCombatActionOnSummonedKeepsCombatUnitTroopAliveUntilBattleFinalize()
+        => RunDispelMagicCombatActionOnSummonedTest(useTacticalBattle: false);
+
+    [Fact]
+    public void DispelMagicCombatActionOnSummonedInTacticalBattleRetiresDealsLethalDamageAndDisposesAtFinalize()
+        => RunDispelMagicCombatActionOnSummonedTest(useTacticalBattle: true);
+
+    private static void RunDispelMagicCombatActionOnSummonedTest(bool useTacticalBattle)
     {
-        // Fold ruling 1 (battle rule): DispelMagicCombatAction dispels Summoned on a battle target,
-        // then reads targetUnit.Troop and deals lethal damage at lines 48 and 50. CombatUnit's
-        // battle participation pin keeps the troop alive through action execution and until battle
-        // finalize drops it via SetUnit(null), both today (counted) and once package 2 retires it.
+        // Real retirement path under CombatUnit's battle pin: DispelMagicCombatAction dispels Summoned,
+        // which retires, kills, and detaches targetUnit.Troop. ExecuteDispelledSummonDamage still deals
+        // lethal combat damage, sets Destroyed, and awards experience to sourceUnit, while CombatUnit's
+        // battle pin keeps the retired troop undisposed until Battle.Finalize drops it via SetUnit(null).
         using DisposalWorld world = new();
         world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
         world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
@@ -338,7 +365,9 @@ public sealed class FiveSiteTroopDisposalTests
         summonedEnchantment.SetSource(PlayerId.Player2);
         int enchantmentId = summonedEnchantment.EnchantmentId;
 
-        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        using Battle battle = useTacticalBattle
+            ? new TacticalBattle(null!) { Holder = EngineFixture.Engine }
+            : new FastBattle(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
             attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
@@ -353,6 +382,10 @@ public sealed class FiveSiteTroopDisposalTests
             logActions: false));
         battle.AddAdjacentArmies();
         battle.Initialize();
+        if (useTacticalBattle)
+        {
+            battle.Activate();
+        }
 
         CombatUnit? sourceUnit = null;
         CombatUnit? targetUnit = null;
@@ -382,6 +415,7 @@ public sealed class FiveSiteTroopDisposalTests
         };
         _ = action.EnchantmentIds.Add(enchantmentId);
 
+        int experienceBefore = sourceUnit.Experience;
         int destroyedNotifications = 0;
         void OnUnitDestroyed(object? sender, TroopEventArgs e)
         {
@@ -396,20 +430,21 @@ public sealed class FiveSiteTroopDisposalTests
         {
             action.Execute(battle);
 
-            // Dispel stripped Summoned, killed and detached the troop, then line 48 read Troop and
-            // line 50 dealt lethal combat damage, while CombatUnit kept the troop undisposed.
+            // Real retirement ran inside SummonedAbility.Remove, lethal damage ran through
+            // ExecuteDispelledSummonDamage, source gained experience, and CombatUnit kept it undisposed.
+            Assert.True(summonedDefender.IsRetired);
             Assert.False(summonedDefender.IsDisposed);
             Assert.Null(summonedDefender.Owner);
             Assert.False(summonedDefender.GetAbilityEnabled(AbilityId.Summoned));
             Assert.True(targetUnit.Status.Contains(CombatObjectStatuses.Destroyed));
+            Assert.False(targetUnit.GetEnabled());
+            Assert.True(sourceUnit.Experience > experienceBefore);
             Assert.Equal(0, destroyedNotifications);
 
-            // Pinning package 2: even when retired mid-battle, CombatUnit keeps it alive until finalize.
-            summonedDefender.Retire();
-            Assert.True(summonedDefender.IsRetired);
-            Assert.False(summonedDefender.IsDisposed);
-            Assert.False(targetUnit.Troop!.GetAbilityEnabled(AbilityId.Summoned));
-            Assert.Equal(0, destroyedNotifications);
+            if (useTacticalBattle)
+            {
+                battle.Deactivate();
+            }
 
             battle.UpdateStatus();
             battle.Finalize();
@@ -653,12 +688,38 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.False(outerPin.IsDisposed);
         Assert.False(unit.IsDisposed);
 
+        // A stale copy disposed after a new pin starts never releases the new pin (ABA safety).
+        Troop.OperationPin secondPin = unit.PinOperation();
+        copiedInnerPin.Dispose();
+        Assert.False(secondPin.IsDisposed);
+        secondPin.Dispose();
+        Assert.True(secondPin.IsDisposed);
+        Assert.False(unit.IsDisposed);
+
         outerPin.Dispose();
         Assert.True(outerPin.IsDisposed);
         Assert.True(unit.IsDisposed);
 
-        // Extra release on already-released outer pin stays a no-op.
+        // Extra release on already-released outer pin and default value stay no-ops.
         outerPin.Dispose();
+        Troop.OperationPin defaultPin = default;
+        Assert.True(defaultPin.IsDisposed);
+        defaultPin.Dispose();
+
+        // Stack ref-struct OperationPin allocates zero bytes on the hot path after first thread warmup.
+        (_, Unit hotUnit) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        using (hotUnit.PinOperation())
+        {
+        }
+
+        long bytesBefore = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1_000; i++)
+        {
+            using Troop.OperationPin loopPin = hotUnit.PinOperation();
+        }
+
+        long bytesAfter = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Equal(0, bytesAfter - bytesBefore);
     }
 
     [Fact]
@@ -1001,12 +1062,1867 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.False(counted.IsDisposed);
     }
 
+    [Fact]
+    public void NonLethalMidBattleSummonedEnchantmentDispelDisposesOnceAndReturnsSurvivorsInFastBattle()
+        => RunNonLethalMidBattleSummonedDispelTest(useTacticalBattle: false);
+
+    [Fact]
+    public void NonLethalMidBattleSummonedEnchantmentDispelDisposesOnceAndReturnsSurvivorsInTacticalBattle()
+        => RunNonLethalMidBattleSummonedDispelTest(useTacticalBattle: true);
+
+    private static void RunNonLethalMidBattleSummonedDispelTest(bool useTacticalBattle)
+    {
+        // A summoned unit loses Summoned through real enchantment dispel during an active battle
+        // without combat damage (so CombatUnit is not Destroyed). CombatUnit's battle pin keeps the
+        // retired troop alive through battle deactivation and finalize, where it disposes once while
+        // all surviving units return to the strategic map.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+
+        (_, Unit attackerSurvivor) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (Army defenderArmy, Unit defenderSurvivor) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Unit summonedDefender = world.AddUnitToArmy(defenderArmy, player: PlayerId.Player2);
+        Assert.True(summonedDefender.ExpandAbility(AbilityId.Summoned));
+        UnitEnchantment summonedEnchantment = summonedDefender.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        summonedEnchantment.SetSource(PlayerId.Player2);
+        _ = world.Map.Players[PlayerId.Player2].MagicControl.RegisterEnchantment(summonedEnchantment);
+
+        using Battle battle = useTacticalBattle
+            ? new TacticalBattle(null!) { Holder = EngineFixture.Engine }
+            : new FastBattle(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+        battle.Activate();
+
+        CombatUnit? summonedCombatUnit = FindCombatUnit(battle, troop: summonedDefender);
+        Assert.NotNull(summonedCombatUnit);
+
+        int destroyedNotifications = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, summonedDefender))
+            {
+                destroyedNotifications += 1;
+            }
+        }
+
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            // Real enchantment dispel during battle (no combat damage).
+            int enchantmentIndex = world.Map.Players[PlayerId.Player2].MagicControl.Enchantments.IndexOfChild(summonedEnchantment);
+            Assert.NotEqual(-1, enchantmentIndex);
+            Assert.True(world.Map.Players[PlayerId.Player2].MagicControl.ExecuteDispelEnchantment(enchantmentIndex));
+
+            Assert.True(summonedDefender.IsRetired);
+            Assert.False(summonedDefender.IsDisposed);
+            Assert.False(summonedCombatUnit.Status.Contains(CombatObjectStatuses.Destroyed));
+            Assert.False(summonedCombatUnit.GetEnabled());
+            Assert.Equal(0, destroyedNotifications);
+
+            battle.Deactivate();
+            battle.UpdateStatus();
+            battle.Finalize();
+
+            Assert.True(summonedDefender.IsDisposed);
+            Assert.Equal(1, destroyedNotifications);
+            Assert.Equal(0, battle.CombatData.GetCount());
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+        }
+
+        battle.Dispose();
+        Assert.False(attackerSurvivor.IsDisposed);
+        _ = Assert.IsType<Army>(attackerSurvivor.Owner);
+        Assert.False(defenderSurvivor.IsDisposed);
+        _ = Assert.IsType<Army>(defenderSurvivor.Owner);
+        (Army probeArmy, _) = world.PlaceUnitArmy(x: 3, y: 3, player: PlayerId.Player1);
+        AssertDisposedTroopThrowsOnUse(summonedDefender, army: probeArmy);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void CombatUnitNewTurnSkipsTriggerNewCombatTurnForRetiredTroop()
+    {
+        // Design section 7 item 1: CombatUnit.NewTurn skips TriggerNewCombatTurn for a retired troop.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit attacker) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit summonedDefender) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(summonedDefender.ExpandAbility(AbilityId.Summoned));
+        Assert.True(summonedDefender.ExpandAbility(AbilityId.Stunned));
+        DurationAbilityData stunnedData = summonedDefender.GetAbilityData<DurationAbilityData>(AbilityId.Stunned)!;
+        stunnedData.Duration = 1;
+        stunnedData.PlayerIndex = PlayerId.Player2;
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit? defenderUnit = FindCombatUnit(battle, troop: summonedDefender);
+        Assert.NotNull(defenderUnit);
+
+        // Retire via the real RemoveAbility(Summoned) path while battle holds the troop pinned.
+        Assert.True(summonedDefender.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedDefender.IsRetired);
+        Assert.False(summonedDefender.IsDisposed);
+
+        // NewTurn skips TriggerNewCombatTurn so Stunned duration stays untouched and is not removed.
+        defenderUnit.NewTurn((byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2));
+        Assert.True(summonedDefender.GetAbilityEnabled(AbilityId.Stunned));
+        Assert.Equal(1, stunnedData.Duration);
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedDefender.IsDisposed);
+        Assert.False(attacker.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void QueuedCommandCombatActionSkipsExperienceAndCommandForRetiredTroop()
+    {
+        // Design section 7 item 1: a queued CommandCombatAction whose source retired after queuing
+        // leaves the retired source's experience unchanged and does not command the target.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit summonedSource) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit defender) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(summonedSource.ExpandAbility(AbilityId.Summoned));
+        Assert.True(summonedSource.ExpandAbility(AbilityId.Dominate));
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit sourceUnit = FindCombatUnit(battle, troop: summonedSource)!;
+        CombatUnit targetUnit = FindCombatUnit(battle, troop: defender)!;
+        int experienceBefore = summonedSource.GetExperience();
+        int targetPlayerBefore = targetUnit.CombatPlayer;
+
+        CommandCombatAction action = new(null!) { Holder = EngineFixture.Engine, AbilityId = AbilityId.Dominate };
+        action.Initialize(sourceId: sourceUnit.Id, targetId: targetUnit.Id, successful: true);
+
+        // Source retires after action was queued.
+        Assert.True(summonedSource.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedSource.IsRetired);
+        Assert.False(summonedSource.IsDisposed);
+
+        action.Execute(battle);
+        _ = action.Release();
+
+        Assert.Equal(experienceBefore, summonedSource.GetExperience());
+        Assert.Equal(targetPlayerBefore, targetUnit.CombatPlayer);
+        Assert.False(defender.GetAbilityEnabled(AbilityId.Dominated));
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedSource.IsDisposed);
+        Assert.False(defender.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void QueuedMindDecayCombatActionSkipsExperienceAndDecayForRetiredTroop()
+    {
+        // Design section 7 item 1: a queued MindDecayCombatAction skips experience on a retired
+        // source and skips expanding Decay onto a retired target.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit summonedSource) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit summonedTarget) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(summonedSource.ExpandAbility(AbilityId.Summoned));
+        Assert.True(summonedTarget.ExpandAbility(AbilityId.Summoned));
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit sourceUnit = FindCombatUnit(battle, troop: summonedSource)!;
+        CombatUnit targetUnit = FindCombatUnit(battle, troop: summonedTarget)!;
+        int experienceBefore = summonedSource.GetExperience();
+
+        MindDecayCombatAction action = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = sourceUnit.Id,
+            TargetId = targetUnit.Id,
+            Succeeded = true,
+        };
+
+        // Both source and target retire after the action was queued.
+        Assert.True(summonedSource.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedTarget.RemoveAbility(AbilityId.Summoned));
+
+        action.Execute(battle);
+        _ = action.Release();
+
+        Assert.Equal(experienceBefore, summonedSource.GetExperience());
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Decay));
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedSource.IsDisposed);
+        Assert.True(summonedTarget.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void QueuedPossessCombatActionSkipsRetiredSourceOrTargetAndKeepsLivePinsSafe()
+    {
+        // Finding 1 gate: a queued PossessCombatAction whose source (oldUnit) retired after queuing
+        // is skipped by CombatAction.Execute, leaving both units untouched until Battle.Finalize
+        // disposes the retired source once.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit oldUnit) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit newUnit) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(oldUnit.ExpandAbility(AbilityId.Summoned));
+        Assert.True(oldUnit.ExpandAbility(AbilityId.Possess));
+        oldUnit.SetExperience(12);
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit sourceUnit = FindCombatUnit(battle, troop: oldUnit)!;
+        CombatUnit targetUnit = FindCombatUnit(battle, troop: newUnit)!;
+
+        PossessCombatAction action = new(null!) { Holder = EngineFixture.Engine };
+        action.Initialize(sourceId: sourceUnit.Id, targetId: targetUnit.Id, successful: true);
+
+        int oldUnitDestroyed = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, oldUnit))
+            {
+                oldUnitDestroyed += 1;
+            }
+        }
+
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            // Retire oldUnit after PossessCombatAction was queued.
+            Assert.True(oldUnit.RemoveAbility(AbilityId.Summoned));
+            Assert.True(oldUnit.IsRetired);
+            Assert.False(oldUnit.IsDisposed);
+
+            action.Execute(battle);
+
+            // The CombatAction gate skipped execution: no possession, no mutation on target, oldUnit still pinned.
+            Assert.False(oldUnit.IsDisposed);
+            Assert.Equal(0, oldUnitDestroyed);
+            Assert.Same(oldUnit, sourceUnit.Troop);
+            Assert.Same(newUnit, targetUnit.Troop);
+            Assert.False(newUnit.GetAbilityEnabled(AbilityId.Possessed));
+
+            battle.UpdateStatus();
+            battle.Finalize();
+
+            Assert.True(oldUnit.IsDisposed);
+            Assert.Equal(1, oldUnitDestroyed);
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+            _ = action.Release();
+        }
+
+        battle.Dispose();
+        Assert.False(newUnit.IsDisposed);
+        (Army probeArmy, _) = world.PlaceUnitArmy(x: 3, y: 3, player: PlayerId.Player1);
+        AssertDisposedTroopThrowsOnUse(oldUnit, army: probeArmy);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void QueuedPossessCombatActionSkipsRetiredTargetUntilBattleFinalize()
+    {
+        // Companion to QueuedPossessCombatActionSkipsRetiredSourceOrTargetAndKeepsLivePinsSafe:
+        // when newUnit (target) retired after PossessCombatAction was queued, CombatAction.Execute
+        // skips execution so live oldUnit does not take over a retired troop, and Battle.Finalize
+        // disposes newUnit once.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit oldUnit) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit newUnit) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(oldUnit.ExpandAbility(AbilityId.Possess));
+        Assert.True(newUnit.ExpandAbility(AbilityId.Summoned));
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit sourceUnit = FindCombatUnit(battle, troop: oldUnit)!;
+        CombatUnit targetUnit = FindCombatUnit(battle, troop: newUnit)!;
+
+        PossessCombatAction action = new(null!) { Holder = EngineFixture.Engine };
+        action.Initialize(sourceId: sourceUnit.Id, targetId: targetUnit.Id, successful: true);
+
+        int newUnitDestroyed = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, newUnit))
+            {
+                newUnitDestroyed += 1;
+            }
+        }
+
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            Assert.True(newUnit.RemoveAbility(AbilityId.Summoned));
+            Assert.True(newUnit.IsRetired);
+            Assert.False(newUnit.IsDisposed);
+
+            action.Execute(battle);
+
+            Assert.Same(oldUnit, sourceUnit.Troop);
+            Assert.Same(newUnit, targetUnit.Troop);
+            Assert.False(newUnit.IsDisposed);
+            Assert.False(newUnit.GetAbilityEnabled(AbilityId.Possessed));
+            Assert.Equal(0, newUnitDestroyed);
+
+            battle.UpdateStatus();
+            battle.Finalize();
+
+            Assert.True(newUnit.IsDisposed);
+            Assert.Equal(1, newUnitDestroyed);
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+            _ = action.Release();
+        }
+
+        battle.Dispose();
+        Assert.False(oldUnit.IsDisposed);
+        (Army probeArmy, _) = world.PlaceUnitArmy(x: 3, y: 3, player: PlayerId.Player1);
+        AssertDisposedTroopThrowsOnUse(newUnit, army: probeArmy);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void QueuedSingleTargetExpandActionsSkipRetiredTarget()
+    {
+        // Finding 1 shape 1: queued single-target Expand actions (Entangle, EntangleSpell, Slow, Web,
+        // TurnUndead, TurnUndeadSpell, TacticalBattleHighPrayer, TacticalBattleTerror) skip execution
+        // through the CombatAction gate when their target retired after queuing.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit attacker) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit summonedTarget) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(summonedTarget.ExpandAbility(AbilityId.Summoned));
+        summonedTarget.SetHitPoints(2);
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit sourceUnit = FindCombatUnit(battle, troop: attacker)!;
+        CombatUnit targetUnit = FindCombatUnit(battle, troop: summonedTarget)!;
+
+        EntangleCombatAction entangle = new(null!) { Holder = EngineFixture.Engine };
+        entangle.Initialize(sourceId: sourceUnit.Id, targetId: targetUnit.Id, successful: true);
+
+        EntangleSpellCombatAction entangleSpell = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = sourceUnit.Id,
+            TargetId = targetUnit.Id,
+            Succeeded = true,
+        };
+
+        SlowCombatAction slow = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = sourceUnit.Id,
+            TargetId = targetUnit.Id,
+            Succeeded = true,
+        };
+
+        WebCombatAction web = new(null!) { Holder = EngineFixture.Engine };
+        web.Initialize(sourceId: sourceUnit.Id, targetId: targetUnit.Id, successful: true);
+
+        TurnUndeadCombatAction turnUndead = new(null!) { Holder = EngineFixture.Engine };
+        turnUndead.Setup(sourceId: sourceUnit.Id, targetId: targetUnit.Id, damage: 2, effects: DamageTypes.None, damageTypes: DamageTypes.Holy, defensive: false);
+
+        TurnUndeadSpellCombatAction turnUndeadSpell = new(null!) { Holder = EngineFixture.Engine };
+        turnUndeadSpell.Setup(sourceId: sourceUnit.Id, targetId: targetUnit.Id, damage: 2, effects: DamageTypes.None, damageTypes: DamageTypes.Holy, defensive: false);
+
+        TacticalBattleHighPrayerCombatAction tacticalPrayer = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = sourceUnit.Id,
+            TargetId = targetUnit.Id,
+            Succeeded = true,
+        };
+
+        TacticalBattleTerrorCombatAction tacticalTerror = new(null!) { Holder = EngineFixture.Engine };
+        DelphiRandom.RandSeed = 1;
+        tacticalTerror.Generate(sourceUnit, target: targetUnit);
+
+        // Target retires before any queued action executes.
+        Assert.True(summonedTarget.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedTarget.IsRetired);
+
+        entangle.Execute(battle);
+        entangleSpell.Execute(battle);
+        slow.Execute(battle);
+        web.Execute(battle);
+        turnUndead.Execute(battle);
+        turnUndeadSpell.Execute(battle);
+        tacticalPrayer.Execute(battle);
+        tacticalTerror.Execute(battle);
+
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Entangled));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Slow));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Webbed));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.TurnedUndead));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.HighPrayerBlessing));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Panicked));
+        Assert.Equal(2, summonedTarget.GetHitPoints());
+
+        _ = entangle.Release();
+        _ = entangleSpell.Release();
+        _ = slow.Release();
+        _ = web.Release();
+        _ = turnUndead.Release();
+        _ = turnUndeadSpell.Release();
+        _ = tacticalPrayer.Release();
+        _ = tacticalTerror.Release();
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedTarget.IsDisposed);
+        Assert.False(attacker.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void QueuedMultiTargetCombatActionsFilterRetiredTargetIdsAtExecute()
+    {
+        // Finding 1 shape 2: multi-target actions generated before a target retires filter retired
+        // entries out of TargetIds at Execute time while still applying to live targets.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (Army attackerArmy, Unit liveAlly) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        Unit summonedAlly = world.AddUnitToArmy(attackerArmy, player: PlayerId.Player1);
+        (Army defenderArmy, Unit liveEnemy) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Unit summonedEnemy = world.AddUnitToArmy(defenderArmy, player: PlayerId.Player2);
+
+        Assert.True(summonedAlly.ExpandAbility(AbilityId.Summoned));
+        Assert.True(summonedEnemy.ExpandAbility(AbilityId.Summoned));
+        liveAlly.SetHitPoints(2);
+        summonedAlly.SetHitPoints(2);
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+        battle.Activate();
+
+        CombatUnit liveAllyUnit = FindCombatUnit(battle, troop: liveAlly)!;
+        CombatUnit summonedAllyUnit = FindCombatUnit(battle, troop: summonedAlly)!;
+        CombatUnit liveEnemyUnit = FindCombatUnit(battle, troop: liveEnemy)!;
+        CombatUnit summonedEnemyUnit = FindCombatUnit(battle, troop: summonedEnemy)!;
+
+        // Generate before either summoned unit retires so both sit in stored TargetIds.
+        FastBattleHighPrayerCombatAction prayer = new(null!) { Holder = EngineFixture.Engine };
+        prayer.Generate(liveAllyUnit);
+        Assert.Contains(liveAllyUnit.Id, collection: prayer.TargetIds);
+        Assert.Contains(summonedAllyUnit.Id, collection: prayer.TargetIds);
+
+        FastBattleTerrorCombatAction terror = new(null!) { Holder = EngineFixture.Engine };
+        terror.Generate(liveAllyUnit);
+        if (terror.TargetIds.IndexOf(liveEnemyUnit.Id) == -1)
+        {
+            _ = terror.TargetIds.Add(liveEnemyUnit.Id);
+        }
+
+        if (terror.TargetIds.IndexOf(summonedEnemyUnit.Id) == -1)
+        {
+            _ = terror.TargetIds.Add(summonedEnemyUnit.Id);
+        }
+
+        // Retire both summoned targets after the multi-target actions were generated.
+        Assert.True(summonedAlly.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedEnemy.RemoveAbility(AbilityId.Summoned));
+
+        prayer.Execute(battle);
+        terror.Execute(battle);
+
+        // Live targets received the effects, and retired targets were filtered out and untouched.
+        Assert.True(liveAlly.GetAbilityEnabled(AbilityId.HighPrayerBlessing));
+        Assert.True(liveAlly.GetHitPoints() > 2);
+        Assert.False(summonedAlly.GetAbilityEnabled(AbilityId.HighPrayerBlessing));
+        Assert.Equal(2, summonedAlly.GetHitPoints());
+
+        Assert.True(liveEnemy.GetAbilityEnabled(AbilityId.Panicked));
+        Assert.False(summonedEnemy.GetAbilityEnabled(AbilityId.Panicked));
+
+        _ = prayer.Release();
+        _ = terror.Release();
+
+        battle.Deactivate();
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedAlly.IsDisposed);
+        Assert.True(summonedEnemy.IsDisposed);
+        Assert.False(liveAlly.IsDisposed);
+        Assert.False(liveEnemy.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void CombatUnitExecuteDamageEffectsAndStrikeSideEffectsSkipRetiredTarget()
+    {
+        // Finding 1 shape 3: CombatUnit.ExecuteDamageEffects returns None after a zero DoDamage on a
+        // retired troop, and queued Damage and Strike actions do not expand fire, lightning, fear, or
+        // entangle effects onto a retired target.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit attacker) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit summonedTarget) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(summonedTarget.ExpandAbility(AbilityId.Summoned));
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit sourceUnit = FindCombatUnit(battle, troop: attacker)!;
+        CombatUnit targetUnit = FindCombatUnit(battle, troop: summonedTarget)!;
+
+        DamageCombatAction damageAction = new(null!) { Holder = EngineFixture.Engine };
+        damageAction.Setup(sourceId: sourceUnit.Id, targetId: targetUnit.Id, damage: 3, effects: DamageTypes.Fire | DamageTypes.Lightning, damageTypes: DamageTypes.Fire | DamageTypes.Lightning, defensive: false);
+
+        StrikeCombatAction strikeAction = new(null!) { Holder = EngineFixture.Engine };
+        strikeAction.Setup(sourceId: sourceUnit.Id, targetId: targetUnit.Id, damage: 3, effects: DamageTypes.Fire | DamageTypes.Lightning, damageTypes: DamageTypes.Physical, defensive: false);
+        strikeAction.StrikeMode = StrikeModes.CausedFear | StrikeModes.Entangled;
+
+        Assert.True(summonedTarget.RemoveAbility(AbilityId.Summoned));
+
+        damageAction.Execute(battle);
+        strikeAction.Execute(battle);
+
+        // Direct DoDamage returns 0 and direct ExecuteDamageEffects does nothing on the retired troop.
+        Assert.Equal(0, sourceUnit.DoDamage(targetUnit, damage: 3));
+        Assert.Equal(DamageTypes.None, targetUnit.ExecuteDamageEffects(DamageTypes.Fire | DamageTypes.Lightning));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Burning));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Stunned));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Panicked));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Entangled));
+
+        _ = damageAction.Release();
+        _ = strikeAction.Release();
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedTarget.IsDisposed);
+        Assert.False(attacker.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void QueuedSourceSideCastingDoneAndSetEnabledSkipRetiredSource()
+    {
+        // Finding 1 shape 4: when source retired after queuing, DispelMagicAbilityCombatAction,
+        // HealingCombatAction, DispelMagicSpellCombatAction, and AnimateDeadCombatAction skip
+        // execution so SetEnabled, CastingDone, and source.Troop.Player reads never run.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (Army attackerArmy, Unit summonedCaster) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        Unit woundedAlly = world.AddUnitToArmy(attackerArmy, player: PlayerId.Player1);
+        (_, Unit enemy) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        woundedAlly.SetHitPoints(1);
+
+        Assert.True(summonedCaster.ExpandAbility(AbilityId.Summoned));
+        Assert.True(summonedCaster.ExpandAbility(AbilityId.DispelMagic));
+        Assert.True(summonedCaster.ExpandAbility(AbilityId.Healing));
+        Assert.True(enemy.ExpandAbility(AbilityId.Blessed));
+        world.Map.Players[PlayerId.Player1].MagicControl.SetMana(50);
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+        battle.Status |= CombatStatuses.Executing;
+
+        CombatUnit sourceUnit = FindCombatUnit(battle, troop: summonedCaster)!;
+        CombatUnit allyUnit = FindCombatUnit(battle, troop: woundedAlly)!;
+        CombatUnit enemyUnit = FindCombatUnit(battle, troop: enemy)!;
+
+        DispelMagicAbilityCombatAction dispelAbility = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = sourceUnit.Id,
+            TargetId = enemyUnit.Id,
+        };
+
+        HealingCombatAction healAction = new(null!) { Holder = EngineFixture.Engine };
+        healAction.Initialize(sourceId: sourceUnit.Id, targetId: allyUnit.Id);
+
+        DispelMagicSpellCombatAction dispelSpell = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = sourceUnit.Id,
+            TargetId = enemyUnit.Id,
+            SpellId = SpellId.DispelMagic,
+            ManaCost = 10,
+        };
+
+        AnimateDeadCombatAction animateDead = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = sourceUnit.Id,
+            TargetId = enemyUnit.Id,
+            Succeeded = true,
+        };
+
+        // Source retires before any queued action executes.
+        Assert.True(summonedCaster.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedCaster.IsRetired);
+
+        dispelAbility.Execute(battle);
+        healAction.Execute(battle);
+        dispelSpell.Execute(battle);
+        animateDead.Execute(battle);
+
+        // None of SetEnabled, CastingDone, HealUnit, or AnimateDead ran on or for the retired source.
+        Assert.True(EngineFixture.Engine.GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic).GetEnabled(summonedCaster));
+        Assert.True(EngineFixture.Engine.GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).GetEnabled(summonedCaster));
+        Assert.Equal(50, world.Map.Players[PlayerId.Player1].MagicControl.Mana);
+        Assert.Equal(1, woundedAlly.GetHitPoints());
+        Assert.Same(enemy, enemyUnit.Troop);
+
+        _ = dispelAbility.Release();
+        _ = healAction.Release();
+        _ = dispelSpell.Release();
+        _ = animateDead.Release();
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedCaster.IsDisposed);
+        Assert.False(woundedAlly.IsDisposed);
+        Assert.False(enemy.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void RetiredTargetSkipsTargetBodyWhileSourceSideCostsAndEffectsStillRun()
+    {
+        // Fold 2 Opus finding 1: when only the target retired after queuing, the target-side body is
+        // skipped while every source-side effect still runs: mana and casting point charges across
+        // Exclusive, CombatSpell, TacticalBattleTerror, DispelMagicSpell, and UnitSpell families,
+        // non-destroyed AnimateDead rejection, one-shot Healing and DispelMagicAbility consumption,
+        // and SelfDestruct destroying its live source.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(new Entangle(null, holder: EngineFixture.Engine));
+        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(new Terror(null, holder: EngineFixture.Engine));
+        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(new Bless(null!, holder: EngineFixture.Engine));
+        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(new AnimateDead(null, holder: EngineFixture.Engine));
+
+        (Army attackerArmy, Hero casterHero) = world.PlaceHeroArmy(x: 1, y: 1, player: PlayerId.Player1);
+        Unit abilitySource = world.AddUnitToArmy(attackerArmy, player: PlayerId.Player1);
+        (_, Unit summonedTarget) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+
+        Assert.True(casterHero.ExpandAbility(AbilityId.Walking));
+        for (int level = 0; level < 5; level++)
+        {
+            Assert.True(casterHero.ExpandAbility(AbilityId.SpellCasting));
+        }
+
+        casterHero.SetCastingPoints(50);
+        Assert.Equal(50, casterHero.CastingPoints);
+        world.Map.Players[PlayerId.Player1].MagicControl.SetMana(100);
+        Assert.True(abilitySource.ExpandAbility(AbilityId.Healing));
+        Assert.True(abilitySource.ExpandAbility(AbilityId.DispelMagic));
+        Assert.True(summonedTarget.ExpandAbility(AbilityId.Summoned));
+        summonedTarget.SetHitPoints(1);
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+        battle.Status |= CombatStatuses.Executing;
+
+        CombatUnit heroUnit = FindCombatUnit(battle, troop: casterHero)!;
+        CombatUnit abilityUnit = FindCombatUnit(battle, troop: abilitySource)!;
+        CombatUnit targetUnit = FindCombatUnit(battle, troop: summonedTarget)!;
+
+        // Build every queued action while the target is still live.
+        EntangleSpellCombatAction entangleSpell = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = heroUnit.Id,
+            TargetId = targetUnit.Id,
+            SpellId = SpellId.Entangle,
+            ManaCost = 10,
+            Succeeded = true,
+        };
+        CombatSpellCombatAction combatSpell = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = heroUnit.Id,
+            TargetId = targetUnit.Id,
+            SpellId = SpellId.Entangle,
+            ManaCost = 7,
+            Damage = 5,
+            Effects = DamageTypes.Fire,
+        };
+        TacticalBattleTerrorCombatAction tacticalTerror = new(null!) { Holder = EngineFixture.Engine };
+        tacticalTerror.Generate(heroUnit, target: targetUnit);
+        tacticalTerror.ManaCost = 5;
+
+        UnitSpellCombatAction unitSpell = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = heroUnit.Id,
+            TargetId = targetUnit.Id,
+            SpellId = SpellId.Bless,
+            Mana = 6,
+        };
+        DispelMagicSpellCombatAction dispelSpell = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = heroUnit.Id,
+            TargetId = targetUnit.Id,
+            SpellId = SpellId.DispelMagic,
+            ManaCost = 4,
+        };
+        AnimateDeadCombatAction animateDead = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = heroUnit.Id,
+            TargetId = targetUnit.Id,
+            SpellId = SpellId.AnimateDead,
+            ManaCost = 8,
+            Succeeded = true,
+        };
+        HealingCombatAction healAction = new(null!) { Holder = EngineFixture.Engine };
+        healAction.Initialize(sourceId: abilityUnit.Id, targetId: targetUnit.Id);
+
+        DispelMagicAbilityCombatAction dispelAbility = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = abilityUnit.Id,
+            TargetId = targetUnit.Id,
+        };
+        SelfDestructCombatAction selfDestruct = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = abilityUnit.Id,
+            TargetId = targetUnit.Id,
+            Damage = 10,
+            Effects = DamageTypes.Fire,
+        };
+
+        // Target retires before execution without Destroyed status.
+        Assert.True(summonedTarget.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedTarget.IsRetired);
+        Assert.False(targetUnit.Status.Contains(CombatObjectStatuses.Destroyed));
+
+        entangleSpell.Execute(battle);
+        combatSpell.Execute(battle);
+        tacticalTerror.Execute(battle);
+        unitSpell.Execute(battle);
+        dispelSpell.Execute(battle);
+        animateDead.Execute(battle);
+        healAction.Execute(battle);
+        dispelAbility.Execute(battle);
+        selfDestruct.Execute(battle);
+
+        // Source-side costs and effects all ran (10 + 7 + 5 + 6 + 4 + 8 = 40 mana spent).
+        Assert.Equal(60, world.Map.Players[PlayerId.Player1].MagicControl.Mana);
+        Assert.Equal(10, casterHero.CastingPoints);
+        Assert.False(EngineFixture.Engine.GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).GetEnabled(abilitySource));
+        Assert.False(EngineFixture.Engine.GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic).GetEnabled(abilitySource));
+        Assert.Equal(0, abilityUnit.HitPoints);
+        Assert.True(abilityUnit.Status.Contains(CombatObjectStatuses.Destroyed));
+
+        // Target-side bodies were all skipped.
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Entangled));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Panicked));
+        Assert.False(summonedTarget.GetAbilityEnabled(AbilityId.Blessed));
+        Assert.Equal(0, combatSpell.DamageDone);
+        Assert.Equal(0, selfDestruct.DamageDone);
+        Assert.Equal(1, summonedTarget.GetHitPoints());
+        Assert.Same(summonedTarget, targetUnit.Troop);
+
+        _ = entangleSpell.Release();
+        _ = combatSpell.Release();
+        _ = tacticalTerror.Release();
+        _ = unitSpell.Release();
+        _ = dispelSpell.Release();
+        _ = animateDead.Release();
+        _ = healAction.Release();
+        _ = dispelAbility.Release();
+        _ = selfDestruct.Release();
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedTarget.IsDisposed);
+        Assert.False(casterHero.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void CombatViewerReplayMatchesLiveBattleWhenActionsSkipRetiredTargetOrCancelRetiredSource()
+    {
+        // Fold 2 Opus finding 1 (replay record): Battle.ExecuteCombatAction omits cancelled
+        // retired-source actions from the logbook and CombatAction records SkipTarget on logged
+        // actions, so CombatViewer.SetPosition replaying on fresh unretired copies matches the live
+        // battle result for both skipped targets and source-side effects.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (Army attackerArmy, Unit healerAttacker) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        Unit bomberAttacker = world.AddUnitToArmy(attackerArmy, player: PlayerId.Player1);
+        (Army defenderArmy, Unit summonedDefender) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        _ = world.AddUnitToArmy(defenderArmy, player: PlayerId.Player2);
+
+        Assert.True(healerAttacker.ExpandAbility(AbilityId.Healing));
+        Assert.True(summonedDefender.ExpandAbility(AbilityId.Summoned));
+        summonedDefender.SetHitPoints(1);
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: true));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit healerUnit = FindCombatUnit(battle, troop: healerAttacker)!;
+        CombatUnit bomberUnit = FindCombatUnit(battle, troop: bomberAttacker)!;
+        CombatUnit summonedUnit = FindCombatUnit(battle, troop: summonedDefender)!;
+        byte healerId = healerUnit.Id;
+        byte bomberId = bomberUnit.Id;
+        byte summonedId = summonedUnit.Id;
+
+        // Target retires after Battle.Initialize captured InitialData copies (copies are unretired).
+        Assert.True(summonedDefender.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedDefender.IsRetired);
+
+        EntangleCombatAction skippedEntangle = new(null!) { Holder = EngineFixture.Engine };
+        skippedEntangle.Initialize(sourceId: healerId, targetId: summonedId, successful: true);
+        battle.ExecuteCombatAction(skippedEntangle);
+        _ = skippedEntangle.Release();
+
+        HealingCombatAction skippedHeal = new(null!) { Holder = EngineFixture.Engine };
+        skippedHeal.Initialize(sourceId: healerId, targetId: summonedId);
+        battle.ExecuteCombatAction(skippedHeal);
+        _ = skippedHeal.Release();
+
+        SelfDestructCombatAction skippedTargetSelfDestruct = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = bomberId,
+            TargetId = summonedId,
+            Damage = 10,
+        };
+        battle.ExecuteCombatAction(skippedTargetSelfDestruct);
+        _ = skippedTargetSelfDestruct.Release();
+
+        // Action with a retired source is cancelled before logging and never enters Logbook.Actions.
+        EntangleCombatAction cancelledAction = new(null!) { Holder = EngineFixture.Engine };
+        cancelledAction.Initialize(sourceId: summonedId, targetId: healerId, successful: true);
+        battle.ExecuteCombatAction(cancelledAction);
+        _ = cancelledAction.Release();
+
+        // Trailing marker so CombatViewer.SetPosition(Actions.Count) replays all 3 preceding actions.
+        NewCombatRoundCombatAction trailingRound = new(null!) { Holder = EngineFixture.Engine };
+        battle.ExecuteCombatAction(trailingRound);
+        _ = trailingRound.Release();
+
+        // Live battle expectations.
+        Assert.Equal(4, battle.Logbook!.Actions.Count);
+        Assert.False(summonedDefender.GetAbilityEnabled(AbilityId.Entangled));
+        Assert.Equal(1, summonedDefender.GetHitPoints());
+        Assert.False(healerAttacker.GetAbilityEnabled(AbilityId.Entangled));
+        Assert.False(EngineFixture.Engine.GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).GetEnabled(healerAttacker));
+        Assert.Equal(0, bomberUnit.HitPoints);
+        Assert.True(bomberUnit.Status.Contains(CombatObjectStatuses.Destroyed));
+
+        // Replay the logbook in CombatViewer on fresh unretired InitialData copies.
+        using CombatViewer viewer = new(EngineFixture.Engine);
+        viewer.Initialize(battle.Logbook);
+        viewer.SetPosition(battle.Logbook.Actions.Count);
+
+        CombatUnit replayHealer = viewer.Combat.CombatData.FindId<CombatUnit>(healerId);
+        CombatUnit replayBomber = viewer.Combat.CombatData.FindId<CombatUnit>(bomberId);
+        CombatUnit replaySummoned = viewer.Combat.CombatData.FindId<CombatUnit>(summonedId);
+
+        Assert.NotNull(replaySummoned.Troop);
+        Assert.NotNull(replayHealer.Troop);
+        Assert.False(replaySummoned.Troop.IsRetired);
+        Assert.False(replaySummoned.Troop.GetAbilityEnabled(AbilityId.Entangled));
+        Assert.Equal(1, replaySummoned.Troop.GetHitPoints());
+        Assert.False(replayHealer.Troop.GetAbilityEnabled(AbilityId.Entangled));
+        Assert.False(EngineFixture.Engine.GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).GetEnabled(replayHealer.Troop));
+        Assert.Equal(0, replayBomber.HitPoints);
+        Assert.True(replayBomber.Status.Contains(CombatObjectStatuses.Destroyed));
+
+        viewer.Finalize();
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedDefender.IsDisposed);
+        Assert.False(healerAttacker.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void DispelMagicCombatActionNarrowBridgeKeepsGetEnabledFalseAndBlocksNestedActionInDestroyedCallback()
+    {
+        // Finding 2: public GetEnabled stays false for the retired summoned target throughout
+        // DoDispelledSummonDamage and its CombatObjectDestroyed callback. A nested dispel, damage
+        // call, and queued action fired inside CombatObjectDestroyed all treat the retired unit as
+        // gone and perform no second action or second experience award.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit attacker) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit summonedDefender) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(summonedDefender.ExpandAbility(AbilityId.Summoned));
+        UnitEnchantment summonedEnchantment = summonedDefender.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        summonedEnchantment.SetSource(PlayerId.Player2);
+        int enchantmentId = summonedEnchantment.EnchantmentId;
+
+        bool callbackRan = false;
+        bool enabledInCallback = true;
+        int nestedDoDamageResult = -1;
+        int nestedDispelDamageResult = -1;
+        CombatUnit? capturedSource = null;
+        Battle? capturedBattle = null;
+
+        ProbeDestroyedCallbackAbility probeAbility = new(EngineFixture.Engine, onDestroyed: destroyedObject =>
+        {
+            callbackRan = true;
+            enabledInCallback = destroyedObject.GetEnabled();
+            CombatUnit destroyedUnit = Assert.IsAssignableFrom<CombatUnit>(destroyedObject);
+            nestedDoDamageResult = capturedSource!.DoDamage(destroyedUnit, damage: 5);
+            nestedDispelDamageResult = capturedSource.DoDispelledSummonDamage(destroyedUnit, damage: 5);
+
+            // Second dispel and an expand action inside the callback both see the retired unit as gone.
+            DispelMagicCombatAction secondDispel = new(null!)
+            {
+                Holder = EngineFixture.Engine,
+                SourceId = capturedSource.Id,
+                TargetId = destroyedUnit.Id,
+            };
+            _ = secondDispel.EnchantmentIds.Add(enchantmentId);
+            secondDispel.Execute(capturedBattle!);
+            _ = secondDispel.Release();
+
+            EntangleCombatAction nestedEntangle = new(null!) { Holder = EngineFixture.Engine };
+            nestedEntangle.Initialize(sourceId: capturedSource.Id, targetId: destroyedUnit.Id, successful: true);
+            nestedEntangle.Execute(capturedBattle!);
+            _ = nestedEntangle.Release();
+        });
+        EngineFixture.Engine.GamePack.AbilityControl.RegisterAbility(probeAbility);
+        summonedDefender.SetAbilitySet(probeAbility.AbilityId, value: 1);
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit sourceUnit = FindCombatUnit(battle, troop: attacker)!;
+        CombatUnit targetUnit = FindCombatUnit(battle, troop: summonedDefender)!;
+        capturedSource = sourceUnit;
+        capturedBattle = battle;
+
+        int experienceBefore = sourceUnit.Experience;
+        DispelMagicCombatAction action = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = sourceUnit.Id,
+            TargetId = targetUnit.Id,
+        };
+        _ = action.EnchantmentIds.Add(enchantmentId);
+
+        action.Execute(battle);
+        _ = action.Release();
+
+        Assert.True(callbackRan);
+        Assert.False(enabledInCallback);
+        Assert.Equal(0, nestedDoDamageResult);
+        Assert.Equal(0, nestedDispelDamageResult);
+        Assert.False(summonedDefender.GetAbilityEnabled(AbilityId.Entangled));
+        Assert.Equal(experienceBefore + targetUnit.Level, sourceUnit.Experience);
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedDefender.IsDisposed);
+        Assert.False(attacker.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void FastBattleHighPrayerAndTerrorExcludeRetiredTroopsAndHealingSkipsRetiredTarget()
+    {
+        // Design section 7 item 1 class audit: FastBattleHighPrayerCombatAction.Generate and
+        // FastBattleTerrorCombatAction.Generate exclude retired non-destroyed troops, and
+        // HealingCombatAction.Execute skips healing a retired target.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (Army attackerArmy, Unit caster) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        Unit retiredAlly = world.AddUnitToArmy(attackerArmy, player: PlayerId.Player1);
+        (_, Unit retiredEnemy) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(caster.ExpandAbility(AbilityId.Healing));
+        Assert.True(retiredAlly.ExpandAbility(AbilityId.Summoned));
+        Assert.True(retiredEnemy.ExpandAbility(AbilityId.Summoned));
+        retiredAlly.SetHitPoints(1);
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+        battle.Activate();
+
+        CombatUnit casterUnit = FindCombatUnit(battle, troop: caster)!;
+        CombatUnit retiredAllyUnit = FindCombatUnit(battle, troop: retiredAlly)!;
+        CombatUnit retiredEnemyUnit = FindCombatUnit(battle, troop: retiredEnemy)!;
+
+        Assert.True(retiredAlly.RemoveAbility(AbilityId.Summoned));
+        Assert.True(retiredEnemy.RemoveAbility(AbilityId.Summoned));
+
+        FastBattleHighPrayerCombatAction prayer = new(null!) { Holder = EngineFixture.Engine };
+        prayer.Generate(casterUnit);
+        Assert.Contains(casterUnit.Id, collection: prayer.TargetIds);
+        Assert.DoesNotContain(retiredAllyUnit.Id, collection: prayer.TargetIds);
+        _ = prayer.Release();
+
+        FastBattleTerrorCombatAction terror = new(null!) { Holder = EngineFixture.Engine };
+        terror.Generate(casterUnit);
+        Assert.DoesNotContain(retiredEnemyUnit.Id, collection: terror.TargetIds);
+        _ = terror.Release();
+
+        HealingCombatAction heal = new(null!) { Holder = EngineFixture.Engine };
+        heal.Initialize(sourceId: casterUnit.Id, targetId: retiredAllyUnit.Id);
+        heal.Execute(battle);
+        _ = heal.Release();
+        Assert.Equal(1, retiredAlly.GetHitPoints());
+
+        battle.Deactivate();
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(retiredAlly.IsDisposed);
+        Assert.True(retiredEnemy.IsDisposed);
+        Assert.False(caster.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void ListOwnedRetiredUnitAndHeroDisposeOnceOnSetOwnerNull()
+    {
+        // Design section 7 item 2: a troop owned by a UnitUserList stays pinned inside Troop.SetOwner
+        // and Hero.SetOwner across Owner.RemoveChild so SetOwner(null) finishes clearing Owner and
+        // disposes the retired troop once when SetOwner exits.
+        using DisposalWorld world = new();
+        Unit unit = new(null) { Holder = EngineFixture.Engine };
+        Hero unregisteredHero = new(null) { Holder = EngineFixture.Engine };
+        using UnitUserList list = new(null) { Holder = EngineFixture.Engine };
+
+        unit.SetOwner(list);
+        unregisteredHero.SetOwner(list);
+        Assert.Same(list, unit.Owner);
+        Assert.Same(list, unregisteredHero.Owner);
+
+        int unitDestroyed = 0;
+        int heroDestroyed = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, unit))
+            {
+                unitDestroyed += 1;
+            }
+            else if (ReferenceEquals(e.Troop, unregisteredHero))
+            {
+                heroDestroyed += 1;
+            }
+        }
+
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            unit.Retire();
+            unregisteredHero.Retire();
+            Assert.False(unit.IsDisposed);
+            Assert.False(unregisteredHero.IsDisposed);
+
+            unit.SetOwner(null);
+            unregisteredHero.SetOwner(null);
+
+            Assert.True(unit.IsDisposed);
+            Assert.True(unregisteredHero.IsDisposed);
+            Assert.Null(unit.Owner);
+            Assert.Null(unregisteredHero.Owner);
+            Assert.Equal(1, unitDestroyed);
+            Assert.Equal(1, heroDestroyed);
+            Assert.Equal(0, list.GetCount());
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+        }
+
+        (Army probeArmy, _) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        AssertDisposedTroopThrowsOnUse(unit, army: probeArmy);
+        AssertDisposedTroopThrowsOnUse(unregisteredHero, army: probeArmy);
+    }
+
+    [Fact]
+    public void SaveAndLoadAfterRealRemoveAbilityUnderOuterPinAndUnitUserList()
+    {
+        // Finding 3 (real path, no manual field clearing):
+        // 1. A list-owned unit loses Summoned through RemoveAbility under an outer OperationPin.
+        //    SummonedAbility.Remove retires, kills, and detaches it from list. While the outer pin
+        //    still holds, writing and reading both the list (now empty) and the retired unit itself
+        //    reloads the real persisted post-RemoveAbility fields as a fresh live counted unit.
+        // 2. A non-owned unit in list loses Summoned through RemoveAbility. The list keeps holding
+        //    its non-owned pin, TreeWriter omits it (NodeChildren.IsStored checks Owner == list),
+        //    and Clear disposes the retired unit once.
+        using DisposalWorld world = new();
+        (_, Unit nonOwned) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        Assert.True(nonOwned.ExpandAbility(AbilityId.Summoned));
+
+        Unit listOwned = new(null) { Holder = EngineFixture.Engine, UnitId = 999, Player = PlayerId.Player1 };
+        listOwned.SetUnitResource(nonOwned.UnitResource);
+        listOwned.SetHitPoints(5);
+        Assert.True(listOwned.ExpandAbility(AbilityId.Summoned));
+
+        using UnitUserList list = new(null) { Holder = EngineFixture.Engine };
+        Assert.True(list.AddUnit(nonOwned));
+        listOwned.SetOwner(list);
+
+        int listOwnedDestroyed = 0;
+        int nonOwnedDestroyed = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, listOwned))
+            {
+                listOwnedDestroyed += 1;
+            }
+            else if (ReferenceEquals(e.Troop, nonOwned))
+            {
+                nonOwnedDestroyed += 1;
+            }
+        }
+
+        EnginePersistableFactory factory = new(EngineFixture.Engine);
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            using (listOwned.PinOperation())
+            {
+                Assert.True(listOwned.RemoveAbility(AbilityId.Summoned));
+                Assert.True(listOwned.IsRetired);
+                Assert.False(listOwned.IsDisposed);
+                Assert.Null(listOwned.Owner);
+                Assert.True(listOwned.UnitStatus.Contains(UnitStatuses.Killed));
+                Assert.Equal(0, listOwnedDestroyed);
+
+                Assert.True(nonOwned.RemoveAbility(AbilityId.Summoned));
+                Assert.True(nonOwned.IsRetired);
+                Assert.False(nonOwned.IsDisposed);
+                Assert.Null(nonOwned.Owner);
+                Assert.Equal(1, list.GetCount());
+                Assert.Equal(0, nonOwnedDestroyed);
+
+                // Non-owned slot in list is omitted on save while waiting on list's holder pin.
+                ObjectNode listTree = TreeWriter.Write(list, factory: factory);
+                using UnitUserList reloadedList = new(null) { Holder = EngineFixture.Engine };
+                TreeReader.Read(listTree, objectValue: reloadedList, factory: factory);
+                Assert.Equal(0, reloadedList.GetCount());
+
+                // Writing and reading listOwned itself while the outer pin holds preserves the real
+                // post-RemoveAbility fields and resets runtime-only UnitStatus and Retired state.
+                ObjectNode unitTree = TreeWriter.Write(listOwned, factory: factory);
+                using Unit reloadedUnit = new(null) { Holder = EngineFixture.Engine };
+                TreeReader.Read(unitTree, objectValue: reloadedUnit, factory: factory);
+                Assert.Equal(999, reloadedUnit.UnitId);
+                Assert.Null(reloadedUnit.Player);
+                Assert.False(reloadedUnit.GetAbilityEnabled(AbilityId.Summoned));
+                Assert.False(reloadedUnit.UnitStatus.Contains(UnitStatuses.Killed));
+                Assert.False(reloadedUnit.IsRetired);
+                Assert.False(reloadedUnit.IsDisposed);
+            }
+
+            // Outer pin exit disposes listOwned once, and list.Clear disposes nonOwned once.
+            Assert.True(listOwned.IsDisposed);
+            Assert.Equal(1, listOwnedDestroyed);
+            Assert.False(nonOwned.IsDisposed);
+
+            list.Clear();
+            Assert.True(nonOwned.IsDisposed);
+            Assert.Equal(1, nonOwnedDestroyed);
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+        }
+
+        (Army probeArmy, _) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
+        AssertDisposedTroopThrowsOnUse(listOwned, army: probeArmy);
+        AssertDisposedTroopThrowsOnUse(nonOwned, army: probeArmy);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void SaveAndLoadCombatDataWhileMidBattleRetireeWaitsOnBattlePin()
+    {
+        // Finding 3 (battle pin save case): exercises the exact tree write/read path used by
+        // CombatLogbook.SetFinalData while a troop retired mid-battle through RemoveAbility waits
+        // on CombatUnit's battle pin before Battle.Finalize.
+        using DisposalWorld world = new();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        (_, Unit attacker) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit summonedDefender) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(summonedDefender.ExpandAbility(AbilityId.Summoned));
+
+        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        Assert.True(battle.Setup(
+            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerRelation: 0,
+            attackerX: 1,
+            attackerY: 1,
+            attackerL: 0,
+            defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
+            defenderRelation: 0,
+            X: 2,
+            Y: 1,
+            L: 0,
+            logActions: false));
+        battle.AddAdjacentArmies();
+        battle.Initialize();
+
+        CombatUnit defenderUnit = FindCombatUnit(battle, troop: summonedDefender)!;
+
+        // Real mid-battle retirement through RemoveAbility while CombatUnit holds the battle pin.
+        Assert.True(summonedDefender.RemoveAbility(AbilityId.Summoned));
+        Assert.True(summonedDefender.IsRetired);
+        Assert.False(summonedDefender.IsDisposed);
+
+        EnginePersistableFactory factory = new(EngineFixture.Engine);
+        ObjectNode combatDataTree = TreeWriter.Write(battle.CombatData, factory: factory);
+        using CombatData copiedData = new(null!) { Holder = EngineFixture.Engine };
+        TreeReader.Read(combatDataTree, objectValue: copiedData, factory: factory);
+
+        CombatUnit? copiedDefender = copiedData.FindId<CombatUnit>(defenderUnit.Id);
+        Assert.NotNull(copiedDefender);
+        Troop copiedTroop = Assert.IsType<Unit>(copiedDefender.Troop);
+        Assert.NotSame(summonedDefender, copiedTroop);
+        Assert.Equal(summonedDefender.UnitId, copiedTroop.UnitId);
+        Assert.Null(copiedTroop.Player);
+        Assert.False(copiedTroop.GetAbilityEnabled(AbilityId.Summoned));
+        Assert.False(copiedTroop.IsRetired);
+        Assert.False(copiedTroop.IsDisposed);
+
+        // Disposing the copied logbook snapshot disposes only the copy, leaving the battle retiree pinned.
+        copiedData.Dispose();
+        Assert.True(copiedTroop.IsDisposed);
+        Assert.False(summonedDefender.IsDisposed);
+
+        battle.UpdateStatus();
+        battle.Finalize();
+        battle.Dispose();
+        Assert.True(summonedDefender.IsDisposed);
+        Assert.False(attacker.IsDisposed);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void UnitUserListClearAndSetUnitHandleReentrantWritesFromUnitDestroyedCallback()
+    {
+        // Finding 4: when a UnitDestroyed handler writes to the UnitUserList during Clear or SetUnit,
+        // Clear drains the newly added troop with balanced pins and SetUnit drops the callback-placed
+        // troop cleanly before writing the incoming troop.
+        using DisposalWorld world = new();
+        (_, Unit clearedRetiree) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit addedByClearCallback) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player1);
+        (_, Unit replacedRetiree) = world.PlaceUnitArmy(x: 1, y: 2, player: PlayerId.Player1);
+        (_, Unit placedBySetUnitCallback) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
+        (_, Unit incomingReplacement) = world.PlaceUnitArmy(x: 3, y: 2, player: PlayerId.Player1);
+
+        int addedRefBefore = addedByClearCallback.RefCount;
+        int callbackPlacedRefBefore = placedBySetUnitCallback.RefCount;
+        int incomingRefBefore = incomingReplacement.RefCount;
+
+        using UnitUserList clearList = new(null) { Holder = EngineFixture.Engine };
+        Assert.True(clearList.AddUnit(clearedRetiree));
+        clearedRetiree.Retire();
+        Assert.False(clearedRetiree.IsDisposed);
+
+        using UnitUserList setUnitList = new(null) { Holder = EngineFixture.Engine };
+        Assert.True(setUnitList.AddUnit(replacedRetiree));
+        replacedRetiree.Retire();
+        Assert.False(replacedRetiree.IsDisposed);
+
+        bool clearCallbackRan = false;
+        bool setUnitCallbackRan = false;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, clearedRetiree))
+            {
+                clearCallbackRan = true;
+                _ = clearList.AddUnit(addedByClearCallback);
+            }
+            else if (ReferenceEquals(e.Troop, replacedRetiree))
+            {
+                setUnitCallbackRan = true;
+                // SetUnit transfers a caller reference (Unit.PAS:2287), so take a ref before placing.
+                _ = placedBySetUnitCallback.AddRef();
+                setUnitList.SetUnit(0, troop: placedBySetUnitCallback);
+            }
+        }
+
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            clearList.Clear();
+            Assert.True(clearCallbackRan);
+            Assert.True(clearedRetiree.IsDisposed);
+            Assert.Equal(0, clearList.Count);
+            Assert.False(addedByClearCallback.IsDisposed);
+            Assert.Equal(addedRefBefore, addedByClearCallback.RefCount);
+
+            _ = incomingReplacement.AddRef();
+            setUnitList.SetUnit(0, troop: incomingReplacement);
+            Assert.True(setUnitCallbackRan);
+            Assert.True(replacedRetiree.IsDisposed);
+            Assert.Equal(1, setUnitList.Count);
+            Assert.Same(incomingReplacement, setUnitList[0]);
+            Assert.False(placedBySetUnitCallback.IsDisposed);
+            Assert.Equal(callbackPlacedRefBefore, placedBySetUnitCallback.RefCount);
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+        }
+
+        // Neither callback-touched troop leaked a holder pin: retiring each disposes it immediately.
+        addedByClearCallback.Retire();
+        Assert.True(addedByClearCallback.IsDisposed);
+        placedBySetUnitCallback.Retire();
+        Assert.True(placedBySetUnitCallback.IsDisposed);
+
+        setUnitList.Clear();
+        Assert.False(incomingReplacement.IsDisposed);
+        Assert.Equal(incomingRefBefore, incomingReplacement.RefCount);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void EditorAbilityPickerExcludesSummonedAndCrusaderAndEditingMapSavesCleanly()
+    {
+        // Finding 5 (design section 7 item 4): SummonedAbility and CrusaderAbility carry
+        // SelectionTypes.None and never appear in the editor ability picker. Exercising army moves,
+        // selectable ability removal, and tree serialization under HexSpriteMapStatuses.Editting
+        // produces zero Troop.RemoveAbility retirements.
+        using DisposalWorld world = new();
+        Ability summonedAbility = EngineFixture.Engine.GamePack.AbilityControl[AbilityId.Summoned]!;
+        Ability crusaderAbility = EngineFixture.Engine.GamePack.AbilityControl[AbilityId.Crusader]!;
+        Assert.Equal(AbilitySelectionTypes.None, summonedAbility.SelectionTypes);
+        Assert.Equal(AbilitySelectionTypes.None, crusaderAbility.SelectionTypes);
+
+        DelphiStringList pickerList = [];
+        EngineFixture.Engine.GamePack.AbilityControl.ListAbilities(pickerList, types: AbilitySelectionTypes.Editor | AbilitySelectionTypes.Unit);
+        for (int i = 0; i < pickerList.Count; i++)
+        {
+            int listedId = IntegerObjects.ObjectToInt(pickerList.Objects[i]);
+            Assert.NotEqual(AbilityId.Summoned.Value, listedId);
+            Assert.NotEqual(AbilityId.Crusader.Value, listedId);
+        }
+
+        world.Map.Status |= HexSpriteMapStatuses.Editting;
+        (Army firstArmy, Unit firstUnit) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (Army secondArmy, Unit secondUnit) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
+        Unit editedUnit = world.AddUnitToArmy(firstArmy, player: PlayerId.Player1);
+        Assert.True(editedUnit.ExpandAbility(AbilityId.TrueVision));
+
+        // Move unit across armies and remove a selectable ability in editor mode.
+        Assert.True(secondArmy.AddUnit(editedUnit));
+        Assert.Same(secondArmy, editedUnit.Owner);
+        Assert.True(editedUnit.RemoveAbility(AbilityId.TrueVision));
+        Assert.False(editedUnit.IsRetired);
+        Assert.False(editedUnit.IsDisposed);
+
+        // Serialize the edited map through the tree persister while in editor mode.
+        EnginePersistableFactory factory = new(EngineFixture.Engine);
+        ObjectNode mapTree = TreeWriter.Write(world.Map, factory: factory);
+        Assert.NotNull(mapTree);
+
+        Assert.False(firstUnit.IsRetired);
+        Assert.False(firstUnit.IsDisposed);
+        Assert.False(secondUnit.IsRetired);
+        Assert.False(secondUnit.IsDisposed);
+        Assert.False(editedUnit.IsRetired);
+        Assert.False(editedUnit.IsDisposed);
+    }
+
+    [Fact]
+    public void DispelMagicAbilityTokenEventRetiresAndDisposesSummonedAfterLocationRead()
+    {
+        // Kind 2 caller: DispelMagicAbilityTokenEvent.Execute dispels Summoned, reads
+        // target.GetLocation() at line 83 while pinned, and disposes target once when the pin exits.
+        using DisposalWorld world = new();
+        (Army casterArmy, Unit caster) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        (_, Unit summonedTarget) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
+        Assert.True(caster.ExpandAbility(AbilityId.DispelMagic));
+        Assert.True(summonedTarget.ExpandAbility(AbilityId.Summoned));
+        UnitEnchantment summonedEnchantment = summonedTarget.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        summonedEnchantment.SetSource(PlayerId.Player2);
+        summonedEnchantment.DispelResistance = 0;
+
+        world.Map.DefendersSeed = 1;
+        DelphiRandom.RandSeed = 1;
+
+        DispelMagicAbilityTokenEvent tokenEvent = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            SourceId = caster.UnitId,
+            SourcePlayer = PlayerId.Player1,
+            TargetId = summonedTarget.UnitId,
+            TargetPlayer = PlayerId.Player2,
+        };
+
+        int destroyedNotifications = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, summonedTarget))
+            {
+                destroyedNotifications += 1;
+            }
+        }
+
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(tokenEvent);
+            Assert.Equal(ExecuteResult.Done, result);
+            Assert.True(summonedTarget.IsRetired);
+            Assert.True(summonedTarget.IsDisposed);
+            Assert.Equal(1, destroyedNotifications);
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+            _ = tokenEvent.Release();
+        }
+
+        AssertDisposedTroopThrowsOnUse(summonedTarget, army: casterArmy);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void DisbandUnitTokenEventOnSummonedRetiresThroughRemoveEnchantmentsAndDisposesOnce()
+    {
+        // Kind 2 caller: DisbandUnitTokenEvent.Execute calls troop.Killed() and troop.RemoveEnchantments()
+        // on a summoned unit. SummonedAbility.Remove retires it under DisbandUnitTokenEvent's pin, and
+        // the troop disposes once when the pin block exits.
+        using DisposalWorld world = new();
+        (Army army, Unit summoned) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
+        Unit keeper = world.AddUnitToArmy(army, player: PlayerId.Player1);
+        Assert.True(summoned.ExpandAbility(AbilityId.Summoned));
+        UnitEnchantment summonedEnchantment = summoned.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        summonedEnchantment.SetSource(PlayerId.Player1);
+
+        DisbandUnitTokenEvent tokenEvent = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            UnitId = summoned.UnitId,
+            Player = PlayerId.Player1,
+        };
+
+        int destroyedNotifications = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, summoned))
+            {
+                destroyedNotifications += 1;
+            }
+        }
+
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(tokenEvent);
+            Assert.Equal(ExecuteResult.Done, result);
+            Assert.True(summoned.IsRetired);
+            Assert.True(summoned.IsDisposed);
+            Assert.Equal(1, destroyedNotifications);
+            Assert.False(keeper.IsDisposed);
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+            _ = tokenEvent.Release();
+        }
+
+        AssertDisposedTroopThrowsOnUse(summoned, army: army);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void PlayerMagicControlDispelAndUpkeepOverrideDisposeSummonedUnitAndThrowOnPostDisposeUse()
+    {
+        // Kind 2 callers: PlayerMagicControl.ExecuteDispelEnchantment, PlayerMagicControl.AIOverrideUpkeep,
+        // and direct Troop.RemoveEnchantments each dispose a summoned unit once on RemoveAbility pin exit.
+        using DisposalWorld world = new();
+        (Army army, Unit keeper) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
+        Unit manualDispelUnit = world.AddUnitToArmy(army, player: PlayerId.Player1);
+        Unit upkeepUnit = world.AddUnitToArmy(army, player: PlayerId.Player1);
+        Unit removeEnchantmentsUnit = world.AddUnitToArmy(army, player: PlayerId.Player1);
+
+        Assert.True(manualDispelUnit.ExpandAbility(AbilityId.Summoned));
+        UnitEnchantment manualEnchantment = manualDispelUnit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        manualEnchantment.SetSource(PlayerId.Player1);
+        _ = world.Map.Players[PlayerId.Player1].MagicControl.RegisterEnchantment(manualEnchantment);
+
+        Assert.True(upkeepUnit.ExpandAbility(AbilityId.Summoned));
+        UnitEnchantment upkeepEnchantment = upkeepUnit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        upkeepEnchantment.SetSource(PlayerId.Player1);
+        upkeepEnchantment.Upkeep = 5;
+        _ = world.Map.Players[PlayerId.Player1].MagicControl.RegisterEnchantment(upkeepEnchantment);
+
+        Assert.True(removeEnchantmentsUnit.ExpandAbility(AbilityId.Summoned));
+
+        int manualIndex = world.Map.Players[PlayerId.Player1].MagicControl.Enchantments.IndexOfChild(manualEnchantment);
+        Assert.True(world.Map.Players[PlayerId.Player1].MagicControl.ExecuteDispelEnchantment(manualIndex));
+        Assert.True(manualDispelUnit.IsRetired);
+        Assert.True(manualDispelUnit.IsDisposed);
+
+        _ = world.Map.Players[PlayerId.Player1].MagicControl.AIOverrideUpkeep(priority: upkeepEnchantment.AIUpkeepPriority, amount: 5);
+        Assert.True(upkeepUnit.IsRetired);
+        Assert.True(upkeepUnit.IsDisposed);
+
+        removeEnchantmentsUnit.RemoveEnchantments();
+        Assert.True(removeEnchantmentsUnit.IsRetired);
+        Assert.True(removeEnchantmentsUnit.IsDisposed);
+
+        Assert.False(keeper.IsDisposed);
+        AssertDisposedTroopThrowsOnUse(manualDispelUnit, army: army);
+        AssertDisposedTroopThrowsOnUse(upkeepUnit, army: army);
+        AssertDisposedTroopThrowsOnUse(removeEnchantmentsUnit, army: army);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void CrusaderAbilityRemoveAndNewDayMessageProcRetireAndDisposeOnce()
+    {
+        // Kind 2 callers for CrusaderAbility.Remove:
+        // 1. Direct RemoveAbility(AbilityId.Crusader).
+        // 2. Troop.MessageProc (537_001_985) on Day == 1 -> AbilityOwner.TriggerNewDay ->
+        //    DurationAbility.NewDay -> CrusaderAbility.Remove. Troop.MessageProc pins this and
+        //    skips NewDay() after retirement so the unit disposes once at MessageProc pin exit.
+        using DisposalWorld world = new();
+        (Army army, Unit keeper) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
+        Unit directCrusader = world.AddUnitToArmy(army, player: PlayerId.Player1);
+        Unit dayOneCrusader = world.AddUnitToArmy(army, player: PlayerId.Player1);
+        Assert.True(directCrusader.ExpandAbility(AbilityId.Crusader));
+        Assert.True(dayOneCrusader.ExpandAbility(AbilityId.Crusader));
+
+        int directDestroyed = 0;
+        int dayOneDestroyed = 0;
+        void OnUnitDestroyed(object? sender, TroopEventArgs e)
+        {
+            if (ReferenceEquals(e.Troop, directCrusader))
+            {
+                directDestroyed += 1;
+            }
+            else if (ReferenceEquals(e.Troop, dayOneCrusader))
+            {
+                dayOneDestroyed += 1;
+            }
+        }
+
+        world.Map.UnitDestroyed += OnUnitDestroyed;
+        try
+        {
+            Assert.True(directCrusader.RemoveAbility(AbilityId.Crusader));
+            Assert.True(directCrusader.IsRetired);
+            Assert.True(directCrusader.IsDisposed);
+            Assert.Equal(1, directDestroyed);
+
+            world.Map.Day = 1;
+            EngineMessage.InitializeMessage(out EngineMessage newDayMessage, messageId: 537_001_985, sender: world.Map);
+            dayOneCrusader.MessageProc(ref newDayMessage, sender: world.Map);
+
+            Assert.True(dayOneCrusader.IsRetired);
+            Assert.True(dayOneCrusader.IsDisposed);
+            Assert.Equal(1, dayOneDestroyed);
+        }
+        finally
+        {
+            world.Map.UnitDestroyed -= OnUnitDestroyed;
+        }
+
+        Assert.False(keeper.IsDisposed);
+        AssertDisposedTroopThrowsOnUse(directCrusader, army: army);
+        AssertDisposedTroopThrowsOnUse(dayOneCrusader, army: army);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void TroopRemoveAbilityKeepsRegisteredHeroAndScopeTemporaryAlive()
+    {
+        // Watch list item 2 and temporary guard: removing Summoned or Crusader from a registered hero
+        // kills and detaches it without retiring or disposing it, and removing them from a scope
+        // temporary (such as CampaignTransferSettings copies) does not throw or retire it.
+        using DisposalWorld world = new();
+        (Army army, Hero summonedHero) = world.PlaceHeroArmy(x: 2, y: 2, player: PlayerId.Player1);
+        (_, Hero crusaderHero) = world.PlaceHeroArmy(x: 1, y: 1, player: PlayerId.Player1);
+        Unit keeper = world.AddUnitToArmy(army, player: PlayerId.Player1);
+        Assert.True(summonedHero.ExpandAbility(AbilityId.Summoned));
+        Assert.True(crusaderHero.ExpandAbility(AbilityId.Crusader));
+
+        Assert.True(summonedHero.RemoveAbility(AbilityId.Summoned));
+        Assert.False(summonedHero.IsRetired);
+        Assert.False(summonedHero.IsDisposed);
+        Assert.True(summonedHero.HeroStatus.Contains(HeroStatuses.Died));
+
+        Assert.True(crusaderHero.RemoveAbility(AbilityId.Crusader));
+        Assert.False(crusaderHero.IsRetired);
+        Assert.False(crusaderHero.IsDisposed);
+        Assert.True(crusaderHero.HeroStatus.Contains(HeroStatuses.Died));
+        Assert.False(keeper.IsDisposed);
+
+        Unit scopeTemp = new(null) { Holder = EngineFixture.Engine, UnitId = 1_000 };
+        scopeTemp.SetUnitResource(keeper.UnitResource);
+        scopeTemp.MarkScopeTemporary();
+        Assert.True(scopeTemp.ExpandAbility(AbilityId.Summoned));
+        Assert.True(scopeTemp.ExpandAbility(AbilityId.Crusader));
+        scopeTemp.RemoveEnchantments();
+        Assert.True(scopeTemp.RemoveAbility(AbilityId.Crusader));
+        Assert.False(scopeTemp.IsRetired);
+        Assert.False(scopeTemp.IsDisposed);
+        scopeTemp.DiscardScope();
+        Assert.True(scopeTemp.IsDisposed);
+
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    private static CombatUnit? FindCombatUnit(Battle battle, Troop troop)
+    {
+        for (int i = 0; i < battle.CombatData.GetCount(); i++)
+        {
+            if (battle.CombatData.GetObjects(i) is CombatUnit candidate && ReferenceEquals(candidate.Troop, troop))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
     private static IDisposable WithRecordingListener(List<string> failures)
     {
         TraceListener[] saved = new TraceListener[Trace.Listeners.Count];
         Trace.Listeners.CopyTo(saved, index: 0);
         RecordingTraceListener.Install(record: failures.Add);
         return new ListenerRestoreScope(saved);
+    }
+
+    private sealed class ProbeDestroyedCallbackAbility : Ability
+    {
+        private readonly Action<CombatObject> _onDestroyed;
+
+        internal ProbeDestroyedCallbackAbility(EngineObject holder, Action<CombatObject> onDestroyed) : base(null, holder: holder)
+        {
+            AbilityId = AbilityId.CauseFear;
+            SelectionTypes = AbilitySelectionTypes.None;
+            _onDestroyed = onDestroyed;
+        }
+
+        public override void CombatObjectDestroyed(CombatObject combatObject) => _onDestroyed(combatObject);
     }
 
     private sealed class ListenerRestoreScope(TraceListener[] saved) : IDisposable
@@ -1118,7 +3034,30 @@ public sealed class FiveSiteTroopDisposalTests
             _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.TrueVision, name: "TrueVision", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
             _pack.AbilityControl.RegisterAbility(new SpellCastingAbility(null!, holder: EngineFixture.Engine));
             _pack.AbilityControl.RegisterAbility(new SummonedAbility(null, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new CrusaderAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new DispelMagicAbility(null, holder: EngineFixture.Engine));
             _pack.AbilityControl.RegisterAbility(new BlessedEnchantment(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new StunnedAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new SeduceAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new SeducedAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new DominateAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new DominatedAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new CharmAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new CharmedAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new DecayAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new PossessAbility(null, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new PossessedAbility(null, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new HealingAbility(null, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new EntangleAbility(null, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new EntangledAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new WebAbility(null, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new WebbedAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new SlowEnchantmentAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new TurnUndeadAbility(null, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new TurnedUndeadAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new BurningAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new PanickedAbility(null!, holder: EngineFixture.Engine));
+            _pack.AbilityControl.RegisterAbility(new HighPrayerBlessingAbility(null!, holder: EngineFixture.Engine));
             _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Resurrected, name: "Resurrected", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
             _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Animated, name: "Animated", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
             _pack.SpellControl.RegisterSpell(new DispelMagic(null, holder: EngineFixture.Engine));

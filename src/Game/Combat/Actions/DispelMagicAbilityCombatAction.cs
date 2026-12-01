@@ -13,10 +13,18 @@ public class DispelMagicAbilityCombatAction(CustomNode owner) : DispelMagicComba
     public override bool TouchSucceeded => EnchantmentIds.Count > 0;
 
     // AoWAb.PAS:4018
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
+        ExecuteSourceOnlyCore(combat);
+    }
+
+    protected override void ExecuteSourceOnlyCore(Battle combat)
+    {
         CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-        GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic).SetEnabled(source.Troop, enabled: false);
+        if (source is { Troop.IsRetired: false })
+        {
+            GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic).SetEnabled(source.Troop, enabled: false);
+        }
     }
 }

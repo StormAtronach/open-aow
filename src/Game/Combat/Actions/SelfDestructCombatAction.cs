@@ -12,7 +12,7 @@ public class SelfDestructCombatAction(CustomNode owner) : DamageCombatAction(own
     public new const int ClassId = 131_764;
 
     // AoWAb.PAS:2116
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         CombatObject source = combat.CombatData.FindId(SourceId);
         CombatObject target = combat.CombatData.FindId(TargetId);
@@ -22,6 +22,12 @@ public class SelfDestructCombatAction(CustomNode owner) : DamageCombatAction(own
             _ = target.ExecuteDamageEffects(Effects);
         }
 
+        ExecuteSourceOnlyCore(combat);
+    }
+
+    protected override void ExecuteSourceOnlyCore(Battle combat)
+    {
+        CombatObject source = combat.CombatData.FindId(SourceId);
         _ = source.ExecuteDamage(source.HitPoints);
     }
 
