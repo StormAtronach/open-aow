@@ -4,32 +4,25 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.Tests;
 
-// Issue 349 P4 step A (p4-entry2.md item 6 exception):
-// Proves that the section 2 typed walk helpers (MapField.Visit, Ask, AskReference, Fold,
-// and the EngineWalk/ForEachBelow tree walk template) visit the exact same receivers in the
-// exact same order, with the same KeepIndex null-child skip, Owner == this filter, and
-// MapField snapshot under mutation, as the real SendMapFieldMessage and SendMessage
-// dispatch overrides on ObservableNode, OwningNode, and MapField.
+// Issue 349 P4 step B part 1 (p4-stepB-entry.md item 1 and Opus finding 8):
+// Proves that the product typed walk helpers (MapField.Visit, Ask, AskReference, Fold,
+// and EngineWalk.Walk / WalkBelow backed by ForEachBelow) match child-list SendMapFieldMessage
+// and SendMessage on CustomNode, ObservableNode, OwningNode, and MapField (StrategicMap and
+// MessageProc forwards stay outside EngineWalk until P6), and pins the step B part 1 rulings
+// for reentrant MapField snapshots, null slots without KeepIndex, mid-walk node removal,
+// direct backing-list reads, and Fold dispatch equality.
 [Collection("Engine")]
 [EngineState]
 public sealed class WalkProofTests
 {
-    private const int NonOwnedNoticeId = 0x0001_0014;
+    private const int NonOwnedNoticeId = 0x0001_00FF;
     private const int OwnedOnlyNoticeId = 0x2002_0001;
-
-    private enum Section2NodeWalk
-    {
-        Continue,
-        StopBelow,
-    }
-
-    private readonly record struct Section2EngineNotice(string Name, bool OwnedOnly);
 
     private interface IProofEngineReceiver
     {
-        Section2NodeWalk BeforeWalk(Section2EngineNotice notice) => Section2NodeWalk.Continue;
+        NodeWalk BeforeWalk(EngineNotice notice) => NodeWalk.Continue;
 
-        void AfterWalk(Section2EngineNotice notice) { }
+        void AfterWalk(EngineNotice notice) { }
     }
 
     private interface IProofMapFieldReceiver
@@ -39,114 +32,9 @@ public sealed class WalkProofTests
         string? AskText(MapFieldVisit visit) => null;
 
         void Observe(MapFieldVisit visit) { }
+
+        int FoldStep(int sum, MapFieldVisit visit) => sum;
     }
-
-    // Section 2 EngineWalk / ForEachBelow template from o349a/proposal.md, verified directly
-    // against ObservableNode.SendMessage, OwningNode.SendMessage, and MapField.SendMessage.
-    private static void ForEachBelowSection2(EngineObject node, Section2EngineNotice notice, Action<EngineObject> visit)
-    {
-        if (node is MapField field)
-        {
-            if (!notice.OwnedOnly)
-            {
-                for (int i = field.Count - 1; i >= 0; i--)
-                {
-                    HexSprite? sprite = field.HexSpriteList[i];
-                    if (sprite is not null)
-                    {
-                        visit(sprite);
-                    }
-                }
-            }
-            else
-            {
-                int count = field.StoredCount;
-                HexSprite?[] snapshot = new HexSprite?[count];
-                for (int i = 0; i < count; i++)
-                {
-                    snapshot[i] = field.HexSpriteList[i];
-                }
-
-                for (int i = count - 1; i >= 0; i--)
-                {
-                    HexSprite? sprite = snapshot[i];
-                    if (sprite is not null && sprite.Owner == field)
-                    {
-                        visit(sprite);
-                    }
-                }
-            }
-
-            return;
-        }
-
-        if (node is ObservableNode or OwningNode)
-        {
-            CustomNode container = (CustomNode)node;
-            bool keepIndex = container.GetControlStyle().Contains(EngineServices.KeepIndex);
-            for (int i = container.GetCount() - 1; i >= 0; i--)
-            {
-                EngineObject? child = container.GetChild(i);
-                if (keepIndex && child is null)
-                {
-                    continue;
-                }
-
-                if (child is null)
-                {
-                    continue;
-                }
-
-                if (!notice.OwnedOnly || child.Owner == container)
-                {
-                    visit(child);
-                }
-            }
-
-            return;
-        }
-
-        if (node is CustomNode custom)
-        {
-            for (int i = custom.Count - 1; i >= 0; i--)
-            {
-                EngineObject? child = custom.GetChild(i);
-                if (child is not null && (!notice.OwnedOnly || child.Owner == custom))
-                {
-                    visit(child);
-                }
-            }
-        }
-    }
-
-    private static void WalkSection2<TReceiver>(
-        EngineObject node,
-        Section2EngineNotice notice,
-        Func<TReceiver, Section2NodeWalk> before,
-        Action<TReceiver> after)
-        where TReceiver : class
-    {
-        TReceiver? receiver = node as TReceiver;
-        if (receiver is null || before(receiver) == Section2NodeWalk.Continue)
-        {
-            ForEachBelowSection2(node, notice: notice, visit: below => WalkSection2(below, notice: notice, before: before, after: after));
-        }
-
-        if (receiver is not null)
-        {
-            after(receiver);
-        }
-    }
-
-    private static void WalkBelowSection2<TReceiver>(
-        EngineObject node,
-        Section2EngineNotice notice,
-        Func<TReceiver, Section2NodeWalk> before,
-        Action<TReceiver> after)
-        where TReceiver : class => ForEachBelowSection2(
-            node,
-            notice: notice,
-            visit: below => WalkSection2(below, notice: notice, before: before, after: after));
 
     private sealed class KeepIndexObservableNode(CustomNode? owner) : ObservableNode(owner)
     {
@@ -158,20 +46,79 @@ public sealed class WalkProofTests
         public override ControlStyles GetControlStyle() => base.GetControlStyle() | EngineServices.KeepIndex;
     }
 
-    private sealed class ProofLeaf(string name, CustomNode? owner, List<string> messageTrace, List<string> walkTrace)
+    private sealed class GetChildForbiddenObservableNode(CustomNode? owner) : ObservableNode(owner)
+    {
+        public override EngineObject? GetChild(int index) => throw new InvalidOperationException("GetChild must not run during walk.");
+    }
+
+    private sealed class GetChildForbiddenOwningNode(CustomNode? owner) : OwningNode(owner)
+    {
+        public override EngineObject? GetChild(int index) => throw new InvalidOperationException("GetChild must not run during walk.");
+    }
+
+    private sealed class ProofCustomNode(CustomNode? owner) : CustomNode(owner)
+    {
+        private readonly List<EngineObject?> _slots = [];
+
+        public override EngineObject? GetChild(int index) => _slots[index];
+
+        public override void SetChild(int index, EngineObject? child)
+        {
+            while (index >= _slots.Count)
+            {
+                _slots.Add(null);
+            }
+
+            _slots[index] = child;
+        }
+
+        public override int GetCount() => _slots.Count;
+
+        public override int AddChild(EngineObject? child)
+        {
+            _slots.Add(child);
+            return _slots.Count - 1;
+        }
+
+        public override int RemoveChild(EngineObject? child)
+        {
+            int index = _slots.IndexOf(child);
+            if (index >= 0)
+            {
+                _slots.RemoveAt(index);
+            }
+
+            return index;
+        }
+    }
+
+    private sealed class ProofLeaf(
+        string name,
+        CustomNode? owner,
+        List<string> messageTrace,
+        List<string> walkTrace,
+        Action? onMessageMutation = null,
+        Action? onWalkMutation = null)
         : EngineObject(owner), IProofEngineReceiver
     {
         public string Name { get; } = name;
+
+        public void AssignOwner(CustomNode? owner) => SetOwnerWithoutNotify(owner);
 
         public override void MessageProc(ref EngineMessage message, EngineObject? sender)
         {
             base.MessageProc(ref message, sender);
             messageTrace.Add(Name);
+            onMessageMutation?.Invoke();
         }
 
-        public Section2NodeWalk BeforeWalk(Section2EngineNotice notice) => Section2NodeWalk.Continue;
+        public NodeWalk BeforeWalk(EngineNotice notice) => NodeWalk.Continue;
 
-        public void AfterWalk(Section2EngineNotice notice) => walkTrace.Add(Name);
+        public void AfterWalk(EngineNotice notice)
+        {
+            walkTrace.Add(Name);
+            onWalkMutation?.Invoke();
+        }
     }
 
     private sealed class ProofBranchNode(
@@ -195,13 +142,13 @@ public sealed class WalkProofTests
             messageTrace.Add($"{Name}:after");
         }
 
-        public Section2NodeWalk BeforeWalk(Section2EngineNotice notice)
+        public NodeWalk BeforeWalk(EngineNotice notice)
         {
             walkTrace.Add($"{Name}:before");
-            return stopBelow ? Section2NodeWalk.StopBelow : Section2NodeWalk.Continue;
+            return stopBelow ? NodeWalk.StopBelow : NodeWalk.Continue;
         }
 
-        public void AfterWalk(Section2EngineNotice notice) => walkTrace.Add($"{Name}:after");
+        public void AfterWalk(EngineNotice notice) => walkTrace.Add($"{Name}:after");
     }
 
     private sealed class ProofHexSprite(
@@ -212,7 +159,8 @@ public sealed class WalkProofTests
         Action? onMessageMutation = null,
         Action? onWalkMutation = null,
         int? intAnswer = null,
-        string? textAnswer = null)
+        string? textAnswer = null,
+        int? foldDelta = null)
         : HexSprite(null!), IProofEngineReceiver, IProofMapFieldReceiver
     {
         public string Name { get; } = name;
@@ -228,9 +176,9 @@ public sealed class WalkProofTests
             onMessageMutation?.Invoke();
         }
 
-        public Section2NodeWalk BeforeWalk(Section2EngineNotice notice) => Section2NodeWalk.Continue;
+        public NodeWalk BeforeWalk(EngineNotice notice) => NodeWalk.Continue;
 
-        public void AfterWalk(Section2EngineNotice notice)
+        public void AfterWalk(EngineNotice notice)
         {
             walkTrace.Add(Name);
             onWalkMutation?.Invoke();
@@ -246,6 +194,12 @@ public sealed class WalkProofTests
             else if (textAnswer is not null)
             {
                 message.Result = new MsgArg(textAnswer);
+            }
+            else if (foldDelta is int delta)
+            {
+                MapFieldMessageParameters param = message.Param;
+                param[0] = param[0].Int + delta + message.HexNumber;
+                message.Param = param;
             }
 
             onMessageMutation?.Invoke();
@@ -270,6 +224,55 @@ public sealed class WalkProofTests
             walkTrace.Add($"{Name}:{visit.HexNumber}");
             onWalkMutation?.Invoke();
         }
+
+        public int FoldStep(int sum, MapFieldVisit visit)
+        {
+            walkTrace.Add($"{Name}:{visit.HexNumber}");
+            onWalkMutation?.Invoke();
+            return sum + (foldDelta ?? 0) + visit.HexNumber;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CustomNodeSendMessageMatchesEngineWalk(bool ownedOnly)
+    {
+        List<string> messageTrace = [];
+        List<string> walkTrace = [];
+        OwningNode externalOwner = new(null) { Holder = EngineFixture.Engine };
+        ProofCustomNode node = new(null) { Holder = EngineFixture.Engine };
+
+        ProofLeaf firstOwned = new("owned-0", owner: node, messageTrace: messageTrace, walkTrace: walkTrace);
+        ProofLeaf sharedMiddle = new("shared-1", owner: externalOwner, messageTrace: messageTrace, walkTrace: walkTrace);
+        _ = node.AddChild(sharedMiddle);
+        _ = node.AddChild(null);
+        ProofLeaf lastOwned = new("owned-3", owner: node, messageTrace: messageTrace, walkTrace: walkTrace);
+        ProofLeaf lastShared = new("shared-4", owner: externalOwner, messageTrace: messageTrace, walkTrace: walkTrace);
+        _ = node.AddChild(lastShared);
+
+        EngineMessage.InitializeMessage(out EngineMessage message, messageId: ownedOnly ? OwnedOnlyNoticeId : NonOwnedNoticeId, sender: node);
+        node.SendMessage(ref message, sender: node);
+
+        EngineNotice notice = new("CustomNodeNotice", OwnedOnly: ownedOnly);
+        EngineWalk.WalkBelow<IProofEngineReceiver>(
+            node,
+            notice: notice,
+            before: receiver => receiver.BeforeWalk(notice),
+            after: receiver => receiver.AfterWalk(notice));
+
+        Assert.Equal(messageTrace, walkTrace);
+        if (ownedOnly)
+        {
+            Assert.Equal(["owned-3", "owned-0"], walkTrace);
+        }
+        else
+        {
+            Assert.Equal(["shared-4", "owned-3", "shared-1", "owned-0"], walkTrace);
+        }
+
+        Assert.NotNull(firstOwned);
+        Assert.NotNull(lastOwned);
     }
 
     [Theory]
@@ -277,7 +280,7 @@ public sealed class WalkProofTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void ObservableNodeSendMessageMatchesSection2Walk(bool keepIndex, bool ownedOnly)
+    public void ObservableNodeSendMessageMatchesEngineWalk(bool keepIndex, bool ownedOnly)
     {
         List<string> messageTrace = [];
         List<string> walkTrace = [];
@@ -300,11 +303,11 @@ public sealed class WalkProofTests
         EngineMessage.InitializeMessage(out EngineMessage message, messageId: ownedOnly ? OwnedOnlyNoticeId : NonOwnedNoticeId, sender: node);
         node.SendMessage(ref message, sender: node);
 
-        Section2EngineNotice notice = new("ProofNotice", OwnedOnly: ownedOnly);
-        WalkBelowSection2<IProofEngineReceiver>(
+        EngineNotice notice = new("ProofNotice", OwnedOnly: ownedOnly);
+        EngineWalk.WalkBelow<IProofEngineReceiver>(
             node,
             notice: notice,
-            before: static (receiver) => receiver.BeforeWalk(new("ProofNotice", OwnedOnly: false)),
+            before: receiver => receiver.BeforeWalk(notice),
             after: receiver => receiver.AfterWalk(notice));
 
         Assert.Equal(messageTrace, walkTrace);
@@ -326,7 +329,7 @@ public sealed class WalkProofTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void OwningNodeSendMessageMatchesSection2Walk(bool keepIndex, bool ownedOnly)
+    public void OwningNodeSendMessageMatchesEngineWalk(bool keepIndex, bool ownedOnly)
     {
         List<string> messageTrace = [];
         List<string> walkTrace = [];
@@ -348,11 +351,11 @@ public sealed class WalkProofTests
         EngineMessage.InitializeMessage(out EngineMessage message, messageId: ownedOnly ? OwnedOnlyNoticeId : NonOwnedNoticeId, sender: node);
         node.SendMessage(ref message, sender: node);
 
-        Section2EngineNotice notice = new("ProofNotice", OwnedOnly: ownedOnly);
-        WalkBelowSection2<IProofEngineReceiver>(
+        EngineNotice notice = new("ProofNotice", OwnedOnly: ownedOnly);
+        EngineWalk.WalkBelow<IProofEngineReceiver>(
             node,
             notice: notice,
-            before: static receiver => receiver.BeforeWalk(new("ProofNotice", OwnedOnly: false)),
+            before: receiver => receiver.BeforeWalk(notice),
             after: receiver => receiver.AfterWalk(notice));
 
         Assert.Equal(messageTrace, walkTrace);
@@ -370,7 +373,7 @@ public sealed class WalkProofTests
     }
 
     [Fact]
-    public void MapFieldSendMessageNonOwnedMatchesSection2WalkOrder()
+    public void MapFieldSendMessageNonOwnedMatchesEngineWalkOrder()
     {
         List<string> messageTrace = [];
         List<string> walkTrace = [];
@@ -391,11 +394,11 @@ public sealed class WalkProofTests
         EngineMessage.InitializeMessage(out EngineMessage message, messageId: NonOwnedNoticeId, sender: field);
         field.SendMessage(ref message, sender: field);
 
-        Section2EngineNotice notice = new("NonOwned", OwnedOnly: false);
-        WalkBelowSection2<IProofEngineReceiver>(
+        EngineNotice notice = new("NonOwned", OwnedOnly: false);
+        EngineWalk.WalkBelow<IProofEngineReceiver>(
             field,
             notice: notice,
-            before: static receiver => receiver.BeforeWalk(new("NonOwned", OwnedOnly: false)),
+            before: receiver => receiver.BeforeWalk(notice),
             after: receiver => receiver.AfterWalk(notice));
 
         Assert.Equal(messageTrace, walkTrace);
@@ -403,7 +406,7 @@ public sealed class WalkProofTests
     }
 
     [Fact]
-    public void MapFieldSendMessageOwnedSnapshotMatchesSection2WalkUnderMutation()
+    public void MapFieldSendMessageOwnedSnapshotMatchesEngineWalkUnderMutation()
     {
         List<string> messageTrace = [];
         List<string> walkTrace = [];
@@ -449,15 +452,223 @@ public sealed class WalkProofTests
         messageField.SendMessage(ref message, sender: messageField);
 
         MapField walkField = BuildField(isMessagePass: false);
-        Section2EngineNotice notice = new("OwnedSnapshot", OwnedOnly: true);
-        WalkBelowSection2<IProofEngineReceiver>(
+        EngineNotice notice = new("OwnedSnapshot", OwnedOnly: true);
+        EngineWalk.WalkBelow<IProofEngineReceiver>(
             walkField,
             notice: notice,
-            before: static receiver => receiver.BeforeWalk(new("OwnedSnapshot", OwnedOnly: true)),
+            before: receiver => receiver.BeforeWalk(notice),
             after: receiver => receiver.AfterWalk(notice));
 
         Assert.Equal(messageTrace, walkTrace);
         Assert.Equal(["high-owned", "low-owned"], walkTrace);
+    }
+
+    [Fact]
+    public void MapFieldReentrantOwnedWalkPreservesOuterSnapshot()
+    {
+        // Step B part 1 ruling: MapField.ForEachBelow allocates a per-call local snapshot
+        // instead of sharing static s_sendMessageList (MapField.cs:358). When a receiver
+        // triggers a nested owned walk on another MapField, SendMessage overwrites the
+        // shared static array and drops the remaining outer sprite, while EngineWalk keeps it.
+        List<string> messageTrace = [];
+        List<string> walkTrace = [];
+
+        MapField BuildReentrantOuter(bool isMessagePass)
+        {
+            MapField outerField = new(null) { Holder = EngineFixture.Engine };
+            MapField innerField = new(null) { Holder = EngineFixture.Engine };
+
+            ProofHexSprite innerOnly = new("inner-only", priority: 20, messageTrace: messageTrace, walkTrace: walkTrace);
+            innerOnly.AssignOwner(innerField);
+            _ = innerField.AddHexSprite(innerOnly, hexNumber: 0);
+
+            ProofHexSprite outerLow = new("outer-low", priority: 10, messageTrace: messageTrace, walkTrace: walkTrace);
+            outerLow.AssignOwner(outerField);
+
+            void NestedSend()
+            {
+                EngineMessage.InitializeMessage(out EngineMessage nestedMessage, messageId: OwnedOnlyNoticeId, sender: innerField);
+                innerField.SendMessage(ref nestedMessage, sender: innerField);
+            }
+
+            void NestedWalk()
+            {
+                EngineNotice innerNotice = new("InnerOwned", OwnedOnly: true);
+                EngineWalk.WalkBelow<IProofEngineReceiver>(
+                    innerField,
+                    notice: innerNotice,
+                    before: receiver => receiver.BeforeWalk(innerNotice),
+                    after: receiver => receiver.AfterWalk(innerNotice));
+            }
+
+            ProofHexSprite outerHigh = new(
+                "outer-high",
+                priority: 30,
+                messageTrace: messageTrace,
+                walkTrace: walkTrace,
+                onMessageMutation: isMessagePass ? NestedSend : null,
+                onWalkMutation: isMessagePass ? null : NestedWalk);
+            outerHigh.AssignOwner(outerField);
+
+            _ = outerField.AddHexSprite(outerLow, hexNumber: 0);
+            _ = outerField.AddHexSprite(outerHigh, hexNumber: 0);
+            return outerField;
+        }
+
+        MapField messageOuter = BuildReentrantOuter(isMessagePass: true);
+        EngineMessage.InitializeMessage(out EngineMessage outerMessage, messageId: OwnedOnlyNoticeId, sender: messageOuter);
+        messageOuter.SendMessage(ref outerMessage, sender: messageOuter);
+
+        MapField walkOuter = BuildReentrantOuter(isMessagePass: false);
+        EngineNotice outerNotice = new("OuterOwned", OwnedOnly: true);
+        EngineWalk.WalkBelow<IProofEngineReceiver>(
+            walkOuter,
+            notice: outerNotice,
+            before: receiver => receiver.BeforeWalk(outerNotice),
+            after: receiver => receiver.AfterWalk(outerNotice));
+
+        Assert.Equal(["outer-high", "inner-only"], messageTrace);
+        Assert.Equal(["outer-high", "inner-only", "outer-low"], walkTrace);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void NodeWithoutKeepIndexThrowsOnNullSlotLikeSendMessage(bool isOwning, bool ownedOnly)
+    {
+        // SetChild pads empty slots with null even without KeepIndex. Both SendMessage and
+        // ForEachBelow skip null slots only under KeepIndex and throw NullReferenceException otherwise.
+        List<string> messageTrace = [];
+        List<string> walkTrace = [];
+        CustomNode node = isOwning
+            ? new OwningNode(null) { Holder = EngineFixture.Engine }
+            : new ObservableNode(null) { Holder = EngineFixture.Engine };
+
+        ProofLeaf slotTwo = new("slot-2", owner: null, messageTrace: messageTrace, walkTrace: walkTrace);
+        slotTwo.AssignOwner(node);
+        node.SetChild(2, child: slotTwo);
+
+        EngineMessage.InitializeMessage(out EngineMessage message, messageId: ownedOnly ? OwnedOnlyNoticeId : NonOwnedNoticeId, sender: node);
+        _ = Assert.Throws<NullReferenceException>(() => node.SendMessage(ref message, sender: node));
+
+        EngineNotice notice = new("NullSlotCheck", OwnedOnly: ownedOnly);
+        _ = Assert.Throws<NullReferenceException>(() => EngineWalk.WalkBelow<IProofEngineReceiver>(
+            node,
+            notice: notice,
+            before: receiver => receiver.BeforeWalk(notice),
+            after: receiver => receiver.AfterWalk(notice)));
+
+        Assert.Equal(["slot-2"], messageTrace);
+        Assert.Equal(messageTrace, walkTrace);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void NodeWalkMatchesSendMessageUnderMidWalkRemoval(bool isOwning, bool keepIndex, bool ownedOnly)
+    {
+        List<string> messageTrace = [];
+        List<string> walkTrace = [];
+
+        CustomNode BuildNode(bool isMessagePass)
+        {
+            CustomNode node = (isOwning, keepIndex) switch
+            {
+                (false, false) => new ObservableNode(null) { Holder = EngineFixture.Engine },
+                (false, true) => new KeepIndexObservableNode(null) { Holder = EngineFixture.Engine },
+                (true, false) => new OwningNode(null) { Holder = EngineFixture.Engine },
+                (true, true) => new KeepIndexOwningNode(null) { Holder = EngineFixture.Engine },
+            };
+
+            ProofLeaf childZero = new("child-0", owner: node, messageTrace: messageTrace, walkTrace: walkTrace);
+            ProofLeaf childOne = new("child-1", owner: node, messageTrace: messageTrace, walkTrace: walkTrace);
+            bool removed = false;
+            void RemoveMiddleOnce()
+            {
+                if (!removed)
+                {
+                    removed = true;
+                    _ = node.RemoveChild(childOne);
+                }
+            }
+
+            ProofLeaf childTwo = new(
+                "child-2",
+                owner: node,
+                messageTrace: messageTrace,
+                walkTrace: walkTrace,
+                onMessageMutation: isMessagePass ? RemoveMiddleOnce : null,
+                onWalkMutation: isMessagePass ? null : RemoveMiddleOnce);
+
+            Assert.NotNull(childZero);
+            Assert.NotNull(childTwo);
+            return node;
+        }
+
+        CustomNode messageNode = BuildNode(isMessagePass: true);
+        EngineMessage.InitializeMessage(out EngineMessage message, messageId: ownedOnly ? OwnedOnlyNoticeId : NonOwnedNoticeId, sender: messageNode);
+        messageNode.SendMessage(ref message, sender: messageNode);
+
+        CustomNode walkNode = BuildNode(isMessagePass: false);
+        EngineNotice notice = new("MidWalkRemoval", OwnedOnly: ownedOnly);
+        EngineWalk.WalkBelow<IProofEngineReceiver>(
+            walkNode,
+            notice: notice,
+            before: receiver => receiver.BeforeWalk(notice),
+            after: receiver => receiver.AfterWalk(notice));
+
+        Assert.Equal(messageTrace, walkTrace);
+        if (keepIndex)
+        {
+            Assert.Equal(["child-2", "child-0"], walkTrace);
+        }
+        else
+        {
+            // Without KeepIndex, Delete(1) shifts child-2 into slot 1 while i counts down 2, 1, 0.
+            Assert.Equal(["child-2", "child-2", "child-0"], walkTrace);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void NodeWalkReadsBackingListNotVirtualGetChild(bool isOwning, bool ownedOnly)
+    {
+        // Step B part 1 ruling: ObservableNode.ForEachBelow and OwningNode.ForEachBelow read
+        // _children.List[i] / _children[i] directly like SendMessage, not virtual GetChild(i).
+        List<string> messageTrace = [];
+        List<string> walkTrace = [];
+        CustomNode node = isOwning
+            ? new GetChildForbiddenOwningNode(null) { Holder = EngineFixture.Engine }
+            : new GetChildForbiddenObservableNode(null) { Holder = EngineFixture.Engine };
+
+        ProofLeaf first = new("first", owner: node, messageTrace: messageTrace, walkTrace: walkTrace);
+        ProofLeaf second = new("second", owner: node, messageTrace: messageTrace, walkTrace: walkTrace);
+
+        EngineMessage.InitializeMessage(out EngineMessage message, messageId: ownedOnly ? OwnedOnlyNoticeId : NonOwnedNoticeId, sender: node);
+        node.SendMessage(ref message, sender: node);
+
+        EngineNotice notice = new("DirectBackingList", OwnedOnly: ownedOnly);
+        EngineWalk.WalkBelow<IProofEngineReceiver>(
+            node,
+            notice: notice,
+            before: receiver => receiver.BeforeWalk(notice),
+            after: receiver => receiver.AfterWalk(notice));
+
+        Assert.Equal(messageTrace, walkTrace);
+        Assert.Equal(["second", "first"], walkTrace);
+        Assert.NotNull(first);
+        Assert.NotNull(second);
     }
 
     [Fact]
@@ -475,8 +686,8 @@ public sealed class WalkProofTests
         EngineMessage.InitializeMessage(out EngineMessage message, messageId: OwnedOnlyNoticeId, sender: root);
         root.MessageProc(ref message, sender: root);
 
-        Section2EngineNotice notice = new("TreeWalk", OwnedOnly: true);
-        WalkSection2<IProofEngineReceiver>(
+        EngineNotice notice = new("TreeWalk", OwnedOnly: true);
+        EngineWalk.Walk<IProofEngineReceiver>(
             root,
             notice: notice,
             before: receiver => receiver.BeforeWalk(notice),
@@ -500,30 +711,30 @@ public sealed class WalkProofTests
         _ = askField.AddHexSprite(new ProofHexSprite("mid", priority: 20, messageTrace: askMessageTrace, walkTrace: askWalkTrace, intAnswer: 20), hexNumber: 1);
         _ = askField.AddHexSprite(new ProofHexSprite("top-skip", priority: 30, messageTrace: askMessageTrace, walkTrace: askWalkTrace, intAnswer: null), hexNumber: 0);
 
-        MapFieldMessage askMsg = new() { Result = 0 };
-        askField.SendMapFieldMessage(ref askMsg);
+        MapFieldMessage askMessage = new() { Result = 0 };
+        askField.SendMapFieldMessage(ref askMessage);
         int? askResult = askField.Ask<IProofMapFieldReceiver, int>(static (receiver, visit) => receiver.AskAnswer(visit));
 
-        Assert.Equal(20, askMsg.Result.Int);
+        Assert.Equal(20, askMessage.Result.Int);
         Assert.Equal(20, askResult);
         Assert.Equal(askMessageTrace, askWalkTrace);
         Assert.Equal(["top-skip:0", "mid:1"], askWalkTrace);
 
-        List<string> refMessageTrace = [];
-        List<string> refWalkTrace = [];
-        MapField refField = new(null) { Holder = EngineFixture.Engine };
-        _ = refField.AddHexSprite(new ProofHexSprite("low", priority: 10, messageTrace: refMessageTrace, walkTrace: refWalkTrace, textAnswer: "low-text"), hexNumber: 3);
-        _ = refField.AddHexSprite(new ProofHexSprite("high", priority: 20, messageTrace: refMessageTrace, walkTrace: refWalkTrace, textAnswer: "high-text"), hexNumber: 0);
+        List<string> referenceMessageTrace = [];
+        List<string> referenceWalkTrace = [];
+        MapField referenceField = new(null) { Holder = EngineFixture.Engine };
+        _ = referenceField.AddHexSprite(new ProofHexSprite("low", priority: 10, messageTrace: referenceMessageTrace, walkTrace: referenceWalkTrace, textAnswer: "low-text"), hexNumber: 3);
+        _ = referenceField.AddHexSprite(new ProofHexSprite("high", priority: 20, messageTrace: referenceMessageTrace, walkTrace: referenceWalkTrace, textAnswer: "high-text"), hexNumber: 0);
 
-        MapFieldMessage refMsg = new() { Result = 0 };
-        refField.SendMapFieldMessage(ref refMsg);
-        string? refResult = refField.AskReference<IProofMapFieldReceiver, string>(static (receiver, visit) => receiver.AskText(visit));
+        MapFieldMessage referenceMessage = new() { Result = 0 };
+        referenceField.SendMapFieldMessage(ref referenceMessage);
+        string? referenceResult = referenceField.AskReference<IProofMapFieldReceiver, string>(static (receiver, visit) => receiver.AskText(visit));
 
-        Assert.Equal("high-text", refMsg.Result.As<string>());
-        Assert.Equal("high-text", refResult);
-        Assert.Equal(refMessageTrace, refWalkTrace);
+        Assert.Equal("high-text", referenceMessage.Result.As<string>());
+        Assert.Equal("high-text", referenceResult);
+        Assert.Equal(referenceMessageTrace, referenceWalkTrace);
 
-        // Visit and Fold visit every sprite in reverse order and skip indexes removed mid-walk.
+        // Visit visits every sprite in reverse order and skips indexes removed mid-walk.
         List<string> visitMessageTrace = [];
         List<string> visitWalkTrace = [];
         MapField BuildRemovalField(bool isMessagePass)
@@ -545,26 +756,70 @@ public sealed class WalkProofTests
             return field;
         }
 
-        MapField visitMsgField = BuildRemovalField(isMessagePass: true);
-        MapFieldMessage visitMsg = new() { Result = 0 };
-        visitMsgField.SendMapFieldMessage(ref visitMsg);
+        MapField visitMessageField = BuildRemovalField(isMessagePass: true);
+        MapFieldMessage visitMessage = new() { Result = 0 };
+        visitMessageField.SendMapFieldMessage(ref visitMessage);
 
         MapField visitWalkField = BuildRemovalField(isMessagePass: false);
         visitWalkField.Visit<IProofMapFieldReceiver>(static (receiver, visit) => receiver.Observe(visit));
 
         Assert.Equal(visitMessageTrace, visitWalkTrace);
+    }
 
-        List<string> foldTrace = [];
-        MapField foldField = new(null) { Holder = EngineFixture.Engine };
-        _ = foldField.AddHexSprite(new ProofHexSprite("a", priority: 10, messageTrace: [], walkTrace: foldTrace), hexNumber: 1);
-        _ = foldField.AddHexSprite(new ProofHexSprite("b", priority: 20, messageTrace: [], walkTrace: foldTrace), hexNumber: 2);
-        int sum = foldField.Fold<IProofMapFieldReceiver, int>(0, fold: static (acc, receiver, visit) =>
+    [Fact]
+    public void MapFieldFoldMatchesSendMapFieldMessageUnderAccumulationAndRemoval()
+    {
+        // Direct dispatch comparison for MapField.Fold against SendMapFieldMessage, covering
+        // non-zero initial state, reverse sprite order, HexNumber propagation, and mid-walk removal.
+        List<string> foldMessageTrace = [];
+        List<string> foldWalkTrace = [];
+
+        MapField BuildFoldField(bool isMessagePass)
         {
-            receiver.Observe(visit);
-            return acc + visit.HexNumber;
-        });
+            MapField field = new(null) { Holder = EngineFixture.Engine };
+            ProofHexSprite veryLow = new("very-low", priority: 5, messageTrace: foldMessageTrace, walkTrace: foldWalkTrace, foldDelta: 5);
+            ProofHexSprite low = new("low", priority: 10, messageTrace: foldMessageTrace, walkTrace: foldWalkTrace, foldDelta: 10);
+            ProofHexSprite mid = new("mid", priority: 20, messageTrace: foldMessageTrace, walkTrace: foldWalkTrace, foldDelta: 20);
+            bool removed = false;
+            void RemoveMidOnce()
+            {
+                if (!removed)
+                {
+                    removed = true;
+                    _ = field.RemoveHexSprite(mid);
+                }
+            }
 
-        Assert.Equal(3, sum);
-        Assert.Equal(["b:2", "a:1"], foldTrace);
+            ProofHexSprite high = new(
+                "high",
+                priority: 30,
+                messageTrace: foldMessageTrace,
+                walkTrace: foldWalkTrace,
+                onMessageMutation: isMessagePass ? RemoveMidOnce : null,
+                onWalkMutation: isMessagePass ? null : RemoveMidOnce,
+                foldDelta: 30);
+
+            _ = field.AddHexSprite(veryLow, hexNumber: 1);
+            _ = field.AddHexSprite(low, hexNumber: 4);
+            _ = field.AddHexSprite(mid, hexNumber: 2);
+            _ = field.AddHexSprite(high, hexNumber: 0);
+            return field;
+        }
+
+        MapField foldMessageField = BuildFoldField(isMessagePass: true);
+        MapFieldMessageParameters initialParameters = default;
+        initialParameters[0] = 100;
+        MapFieldMessage foldMessage = new() { Param = initialParameters, Result = 0 };
+        foldMessageField.SendMapFieldMessage(ref foldMessage);
+
+        MapField foldWalkField = BuildFoldField(isMessagePass: false);
+        int foldSum = foldWalkField.Fold<IProofMapFieldReceiver, int>(
+            100,
+            fold: static (sum, receiver, visit) => receiver.FoldStep(sum, visit: visit));
+
+        Assert.Equal(foldMessage.Param[0].Int, foldSum);
+        Assert.Equal(foldMessageTrace, foldWalkTrace);
+        Assert.Equal(["high:0", "high:0", "low:4", "very-low:1"], foldWalkTrace);
+        Assert.Equal(100 + 30 + 0 + 30 + 0 + 10 + 4 + 5 + 1, foldSum);
     }
 }

@@ -243,6 +243,13 @@ public class EngineObject : IDisposable, IPersistable, IOwned
     {
     }
 
+    /// <summary>
+    /// Visits the nodes below this object for a typed engine walk, in reverse child order.
+    /// </summary>
+    protected internal virtual void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
+    {
+    }
+
     // Engine.pas:2578
     public virtual void SetArrayOwner(CustomNode owner, int index)
     {
