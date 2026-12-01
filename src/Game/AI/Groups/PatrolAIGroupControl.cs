@@ -13,7 +13,7 @@ namespace Aow.Game.AI.Groups;
 
 public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
 {
-    // Heading 0 is the centre, 1 to 6 the hex sides (fixed-arrays.md, named constant).
+    // Heading 0 is the centre, 1 to 6 the hex sides.
     public const int HexDirectionSlotCount = 7;
 
     public new PatrolAIGroup Group => GetGroup<PatrolAIGroup>();

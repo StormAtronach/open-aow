@@ -7,13 +7,13 @@ namespace Aow.Game.Tests;
 // The layout rule (issue 192): only a transient type that reads or writes a format (a file record,
 // a native interop record, a wire message) has a fixed or explicit layout, and it carries
 // [StoredLayout]. Game data uses natural layout and is mapped to such a type at the I/O boundary.
-// The private layout census checks the overlay call sites (tools/rewrite/layout-census).
+// An external layout census checks the overlay call sites alongside this test.
 public sealed class LayoutRuleTests
 {
     private static readonly string[] s_productAssemblies = ["Aow.Rtl", "Aow.Graphics", "Aow.Formats", "Aow.Game", "Aow.Platform"];
 
-    // Structs that have a layout without the marker. The layout pull requests emptied the list
-    // (LY-9, the private layout-design.md, section 5), and a new entry needs a reason.
+    // Structs that have a layout without the marker. The layout pull requests emptied the list,
+    // and a new entry needs a reason.
     private static readonly HashSet<string> s_unmarkedLayouts = [];
 
     // Fields of game types that hold a [StoredLayout] type. The property table is the transient

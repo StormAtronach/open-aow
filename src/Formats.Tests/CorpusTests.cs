@@ -15,9 +15,14 @@ public sealed class CorpusTests : FormatsTest
     public static TheoryData<string> Files()
     {
         TheoryData<string> data = [];
+        if (Checker.ConfiguredGameRoot is not { } gameRoot)
+        {
+            return data;
+        }
+
         foreach (string pattern in s_patterns)
         {
-            string directory = Path.Combine(Checker.GameRoot, Path.GetDirectoryName(pattern)!);
+            string directory = Path.Combine(gameRoot, Path.GetDirectoryName(pattern)!);
             if (!Directory.Exists(directory))
             {
                 continue;
@@ -26,7 +31,7 @@ public sealed class CorpusTests : FormatsTest
             foreach (string? file in Directory.EnumerateFiles(directory, searchPattern: Path.GetFileName(pattern), enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive })
                 .Order(StringComparer.Ordinal))
             {
-                data.Add(Path.GetRelativePath(Checker.GameRoot, path: file).Replace('\\', '/'));
+                data.Add(Path.GetRelativePath(gameRoot, path: file).Replace('\\', '/'));
             }
         }
         return data;

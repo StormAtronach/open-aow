@@ -85,12 +85,12 @@ public sealed class HeadlessLoadTests
     [Fact]
     public void CpuHumansIsOffUnlessAsked()
     {
-        HostRequest request = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out"]);
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out"]);
 
         Assert.False(request.CpuHumans);
         Assert.Null(request.NextScenario);
 
-        HostRequest asked = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out", "--cpu-humans", "--next-scenario", "Subterranean Path"]);
+        HostRequest asked = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--cpu-humans", "--next-scenario", "Subterranean Path"]);
 
         Assert.True(asked.CpuHumans);
         Assert.Equal("Subterranean Path", asked.NextScenario);
@@ -99,7 +99,7 @@ public sealed class HeadlessLoadTests
     [Fact]
     public void AnUnknownOptionIsRefused()
     {
-        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out", "--humans"]));
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--humans"]));
 
         Assert.Contains("--humans", error.Message);
     }

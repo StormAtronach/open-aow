@@ -6,7 +6,7 @@ and sound effects), the intro video, files and paths, settings in place of the r
 boxes, the `Application` stub, the networking transport hook, plug-ins, and the headless host.
 The graphics contract the host fulfils is `graphics.md` sections 7 and 8; the loaded UI it feeds
 input to is `ui-layout.md`; the RTL services it implements are `rtl-shim.md`'s `IRtlHost`. Facts
-come from `src/delphi3` of the `aow` repository and the GOG install (`D:\Games\GOG\Age of Wonders`)
+come from `src/delphi3` of the `aow` recovery repository and the original GOG install
 as read on 2026-10-25. Section 7 gained the replacement primitive and the file log of milestone
 9.7 on 2026-11-06 (brief 9.7-4).
 
@@ -337,8 +337,8 @@ collections and forwards every entry to the run's `openaow.log`. The former sepa
   for the double-click synthesis.
 - P3: every setting of section 8 round-trips through the shim's `Registry` with the type the
   transpiled getter expects, and a missing setting yields the default.
-- P4: the file service resolves every path literal of the game code (the 45 most frequent are
-  listed by `tools/survey/literals.py`) against the GOG tree, case-insensitively, and the current
+- P4: the file service resolves every path literal of the game code (including the 45 most frequent
+  path literals surveyed from the source) against the game install tree, case-insensitively, and the current
   directory emulation passes the file dialog's browse sequence.
 - P5: all 214 WAV files load and decode, all 24 songs play for five seconds without error, and the
   fade state machine passes a unit test transcribed from `GalSndS.pas`.

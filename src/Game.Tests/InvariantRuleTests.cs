@@ -71,8 +71,8 @@ public sealed class InvariantRuleTests
     [Fact]
     public void TheHeadlessRequestChecksInvariantsByDefault()
     {
-        HostRequest standard = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out"]);
-        HostRequest disabled = HostRequest.Parse(["--load", "save.oasg", "--turns", "1", "--out", "out", "--no-invariant-checks"]);
+        HostRequest standard = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out"]);
+        HostRequest disabled = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--no-invariant-checks"]);
 
         Assert.True(InvariantChecks.IsEnabled);
         Assert.True(standard.ChecksInvariants);

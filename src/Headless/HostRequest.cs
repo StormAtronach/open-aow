@@ -1,19 +1,20 @@
 using System.Globalization;
 using Aow.Game.Recording;
 using Aow.Game.Session;
+using Aow.Rtl.Host;
 
 namespace Aow.Headless;
 
 /// <summary>The play command. Persistence measurement stays on its own flag in Program.</summary>
 internal sealed record HostRequest
 {
-    public static string DefaultRoot => Environment.GetEnvironmentVariable("AOW_GAME_ROOT") ?? @"D:\Games\GOG\Age of Wonders";
+    public static string? DefaultRoot => ConfiguredPaths.ConfiguredGameRoot;
 
     public required string Input { get; init; }
 
     public required string Output { get; init; }
 
-    public string Root { get; init; } = DefaultRoot;
+    public string Root { get; init; } = DefaultRoot ?? "";
 
     public int Seed { get; init; } = 123_456_789;
 
@@ -35,7 +36,7 @@ internal sealed record HostRequest
 
     public string? EndEnchantment { get; init; }
 
-    /// <summary>The leader the directed input sends alone against the army of a unit (leader_target.py).</summary>
+    /// <summary>The leader the directed input sends alone against the army of a unit.</summary>
     public LeaderAttackTarget? LeaderAttack { get; init; }
 
     /// <summary>The CPU player type the campaign seat plays as after the transfer. Null keeps the human seat.</summary>
@@ -281,7 +282,9 @@ internal sealed record HostRequest
         }
 
         return request.Input.Length == 0 || request.Output.Length == 0 || request.Turns < 0
-            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--record-hash-samples] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--no-invariant-checks]")
-            : request;
+            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--game-root <dir>] [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--record-hash-samples] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--no-invariant-checks]")
+            : request.Root.Length == 0
+                ? throw new ArgumentException(ConfiguredPaths.MissingGameRootOptionMessage)
+                : request;
     }
 }

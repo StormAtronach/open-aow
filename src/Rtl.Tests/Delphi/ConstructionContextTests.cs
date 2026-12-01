@@ -410,7 +410,7 @@ public sealed class ConstructionContextTests
         return (context, weak);
     }
 
-    // tests/probes/expected/ctor-failure.txt, recorded by Delphi 3 for brief 9.3b-1.
+    // Recorded output of the Delphi 3 ctor-failure probe.
     private const string Oracle = """
 chain_case 1
 base_body 10

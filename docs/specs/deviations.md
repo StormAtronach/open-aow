@@ -45,8 +45,8 @@ in 54 files, 50 attack lists in 15 files). No `VictoryLocations` has a short cou
 |---|---|
 | product tests | The tests pin the game's load (stored bits only) for all three lists and the emulated load with a factory that sets the switch (`PersistEquivalenceTests`, `ListShapeTests`). The persistence equivalence and corpus tests compare two port paths that share `PersistSupport.BitList`, so they run without the switch and prove the game's load |
 | persistence | unaffected: G1, G2, the own round trip and the converter check move the stored count and bits, never a load's raised list |
-| oracle | emulated: `tools/oracle/run.py` starts each headless host with the switch, so the scenario runs and the own resumptions (which run through `run.py`) load as the original does. The play-by-email and campaign transfer starts hold short lists, and their later days depend on the attack bits. The campaign victory start stores the sign at count 32 (`prepare_campaign_victory.py`) and the campaign heroes start does the same (`prepare_campaign_heroes.py`), so those two load alike with or without the switch |
-| scenarios, frames | emulated: `tools/oracle/verify_frames.py` starts each game host with the switch, because the fixtures compare state with the original's |
+| oracle | emulated: the oracle runner starts each headless host with the switch, so the scenario runs and the own resumptions load as the original does. The play-by-email and campaign transfer starts hold short lists, and their later days depend on the attack bits. The campaign victory and campaign heroes starts store the sign at count 32, so those two load alike with or without the switch |
+| scenarios, frames | emulated: the frame verification harness starts each game host with the switch, because the fixtures compare state with the original's |
 
 ## 2. The battle camera follows the seated player's units (issue 346)
 
@@ -105,8 +105,8 @@ such units and `underground` (`Mine All Mine.hsm`) carries 6.
 |---|---|
 | product tests | `PersistEquivalenceTests` pins both sides of the switch (normal load clamps `HitPoints` and `MovePoints`, emulated load keeps the raw stored values). `InvariantRuleTests` pins the upper-bound waiver and active lower bounds of `HitPointsRule` and `MovePointsRule` |
 | persistence | unaffected: G1, G2, the converter check and the own-format round trips move stored fields without running `Unit.PersistFields`, and `PersistCorpusTests` compares two port paths that share `Unit.PersistFields` |
-| oracle | emulated: `tools/oracle/run.py` runs each headless host with `AOW_EMULATE_ORIGINAL_BUGS=1`, so `large` and `underground` load the raw values and match `AoW.exe` saves and day-1 AI evaluation, while the invariant checker waives only the upper bounds |
-| scenarios, frames | emulated: `tools/oracle/verify_frames.py` runs each game host with `AOW_EMULATE_ORIGINAL_BUGS=1` so state and frame comparisons match the original, and the invariant checker waives only the upper bounds |
+| oracle | emulated: the oracle runner runs each headless host with `AOW_EMULATE_ORIGINAL_BUGS=1`, so `large` and `underground` load the raw values and match `AoW.exe` saves and day-1 AI evaluation, while the invariant checker waives only the upper bounds |
+| scenarios, frames | emulated: the frame verification harness runs each game host with `AOW_EMULATE_ORIGINAL_BUGS=1` so state and frame comparisons match the original, and the invariant checker waives only the upper bounds |
 
 ## 5. Restored windows refresh cached game-object lists (issue 334)
 

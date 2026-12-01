@@ -7,7 +7,7 @@ that stands in for the Delphi 3 runtime library (System, SysUtils), the parts of
 transpiled code uses (Classes, Windows, Graphics, Controls, Forms, Dialogs, Registry), the core
 types the transpiler emits (`Set<E>`, `Ptr<T>`, `TObject` with its metaclass) and the code page
 1252 table behind the port's `string` text (`Cp1252`). The
-reference for every behavior is the Delphi 3.02 source under `C:\Tools\Delphi3\SOURCE` and, where
+reference for every behavior is the Delphi 3.02 RTL and VCL source and, where
 that source is assembly, the probe compiled with the oracle compiler.
 
 Scope rule. The shim implements what the shim demand list from the transpiler names, and nothing
@@ -137,8 +137,8 @@ contract (`strings.md` 2.1 and 2.7).
   `""`, as Delphi reads nil, and that is the game. On, it throws `NullStringException` (an
   `InvalidOperationException`). `s.Length` on a null throws `NullReferenceException` in both modes.
   `GateSwitches.Enter` turns the switch on when the environment variable `AOW_STRICT_STRINGS` is
-  `1`. Game, Headless and the private gate hosts HostChecks and Localization.Tests call it at entry,
-  and the gate sets the variable for every command it starts (`testing.md` section 6). The
+  `1`. Game, Headless and external test hosts call it at entry,
+  and the verification suite sets the variable for every command it starts (`testing.md` section 6). The
   `Rtl.Tests` and `Aow.Game.Tests` projects turn it on in a module initializer.
 - `PChar`. `Ptr<byte>.Unbox(s)` returns a pointer to a zero-terminated encoded copy of `s`, so a
   write through it does not reach the string. `Rtl.StrPas(p)` and `Rtl.FromPChar(p)` decode up to
@@ -625,15 +625,14 @@ file systems by directory listing, because the data files use mixed case (`Image
 ## 8. Testing
 
 Unit tests in `src/Rtl.Tests` cover the members in this document. Where a Delphi probe recorded
-library behavior, the recording ships in `src/Rtl.Tests/Probes` and the test reads that file.
-The tests do not look up a private checkout. Where the probe cannot run (host-dependent members),
+library behavior, the recording ships in `src/Rtl.Tests/Probes` and the test reads that file
+directly, with no external checkout required. Where the probe cannot run (host-dependent members),
 the test states the expected behavior from `CLASSES.PAS` or `SYSUTILS.PAS` with the source line
 in a comment.
 
-The gate's probes layer runs the hand-written graphics probes `blitters`, `libraries` and
-`blendtables` against their recordings. It does not translate Delphi probes. The transpiler is
-not a gate layer. The forms model still builds `Transpiler.slnx`, because `Forms.Model`
-references that assembly and reads `tools/transpile/reference/overrides.toml`.
+The verification suite's probes layer runs the hand-written graphics probes `blitters`, `libraries`
+and `blendtables` against their recordings. It does not translate Delphi probes. The transpiler is
+not a verification layer.
 
 The early done measures named the probe runner as the check:
 

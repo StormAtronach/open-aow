@@ -6,32 +6,32 @@ the resolution of references, handler binding, the translator components, and th
 the loaded objects and the frame loop. The drawing of the controls themselves is transpiled code
 (the aowInt toolkit, `../design.md` section 3) and is not specified here; `graphics.md` has the
 surfaces it draws into and `platform.md` has the input events it receives. Facts come from
-`data/forms/AoW` and `src/delphi3` of the `aow` repository, from the Delphi 3 VCL source
-(`C:\Tools\Delphi3\SOURCE\VCL\CLASSES.PAS`, `FORMS.PAS`) and from the RTTI dump
+`data/forms/AoW` and `src/delphi3` of the `aow` recovery repository, from the Delphi 3 VCL source
+(`CLASSES.PAS`, `FORMS.PAS`) and from the recovery RTTI dump
 `data/rtti/aowInt.dpl.txt`, as read on 2026-10-25.
 
 ## 1. Decisions
 
 The hand-over took place on 2026-10-27. Layouts and the game library are source, edited by hand,
-and every edit keeps `python tools/check.py` passing. `src/Game/Aow.Game.csproj`
-compiles the layouts directly, each partial beside its type. The private generator writes
-reference output outside the product repository and the runtime never reads the recovered form
+and every edit keeps the build, tests and verification checks passing. `src/Game/Aow.Game.csproj`
+compiles the layouts directly, each partial beside its type. The external layout generator writes
+reference output outside this repository and the runtime never reads the recovered form
 files.
 
-Ownership of the layout partials. From the hand-over to brief C11 of milestone 9.8, decision D3
-(`data/rewrite/review-9x.md`) kept `src/Layout` emitter-owned: every layout file was regenerated
-whole from the private generator and carried no hand edits, so that the 9.5 strings pass changed
-the generator once (P4, regenerated in 9.5-1). Since C11 (2026-11-05) layout source is hand-owned
+Ownership of the layout partials. From the hand-over to step C11 of milestone 9.8,
+`src/Layout` stayed emitter-owned: every layout file was regenerated
+whole from the external generator and carried no hand edits, so that the 9.5 strings pass changed
+the generator once (regenerated in 9.5-1). Since C11 (2026-11-05) layout source is hand-owned
 like every other directory under `src`. Issue 161 (2026-11-10) moved each layout partial into the
 folder of its type's namespace, with the `.Layout.cs` suffix kept. A hand edit goes through the
 same review as any other product code. The generator is a reference emitter, as the transpiler is:
-it writes reference output outside the product repository for comparison, and nobody copies that
-output into the product tree. Section 8 says what the gate checks of it.
+it writes reference output outside this repository for comparison, and nobody copies that
+output into the product tree. Section 8 says what the verification suite checks of it.
 
 1. The layouts become C# code (decided by the user on 2026-10-26). The text form format is an
    artifact of Delphi's component streaming, and C# object and collection initializers express the
-   same trees directly, so the port needs no layout language of its own. A generator in the private
-   repository (`tools/forms`) reads the 79 forms once, from the recovery's text files
+   same trees directly, so the port needs no layout language of its own. An external layout
+   generator reads the 79 forms once, from the recovery's text files
    (`data/forms/AoW`, complete and lossless, `../design.md` open question 6), and writes one C#
    file per module, `{Type}.Layout.cs` in the folder of that type's namespace under `src/Game`: a partial class of the module with an
    `InitializeComponent()` that creates its components and sets their properties with object
@@ -369,7 +369,7 @@ file-dialog sort: the toolkit, the window
 manager, the module handlers and the game flow units (`E1GameFlow`, `E2GameFlow`, `E3EventDialogs`
 and the others of `AoW/`) are transpiled. The executable's own code is verified to the same standard
 as the packages: of its 1,334 functions, 1,258 byte-match the original, 1 is proven equivalent, 30
-are not proven and 45 are unsupported by the checker (`D:\Build\tmp\cx_rva\step10\quiet\AoW.plain.json`).
+are not proven and 45 are unsupported by the recovery checker.
 The 75 unverified ones are mostly draw handlers (`U1PreDraw` in six dialogs, `DrawUnit`,
 `DrawGraph`, `DrawScene`) and window logic (`General.ResetLayout` (Delphi `TGeneral`), `RestoreWindowLayout`,
 `CityScreen.ShowCity` (Delphi `TCityScreen`), `UnitWindow.ShowUnit` (Delphi `TUnitWindow`)); the frame oracle (`graphics.md` section 9) is
@@ -379,22 +379,22 @@ the 92 `AoW/` units predate the matching and are stale.
 
 ## 8. Tools and tests
 
-- `tools/forms/check.py`: parses the 79 files with the grammar of section 3 and checks every
+- Form grammar check: parses the 79 files with the grammar of section 3 and checks every
   class name against the registry list, every property path against the property tables (exported
   by the transpiler as JSON next to the C#), every handler name against the module's methods, and
-  every reference against the file or the named module. It runs in the build.
-- `tools/forms/dump.py`: produces, from a form file alone, the expected tree after load: per
+  every reference against the file or the named module.
+- Expected tree dump: produces, from a form file alone, the expected tree after load: per
   component its class, name, owner link (from `Window`, `WinManager`, `TabPanel`, `OwnerMenu`),
   `Priority`, `WinLeft`, `WinTop`, `WinWidth`, `WinHeight`, `Visible`, and the children order by the
-  rule of section 4.4. `tests/forms/` compares the port's loaded tree with it for all 77 modules.
+  rule of section 4.4. The forms test suite compares the port's loaded tree with it for all 77 modules.
 - A unit test of the loader on a synthetic module with equal priorities, a cross-module reference
   to a later module, a dotted sub-object property, a `#nnn` character, a string list and a handler
   without parameters.
-- The forms layer of the private gate (`tools/check.py`) builds the model and the generator, then
-  runs `tests/forms`. Since C11 the generator tests hold the generator to its own recorded output
-  in `tests/forms/expected/generated` (116 files, one test per file and one for the file list), a
-  regression test of the emitter, and keep the checks that it is deterministic, refuses a target
-  inside the product repository and reports unknown or mistyped properties and handlers. Issue 365
+- The forms layer of the verification suite builds the model and the generator, then runs the forms
+  tests. Since C11 the generator tests hold the generator to its own recorded output (116 files, one
+  test per file and one for the file list), a regression test of the emitter, and keep the checks
+  that it is deterministic, refuses a target inside the product repository and reports unknown or
+  mistyped properties and handlers. Issue 365
   requires the generator's output for every one of those files to equal the checked-in file at the
   same path under `src`, byte for byte. A difference fails the layer and names every file. A
   content difference names the first differing line. A line-ending difference says so. A product
@@ -403,15 +403,15 @@ the 92 `AoW/` units predate the matching and are stale.
   under `Game/Layout` is in scope except the four hand-written support types
   (`ILayoutModule.cs`, `LayoutSession.cs`, `LayoutStrings.cs`, `VideoPlayerOptions.cs`).
   The two construction partials under `Game/Net` belong to emitted types. The generator
-  reads them and does not write them, so they are outside this scan. The layer still writes `forms-reference.diff` in the gate log, and its
+  reads them and does not write them, so they are outside this scan. The layer still writes `forms-reference.diff` in the verification log, and its
   summary names how many files differ. `AOW_FORMS_RECORD=1` records a new expectation when the
   generator or the model it reads changes on purpose.
 
 ## 9. Done measures
 
-- U1: `check.py` passes on the 79 files with zero errors.
+- U1: the form grammar check passes on the 79 files with zero errors.
 - U2: the port loads the 77 modules in the order of section 4.1 with no pending fixup, and the
-  loaded trees equal `dump.py`'s expectation for every module.
+  loaded trees equal the expected tree dump for every module.
 - U3: the title scene fixture of `graphics.md` section 9 compares equal, which exercises the
   manager, the title window and the fonts end to end.
 

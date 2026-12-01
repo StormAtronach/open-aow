@@ -3,8 +3,8 @@
 # The rule reports a conversion in a member this file does not name. One entry allows every
 # conversion of every kind in that member, including conversions in lambdas and local functions
 # inside it and in both accessors of a property. The list shrinks as the enum work removes the
-# conversions: delete a line with the conversion it allows. Regenerate with
-# tools/rewrite/enum-census (verify mode checks the file in the product layer).
+# conversions: delete a line with the conversion it allows. Regenerate it with the enum census
+# tool, whose verify mode checks this file.
 #
 M:Aow.FlagsExtensions.MemberBits(System.Type)~System.Collections.Generic.IEnumerable{System.ValueTuple{System.String,System.Int32}}
 M:Aow.FrameFixture.Run(System.String,System.String,System.String,System.String,System.Nullable{System.Int32})~System.Int32

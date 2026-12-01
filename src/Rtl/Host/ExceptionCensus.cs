@@ -9,7 +9,7 @@ namespace Aow.Rtl.Host;
 /// When <c>AOW_EXCEPTION_CENSUS</c> names a file, the census counts first-chance exceptions of six
 /// kinds and appends one JSON line per run to that file when the process ends. An exception counts at
 /// its throw, before a broad catch or <c>AoWE.Format</c> hides it. The file stands
-/// alone so that private hosts without a reference to the RTL can link it. A rethrow raises the
+/// alone so that external test hosts without a reference to the RTL can link it. A rethrow raises the
 /// event again, so one error counts twice. That repeat is deterministic, which is what a base comparison needs.
 /// </summary>
 public static class ExceptionCensus

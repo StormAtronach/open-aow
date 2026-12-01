@@ -1,6 +1,6 @@
 # The code format of OpenAoW (docs/process.md section 7). `dotnet format` applies the whitespace
-# and using directive settings of this file. The blank lines between members are kept by the
-# MemberSpacing tool of the private repository (tools/format). The gate checks both.
+# and using directive settings of this file. Blank lines between members follow one blank line per
+# top-level and type member, enforced by a Roslyn spacing check alongside `dotnet format`.
 root = true
 
 [*]
@@ -413,7 +413,7 @@ aow_engine_boundary = Aow.Rtl, Aow.Formats
 [{src/*.Tests/*.cs,src/*.Tests/**/*.cs}]
 dotnet_diagnostic.AOW0002.severity = none
 
-# Begin of the stage 1 block of issue 315, written by tools/rewrite/nullable.
+# Begin of the stage 1 block of issue 315.
 # IDE0370. These files carry #nullable disable warnings after the annotations of stage 1, so a
 # null-forgiving operator in them reads as unnecessary. Stage 2 removes each file with its directive.
 [src/Aow/{FrameDiagnostics.cs,FrameFixture.cs,FrameVerification.cs}]
