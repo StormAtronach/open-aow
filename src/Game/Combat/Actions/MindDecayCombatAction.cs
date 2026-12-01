@@ -12,9 +12,9 @@ public class MindDecayCombatAction(CustomNode owner) : ExclusiveCombatSpellComba
     public new const int ClassId = 131_787;
 
     // CombatSpells.pas:1168
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         if (Succeeded)
         {
             CombatObject source = combat.CombatData.FindId(SourceId);

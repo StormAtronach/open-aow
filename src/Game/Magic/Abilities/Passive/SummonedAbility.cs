@@ -22,8 +22,20 @@ public class SummonedAbility : UnitEnchantmentAbility
         bool result = base.Remove(owner);
         if (result && owner is Troop troop)
         {
-            troop.Killed();
-            troop.SetOwner(null);
+            if (troop.CanRetire)
+            {
+                using (troop.PinOperation())
+                {
+                    troop.Retire();
+                    troop.Killed();
+                    troop.SetOwner(null);
+                }
+            }
+            else
+            {
+                troop.Killed();
+                troop.SetOwner(null);
+            }
         }
 
         return result;

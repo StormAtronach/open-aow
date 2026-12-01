@@ -128,19 +128,23 @@ public partial class Hero : Troop
             ThrowIfRetired();
         }
 
-        _ = AddRef();
-        base.SetOwner(owner);
-        if (UnitStatus.Contains(UnitStatuses.Activated))
+        using (PinOperation())
         {
-            Changed();
-        }
+            _ = AddRef();
+            base.SetOwner(owner);
+            if (UnitStatus.Contains(UnitStatuses.Activated))
+            {
+                Changed();
+            }
 
-        _ = Release();
+            _ = Release();
+        }
     }
 
     // Hero.PAS:1625
     public override void PersistFields(IPersister persister)
     {
+        ThrowIfDisposed();
         int oldExperience = default;
         sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Player);
         HeroResourceIndex = persister.Int32("HeroResourceIndex", value: HeroResourceIndex);
@@ -653,6 +657,7 @@ public partial class Hero : Troop
     // Hero.PAS:933
     public override void SetPlayer(PlayerId? player)
     {
+        ThrowIfDisposed();
         if (player != Player)
         {
             bool condition = Player is not null;
@@ -756,6 +761,7 @@ public partial class Hero : Troop
     // Hero.PAS:993
     public override void Deactivate()
     {
+        ThrowIfDisposed();
         bool condition = Player is not null;
         if (condition)
         {
@@ -864,6 +870,7 @@ public partial class Hero : Troop
     // Hero.PAS:885
     public override void Killed()
     {
+        ThrowIfDisposed();
         for (int i = Inventory.Items.Count - 1; i >= 0; i--)
         {
             if (Inventory.Items.GetItem(i) is not null)

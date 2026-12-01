@@ -53,6 +53,7 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
         ExecuteResult result;
         if (success)
         {
+            using Troop.OperationPin pin = target.PinOperation();
             int count = 0;
             int mana = ability.GetDispelMana(source);
             for (int i = enchantments.GetCount() - 1; i >= 0; i--)

@@ -38,61 +38,65 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
         Troop? troop = strategicMap.UnitControl.FindUnit(UnitId);
         if (troop is not null && troop.Player == Player)
         {
-            _ = troop.AddRef();
-            if (troop.GetRace() == 5 && PlayerIdExtensions.ToOriginal(troop.Player) > 0 && strategicMap.Players.GetPlayers(troop.Player).PlayerRace == 5 && (troop.GetAbilityEnabled(AbilityId.ConcealmentEnchantment) || troop.GetAbilityEnabled(AbilityId.WaterWalking) || troop.GetAbilityEnabled(AbilityId.WindWalking)))
+            using (troop.PinOperation())
             {
-                strategicMap.Players.GetPlayers(troop.Player).HeroEmerging = true;
-            }
-
-            if (!troop.GetAbilityEnabled(AbilityId.Summoned))
-            {
-                MapCoordinate coordinate5 = troop.GetLocation();
-                int x = coordinate5.X;
-                int y = coordinate5.Y;
-                int l = coordinate5.MapLevel;
-                PlayerStructure structure = strategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<PlayerStructure>();
-                ArmyHexSprite? armyHexSprite;
-                if (troop.Owner is not Army || troop.Owner.Count > 1 || (structure is not null && PlayerIdExtensions.ToOriginal(structure.Player) > 0))
+                _ = troop.AddRef();
+                if (troop.GetRace() == 5 && PlayerIdExtensions.ToOriginal(troop.Player) > 0 && strategicMap.Players.GetPlayers(troop.Player).PlayerRace == 5 && (troop.GetAbilityEnabled(AbilityId.ConcealmentEnchantment) || troop.GetAbilityEnabled(AbilityId.WaterWalking) || troop.GetAbilityEnabled(AbilityId.WindWalking)))
                 {
-                    MapCoordinate coordinate6 = troop.GetLocation();
-                    x = coordinate6.X;
-                    y = coordinate6.Y;
-                    l = coordinate6.MapLevel;
-                    troop.SetOwner(null);
-                    armyHexSprite = troop.Place(x, y, l, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea);
-                }
-                else
-                {
-                    troop.ArmyOwner.SetPlayer(PlayerId.Independent);
-                    armyHexSprite = troop.ArmyOwner.GetArmyHexSprite();
+                    strategicMap.Players.GetPlayers(troop.Player).HeroEmerging = true;
                 }
 
-                if (armyHexSprite is not null)
+                if (!troop.GetAbilityEnabled(AbilityId.Summoned))
                 {
-                    int n = GetEngine().StrategicMap.Random(10);
-                    GroupBehavior behavior = n == 0 ? GroupBehavior.GuardArea : n < 7 ? GroupBehavior.Scout : GroupBehavior.Raid;
-
-                    int i = armyHexSprite.Army.Units.IndexOfBehavior(behavior);
-                    if (i == -1)
+                    MapCoordinate coordinate5 = troop.GetLocation();
+                    int x = coordinate5.X;
+                    int y = coordinate5.Y;
+                    int l = coordinate5.MapLevel;
+                    PlayerStructure structure = strategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<PlayerStructure>();
+                    ArmyHexSprite? armyHexSprite;
+                    if (troop.Owner is not Army || troop.Owner.Count > 1 || (structure is not null && PlayerIdExtensions.ToOriginal(structure.Player) > 0))
                     {
-                        int indexOf = armyHexSprite.Army.Units.IndexOf(troop);
-                        armyHexSprite.Army.SetBehavior((1 << indexOf).TruncateToByte(), behavior);
+                        MapCoordinate coordinate6 = troop.GetLocation();
+                        x = coordinate6.X;
+                        y = coordinate6.Y;
+                        l = coordinate6.MapLevel;
+                        troop.SetOwner(null);
+                        armyHexSprite = troop.Place(x, y, l, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea);
                     }
                     else
                     {
-                        Troop? unit = armyHexSprite.Army.Units.GetUnit(i);
-                        int indexOf = armyHexSprite.Army.Units.IndexOf(troop);
-                        armyHexSprite.Army.SetGroup((1 << indexOf).TruncateToByte(), unit.Group);
+                        troop.ArmyOwner.SetPlayer(PlayerId.Independent);
+                        armyHexSprite = troop.ArmyOwner.GetArmyHexSprite();
+                    }
+
+                    if (armyHexSprite is not null)
+                    {
+                        int n = GetEngine().StrategicMap.Random(10);
+                        GroupBehavior behavior = n == 0 ? GroupBehavior.GuardArea : n < 7 ? GroupBehavior.Scout : GroupBehavior.Raid;
+
+                        int i = armyHexSprite.Army.Units.IndexOfBehavior(behavior);
+                        if (i == -1)
+                        {
+                            int indexOf = armyHexSprite.Army.Units.IndexOf(troop);
+                            armyHexSprite.Army.SetBehavior((1 << indexOf).TruncateToByte(), behavior);
+                        }
+                        else
+                        {
+                            Troop? unit = armyHexSprite.Army.Units.GetUnit(i);
+                            int indexOf = armyHexSprite.Army.Units.IndexOf(troop);
+                            armyHexSprite.Army.SetGroup((1 << indexOf).TruncateToByte(), unit.Group);
+                        }
                     }
                 }
-            }
-            else
-            {
-                troop.Killed();
+                else
+                {
+                    troop.Killed();
+                }
+
+                troop.RemoveEnchantments();
+                _ = troop.Release();
             }
 
-            troop.RemoveEnchantments();
-            _ = troop.Release();
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
             if (engineStrategicMap.SeatedPlayer == Player)
             {

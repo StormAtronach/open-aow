@@ -35,7 +35,18 @@ public class UnitSpellCombatAction(CustomNode owner) : CombatAction(owner)
     }
 
     // Spells.PAS:1111
-    public override void Execute(Battle combat) => GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))).ExecuteCombatAction(combat, action: this);
+    protected override ParticipantStatus PrepareParticipants(Battle combat)
+        => IsRetiredCombatObject(combat.CombatData.FindId(SourceId))
+            ? ParticipantStatus.Cancel
+            : IsRetiredCombatObject(combat.CombatData.FindId(TargetId))
+                ? ParticipantStatus.SkipTarget
+                : ParticipantStatus.Run;
+
+    protected override void ExecuteCore(Battle combat)
+        => GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))).ExecuteCombatAction(combat, action: this);
+
+    protected override void ExecuteSourceOnlyCore(Battle combat)
+        => GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))).ExecuteCombatCastingDone(combat, action: this);
 
     // Spells.PAS:1115
     public override bool Play(CombatViewer viewer)

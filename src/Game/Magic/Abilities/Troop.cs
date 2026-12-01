@@ -73,10 +73,19 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // until the outermost frame and every temporary event list release it.
     private int _operationPins;
 
-    // Allows EngineObject.Dispose -> SetOwner(null) and counted teardown re-entry on the troop
-    // currently inside Dispose, while rejecting every external use after Dispose returns.
+    // Per-thread so only the thread currently running Dispose bypasses ThrowIfDisposed for its own
+    // re-entrant SetOwner(null) and Deactivate teardown.
     [ThreadStatic]
     private static Troop? s_disposingTroop;
+
+    // Per-thread monotonic pin counter because ref struct OperationPin stays on the acquiring thread,
+    // keeping double-dispose, copy, and ABA safety lock-free and free of identity hashes.
+    [ThreadStatic]
+    private static long s_nextOperationPinId;
+
+    // Per-thread active pin set (peak depth 3 on large maps) owned by the acquiring thread with no locking.
+    [ThreadStatic]
+    private static List<long>? s_activeOperationPins;
 
     private TroopUse _use;
     private bool _productionHolds;
@@ -94,6 +103,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     internal bool IsRetired => _use == TroopUse.Retired;
 
+    internal bool CanRetire => !IsScopeTemporary && !IsProductionPrototype && !IsPredictorOwned && this is not Hero { Registered: true };
+
     private bool SkipsHolderCount => _use != TroopUse.Counted;
 
     // Guards operational entry points after disposal while allowing this troop's own Dispose
@@ -110,33 +121,105 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
     }
 
-    // Idempotent, copy-safe handle for operations that span a troop removal site.
-    internal sealed class OperationPin : IDisposable
+    // Zero-allocation, idempotent, copy-safe stack handle for operations that span a troop removal site.
+    internal ref struct OperationPin : IDisposable
     {
+        // Mutable so Dispose clears this variable's reference immediately after releasing the pin.
         private Troop? _troop;
 
-        internal OperationPin(Troop troop) => _troop = troop;
+        // Mutable so Dispose marks this variable consumed while copied handles stay guarded by TryConsumeOperationPin.
+        private long _id;
 
-        internal bool IsDisposed => _troop is null;
+        internal OperationPin(Troop troop, long id)
+        {
+            _troop = troop;
+            _id = id;
+        }
+
+        internal readonly bool IsDisposed => _id == 0 || !IsOperationPinActive(_id);
 
         public void Dispose()
         {
+            long id = _id;
             Troop? troop = _troop;
-            if (troop is null)
+            if (id == 0 || troop is null)
             {
                 return;
             }
 
+            _id = 0;
             _troop = null;
-            troop.ReleaseOperationPin();
+            if (TryConsumeOperationPin(id))
+            {
+                troop.ReleaseOperationPin();
+            }
         }
+    }
+
+    private static long AllocateOperationPinId()
+    {
+        long id = ++s_nextOperationPinId;
+        if (id == 0)
+        {
+            id = ++s_nextOperationPinId;
+        }
+
+        List<long> active = s_activeOperationPins ??= [];
+        active.Add(id);
+        return id;
+    }
+
+    private static bool IsOperationPinActive(long id)
+    {
+        List<long>? active = s_activeOperationPins;
+        if (active is null)
+        {
+            return false;
+        }
+
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            if (active[i] == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryConsumeOperationPin(long id)
+    {
+        List<long>? active = s_activeOperationPins;
+        if (active is null)
+        {
+            return false;
+        }
+
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            if (active[i] == id)
+            {
+                int last = active.Count - 1;
+                if (i != last)
+                {
+                    active[i] = active[last];
+                }
+
+                active.RemoveAt(last);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     internal OperationPin PinOperation()
     {
         ThrowIfDisposed();
+        long id = AllocateOperationPinId();
         _operationPins += 1;
-        return new OperationPin(this);
+        return new OperationPin(this, id: id);
     }
 
     private void ReleaseOperationPin()
@@ -307,6 +390,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
         if (owner != Owner)
         {
+            using OperationPin pin = PinOperation();
             _ = AddRef();
             _ = (Owner?.RemoveChild(this));
 
@@ -467,37 +551,43 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public override void MessageProc(ref EngineMessage message, EngineObject? sender)
     {
         ThrowIfDisposed();
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
+        if (message.MessageId is 537_001_985 or 537_001_986)
         {
-            NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-            return;
-        }
-        else
-        {
-            if (message.MessageId == 537001987)
+            using OperationPin pin = PinOperation();
+            base.MessageProc(ref message, sender);
+            if (IsRetired)
             {
-                NewTurnDone(PlayerId.FromInt32((sbyte)message.Payload.Int));
+                return;
+            }
+
+            if (message.MessageId == 537_001_986)
+            {
+                NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
             }
             else
             {
-                if (message.MessageId == 537001985)
+                NewDay();
+            }
+
+            return;
+        }
+
+        base.MessageProc(ref message, sender);
+        if (message.MessageId == 537001987)
+        {
+            NewTurnDone(PlayerId.FromInt32((sbyte)message.Payload.Int));
+        }
+        else
+        {
+            if (message.MessageId == 537002240)
+            {
+                ValidateLifeMastery();
+            }
+            else
+            {
+                if (message.MessageId == 537002241)
                 {
-                    NewDay();
-                }
-                else
-                {
-                    if (message.MessageId == 537002240)
-                    {
-                        ValidateLifeMastery();
-                    }
-                    else
-                    {
-                        if (message.MessageId == 537002241)
-                        {
-                            ValidateDeathMastery();
-                        }
-                    }
+                    ValidateDeathMastery();
                 }
             }
         }
@@ -1287,6 +1377,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public void RemoveEnchantments()
     {
         ThrowIfDisposed();
+        using OperationPin pin = PinOperation();
         _ = AddRef();
         AbilityTypeList list = GetEngine().GamePack.AbilityControl.AbilitiesByType[4];
         for (int i = list.Count - 1; i >= 0; i--)
@@ -1305,6 +1396,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public void RemoveHandicaps()
     {
         ThrowIfDisposed();
+        using OperationPin pin = PinOperation();
         _ = AddRef();
         _ = RemoveAbility(AbilityId.Cursed);
         _ = RemoveAbility(AbilityId.Vertigo);
@@ -2361,6 +2453,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     public override bool RemoveAbility(AbilityId ability)
     {
         ThrowIfDisposed();
+        using OperationPin pin = PinOperation();
         _ = AddRef();
         bool result = base.RemoveAbility(ability);
         _ = Release();

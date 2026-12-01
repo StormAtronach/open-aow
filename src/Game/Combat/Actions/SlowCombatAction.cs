@@ -14,9 +14,9 @@ public class SlowCombatAction(CustomNode owner) : ExclusiveCombatSpellCombatActi
     public new const int ClassId = 131_792;
 
     // CombatSpells.pas:1263
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         if (Succeeded)
         {
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);

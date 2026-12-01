@@ -12,10 +12,14 @@ public class AnimateDeadCombatAction(CustomNode? owner) : ExclusiveCombatSpellCo
     // CombatSpells.pas:2021
     public new const int ClassId = 131_782;
 
+    // Replaces a destroyed corpse slot with a newly created unit without mutating the old troop.
+    protected override bool AllowsRetiredTarget(CombatObject target)
+        => target.Status.Contains(CombatObjectStatuses.Destroyed);
+
     // CombatSpells.pas:2024
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         if (Succeeded)
         {
             CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);

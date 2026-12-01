@@ -12,9 +12,9 @@ public class TacticalBattleHighPrayerCombatAction(CustomNode owner) : ExclusiveC
     public new const int ClassId = 131_786;
 
     // CombatSpells.pas:982
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         if (Succeeded)
         {
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);

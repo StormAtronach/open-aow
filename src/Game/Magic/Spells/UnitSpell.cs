@@ -288,6 +288,16 @@ public class UnitSpell : Spell
         }
     }
 
+    // Source-side mana charge when the target retired before UnitSpellCombatAction executed.
+    internal void ExecuteCombatCastingDone(Battle combat, UnitSpellCombatAction action)
+    {
+        CombatObject? source = combat.CombatData.FindId(action.SourceId);
+        if (source is CombatUnit && action.Mana != 0 && (((byte)combat.Status) & 1) != 0)
+        {
+            GetEngine().GamePack.SpellControl[SpellId].CombatCastingDone(source, mana: action.Mana);
+        }
+    }
+
     // Spells.PAS:1422
     public virtual bool AIRetrieveOptimalTargetUnit(Troop source, UnitCollection targets, ref Troop? target, ref int priority)
     {

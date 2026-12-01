@@ -22,7 +22,12 @@ public class MoveWallCombatAction(CustomNode owner) : CombatAction(owner)
     }
 
     // Combat2.pas:1082
-    public override void Execute(Battle combat)
+    protected override ParticipantStatus PrepareParticipants(Battle combat)
+        => IsRetiredCombatObject(combat.CombatData.FindId(CombatObjectId))
+            ? ParticipantStatus.Cancel
+            : ParticipantStatus.Run;
+
+    protected override void ExecuteCore(Battle combat)
     {
         FastBattleUnit objectValue = combat.CombatData.FindId<FastBattleUnit>(CombatObjectId);
         if (InsideWall == 0)

@@ -27,7 +27,7 @@ public class EntangleCombatAction(CustomNode owner) : SingleTargetCombatAction(o
     }
 
     // AoWAb.PAS:2938
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         if (Successful)
         {

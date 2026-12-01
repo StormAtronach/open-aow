@@ -473,12 +473,18 @@ public class Battle : EngineObject
 
     public void ExecuteCombatAction(CombatAction? action)
     {
+        CombatAction.ParticipantStatus status = action.PrepareAndRecordGate(this);
+        if (status == CombatAction.ParticipantStatus.Cancel)
+        {
+            return;
+        }
+
         if (Status.Contains(CombatStatuses.LogCombatActions))
         {
             _ = Logbook.Actions.AddChild(action);
         }
 
-        action.Execute(this);
+        action.ExecutePrepared(this, status: status);
     }
 
     // Combat.pas:6121

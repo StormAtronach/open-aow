@@ -21,7 +21,7 @@ public class NewCombatTurnCombatAction(CustomNode owner) : CombatAction(owner)
     }
 
     // Combat2.pas:991
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         combat.CombatData.CurrentPlayer = CombatPlayer;
         for (int i = combat.CombatData.GetCount() - 1; i >= 0; i--)

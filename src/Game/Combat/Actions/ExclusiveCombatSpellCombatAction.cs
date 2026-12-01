@@ -30,7 +30,24 @@ public class ExclusiveCombatSpellCombatAction(CustomNode owner) : CombatAction(o
     }
 
     // CombatSpells.pas:512
-    public override void Execute(Battle combat)
+    protected virtual bool AllowsRetiredTarget(CombatObject target) => false;
+
+    protected override ParticipantStatus PrepareParticipants(Battle combat)
+    {
+        if (IsRetiredCombatObject(combat.CombatData.FindId(SourceId)))
+        {
+            return ParticipantStatus.Cancel;
+        }
+
+        CombatObject? target = combat.CombatData.FindId(TargetId);
+        return IsRetiredCombatObject(target) && !AllowsRetiredTarget(target!)
+            ? ParticipantStatus.SkipTarget
+            : ParticipantStatus.Run;
+    }
+
+    protected override void ExecuteCore(Battle combat) => ExecuteSourceOnlyCore(combat);
+
+    protected override void ExecuteSourceOnlyCore(Battle combat)
     {
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {

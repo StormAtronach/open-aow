@@ -44,19 +44,23 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
     // Unit.PAS:2380
     public override void Clear()
     {
-        for (int index = Count - 1; index >= 0; index--)
+        // Pop from the back before dropping so re-entrant SetOwner(null) or notification callbacks
+        // cannot find the same slot again, and any troop a callback adds during Clear is also drained.
+        // Terminates for any callback that inserts finitely many troops (no product subscriber adds).
+        while (Count > 0)
         {
-            if (GetChild(index) is Troop troop)
+            int index = Count - 1;
+            EngineObject? item = GetChild(index);
+            DeleteChildAt(index);
+            if (item is Troop troop)
             {
                 DropHeldTroop(troop);
             }
-            else if (GetChild(index) is { } other)
+            else if (item is not null)
             {
-                _ = other.Release();
+                _ = item.Release();
             }
         }
-
-        base.ClearChildren();
     }
 
     // Raw slot operations bypass holder pins and reference counts, so they are barred on this list.
@@ -331,7 +335,15 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
 
         if (GetChild(index) is Troop occupied)
         {
+            PlaceChild(index, child: null);
             DropHeldTroop(occupied);
+            // Re-read the slot so any troop a disposal callback wrote into this slot is dropped cleanly
+            // before PlaceChild writes the incoming troop. Terminates for any finite callback chain.
+            while (index < Count && GetChild(index) is Troop callbackTroop)
+            {
+                PlaceChild(index, child: null);
+                DropHeldTroop(callbackTroop);
+            }
         }
 
         PlaceChild(index, child: troop);

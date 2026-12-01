@@ -43,11 +43,16 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
     }
 
     // AoWTC.pas:2629
-    public override int ExecuteDamage(int damage)
+    public override int ExecuteDamage(int damage) => ExecuteDamageCore(damage, allowRetiredBlood: false);
+
+    internal override int ExecuteDispelledSummonDamageCore(int damage) => ExecuteDamageCore(damage, allowRetiredBlood: true);
+
+    private int ExecuteDamageCore(int damage, bool allowRetiredBlood)
     {
         void MakeBlood()
         {
-            if (GetEnabled() && UnitHexSprite is not null && Troop.BloodType != BloodType.None)
+            bool bloodAllowed = GetEnabled() || (allowRetiredBlood && IsDamageableDispelledSummon());
+            if (bloodAllowed && UnitHexSprite is not null && Troop.BloodType != BloodType.None)
             {
                 int hitPoints = HitPoints;
                 int count = damage >= hitPoints && (GetAbilityEnabled(AbilityId.Decay) || DeathMethod == TacticalBattleUnitDeathMethod.Explode)

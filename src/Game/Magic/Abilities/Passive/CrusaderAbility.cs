@@ -39,7 +39,18 @@ public class CrusaderAbility : DurationAbility
         bool result = base.Remove(owner);
         if (owner is Troop troop)
         {
-            troop.Killed();
+            if (troop.CanRetire)
+            {
+                using (troop.PinOperation())
+                {
+                    troop.Retire();
+                    troop.Killed();
+                }
+            }
+            else
+            {
+                troop.Killed();
+            }
         }
 
         return result;
