@@ -56,7 +56,8 @@ public sealed class TacticalBattleWallCastTests
             Troop hero = new(null) { Holder = EngineFixture.Engine };
             CombatWall wall = new(objects) { Combat = combat };
             wall.Setup(1, wallType: 1, combatPlayer: 0);
-            TacticalBattleUnit unit = new(objects) { Combat = combat, Id = 2, Position = 1, Troop = hero };
+            TacticalBattleUnit unit = new(objects) { Combat = combat, Id = 2, Position = 1 };
+            unit.SetUnit(hero);
             unit.UnitHexSprite = new PlacedUnitHexSprite(null) { Holder = EngineFixture.Engine, Unit = unit };
             int y = 0;
             int l = 0;

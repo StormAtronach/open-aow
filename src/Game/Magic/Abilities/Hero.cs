@@ -122,6 +122,12 @@ public partial class Hero : Troop
     // Hero.PAS:683
     public override void SetOwner(CustomNode? owner)
     {
+        ThrowIfDisposed();
+        if (owner is not null)
+        {
+            ThrowIfRetired();
+        }
+
         _ = AddRef();
         base.SetOwner(owner);
         if (UnitStatus.Contains(UnitStatuses.Activated))
@@ -691,6 +697,8 @@ public partial class Hero : Troop
     // Hero.PAS:964
     public override void Activate()
     {
+        ThrowIfDisposed();
+        ThrowIfRetired();
         if (UnitId != -1)
         {
             Hero hero = GetEngine().StrategicMap.HeroControl.FindId(UnitId);

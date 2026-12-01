@@ -127,7 +127,12 @@ public sealed class CampaignTransferSettings : EngineObject
 
         for (int i = Heroes.Count - 1; i >= 0; i--)
         {
-            Heroes.GetHero(i).DiscardScope();
+            Hero hero = Heroes.GetHero(i);
+            if (hero.IsScopeTemporary)
+            {
+                _ = Heroes.DropChild(hero);
+                hero.DiscardScope();
+            }
         }
 
         Heroes.Clear();

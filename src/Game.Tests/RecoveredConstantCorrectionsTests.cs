@@ -645,9 +645,8 @@ public sealed class RecoveredConstantCorrectionsTests
     [Fact]
     public void HeroControlPersistFieldsMarksHeroesRegisteredDuringTranslateVisit()
     {
-        using HeroControl heroControl = new(null) { Holder = EngineFixture.Engine };
-
         using Hero hero = new(null) { Holder = EngineFixture.Engine };
+        using HeroControl heroControl = new(null) { Holder = EngineFixture.Engine };
         hero.Registered = false;
         _ = heroControl.Heroes.AddChild(hero);
         Assert.False(hero.Registered);
@@ -777,7 +776,8 @@ public sealed class RecoveredConstantCorrectionsTests
         Battle battle = new(null) { Holder = EngineFixture.Engine };
         BloodlessTroop troop = new(null) { Holder = EngineFixture.Engine };
         troop.SetHitPoints(1);
-        DecayUnit unit = new(null) { Holder = EngineFixture.Engine, Combat = battle, Troop = troop };
+        DecayUnit unit = new(null) { Holder = EngineFixture.Engine, Combat = battle };
+        unit.SetUnit(troop);
         PlacedUnitHexSprite sprite = new(null, hexX: 2, hexY: 2) { Holder = EngineFixture.Engine };
         sprite.Initialize(unit);
 

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
+using Aow.Game.AI.Groups;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
@@ -39,8 +40,11 @@ public sealed class NetworkTroopHoldTests
     [InlineData(PlayMode.Simultaneous, true)]
     public void TerminatePlayerLeavesArmiesInMapCitiesAndSitesIntact(PlayMode playMode, bool leavingIsSeated)
     {
-        using NetworkWorld world = new(playMode: playMode, seatedPlayer: leavingIsSeated ? PlayerId.Player2 : PlayerId.Player1);
         PlayerId leaving = PlayerId.Player2;
+        using NetworkWorld world = new(
+            playMode: playMode,
+            seatedPlayer: leavingIsSeated ? leaving : PlayerId.Player1,
+            currentPlayer: playMode == PlayMode.Turn ? leaving : PlayerId.Independent);
 
         // Open-map army with a regular unit, a registered hero and the leaving player's leader.
         (Army mapArmy, Unit mapUnit) = world.PlaceArmy(x: 1, y: 1, player: leaving);
@@ -127,6 +131,11 @@ public sealed class NetworkTroopHoldTests
         Assert.Equal(-1, world.Map.Players.LocalHumanPlayers.IndexOf((byte)PlayerIdExtensions.ToOriginal(leaving)));
         Assert.NotEqual(-1, world.Map.Players.ActivePlayers.IndexOf((byte)PlayerIdExtensions.ToOriginal(leaving)));
 
+        if (playMode == PlayMode.Turn)
+        {
+            Assert.NotEqual(leaving, world.Map.CurrentPlayer);
+        }
+
         if (leavingIsSeated)
         {
             Assert.True(world.Map.ExitPending);
@@ -169,6 +178,234 @@ public sealed class NetworkTroopHoldTests
         // No troop is removed, transferred, disposed or held by a dead holder.
         AssertTroopsIntact(world.Map, snapshots: before);
         Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.Empty(violations);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Fact]
+    public void TerminatePlayerHandedToAICompletesFirstAITurnWithoutLeakingTroops()
+    {
+        PlayerId leaving = PlayerId.Player2;
+        using NetworkWorld world = new(
+            playMode: PlayMode.Turn,
+            seatedPlayer: PlayerId.Player1,
+            currentPlayer: leaving);
+        world.Map.AIGroupManager!.RegisterAIGroupClasses(
+        [
+            AIGroupClass.Of<DefenderAIGroup>(),
+            AIGroupClass.Of<AggressorAIGroup>(),
+            AIGroupClass.Of<ExpanderAIGroup>(),
+            AIGroupClass.Of<ScorcherAIGroup>(),
+            AIGroupClass.Of<NormalAIGroup>(),
+            AIGroupClass.Of<SkirmishAIGroup>(),
+            AIGroupClass.Of<PassiveAIGroup>(),
+            AIGroupClass.Of<SuicidalAIGroup>(),
+            AIGroupClass.Of<FortifyAIGroup>(),
+            AIGroupClass.Of<TransportAIGroup>(),
+            AIGroupClass.Of<HuntAIGroup>(),
+        ]);
+
+        // Human Player 2 owns an open-map army (unit, hero, leader), a city garrison and a mine garrison.
+        (Army mapArmy, Unit mapUnit) = world.PlaceArmy(x: 1, y: 1, player: leaving);
+        Hero mapHero = world.AddHero(mapArmy, player: leaving);
+        Leader mapLeader = world.AttachLeader(mapArmy, player: leaving);
+        _ = world.PlaceCity(x: 2, y: 1, player: leaving);
+        (_, Unit cityUnit) = world.PlaceArmy(x: 2, y: 1, player: leaving);
+        _ = world.PlaceMine(x: 3, y: 1, player: leaving);
+        (_, Unit mineUnit) = world.PlaceArmy(x: 3, y: 1, player: leaving);
+        (_, Unit otherUnit) = world.PlaceArmy(x: 1, y: 3, player: PlayerId.Player1);
+        world.Map.Players[leaving].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.Peace);
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(leaving, value: DiplomaticRelation.Peace);
+
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+        List<TroopSnapshot> before = Snapshot(mapUnit, mapHero, mapLeader, cityUnit, mineUnit, otherUnit);
+
+        List<InvariantViolation> violations = [];
+        void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
+        InvariantChecks.Violated += RecordViolation;
+        try
+        {
+            TerminatePlayerTokenEvent terminate = new(null)
+            {
+                Holder = EngineFixture.Engine,
+                Player = leaving,
+                ExitMode = ExitGameMode.Exit,
+            };
+            Assert.Equal(ExecuteResult.Done, world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(terminate));
+            _ = terminate.Release();
+
+            // Handing the seat to AI ended leaving's Turn-mode turn. Advance naturally through the
+            // remaining seats so leaving enters its first full AI turn cleanly.
+            Player leavingPlayer = world.Map.Players[leaving];
+            Assert.Equal(PlayerType.Cpu3, leavingPlayer.PlayerType);
+            Assert.NotEqual(leaving, world.Map.CurrentPlayer);
+
+            int turnAdvanceGuard = 0;
+            while (world.Map.CurrentPlayer != leaving && turnAdvanceGuard < 10)
+            {
+                EndTurnTokenEvent endTurn = new(null!)
+                {
+                    Holder = EngineFixture.Engine,
+                    Player = world.Map.CurrentPlayer,
+                    Day = world.Map.Day,
+                };
+                Assert.Equal(ExecuteResult.Done, world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(endTurn));
+                _ = endTurn.Release();
+                for (int drain = 0; drain < 10; drain++)
+                {
+                    world.Map.TokenManager.Process();
+                }
+
+                turnAdvanceGuard += 1;
+            }
+
+            Assert.Equal(leaving, world.Map.CurrentPlayer);
+            Assert.Equal(leaving, world.Map.AIExecutor!.Player);
+            Assert.True(world.Map.AIExecutor.Drives(leaving));
+
+            int cyclesBefore = world.Map.AIExecutor.ProcessCycles;
+            int steps = 0;
+            while (world.Map.CurrentPlayer == leaving && steps < 200)
+            {
+                world.Map.AIExecutor.Process();
+                world.Map.TokenManager.Process();
+                steps += 1;
+            }
+
+            Assert.True(world.Map.AIExecutor.ProcessCycles > cyclesBefore);
+            Assert.NotEqual(leaving, world.Map.CurrentPlayer);
+        }
+        finally
+        {
+            InvariantChecks.Violated -= RecordViolation;
+        }
+
+        // At least one handed-over troop ends the turn adopted into an AI group (not a vacuous pass).
+        Assert.Contains(before, snapshot => snapshot.Player == leaving && snapshot.Troop.Group is not null);
+
+        // Every troop's reference count increase matches an active AI group hold (and no troop is leaked).
+        foreach (TroopSnapshot snapshot in before)
+        {
+            Troop troop = snapshot.Troop;
+            Assert.False(troop.IsDisposed);
+            Assert.NotNull(troop.Owner);
+            Assert.Equal(snapshot.Player, troop.Player);
+            int groupHold = troop.Group is not null ? 1 : 0;
+            if (troop.Group is not null)
+            {
+                bool inGroup = troop.Group.Units.IndexOf(troop) != -1 || ReferenceEquals(troop.Group.Transporter, troop);
+                Assert.True(inGroup);
+            }
+
+            Assert.Equal(snapshot.RefCount + groupHold, troop.RefCount);
+        }
+
+        Assert.Empty(violations);
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+    }
+
+    [Theory]
+    [InlineData(GameSettings.CombatResolveMode.AlwaysFastBattle, CombatType.Fast, false)]
+    [InlineData(GameSettings.CombatResolveMode.AlwaysTacticalBattle, CombatType.Tactical, true)]
+    [InlineData(GameSettings.CombatResolveMode.Choose, CombatType.Tactical, true)]
+    public void NetworkSetupCombatDefenderChoosesWhenAttackerIsAI(
+        GameSettings.CombatResolveMode resolveMode,
+        CombatType expectedCombatType,
+        bool splitSelection)
+    {
+        // Attacker Player 1 is AI (Cpu3 on Global/0), defender Player 2 is the seated local human.
+        // SetupCombat picks the human defender as chooser, clears defender's local queue, finishes the
+        // attacker's split move, and recreates the move on the defender's TokenControl (watch list items 4 and 5).
+        using NetworkWorld world = new(
+            playMode: PlayMode.Turn,
+            seatedPlayer: PlayerId.Player2,
+            currentPlayer: PlayerId.Player1);
+        world.SetCombatResolveMode(resolveMode);
+        world.Map.VictoryMode = 2;
+        world.Map.Players[PlayerId.Player1].PlayerType = PlayerType.Cpu3;
+        world.Remote.SetConnectionMode(1, mode: ConnectionMode.Global);
+        world.Remote.SetSystemId(1, systemId: 0);
+        world.Map.Players.Update();
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+
+        (Army attackerArmy, Unit attackerFirst) = world.PlaceArmy(x: 2, y: 2, player: PlayerId.Player1);
+        Unit attackerSecond = world.NewWalkingUnit(PlayerId.Player1);
+        world.Join(attackerArmy, troop: attackerSecond);
+        (Army defenderArmy, Unit defenderUnit) = world.PlaceArmy(x: 3, y: 2, player: PlayerId.Player2);
+
+        TokenControl defenderControl = world.Map.TokenManager!.GetTokenControl(PlayerId.Player2)!;
+        UnitSpellTokenEvent queuedSpell = new(null) { Holder = EngineFixture.Engine };
+        _ = queuedSpell.TargetUnitIds.Add(attackerFirst.UnitId);
+        defenderControl.AddEvent(queuedSpell);
+        _ = queuedSpell.Release();
+        Assert.Equal(1, defenderControl.GetCount());
+
+        Assert.Empty(InvariantChecks.Check(world.Invariants));
+        List<TroopSnapshot> before = Snapshot(attackerFirst, attackerSecond, defenderUnit);
+
+        CombatTypeRequestEventLog? capturedRequest = null;
+        ExecuteDoneEvent? capturedDone = null;
+        void CaptureLog(object? sender, ExecuteEventLogEventArgs e)
+        {
+            if (e.Info.Log is CombatTypeRequestEventLog request)
+            {
+                capturedRequest = request;
+                capturedDone = e.Info.Done;
+            }
+        }
+
+        world.Map.ExecutingEventLog += CaptureLog;
+        List<InvariantViolation> violations = [];
+        void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
+        InvariantChecks.Violated += RecordViolation;
+        try
+        {
+            ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite()!;
+            MovePath path = [];
+            _ = path.AddMapCoordinate(3, 2, mapLevel: 0);
+            _ = path.AddMapCoordinate(2, 2, mapLevel: 0);
+            ArmyCombatMoveTokenEvent move = new(null) { Holder = EngineFixture.Engine };
+            int selection = splitSelection ? 1 : 0b11;
+            Assert.True(move.Setup(attackerSprite, selection: selection, path: path, mode: ArmyMoveModes.None));
+
+            ExecuteResult result = ExecuteResult.Retry;
+            for (int step = 0; step < 8 && result == ExecuteResult.Retry; step++)
+            {
+                result = world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(move);
+            }
+
+            Assert.Equal(ExecuteResult.Done, result);
+
+            // Release the old move before driving Choose callback to prove request and recreated move stay valid (item 4).
+            _ = move.Release();
+
+            if (resolveMode == GameSettings.CombatResolveMode.Choose)
+            {
+                Assert.NotNull(capturedRequest);
+                Assert.NotNull(capturedDone);
+                Assert.Equal(1, capturedRequest.AttackerPlayer);
+                Assert.Equal(2, capturedRequest.DefenderPlayer);
+                capturedRequest.Select(expectedCombatType);
+                capturedDone(capturedRequest);
+            }
+        }
+        finally
+        {
+            InvariantChecks.Violated -= RecordViolation;
+            world.Map.ExecutingEventLog -= CaptureLog;
+        }
+
+        Assert.Equal(2, defenderControl.GetCount());
+        _ = Assert.IsType<CombatFlowControlTokenEvent>(defenderControl[0]);
+        ArmyCombatMoveTokenEvent recreated = Assert.IsType<ArmyCombatMoveTokenEvent>(defenderControl[1]);
+        Assert.Equal(expectedCombatType, (CombatType)MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.GetValue(recreated)!);
+        Assert.Same(world.Field(2, 2).GetArmyHexSprite(), recreated.ArmyHexSprite);
+
+        Assert.False(attackerArmy.IsDisposed);
+        Assert.False(defenderArmy.IsDisposed);
+        Assert.Same(attackerArmy, world.Field(2, 2).GetArmyHexSprite()?.Army);
+        AssertTroopsIntact(world.Map, snapshots: before);
         Assert.Empty(violations);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
@@ -758,7 +995,7 @@ public sealed class NetworkTroopHoldTests
 
         public override int GetRace() => -1;
 
-        public override int GetUnitMoraleValue(PlayerId? player, int independentRelation) => 0;
+        public override int GetUnitMoraleValue(PlayerId? player, int independentRelation) => 50;
     }
 
     private sealed class NullSetupHost : ISetupHost
@@ -808,6 +1045,8 @@ public sealed class NetworkTroopHoldTests
         private readonly GameSettings _previousRegistry;
         private readonly UnitGFXResourceList? _previousUnitGraphics;
         private readonly UnitGFXResourceList _unitGraphicsResources;
+        private readonly bool _raceResourcesStartedEmpty;
+        private readonly List<(int Index, RaceResource Resource)> _addedRaceResources = [];
         private readonly UnitResource _unitResource = new(null) { Holder = EngineFixture.Engine };
         private readonly Resource _cityResource = new(null!) { Holder = EngineFixture.Engine };
         private readonly PlayerStructureResource _mineResource = new(null!) { Holder = EngineFixture.Engine };
@@ -824,7 +1063,7 @@ public sealed class NetworkTroopHoldTests
 
         internal InvariantWorld Invariants => InvariantWorld.Of(Map);
 
-        internal NetworkWorld(PlayMode playMode, PlayerId seatedPlayer, int day = 3)
+        internal NetworkWorld(PlayMode playMode, PlayerId seatedPlayer, int day = 3, PlayerId? currentPlayer = null)
         {
             _previousSound = AudioHost.SoundSystem;
             AudioHost.SoundSystem = null;
@@ -838,6 +1077,17 @@ public sealed class NetworkTroopHoldTests
             UnitGraphicsResource unitGraphics = new(null) { Holder = EngineFixture.Engine, Name = "TestUnit" };
             _ = _unitGraphicsResources.AddChild(unitGraphics);
             EngineFixture.GamePack.UnitGraphicsResources = _unitGraphicsResources;
+            _raceResourcesStartedEmpty = EngineFixture.GamePack.RaceResources.Count == 0;
+            for (int raceIndex = 0; raceIndex < 2; raceIndex++)
+            {
+                if (EngineFixture.GamePack.RaceResources.GetRaceResource(raceIndex) is null)
+                {
+                    RaceResource raceResource = new(null!) { Holder = EngineFixture.Engine };
+                    EngineFixture.GamePack.RaceResources.SetChild(raceIndex, child: raceResource);
+                    _addedRaceResources.Add((raceIndex, raceResource));
+                }
+            }
+
             HeroResourceIndex = EngineFixture.GamePack.HeroResources.AddChild(HeroResource);
 
             Map = new StrategicMap(null, holder: EngineFixture.Engine)
@@ -851,7 +1101,7 @@ public sealed class NetworkTroopHoldTests
                 _ = new Race(Map.Races);
             }
 
-            MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = Map };
+            MapContainer container = new(Map) { Holder = EngineFixture.Engine, Map = Map };
             MapLevel level = new(container);
             level.CreateMapFieldList(5, 5);
             container.Width = 5;
@@ -904,6 +1154,13 @@ public sealed class NetworkTroopHoldTests
                 }
             }
 
+            for (int raceIndex = 0; raceIndex < Map.Races.Count; raceIndex++)
+            {
+                Race race = Map.Races[raceIndex];
+                race.SetRace(raceIndex);
+                race.ResetPlayerRelations();
+            }
+
             Map.TurnOrder.Clear();
             _ = Map.TurnOrder.Add(0);
             _ = Map.TurnOrder.Add(1);
@@ -925,7 +1182,7 @@ public sealed class NetworkTroopHoldTests
             Map.TokenManager!.Initialize(Map.PlayerCommunicator);
             Map.SetupPlayerControl(playMode, connection: PlayerConnectionType.Network);
             Map.Players.Update();
-            Map.CurrentPlayer = playMode == PlayMode.Simultaneous ? PlayerId.Independent : seatedPlayer;
+            Map.CurrentPlayer = currentPlayer ?? (playMode == PlayMode.Simultaneous ? PlayerId.Independent : seatedPlayer);
             Map.SeatedPlayer = seatedPlayer;
             Map.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(Map.CurrentPlayer));
         }
@@ -936,7 +1193,7 @@ public sealed class NetworkTroopHoldTests
 
         internal Unit NewWalkingUnit(PlayerId player)
         {
-            Unit unit = new WalkingTestUnit(null) { Holder = EngineFixture.Engine, UnitResource = _unitResource, Player = player, UnitId = _nextUnitId++ };
+            Unit unit = new WalkingTestUnit(null) { Holder = EngineFixture.Engine, UnitResource = _unitResource, Player = player, UnitId = _nextUnitId++, MoraleValue = 50 };
             unit.SetHitPoints(16);
             unit.SetMovePoints(40);
             return unit;
@@ -971,8 +1228,9 @@ public sealed class NetworkTroopHoldTests
 
         internal Hero AddHero(Army army, PlayerId player)
         {
-            Hero hero = new(null) { Holder = EngineFixture.Engine, Player = player, UnitId = _nextUnitId++, HeroName = "TestHero" };
+            Hero hero = new(null) { Holder = EngineFixture.Engine, Player = player, UnitId = _nextUnitId++, HeroName = "TestHero", MoraleValue = 50 };
             hero.SetHeroResourceIndex(HeroResourceIndex);
+            hero.SetLevel(1);
             hero.SetHitPoints(1);
             hero.SetMovePoints(1);
             Join(army, troop: hero);
@@ -983,8 +1241,9 @@ public sealed class NetworkTroopHoldTests
 
         internal Leader AttachLeader(Army army, PlayerId player, string name = "LeavingLeader")
         {
-            Leader leader = new(null) { Holder = EngineFixture.Engine, Player = player, UnitId = _nextUnitId++, HeroName = name };
+            Leader leader = new(null) { Holder = EngineFixture.Engine, Player = player, UnitId = _nextUnitId++, HeroName = name, MoraleValue = 50 };
             leader.SetHeroResourceIndex(HeroResourceIndex);
+            leader.SetLevel(1);
             leader.SetHitPoints(1);
             leader.SetMovePoints(1);
             Join(army, troop: leader);
@@ -999,6 +1258,9 @@ public sealed class NetworkTroopHoldTests
             City city = new(null!, holder: EngineFixture.Engine);
             city.SetResource(_cityResource);
             PlaceOwnedStructure(city, x, y, player: player);
+            int cityRace = Map.Players[player].PlayerRace;
+            typeof(City).GetProperty(nameof(City.Race), bindingAttr: BindingFlags.Public | BindingFlags.Instance)!
+                .SetValue(city, value: cityRace >= 0 ? cityRace : 0);
             return city;
         }
 
@@ -1049,6 +1311,18 @@ public sealed class NetworkTroopHoldTests
                 _dungeonResource.Dispose();
                 _ = EngineFixture.GamePack.HeroResources.RemoveChild(HeroResource);
                 HeroResource.Dispose();
+                for (int i = _addedRaceResources.Count - 1; i >= 0; i--)
+                {
+                    (int raceIndex, RaceResource raceResource) = _addedRaceResources[i];
+                    EngineFixture.GamePack.RaceResources.SetChild(raceIndex, child: null);
+                    raceResource.Dispose();
+                }
+
+                if (_raceResourcesStartedEmpty)
+                {
+                    EngineFixture.GamePack.RaceResources.Clear();
+                }
+
                 _unitResource.Dispose();
                 _unitGraphicsResources.Dispose();
             }

@@ -824,7 +824,10 @@ public class Battle : EngineObject
         while (!result && i != CombatData.GetCount())
         {
             CombatObject objectValue = CombatData.GetObjects(i);
-            result = objectValue.CombatPlayer != -1 && CombatData.Players.GetPlayers(objectValue.CombatPlayer).SideIndex == 1 && !objectValue.Status.Contains(CombatObjectStatuses.Destroyed);
+            result = objectValue.CombatPlayer != -1
+                && CombatData.Players.GetPlayers(objectValue.CombatPlayer).SideIndex == 1
+                && !objectValue.Status.Contains(CombatObjectStatuses.Destroyed)
+                && objectValue is not CombatUnit { Troop.IsRetired: true };
             i += 1;
         }
 

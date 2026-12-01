@@ -322,7 +322,7 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     public void ExchangeChildren(int first, int second) => _children.Exchange(first, second: second);
 
     // Removes the first slot that holds the child and returns its index, or -1.
-    public int DropChild(EngineObject child) => _children.Remove(child);
+    public virtual int DropChild(EngineObject child) => _children.Remove(child);
 
     protected void DeleteChildAt(int index) => _children.Delete(index);
 
@@ -330,7 +330,7 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     public void PackChildren() => _children.Pack();
 
     // Drops every slot without disposing or releasing a child.
-    public void ClearChildren() => _children.Clear();
+    public virtual void ClearChildren() => _children.Clear();
 
     // Appends the child after the check AddChild makes, for an AddChild override that keeps its
     // own bookkeeping.

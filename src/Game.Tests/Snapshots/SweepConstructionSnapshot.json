@@ -4049,6 +4049,7 @@
           "$jsonText": {
             "$type": "Aow.Game.Draw.OverviewUnitHexSprite",
             "EngineObject._owner": null,
+            "OverviewUnitHexSprite._holdsPreviewPin": false,
             "OverviewUnitHexSprite._troop": null,
             "UnitHexSprite.Direction": 3,
             "UnitHexSprite.FlagId": 0,
@@ -4072,6 +4073,7 @@
           "$jsonText": {
             "$type": "Aow.Game.Draw.OverviewUnitHexSprite",
             "EngineObject._owner": "$owner",
+            "OverviewUnitHexSprite._holdsPreviewPin": false,
             "OverviewUnitHexSprite._troop": null,
             "UnitHexSprite.Direction": 3,
             "UnitHexSprite.FlagId": 0,
@@ -4091,6 +4093,7 @@
             "$jsonText": {
               "$type": "Aow.Game.Draw.OverviewUnitHexSprite",
               "EngineObject._owner": "$owner",
+              "OverviewUnitHexSprite._holdsPreviewPin": false,
               "OverviewUnitHexSprite._troop": null,
               "UnitHexSprite.Direction": 3,
               "UnitHexSprite.FlagId": 0,

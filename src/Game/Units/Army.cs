@@ -2296,118 +2296,134 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     // Army.PAS:2091
     public void Desert(int selection)
     {
-        GetEngine().StrategicMap.LockGameOverEvent();
-        DelphiList<Troop> units = [];
-        int count = SelectionCount(selection);
-        ArmyInfoEventLog log = new(null, holder: CreationHolder());
-        log.ArmyView.Setup(this, selection: 255);
-        log.Selection = selection;
-        log.Player = Player;
-        log.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertionText);
-        log.Triggers = ExecuteTriggers.User;
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        if (strategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.Rebellion))
+        strategicMap.LockGameOverEvent();
+        try
         {
-            log.Triggers |= ExecuteTriggers.Event;
-            if (strategicMap.RequestCombatType)
+            DelphiList<Troop> units = [];
+            int count = SelectionCount(selection);
+            ArmyInfoEventLog log = new(null, holder: CreationHolder());
+            log.ArmyView.Setup(this, selection: 255);
+            log.Selection = selection;
+            log.Player = Player;
+            log.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertionText);
+            log.Triggers = ExecuteTriggers.User;
+            if (strategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.Rebellion))
             {
-                log.Triggers |= ExecuteTriggers.NewTurn;
+                log.Triggers |= ExecuteTriggers.Event;
+                if (strategicMap.RequestCombatType)
+                {
+                    log.Triggers |= ExecuteTriggers.NewTurn;
+                }
             }
-        }
 
-        if (strategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.Rebellion))
-        {
-            log.Triggers |= ExecuteTriggers.Event | ExecuteTriggers.NewTurn;
-        }
-
-        log.Description = AbilityRules.TranslateResourceString(GetEngine(), S: s_leaderOfPartyStepsForwardText);
-        log.Text = count == 1
-            ? AbilityRules.TranslateResourceString(GetEngine(), S: s_oneUnitDesertedText)
-            : AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsDesertedFormat), arguments: [count.ToString(CultureInfo.InvariantCulture)]);
-
-        StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-        if (engineStrategicMap.Players.GetPlayers(Player).Gems == 0 && engineStrategicMap.Players.GetPlayers(Player).GetUpkeep() > engineStrategicMap.Players.GetPlayers(Player).Income)
-        {
-            if (count == 1)
+            if (strategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.Rebellion))
             {
-                string desertUnitNoUpkeep = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitNoUpkeepText);
-                log.Messages.Text = desertUnitNoUpkeep;
+                log.Triggers |= ExecuteTriggers.Event | ExecuteTriggers.NewTurn;
             }
-            else
-            {
-                string desertUnitsNoUpkeep = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsNoUpkeepText);
-                log.Messages.Text = desertUnitsNoUpkeep;
-            }
-        }
-        else
-        {
-            if (ValidateSelection(255) == selection)
+
+            log.Description = AbilityRules.TranslateResourceString(GetEngine(), S: s_leaderOfPartyStepsForwardText);
+            log.Text = count == 1
+                ? AbilityRules.TranslateResourceString(GetEngine(), S: s_oneUnitDesertedText)
+                : AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsDesertedFormat), arguments: [count.ToString(CultureInfo.InvariantCulture)]);
+
+            StrategicMap engineStrategicMap = GetEngine().StrategicMap;
+            if (engineStrategicMap.Players.GetPlayers(Player).Gems == 0 && engineStrategicMap.Players.GetPlayers(Player).GetUpkeep() > engineStrategicMap.Players.GetPlayers(Player).Income)
             {
                 if (count == 1)
                 {
-                    string desertUnitLowMorale = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitLowMoraleText);
-                    log.Messages.Text = desertUnitLowMorale;
+                    string desertUnitNoUpkeep = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitNoUpkeepText);
+                    log.Messages.Text = desertUnitNoUpkeep;
                 }
                 else
                 {
-                    string desertUnitsLowMorale = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsLowMoraleText);
-                    log.Messages.Text = desertUnitsLowMorale;
+                    string desertUnitsNoUpkeep = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsNoUpkeepText);
+                    log.Messages.Text = desertUnitsNoUpkeep;
                 }
             }
             else
             {
-                if (count == 1)
+                if (ValidateSelection(255) == selection)
                 {
-                    string desertUnitLowMoraleSplit = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitLowMoraleSplitText);
-                    log.Messages.Text = desertUnitLowMoraleSplit;
+                    if (count == 1)
+                    {
+                        string desertUnitLowMorale = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitLowMoraleText);
+                        log.Messages.Text = desertUnitLowMorale;
+                    }
+                    else
+                    {
+                        string desertUnitsLowMorale = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsLowMoraleText);
+                        log.Messages.Text = desertUnitsLowMorale;
+                    }
                 }
                 else
                 {
-                    string desertUnitsLowMoraleSplit = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsLowMoraleSplitText);
-                    log.Messages.Text = desertUnitsLowMoraleSplit;
+                    if (count == 1)
+                    {
+                        string desertUnitLowMoraleSplit = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitLowMoraleSplitText);
+                        log.Messages.Text = desertUnitLowMoraleSplit;
+                    }
+                    else
+                    {
+                        string desertUnitsLowMoraleSplit = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsLowMoraleSplitText);
+                        log.Messages.Text = desertUnitsLowMoraleSplit;
+                    }
+                }
+            }
+
+            EventLog.DistributeLocationEventLog(log, player: null, Location.X, Location.Y, Location.MapLevel, execute: true);
+            _ = log.Release();
+            for (int i = Units.Count - 1; i >= 0; i--)
+            {
+                int bit = 1 << i;
+                if ((bit & selection) != 0 && Units.GetUnit(i).GetAbilityEnabled(AbilityId.Summoned))
+                {
+                    _ = units.Add(Units.GetUnit(i));
+                    selection &= ~(byte)bit;
+                }
+            }
+
+            using ArmyHSList armies = new(null) { Holder = CreationHolder() };
+            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Player);
+            MakeIndependent(selection, armies);
+            while (units.Count != 0)
+            {
+                Troop troop = units[0];
+                units.Delete(0);
+                if (troop is Hero { Registered: true })
+                {
+                    _ = troop.AddRef();
+                    troop.Killed();
+                    troop.SetOwner(null);
+                    _ = troop.Release();
+                }
+                else
+                {
+                    using (troop.PinOperation())
+                    {
+                        troop.Retire();
+                        troop.Killed();
+                        troop.SetOwner(null);
+                    }
+                }
+            }
+
+            for (int i = 0, last = armies.GetCount() - 1; i <= last; i++)
+            {
+                if (AbilityRules.DiplomaticRelation(PlayerId.Independent, armies[i].Army.IndependentRelation, otherPlayer: PlayerId.FromOriginal(player), otherIndependentRelation: 0, engine: GetEngine()!) == DiplomaticRelation.War)
+                {
+                    armies[i].Army.SetBehavior(255, behavior: GroupBehavior.Raid);
+                }
+                else
+                {
+                    armies[i].Army.SetBehavior(255, behavior: GroupBehavior.Scout);
                 }
             }
         }
-
-        EventLog.DistributeLocationEventLog(log, player: null, Location.X, Location.Y, Location.MapLevel, execute: true);
-        _ = log.Release();
-        for (int i = Units.Count - 1; i >= 0; i--)
+        finally
         {
-            int bit = 1 << i;
-            if ((bit & selection) != 0 && Units.GetUnit(i).GetAbilityEnabled(AbilityId.Summoned))
-            {
-                _ = units.Add(Units.GetUnit(i));
-                selection &= ~(byte)bit;
-            }
+            strategicMap.UnlockGameOverEvent();
         }
-
-        ArmyHSList armies = new(null) { Holder = CreationHolder() };
-        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Player);
-        MakeIndependent(selection, armies);
-        while (units.Count != 0)
-        {
-            Troop? troop = units[0];
-            _ = troop.AddRef();
-            troop.Killed();
-            troop.SetOwner(null);
-            _ = troop.Release();
-            units.Delete(0);
-        }
-
-        for (int i = 0, last = armies.GetCount() - 1; i <= last; i++)
-        {
-            if (AbilityRules.DiplomaticRelation(PlayerId.Independent, armies[i].Army.IndependentRelation, otherPlayer: PlayerId.FromOriginal(player), otherIndependentRelation: 0, engine: GetEngine()!) == DiplomaticRelation.War)
-            {
-                armies[i].Army.SetBehavior(255, behavior: GroupBehavior.Raid);
-            }
-            else
-            {
-                armies[i].Army.SetBehavior(255, behavior: GroupBehavior.Scout);
-            }
-        }
-
-        armies?.Dispose();
-        GetEngine().StrategicMap.UnlockGameOverEvent();
     }
 
     // Army.PAS:2155

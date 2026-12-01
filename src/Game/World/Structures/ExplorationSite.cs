@@ -284,6 +284,12 @@ public partial class ExplorationSite : Structure
             if (objectValue is CombatUnit combatUnit && objectValue.GetPlayer() == PlayerId.Independent)
             {
                 Troop? troop = combatUnit.Troop;
+                if (troop is null || troop.IsRetired)
+                {
+                    combatUnit.SetUnit(null);
+                    continue;
+                }
+
                 _ = troop.AddRef();
                 combatUnit.SetUnit(null);
                 _ = _defenders.AddUnit(troop);
