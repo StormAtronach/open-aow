@@ -27,7 +27,7 @@ public class AntiMagicShell : CityEnchantmentSpell
         CastDuration = 40;
         AIPriority = 500;
         AICastSituation = CityEnchantmentCastSpellSituations.LeaderInCity;
-        EnchantmentSpellId = SpellId.SolarFlare;
+        EnchantmentDispelMana = 100;
     }
 
     // CitySpells.pas:743

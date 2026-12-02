@@ -32,7 +32,7 @@ public class FountainOfLife : CityEnchantmentSpell
         AIPriority = 500;
         AICastSituation = CityEnchantmentCastSpellSituations.LeaderInCity;
         AIBudget = 600;
-        EnchantmentSpellId = SpellId.Flood;
+        EnchantmentDispelMana = 50;
     }
 
     // CitySpells.pas:692

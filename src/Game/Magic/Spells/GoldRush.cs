@@ -23,6 +23,6 @@ public class GoldRush : CityEnchantmentSpell
         AIPriority = 500;
         AICastSituation = CityEnchantmentCastSpellSituations.Hex4City;
         AIBudget = 600;
-        EnchantmentSpellId = SpellId.SummonGoldDragon;
+        EnchantmentDispelMana = 25;
     }
 }
