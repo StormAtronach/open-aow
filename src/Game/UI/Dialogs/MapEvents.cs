@@ -38,7 +38,15 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
 
     // A dialog the local input opens for a spell caster: the caster kind the dialog takes and
     // the call that opens it.
-    public sealed record SpellCasterScreen(Type CasterType, Action<MapEvents, SpellCaster> Open);
+    public sealed record SpellCasterScreen(Type CasterType, Action<MapEvents, SpellCaster> Open)
+    {
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public bool Equals(SpellCasterScreen? other)
+            => throw new NotSupportedException("SpellCasterScreen does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("SpellCasterScreen does not support identity hashing on the game thread (issue 417).");
+    }
 
     // The dialogs the local input opens for a spell caster, by its view key. ClassRegistry adds
     // the original dialogs.

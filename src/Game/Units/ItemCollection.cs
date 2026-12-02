@@ -75,4 +75,11 @@ public readonly struct ItemCollection : IReadOnlyList<Item>
     }
 
     private static int CompareItemTypes(Item item1, Item item2) => item1.ItemType - item2.ItemType;
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public override bool Equals(object? obj)
+        => throw new NotSupportedException("ItemCollection does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("ItemCollection does not support identity hashing on the game thread (issue 417).");
 }

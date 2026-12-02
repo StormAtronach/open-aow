@@ -25,4 +25,11 @@ public sealed record class FastBattleSpellCommand : FastBattleCommand
     }
 
     private static readonly string s_castFormat = "Cast %s";
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public bool Equals(FastBattleSpellCommand? other)
+        => throw new NotSupportedException("FastBattleSpellCommand does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("FastBattleSpellCommand does not support identity hashing on the game thread (issue 417).");
 }

@@ -37,4 +37,11 @@ public readonly record struct ObservableChange(
 
     public static ObservableChange ItemChanged(int index, EngineObject item)
         => new(ObservableChangeKind.ItemChanged, Index: index, Item: item, Previous: null, NewIndex: -1);
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public bool Equals(ObservableChange other)
+        => throw new NotSupportedException("ObservableChange does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("ObservableChange does not support identity hashing on the game thread (issue 417).");
 }
