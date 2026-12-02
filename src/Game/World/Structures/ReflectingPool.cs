@@ -22,29 +22,25 @@ public partial class ReflectingPool(CustomNode? owner) : PlayerStructure(owner)
     // ReflectingPool.pas:80
     public override void PersistFields(IPersister persister) => base.PersistFields(persister);
 
-    // ReflectingPool.pas:241
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public override bool? SeesFor(PlayerId? player, int radius, MapFieldVisit visit)
     {
-        if (message.MessageId == 4362 && base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
+        return base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null
+            ? VisibilityRange() >= radius && PoolVisionPlayer(player.NormalizeOptional()) ? true : null
+            : base.SeesFor(player, radius: radius, visit: visit);
+    }
+
+    public override void PlayerChanged(int radius, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null)
         {
-            if (VisibilityRange() >= message.Param[0].Int && PoolVisionPlayer(PlayerId.FromOriginal((sbyte)message.Param[1].Int)))
+            if (VisibilityRange() >= radius)
             {
-                message.Result = 1;
+                NotifyPlayerChanged(visit.Field, distance: radius);
             }
         }
         else
         {
-            if (message.MessageId == 4365 && base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
-            {
-                if (VisibilityRange() >= message.Param[0].Int)
-                {
-                    NotifyPlayerChanged(message.MapField, distance: message.Param[0].Int);
-                }
-            }
-            else
-            {
-                base.MapFieldMessageProc(ref message);
-            }
+            base.PlayerChanged(radius, visit: visit);
         }
     }
 

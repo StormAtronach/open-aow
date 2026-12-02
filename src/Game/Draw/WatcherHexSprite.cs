@@ -18,7 +18,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.Draw;
 
 // state, unfog radius, enchantment, animation frame, unexplored HNs, visibility flag
-public sealed class WatcherHexSprite : SingleHexSprite
+public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer
 {
     // GlobalTargetSpells.pas:1220
     public new const int ClassId = 132_989;
@@ -162,54 +162,52 @@ public sealed class WatcherHexSprite : SingleHexSprite
         mapField.UpdateMapField();
     }
 
-    // GlobalTargetSpells.pas:1438
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public bool? SeesFor(PlayerId? player, int radius, MapFieldVisit visit)
     {
-        ref MapFieldMessage mapFieldMessage = ref message;
-        base.MapFieldMessageProc(ref message);
-        int ownerPlayer;
-        if (mapFieldMessage.MessageId == 4363)
+        if (Activated())
         {
-            if (Activated())
+            PlayerId? targetPlayer = player.NormalizeOptional();
+            int ownerPlayer = PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex);
+            if (ownerPlayer == PlayerIdExtensions.ToOriginal(targetPlayer) || (byte)StrategicMap.Current.Players.GetPlayers(ownerPlayer << 0).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == 2)
             {
-                ownerPlayer = PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex);
-                if (ownerPlayer == mapFieldMessage.Param[1].Int || (byte)StrategicMap.Current.Players.GetPlayers(ownerPlayer << 0).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)mapFieldMessage.Param[1].Int)) == 2)
+                int visibilityRange = VisibilityRange();
+                if (radius <= visibilityRange)
                 {
-                    int visibilityRange = VisibilityRange();
-                    if (mapFieldMessage.Param[0].Int <= visibilityRange)
-                    {
-                        mapFieldMessage.Result = 1;
-                    }
+                    return true;
                 }
             }
         }
 
-        if (mapFieldMessage.MessageId == 4362)
+        return null;
+    }
+
+    public bool? TrueSightFor(PlayerId? player, int radius, MapFieldVisit visit)
+    {
+        if (Activated())
         {
-            if (Activated())
+            PlayerId? targetPlayer = player.NormalizeOptional();
+            int ownerPlayer = PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex);
+            if (ownerPlayer == PlayerIdExtensions.ToOriginal(targetPlayer) || (byte)StrategicMap.Current.Players.GetPlayers(ownerPlayer << 0).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == 2)
             {
-                ownerPlayer = PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex);
-                if (ownerPlayer == mapFieldMessage.Param[1].Int || (byte)StrategicMap.Current.Players.GetPlayers(ownerPlayer << 0).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)mapFieldMessage.Param[1].Int)) == 2)
+                int visibilityRange = VisibilityRange();
+                if (radius <= visibilityRange)
                 {
-                    int visibilityRange = VisibilityRange();
-                    if (mapFieldMessage.Param[0].Int <= visibilityRange)
-                    {
-                        mapFieldMessage.Result = 1;
-                    }
+                    return true;
                 }
             }
         }
 
-        if (mapFieldMessage.MessageId == 4365)
-        {
-            if (VisibilityRange() >= mapFieldMessage.Param[0].Int)
-            {
-                // { Param[0] is already available. }
-                StrategicMap.Current.UpdatePlayerSeen(Enchantment.PlayerIndex, Owner.HexX, Owner.HexY, L: Owner.HexLevel, sightRadius: mapFieldMessage.Param[0].Int, radius: mapFieldMessage.Param[0].Int);
-            }
+        return null;
+    }
 
-            UpdateVisibleForSeatedPlayer();
+    public void PlayerChanged(int radius, MapFieldVisit visit)
+    {
+        if (VisibilityRange() >= radius)
+        {
+            StrategicMap.Current.UpdatePlayerSeen(Enchantment.PlayerIndex, Owner.HexX, Owner.HexY, L: Owner.HexLevel, sightRadius: radius, radius: radius);
         }
+
+        UpdateVisibleForSeatedPlayer();
     }
 
     // GlobalTargetSpells.pas:1350

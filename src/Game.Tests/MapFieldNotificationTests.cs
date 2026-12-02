@@ -94,19 +94,11 @@ public sealed class MapFieldNotificationTests
             => log.Add($"{label}:{storm}:{distance}:{PlayerIdExtensions.ToOriginal(player)}:{visit.HexNumber}");
     }
 
-    private sealed class MagicShieldSprite(int priority) : HexSprite(null!)
+    private sealed class MagicShieldSprite(int priority) : Structure(null)
     {
         public override int GetShowPriority() => priority;
 
-        public override void MapFieldMessageProc(ref MapFieldMessage message)
-        {
-            if (message.MessageId == 4393)
-            {
-                MapFieldMessageParameters param = message.Param;
-                param[0] = 1;
-                message.Param = param;
-            }
-        }
+        public override bool IsMagicShieldActive(MapFieldVisit visit) => true;
     }
 
     private sealed class PrioritizedImageLibraryTerrain(int priority) : ImageLibraryTerrainMapObject(null!)

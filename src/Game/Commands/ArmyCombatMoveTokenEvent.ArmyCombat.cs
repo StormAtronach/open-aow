@@ -2,7 +2,6 @@
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
-
 using Aow.Game.Events;
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
@@ -10,6 +9,7 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Aow.Game.World.Structures;
 using Aow.Rtl;
 
 namespace Aow.Game.Commands;
@@ -23,7 +23,6 @@ public partial class ArmyCombatMoveTokenEvent
             _combatType = CombatType.Tactical;
             HeadlessHooks.TacticalSelections++;
         }
-        MapFieldMessage message = default;
         MapField field = GetMapField(Path[0].Location);
         int defender = PlayerIdExtensions.ToOriginal(field.GetPlayer());
         MapField? source = ArmyHexSprite.Owner;
@@ -81,16 +80,7 @@ public partial class ArmyCombatMoveTokenEvent
         int hexX = ArmyHexSprite.HexX;
         _ = combat.Setup((byte)PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player), attackerRelation: ((sbyte)ArmyHexSprite.Army.IndependentRelation).TruncateToByte(), hexX, hexY, attackerL: hexLevel, defenderPlayer: (byte)player, defenderRelation: independentRelation, item.Location.X, fPathItem.Location.Y, L: item2.Location.MapLevel, logActions: _combatType == CombatType.Fast);
         combat.SetExecutedHandler(CombatExecuted);
-        message.MessageId = 4359;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = combat;
-        message.Param = param;
-        MapFieldMessageParameters param2 = message.Param;
-        param2[1] = ArmyHexSprite;
-        message.Param = param2;
-        message.Result = 0;
-        field.SendMapFieldMessage(ref message);
-        if (message.Result.Int == 0)
+        if (field.Ask<City, bool>((city, visit) => city.InitializeCombat(combat, attacker: ArmyHexSprite, visit: visit)) is null)
         {
             int fArmyHexSpriteHexLevel = ArmyHexSprite.HexLevel;
             int fArmyHexSpriteHexY = ArmyHexSprite.HexY;

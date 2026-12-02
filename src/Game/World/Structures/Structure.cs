@@ -38,7 +38,7 @@ using static Aow.Rtl.DelphiStrings;
 namespace Aow.Game.World.Structures;
 
 // ID, update count, building player, days left, shadow, fogged
-public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver
+public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ICombatTerrainSource, IScannerIconSource
 {
 
     public new const int ClassId = 131_914;
@@ -190,37 +190,34 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         }
     }
 
-    // Structur.PAS:1599
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void FogChanged(MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            if (message.MessageId == 4358)
-            {
-                FogChanged();
-            }
-            else
-            {
-                if (message.MessageId == 4386)
-                {
-                    message.Result = Resource.ScannerIcon;
-                }
-                else
-                {
-                    if (message.MessageId == 4364 && message.HexNumber == 0)
-                    {
-                        if (Resource.TerrainList.Terrain[message.HexNumber].Value is not null && (!GetEngine().StrategicMap.FogEnabled || !Fogged))
-                        {
-                            MapFieldMessageParameters param2 = message.Param;
-                            param2[0] = param2[0].Int + 3584;
-                            message.Param = param2;
-                        }
-                    }
-                }
-            }
+            FogChanged();
         }
     }
+
+    public virtual int? GetCombatTerrainTag(MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            int tag = Resource.ScannerIcon;
+            return tag == 0 ? null : tag;
+        }
+
+        return null;
+    }
+
+    public virtual void AddScannerIcon(ScannerIconQuery query, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && visit.HexNumber == 0 && (!GetEngine().StrategicMap.FogEnabled || !Fogged))
+        {
+            query.Value += 3_584;
+        }
+    }
+
+    public virtual bool IsMagicShieldActive(MapFieldVisit visit) => false;
 
     public virtual void ArmyPlaced(ArmyHexSprite sprite, MapFieldVisit visit)
     {

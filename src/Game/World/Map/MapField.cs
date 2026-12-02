@@ -444,12 +444,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     }
 
     // AoWHSMap.PAS:68
-    public void FogChanged()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 4358;
-        SendMapFieldMessage(ref message);
-    }
+    public void FogChanged() => Visit<Structure>(static (structure, visit) => structure.FogChanged(visit));
 
     // AoWHSMap.PAS:75
     public void SetFogCount(int value)
@@ -466,56 +461,80 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     }
 
     // AoWHSMap.PAS:90
-    public PlayerId? GetPlayer() => (FieldFlags & OwnerFlag) != 0 ? Ask<IFieldOwner, PlayerId>(static (owner, visit) => owner.GetFieldPlayer(visit)) : null;
+    public PlayerId? GetPlayer() => HasOwner ? Ask<IFieldOwner, PlayerId>(static (owner, visit) => owner.GetFieldPlayer(visit)) : null;
+
+    /// <summary>Whether the field's answer-flags cache records a sprite that can answer owner queries.</summary>
+    public bool HasOwner => (FieldFlags & OwnerFlag) != 0;
+
+    /// <summary>Whether the field's answer-flags cache records a sprite that contributes battle field strength.</summary>
+    public bool HasBattleFieldInfo => (FieldFlags & BattleFieldInfoFlag) != 0;
+
+    /// <summary>Whether the field's answer flags record a sprite that can answer AI target queries.</summary>
+    public bool HasAITarget => (FieldFlags & AITargetFlag) != 0;
+
+    /// <summary>Returns true when a viewer on this field sees <paramref name="player"/> within <paramref name="radius"/>.</summary>
+    public bool SeesFor(PlayerId? player, int radius)
+    {
+        if ((FieldFlags & ViewerFlag) == 0)
+        {
+            return false;
+        }
+
+        PlayerId? normalizedPlayer = player.NormalizeOptional();
+        return Ask<IFieldViewer, bool>((viewer, visit) => viewer.SeesFor(normalizedPlayer, radius: radius, visit: visit)) is true;
+    }
+
+    /// <summary>Returns true when a viewer on this field has true sight for <paramref name="player"/> within <paramref name="radius"/>.</summary>
+    public bool TrueSightFor(PlayerId? player, int radius)
+    {
+        if ((FieldFlags & ViewerFlag) == 0)
+        {
+            return false;
+        }
+
+        PlayerId? normalizedPlayer = player.NormalizeOptional();
+        return Ask<IFieldViewer, bool>((viewer, visit) => viewer.TrueSightFor(normalizedPlayer, radius: radius, visit: visit)) is true;
+    }
+
+    /// <summary>Notifies viewers on this field that a player changed at distance <paramref name="radius"/>.</summary>
+    public void NotifyPlayerChanged(int radius)
+    {
+        if ((FieldFlags & PlayerChangeListenerFlag) != 0)
+        {
+            Visit<IFieldViewer>((viewer, visit) => viewer.PlayerChanged(radius, visit: visit));
+        }
+    }
+
+    /// <summary>Sums friendly and enemy battle field strength across sprites on this field.</summary>
+    public BattleFieldStrength GetBattleFieldStrength(in BattleFieldInfo info)
+    {
+        if ((FieldFlags & BattleFieldInfoFlag) == 0)
+        {
+            return default;
+        }
+
+        BattleFieldInfo battleFieldInfo = info;
+        return Fold<IBattleFieldInfoSource, BattleFieldStrength>(
+            default,
+            fold: (total, source, visit) => total + source.GetBattleFieldStrength(in battleFieldInfo, visit: visit));
+    }
 
     // AoWHSMap.PAS:103
     public int GetScannerIcon()
     {
-        MapFieldMessage message = default;
-        message.MessageId = 4364;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = 0;
-        message.Param = param;
-        message.Result = 0;
-        SendMapFieldMessage(ref message);
-        return message.Param[0].Int;
+        ScannerIconQuery query = new();
+        Visit<IScannerIconSource>((source, visit) => source.AddScannerIcon(query, visit: visit));
+        return query.Value;
     }
 
     // AoWHSMap.PAS:113
-    public int GetCombatTerrainTag()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 4386;
-        message.Result = 0;
-        SendMapFieldMessage(ref message);
-        return message.Result.Int;
-    }
+    public int GetCombatTerrainTag() => Ask<ICombatTerrainSource, int>(static (source, visit) => source.GetCombatTerrainTag(visit)) ?? 0;
 
     // AoWHSMap.PAS:122
-    public bool GetConcealmentActive()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 4392;
-        message.Result = 0;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = 0;
-        message.Param = param;
-        SendMapFieldMessage(ref message);
-        return message.Param[0].Int != 0;
-    }
+    public bool GetConcealmentActive() => Fold<SmokeCloud, bool>(false, fold: static (active, cloud, visit) => cloud.IsConcealing(visit) || active);
 
     // AoWHSMap.PAS:132
-    public bool GetMagicShieldActive()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 4393;
-        message.Result = 0;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = 0;
-        message.Param = param;
-        SendMapFieldMessage(ref message);
-        return message.Param[0].Int != 0;
-    }
+    public bool GetMagicShieldActive() => Fold<Structure, bool>(false, fold: static (active, structure, visit) => structure.IsMagicShieldActive(visit) || active);
 
     // AoWHSMap.PAS:142
     public ProductionControl? GetProductionControl() => AskReference<PlayerStructure, ProductionControl>(static (structure, visit) => structure.GetProductionControl(visit));
@@ -544,17 +563,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     }
 
     // AoWHSMap.PAS:204
-    public WallType GetWallType()
-    {
-        MapFieldMessage message = default;
-        message.MessageId = 4387;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = this;
-        message.Param = param;
-        message.Result = 0;
-        SendMapFieldMessage(ref message);
-        return (WallType)message.Result.Int;
-    }
+    public WallType GetWallType() => (WallType)(Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(this, visit: visit)) ?? 0);
 
     // AoWHSMap.PAS:214
     // Only ArmyHexSprite registers 131607, and the game has no subclass of it.

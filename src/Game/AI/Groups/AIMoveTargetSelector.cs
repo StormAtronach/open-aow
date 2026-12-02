@@ -300,7 +300,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                 {
                     i -= 1;
                     field = settings.ProcessedMapFields.List[i];
-                    if ((field.FieldFlags & MapField.AITargetFlag) != 0)
+                    if (field.HasAITarget)
                     {
                         MapCoordinate mapCoordinate = field.MapCoordinate;
                         if (_targets.IndexOfMapCoordinate(mapCoordinate) == -1 && field.GetAITarget(_control, info: TargetInfo, out data))
@@ -424,7 +424,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                 {
                     i -= 1;
                     field = settings.ProcessedMapFields.List[i];
-                    if ((field.FieldFlags & MapField.AITargetFlag) != 0)
+                    if (field.HasAITarget)
                     {
                         MapCoordinate mapCoordinate = field.MapCoordinate;
                         if (_targets.IndexOfMapCoordinate(mapCoordinate) == -1 && field.GetAITarget(_control, info: TargetInfo, out data) && MovePointTable[field.TerrainNumber][field.OverlayType.ToOriginal() - MovementTables.FirstOverlay] >= 0)

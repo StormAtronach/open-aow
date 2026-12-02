@@ -34,7 +34,7 @@ namespace Aow.Game.World.Structures;
 // Mode, Race, Name, WallType, UpgradeLevel, Production, _flagId, EnchantmentList,
 // Enchantments, _overlay, EnchantmentsVisible, WallBackImage, WallFrontImage, CityImage,
 // DefendersMode
-public partial class City : PlayerCropStructure, INegotiationParty
+public partial class City : PlayerCropStructure, INegotiationParty, IBattleFieldInfoSource
 {
     public City(CustomNode owner, EngineObject holder) : base(owner)
     {
@@ -208,94 +208,83 @@ public partial class City : PlayerCropStructure, INegotiationParty
         UpdateMapFields(mapLevel, StoredHexX, StoredHexY);
     }
 
-    // City.pas:2378
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public override void AddScannerIcon(ScannerIconQuery query, MapFieldVisit visit)
     {
-        if (!(message.MessageId == 4364 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null))
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            base.MapFieldMessageProc(ref message);
-        }
-
-        if (Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
-        {
-            if (message.MessageId == 4364 && message.HexNumber == 0)
+            if (visit.HexNumber == 0)
             {
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 if ((!strategicMap.FogEnabled || !Fogged) && PlayerIdExtensions.ToOriginal(Player) >= 0)
                 {
                     if (Player == PlayerId.Independent)
                     {
-                        MapFieldMessageParameters param = message.Param;
-                        param[0] = param[0].Int + 851968;
-                        message.Param = param;
+                        query.Value += 851_968;
                     }
                     else
                     {
                         Player? player = strategicMap.Players.GetPlayers(Player);
-                        MapFieldMessageParameters param2 = message.Param;
-                        param2[0] = param2[0].Int + ((player.PlayerRace + 1) * 65_536);
-                        message.Param = param2;
+                        query.Value += (player.PlayerRace + 1) * 65_536;
                     }
                 }
                 else
                 {
-                    MapFieldMessageParameters param3 = message.Param;
-                    param3[0] = param3[0].Int + 917504;
-                    message.Param = param3;
+                    query.Value += 917_504;
                 }
 
-                MapFieldMessageParameters param4 = message.Param;
-                param4[0] = param4[0].Int + ((GetResource<Resource>().Size - 1) * 4_194_304);
-                message.Param = param4;
-            }
-            else
-            {
-                if (message.MessageId == 4360)
-                {
-                    BattleFieldInfo info = message.Param[0].As<BattleFieldQuery>().Info;
-                    ReturnBattleFieldInfo(ref info);
-                    message.Param[0].As<BattleFieldQuery>().Info = info;
-                }
-                else
-                {
-                    if (message.MessageId == 4359)
-                    {
-                        InitializeCombat(message.Param[0].As<Battle>(), army: message.Param[1].As<ArmyHexSprite>());
-                        message.Result = 1;
-                    }
-                    else
-                    {
-                        if (message.MessageId == 4365)
-                        {
-                            UpdateVisibleForSeatedPlayer();
-                        }
-                        else
-                        {
-                            if (message.MessageId == 4387)
-                            {
-                                if (WallType != 0 && !Mode.Contains(Modes.WarMode) && !GetRazed())
-                                {
-                                    if (this == message.Param[0].As<MapField>().FindNoneTransparentHexSprite(typeof(City)))
-                                    {
-                                        message.Result = (byte)WallType;
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                if (message.MessageId == 4393 && Enchantments.Contains(CityEnchantmentIds.AntiMagicShell))
-                                {
-                                    MapFieldMessageParameters param6 = message.Param;
-                                    param6[0] = 1;
-                                    message.Param = param6;
-                                }
-                            }
-                        }
-                    }
-                }
+                query.Value += (GetResource<Resource>().Size - 1) * 4_194_304;
             }
         }
+        else
+        {
+            base.AddScannerIcon(query, visit: visit);
+        }
     }
+
+    public virtual BattleFieldStrength GetBattleFieldStrength(in BattleFieldInfo info, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            BattleFieldInfo battleFieldInfo = info with { FriendlyStrength = 0, Strength = 0 };
+            ReturnBattleFieldInfo(ref battleFieldInfo);
+            return new BattleFieldStrength(FriendlyStrength: battleFieldInfo.FriendlyStrength, Strength: battleFieldInfo.Strength);
+        }
+
+        return default;
+    }
+
+    public virtual bool? InitializeCombat(Battle battle, ArmyHexSprite attacker, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            InitializeCombat(battle, army: attacker);
+            return true;
+        }
+
+        return null;
+    }
+
+    public override void PlayerChanged(int radius, MapFieldVisit visit)
+    {
+        base.PlayerChanged(radius, visit: visit);
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
+        {
+            UpdateVisibleForSeatedPlayer();
+        }
+    }
+
+    public override int? GetWallType(MapField field, MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
+                && WallType != 0
+                && !Mode.Contains(Modes.WarMode)
+                && !GetRazed()
+                && this == field.FindNoneTransparentHexSprite(typeof(City))
+                ? (byte)WallType
+                : null;
+
+    public override bool IsMagicShieldActive(MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
+                && Enchantments.Contains(CityEnchantmentIds.AntiMagicShell);
 
     public virtual bool IncomingNegotiateRequest(NegotiateRequestEventLog request, MapFieldVisit visit)
             => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && IncomingNegotiateRequest(request);

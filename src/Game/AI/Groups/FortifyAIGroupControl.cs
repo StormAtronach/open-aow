@@ -502,9 +502,6 @@ public class FortifyAIGroupControl : AIGroupControl
     // MainAG.pas:287
     public int GetSurroundingEnemyStrength(MapCoordinate location, int radius)
     {
-        MapFieldMessage message = default;
-        BattleFieldQuery query = new();
-        _ = query.Info;
         MoveControlSettings settings = new(null)
         {
             Holder = CreationHolder(),
@@ -520,22 +517,15 @@ public class FortifyAIGroupControl : AIGroupControl
         GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
         BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo info, Group.Player, relation: Group.IndependentRelation, requests: BattleFieldInfoRequests.IgnorePassiveIndependents, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
         info.FriendlyRelations = DiplomaticRelations.None;
-        query.Info = info;
-        message.MessageId = 4360;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = query;
-        message.Param = param;
+        BattleFieldStrength totalStrength = default;
         for (int i = settings.ProcessedMapFields.Count - 1; i >= 0; i--)
         {
             MapField? mapField = settings.ProcessedMapFields[i];
-            if ((mapField.FieldFlags & MapField.BattleFieldInfoFlag) != 0)
-            {
-                mapField.SendMapFieldMessage(ref message);
-            }
+            totalStrength += mapField.GetBattleFieldStrength(in info);
         }
 
-        // Handlers write the query through the message. The strength read here is that write.
-        info = query.Info;
+        info.FriendlyStrength += totalStrength.FriendlyStrength;
+        info.Strength += totalStrength.Strength;
         int result = info.Strength;
         _ = settings.Release();
         return result;
