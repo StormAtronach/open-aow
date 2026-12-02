@@ -1,25 +1,17 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.Combat.Actions;
-
 using Aow.Game.Draw;
-
 using Aow.Game.Magic.Abilities;
-
 using Aow.Game.Session;
-
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-
+using Aow.Game.World.Structures;
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
@@ -288,7 +280,6 @@ public class Battle : EngineObject
     // Combat.pas:6446
     public virtual void Finalize()
     {
-        MapFieldMessage message = default;
         Assert((Status & (CombatStatuses.Executing | CombatStatuses.Activated)) == CombatStatuses.Executing, message: "Combat Finalize Failure", file: "Combat.pas", line: 6523);
         CombatData data;
         for (int i = 0, last = CombatData.DefeatedLeaders.Count - 1; i <= last; i++)
@@ -340,12 +331,7 @@ public class Battle : EngineObject
         CombatData finalData = CombatData;
         if (finalData.Location.X != -1)
         {
-            message.MessageId = 4368;
-            MapFieldMessageParameters param = message.Param;
-            param[0] = this;
-            message.Param = param;
-            message.Result = 0;
-            GetEngine().StrategicMap.MapContainer.GetField(finalData.Location.X, finalData.Location.Y, finalData.Location.MapLevel).SendMapFieldMessage(ref message);
+            GetEngine().StrategicMap.MapContainer.GetField(finalData.Location.X, finalData.Location.Y, finalData.Location.MapLevel).Visit<PlayerStructure>((structure, visit) => structure.FinalizeCombat(this, visit: visit));
         }
 
         UnlockExecuted();
@@ -473,12 +459,18 @@ public class Battle : EngineObject
 
     public void ExecuteCombatAction(CombatAction? action)
     {
+        CombatAction.ParticipantStatus status = action.PrepareAndRecordGate(this);
+        if (status == CombatAction.ParticipantStatus.Cancel)
+        {
+            return;
+        }
+
         if (Status.Contains(CombatStatuses.LogCombatActions))
         {
             _ = Logbook.Actions.AddChild(action);
         }
 
-        action.Execute(this);
+        action.ExecutePrepared(this, status: status);
     }
 
     // Combat.pas:6121
@@ -635,7 +627,6 @@ public class Battle : EngineObject
     public CombatParty AddArmy(Army? army, CombatSideIndex side, int X, int Y, int L)
     {
         CombatParty party;
-        MapFieldMessage message = default;
         using (army.BeginUpdate())
         {
             byte player = (byte)CombatData.Players.IndexOf((byte)PlayerIdExtensions.ToOriginal(army.Player), relation: army.IndependentRelation.TruncateToByte());
@@ -669,18 +660,13 @@ public class Battle : EngineObject
 
             if (X != -1)
             {
-                message.MessageId = 4387;
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 MapField fieldValue = strategicMap.MapContainer.GetField(X, Y, L);
-                MapFieldMessageParameters param = message.Param;
-                param[0] = fieldValue;
-                message.Param = param;
-                message.Result = 0;
                 CombatData data = CombatData;
-                strategicMap.MapContainer.GetField(data.Location.X, data.Location.Y, data.Location.MapLevel).SendMapFieldMessage(ref message);
-                if (message.Result.Int != 0)
+                int wall = strategicMap.MapContainer.GetField(data.Location.X, data.Location.Y, data.Location.MapLevel).Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(fieldValue, visit: visit)) ?? 0;
+                if (wall != 0)
                 {
-                    party.Wall = message.Result.Int.TruncateToByte();
+                    party.Wall = wall.TruncateToByte();
                 }
             }
         }
@@ -716,7 +702,6 @@ public class Battle : EngineObject
     public void AddEmptyArmy(byte player, int independentRelation, int X, int Y, int L)
     {
         GameEngine engine = GetEngine()!;
-        MapFieldMessage message = default;
         CombatData data = CombatData;
         byte position = GetPartyPosition(X, Y, layer: L);
         CombatPlayer players = data.Players.GetPlayers(data.DefenderPlayer);
@@ -730,17 +715,12 @@ public class Battle : EngineObject
         }
 
         CombatParty party = CombatData.Parties.CreateParty(this, position, combatPlayer: playerLocal, X, Y, L, army: null);
-        message.MessageId = 4387;
         StrategicMap strategicMap = engine.StrategicMap;
         MapField fieldValue = strategicMap.MapContainer.GetField(X, Y, L);
-        MapFieldMessageParameters param = message.Param;
-        param[0] = fieldValue;
-        message.Param = param;
-        message.Result = 0;
-        strategicMap.MapContainer.GetField(X, Y, L).SendMapFieldMessage(ref message);
-        if (message.Result.Int != 0)
+        int wall = strategicMap.MapContainer.GetField(X, Y, L).Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(fieldValue, visit: visit)) ?? 0;
+        if (wall != 0)
         {
-            party.Wall = message.Result.Int.TruncateToByte();
+            party.Wall = wall.TruncateToByte();
         }
     }
 
@@ -785,19 +765,7 @@ public class Battle : EngineObject
     // Combat.pas:6642
     public string GetCombatResultText()
     {
-        CombatResultQuery query = new();
-        string result = "";
-        query.Text = result;
-        MapFieldMessage message = default;
-        message.MessageId = 4361;
-        message.Result = query;
-        MapFieldMessageParameters param = message.Param;
-        param[0] = this;
-        message.Param = param;
-        // { direct combat data }
-        GetEngine().StrategicMap.MapContainer.GetField(CombatData.Location.X, CombatData.Location.Y, CombatData.Location.MapLevel).SendMapFieldMessage(ref message);
-        // Handlers write the query through the message. The text read here is that write.
-        result = query.Text;
+        string result = GetEngine().StrategicMap.MapContainer.GetField(CombatData.Location.X, CombatData.Location.Y, CombatData.Location.MapLevel).Fold<PlayerStructure, string>("", fold: (current, structure, visit) => structure.GetCombatResultText(this, visit: visit) ?? current);
         if (IsEmpty(result))
         {
             result = CombatResult == CombatResult.Victory
@@ -809,8 +777,6 @@ public class Battle : EngineObject
                         : CombatResult == CombatResult.CannotInflictDamage
                             ? AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CannotInflictDamageText)
                             : AbilityRules.TranslateResourceString(GetEngine(), S: s_battleDrawnText);
-
-            query.Text = result;
         }
 
         return result;
@@ -824,7 +790,10 @@ public class Battle : EngineObject
         while (!result && i != CombatData.GetCount())
         {
             CombatObject objectValue = CombatData.GetObjects(i);
-            result = objectValue.CombatPlayer != -1 && CombatData.Players.GetPlayers(objectValue.CombatPlayer).SideIndex == 1 && !objectValue.Status.Contains(CombatObjectStatuses.Destroyed);
+            result = objectValue.CombatPlayer != -1
+                && CombatData.Players.GetPlayers(objectValue.CombatPlayer).SideIndex == 1
+                && !objectValue.Status.Contains(CombatObjectStatuses.Destroyed)
+                && objectValue is not CombatUnit { Troop.IsRetired: true };
             i += 1;
         }
 

@@ -29,15 +29,15 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
     }
 
     // AoWAb.PAS:3951
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         CombatObject? source = combat.CombatData.FindId(SourceId);
         CombatObject? target = combat.CombatData.FindId(TargetId);
-        if (source is CombatUnit && target is CombatUnit targetUnit)
+        if (source is CombatUnit && target is CombatUnit { Troop: { } targetTroop } targetUnit)
         {
             EnchantmentList enchantments = new(null) { Holder = CreationHolder() };
-            targetUnit.Troop.ListEnchantments(enchantments);
-            bool wasSummoned = targetUnit.Troop.GetAbilityEnabled(AbilityId.Summoned);
+            targetTroop.ListEnchantments(enchantments);
+            bool wasSummoned = targetTroop.GetAbilityEnabled(AbilityId.Summoned);
 
             for (int i = EnchantmentIds.Count - 1; i >= 0; i--)
             {
@@ -45,9 +45,11 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
                 _ = (enchantment?.Dispel());
             }
 
-            if (wasSummoned && !targetUnit.Troop.GetAbilityEnabled(AbilityId.Summoned))
+            if (wasSummoned && !targetTroop.GetAbilityEnabled(AbilityId.Summoned))
             {
-                _ = source.DoDamage(target, damage: target.HitPoints);
+                _ = targetTroop.IsRetired
+                    ? source.DoDispelledSummonDamage(targetUnit, damage: target.HitPoints)
+                    : source.DoDamage(target, damage: target.HitPoints);
             }
 
             enchantments?.Dispose();

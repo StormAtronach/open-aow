@@ -2,14 +2,13 @@
 // Translated from AoWTer.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
 
 namespace Aow.Game.World.Hexes;
 
-public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget
+public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget, ICombatTerrainSource
 {
 
     // AoWTer.pas:89
@@ -32,19 +31,15 @@ public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget
         }
     }
 
-    // AoWTer.pas:100
-    // { Original ignores regrowth failures. }
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual int? GetCombatTerrainTag(MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 4386)
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
-            {
-                message.Result = GetResource<Resource>().MapFieldResponse;
-                return;
-            }
+            int tag = GetResource<Resource>().MapFieldResponse;
+            return tag == 0 ? null : tag;
         }
+
+        return null;
     }
 
     public virtual void Burn(Fire fire, MapFieldVisit visit)

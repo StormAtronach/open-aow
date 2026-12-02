@@ -396,7 +396,7 @@ public sealed class MapFieldWalkTests
 
     [Theory]
     [InlineData(0x1126)]
-    [InlineData(0x1122)]
+    [InlineData(0x1202)]
     public void AskWithZeroPresetContinuesOnPresetAndStopsOnNonZeroValueMatchingSendMapFieldMessage(int messageId)
     {
         MapField field = CreateField();

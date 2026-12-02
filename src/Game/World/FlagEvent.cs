@@ -10,7 +10,7 @@ namespace Aow.Game.World;
 
 // { ot=1 }
 // TriggerMode, TriggerPlayers (player 1 is bit 0)
-public class FlagEvent(CustomNode owner) : MapObject(owner)
+public class FlagEvent(CustomNode owner) : MapObject(owner), IFieldViewer
 {
     public FlagEventTriggerMode TriggerMode { get; private set; }
 
@@ -43,11 +43,9 @@ public class FlagEvent(CustomNode owner) : MapObject(owner)
         }
     }
 
-    // FlagEvents.pas:150
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void PlayerChanged(int radius, MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.MessageId == 4365 && TriggerMode == FlagEventTriggerMode.Instant)
+        if (TriggerMode == FlagEventTriggerMode.Instant)
         {
             UpdateInstantTrigger();
         }

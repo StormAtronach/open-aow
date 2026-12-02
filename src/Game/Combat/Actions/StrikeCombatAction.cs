@@ -24,7 +24,7 @@ public class StrikeCombatAction(CustomNode owner) : DamageCombatAction(owner)
     }
 
     // AoWAb.PAS:1163
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         CombatObject source = combat.CombatData.FindId(SourceId);
         CombatObject target = combat.CombatData.FindId(TargetId);
@@ -39,12 +39,12 @@ public class StrikeCombatAction(CustomNode owner) : DamageCombatAction(owner)
             source.SetHitPoints((source.HitPoints + 1).TruncateToByte());
         }
 
-        if (StrikeMode.Contains(StrikeModes.CausedFear) && target is CombatUnit fearTarget)
+        if (StrikeMode.Contains(StrikeModes.CausedFear) && target is CombatUnit { Troop.IsRetired: false } fearTarget)
         {
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(fearTarget.Troop);
         }
 
-        if (StrikeMode.Contains(StrikeModes.Entangled) && target is CombatUnit entangledTarget)
+        if (StrikeMode.Contains(StrikeModes.Entangled) && target is CombatUnit { Troop.IsRetired: false } entangledTarget)
         {
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Entangled].Expand(entangledTarget.Troop);
             UnitEnchantmentAbilityData data = entangledTarget.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Entangled);

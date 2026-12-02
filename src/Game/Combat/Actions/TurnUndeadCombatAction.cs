@@ -14,14 +14,13 @@ public class TurnUndeadCombatAction(CustomNode owner) : DamageCombatAction(owner
     public new const int ClassId = 131_769;
 
     // AoWAb.PAS:3088
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         if (Damage != 0)
         {
             CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
-            if (!target.Status.Contains(CombatObjectStatuses.Destroyed))
+            if (combat.CombatData.FindId(TargetId) is CombatUnit { Troop.IsRetired: false } target && !target.Status.Contains(CombatObjectStatuses.Destroyed))
             {
                 _ = GetEngine().GamePack.AbilityControl[AbilityId.TurnedUndead].Expand(target.Troop);
                 UnitEnchantmentAbilityData data = target.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.TurnedUndead);

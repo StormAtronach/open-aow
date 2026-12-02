@@ -29,7 +29,7 @@ public class CommandCombatAction(CustomNode owner) : SingleTargetCombatAction(ow
     }
 
     // AoWAb.PAS:5063
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         if (Successful)
         {

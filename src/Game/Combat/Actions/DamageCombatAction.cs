@@ -32,7 +32,7 @@ public class DamageCombatAction(CustomNode owner) : SingleTargetCombatAction(own
     }
 
     // Combat2.pas:817
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
         CombatObject source = combat.CombatData.FindId(SourceId);
         CombatObject target = combat.CombatData.FindId(TargetId);

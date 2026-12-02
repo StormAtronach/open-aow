@@ -545,6 +545,7 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner)
     // Ability.PAS:1967
     public void TriggerNewDay()
     {
+        using Troop.OperationPin pin = this is Troop troop ? troop.PinOperation() : default;
         try
         {
             for (int i = 0, last = OwnAbilityCount - 1; i <= last; i++)
@@ -564,6 +565,7 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner)
     // Ability.PAS:1977
     public void TriggerNewTurn(PlayerId player)
     {
+        using Troop.OperationPin pin = this is Troop troop ? troop.PinOperation() : default;
         for (int i = 0, last = OwnAbilityCount - 1; i <= last; i++)
         {
             if (GetAbilitySetAt(AbilityId.FromInt32(i)))
@@ -576,6 +578,7 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner)
     // Ability.PAS:1984
     public void TriggerNewCombatTurn(CombatObject combat, PlayerId player)
     {
+        using Troop.OperationPin pin = this is Troop troop ? troop.PinOperation() : default;
         for (int i = 0, last = OwnAbilityCount - 1; i <= last; i++)
         {
             if (GetAbilitySetAt(AbilityId.FromInt32(i)))
@@ -588,6 +591,7 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner)
     // Ability.PAS:1991
     public void TriggerCombatDone(CombatObject combat)
     {
+        using Troop.OperationPin pin = this is Troop troop ? troop.PinOperation() : default;
         for (int i = 0, last = OwnAbilityCount - 1; i <= last; i++)
         {
             if (GetAbilitySetAt(AbilityId.FromInt32(i)))

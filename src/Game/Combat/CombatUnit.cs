@@ -25,7 +25,9 @@ public class CombatUnit : CombatObject
         _unitGraphicsResourceIndex = -1;
     }
 
-    public Troop? Troop { get; set; }
+    public Troop? Troop { get; private set; }
+
+    private bool _holdsBattlePin;
 
     private CombatParty? _party;
 
@@ -60,7 +62,11 @@ public class CombatUnit : CombatObject
         }
         else
         {
-            Troop = persister.Created("Troop", objectValue: Troop);
+            Troop? persisted = persister.Created("Troop", objectValue: Troop);
+            if (!ReferenceEquals(persisted, Troop))
+            {
+                SetUnit(persisted);
+            }
         }
 
         Disabled = persister.Boolean("Disabled", value: Disabled);
@@ -175,7 +181,14 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1136
-    public override bool GetEnabled() => Troop is not null && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
+    public override bool GetEnabled() => Troop is { IsRetired: false } && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
+
+    // Narrow gate for a summon retired by DispelMagicCombatAction before its lethal damage runs:
+    // checks Troop is non-null and retired while not Destroyed, Fled, or Disabled, leaving GetEnabled false.
+    internal bool IsDamageableDispelledSummon()
+        => Troop is { IsRetired: true } && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
+
+    internal virtual int ExecuteDispelledSummonDamageCore(int damage) => ExecuteDamage(damage);
 
     // Combat.pas:1142
     public override bool GetLocked() => Troop.GetAbilityEnabled(AbilityId.Frozen) || Troop.GetAbilityEnabled(AbilityId.Webbed) || Troop.GetAbilityEnabled(AbilityId.Stunned) || Troop.GetAbilityEnabled(AbilityId.Entangled) || Troop.GetAbilityEnabled(AbilityId.TurnedUndead);
@@ -220,7 +233,13 @@ public class CombatUnit : CombatObject
     public override int Experience => Troop.GetExperience();
 
     // Combat.pas:1480
-    public override void SetExperience(int value) => Troop.SetExperience(value);
+    public override void SetExperience(int value)
+    {
+        if (Troop is { IsRetired: false })
+        {
+            Troop.SetExperience(value);
+        }
+    }
 
     // Combat.pas:1483
     public override int Level => Troop.UnitLevel.TruncateToByte();
@@ -307,7 +326,7 @@ public class CombatUnit : CombatObject
     // Combat.pas:1200
     public override void Finalize(FinalizeMode mode)
     {
-        if (!Status.Contains(CombatObjectStatuses.Destroyed) && !Troop.GetAbilityEnabled(AbilityId.CombatResurrected) && !Troop.GetAbilityEnabled(AbilityId.Decay))
+        if (!Status.Contains(CombatObjectStatuses.Destroyed) && Troop is { IsRetired: false } && !Troop.GetAbilityEnabled(AbilityId.CombatResurrected) && !Troop.GetAbilityEnabled(AbilityId.Decay))
         {
             CombatParty? party;
             if (mode != FinalizeMode.All)
@@ -432,7 +451,10 @@ public class CombatUnit : CombatObject
     {
         base.NewTurn(combatPlayer);
         Troop? u = Troop;
-        u?.TriggerNewCombatTurn(this, player: PlayerId.FromInt32((sbyte)combatPlayer));
+        if (u is { IsRetired: false })
+        {
+            u.TriggerNewCombatTurn(this, player: PlayerId.FromInt32((sbyte)combatPlayer));
+        }
     }
 
     // Combat.pas:1124
@@ -443,7 +465,10 @@ public class CombatUnit : CombatObject
     {
         base.CombatDone();
         Troop? u = Troop;
-        u?.TriggerCombatDone(this);
+        if (u is { IsRetired: false })
+        {
+            u.TriggerCombatDone(this);
+        }
     }
 
     // Combat.pas:1604
@@ -578,7 +603,8 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1154
-    public override DamageTypes ExecuteDamageEffects(DamageTypes damageTypes) => Troop.ExecuteCombatDamageEffects(Combat, damageTypes);
+    public override DamageTypes ExecuteDamageEffects(DamageTypes damageTypes)
+        => Troop is { IsRetired: false } ? Troop.ExecuteCombatDamageEffects(Combat, damageTypes) : DamageTypes.None;
 
     // Combat.pas:1486
     public override string IdString()
@@ -605,24 +631,57 @@ public class CombatUnit : CombatObject
             if (u is not null)
             {
                 party = _party;
-                if (party is not null && Troop.Owner == party.Army)
+                if (party is not null && !u.IsDisposed && u.Owner == party.Army)
                 {
-                    Troop.SetOwner(null);
+                    u.SetOwner(null);
                 }
 
-                _ = Troop.Release();
+                bool heldPin = _holdsBattlePin;
+                _holdsBattlePin = false;
+                Troop = null;
+                if (u.IsDisposed)
+                {
+                    if (heldPin)
+                    {
+                        u.DropDisposedHolderPin();
+                    }
+                }
+                else if (!heldPin || !u.ReleaseHolderPin())
+                {
+                    _ = u.Release();
+                }
             }
 
-            Troop = troop;
-            u = Troop;
-            if (u is not null)
+            if (troop is not null)
             {
-                _ = u.AddRef();
-                party = _party;
-                if (party is not null && !Status.Contains(CombatObjectStatuses.Destroyed))
+                _ = troop.AddRef();
+                Troop = troop;
+                try
                 {
-                    _ = party.Army.AddUnit(Troop);
+                    party = _party;
+                    if (party is not null && !Status.Contains(CombatObjectStatuses.Destroyed) && !troop.IsRetired)
+                    {
+                        _ = party.Army.AddUnit(Troop);
+                    }
+
+                    _holdsBattlePin = troop.AddHolderPin();
                 }
+                catch
+                {
+                    _holdsBattlePin = false;
+                    Troop = null;
+                    if (!troop.IsDisposed)
+                    {
+                        _ = troop.Release();
+                    }
+
+                    throw;
+                }
+            }
+            else
+            {
+                _holdsBattlePin = false;
+                Troop = null;
             }
         }
 
@@ -667,14 +726,14 @@ public class CombatUnit : CombatObject
     {
         if (party != _party)
         {
-            if (_party is not null && Troop is not null)
+            if (_party is not null && Troop is { IsDisposed: false })
             {
                 Troop.SetOwner(null);
             }
 
             _party = party;
             CombatParty? p = _party;
-            if (p is not null && Troop is not null)
+            if (p is not null && Troop is { IsDisposed: false, IsRetired: false })
             {
                 Troop.SetOwner(p.Army);
                 _party.Army.UpdateFormation();
@@ -689,7 +748,7 @@ public class CombatUnit : CombatObject
         if (Status.Contains(CombatObjectStatuses.Activated))
         {
             party = Combat.CombatData.Parties.GetParty((byte)(Position >>> 4));
-            if ((byte)CombatPlayer != party.PlayerIndex || Status.Contains(CombatObjectStatuses.Destroyed))
+            if ((byte)CombatPlayer != party.PlayerIndex || Status.Contains(CombatObjectStatuses.Destroyed) || Troop is { IsRetired: true })
             {
                 party = null;
             }

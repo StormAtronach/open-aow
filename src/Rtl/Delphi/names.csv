@@ -16,7 +16,6 @@ type,ArrayRecordField,Aow.Formats.Tree.ArrayRecordField
 type,AudioHost,Aow.Game.Audio.AudioHost
 type,AudioMixer,Aow.Platform.AudioMixer
 type,AudioPlayback,Aow.Game.Audio.AudioPlayback
-type,BattleFieldQuery,Aow.Game.Combat.BattleFieldQuery
 type,Binding,Aow.Rtl.Localize.TranslatorProperties.Binding
 type,BitArrayCodec,Aow.Formats.Original.BitArrayCodec
 type,BitArrayNode,Aow.Formats.Tree.BitArrayNode
@@ -57,7 +56,6 @@ type,CombatClasses,Aow.Game.Combat.CombatClasses
 type,CombatEvents,Aow.Game.Commands.CombatEvents
 type,CombatMapSite,Aow.Game.Combat.CombatMapSite
 type,CombatPlacement,Aow.Game.Combat.CombatPlacement
-type,CombatResultQuery,Aow.Game.Combat.CombatResultQuery
 type,Commands,Aow.Convert.Commands
 type,ConstructionContext,Aow.Rtl.ConstructionContext
 type,ContentChildren,Aow.Game.Saves.ContentChildren

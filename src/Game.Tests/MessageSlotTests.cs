@@ -93,11 +93,11 @@ public sealed class MessageSlotTests
         message = default;
         field.SendMapFieldMessage(ref message);
         Assert.Equal([1, 1, 1], Calls(handlers));
-        // A reference the caller set before the delivery (0x1109, the combat result query) stays,
+        // A reference the caller set before the delivery stays when handlers mutate it in place,
         // so every handler runs and fills the object.
         (field, handlers) = Field(None, None, None);
         message = default;
-        message.MessageId = 0x1109;
+        message.MessageId = 0x1202;
         message.Result = control;
         field.SendMapFieldMessage(ref message);
         Assert.Equal([1, 1, 1], Calls(handlers));

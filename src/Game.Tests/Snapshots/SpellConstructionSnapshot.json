@@ -4,6 +4,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.AnimateDeadCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -16,6 +17,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.AnimateDeadCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -30,6 +32,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.CombatSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "CombatSpellCombatAction.ManaCost": 0,
         "CombatSpellCombatAction.SpellId": 0,
         "DamageCombatAction.Damage": 0,
@@ -46,6 +49,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.CombatSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "CombatSpellCombatAction.ManaCost": 0,
         "CombatSpellCombatAction.SpellId": 0,
         "DamageCombatAction.Damage": 0,
@@ -64,6 +68,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.DispelMagicSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DispelMagicCombatAction.EnchantmentIds": {
           "$type": "Aow.Engine.Collections.Int32List",
           "Int32List._capacity": 0,
@@ -83,6 +88,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.DispelMagicSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "DispelMagicCombatAction.EnchantmentIds": {
           "$type": "Aow.Engine.Collections.Int32List",
           "Int32List._capacity": 0,
@@ -104,6 +110,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.EntangleSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -116,6 +123,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.EntangleSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -130,6 +138,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.FastBattleHighPrayerCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
@@ -148,6 +157,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.FastBattleHighPrayerCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
@@ -168,6 +178,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.FastBattleTerrorCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
@@ -186,6 +197,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.FastBattleTerrorCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
@@ -206,6 +218,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.MindDecayCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -218,6 +231,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.MindDecayCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -232,6 +246,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.MultiTargetCombatSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
@@ -250,6 +265,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.MultiTargetCombatSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
@@ -270,6 +286,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.RecallSpiritCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -282,6 +299,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.RecallSpiritCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -296,6 +314,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.SlowCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -308,6 +327,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.SlowCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -322,6 +342,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.TacticalBattleHighPrayerCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -334,6 +355,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.TacticalBattleHighPrayerCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "ExclusiveCombatSpellCombatAction.ManaCost": 0,
         "ExclusiveCombatSpellCombatAction.SourceId": 0,
@@ -348,6 +370,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.TacticalBattleTerrorCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "TacticalBattleTerrorCombatAction.ManaCost": 0,
         "TacticalBattleTerrorCombatAction._sourceId": 0,
@@ -359,6 +382,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.TacticalBattleTerrorCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "EngineObject._owner": "$owner",
         "TacticalBattleTerrorCombatAction.ManaCost": 0,
         "TacticalBattleTerrorCombatAction._sourceId": 0,
@@ -372,6 +396,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.TurnUndeadSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "CombatSpellCombatAction.ManaCost": 0,
         "CombatSpellCombatAction.SpellId": 0,
         "DamageCombatAction.Damage": 0,
@@ -388,6 +413,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Combat.Actions.TurnUndeadSpellCombatAction",
         "CombatAction.RefCount": 1,
+        "CombatAction._recordedGate": 0,
         "CombatSpellCombatAction.ManaCost": 0,
         "CombatSpellCombatAction.SpellId": 0,
         "DamageCombatAction.Damage": 0,

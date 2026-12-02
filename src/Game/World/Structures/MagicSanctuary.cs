@@ -34,20 +34,8 @@ public class MagicSanctuary : Structure
         base.Dispose();
     }
 
-    // MagicSanctuary.pas:136
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-        base.MapFieldMessageProc(ref message);
-        if (base.Resource.TerrainList.GetTerrain(message.HexNumber).Value is not null)
-        {
-            if (message.MessageId == 4393)
-            {
-                MapFieldMessageParameters param = message.Param;
-                param[0] = 1;
-                message.Param = param;
-            }
-        }
-    }
+    public override bool IsMagicShieldActive(MapFieldVisit visit)
+            => base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null;
 
     // MagicSanctuary.pas:127
     public override void MakeVisible(VisibilityList visibilityList)

@@ -27,9 +27,14 @@ public class CombatSpellCombatAction(CustomNode owner) : DamageCombatAction(owne
     }
 
     // CombatSpells.pas:459
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
+        ExecuteSourceOnlyCore(combat);
+    }
+
+    protected override void ExecuteSourceOnlyCore(Battle combat)
+    {
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
             CombatObject source = combat.CombatData.FindId(SourceId);

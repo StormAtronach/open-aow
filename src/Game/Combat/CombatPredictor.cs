@@ -1,18 +1,16 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics;
 using Aow.Engine.Collections;
-
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
-
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Aow.Game.World.Structures;
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
 
@@ -212,7 +210,16 @@ public sealed class CombatPredictor : IDisposable
     {
         try
         {
-            return _allUnits.FindLastIndex(static unit => unit.Troop is not null && unit.Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing)) != -1;
+            return _allUnits.FindLastIndex(static unit =>
+            {
+                if (unit.Troop is { IsDisposed: true })
+                {
+                    Debug.Assert(false, message: "CombatPredictor timing gate broke: cached troop was disposed before CanPassWall.");
+                    return false;
+                }
+
+                return unit.Troop is not null && unit.Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing);
+            }) != -1;
         }
         catch
         {
@@ -315,11 +322,14 @@ public sealed class CombatPredictor : IDisposable
                 Sides[u.Side].Delete(j);
                 Sides[u.Side].UnitRemovedFlags[0] = 1;
                 // { Original adds strength when deleting a unit. }
-                for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+                if (!troop.IsDisposed)
                 {
-                    DamageType d = (DamageType)dOrdinal;
-                    int strength = troop.GetStrength(d);
-                    Sides[u.Side].Strength[(int)d] += strength;
+                    for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+                    {
+                        DamageType d = (DamageType)dOrdinal;
+                        int strength = troop.GetStrength(d);
+                        Sides[u.Side].Strength[(int)d] += strength;
+                    }
                 }
             }
 
@@ -432,7 +442,6 @@ public sealed class CombatPredictor : IDisposable
     public void InitializeAdjacentArmies(ArmyHexSprite army, int X, int Y, int L)
     {
         GameEngine engine = Creator.GetEngine()!;
-        MapFieldMessage message = default;
         AddUnits(army.Army.Units);
         MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(L);
         Army armyLocal = army.Army;
@@ -443,18 +452,12 @@ public sealed class CombatPredictor : IDisposable
         int defenderRelation = level.GetField(X, Y).GetIndependentRelation();
         if (defender != 255)
         {
-            message.MessageId = 4387;
             MapField fieldValue = level.GetField(X, Y);
-            MapFieldMessageParameters param = message.Param;
-            param[0] = fieldValue;
-            message.Param = param;
-            message.Result = 0;
-            level.GetField(X, Y).SendMapFieldMessage(ref message);
-            if ((WallType)message.Result.Int != WallType.None)
+            WallType wallType = (WallType)(level.GetField(X, Y).Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(fieldValue, visit: visit)) ?? 0);
+            if (wallType != WallType.None)
             {
-                AddWall((WallType)message.Result.Int);
+                AddWall(wallType);
             }
-
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
             while (walk.Radius <= 1)
             {
@@ -467,19 +470,14 @@ public sealed class CombatPredictor : IDisposable
                         if (side != CombatSideIndex.Neutral)
                         {
                             MapField field = level.GetField(X, Y);
-                            message.MessageId = 4387;
                             MapField levelField = level.GetField(walk.X, walk.Y);
-                            MapFieldMessageParameters param2 = message.Param;
-                            param2[0] = levelField;
-                            message.Param = param2;
-                            message.Result = 0;
-                            field.SendMapFieldMessage(ref message);
+                            WallType adjacentWallType = (WallType)(field.Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(levelField, visit: visit)) ?? 0);
                             for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
                             {
                                 Troop? u = armyHexSprite.Army.Units.GetUnit(i);
                                 if (u.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()))
                                 {
-                                    _ = AddUnit(u, side: ((int)side).TruncateToByte(), behindWall: (WallType)message.Result.Int != WallType.None ? 1 : 0);
+                                    _ = AddUnit(u, side: ((int)side).TruncateToByte(), behindWall: adjacentWallType != WallType.None ? 1 : 0);
                                 }
                             }
                         }
@@ -495,24 +493,17 @@ public sealed class CombatPredictor : IDisposable
     public void InitializeAdjacentOpponents(byte player, int relation, int X, int Y, int L)
     {
         GameEngine engine = Creator.GetEngine()!;
-        MapFieldMessage message = default;
         MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(L);
         int defender = PlayerIdExtensions.ToOriginal(level.GetField(X, Y).GetPlayer()).TruncateToByte();
         int defenderRelation = level.GetField(X, Y).GetIndependentRelation();
         if (defender != 255)
         {
-            message.MessageId = 4387;
             MapField fieldValue = level.GetField(X, Y);
-            MapFieldMessageParameters param = message.Param;
-            param[0] = fieldValue;
-            message.Param = param;
-            message.Result = 0;
-            level.GetField(X, Y).SendMapFieldMessage(ref message);
-            if ((WallType)message.Result.Int != WallType.None)
+            WallType wallType = (WallType)(level.GetField(X, Y).Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(fieldValue, visit: visit)) ?? 0);
+            if (wallType != WallType.None)
             {
-                AddWall((WallType)message.Result.Int);
+                AddWall(wallType);
             }
-
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
             while (walk.Radius <= 1)
             {
@@ -525,19 +516,14 @@ public sealed class CombatPredictor : IDisposable
                         if (side == CombatSideIndex.Defender)
                         {
                             MapField field = level.GetField(X, Y);
-                            message.MessageId = 4387;
                             MapField levelField = level.GetField(walk.X, walk.Y);
-                            MapFieldMessageParameters param2 = message.Param;
-                            param2[0] = levelField;
-                            message.Param = param2;
-                            message.Result = 0;
-                            field.SendMapFieldMessage(ref message);
+                            WallType adjacentWallType = (WallType)(field.Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(levelField, visit: visit)) ?? 0);
                             for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
                             {
                                 Troop? u = armyHexSprite.Army.Units.GetUnit(i);
                                 if (u.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()))
                                 {
-                                    _ = AddUnit(u, side: ((int)side).TruncateToByte(), behindWall: (WallType)message.Result.Int != WallType.None ? 1 : 0);
+                                    _ = AddUnit(u, side: ((int)side).TruncateToByte(), behindWall: adjacentWallType != WallType.None ? 1 : 0);
                                 }
                             }
                         }
@@ -617,6 +603,12 @@ public sealed class CombatPredictor : IDisposable
                 for (int i = Sides[side].Count - 1; i >= 0; i--)
                 {
                     CombatPredictorUnit? u = Sides[side].List[i];
+                    if (u.Troop is null || u.Troop.IsDisposed)
+                    {
+                        Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached troop was disposed before GetEfficiency.");
+                        continue;
+                    }
+
                     if (u.Status.Contains(CombatPredictorUnitStatuses.Destroyed))
                     {
                         int obtainValue = u.Troop.GetObtainValue();
@@ -747,7 +739,7 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = 0; i <= minimum - 1; i++)
                 {
-                    _ = required.AddUnit(list.List[i].First.Troop);
+                    AddLiveUnit(required, troop: list.List[i].First.Troop, caller: nameof(ListRequiredUnits));
                 }
             }
 
@@ -755,7 +747,7 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = list.Count - 1; i >= minimum; i--)
                 {
-                    _ = optional.AddUnit(list.List[i].First.Troop);
+                    AddLiveUnit(optional, troop: list.List[i].First.Troop, caller: nameof(ListRequiredUnits));
                 }
             }
 
@@ -766,7 +758,7 @@ public sealed class CombatPredictor : IDisposable
                     u = list.List[i].First;
                     if (u.CombatValueTotal <= 0)
                     {
-                        _ = useless.AddUnit(u.Troop);
+                        AddLiveUnit(useless, troop: u.Troop, caller: nameof(ListRequiredUnits));
                     }
                 }
             }
@@ -776,7 +768,7 @@ public sealed class CombatPredictor : IDisposable
             for (int i = Sides[0].Count - 1; i >= 0; i--)
             {
                 u = Sides[0].List[i];
-                _ = u.CombatValueTotal == 0 ? (useless?.AddUnit(u.Troop)) : (required?.AddUnit(u.Troop));
+                AddLiveUnit(u.CombatValueTotal == 0 ? useless : required, troop: u.Troop, caller: nameof(ListRequiredUnits));
             }
         }
     }
@@ -795,9 +787,41 @@ public sealed class CombatPredictor : IDisposable
             CombatPredictorUnit? u = Sides[0].List[i];
             if (u.CombatValueTotal <= 0)
             {
-                _ = useless.AddUnit(u.Troop);
+                AddLiveUnit(useless, troop: u.Troop, caller: nameof(ListUselessUnits));
             }
         }
+    }
+
+    private static void AddLiveUnit(UnitUserList? list, Troop? troop, string caller)
+    {
+        if (list is null || troop is null)
+        {
+            return;
+        }
+
+        if (troop.IsDisposed)
+        {
+            Debug.Assert(false, message: $"CombatPredictor timing gate broke: cached troop was disposed before {caller}.");
+            return;
+        }
+
+        _ = list.AddUnit(troop);
+    }
+
+    private static void AddLiveUnit(UnitList? list, Troop? troop, string caller)
+    {
+        if (list is null || troop is null)
+        {
+            return;
+        }
+
+        if (troop.IsDisposed)
+        {
+            Debug.Assert(false, message: $"CombatPredictor timing gate broke: cached troop was disposed before {caller}.");
+            return;
+        }
+
+        _ = list.AddUnit(troop);
     }
 
     // CombatPredictor.pas:1004

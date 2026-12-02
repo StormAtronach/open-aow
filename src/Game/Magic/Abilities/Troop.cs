@@ -66,7 +66,26 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         Scope = 1,
         Production = 2,
         Predictor = 3,
+        Retired = 4,
     }
+
+    // Active synchronous operation guards and temporary list pins defer disposal of a retired troop
+    // until the outermost frame and every temporary event list release it.
+    private int _operationPins;
+
+    // Per-thread so only the thread currently running Dispose bypasses ThrowIfDisposed for its own
+    // re-entrant SetOwner(null) and Deactivate teardown.
+    [ThreadStatic]
+    private static Troop? s_disposingTroop;
+
+    // Per-thread monotonic pin counter because ref struct OperationPin stays on the acquiring thread,
+    // keeping double-dispose, copy, and ABA safety lock-free and free of identity hashes.
+    [ThreadStatic]
+    private static long s_nextOperationPinId;
+
+    // Per-thread active pin set (peak depth 3 on large maps) owned by the acquiring thread with no locking.
+    [ThreadStatic]
+    private static List<long>? s_activeOperationPins;
 
     private TroopUse _use;
     private bool _productionHolds;
@@ -74,7 +93,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     // A temporary sets this at the start of Dispose, before teardown. A counted troop sets it at the end of Dispose, after the re-entry from SetOwner.
     // The planned Persistent.IsDisposed replaces this member and keeps that timing.
-    public bool IsDisposed { get; private set; }
+    internal bool IsDisposed { get; private set; }
 
     internal bool IsScopeTemporary => _use == TroopUse.Scope;
 
@@ -82,7 +101,203 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     internal bool IsPredictorOwned => _use == TroopUse.Predictor;
 
+    internal bool IsRetired => _use == TroopUse.Retired;
+
+    internal bool CanRetire => !IsScopeTemporary && !IsProductionPrototype && !IsPredictorOwned && this is not Hero { Registered: true };
+
     private bool SkipsHolderCount => _use != TroopUse.Counted;
+
+    // Guards operational entry points after disposal while allowing this troop's own Dispose
+    // teardown to run SetOwner(null) and Deactivate.
+    protected void ThrowIfDisposed()
+        => ObjectDisposedException.ThrowIf(IsDisposed && !ReferenceEquals(this, s_disposingTroop), instance: this);
+
+    // Guards re-entry and resurrection paths while pins defer disposal of a retired troop.
+    protected void ThrowIfRetired()
+    {
+        if (IsRetired)
+        {
+            throw new InvalidOperationException("A retired troop cannot re-enter play.");
+        }
+    }
+
+    // Zero-allocation, idempotent, copy-safe stack handle for operations that span a troop removal site.
+    internal ref struct OperationPin : IDisposable
+    {
+        // Mutable so Dispose clears this variable's reference immediately after releasing the pin.
+        private Troop? _troop;
+
+        // Mutable so Dispose marks this variable consumed while copied handles stay guarded by TryConsumeOperationPin.
+        private long _id;
+
+        internal OperationPin(Troop troop, long id)
+        {
+            _troop = troop;
+            _id = id;
+        }
+
+        internal readonly bool IsDisposed => _id == 0 || !IsOperationPinActive(_id);
+
+        public void Dispose()
+        {
+            long id = _id;
+            Troop? troop = _troop;
+            if (id == 0 || troop is null)
+            {
+                return;
+            }
+
+            _id = 0;
+            _troop = null;
+            if (TryConsumeOperationPin(id))
+            {
+                troop.ReleaseOperationPin();
+            }
+        }
+    }
+
+    private static long AllocateOperationPinId()
+    {
+        long id = ++s_nextOperationPinId;
+        if (id == 0)
+        {
+            id = ++s_nextOperationPinId;
+        }
+
+        List<long> active = s_activeOperationPins ??= [];
+        active.Add(id);
+        return id;
+    }
+
+    private static bool IsOperationPinActive(long id)
+    {
+        List<long>? active = s_activeOperationPins;
+        if (active is null)
+        {
+            return false;
+        }
+
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            if (active[i] == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryConsumeOperationPin(long id)
+    {
+        List<long>? active = s_activeOperationPins;
+        if (active is null)
+        {
+            return false;
+        }
+
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            if (active[i] == id)
+            {
+                int last = active.Count - 1;
+                if (i != last)
+                {
+                    active[i] = active[last];
+                }
+
+                active.RemoveAt(last);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal OperationPin PinOperation()
+    {
+        ThrowIfDisposed();
+        long id = AllocateOperationPinId();
+        _operationPins += 1;
+        return new OperationPin(this, id: id);
+    }
+
+    private void ReleaseOperationPin()
+    {
+        if (_operationPins <= 0)
+        {
+            throw new InvalidOperationException("Troop operation pins underflowed.");
+        }
+
+        _operationPins -= 1;
+        if (_operationPins == 0 && _use == TroopUse.Retired && !IsDisposed)
+        {
+            Dispose();
+        }
+    }
+
+    internal bool AddHolderPin()
+    {
+        if (_use is TroopUse.Counted or TroopUse.Retired)
+        {
+            ThrowIfDisposed();
+            _operationPins += 1;
+            return true;
+        }
+
+        return false;
+    }
+
+    internal bool ReleaseHolderPin()
+    {
+        if (_use is not (TroopUse.Counted or TroopUse.Retired))
+        {
+            return false;
+        }
+
+        if (_operationPins <= 0)
+        {
+            throw new InvalidOperationException("Troop holder pins underflowed.");
+        }
+
+        _operationPins -= 1;
+        if (_operationPins == 0 && _use == TroopUse.Retired && !IsDisposed)
+        {
+            Dispose();
+            return true;
+        }
+
+        return false;
+    }
+
+    // Clears one leftover holder pin during cleanup of a troop disposed outside its holder.
+    internal void DropDisposedHolderPin()
+    {
+        if (_operationPins > 0)
+        {
+            _operationPins -= 1;
+        }
+    }
+
+    internal void Retire()
+    {
+        ThrowIfDisposed();
+        if (this is Hero { Registered: true })
+        {
+            throw new InvalidOperationException("A registered hero cannot be retired.");
+        }
+
+        if (IsScopeTemporary || IsProductionPrototype || IsPredictorOwned)
+        {
+            throw new InvalidOperationException("Only an in-play troop can be retired.");
+        }
+
+        _use = TroopUse.Retired;
+        if (_operationPins == 0)
+        {
+            Dispose();
+        }
+    }
 
     public int UnitId { get; set; }
 
@@ -132,24 +347,33 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             return;
         }
 
-        // A counted troop still re-enters from SetOwner while this runs. That re-entry is port behavior.
-        // The Delphi destructor notifies once (Unit.PAS:108). A temporary is discarded once, and a second call returns.
-        if (SkipsHolderCount)
+        Troop? previousDisposing = s_disposingTroop;
+        s_disposingTroop = this;
+        try
         {
+            // A counted troop still re-enters from SetOwner while this runs. That re-entry is port behavior.
+            // The Delphi destructor notifies once (Unit.PAS:108). A temporary or retired troop is disposed once, and a second call returns.
+            if (SkipsHolderCount)
+            {
+                IsDisposed = true;
+            }
+
+            if (UnitStatus.Contains(UnitStatuses.Activated))
+            {
+                Deactivate();
+            }
+
+            // The original tested the global map. This tests the map of the engine the troop reaches, and a
+            // troop that reaches no engine takes the original's branch for no map.
+            GetEngine()?.StrategicMap?.NotifyUnitDestroyed(this);
+
+            base.Dispose();
             IsDisposed = true;
         }
-
-        if (UnitStatus.Contains(UnitStatuses.Activated))
+        finally
         {
-            Deactivate();
+            s_disposingTroop = previousDisposing;
         }
-
-        // The original tested the global map. This tests the map of the engine the troop reaches, and a
-        // troop that reaches no engine takes the original's branch for no map.
-        GetEngine()?.StrategicMap?.NotifyUnitDestroyed(this);
-
-        base.Dispose();
-        IsDisposed = true;
     }
 
     // Unit.PAS:518
@@ -158,8 +382,15 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // UnitList.AddChild can return -1. ReferenceNode.AddChild throws when AddRef returns -1, and a temporary's AddRef does not return -1.
     public override void SetOwner(CustomNode? owner)
     {
+        ThrowIfDisposed();
+        if (owner is not null)
+        {
+            ThrowIfRetired();
+        }
+
         if (owner != Owner)
         {
+            using OperationPin pin = PinOperation();
             _ = AddRef();
             _ = (Owner?.RemoveChild(this));
 
@@ -179,6 +410,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1762
     public override void PersistFields(IPersister persister)
     {
+        ThrowIfDisposed();
         base.PersistFields(persister);
         GroupId = persister.Int32("GroupId", value: GroupId);
         UnitId = persister.Int32("UnitId", value: UnitId, fallback: -1);
@@ -207,6 +439,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:127
     public override int AddRef()
     {
+        ThrowIfDisposed();
         if (SkipsHolderCount)
         {
             return RefCount;
@@ -219,6 +452,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:132
     public override int Release()
     {
+        ThrowIfDisposed();
         if (SkipsHolderCount)
         {
             return RefCount;
@@ -316,37 +550,44 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1494
     public override void MessageProc(ref EngineMessage message, EngineObject? sender)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
+        ThrowIfDisposed();
+        if (message.MessageId is 537_001_985 or 537_001_986)
         {
-            NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-            return;
-        }
-        else
-        {
-            if (message.MessageId == 537001987)
+            using OperationPin pin = PinOperation();
+            base.MessageProc(ref message, sender);
+            if (IsRetired)
             {
-                NewTurnDone(PlayerId.FromInt32((sbyte)message.Payload.Int));
+                return;
+            }
+
+            if (message.MessageId == 537_001_986)
+            {
+                NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
             }
             else
             {
-                if (message.MessageId == 537001985)
+                NewDay();
+            }
+
+            return;
+        }
+
+        base.MessageProc(ref message, sender);
+        if (message.MessageId == 537001987)
+        {
+            NewTurnDone(PlayerId.FromInt32((sbyte)message.Payload.Int));
+        }
+        else
+        {
+            if (message.MessageId == 537002240)
+            {
+                ValidateLifeMastery();
+            }
+            else
+            {
+                if (message.MessageId == 537002241)
                 {
-                    NewDay();
-                }
-                else
-                {
-                    if (message.MessageId == 537002240)
-                    {
-                        ValidateLifeMastery();
-                    }
-                    else
-                    {
-                        if (message.MessageId == 537002241)
-                        {
-                            ValidateDeathMastery();
-                        }
-                    }
+                    ValidateDeathMastery();
                 }
             }
         }
@@ -361,6 +602,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1411
     public override void Changed()
     {
+        ThrowIfDisposed();
         if (UnitStatus.Contains(UnitStatuses.Activated))
         {
             _ = (sbyte)UpdateMoraleValue();
@@ -637,6 +879,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:494
     public virtual void SetPlayer(PlayerId? player)
     {
+        ThrowIfDisposed();
         if (player != Player)
         {
             _ = AddRef();
@@ -727,6 +970,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:761
     public virtual void Activate()
     {
+        ThrowIfDisposed();
+        ThrowIfRetired();
         UnitStatus |= UnitStatuses.Activated;
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.UnitControl.RegisterUnit(this);
@@ -754,6 +999,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:777
     public virtual void Deactivate()
     {
+        ThrowIfDisposed();
         AIGroup? group = Group;
         _ = (group?.DeleteUnit(this));
 
@@ -972,6 +1218,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1209
     public virtual void Killed()
     {
+        ThrowIfDisposed();
         UnitStatus |= UnitStatuses.Killed;
         ResetLifeMasteryBlessing();
         ResetLifeMasteryFear();
@@ -988,6 +1235,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1224
     public virtual void Resurrect()
     {
+        ThrowIfDisposed();
+        ThrowIfRetired();
         _ = ExpandAbility(AbilityId.Resurrected);
         UnitStatus &= ~UnitStatuses.Killed;
         SetHitPoints(1);
@@ -997,6 +1246,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1231
     public virtual void Animate()
     {
+        ThrowIfDisposed();
+        ThrowIfRetired();
         _ = ExpandAbility(AbilityId.Animated);
         UnitStatus &= ~UnitStatuses.Killed;
         SetHitPoints(1);
@@ -1125,6 +1376,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:375
     public void RemoveEnchantments()
     {
+        ThrowIfDisposed();
+        using OperationPin pin = PinOperation();
         _ = AddRef();
         AbilityTypeList list = GetEngine().GamePack.AbilityControl.AbilitiesByType[4];
         for (int i = list.Count - 1; i >= 0; i--)
@@ -1142,6 +1395,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:391
     public void RemoveHandicaps()
     {
+        ThrowIfDisposed();
+        using OperationPin pin = PinOperation();
         _ = AddRef();
         _ = RemoveAbility(AbilityId.Cursed);
         _ = RemoveAbility(AbilityId.Vertigo);
@@ -1234,6 +1489,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:657
     public int GetStrength(DamageType damageType)
     {
+        ThrowIfDisposed();
         if (!UnitStatus.Contains(UnitStatuses.Activated))
         {
             UpdateDefensiveStrength();
@@ -1917,6 +2173,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1454
     public ArmyHexSprite? Place(int X, int Y, int L, PlayerId? player, UnitPlaceModes mode)
     {
+        ThrowIfDisposed();
+        ThrowIfRetired();
         ArmyHexSprite? result = null;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         while (result is null && (walk.Radius == 0 || mode.Contains(UnitPlaceModes.ScanArea)) && walk.Radius < 30)
@@ -2194,6 +2452,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     public override bool RemoveAbility(AbilityId ability)
     {
+        ThrowIfDisposed();
+        using OperationPin pin = PinOperation();
         _ = AddRef();
         bool result = base.RemoveAbility(ability);
         _ = Release();

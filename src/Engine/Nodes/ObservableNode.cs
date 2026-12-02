@@ -247,6 +247,62 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
         }
     }
 
+    // Matches SendMessage directly: reads _children.List[i] (non-owned) and _children[i] (owned),
+    // skipping null slots only under KeepIndex and throwing NullReferenceException otherwise.
+    protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
+    {
+        EngineObjectList children = _children;
+        if (GetControlStyle().Contains(EngineServices.KeepIndex))
+        {
+            if (!notice.OwnedOnly)
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    if (children.List[i] is { } node)
+                    {
+                        visit(node);
+                    }
+                }
+            }
+            else
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    if (children.List[i] is not null)
+                    {
+                        EngineObject node = children[i]!;
+                        if (node.Owner == this)
+                        {
+                            visit(node);
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            if (!notice.OwnedOnly)
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    EngineObject node = children.List[i] ?? throw new NullReferenceException();
+                    visit(node);
+                }
+            }
+            else
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    EngineObject node = children[i] ?? throw new NullReferenceException();
+                    if (node.Owner == this)
+                    {
+                        visit(node);
+                    }
+                }
+            }
+        }
+    }
+
     // Engine.pas:8080
     public override int RemoveChild(EngineObject? child)
     {
@@ -322,7 +378,7 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     public void ExchangeChildren(int first, int second) => _children.Exchange(first, second: second);
 
     // Removes the first slot that holds the child and returns its index, or -1.
-    public int DropChild(EngineObject child) => _children.Remove(child);
+    public virtual int DropChild(EngineObject child) => _children.Remove(child);
 
     protected void DeleteChildAt(int index) => _children.Delete(index);
 
@@ -330,7 +386,7 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     public void PackChildren() => _children.Pack();
 
     // Drops every slot without disposing or releasing a child.
-    public void ClearChildren() => _children.Clear();
+    public virtual void ClearChildren() => _children.Clear();
 
     // Appends the child after the check AddChild makes, for an AddChild override that keeps its
     // own bookkeeping.

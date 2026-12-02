@@ -13,9 +13,9 @@ public class EntangleSpellCombatAction(CustomNode owner) : ExclusiveCombatSpellC
     public new const int ClassId = 131_784;
 
     // CombatSpells.pas:1334
-    public override void Execute(Battle combat)
+    protected override void ExecuteCore(Battle combat)
     {
-        base.Execute(combat);
+        base.ExecuteCore(combat);
         if (Succeeded)
         {
             CombatObject source = combat.CombatData.FindId(SourceId);

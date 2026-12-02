@@ -320,6 +320,8 @@ public class Unit(CustomNode? owner) : Troop(owner)
     // Unit.PAS:2110
     public override void Activate()
     {
+        ThrowIfDisposed();
+        ThrowIfRetired();
         if (UnitResource is not null)
         {
             base.Activate();

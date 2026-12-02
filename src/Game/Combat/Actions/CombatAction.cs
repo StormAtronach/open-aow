@@ -46,8 +46,64 @@ public class CombatAction(CustomNode owner) : EngineObject(owner), IOwned<Combat
     // Combat2.pas:713
     public virtual string GetName() => GetType().Name;
 
+    protected internal enum ParticipantStatus : byte
+    {
+        Run,
+        SkipTarget,
+        Cancel,
+    }
+
+    // Records a gate outcome observed during live execution so CombatViewer replays on fresh
+    // unretired copies skip the same target-side or cancelled action without altering PersistFields.
+    private ParticipantStatus _recordedGate;
+
     // intf_P3_02.inc:42
-    public virtual void Execute(Battle combat) => throw AbstractErrorException.Create("Abstract Error");
+    // Single gate for every queued or direct combat action: a retired source cancels the action,
+    // a retired target skips only the target-side body while source-side effects still run, and
+    // multi-target actions filter retired ids before running.
+    public void Execute(Battle combat)
+    {
+        ParticipantStatus status = PrepareAndRecordGate(combat);
+        ExecutePrepared(combat, status: status);
+    }
+
+    internal ParticipantStatus PrepareAndRecordGate(Battle combat)
+    {
+        ParticipantStatus status = PrepareParticipants(combat);
+        if (status > _recordedGate)
+        {
+            _recordedGate = status;
+        }
+
+        return _recordedGate;
+    }
+
+    internal void ExecutePrepared(Battle combat, ParticipantStatus status)
+    {
+        switch (status)
+        {
+            case ParticipantStatus.Cancel:
+                return;
+            case ParticipantStatus.SkipTarget:
+                ExecuteSourceOnlyCore(combat);
+                return;
+            case ParticipantStatus.Run:
+            default:
+                ExecuteCore(combat);
+                return;
+        }
+    }
+
+    protected static bool IsRetiredCombatObject(CombatObject? combatObject)
+        => combatObject is CombatUnit { Troop.IsRetired: true };
+
+    protected virtual ParticipantStatus PrepareParticipants(Battle combat) => ParticipantStatus.Run;
+
+    protected virtual void ExecuteCore(Battle combat) => throw AbstractErrorException.Create("Abstract Error");
+
+    protected virtual void ExecuteSourceOnlyCore(Battle combat)
+    {
+    }
 
     // intf_P3_02.inc:43
     public virtual bool Play(CombatViewer viewer) => throw AbstractErrorException.Create("Abstract Error");
