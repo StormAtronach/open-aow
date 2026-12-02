@@ -197,5 +197,12 @@ public class SortedNode(CustomNode owner) : CustomNode(owner)
     {
         public int SortValue { get; set; }
         public EngineObject Child { get; set; }
+
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public override readonly bool Equals(object? obj)
+            => throw new NotSupportedException("SortItem does not support value equality or identity hashing (issue 417).");
+
+        public override readonly int GetHashCode()
+            => throw new NotSupportedException("SortItem does not support identity hashing on the game thread (issue 417).");
     }
 }

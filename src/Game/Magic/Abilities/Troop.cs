@@ -154,6 +154,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 troop.ReleaseOperationPin();
             }
         }
+
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public override readonly bool Equals(object? obj)
+            => throw new NotSupportedException("OperationPin does not support value equality or identity hashing (issue 417).");
+
+        public override readonly int GetHashCode()
+            => throw new NotSupportedException("OperationPin does not support identity hashing on the game thread (issue 417).");
     }
 
     private static long AllocateOperationPinId()

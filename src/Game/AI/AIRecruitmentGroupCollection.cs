@@ -51,4 +51,11 @@ public readonly struct AIRecruitmentGroupCollection : IReadOnlyList<AIRecruitmen
     public AIRecruitmentGroup? FindUnit(Troop troop) => this.FindLast(group => group.Group.Units.IndexOf(troop) != -1);
 
     private static int CompareMovePoints(AIRecruitmentGroup item1, AIRecruitmentGroup item2) => item2.MovePoints - item1.MovePoints;
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public override bool Equals(object? obj)
+        => throw new NotSupportedException("AIRecruitmentGroupCollection does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("AIRecruitmentGroupCollection does not support identity hashing on the game thread (issue 417).");
 }

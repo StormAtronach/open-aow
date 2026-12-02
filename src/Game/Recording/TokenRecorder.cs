@@ -562,6 +562,13 @@ public sealed class TokenRecorder : IDisposable
         internal HostInputScope(TokenRecorder recorder) => _recorder = recorder;
 
         public void Dispose() => _recorder?.EndHostInput();
+
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public override bool Equals(object? obj)
+            => throw new NotSupportedException("HostInputScope does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("HostInputScope does not support identity hashing on the game thread (issue 417).");
     }
 
     // Holds a PendingLine reference on the game thread, so Equals and GetHashCode throw instead of
@@ -586,6 +593,9 @@ public sealed class TokenRecorder : IDisposable
             => throw new NotSupportedException("TokenRecorder.InputEvent does not support identity hashing on the game thread (issue 417).");
     }
 
+    // Plain class residue under issue 417. The census and the hash guard cover structs and records,
+    // so this class is outside both. Its GetHashCode is the ordinary reference hash. The recording
+    // keeps these lines in a list and finds one of them with ReferenceEquals.
     // An input with the writer of its document node, or a host action's marker placeholder filled
     // when its scope ends so outer markers stay ahead of inner markers.
     private sealed class PendingLine(JsonObject? line, Func<JsonObject>? document, string? site)

@@ -13,6 +13,11 @@ namespace Aow.Game.World.Structures;
 
 public abstract record ProductionOrder
 {
+    // GetHashCode throws so a hash of this record cannot take an identity hash of its Type
+    // through EqualityContract on the game thread (issue 417). Equals stays.
+    public override int GetHashCode()
+        => throw new NotSupportedException("ProductionOrder does not support identity hashing on the game thread (issue 417).");
+
     private static readonly Catalog<int, Func<int, int, int, ProductionOrder>?> s_kinds = new("production order");
 
     // The production id, parameter and group id the original format stores.

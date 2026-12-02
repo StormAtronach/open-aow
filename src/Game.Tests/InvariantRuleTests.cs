@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Aow.Engine.Nodes;
 using Aow.Formats.Json;
 using Aow.Game.AI.Groups;
@@ -1109,13 +1110,170 @@ public sealed class InvariantRuleTests
         _ = Assert.Throws<NotSupportedException>(() => recordedHostAction.Equals(recordedHostAction));
     }
 
+    // Boxes each struct and record whose GetHashCode throws for issue 417 and requires the throw.
+    // A record that keeps Equals is checked for the hash throw only.
+    // A ref struct is not boxed. OperationPin stays on the stack. The test reads its Equals and
+    // GetHashCode bodies for the issue 417 throw, so the default hash cannot run.
+    [Fact]
+    public void LiveObjectCarriersForbidEqualsAndGetHashCode()
+    {
+        HashSet<string> pinned = [];
+        Assembly[] assemblies = [typeof(ObservableChange).Assembly, typeof(World).Assembly];
+        foreach (Assembly assembly in assemblies)
+        {
+            foreach (Type type in LoadTypes(assembly))
+            {
+                if (type.IsByRefLike || !DeclaresIdentityHashBan(type))
+                {
+                    continue;
+                }
+
+                // Equals stays on the record classes whose hash throws. Skip that assertion there.
+                // Other abstract types stay out of the boxed walk.
+                // An abstract root cannot be allocated. A concrete derived record calls the root hash.
+                bool bansEquality = DeclaresEqualityBan(type);
+                if (type.IsAbstract && bansEquality)
+                {
+                    continue;
+                }
+
+                Type closedType = CloseOverEngineObject(type);
+                if (closedType.IsByRefLike)
+                {
+                    continue;
+                }
+
+                object carrier;
+                if (type.IsAbstract)
+                {
+                    Type? derivedType = null;
+                    foreach (Type candidate in LoadTypes(assembly))
+                    {
+                        if (candidate == type || candidate.IsAbstract || candidate.IsGenericTypeDefinition)
+                        {
+                            continue;
+                        }
+
+                        if (type.IsAssignableFrom(candidate))
+                        {
+                            derivedType = candidate;
+                            break;
+                        }
+                    }
+
+                    Assert.NotNull(derivedType);
+                    Type closedDerived = CloseOverEngineObject(derivedType);
+                    carrier = closedDerived.IsValueType
+                        ? Activator.CreateInstance(closedDerived)!
+                        : RuntimeHelpers.GetUninitializedObject(closedDerived);
+                }
+                else
+                {
+                    carrier = closedType.IsValueType
+                        ? Activator.CreateInstance(closedType)!
+                        : RuntimeHelpers.GetUninitializedObject(closedType);
+                }
+                _ = Assert.Throws<NotSupportedException>(() => carrier.GetHashCode());
+                if (bansEquality)
+                {
+                    _ = Assert.Throws<NotSupportedException>(() => carrier.Equals(carrier));
+                    MethodInfo? equalsMethod = closedType.GetMethod(
+                        "Equals",
+                        bindingAttr: BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly,
+                        binder: null,
+                        types: [closedType],
+                        modifiers: null);
+                    if (equalsMethod is not null)
+                    {
+                        TargetInvocationException invocationException = Assert.Throws<TargetInvocationException>(
+                            () => equalsMethod.Invoke(carrier, parameters: [carrier]));
+                        _ = Assert.IsType<NotSupportedException>(invocationException.InnerException);
+                    }
+                }
+
+                _ = pinned.Add(closedType.Name);
+            }
+        }
+
+        string[] required =
+        [
+            "ObservableChange",
+            "SortItem",
+            "DoubleItem`1",
+            "QuadItem`1",
+            "EngineMessage",
+            "EngineMessageParameters",
+            "UpdateBatch",
+            "SortStringsContext",
+            "HostInputScope",
+            "OverlapSought",
+            "AIRecruitmentGroupCollection",
+            "AIGroupCollection",
+            "AIGroupControlTargetCollection",
+            "AIGroupProductionLocationCollection",
+            "AIGroupUnitProductionCollection",
+            "CombatActionCollection",
+            "EventLogCollection",
+            "TokenEventCollection",
+            "DiplomaticActionCollection",
+            "ArmyCollection",
+            "HeroCollection",
+            "ItemCollection",
+            "UnitCollection",
+            "MoveTargetCollection",
+            "BattleFieldInfo",
+            "UpkeepCandidate",
+            "FastBattleCommand",
+            "FastBattleSpellCommand",
+            "MapFieldVisit",
+            "HexSpriteMapFieldInfo",
+            "HexSpriteSenderInfo",
+            "HexSpriteTerrainInfo",
+            "MapChangedInfo",
+            "MapFieldMessage",
+            "MapFieldMessageParameters",
+            "TerrainChangedInfo",
+            "HexSpriteMoveOnInfo",
+            "ExecuteEventLogInfo",
+            "AbilityOwnerArray3",
+            "ImageItem",
+            "BlendValue",
+            "Rows",
+            "ShowInfo",
+            "LockedSurface",
+            "Fixup",
+            "Prepared",
+            "PreviewEntry",
+            "StartupUnit",
+            "SpellCasterScreen",
+            "DiplomaticProposal",
+            "ProductionOrder",
+            "DisplayModeItem",
+            "FileTime",
+        ];
+        foreach (string name in required)
+        {
+            Assert.True(
+                pinned.Contains(name),
+                userMessage: "Missing " + name + ". Pinned: " + string.Join(
+                    separator: ", ",
+                    values: pinned.OrderBy(item => item, comparer: StringComparer.Ordinal)));
+        }
+
+        Type? operationPinType = typeof(Troop).GetNestedType(name: "OperationPin", bindingAttr: BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.NotNull(operationPinType);
+        Assert.True(operationPinType.IsByRefLike);
+        Assert.True(DeclaresEqualityBan(operationPinType));
+        Assert.True(DeclaresIdentityHashBan(operationPinType));
+    }
+
     private static void AssertObserverRecordForbidsEqualityAndHash(string nestedTypeName, object?[] arguments)
     {
         Type? recordType = typeof(TokenRecorder).GetNestedType(nestedTypeName, bindingAttr: BindingFlags.NonPublic);
         Assert.NotNull(recordType);
         ConstructorInfo constructor = recordType
             .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
-            .Single(ctor => ctor.GetParameters().Length == arguments.Length);
+            .Single(candidate => candidate.GetParameters().Length == arguments.Length);
         object instance = constructor.Invoke(arguments);
         _ = Assert.Throws<NotSupportedException>(() => instance.GetHashCode());
         _ = Assert.Throws<NotSupportedException>(() => instance.Equals(instance));
@@ -1123,6 +1281,113 @@ public sealed class InvariantRuleTests
         Assert.NotNull(typedEquals);
         TargetInvocationException invocationError = Assert.Throws<TargetInvocationException>(() => typedEquals.Invoke(instance, parameters: [instance]));
         _ = Assert.IsType<NotSupportedException>(invocationError.InnerException);
+    }
+
+    private static IEnumerable<Type> LoadTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException exception)
+        {
+            return exception.Types.OfType<Type>();
+        }
+    }
+
+    private static Type CloseOverEngineObject(Type type)
+    {
+        if (!type.IsGenericTypeDefinition)
+        {
+            return type;
+        }
+
+        Type[] parameters = type.GetGenericArguments();
+        Type[] arguments = new Type[parameters.Length];
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            bool hasValueConstraint = (parameters[i].GenericParameterAttributes & GenericParameterAttributes.NotNullableValueTypeConstraint) != 0;
+            arguments[i] = hasValueConstraint ? typeof(int) : typeof(EngineObject);
+        }
+
+        return type.MakeGenericType(arguments);
+    }
+
+    // A ref struct cannot be boxed, so the test reads the Equals body for the issue 417 throw.
+    private static bool DeclaresEqualityBan(Type type)
+    {
+        BindingFlags bindingAttr = BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly;
+        MethodInfo? objectEquals = type.GetMethod(
+            "Equals",
+            bindingAttr: bindingAttr,
+            binder: null,
+            types: [typeof(object)],
+            modifiers: null);
+        if (MethodBodyContains(type, method: objectEquals, marker: "does not support value equality"))
+        {
+            return true;
+        }
+
+        // A record can throw from Equals(T) while Equals(object) only forwards to it.
+        MethodInfo? typedEquals = type.GetMethod(
+            "Equals",
+            bindingAttr: bindingAttr,
+            binder: null,
+            types: [type],
+            modifiers: null);
+        return MethodBodyContains(type, method: typedEquals, marker: "does not support value equality");
+    }
+
+    // Reads the GetHashCode body for the issue 417 throw. Invoking a keeper's hash takes an identity hash.
+    private static bool DeclaresIdentityHashBan(Type type)
+    {
+        MethodInfo? hashMethod = type.GetMethod(
+            "GetHashCode",
+            bindingAttr: BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly,
+            binder: null,
+            types: Type.EmptyTypes,
+            modifiers: null);
+        return MethodBodyContains(type, method: hashMethod, marker: "does not support identity hashing");
+    }
+
+    private static bool MethodBodyContains(Type type, MethodInfo? method, string marker)
+    {
+        byte[]? il = method?.GetMethodBody()?.GetILAsByteArray();
+        if (il is null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i <= il.Length - 5; i++)
+        {
+            if (il[i] != 0x72)
+            {
+                continue;
+            }
+
+            int token = BitConverter.ToInt32(value: il, startIndex: i + 1);
+            if ((token & 0xFF00_0000) != 0x7000_0000)
+            {
+                continue;
+            }
+
+            string text;
+            try
+            {
+                text = type.Module.ResolveString(token);
+            }
+            catch (ArgumentException)
+            {
+                continue;
+            }
+
+            if (text.Contains(value: marker, comparisonType: StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void InjectRawChild(CustomNode node, EngineObject child)
