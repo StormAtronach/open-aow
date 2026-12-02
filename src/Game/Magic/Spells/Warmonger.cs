@@ -19,6 +19,6 @@ public class Warmonger : CityEnchantmentSpell
         CastDuration = 30;
         AIPriority = 600;
         AICastSituation = CityEnchantmentCastSpellSituations.Hex4City | CityEnchantmentCastSpellSituations.Hex3City;
-        EnchantmentSpellId = SpellId.Flood;
+        EnchantmentDispelMana = 50;
     }
 }
