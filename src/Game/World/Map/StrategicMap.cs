@@ -1709,23 +1709,13 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:2332
     public void NotifyPlayerChanged(int X, int Y, int L, int radius)
     {
-        MapFieldMessage message = default;
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
-        message.MessageId = 4365;
-        message.Result = 1;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         while (walk.Radius <= radius)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
-                MapField field = mapLevel.GetField(walk.X, walk.Y);
-                if ((field.FieldFlags & MapField.PlayerChangeListenerFlag) != 0)
-                {
-                    MapFieldMessageParameters param = message.Param;
-                    param[0] = walk.Radius;
-                    message.Param = param;
-                    field.SendMapFieldMessage(ref message);
-                }
+                mapLevel.GetField(walk.X, walk.Y).NotifyPlayerChanged(walk.Radius);
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
@@ -1743,7 +1733,7 @@ public sealed partial class StrategicMap : GameMap
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
                 MapField field = mapLevel.GetField(walk.X, walk.Y);
-                if ((field.FieldFlags & MapField.OwnerFlag) != 0)
+                if (field.HasOwner)
                 {
                     if (walk.Radius <= radius)
                     {
@@ -1777,34 +1767,25 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:2401
     public bool VisibleForPlayer(int X, int Y, int level, PlayerId? player)
     {
-        MapFieldMessage message = default;
         MapLevel mapLevel = MapContainer.GetMapLevel(level);
-        if (PlayerIdExtensions.ToOriginal(player) >= 0)
+        PlayerId? normalizedPlayer = player.NormalizeOptional();
+        if (PlayerIdExtensions.ToOriginal(normalizedPlayer) >= 0)
         {
-            message.MessageId = 4362;
-            message.Result = 0;
-            MapFieldMessageParameters param = message.Param;
-            param[1] = Session.MsgArgIds.FromPlayer(player);
-            message.Param = param;
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
-            while (message.Result.Int == 0 && walk.Radius <= 12)
+            while (walk.Radius <= 12)
             {
                 if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
                 {
-                    MapField field = mapLevel.GetField(walk.X, walk.Y);
-                    if ((field.FieldFlags & MapField.ViewerFlag) != 0)
+                    if (mapLevel.GetField(walk.X, walk.Y).SeesFor(normalizedPlayer, radius: walk.Radius))
                     {
-                        MapFieldMessageParameters param2 = message.Param;
-                        param2[0] = walk.Radius;
-                        message.Param = param2;
-                        field.SendMapFieldMessage(ref message);
+                        return true;
                     }
                 }
 
                 HexNumberWalkData.WalkToNextHexNumber(ref walk);
             }
 
-            return message.Result.Int != 0;
+            return false;
         }
         else
         {
@@ -1815,7 +1796,6 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:2434
     public bool FoggedForPlayer(int X, int Y, int L, PlayerId? player)
     {
-        MapFieldMessage message = default;
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         if (!ExplorationEnabled || mapLevel.GetField(X, Y).GetExplored(player))
         {
@@ -1823,30 +1803,22 @@ public sealed partial class StrategicMap : GameMap
             {
                 if (player != GetEngine().StrategicMap.SeatedPlayer)
                 {
-                    message.MessageId = 4362;
-                    message.Result = 0;
-                    MapFieldMessageParameters param = message.Param;
-                    param[1] = Session.MsgArgIds.FromPlayer(player);
-                    message.Param = param;
+                    PlayerId? normalizedPlayer = player.NormalizeOptional();
                     HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
-                    while (message.Result.Int == 0 && walk.Radius <= 12)
+                    while (walk.Radius <= 12)
                     {
                         if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
                         {
-                            MapField field = mapLevel.GetField(walk.X, walk.Y);
-                            if ((field.FieldFlags & MapField.ViewerFlag) != 0)
+                            if (mapLevel.GetField(walk.X, walk.Y).SeesFor(normalizedPlayer, radius: walk.Radius))
                             {
-                                MapFieldMessageParameters param2 = message.Param;
-                                param2[0] = walk.Radius;
-                                message.Param = param2;
-                                field.SendMapFieldMessage(ref message);
+                                return false;
                             }
                         }
 
                         HexNumberWalkData.WalkToNextHexNumber(ref walk);
                     }
 
-                    return message.Result.Int == 0;
+                    return true;
                 }
                 else
                 {

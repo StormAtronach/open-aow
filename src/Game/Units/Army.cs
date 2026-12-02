@@ -359,42 +359,30 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     // Army.PAS:1269
     public virtual bool GetConcealedForPlayer(PlayerId? player)
     {
-        bool result;
-        MapFieldMessage message = default;
-        if (player is not null)
+        PlayerId? normalizedPlayer = player.NormalizeOptional();
+        if (normalizedPlayer is not null)
         {
-            result = true;
             MapLevel level = GetEngine().StrategicMap.MapContainer.MapLevels[Location.MapLevel];
-            message.MessageId = 4363;
-            message.Result = 0;
-            MapFieldMessageParameters param = message.Param;
-            param[1] = Session.MsgArgIds.FromPlayer(player);
-            message.Param = param;
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, Location.X, Location.Y, radius: 0);
-            while (result && walk.Radius < 8)
+            while (walk.Radius < 8)
             {
                 if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
                 {
-                    MapField field = level.GetField(walk.X, walk.Y);
-                    if ((field.FieldFlags & MapField.ViewerFlag) != 0)
+                    if (level.GetField(walk.X, walk.Y).TrueSightFor(normalizedPlayer, radius: walk.Radius))
                     {
-                        MapFieldMessageParameters param2 = message.Param;
-                        param2[0] = walk.Radius;
-                        message.Param = param2;
-                        field.SendMapFieldMessage(ref message);
-                        result = message.Result.Int == 0;
+                        return false;
                     }
                 }
 
                 HexNumberWalkData.WalkToNextHexNumber(ref walk);
             }
+
+            return true;
         }
         else
         {
             return false;
         }
-
-        return result;
     }
 
     // Army.PAS:343

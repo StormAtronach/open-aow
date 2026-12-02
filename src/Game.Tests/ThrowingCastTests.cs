@@ -63,9 +63,7 @@ public sealed class ThrowingCastTests
         public override FootprintCell<TerrainType> GetTerrain(int index) => World.Map.TerrainType.Water;
 
         // The tag query reads the resource. This site has none and leaves the query unanswered.
-        public override void MapFieldMessageProc(ref MapFieldMessage message)
-        {
-        }
+        public override int? GetCombatTerrainTag(MapFieldVisit visit) => null;
 
         public override string CombatMapName(CombatMapSite site)
         {

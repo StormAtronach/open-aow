@@ -25,15 +25,13 @@ public partial class Tower(CustomNode owner) : PlayerStructure(owner)
         State = persister.Set("State", value: State);
     }
 
-    // Tower.pas:102
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-        base.MapFieldMessageProc(ref message);
-        if (base.Resource.TerrainList.Terrain[message.HexNumber].Value is not null && message.MessageId == 4387 && message.Param[0].As<MapField>().FindNoneTransparentHexSprite(typeof(Tower)) == this && !Building && !GetRazed())
-        {
-            message.Result = 2;
-        }
-    }
+    public override int? GetWallType(MapField field, MapFieldVisit visit)
+            => base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
+                && field.FindNoneTransparentHexSprite(typeof(Tower)) == this
+                && !Building
+                && !GetRazed()
+                ? 2
+                : null;
 
     // Tower.pas:85
     public override void SetRazed(bool value)

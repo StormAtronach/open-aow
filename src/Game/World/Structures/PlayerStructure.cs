@@ -21,7 +21,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.World.Structures;
 
 // player, turns owned (FProductionPriority), flag ID, victory-location bits, unfog range
-public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFieldOwner
+public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFieldOwner, IFieldViewer
 {
 
     public new const int ClassId = 131_916;
@@ -93,10 +93,9 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
         Resource.Show(pixelXSurface, pixelYSurface, lockedSurface, structure: this);
     }
 
-    // Structur.PAS:2370
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public override void AddScannerIcon(ScannerIconQuery query, MapFieldVisit visit)
     {
-        if (message.MessageId == 4364 && message.HexNumber == 0 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
+        if (visit.HexNumber == 0 && Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (!strategicMap.FogEnabled || !Fogged)
@@ -106,99 +105,103 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
                     if (PlayerIdExtensions.ToOriginal(Player) > 0)
                     {
                         Player? players = strategicMap.Players.GetPlayers(Player);
-                        MapFieldMessageParameters param = message.Param;
-                        param[0] = param[0].Int + ((players.PlayerRace + 1) * 256);
-                        message.Param = param;
+                        query.Value += (players.PlayerRace + 1) * 256;
                     }
                     else
                     {
-                        MapFieldMessageParameters param2 = message.Param;
-                        param2[0] = param2[0].Int + 3328;
-                        message.Param = param2;
+                        query.Value += 3_328;
                     }
                 }
                 else
                 {
-                    MapFieldMessageParameters param3 = message.Param;
-                    param3[0] = param3[0].Int + 3584;
-                    message.Param = param3;
+                    query.Value += 3_584;
                 }
 
                 if (strategicMap.VictoryCondition == StrategicMapVictoryCondition.CaptureLocations && _victoryLocations[PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer)])
                 {
-                    MapFieldMessageParameters param4 = message.Param;
-                    param4[0] = param4[0].Int | 0b0001_0000_0000_0000_0000_0000_0000;
-                    message.Param = param4;
+                    query.Value |= 0b0001_0000_0000_0000_0000_0000_0000;
                 }
             }
             else
             {
-                MapFieldMessageParameters param5 = message.Param;
-                param5[0] = param5[0].Int + 3584;
-                message.Param = param5;
+                query.Value += 3_584;
             }
         }
         else
         {
-            base.MapFieldMessageProc(ref message);
+            base.AddScannerIcon(query, visit: visit);
         }
-        if (message.MessageId == 4365 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
+    }
+
+    public virtual void PlayerChanged(int radius, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
             bool condition = PlayerIdExtensions.ToOriginal(Player) > 0;
             if (condition)
             {
                 int visibilityRange = VisibilityRange();
-                condition = message.Param[0].Int <= visibilityRange;
+                condition = radius <= visibilityRange;
             }
 
             if (condition)
             {
                 int trueVisionRange = TrueVisionRange();
-                GetEngine().StrategicMap.UpdatePlayerSeen(Player, message.MapField.HexX, message.MapField.HexY, L: message.MapField.HexLevel, sightRadius: message.Param[0].Int, radius: trueVisionRange);
+                GetEngine().StrategicMap.UpdatePlayerSeen(Player, visit.Field.HexX, visit.Field.HexY, L: visit.Field.HexLevel, sightRadius: radius, radius: trueVisionRange);
             }
         }
-        else
+    }
+
+    public virtual bool? SeesFor(PlayerId? player, int radius, MapFieldVisit visit)
+    {
+        if (PlayerIdExtensions.ToOriginal(Player) > 0)
         {
-            if (message.MessageId == 4362 && PlayerIdExtensions.ToOriginal(Player) > 0)
+            PlayerId? targetPlayer = player.NormalizeOptional();
+            if (PlayerIdExtensions.ToOriginal(Player) == PlayerIdExtensions.ToOriginal(targetPlayer) || GetEngine().StrategicMap.Players.GetPlayers(Player).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == DiplomaticRelation.Alliance)
             {
-                if (PlayerIdExtensions.ToOriginal(Player) == message.Param[1].Int || GetEngine().StrategicMap.Players.GetPlayers(Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
+                int visibilityRange = VisibilityRange();
+                if (radius <= visibilityRange)
                 {
-                    int visibilityRange = VisibilityRange();
-                    if (message.Param[0].Int <= visibilityRange)
-                    {
-                        message.Result = 1;
-                    }
+                    return true;
                 }
             }
         }
 
-        if (message.MessageId == 4363 && PlayerIdExtensions.ToOriginal(Player) > 0)
+        return null;
+    }
+
+    public virtual bool? TrueSightFor(PlayerId? player, int radius, MapFieldVisit visit)
+    {
+        if (PlayerIdExtensions.ToOriginal(Player) > 0)
         {
-            if (PlayerIdExtensions.ToOriginal(Player) == message.Param[1].Int || GetEngine().StrategicMap.Players.GetPlayers(Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
+            PlayerId? targetPlayer = player.NormalizeOptional();
+            if (PlayerIdExtensions.ToOriginal(Player) == PlayerIdExtensions.ToOriginal(targetPlayer) || GetEngine().StrategicMap.Players.GetPlayers(Player).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == DiplomaticRelation.Alliance)
             {
                 int trueVisionRange = TrueVisionRange();
-                if (message.Param[0].Int <= trueVisionRange)
+                if (radius <= trueVisionRange)
                 {
-                    message.Result = 1;
+                    return true;
                 }
             }
         }
-        else
+
+        return null;
+    }
+
+    public virtual void FinalizeCombat(Battle battle, MapFieldVisit visit)
+    {
+        if (Resource.TerrainList.Terrain[visit.HexNumber].Value is not null)
         {
-            if (message.MessageId == 4368 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
-            {
-                FinalizeCombat(message.Param[0].As<Battle>());
-            }
-            else
-            {
-                if (message.MessageId == 4361 && Resource.TerrainList.Terrain[message.HexNumber].Value is not null)
-                {
-                    string combatEventText = GetCombatEventText(message.Param[0].As<Battle>());
-                    message.Result.As<CombatResultQuery>().Text = combatEventText;
-                }
-            }
+            FinalizeCombat(battle);
         }
     }
+
+    public virtual string? GetCombatResultText(Battle battle, MapFieldVisit visit)
+            => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null
+                ? GetCombatEventText(battle)
+                : null;
+
+    public virtual int? GetWallType(MapField field, MapFieldVisit visit) => null;
 
     public virtual PlayerId? GetFieldPlayer(MapFieldVisit visit)
         => Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && !GetRazed() && Player.NormalizeOptional() is { } player

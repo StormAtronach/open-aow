@@ -11,6 +11,7 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Aow.Game.World.Structures;
 using Aow.Rtl;
 
 namespace Aow.Game.Commands;
@@ -691,17 +692,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                 Y: destination.Location.Y,
                 L: destination.Location.MapLevel,
                 logActions: false);
-            MapFieldMessage probeMessage = default;
-            probeMessage.MessageId = 4359;
-            MapFieldMessageParameters battleSlot = probeMessage.Param;
-            battleSlot[0] = battle;
-            probeMessage.Param = battleSlot;
-            MapFieldMessageParameters spriteSlot = probeMessage.Param;
-            spriteSlot[1] = ArmyHexSprite;
-            probeMessage.Param = spriteSlot;
-            probeMessage.Result = 0;
-            field.SendMapFieldMessage(ref probeMessage);
-            if (probeMessage.Result.Int == 0)
+            if (field.Ask<City, bool>((city, visit) => city.InitializeCombat(battle, attacker: ArmyHexSprite, visit: visit)) is null)
             {
                 battle.InitializeDefaultArmies(ArmyHexSprite.Army, attackerX, attackerY, L: attackerLevel);
             }

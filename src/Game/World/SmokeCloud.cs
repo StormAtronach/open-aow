@@ -18,7 +18,7 @@ namespace Aow.Game.World;
 
 // Player, TurnsRemaining, Drifting, Direction, Updated, VisibleForSeatedPlayer,
 // Enchantment
-public class SmokeCloud : MultiHexMapObject
+public class SmokeCloud : MultiHexMapObject, IFieldViewer
 {
     public SmokeCloud(CustomNode owner) : base(owner)
     {
@@ -117,26 +117,15 @@ public class SmokeCloud : MultiHexMapObject
         UpdateMapFields(level, StoredHexX, StoredHexY);
     }
 
-    // SmokeCloud.pas:245
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-        base.MapFieldMessageProc(ref message);
+    public virtual bool IsConcealing(MapFieldVisit visit)
+            => base.Resource.TerrainList.Terrain[visit.HexNumber].IsCovered
+                && Status.Contains(MapObjectStatuses.Activated);
 
-        if (base.Resource.TerrainList.Terrain[message.HexNumber].IsCovered)
+    public virtual void PlayerChanged(int radius, MapFieldVisit visit)
+    {
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].IsCovered)
         {
-            if (message.MessageId == 4392 && Status.Contains(MapObjectStatuses.Activated))
-            {
-                MapFieldMessageParameters param = message.Param;
-                param[0] = 1;
-                message.Param = param;
-            }
-            else
-            {
-                if (message.MessageId == 4365)
-                {
-                    UpdateVisibleForSeatedPlayer();
-                }
-            }
+            UpdateVisibleForSeatedPlayer();
         }
     }
 

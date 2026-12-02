@@ -23,7 +23,7 @@ using static Aow.Rtl.DelphiAssert;
 namespace Aow.Game.Draw;
 
 // Army. UnitIndex. UnitYOffset. MoveSteps
-public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationParty, IAITarget, IFireTarget, IStormTarget
+public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationParty, IAITarget, IFireTarget, IStormTarget, IScannerIconSource, IBattleFieldInfoSource, IFieldViewer
 {
 
     public new const int ClassId = 131_607;
@@ -131,90 +131,90 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         }
     }
 
-    // Army.PAS:3421
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void AddScannerIcon(ScannerIconQuery query, MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.HexNumber == 0)
+        if (visit.HexNumber == 0 && !Army.Status.Contains(ArmyStatuses.FullyConcealed) && (!StrategicMap.Current.FogEnabled || Owner.FogCount != 0))
         {
-            if (message.MessageId == 4364)
+            if (Army.Player != PlayerId.Independent)
             {
-                if (!Army.Status.Contains(ArmyStatuses.FullyConcealed) && (!StrategicMap.Current.FogEnabled || Owner.FogCount != 0))
-                {
-                    if (Army.Player != PlayerId.Independent)
-                    {
-                        Player? players = StrategicMap.Current.Players.GetPlayers(Army.Player);
-                        MapFieldMessageParameters param = message.Param;
-                        param[0] = param[0].Int | (players.PlayerRace + 1);
-                        message.Param = param;
-                    }
-                    else
-                    {
-                        MapFieldMessageParameters param2 = message.Param;
-                        param2[0] = param2[0].Int | 0b1101;
-                        message.Param = param2;
-                    }
-                }
+                Player? players = StrategicMap.Current.Players.GetPlayers(Army.Player);
+                query.Value |= players.PlayerRace + 1;
             }
             else
             {
-                if (message.MessageId == 4360)
-                {
-                    BattleFieldInfo info = message.Param[0].As<BattleFieldQuery>().Info;
-                    Army.ReturnBattleFieldInfo(ref info);
-                    message.Param[0].As<BattleFieldQuery>().Info = info;
-                }
-                else
-                {
-                    if (message.MessageId == 4362)
-                    {
-                        if (PlayerIdExtensions.ToOriginal(Army.Player) == message.Param[1].Int || StrategicMap.Current.Players.GetPlayers(Army.Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
-                        {
-                            int visibilityRange = Army.VisibilityRange();
-                            if (message.Param[0].Int <= visibilityRange)
-                            {
-                                message.Result = 1;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        if (message.MessageId == 4363)
-                        {
-                            if (PlayerIdExtensions.ToOriginal(Army.Player) == message.Param[1].Int || StrategicMap.Current.Players.GetPlayers(Army.Player).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)message.Param[1].Int)) == DiplomaticRelation.Alliance)
-                            {
-                                int trueVisionRange = Army.TrueVisionRange();
-                                if (message.Param[0].Int <= trueVisionRange)
-                                {
-                                    message.Result = 1;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            if (message.MessageId == 4365)
-                            {
-                                if (message.Param[0].Int <= 8)
-                                {
-                                    Army.UpdateConcealment();
-                                }
+                query.Value |= 0b1101;
+            }
+        }
+    }
 
-                                bool condition = PlayerIdExtensions.ToOriginal(Army.Player) > 0;
-                                if (condition)
-                                {
-                                    int visibilityRange = Army.VisibilityRange();
-                                    condition = message.Param[0].Int <= visibilityRange;
-                                }
+    public virtual BattleFieldStrength GetBattleFieldStrength(in BattleFieldInfo info, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0)
+        {
+            BattleFieldInfo battleFieldInfo = info with { FriendlyStrength = 0, Strength = 0 };
+            Army.ReturnBattleFieldInfo(ref battleFieldInfo);
+            return new BattleFieldStrength(FriendlyStrength: battleFieldInfo.FriendlyStrength, Strength: battleFieldInfo.Strength);
+        }
 
-                                if (condition)
-                                {
-                                    int trueVisionRange = Army.TrueVisionRange();
-                                    StrategicMap.Current.UpdatePlayerSeen(Army.Player, message.MapField.HexX, message.MapField.HexY, L: message.MapField.HexLevel, sightRadius: message.Param[0].Int, radius: trueVisionRange);
-                                }
-                            }
-                        }
-                    }
+        return default;
+    }
+
+    public virtual bool? SeesFor(PlayerId? player, int radius, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0)
+        {
+            PlayerId? targetPlayer = player.NormalizeOptional();
+            if (PlayerIdExtensions.ToOriginal(Army.Player) == PlayerIdExtensions.ToOriginal(targetPlayer) || StrategicMap.Current.Players.GetPlayers(Army.Player).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == DiplomaticRelation.Alliance)
+            {
+                int visibilityRange = Army.VisibilityRange();
+                if (radius <= visibilityRange)
+                {
+                    return true;
                 }
+            }
+        }
+
+        return null;
+    }
+
+    public virtual bool? TrueSightFor(PlayerId? player, int radius, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0)
+        {
+            PlayerId? targetPlayer = player.NormalizeOptional();
+            if (PlayerIdExtensions.ToOriginal(Army.Player) == PlayerIdExtensions.ToOriginal(targetPlayer) || StrategicMap.Current.Players.GetPlayers(Army.Player).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == DiplomaticRelation.Alliance)
+            {
+                int trueVisionRange = Army.TrueVisionRange();
+                if (radius <= trueVisionRange)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public virtual void PlayerChanged(int radius, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0)
+        {
+            if (radius <= 8)
+            {
+                Army.UpdateConcealment();
+            }
+
+            bool condition = PlayerIdExtensions.ToOriginal(Army.Player) > 0;
+            if (condition)
+            {
+                int visibilityRange = Army.VisibilityRange();
+                condition = radius <= visibilityRange;
+            }
+
+            if (condition)
+            {
+                int trueVisionRange = Army.TrueVisionRange();
+                StrategicMap.Current.UpdatePlayerSeen(Army.Player, visit.Field.HexX, visit.Field.HexY, L: visit.Field.HexLevel, sightRadius: radius, radius: trueVisionRange);
             }
         }
     }

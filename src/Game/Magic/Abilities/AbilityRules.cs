@@ -431,7 +431,7 @@ public static class AbilityRules
                     if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
                     {
                         MapField field = level.GetField(walk.X, walk.Y);
-                        if ((field.FieldFlags & MapField.BattleFieldInfoFlag) != 0)
+                        if (field.HasBattleFieldInfo)
                         {
                             ArmyHexSprite army = field.GetArmyHexSprite();
                             if (army is not null && army.Army.Player != player)
