@@ -638,6 +638,11 @@ public class CombatUnit : CombatObject
 
                 bool heldPin = _holdsBattlePin;
                 _holdsBattlePin = false;
+                if (u is Hero departingHero)
+                {
+                    departingHero.ReleaseBattleHold();
+                }
+
                 Troop = null;
                 if (u.IsDisposed)
                 {
@@ -658,6 +663,11 @@ public class CombatUnit : CombatObject
                 Troop = troop;
                 try
                 {
+                    if (troop is Hero arrivingHero)
+                    {
+                        arrivingHero.AddBattleHold();
+                    }
+
                     party = _party;
                     if (party is not null && !Status.Contains(CombatObjectStatuses.Destroyed) && !troop.IsRetired)
                     {
@@ -668,6 +678,11 @@ public class CombatUnit : CombatObject
                 }
                 catch
                 {
+                    if (troop is Hero arrivingHero)
+                    {
+                        arrivingHero.ReleaseBattleHold();
+                    }
+
                     _holdsBattlePin = false;
                     Troop = null;
                     if (!troop.IsDisposed)

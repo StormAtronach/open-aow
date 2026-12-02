@@ -1298,6 +1298,8 @@
             }
           },
           "AIMoveTargetSelector._control": null,
+          "AIMoveTargetSelector._disposed": false,
+          "AIMoveTargetSelector._holdsTransporterPin": false,
           "AIMoveTargetSelector._settings": {
             "$type": "Aow.Game.World.Movement.MoveControlSettings",
             "EngineObject._owner": null,
@@ -5191,6 +5193,8 @@
           }
         },
         "AIMoveTargetSelector._control": null,
+        "AIMoveTargetSelector._disposed": false,
+        "AIMoveTargetSelector._holdsTransporterPin": false,
         "AIMoveTargetSelector._settings": {
           "$type": "Aow.Game.World.Movement.MoveControlSettings",
           "EngineObject._owner": null,
@@ -6326,6 +6330,8 @@
             }
           },
           "AIMoveTargetSelector._control": null,
+          "AIMoveTargetSelector._disposed": false,
+          "AIMoveTargetSelector._holdsTransporterPin": false,
           "AIMoveTargetSelector._settings": {
             "$type": "Aow.Game.World.Movement.MoveControlSettings",
             "EngineObject._owner": null,
@@ -7384,6 +7390,8 @@
             }
           },
           "AIMoveTargetSelector._control": null,
+          "AIMoveTargetSelector._disposed": false,
+          "AIMoveTargetSelector._holdsTransporterPin": false,
           "AIMoveTargetSelector._settings": {
             "$type": "Aow.Game.World.Movement.MoveControlSettings",
             "EngineObject._owner": null,
@@ -16375,6 +16383,7 @@
           "Hero.UnitMoves": 0,
           "Hero.UnitResistance": 0,
           "Hero.UpgradePending": false,
+          "Hero._battleHolds": 0,
           "Hero._castSpellInstantly": false,
           "Hero._deathDay": 0,
           "Hero._deathPlayer": 0,
@@ -16479,6 +16488,7 @@
           "Hero.UnitMoves": 0,
           "Hero.UnitResistance": 0,
           "Hero.UpgradePending": false,
+          "Hero._battleHolds": 0,
           "Hero._castSpellInstantly": false,
           "Hero._deathDay": 0,
           "Hero._deathPlayer": 0,
@@ -17970,6 +17980,7 @@
                     "Hero.UnitMoves": 0,
                     "Hero.UnitResistance": 0,
                     "Hero.UpgradePending": false,
+                    "Hero._battleHolds": 0,
                     "Hero._castSpellInstantly": false,
                     "Hero._deathDay": 0,
                     "Hero._deathPlayer": 0,
@@ -18471,6 +18482,7 @@
                     "Hero.UnitMoves": 0,
                     "Hero.UnitResistance": 0,
                     "Hero.UpgradePending": false,
+                    "Hero._battleHolds": 0,
                     "Hero._castSpellInstantly": false,
                     "Hero._deathDay": 0,
                     "Hero._deathPlayer": 0,
@@ -18972,6 +18984,7 @@
                     "Hero.UnitMoves": 0,
                     "Hero.UnitResistance": 0,
                     "Hero.UpgradePending": false,
+                    "Hero._battleHolds": 0,
                     "Hero._castSpellInstantly": false,
                     "Hero._deathDay": 0,
                     "Hero._deathPlayer": 0,
@@ -21712,6 +21725,7 @@
           "Hero.UnitMoves": 0,
           "Hero.UnitResistance": 0,
           "Hero.UpgradePending": false,
+          "Hero._battleHolds": 0,
           "Hero._castSpellInstantly": false,
           "Hero._deathDay": 0,
           "Hero._deathPlayer": 0,
@@ -22226,6 +22240,7 @@
                 "Hero.UnitMoves": 0,
                 "Hero.UnitResistance": 0,
                 "Hero.UpgradePending": false,
+                "Hero._battleHolds": 0,
                 "Hero._castSpellInstantly": false,
                 "Hero._deathDay": 0,
                 "Hero._deathPlayer": 0,
@@ -22727,6 +22742,7 @@
                 "Hero.UnitMoves": 0,
                 "Hero.UnitResistance": 0,
                 "Hero.UpgradePending": false,
+                "Hero._battleHolds": 0,
                 "Hero._castSpellInstantly": false,
                 "Hero._deathDay": 0,
                 "Hero._deathPlayer": 0,
@@ -23228,6 +23244,7 @@
                 "Hero.UnitMoves": 0,
                 "Hero.UnitResistance": 0,
                 "Hero.UpgradePending": false,
+                "Hero._battleHolds": 0,
                 "Hero._castSpellInstantly": false,
                 "Hero._deathDay": 0,
                 "Hero._deathPlayer": 0,
