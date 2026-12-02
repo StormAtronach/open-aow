@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using System.Diagnostics;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -49,6 +48,8 @@ public sealed class AIMoveTargetSelector : EngineObject
     public int MovePointsMax { get; set; }
     public int MovePointsMin { get; set; }
 
+    private bool _holdsTransporterPin;
+    private bool _disposed;
     private Troop? _transporter;
 
     public UnitUserList Units { get; }
@@ -56,8 +57,16 @@ public sealed class AIMoveTargetSelector : EngineObject
     private AIGroupControl _control;
 
     // AIGroup.pas:6384
+    // A second call returns. The child lists null their storage on the first call, and a repeat Clear reads that null.
     public override void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        SetTransporter(null);
         _ = _settings.Release();
         _targets?.Dispose();
         _bufferedTargets?.Dispose();
@@ -68,22 +77,35 @@ public sealed class AIMoveTargetSelector : EngineObject
     // AIGroup.pas:6393
     public void SetTransporter(Troop? transporter)
     {
-        if (transporter != _transporter)
+        if (ReferenceEquals(_transporter, transporter))
         {
-            if (_transporter is not null)
+            return;
+        }
+
+        if (_transporter is not null)
+        {
+            Troop outgoing = _transporter;
+            bool heldPin = _holdsTransporterPin;
+            _holdsTransporterPin = false;
+            _transporter = null;
+            if (outgoing.IsDisposed)
             {
-                if (_transporter.IsDisposed)
+                if (heldPin)
                 {
-                    Debug.Assert(false, message: "AIMoveTargetSelector timing gate broke: cached transporter was disposed before release.");
-                }
-                else
-                {
-                    _ = _transporter.Release();
+                    outgoing.DropDisposedHolderPin();
                 }
             }
+            else if (!heldPin || !outgoing.ReleaseHolderPin())
+            {
+                _ = outgoing.Release();
+            }
+        }
 
+        if (transporter is not null)
+        {
+            _ = transporter.AddRef();
             _transporter = transporter;
-            _ = (_transporter?.AddRef());
+            _holdsTransporterPin = transporter.AddHolderPin();
         }
     }
 
@@ -183,10 +205,9 @@ public sealed class AIMoveTargetSelector : EngineObject
     // AIGroup.pas:6467
     public bool ProcessBufferedTransportTargets()
     {
-        if (_transporter is null || _transporter.IsDisposed)
+        if (_transporter is null || _transporter.IsDisposed || _transporter.IsRetired)
         {
-            Debug.Assert(_transporter is null, message: "AIMoveTargetSelector timing gate broke: cached transporter was disposed before transport search.");
-            _transporter = null;
+            SetTransporter(null);
             Done();
             return false;
         }
@@ -354,10 +375,9 @@ public sealed class AIMoveTargetSelector : EngineObject
                 yield = false;
                 break;
             case 10:
-                if (_transporter is { IsDisposed: true })
+                if (_transporter is { IsDisposed: true } or { IsRetired: true })
                 {
-                    Debug.Assert(false, message: "AIMoveTargetSelector timing gate broke: cached transporter was disposed before state 10.");
-                    _transporter = null;
+                    SetTransporter(null);
                 }
 
                 if (MovePointsMin > 0 && _transporter is not null)
@@ -408,10 +428,9 @@ public sealed class AIMoveTargetSelector : EngineObject
 
                 break;
             case 12:
-                if (_transporter is null || _transporter.IsDisposed)
+                if (_transporter is null || _transporter.IsDisposed || _transporter.IsRetired)
                 {
-                    Debug.Assert(_transporter is null, message: "AIMoveTargetSelector timing gate broke: cached transporter was disposed before state 12.");
-                    _transporter = null;
+                    SetTransporter(null);
                     Done();
                     yield = false;
                     break;
@@ -494,10 +513,9 @@ public sealed class AIMoveTargetSelector : EngineObject
     // AIGroup.pas:6690
     public bool Search(AIGroupControl control)
     {
-        if (_transporter is { IsDisposed: true })
+        if (_transporter is { IsDisposed: true } or { IsRetired: true })
         {
-            Debug.Assert(false, message: "AIMoveTargetSelector timing gate broke: cached transporter was disposed before Search.");
-            _transporter = null;
+            SetTransporter(null);
         }
 
         if (TargetInfo.Player is not null && _targetFound is not null && SourceLocation != MapCoordinate.None && (MovePointsMax > 0 || (MovePointsMin > 0 && _transporter is not null)))

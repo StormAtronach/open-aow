@@ -49,8 +49,19 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
         for (int i = Count - 1; i >= 0; i--)
         {
             Troop troop = this[i];
-            troop.SetOwner(null);
-            troop.DiscardScope();
+            if (troop is Hero { CanRetire: true })
+            {
+                using (troop.PinOperation())
+                {
+                    troop.Retire();
+                    troop.SetOwner(null);
+                }
+            }
+            else
+            {
+                troop.SetOwner(null);
+                troop.DiscardScope();
+            }
         }
 
         ClearChildren();

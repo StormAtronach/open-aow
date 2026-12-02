@@ -194,8 +194,19 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         for (int i = Units.Count - 1; i >= 0; i--)
         {
             Troop troop = Units[i];
-            troop.SetOwner(null);
-            troop.DiscardScope();
+            if (troop is Hero { CanRetire: true })
+            {
+                using (troop.PinOperation())
+                {
+                    troop.Retire();
+                    troop.SetOwner(null);
+                }
+            }
+            else
+            {
+                troop.SetOwner(null);
+                troop.DiscardScope();
+            }
         }
 
         ClearChildren();

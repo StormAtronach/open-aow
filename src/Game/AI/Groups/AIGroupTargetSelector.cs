@@ -91,6 +91,9 @@ public class AIGroupTargetSelector : AIGroupTask
             }
         }
 
+        // The spare-list release can dispose a retiree. Each predictor reader also prunes on
+        // entry, so a later release in this frame cannot meet the next reader.
+        GroupControl.CombatPredictor.PruneDepartedUnits();
         _ = GroupControl.Targets.Validate();
         if (State != 21 && _target is not null)
         {

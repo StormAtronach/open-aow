@@ -171,8 +171,37 @@ public class Leader(CustomNode? owner) : Hero(owner)
         }
         else
         {
-            SetOwner(null);
-            _ = Release();
+            using (PinOperation())
+            {
+                // The hold covers the detach and the unregister. Retire runs before this hold
+                // is released, so a leader whose only remaining holder is this hold does not
+                // dispose before Retire. A throw releases the hold and does not retire.
+                // After Retire the hold no longer counts.
+                _ = AddRef();
+                try
+                {
+                    SetOwner(null);
+                    strategicMap.HeroControl.UnregisterHero(this);
+                }
+                catch
+                {
+                    if (!IsRetired && !IsDisposed)
+                    {
+                        _ = Release();
+                    }
+
+                    throw;
+                }
+
+                if (CanRetire)
+                {
+                    Retire();
+                }
+                else
+                {
+                    _ = Release();
+                }
+            }
         }
     }
 

@@ -120,6 +120,14 @@ public sealed partial class CombatPredictorUnit : IDisposable
             return;
         }
 
+        if (Troop.IsRetired)
+        {
+            Targets.Clear();
+            CombatValue = 0;
+            _targetsInvalid = 0;
+            return;
+        }
+
         int j;
         for (int i = Targets.Count - 1; i >= 0; i--)
         {
@@ -142,6 +150,11 @@ public sealed partial class CombatPredictorUnit : IDisposable
                 if (u.Troop is null || u.Troop.IsDisposed)
                 {
                     Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateTargets.");
+                    continue;
+                }
+
+                if (u.Troop.IsRetired)
+                {
                     continue;
                 }
 
@@ -173,6 +186,11 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     continue;
                 }
 
+                if (u.Troop.IsRetired)
+                {
+                    continue;
+                }
+
                 v = Troop.GetCombatValue(u.Troop, mode: 0);
                 if (v < 0)
                 {
@@ -194,6 +212,14 @@ public sealed partial class CombatPredictorUnit : IDisposable
         if (Troop is null || Troop.IsDisposed)
         {
             Debug.Assert(Troop is null, message: "CombatPredictor timing gate broke: cached troop was disposed before UpdateWallTargets.");
+            WallTargets.Clear();
+            WallCombatValue = 0;
+            _wallTargetsInvalid = 0;
+            return;
+        }
+
+        if (Troop.IsRetired)
+        {
             WallTargets.Clear();
             WallCombatValue = 0;
             _wallTargetsInvalid = 0;
@@ -228,6 +254,11 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     continue;
                 }
 
+                if (u.Troop.IsRetired)
+                {
+                    continue;
+                }
+
                 j = WallTargets.IndexOfItemC(u.CpuId);
                 if (j == -1)
                 {
@@ -254,6 +285,11 @@ public sealed partial class CombatPredictorUnit : IDisposable
                 if (u.Troop is null || u.Troop.IsDisposed)
                 {
                     Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
+                    continue;
+                }
+
+                if (u.Troop.IsRetired)
+                {
                     continue;
                 }
 

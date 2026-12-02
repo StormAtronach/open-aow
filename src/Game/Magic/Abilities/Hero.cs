@@ -95,6 +95,23 @@ public partial class Hero : Troop
 
     public bool Registered { get; set; }
 
+    // CombatUnit.SetUnit raises this while its Troop points at this hero, and lowers it on every clear.
+    private int _battleHolds;
+
+    internal void AddBattleHold() => _battleHolds += 1;
+
+    internal void ReleaseBattleHold()
+    {
+        if (_battleHolds <= 0)
+        {
+            throw new InvalidOperationException("Hero battle holds underflowed.");
+        }
+
+        _battleHolds -= 1;
+    }
+
+    internal bool HeldByBattle => _battleHolds > 0;
+
     // Hero.PAS:631
     public override void Dispose()
     {
@@ -871,29 +888,42 @@ public partial class Hero : Troop
     public override void Killed()
     {
         ThrowIfDisposed();
-        for (int i = Inventory.Items.Count - 1; i >= 0; i--)
+        using (PinOperation())
         {
-            if (Inventory.Items.GetItem(i) is not null)
+            // HeldByBattle is true only while some CombatUnit.Troop points at this hero.
+            // Out-of-battle kills never enter SetUnit, so the count stays 0.
+            bool retireUnregistered = Owner is not null && CanRetire && !HeldByBattle;
+            for (int i = Inventory.Items.Count - 1; i >= 0; i--)
             {
-                _ = ExecutePlaceItem(Inventory.Items.GetItem(i).ItemId, position: HeroItemPosition.Ground);
+                if (Inventory.Items.GetItem(i) is not null)
+                {
+                    _ = ExecutePlaceItem(Inventory.Items.GetItem(i).ItemId, position: HeroItemPosition.Ground);
+                }
             }
-        }
 
-        for (int positionOrdinal = (int)HeroItemPosition.AttackSlot; positionOrdinal <= (int)HeroItemPosition.RightRingSlot; positionOrdinal++)
-        {
-            HeroItemPosition position = (HeroItemPosition)positionOrdinal;
-            if (HeroItems.GetPositionItem(position) is not null)
+            for (int positionOrdinal = (int)HeroItemPosition.AttackSlot; positionOrdinal <= (int)HeroItemPosition.RightRingSlot; positionOrdinal++)
             {
-                _ = ExecutePlaceItem(HeroItems.GetPositionItem(position).ItemId, position: HeroItemPosition.Ground);
+                HeroItemPosition position = (HeroItemPosition)positionOrdinal;
+                if (HeroItems.GetPositionItem(position) is not null)
+                {
+                    _ = ExecutePlaceItem(HeroItems.GetPositionItem(position).ItemId, position: HeroItemPosition.Ground);
+                }
             }
-        }
 
-        _deathDay = GetEngine().StrategicMap.Players.GetPlayers(Player).Day;
-        _deathPlayer = Player;
-        base.Killed();
-        HeroStatus |= HeroStatuses.Died;
-        SetPlayer(null);
-        SetOwner(null);
+            _deathDay = GetEngine().StrategicMap.Players.GetPlayers(Player).Day;
+            _deathPlayer = Player;
+            // Retire before Troop.Killed when no battle unit holds this hero.
+            // Its virtual SetPlayer detaches a Leader through SetOwner.
+            if (retireUnregistered)
+            {
+                Retire();
+            }
+
+            base.Killed();
+            HeroStatus |= HeroStatuses.Died;
+            SetPlayer(null);
+            SetOwner(null);
+        }
     }
 
     // Hero.PAS:902
