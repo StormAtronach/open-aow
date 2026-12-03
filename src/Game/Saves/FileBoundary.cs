@@ -77,7 +77,15 @@ public static class FileBoundary
 
     // One preflight. Image is the engine image, or null when the validated document has none.
     // It is never the own document's file bytes. A cached preview has an image and no result.
-    private sealed record Prepared(byte[]? Image, GameFileReport Report, GameFileResult? Result);
+    private sealed record Prepared(byte[]? Image, GameFileReport Report, GameFileResult? Result)
+    {
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public bool Equals(Prepared? other)
+            => throw new NotSupportedException("Prepared does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("Prepared does not support identity hashing on the game thread (issue 417).");
+    }
 
     private static Prepared? Prepare(string fileName, GameProfile profile, string operation)
     {

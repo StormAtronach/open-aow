@@ -1,7 +1,15 @@
 namespace Aow.Game.World.Map;
 
 /// <summary>The hex a map field walk visits a sprite on: the field and the sprite's hex number there.</summary>
-public readonly record struct MapFieldVisit(MapField Field, int HexNumber);
+public readonly record struct MapFieldVisit(MapField Field, int HexNumber)
+{
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public bool Equals(MapFieldVisit other)
+        => throw new NotSupportedException("MapFieldVisit does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("MapFieldVisit does not support identity hashing on the game thread (issue 417).");
+}
 
 public partial class MapField
 {

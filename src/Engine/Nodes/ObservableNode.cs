@@ -147,6 +147,13 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
         public void Dispose()
             // A default batch leaves the field null. The units project compiles this file with nullable off.
             => _node?.EndUpdate();
+
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public override bool Equals(object? obj)
+            => throw new NotSupportedException("UpdateBatch does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("UpdateBatch does not support identity hashing on the game thread (issue 417).");
     }
 
     // Engine.pas:7284

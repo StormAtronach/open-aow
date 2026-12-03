@@ -4,4 +4,12 @@ namespace Aow.Game;
 
 /// <summary>One unit of the program in initialization order, with its initialization and
 /// finalization sections. A unit without a section has a null delegate.</summary>
-internal sealed record StartupUnit(string Name, Action Initialize, Action Finalize);
+internal sealed record StartupUnit(string Name, Action Initialize, Action Finalize)
+{
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public bool Equals(StartupUnit? other)
+        => throw new NotSupportedException("StartupUnit does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("StartupUnit does not support identity hashing on the game thread (issue 417).");
+}

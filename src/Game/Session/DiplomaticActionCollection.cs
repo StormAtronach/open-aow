@@ -37,4 +37,11 @@ public readonly struct DiplomaticActionCollection : IReadOnlyList<DiplomaticActi
 
     // Diplomacy.pas:1100
     public DiplomaticAction? FindLastAction(int kind, DiplomaticActionReaction reaction, int source, int target, PlayerId? other) => this.FindLast(item => item.Proposal.ToFields().Kind == kind && item.Reaction == reaction && (source == PlayerIdExtensions.ToOriginal(item.Source) || source == -1) && (PlayerIdExtensions.ToOriginal(item.Target) == target || target == -1) && (item.OtherPlayer == other || other is null));
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public override bool Equals(object? obj)
+        => throw new NotSupportedException("DiplomaticActionCollection does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("DiplomaticActionCollection does not support identity hashing on the game thread (issue 417).");
 }

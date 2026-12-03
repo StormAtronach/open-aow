@@ -43,4 +43,11 @@ public readonly struct MoveTargetCollection : IReadOnlyList<MoveTarget>
     public void SortOnMovePoints() => Holder.SortChildren<MoveTarget>(CompareMoveTargets);
 
     private static int CompareMoveTargets(MoveTarget item1, MoveTarget item2) => item1.MovePoints - item2.MovePoints;
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public override bool Equals(object? obj)
+        => throw new NotSupportedException("MoveTargetCollection does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("MoveTargetCollection does not support identity hashing on the game thread (issue 417).");
 }

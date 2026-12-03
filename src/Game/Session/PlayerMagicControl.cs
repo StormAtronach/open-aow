@@ -781,6 +781,13 @@ public sealed class PlayerMagicControl : EngineObject
         public int Upkeep { get; init; }
         public Enchantment Enchantment { get; init; }
         public GlobalEnchantment GlobalEnchantment { get; init; }
+
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public override bool Equals(object? obj)
+            => throw new NotSupportedException("UpkeepCandidate does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("UpkeepCandidate does not support identity hashing on the game thread (issue 417).");
     }
 
     public int AIOverrideUpkeep(int priority, int amount)

@@ -6,9 +6,17 @@ namespace Aow.Game.Draw;
 public sealed partial class BlendTable5Bit : BlendTable
 {
     // The rows of the table. RowView[I][J] reads and writes the byte at row I and column J.
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash of the
+    // byte array on the game thread (issue 417).
     public readonly struct Rows(byte[] bytes)
     {
         public Span<byte> this[int I] => bytes.AsSpan(I * 32, length: 32);
+
+        public override bool Equals(object? obj)
+            => throw new NotSupportedException("Rows does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("Rows does not support identity hashing on the game thread (issue 417).");
     }
 
     public Rows RowView => new(Table);

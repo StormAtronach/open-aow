@@ -194,8 +194,20 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         for (int i = Units.Count - 1; i >= 0; i--)
         {
             Troop troop = Units[i];
-            troop.SetOwner(null);
-            troop.DiscardScope();
+            // A hero copy that a battle unit holds only detaches here. Its battle unit retires it.
+            if (troop is Hero { CanRetire: true, IsHeldByBattle: false })
+            {
+                using (troop.PinOperation())
+                {
+                    troop.Retire();
+                    troop.SetOwner(null);
+                }
+            }
+            else
+            {
+                troop.SetOwner(null);
+                troop.DiscardScope();
+            }
         }
 
         ClearChildren();

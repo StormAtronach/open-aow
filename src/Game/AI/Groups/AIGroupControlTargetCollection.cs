@@ -53,4 +53,11 @@ public readonly struct AIGroupControlTargetCollection : IReadOnlyList<AIGroupCon
     private static int ComparePriority(AIGroupControlTarget item1, AIGroupControlTarget item2) => item2.Data.Priority - item1.Data.Priority;
 
     private static int CompareDataB(AIGroupControlTarget item1, AIGroupControlTarget item2) => item2.DataB - item1.DataB;
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public override bool Equals(object? obj)
+        => throw new NotSupportedException("AIGroupControlTargetCollection does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("AIGroupControlTargetCollection does not support identity hashing on the game thread (issue 417).");
 }

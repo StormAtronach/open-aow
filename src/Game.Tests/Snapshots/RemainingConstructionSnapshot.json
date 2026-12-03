@@ -703,6 +703,8 @@
                 }
               },
               "AIMoveTargetSelector._control": null,
+              "AIMoveTargetSelector._disposed": false,
+              "AIMoveTargetSelector._holdsTransporterPin": false,
               "AIMoveTargetSelector._settings": {
                 "$type": "Aow.Game.World.Movement.MoveControlSettings",
                 "EngineObject._owner": null,
@@ -1763,6 +1765,8 @@
                 }
               },
               "AIMoveTargetSelector._control": null,
+              "AIMoveTargetSelector._disposed": false,
+              "AIMoveTargetSelector._holdsTransporterPin": false,
               "AIMoveTargetSelector._settings": {
                 "$type": "Aow.Game.World.Movement.MoveControlSettings",
                 "EngineObject._owner": null,
@@ -36135,6 +36139,7 @@
                 0,
                 0
               ],
+              "Troop._battlePins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36238,6 +36243,7 @@
                 0,
                 0
               ],
+              "Troop._battlePins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36375,6 +36381,7 @@
                 0,
                 0
               ],
+              "Troop._battlePins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36478,6 +36485,7 @@
                 0,
                 0
               ],
+              "Troop._battlePins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36632,6 +36640,7 @@
                 0,
                 0
               ],
+              "Troop._battlePins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36772,6 +36781,7 @@
                 0,
                 0
               ],
+              "Troop._battlePins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,

@@ -91,6 +91,9 @@ public class AIGroupTargetSelector : AIGroupTask
             }
         }
 
+        // The spare-list release can dispose a retiree. Each predictor reader also prunes on
+        // entry, so a later release in this frame cannot meet the next reader.
+        GroupControl.CombatPredictor.PruneDepartedUnits();
         _ = GroupControl.Targets.Validate();
         if (State != 21 && _target is not null)
         {
@@ -685,7 +688,15 @@ public class AIGroupTargetSelector : AIGroupTask
         return result;
     }
 
-    private readonly record struct OverlapSought(AIGroupControlTarget? Target, AIGroup? IgnoreGroup);
+    private readonly record struct OverlapSought(AIGroupControlTarget? Target, AIGroup? IgnoreGroup)
+    {
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public bool Equals(OverlapSought other)
+            => throw new NotSupportedException("OverlapSought does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("OverlapSought does not support identity hashing on the game thread (issue 417).");
+    }
 
     // AIGroup.pas:3067
     public bool TargetOverlapFound(AIGroupControlTarget? target, AIGroup? ignoreGroup)

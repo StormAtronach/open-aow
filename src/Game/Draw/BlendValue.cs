@@ -64,4 +64,11 @@ public readonly struct BlendValue : IUnion
         Case.None => 0,
         Case.Table or _ => throw new InvalidCastException("Blend value holds a table, not a percentage"),
     };
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public override bool Equals(object? obj)
+        => throw new NotSupportedException("BlendValue does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("BlendValue does not support identity hashing on the game thread (issue 417).");
 }

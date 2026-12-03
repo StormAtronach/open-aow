@@ -61,7 +61,10 @@ public abstract record DiplomaticProposal
     public virtual bool Equals(DiplomaticProposal? other)
         => ReferenceEquals(this, other) || (other is not null && EqualityContract == other.EqualityContract && Message.SequenceEqual(other.Message));
 
-    public override int GetHashCode() => HashCode.Combine(EqualityContract, Message.Count);
+    // GetHashCode throws so a hash of this record cannot take an identity hash of its Type
+    // through EqualityContract on the game thread (issue 417). Equals stays.
+    public override int GetHashCode()
+        => throw new NotSupportedException("DiplomaticProposal does not support identity hashing on the game thread (issue 417).");
 
     // The proposal with the gold and mana the sender adds. A kind that carries none ignores them.
     public virtual DiplomaticProposal WithOffer(int gold, int mana) => this;

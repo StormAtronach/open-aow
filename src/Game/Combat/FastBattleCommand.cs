@@ -25,4 +25,11 @@ public record class FastBattleCommand
         string result = engine.GamePack.AbilityControl[AbilityId].GetName(null);
         return Target is not null ? $"{result} on {Target.IdString()}" : result;
     }
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public virtual bool Equals(FastBattleCommand? other)
+        => throw new NotSupportedException("FastBattleCommand does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("FastBattleCommand does not support identity hashing on the game thread (issue 417).");
 }

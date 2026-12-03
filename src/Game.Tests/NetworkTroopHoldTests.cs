@@ -953,6 +953,11 @@ public sealed class NetworkTroopHoldTests
     {
         foreach (TroopSnapshot entry in snapshots)
         {
+            // Package 4: the probe battle and the battle units of any combat setup let these troops
+            // go through CombatUnit.SetUnit with their map army still counting them, so none retired.
+            Assert.False(entry.Troop.IsRetired);
+            Assert.False(entry.Troop.IsDisposed);
+            Assert.False(entry.Troop.IsHeldByBattle);
             Assert.True(entry.Troop.RefCount > 0);
             Assert.False(entry.Holder.IsDisposed);
             Assert.Same(entry.Holder, entry.Troop.Owner);

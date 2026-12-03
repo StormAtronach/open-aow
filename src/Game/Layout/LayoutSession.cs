@@ -10,7 +10,15 @@ namespace Aow.Game.Layout;
 // references to modules that have not finished construction yet.
 public sealed class LayoutSession
 {
-    private sealed record Fixup(string Module, Action<Component> Apply);
+    private sealed record Fixup(string Module, Action<Component> Apply)
+    {
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public bool Equals(Fixup? other)
+            => throw new NotSupportedException("Fixup does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("Fixup does not support identity hashing on the game thread (issue 417).");
+    }
 
     private readonly Dictionary<string, Component> _modules = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly List<Fixup> _pending = [];

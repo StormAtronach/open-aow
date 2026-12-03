@@ -41,4 +41,11 @@ public readonly struct ArmyCollection : IReadOnlyList<Army>
     public int AddChild(EngineObject child) => Holder.AddChild(child);
 
     public int RemoveChild(EngineObject child) => Holder.RemoveChild(child);
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    public override bool Equals(object? obj)
+        => throw new NotSupportedException("ArmyCollection does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("ArmyCollection does not support identity hashing on the game thread (issue 417).");
 }
