@@ -22,6 +22,10 @@ public class BreathAbility : RangedAttackAbility
         DamageRangedAttack = 5;
     }
 
+    public override StrikeTargets StrikeReach => AbilityId == AbilityId.FireBreath
+        ? StrikeTargets.Units | StrikeTargets.Structures | StrikeTargets.Terrain
+        : StrikeTargets.Units;
+
     // AoWAb.PAS:4894
     public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
     {

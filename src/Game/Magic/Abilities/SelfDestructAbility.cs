@@ -18,6 +18,11 @@ public class SelfDestructAbility : TouchAbility
         SelectionTypes = AbilitySelectionTypes.Unit;
     }
 
+    public override StrikeTargets StrikeReach => StrikeTargets.Units | StrikeTargets.AllWalls | StrikeTargets.Structures | StrikeTargets.Terrain;
+
+    public override DamageCombatAction CreateStrikeCombatAction(CombatObject attacker, CombatUnit target)
+        => CreateSelfDestructCombatAction(attacker, target: target);
+
     // AoWAb.PAS:2211
     public override WallCombatFeatures GetWallCombatFeatures(AbilityOwner owner) => WallCombatFeatures.WallBreaching | WallCombatFeatures.Participate;
 

@@ -73,7 +73,6 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
     {
         BattleEffectSprite? effect;
         int j = default;
-        MapFieldMessage message = default;
         void MakeCloud(int count, int radius)
         {
             for (int n = 1; n <= count - 1; n++)
@@ -741,17 +740,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             case >= 210 and <= 229:
                                 Point3D? path5 = Path[0];
                                 HexGeometry.PixelToHex(Path[0].X, vertical: path5.Y, out x, out y);
-                                message.MessageId = 200720;
-                                MapFieldMessageParameters param = message.Param;
-                                param[0] = 1;
-                                message.Param = param;
-                                message.Result = -1;
                                 {
                                     i = 1;
                                     for (; i <= 36; i += 1)
                                     {
                                         HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
-                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].SendMapFieldMessage(ref message);
+                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(1, visit: visit));
                                     }
                                 }
 
@@ -760,17 +754,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             case >= 195 and <= 209:
                                 Point3D? path6 = Path[0];
                                 HexGeometry.PixelToHex(Path[0].X, vertical: path6.Y, out x, out y);
-                                message.MessageId = 200720;
-                                MapFieldMessageParameters param2 = message.Param;
-                                param2[0] = 2;
-                                message.Param = param2;
-                                message.Result = -1;
                                 {
                                     i = 1;
                                     for (; i <= 36; i += 1)
                                     {
                                         HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
-                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].SendMapFieldMessage(ref message);
+                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(2, visit: visit));
                                     }
                                 }
 
@@ -778,17 +767,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             case >= 185 and <= 194:
                                 Point3D? path7 = Path[0];
                                 HexGeometry.PixelToHex(Path[0].X, vertical: path7.Y, out x, out y);
-                                message.MessageId = 200720;
-                                MapFieldMessageParameters param3 = message.Param;
-                                param3[0] = 3;
-                                message.Param = param3;
-                                message.Result = -1;
                                 {
                                     i = 1;
                                     for (; i <= 36; i += 1)
                                     {
                                         HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
-                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].SendMapFieldMessage(ref message);
+                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(3, visit: visit));
                                     }
                                 }
 
@@ -796,14 +780,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             case 230:
                                 Point3D? path8 = Path[0];
                                 HexGeometry.PixelToHex(Path[0].X, vertical: path8.Y, out x, out y);
-                                message.MessageId = 200721;
-                                message.Result = -1;
                                 {
                                     i = 1;
                                     for (; i <= 36; i += 1)
                                     {
                                         HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
-                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].SendMapFieldMessage(ref message);
+                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.StopShaking(visit));
                                     }
                                 }
 

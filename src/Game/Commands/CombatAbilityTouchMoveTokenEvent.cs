@@ -42,7 +42,6 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
     // CombatTE.pas:633
     public override MoveStatus LastMove()
     {
-        MapFieldMessage message = default;
         MoveStatus result = MoveStatus.Moving;
         try
         {
@@ -361,17 +360,14 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                         case Magic.Abilities.AbilityId.Values.SelfDestruct:
                                             if (_effect.Frame == 5)
                                             {
-                                                message.MessageId = 200704;
-                                                MapFieldMessageParameters param = message.Param;
-                                                param[0] = Unit;
-                                                message.Param = param;
-                                                message.Result = -1;
+                                                Ability strikeAbility = GetEngine().GamePack.AbilityControl[Magic.Abilities.AbilityId.SelfDestruct];
+                                                CombatStrike strike = new(Unit);
                                                 i = 0;
                                                 for (; i <= 6; i += 1)
                                                 {
                                                     PathStep path = Path[1];
                                                     HexGeometry.CenterHexNumberToHex(Path[1].Location.X, path.Location.Y, hexNumber: i, ref x, ref y);
-                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<ICombatStrikeTarget>((target, visit) => target.TakeAbilityStrike(strikeAbility, strike: strike, visit: visit));
                                                     EffectPaths.CreateFire(50, x, y, engine: GetEngine());
                                                 }
 

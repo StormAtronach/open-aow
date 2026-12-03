@@ -26,5 +26,7 @@ public class FrostBeams : CombatSpell
         CombatInfo = spellCombatInfo;
     }
 
+    public override StrikeTargets StrikeReach => StrikeTargets.Units;
+
     private static readonly string s_frostBeamsText = "Frost Beam";
 }

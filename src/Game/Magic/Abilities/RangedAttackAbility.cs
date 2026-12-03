@@ -26,6 +26,16 @@ public class RangedAttackAbility : AdjustableAbility
 
     public int AttackRepeatRangedAttack { get; init; }
 
+    public override StrikeTargets StrikeReach
+        => AbilityId == AbilityId.HurlBoulder || AbilityId == AbilityId.FireCannon
+            ? StrikeTargets.AllWalls | StrikeTargets.Structures | StrikeTargets.Terrain
+            : AbilityId == AbilityId.CallFlames
+                ? StrikeTargets.Units | StrikeTargets.WoodenWalls | StrikeTargets.Structures | StrikeTargets.Terrain
+                : StrikeTargets.None;
+
+    public override DamageCombatAction CreateStrikeCombatAction(CombatObject attacker, CombatUnit target)
+        => CreateRangedAttackCombatAction(attacker, target: target, attackPenalty: 0);
+
     // AoWAb.PAS:4694
     public override CombatMode GetCombatMode(AbilityOwner? owner) => CombatRangeToCombatMode(GetRangeRangedAttack(owner));
 

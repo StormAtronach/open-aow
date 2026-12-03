@@ -469,7 +469,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     /// <summary>Whether the field's answer-flags cache records a sprite that contributes battle field strength.</summary>
     public bool HasBattleFieldInfo => (FieldFlags & BattleFieldInfoFlag) != 0;
 
-    /// <summary>Whether the field's answer flags record a sprite that can answer AI target queries.</summary>
+    /// <summary>Whether the field's answer-flags cache records a sprite that can answer AI target queries.</summary>
     public bool HasAITarget => (FieldFlags & AITargetFlag) != 0;
 
     /// <summary>Returns true when a viewer on this field sees <paramref name="player"/> within <paramref name="radius"/>.</summary>

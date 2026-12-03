@@ -56,7 +56,6 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
     // CombatTE.pas:931
     public override ExecuteResult Execute(TokenExecutor tokenEvent)
     {
-        MapFieldMessage message = default;
         _ = base.Execute(tokenEvent);
         ExecuteResult result = ExecuteResult.Retry;
         try
@@ -299,19 +298,16 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                     switch (effect.Frame)
                                     {
                                         case 5:
-                                            message.MessageId = 200707;
-                                            MapFieldMessageParameters param = message.Param;
-                                            param[0] = _unit;
-                                            message.Param = param;
-                                            message.Result = -1;
                                             Point3D? path = effect.Path[0];
                                             HexGeometry.PixelToHex(effect.Path[0].X, vertical: path.Y, out endX, out endY);
+                                            Spell fireballSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.Fireball];
+                                            CombatStrike fireballStrike = new(_unit);
                                             {
                                                 i = 0;
                                                 for (; i <= 6; i += 1)
                                                 {
                                                     HexGeometry.CenterHexNumberToHex(endX, endY, hexNumber: i, ref x, ref y);
-                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(fireballSpell, strike: fireballStrike, visit: visit));
                                                     EffectPaths.CreateFire(50, x, y, engine: GetEngine());
                                                 }
                                             }
@@ -362,14 +358,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                         switch (effect.Frame)
                                         {
                                             case 89:
-                                                message.MessageId = 200708;
-                                                MapFieldMessageParameters param2 = message.Param;
-                                                param2[0] = _unit;
-                                                message.Param = param2;
-                                                MapFieldMessageParameters param3 = message.Param;
-                                                param3[1] = 0;
-                                                message.Param = param3;
-                                                message.Result = -1;
+                                                Spell tremorsSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.Tremors];
+                                                CombatStrike tremorsStrike = new(_unit, singleImpactSound: true);
                                                 {
                                                     i = 6;
                                                     for (; i <= 59; i += 1)
@@ -377,7 +367,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                         x = 6;
                                                         for (; x <= 52; x += 1)
                                                         {
-                                                            GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(i, x).SendMapFieldMessage(ref message);
+                                                            GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(i, x).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(tremorsSpell, strike: tremorsStrike, visit: visit));
                                                         }
                                                     }
                                                 }
@@ -394,39 +384,26 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                             switch (effect.Frame)
                                             {
                                                 case 0:
-                                                    message.MessageId = 200712;
-                                                    MapFieldMessageParameters param4 = message.Param;
-                                                    param4[0] = _unit;
-                                                    message.Param = param4;
-                                                    MapFieldMessageParameters param5 = message.Param;
-                                                    param5[1] = Magic.Spells.MsgArgIds.FromSpell(SpellId);
-                                                    message.Param = param5;
-                                                    message.Result = -1;
+                                                    SpellId? beginResurrectionSpellId = SpellId;
                                                     {
                                                         i = 0;
                                                         for (; i <= 6; i += 1)
                                                         {
                                                             HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref x, ref y);
-                                                            GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                            GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<TacticalBattleCorpseHexSprite>((corpse, visit) => corpse.BeginResurrection(beginResurrectionSpellId, visit: visit));
                                                         }
                                                     }
 
                                                     break;
                                                 case 99:
-                                                    message.MessageId = 200713;
-                                                    MapFieldMessageParameters param6 = message.Param;
-                                                    param6[0] = _unit;
-                                                    message.Param = param6;
-                                                    MapFieldMessageParameters param7 = message.Param;
-                                                    param7[1] = Magic.Spells.MsgArgIds.FromSpell(SpellId);
-                                                    message.Param = param7;
-                                                    message.Result = -1;
+                                                    CombatUnit casterUnit = _unit;
+                                                    SpellId? endResurrectionSpellId = SpellId;
                                                     {
                                                         i = 0;
                                                         for (; i <= 6; i += 1)
                                                         {
                                                             HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref x, ref y);
-                                                            GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                            GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<TacticalBattleCorpseHexSprite>((corpse, visit) => corpse.EndResurrection(casterUnit, spellId: endResurrectionSpellId, visit: visit));
                                                         }
                                                     }
 
@@ -442,17 +419,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                 switch (effect.Frame)
                                                 {
                                                     case 199:
-                                                        message.MessageId = 200709;
-                                                        MapFieldMessageParameters param8 = message.Param;
-                                                        param8[0] = _unit;
-                                                        message.Param = param8;
-                                                        message.Result = -1;
+                                                        Spell diseaseCloudSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.DiseaseCloud];
+                                                        CombatStrike diseaseCloudStrike = new(_unit);
                                                         {
                                                             i = 0;
                                                             for (; i <= 6; i += 1)
                                                             {
                                                                 HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref x, ref y);
-                                                                GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                                GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(diseaseCloudSpell, strike: diseaseCloudStrike, visit: visit));
                                                             }
                                                         }
 
@@ -468,49 +442,40 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                     switch (effect.Frame)
                                                     {
                                                         case 175:
-                                                            message.MessageId = 200717;
-                                                            MapFieldMessageParameters param9 = message.Param;
-                                                            param9[0] = _unit;
-                                                            message.Param = param9;
-                                                            message.Result = -1;
+                                                            Spell innerRingSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.ShockWave];
+                                                            CombatStrike innerRingStrike = new(_unit);
                                                             {
                                                                 i = 1;
                                                                 for (; i <= 6; i += 1)
                                                                 {
                                                                     HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref x, ref y);
-                                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(innerRingSpell, strike: innerRingStrike, visit: visit));
                                                                 }
                                                             }
 
                                                             break;
                                                         case 200:
-                                                            message.MessageId = 200717;
-                                                            MapFieldMessageParameters param10 = message.Param;
-                                                            param10[0] = _unit;
-                                                            message.Param = param10;
-                                                            message.Result = -1;
+                                                            Spell middleRingSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.ShockWave];
+                                                            CombatStrike middleRingStrike = new(_unit);
                                                             {
                                                                 i = 7;
                                                                 for (; i <= 18; i += 1)
                                                                 {
                                                                     HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref x, ref y);
-                                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(middleRingSpell, strike: middleRingStrike, visit: visit));
                                                                 }
                                                             }
 
                                                             break;
                                                         case 225:
-                                                            message.MessageId = 200717;
-                                                            MapFieldMessageParameters param11 = message.Param;
-                                                            param11[0] = _unit;
-                                                            message.Param = param11;
-                                                            message.Result = -1;
+                                                            Spell outerRingSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.ShockWave];
+                                                            CombatStrike outerRingStrike = new(_unit);
                                                             {
                                                                 i = 19;
                                                                 for (; i <= 36; i += 1)
                                                                 {
                                                                     HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref x, ref y);
-                                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(outerRingSpell, strike: outerRingStrike, visit: visit));
                                                                 }
                                                             }
 
@@ -528,27 +493,21 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                             case 100:
                                                                 int hexY = _unit.UnitHexSprite.HexY;
                                                                 EffectPaths.CreateFire(50, _unit.UnitHexSprite.HexX, hexY, engine: GetEngine());
-                                                                message.MessageId = 200718;
-                                                                MapFieldMessageParameters param12 = message.Param;
-                                                                param12[0] = _unit;
-                                                                message.Param = param12;
-                                                                message.Result = -1;
                                                                 int fUnitHexSpriteHexY = _unit.UnitHexSprite.HexY;
                                                                 int hexX = _unit.UnitHexSprite.HexX;
-                                                                GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(hexX, fUnitHexSpriteHexY).SendMapFieldMessage(ref message);
+                                                                Spell casterHexSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.SacrificialFlame];
+                                                                CombatStrike casterHexStrike = new(_unit);
+                                                                GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(hexX, fUnitHexSpriteHexY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(casterHexSpell, strike: casterHexStrike, visit: visit));
                                                                 break;
                                                             case 175:
-                                                                message.MessageId = 200718;
-                                                                MapFieldMessageParameters param13 = message.Param;
-                                                                param13[0] = _unit;
-                                                                message.Param = param13;
-                                                                message.Result = -1;
+                                                                Spell sacrificialFlameSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.SacrificialFlame];
+                                                                CombatStrike sacrificialFlameStrike = new(_unit);
                                                                 {
                                                                     i = 0;
                                                                     for (; i <= 18; i += 1)
                                                                     {
                                                                         HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref x, ref y);
-                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(sacrificialFlameSpell, strike: sacrificialFlameStrike, visit: visit));
                                                                         EffectPaths.CreateFire(50, x, y, engine: GetEngine());
                                                                     }
                                                                 }
@@ -592,17 +551,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                 switch (effect.Frame)
                                                                 {
                                                                     case 2_999:
-                                                                        message.MessageId = 200716;
-                                                                        MapFieldMessageParameters param14 = message.Param;
-                                                                        param14[0] = _unit;
-                                                                        message.Param = param14;
-                                                                        message.Result = -1;
+                                                                        Spell frostBeamSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FrostBeam];
+                                                                        CombatStrike frostBeamStrike = new(_unit);
                                                                         {
                                                                             i = 0;
                                                                             for (; i <= 6; i += 1)
                                                                             {
                                                                                 HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref x, ref y);
-                                                                                GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).SendMapFieldMessage(ref message);
+                                                                                GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(frostBeamSpell, strike: frostBeamStrike, visit: visit));
                                                                             }
                                                                         }
 
@@ -729,41 +685,26 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                                     case >= Magic.Abilities.AbilityId.Values.FireBreath and <= Magic.Abilities.AbilityId.Values.GasBreath:
                                                                                         if (effect.TargetX > 0)
                                                                                         {
-                                                                                            message.MessageId = 200722;
-                                                                                            MapFieldMessageParameters param15 = message.Param;
-                                                                                            param15[0] = _unit;
-                                                                                            message.Param = param15;
-                                                                                            MapFieldMessageParameters param16 = message.Param;
-                                                                                            param16[1] = Magic.Abilities.MsgArgIds.FromAbility(effect.AbilityIndex);
-                                                                                            message.Param = param16;
-                                                                                            message.Result = -1;
-                                                                                            GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(effect.TargetX, effect.TargetY).SendMapFieldMessage(ref message);
+                                                                                            Ability breathAbility = GetEngine().GamePack.AbilityControl[effect.AbilityIndex];
+                                                                                            CombatStrike breathAbilityStrike = new(_unit);
+                                                                                            GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(effect.TargetX, effect.TargetY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeAbilityStrike(breathAbility, strike: breathAbilityStrike, visit: visit));
                                                                                         }
 
                                                                                         break;
                                                                                     case Magic.Abilities.AbilityId.Values.HurlBoulder:
-                                                                                        message.MessageId = 200705;
-                                                                                        MapFieldMessageParameters param17 = message.Param;
-                                                                                        param17[0] = _unit;
-                                                                                        message.Param = param17;
-                                                                                        message.Result = -1;
-                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).SendMapFieldMessage(ref message);
+                                                                                        Ability hurlBoulderAbility = GetEngine().GamePack.AbilityControl[Magic.Abilities.AbilityId.HurlBoulder];
+                                                                                        CombatStrike hurlBoulderStrike = new(_unit);
+                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeAbilityStrike(hurlBoulderAbility, strike: hurlBoulderStrike, visit: visit));
                                                                                         break;
                                                                                     case Magic.Abilities.AbilityId.Values.FireCannon:
-                                                                                        message.MessageId = 200706;
-                                                                                        MapFieldMessageParameters param18 = message.Param;
-                                                                                        param18[0] = _unit;
-                                                                                        message.Param = param18;
-                                                                                        message.Result = -1;
-                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).SendMapFieldMessage(ref message);
+                                                                                        Ability fireCannonAbility = GetEngine().GamePack.AbilityControl[Magic.Abilities.AbilityId.FireCannon];
+                                                                                        CombatStrike fireCannonStrike = new(_unit);
+                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeAbilityStrike(fireCannonAbility, strike: fireCannonStrike, visit: visit));
                                                                                         break;
                                                                                     case Magic.Abilities.AbilityId.Values.CallFlames:
-                                                                                        message.MessageId = 200714;
-                                                                                        MapFieldMessageParameters param19 = message.Param;
-                                                                                        param19[0] = _unit;
-                                                                                        message.Param = param19;
-                                                                                        message.Result = -1;
-                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).SendMapFieldMessage(ref message);
+                                                                                        Ability callFlamesAbility = GetEngine().GamePack.AbilityControl[Magic.Abilities.AbilityId.CallFlames];
+                                                                                        CombatStrike callFlamesAbilityStrike = new(_unit);
+                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeAbilityStrike(callFlamesAbility, strike: callFlamesAbilityStrike, visit: visit));
                                                                                         EffectPaths.CreateFire(100, endX, endY, engine: GetEngine());
                                                                                         break;
                                                                                     case Magic.Abilities.AbilityId.Values.SpellCasting:
@@ -772,15 +713,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                                             case BattleEffectType.Breath:
                                                                                                 if (effect.TargetX > 0)
                                                                                                 {
-                                                                                                    message.MessageId = 200723;
-                                                                                                    MapFieldMessageParameters param20 = message.Param;
-                                                                                                    param20[0] = _unit;
-                                                                                                    message.Param = param20;
-                                                                                                    MapFieldMessageParameters param21 = message.Param;
-                                                                                                    param21[1] = Magic.Spells.MsgArgIds.FromSpell(effect.SpellIndex);
-                                                                                                    message.Param = param21;
-                                                                                                    message.Result = -1;
-                                                                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(effect.TargetX, effect.TargetY).SendMapFieldMessage(ref message);
+                                                                                                    Spell breathSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(effect.SpellIndex))];
+                                                                                                    CombatStrike breathSpellStrike = new(_unit);
+                                                                                                    GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(effect.TargetX, effect.TargetY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(breathSpell, strike: breathSpellStrike, visit: visit));
                                                                                                 }
 
                                                                                                 break;
@@ -788,12 +723,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                                                 switch (SpellIdExtensions.ToOriginal(effect.SpellIndex))
                                                                                                 {
                                                                                                     case Magic.Spells.SpellId.Values.GreatHail:
-                                                                                                        message.MessageId = 200710;
-                                                                                                        MapFieldMessageParameters param22 = message.Param;
-                                                                                                        param22[0] = _unit;
-                                                                                                        message.Param = param22;
-                                                                                                        message.Result = -1;
-                                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).SendMapFieldMessage(ref message);
+                                                                                                        Spell greatHailSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.GreatHail];
+                                                                                                        CombatStrike greatHailStrike = new(_unit);
+                                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(greatHailSpell, strike: greatHailStrike, visit: visit));
                                                                                                         break;
                                                                                                     case Magic.Spells.SpellId.Values.Ooze:
                                                                                                         if (GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.Water && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.UndergroundWater && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Hill && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Ooze && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Obstacle && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.Lava && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.Border && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.Earth)
@@ -812,12 +744,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                                                 switch (SpellIdExtensions.ToOriginal(effect.SpellIndex))
                                                                                                 {
                                                                                                     case Magic.Spells.SpellId.Values.CallFlames:
-                                                                                                        message.MessageId = 200715;
-                                                                                                        MapFieldMessageParameters param23 = message.Param;
-                                                                                                        param23[0] = _unit;
-                                                                                                        message.Param = param23;
-                                                                                                        message.Result = -1;
-                                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).SendMapFieldMessage(ref message);
+                                                                                                        Spell callFlamesSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.CallFlames];
+                                                                                                        CombatStrike callFlamesSpellStrike = new(_unit);
+                                                                                                        GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(callFlamesSpell, strike: callFlamesSpellStrike, visit: visit));
                                                                                                         EffectPaths.CreateFire(100, endX, endY, engine: GetEngine());
                                                                                                         break;
                                                                                                     default:

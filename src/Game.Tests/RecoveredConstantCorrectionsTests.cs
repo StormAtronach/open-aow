@@ -863,17 +863,12 @@ public sealed class RecoveredConstantCorrectionsTests
             UnitGraphics = new UnitGraphicsResource(null) { Holder = EngineFixture.Engine },
         };
 
-        MapFieldMessage message = new() { MessageId = 200_713, HexNumber = 0 };
-        MapFieldMessageParameters parameters = message.Param;
-        parameters[1] = 0;
-        message.Param = parameters;
-
         const int seed = 88_888;
         int savedSeed = DelphiRandom.RandSeed;
         try
         {
             DelphiRandom.RandSeed = seed;
-            corpse.MapFieldMessageProc(ref message);
+            corpse.EndResurrection(null!, spellId: null, visit: new MapFieldVisit(field, HexNumber: 0));
         }
         finally
         {

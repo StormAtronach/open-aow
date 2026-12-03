@@ -25,5 +25,7 @@ public class FireBall : CombatSpell
         CombatInfo = spellCombatInfo;
     }
 
+    public override StrikeTargets StrikeReach => StrikeTargets.Units | StrikeTargets.AllWalls | StrikeTargets.Structures | StrikeTargets.Terrain;
+
     private static readonly string s_fireBallText = "Fireball";
 }

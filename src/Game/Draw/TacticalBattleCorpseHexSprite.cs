@@ -75,110 +75,111 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
     }
 
     // AoWTC.pas:4025
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public void BeginResurrection(SpellId? spellId, MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (Unit is not null)
+        if (visit.HexNumber != 0 || Unit is null)
         {
-            int x;
-            int y;
-            int n;
-            BattleEffectSprite effect;
-            if (message.MessageId == 200712 && message.HexNumber == 0)
-            {
-                int hexY = HexY;
-                int hexX = HexX;
-                if (CombatMap.Current.MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
-                {
-                    int hexY2 = HexY;
-                    int hexX2 = HexX;
-                    CombatMap.Current.MakeVisible(hexX2, hexY2, 0, radius: 5);
-                    int hexY3 = HexY;
-                    HexGeometry.HexToPixel(HexX, hexY3, out x, out y);
-                    for (int ring = 1; ring <= 3; ring++)
-                    {
-                        n = Random(5);
-                        int deltaX = Random(20) + (ring * 30);
-                        int deltaY = Random(20) + (ring * 30);
-                        for (int i = 0; i <= 17; i++)
-                        {
-                            effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
-                            effect.AbilityIndex = AbilityId.SpellCasting;
-                            effect.SpellIndex = SpellId.FromOriginal(message.Param[1].Int);
-                            deltaX = -deltaX;
-                            if (i is 1 or 3 or 5 or 7 or 9 or 11 or 13 or 15 or 17)
-                            {
-                                deltaY = -deltaY;
-                            }
+            return;
+        }
 
-                            double pi = Math.PI;
-                            double sin = Math.Sin((double)(((i * 5) + n) * pi) / 180);
-                            double mathPI = Math.PI;
-                            Point3DList path = effect.Path;
-                            EffectPaths.MakeLinePath(Round((double)Math.Cos((double)(((i * 5) + n) * mathPI) / 180) * deltaX) + x + 16, (Round((double)sin * deltaY) / 2) + y + 16, x + 16, y + 16, steps: 100, list: path);
-                            effect.Path = path;
-                        }
+        int hexY = HexY;
+        int hexX = HexX;
+        if (CombatMap.Current.MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
+        {
+            int hexY2 = HexY;
+            int hexX2 = HexX;
+            CombatMap.Current.MakeVisible(hexX2, hexY2, 0, radius: 5);
+            int hexY3 = HexY;
+            HexGeometry.HexToPixel(HexX, hexY3, out int x, out int y);
+            SpellId? normalizedSpell = SpellId.FromOriginal(SpellIdExtensions.ToOriginal(spellId));
+            for (int ring = 1; ring <= 3; ring++)
+            {
+                int n = Random(5);
+                int deltaX = Random(20) + (ring * 30);
+                int deltaY = Random(20) + (ring * 30);
+                for (int i = 0; i <= 17; i++)
+                {
+                    BattleEffectSprite effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                    effect.AbilityIndex = AbilityId.SpellCasting;
+                    effect.SpellIndex = normalizedSpell;
+                    deltaX = -deltaX;
+                    if (i is 1 or 3 or 5 or 7 or 9 or 11 or 13 or 15 or 17)
+                    {
+                        deltaY = -deltaY;
                     }
 
-                    return;
+                    double pi = Math.PI;
+                    double sin = Math.Sin((double)(((i * 5) + n) * pi) / 180);
+                    double mathPI = Math.PI;
+                    Point3DList path = effect.Path;
+                    EffectPaths.MakeLinePath(Round((double)Math.Cos((double)(((i * 5) + n) * mathPI) / 180) * deltaX) + x + 16, (Round((double)sin * deltaY) / 2) + y + 16, x + 16, y + 16, steps: 100, list: path);
+                    effect.Path = path;
                 }
             }
+        }
+    }
 
-            if (message.MessageId == 200713 && message.HexNumber == 0)
+    // AoWTC.pas:4025
+    public void EndResurrection(CombatUnit caster, SpellId? spellId, MapFieldVisit visit)
+    {
+        if (visit.HexNumber != 0 || Unit is null)
+        {
+            return;
+        }
+
+        int hexY = HexY;
+        int hexX = HexX;
+        if (CombatMap.Current.MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
+        {
+            int hexY2 = HexY;
+            HexGeometry.HexToPixel(HexX, hexY2, out int x, out int y);
+            int n = Random(6) + 25;
+            int rawSpellId = SpellIdExtensions.ToOriginal(spellId);
+            SpellId? normalizedSpell = SpellId.FromOriginal(rawSpellId);
+            for (int i = 1; i <= n - 1; i++)
             {
-                int hexY = HexY;
-                int hexX = HexX;
-                if (CombatMap.Current.MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
-                {
-                    int hexY2 = HexY;
-                    HexGeometry.HexToPixel(HexX, hexY2, out x, out y);
-                    n = Random(6) + 25;
-                    for (int i = 1; i <= n - 1; i++)
-                    {
-                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
-                        effect.AbilityIndex = AbilityId.SpellCasting;
-                        effect.SpellIndex = SpellId.FromOriginal(message.Param[1].Int);
-                        // AoWTC.pas:4064,4066. AoWTCPCK.dpl 0x0042414C holds 0.1 for both horizontal and vertical speed.
-                        float speed = (float)((Random(10) + 10) * 0.1);
-                        float gravity = (float)0.5;
-                        float vz = (float)((Random(50) + 50) * 0.1);
-                        float z = 0;
-                        Point3DList path2 = effect.Path;
-                        EffectPaths.MakeArcPath(x + 16, y + 16, angle: i * 360 / n, ref z, speed, ref vz, gravity, list: path2);
-                        effect.Path = path2;
-                    }
-
-                    switch (message.Param[1].Int)
-                    {
-                        case 130:
-                            RandSeed = StrategicMap.Current.Random(16777215);
-                            CombatAction? animateAction = GamePack.Current.SpellControl[SpellId.AnimateDead].CreateCombatAction(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
-                            CombatMap.Current.Combat.ExecuteCombatAction(animateAction);
-                            _ = animateAction.Release();
-                            break;
-                        case 129:
-                            RandSeed = StrategicMap.Current.Random(16777215);
-                            CombatAction? raiseAction = GamePack.Current.SpellControl[SpellId.RecallSpirits].CreateCombatAction(message.Param[0].As<CombatObject>(), target: Unit, chargeMana: false);
-                            CombatMap.Current.Combat.ExecuteCombatAction(raiseAction);
-                            _ = raiseAction.Release();
-                            break;
-                        default:
-                            break;
-                    }
-
-                    if (Unit.GetEnabled())
-                    {
-                        TacticalBattleUnitHexSprite unitHexSprite = new(null) { Holder = CreationHolder() };
-                        unitHexSprite.Initialize(Unit);
-                        unitHexSprite.SetDirection((Random(6) + 1).TruncateToByte());
-                        int hexY3 = HexY;
-                        int hexX2 = HexX;
-                        _ = CombatMap.Current.PlaceHex(unitHexSprite, hexX2, hexY3, L: 0);
-                    }
-
-                    Dispose();
-                }
+                BattleEffectSprite effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                effect.AbilityIndex = AbilityId.SpellCasting;
+                effect.SpellIndex = normalizedSpell;
+                // AoWTC.pas:4064,4066. AoWTCPCK.dpl 0x0042414C holds 0.1 for both horizontal and vertical speed.
+                float speed = (float)((Random(10) + 10) * 0.1);
+                float gravity = (float)0.5;
+                float vz = (float)((Random(50) + 50) * 0.1);
+                float z = 0;
+                Point3DList path2 = effect.Path;
+                EffectPaths.MakeArcPath(x + 16, y + 16, angle: i * 360 / n, ref z, speed, ref vz, gravity, list: path2);
+                effect.Path = path2;
             }
+
+            switch (rawSpellId)
+            {
+                case 130:
+                    RandSeed = StrategicMap.Current.Random(16_777_215);
+                    CombatAction? animateAction = GamePack.Current.SpellControl[SpellId.AnimateDead].CreateCombatAction(caster, target: Unit, chargeMana: false);
+                    CombatMap.Current.Combat.ExecuteCombatAction(animateAction);
+                    _ = animateAction.Release();
+                    break;
+                case 129:
+                    RandSeed = StrategicMap.Current.Random(16_777_215);
+                    CombatAction? raiseAction = GamePack.Current.SpellControl[SpellId.RecallSpirits].CreateCombatAction(caster, target: Unit, chargeMana: false);
+                    CombatMap.Current.Combat.ExecuteCombatAction(raiseAction);
+                    _ = raiseAction.Release();
+                    break;
+                default:
+                    break;
+            }
+
+            if (Unit.GetEnabled())
+            {
+                TacticalBattleUnitHexSprite unitHexSprite = new(null) { Holder = CreationHolder() };
+                unitHexSprite.Initialize(Unit);
+                unitHexSprite.SetDirection((Random(6) + 1).TruncateToByte());
+                int hexY3 = HexY;
+                int hexX2 = HexX;
+                _ = CombatMap.Current.PlaceHex(unitHexSprite, hexX2, hexY3, L: 0);
+            }
+
+            Dispose();
         }
     }
 

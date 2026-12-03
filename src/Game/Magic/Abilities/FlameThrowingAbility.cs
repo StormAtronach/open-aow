@@ -18,6 +18,8 @@ public class FlameThrowingAbility : BreathAbility
         DamageTypesRangedAttack = DamageTypes.Fire;
     }
 
+    public override StrikeTargets StrikeReach => StrikeTargets.Units | StrikeTargets.Structures | StrikeTargets.Terrain;
+
     // AoWAb.PAS:4943
     public override void GetOffensiveStrength(AbilityOwner owner, ref int strength, ref DamageTypes types)
     {
