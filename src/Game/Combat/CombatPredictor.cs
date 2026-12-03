@@ -371,6 +371,9 @@ public sealed class CombatPredictor : IDisposable
                 }
 
                 Invalid = 1;
+                // The cached results counted the unit this prune removes.
+                _superiority = -1;
+                _efficiency = -1;
                 _allUnits.Delete(i);
                 // ExecuteCombatRound prunes and then walks _activeUnits. Drop the wrapper here so
                 // that walk does not call a predictor unit this prune just disposed.
@@ -386,8 +389,15 @@ public sealed class CombatPredictor : IDisposable
     }
 
     // CombatPredictor.pas:489
-    public CombatPredictorUnit AddUnit(Troop? troop, int side, int behindWall)
+    // A retired troop is gone for the AI, so it gets no slot and adds no strength. A disposed troop
+    // throws from its strength read.
+    public CombatPredictorUnit? AddUnit(Troop? troop, int side, int behindWall)
     {
+        if (troop is { IsRetired: true, IsDisposed: false })
+        {
+            return null;
+        }
+
         CombatPredictorUnit u = new();
         u.Setup(troop, predictor: (CombatPredictor)(object)this, side);
         u.BehindWall = behindWall;

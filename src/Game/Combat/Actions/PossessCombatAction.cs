@@ -50,8 +50,11 @@ public class PossessCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
             target.SetUnit(null);
             target.DestroyObject();
             Troop? oldUnit = source.Troop;
+            // The original also takes AddRef on oldUnit here and releases it last (AoWAb.PAS:2504, 2525),
+            // which only kept the killed troop alive for the reads below. The operation pin keeps it
+            // live instead: source.SetUnit(newUnit) retires the killed troop it then holds last, and
+            // the pin exit disposes it once, where the original's last Release did.
             using Troop.OperationPin oldUnitPin = oldUnit.PinOperation();
-            _ = oldUnit.AddRef();
             oldUnit.Killed();
             oldUnit.SetOwner(null);
             source.SetUnit(newUnit);
@@ -77,7 +80,6 @@ public class PossessCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
             data?.SourceExperience = source.Troop.UnitLevel + experience;
 
             _ = newUnit.Release();
-            _ = oldUnit.Release();
         }
     }
 
