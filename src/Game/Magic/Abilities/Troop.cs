@@ -286,6 +286,53 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
     }
 
+    // The battle units whose Troop points at this troop. CombatUnit.SetUnit raises it through
+    // AddBattlePin and lowers it through ReleaseBattlePin.
+    private int _battlePins;
+
+    // True while some CombatUnit.Troop points at this troop.
+    internal bool IsHeldByBattle => _battlePins > 0;
+
+    // Takes a battle unit's pin: the battle count, plus a holder pin for a counted or retired troop,
+    // so a retirement while the battle unit holds the troop waits for the unit to let go.
+    // Returns whether the holder pin was taken.
+    internal bool AddBattlePin()
+    {
+        ThrowIfDisposed();
+        bool holdsPin = AddHolderPin();
+        _battlePins += 1;
+        return holdsPin;
+    }
+
+    // Gives back a battle unit's pin. The holder pin goes back first, so an underflow of the
+    // battle count throws only after the unit's own pin is released. Returns true when the troop
+    // is disposed, before or by this release, so the unit skips Release.
+    internal bool ReleaseBattlePin(bool holdsPin)
+    {
+        bool isDisposed;
+        if (IsDisposed)
+        {
+            if (holdsPin)
+            {
+                DropDisposedHolderPin();
+            }
+
+            isDisposed = true;
+        }
+        else
+        {
+            isDisposed = holdsPin && ReleaseHolderPin();
+        }
+
+        if (_battlePins <= 0)
+        {
+            throw new InvalidOperationException("Troop battle pins underflowed.");
+        }
+
+        _battlePins -= 1;
+        return isDisposed;
+    }
+
     internal void Retire()
     {
         ThrowIfDisposed();

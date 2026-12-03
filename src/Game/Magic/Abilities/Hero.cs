@@ -95,23 +95,6 @@ public partial class Hero : Troop
 
     public bool Registered { get; set; }
 
-    // CombatUnit.SetUnit raises this while its Troop points at this hero, and lowers it on every clear.
-    private int _battleHolds;
-
-    internal void AddBattleHold() => _battleHolds += 1;
-
-    internal void ReleaseBattleHold()
-    {
-        if (_battleHolds <= 0)
-        {
-            throw new InvalidOperationException("Hero battle holds underflowed.");
-        }
-
-        _battleHolds -= 1;
-    }
-
-    internal bool HeldByBattle => _battleHolds > 0;
-
     // Hero.PAS:631
     public override void Dispose()
     {
@@ -890,9 +873,9 @@ public partial class Hero : Troop
         ThrowIfDisposed();
         using (PinOperation())
         {
-            // HeldByBattle is true only while some CombatUnit.Troop points at this hero.
+            // IsHeldByBattle is true only while some CombatUnit.Troop points at this hero.
             // Out-of-battle kills never enter SetUnit, so the count stays 0.
-            bool retireUnregistered = Owner is not null && CanRetire && !HeldByBattle;
+            bool retireUnregistered = Owner is not null && CanRetire && !IsHeldByBattle;
             for (int i = Inventory.Items.Count - 1; i >= 0; i--)
             {
                 if (Inventory.Items.GetItem(i) is not null)

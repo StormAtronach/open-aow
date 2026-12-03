@@ -622,36 +622,51 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1358
+    // A departing troop leaves play here when it can retire, has no owner once the party lets go,
+    // and this unit holds its last count: a troop killed in the battle, one the battle created or
+    // decayed, or a logbook or viewer copy. The unit retires it, so the battle pin release disposes
+    // it once, or a later operation pin does. A troop that another holder still counts (an AI
+    // predictor, an AI group, a caller's own transfer hold) and a survivor back on a map army keep
+    // the counted path, and the holder that lets go last ends them as in the original.
     public virtual void SetUnit(Troop? troop)
     {
         Troop? u = Troop;
         if (u != troop)
         {
-            CombatParty? party;
             if (u is not null)
             {
-                party = _party;
+                CombatParty? party = _party;
                 if (party is not null && !u.IsDisposed && u.Owner == party.Army)
                 {
                     u.SetOwner(null);
                 }
 
-                bool heldPin = _holdsBattlePin;
-                _holdsBattlePin = false;
-                if (u is Hero departingHero)
+                if (u is { IsDisposed: false, IsRetired: false, CanRetire: true, Owner: null, RefCount: 1 })
                 {
-                    departingHero.ReleaseBattleHold();
+                    u.Retire();
                 }
 
+                bool holdsPin = _holdsBattlePin;
+                _holdsBattlePin = false;
                 Troop = null;
-                if (u.IsDisposed)
+                bool isDisposed;
+                try
                 {
-                    if (heldPin)
-                    {
-                        u.DropDisposedHolderPin();
-                    }
+                    isDisposed = u.ReleaseBattlePin(holdsPin);
                 }
-                else if (!heldPin || !u.ReleaseHolderPin())
+                catch
+                {
+                    // A battle count underflow throws after the holder pin is back. The count
+                    // goes back too, so this unit keeps nothing of a troop it let go.
+                    if (!u.IsDisposed)
+                    {
+                        _ = u.Release();
+                    }
+
+                    throw;
+                }
+
+                if (!isDisposed)
                 {
                     _ = u.Release();
                 }
@@ -659,50 +674,46 @@ public class CombatUnit : CombatObject
 
             if (troop is not null)
             {
-                _ = troop.AddRef();
-                Troop = troop;
-                try
-                {
-                    if (troop is Hero arrivingHero)
-                    {
-                        arrivingHero.AddBattleHold();
-                    }
-
-                    party = _party;
-                    if (party is not null && !Status.Contains(CombatObjectStatuses.Destroyed) && !troop.IsRetired)
-                    {
-                        _ = party.Army.AddUnit(Troop);
-                    }
-
-                    _holdsBattlePin = troop.AddHolderPin();
-                }
-                catch
-                {
-                    if (troop is Hero arrivingHero)
-                    {
-                        arrivingHero.ReleaseBattleHold();
-                    }
-
-                    _holdsBattlePin = false;
-                    Troop = null;
-                    if (!troop.IsDisposed)
-                    {
-                        _ = troop.Release();
-                    }
-
-                    throw;
-                }
-            }
-            else
-            {
-                _holdsBattlePin = false;
-                Troop = null;
+                InstallTroop(troop);
             }
         }
 
         if (Status.Contains(CombatObjectStatuses.Activated))
         {
             UpdateUnitGraphicsResource();
+        }
+    }
+
+    // The install half of SetUnit. The battle pin comes right after the count and before the party
+    // army add, so a retirement while the troop joins the party army waits for this unit. A throw
+    // gives the battle pin back before the count.
+    private void InstallTroop(Troop troop)
+    {
+        _ = troop.AddRef();
+        Troop = troop;
+        bool isPinned = false;
+        try
+        {
+            _holdsBattlePin = troop.AddBattlePin();
+            isPinned = true;
+            CombatParty? party = _party;
+            if (party is not null && !Status.Contains(CombatObjectStatuses.Destroyed) && !troop.IsRetired)
+            {
+                _ = party.Army.AddUnit(troop);
+            }
+        }
+        catch
+        {
+            bool holdsPin = _holdsBattlePin;
+            _holdsBattlePin = false;
+            Troop = null;
+            bool isDisposed = isPinned ? troop.ReleaseBattlePin(holdsPin) : troop.IsDisposed;
+            if (!isDisposed)
+            {
+                _ = troop.Release();
+            }
+
+            throw;
         }
     }
 
