@@ -51,6 +51,12 @@ public class Ability : EngineObject
 
     public AbilitySelectionTypes SelectionTypes { get; set; }
 
+    /// <summary>Tactical battle target classes reached when this ability triggers an area strike.</summary>
+    public virtual StrikeTargets StrikeReach => StrikeTargets.None;
+
+    /// <summary>Creates the damage combat action applied to a tactical battle unit hit by this ability strike.</summary>
+    public virtual DamageCombatAction? CreateStrikeCombatAction(CombatObject attacker, CombatUnit target) => null;
+
     // Ability.PAS:1245
     public override void Dispose()
     {

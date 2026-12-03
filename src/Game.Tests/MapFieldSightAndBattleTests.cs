@@ -1,10 +1,12 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
+using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World;
 using Aow.Game.World.Map;
+using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 
 namespace Aow.Game.Tests;
@@ -150,13 +152,29 @@ public sealed class MapFieldSightAndBattleTests
     private sealed class RecordingCity(int priority, bool initializeReturnsTrue) : City(null!, holder: EngineFixture.Engine)
     {
         public int InitializeCalls { get; private set; }
+        public Battle? LastBattle { get; private set; }
+        public ArmyHexSprite? LastAttacker { get; private set; }
 
         public override int GetShowPriority() => priority;
+
+        public override sbyte? GetIndependentRelation(MapFieldVisit visit) => null;
 
         public override bool? InitializeCombat(Battle battle, ArmyHexSprite attacker, MapFieldVisit visit)
         {
             InitializeCalls++;
+            LastBattle = battle;
+            LastAttacker = attacker;
             return initializeReturnsTrue ? true : null;
+        }
+    }
+
+    private sealed class TestCombatMoveTokenEvent : ArmyCombatMoveTokenEvent
+    {
+        public TestCombatMoveTokenEvent(ArmyHexSprite attacker, MapCoordinate destination) : base(null)
+        {
+            Holder = EngineFixture.Engine;
+            ArmyHexSprite = attacker;
+            _ = Path.Add(new PathStep(destination, MoveCost: 0));
         }
     }
 
@@ -404,18 +422,37 @@ public sealed class MapFieldSightAndBattleTests
         Assert.Equal(1, midWall.WallTypeCalls);
         Assert.Equal(0, trailingWall.WallTypeCalls);
 
-        RecordingCity trailingCity = new(priority: 4, initializeReturnsTrue: true);
-        RecordingCity midCity = new(priority: 5, initializeReturnsTrue: true);
-        RecordingCity highCity = new(priority: 6, initializeReturnsTrue: false);
-        _ = field.AddHexSprite(trailingCity, hexNumber: 0);
-        _ = field.AddHexSprite(midCity, hexNumber: 0);
-        _ = field.AddHexSprite(highCity, hexNumber: 0);
+        (StrategicMap map, MapLevel level, IDisposable restore) = CreateSmallStrategicMap();
+        using (restore)
+        {
+            _ = AddPlayer(map, race: 0);
+            _ = AddPlayer(map, race: 1);
 
-        bool? initialized = field.Ask<City, bool>((city, visit) => city.InitializeCombat(battle: null!, attacker: null!, visit: visit));
-        Assert.True(initialized);
-        Assert.Equal(1, highCity.InitializeCalls);
-        Assert.Equal(1, midCity.InitializeCalls);
-        Assert.Equal(0, trailingCity.InitializeCalls);
+            MapField attackerField = level.GetField(1, 2);
+            ArmyHexSprite attackerSprite = new(attackerField) { Holder = EngineFixture.Engine };
+            attackerSprite.Army!.Player = new PlayerId(1);
+            _ = attackerField.AddHexSprite(attackerSprite, hexNumber: 0);
+
+            MapField targetField = level.GetField(2, 2);
+            RecordingCity trailingCity = new(priority: 4, initializeReturnsTrue: true);
+            RecordingCity midCity = new(priority: 5, initializeReturnsTrue: true);
+            RecordingCity highCity = new(priority: 6, initializeReturnsTrue: false);
+            _ = targetField.AddHexSprite(trailingCity, hexNumber: 0);
+            _ = targetField.AddHexSprite(midCity, hexNumber: 0);
+            _ = targetField.AddHexSprite(highCity, hexNumber: 0);
+
+            using TestCombatMoveTokenEvent combatMove = new(attackerSprite, destination: new MapCoordinate(2, 2, 0));
+            _ = combatMove.ProbeCombatParties();
+
+            Assert.Equal(1, highCity.InitializeCalls);
+            Assert.Equal(1, midCity.InitializeCalls);
+            Assert.Equal(0, trailingCity.InitializeCalls);
+            Assert.NotNull(midCity.LastBattle);
+            Assert.Same(attackerSprite, midCity.LastAttacker);
+
+            attackerSprite.SetOwner(null);
+            attackerSprite.Dispose();
+        }
     }
 
     [Fact]
@@ -442,7 +479,7 @@ public sealed class MapFieldSightAndBattleTests
             // Real Battle.GetCombatResultText: midLastWriter returns "" after highFirstWriter returns
             // "first", so the last non-null writer wins and GetCombatResultText falls back to default text.
             string fallbackText = battle.GetCombatResultText();
-            Assert.NotEqual("first", fallbackText);
+            Assert.Equal("Battle Drawn", fallbackText);
             Assert.Equal(1, highFirstWriter.CombatTextCalls);
             Assert.Equal(1, midLastWriter.CombatTextCalls);
             Assert.Equal(1, trailing.CombatTextCalls);

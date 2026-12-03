@@ -25,5 +25,7 @@ public class DiseaseCloud : CombatSpell
         CombatInfo = spellCombatInfo;
     }
 
+    public override StrikeTargets StrikeReach => StrikeTargets.Units;
+
     private static readonly string s_diseaseCloudText = "Disease Cloud";
 }

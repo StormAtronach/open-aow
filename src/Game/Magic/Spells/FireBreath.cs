@@ -26,5 +26,7 @@ public class FireBreath : CombatSpell
         CombatInfo = spellCombatInfo;
     }
 
+    public override StrikeTargets StrikeReach => StrikeTargets.Units | StrikeTargets.Structures | StrikeTargets.Terrain;
+
     private static readonly string s_fireBreathText = "Fire Breath";
 }
