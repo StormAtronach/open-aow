@@ -231,7 +231,7 @@ public sealed class CampaignTransferSettings : EngineObject
                     copyItem = item.Copy<Item>(GetEngine());
                     copyItem.SetOwner(Items);
                     copyItem.ItemId = Leader.UnitId;
-                    _ = copyItem.Release();
+                    copyItem.DisposeIfUnheld();
                 }
             }
 
@@ -244,7 +244,7 @@ public sealed class CampaignTransferSettings : EngineObject
                     copyItem = item.Copy<Item>(GetEngine());
                     copyItem.SetOwner(Items);
                     copyItem.ItemId = Leader.UnitId;
-                    _ = copyItem.Release();
+                    copyItem.DisposeIfUnheld();
                 }
             }
 
@@ -270,7 +270,7 @@ public sealed class CampaignTransferSettings : EngineObject
                                 copyItem = item.Copy<Item>(GetEngine());
                                 copyItem.SetOwner(Items);
                                 copyItem.ItemId = hero.UnitId;
-                                _ = copyItem.Release();
+                                copyItem.DisposeIfUnheld();
                             }
                         }
 
@@ -283,7 +283,7 @@ public sealed class CampaignTransferSettings : EngineObject
                                 copyItem = item.Copy<Item>(GetEngine());
                                 copyItem.SetOwner(Items);
                                 copyItem.ItemId = hero.UnitId;
-                                _ = copyItem.Release();
+                                copyItem.DisposeIfUnheld();
                             }
                         }
 
@@ -604,7 +604,7 @@ public sealed class CampaignTransferSettings : EngineObject
                             SelectedItems.Delete(j);
                         }
 
-                        _ = itemItem.Release();
+                        itemItem.DisposeIfUnheld();
                     }
                 }
 
@@ -639,7 +639,7 @@ public sealed class CampaignTransferSettings : EngineObject
                             SelectedItems.Delete(j);
                         }
 
-                        _ = itemItem.Release();
+                        itemItem.DisposeIfUnheld();
                     }
                 }
 
@@ -655,8 +655,12 @@ public sealed class CampaignTransferSettings : EngineObject
                 int item = SelectedItems[i];
                 itemItem = Items.GetItem(item).Copy<Item>(GetEngine());
                 GetEngine().StrategicMap.ItemControl.RegisterItem(itemItem);
-                _ = itemItem.PlaceOnMap(GetEngine().StrategicMap, (sbyte)x, (sbyte)y, (sbyte)l);
-                _ = itemItem.Release();
+                if (!itemItem.IsDisposed)
+                {
+                    _ = itemItem.PlaceOnMap(GetEngine().StrategicMap, (sbyte)x, (sbyte)y, (sbyte)l);
+                }
+
+                itemItem.DisposeIfUnheld();
             }
 
             GetEngine().StrategicMap.SynchronizeEnd();

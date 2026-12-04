@@ -27,13 +27,12 @@ namespace Aow.Game.Magic.Abilities;
 // description, graphics index, hidden, availability, attack, defense, damage, resistance
 public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner>
 {
-    [SuppressMessage("Style", "IDE0290", Justification = "Item.SetOwner calls AddRef and Release around AddChild. The count starts at 0, so Release reaches 0 and Dispose runs, and the constructor then stores 1. ItemLibrary.cs:51 reads LibraryId during that AddChild and stamps an id when the id is not positive, and the constructor then stores -1.")]
+    [SuppressMessage("Style", "IDE0290", Justification = "LibraryId is stored after the base constructor. AddChild during that constructor reads LibraryId and stamps an id when the id is not positive, and the constructor then stores -1.")]
     public Item(CustomNode? owner) : base(owner)
     {
         _itemGraphicsIndex = -1;
         _description = [];
         LibraryId = -1;
-        RefCount = 1;
     }
 
     public new const int ClassId = 131_688;
@@ -51,7 +50,28 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     public string OwnerName { get; set; } = "";
 
     public ItemStatuses Status { get; set; }
-    public int RefCount { get; private set; }
+
+    // Operational methods throw once the item has ended. A plain read does not. The call that is
+    // ending the item still runs SetOwner and Deactivate.
+    [ThreadStatic]
+    private static Item? s_disposingItem;
+
+    // True when a holder besides the registry has the item. Generation reads the opposite as the free pool.
+    public bool IsSpawned => Owner is not null;
+
+    internal bool IsDisposed { get; private set; }
+
+    private void ThrowIfDisposed()
+        => ObjectDisposedException.ThrowIf(IsDisposed && !ReferenceEquals(this, s_disposingItem), instance: this);
+
+    // The creator or a non-owning slot is done with the item. It ends unless an owner or the registry keeps it.
+    internal void DisposeIfUnheld()
+    {
+        if (!IsDisposed && Owner is null && !Status.Contains(ItemStatuses.Registered))
+        {
+            Dispose();
+        }
+    }
 
     public int LibraryId { get; set; }
     public string LibraryName { get; set; } = "";
@@ -73,40 +93,64 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     public int Resistance { get; private set; }
 
     // Army.PAS:4220
+    // One call ends the item. A second call returns.
     public override void Dispose()
     {
-        _ = AddRef();
-        if (Status.Contains(ItemStatuses.Activated))
+        if (IsDisposed)
         {
-            Deactivate();
+            return;
         }
 
-        if (Status.Contains(ItemStatuses.Registered))
+        Item? previousDisposing = s_disposingItem;
+        s_disposingItem = this;
+        try
         {
-            GetEngine().StrategicMap.ItemControl.UnregisterItem(this);
+            IsDisposed = true;
+            if (Status.Contains(ItemStatuses.Activated))
+            {
+                Deactivate();
+            }
+
+            if (Status.Contains(ItemStatuses.Registered))
+            {
+                GetEngine().StrategicMap.ItemControl.UnregisterItem(this);
+            }
+
+            base.Dispose();
         }
-        base.Dispose();
+        finally
+        {
+            s_disposingItem = previousDisposing;
+        }
     }
 
     // Army.PAS:4241
+    // The registry does not own the item. Leaving the last holder of an unregistered item ends it.
     public override void SetOwner(CustomNode? owner)
     {
-        if (owner != Owner)
+        ThrowIfDisposed();
+
+        if (owner == Owner)
         {
-            _ = AddRef();
-            _ = (Owner?.RemoveChild(this));
+            return;
+        }
 
-            SetOwnerWithoutNotify(owner);
-            if (Owner is not null)
-            {
-                if (Owner.AddChild(this) == -1)
-                {
-                    SetOwnerWithoutNotify(null);
-                }
-            }
+        _ = Owner?.RemoveChild(this);
+        SetOwnerWithoutNotify(owner);
+        if (Owner is not null && Owner.AddChild(this) == -1)
+        {
+            SetOwnerWithoutNotify(null);
+        }
 
-            Changed();
-            _ = Release();
+        if (ReferenceEquals(this, s_disposingItem))
+        {
+            return;
+        }
+
+        Changed();
+        if (Owner is null && !Status.Contains(ItemStatuses.Registered))
+        {
+            Dispose();
         }
     }
 
@@ -114,6 +158,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // The text-only branches of the original ReadWrite served the text and translate streams. The tree has no such mode.
     public override void PersistFields(IPersister persister)
     {
+        ThrowIfDisposed();
         base.PersistFields(persister);
         // Under the text-only mode of the translate stream the original visits an item of a library
         // only for its owner name, and that only inside an item library, and never visits the
@@ -153,30 +198,10 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         }
     }
 
-    // Army.PAS:4229
-    public override int AddRef()
-    {
-        RefCount += 1;
-        return RefCount;
-    }
-
-    // Army.PAS:4232
-    public override int Release()
-    {
-        RefCount -= 1;
-        int count = RefCount;
-        int result = count;
-        if (count == 0)
-        {
-            Dispose();
-        }
-
-        return result;
-    }
-
     // Army.PAS:4510
     public override void MessageProc(ref EngineMessage message, EngineObject? sender)
     {
+        ThrowIfDisposed();
         base.MessageProc(ref message, sender);
         if (message.MessageId == 65541)
         {
@@ -188,15 +213,9 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4311
     public override void SetArrayOwner(CustomNode owner, int index)
     {
-        _ = AddRef();
+        ThrowIfDisposed();
         base.SetArrayOwner(owner, index);
-        if (Owner is not null)
-        {
-            _ = AddRef();
-        }
-
         Changed();
-        _ = Release();
     }
 
     // Army.PAS:4399
@@ -220,6 +239,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4345
     public override void Changed()
     {
+        ThrowIfDisposed();
         if (Status.Contains(ItemStatuses.Registered))
         {
             GetEngine().StrategicMap.ItemControl.NotifyItemChanged(this);
@@ -229,6 +249,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4276
     public bool CanUse(Hero hero, ref string reason)
     {
+        ThrowIfDisposed();
         bool result;
         if (ItemType == ItemType.Scroll && _spellId is not null)
         {
@@ -255,6 +276,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4296
     public bool Use(Hero hero)
     {
+        ThrowIfDisposed();
         string reason = "";
         if (CanUse(hero, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(hero.Player).GetBusy())
         {
@@ -277,6 +299,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4255
     public bool ExecuteUse(Hero hero)
     {
+        ThrowIfDisposed();
         string reason = "";
         // { Original reports success even when CanUse rejects the item. }
         if (CanUse(hero, ref reason))
@@ -313,6 +336,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4418
     public void Show(int X, int Y, in LockedSurface surface)
     {
+        ThrowIfDisposed();
         ItemGraphics? graphics = GetEngine().GamePack.ItemGraphicsResources.GetItemGraphics(_itemGraphicsIndex);
         if (graphics is not null)
         {
@@ -325,12 +349,17 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4331
     public void Activate()
     {
+        ThrowIfDisposed();
         if (!Status.Contains(ItemStatuses.Activated))
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.Status.Contains(HexSpriteMapStatuses.Editting) || strategicMap.Day == 0)
             {
                 UpdateFromLibrary();
+                if (IsDisposed)
+                {
+                    return;
+                }
             }
 
             Status |= ItemStatuses.Activated;
@@ -340,6 +369,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4340
     public void Deactivate()
     {
+        ThrowIfDisposed();
         if (Status.Contains(ItemStatuses.Activated))
         {
             Status &= ~ItemStatuses.Activated;
@@ -355,6 +385,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4356
     public LibraryImage? GetImage()
     {
+        ThrowIfDisposed();
         ItemGraphics? graphics = GetEngine().GamePack.ItemGraphicsResources.GetItemGraphics(_itemGraphicsIndex);
         LibraryImage? result;
         if (graphics is not null)
@@ -393,6 +424,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4381
     public void UpdateFromLibrary()
     {
+        ThrowIfDisposed();
         if (LibraryId != -1)
         {
             Item? item = GetEngine().GamePack.ItemLibraries.FindItem(LibraryName, LibraryId);
@@ -418,11 +450,16 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     }
 
     // Army.PAS:4415
-    public void SetItemGraphicsIndex(int value) => _itemGraphicsIndex = value;
+    public void SetItemGraphicsIndex(int value)
+    {
+        ThrowIfDisposed();
+        _itemGraphicsIndex = value;
+    }
 
     // Army.PAS:4430
     public void SetItemType(ItemType value)
     {
+        ThrowIfDisposed();
         Attack = 0;
         Defense = 0;
         Resistance = 0;
@@ -439,6 +476,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4474
     public bool PlaceOnMap(GameMap? map, sbyte x, sbyte y, sbyte level)
     {
+        ThrowIfDisposed();
         if (x >= 0 && y >= 0 && level >= 0 && x < map.MapContainer.Width && y < map.MapContainer.Height && level < map.MapContainer.LevelCount && map.MapContainer.GetField(x, y, level).Terrain != TerrainType.Border)
         {
             ItemHexSprite? hexSprite = map.MapContainer.GetField(x, y, level).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);

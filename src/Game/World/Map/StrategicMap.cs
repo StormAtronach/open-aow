@@ -731,7 +731,7 @@ public sealed partial class StrategicMap : GameMap
         {
             Item copiedItem = GetEngine().GamePack.ItemLibraries.SystemLibrary.Items.GetItem(i).Copy<Item>(GetEngine());
             ItemControl.RegisterItem(copiedItem);
-            _ = copiedItem.Release();
+            copiedItem.DisposeIfUnheld();
         }
 
         for (int i = 0, last = GetEngine().GamePack.HeroLibraries.SystemLibrary.Heroes.Count - 1; i <= last; i++)
