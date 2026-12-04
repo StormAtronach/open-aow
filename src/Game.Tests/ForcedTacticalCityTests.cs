@@ -13,6 +13,7 @@ using Aow.Game.World;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
+using Aow.Game.World.Terrain;
 
 namespace Aow.Game.Tests;
 
@@ -24,7 +25,7 @@ namespace Aow.Game.Tests;
 [EngineState]
 public sealed class ForcedTacticalCityTests
 {
-    private sealed class Breacher(CustomNode? owner) : Troop(owner)
+    private sealed class FixedTroop(CustomNode? owner) : Troop(owner)
     {
         public override int Moves => 40;
 
@@ -34,6 +35,11 @@ public sealed class ForcedTacticalCityTests
 
         public override int GetHits() => 16;
 
+        // A melee strike with these values damages the defender.
+        public override int GetAttack() => 5;
+
+        public override int GetDamage() => 5;
+
         // Ability 0 is unset, so the move-type scan never reads an empty ability slot. Walking keeps the unit on grass.
         public override MoveTypes GetMoveTypes() => MoveTypes.Walking;
 
@@ -42,6 +48,48 @@ public sealed class ForcedTacticalCityTests
 
         // The party army asks for morale while it adopts the unit. This unit has no race record.
         public override int GetUnitMoraleValue(PlayerId? player, int independentRelation) => 0;
+
+        internal static FixedTroop With(AbilityId? ability)
+        {
+            FixedTroop troop = new(null) { Holder = EngineFixture.Engine };
+            if (ability is { } set)
+            {
+                troop.SetAbilitySet(set, value: 1);
+            }
+
+            return troop;
+        }
+    }
+
+    // A hero with the same fixed statistics.
+    private sealed class FixedHero(CustomNode? owner) : Hero(owner)
+    {
+        public override int Moves => 40;
+
+        public override int GetMovePoints() => 40;
+
+        public override int GetHitPoints() => 16;
+
+        public override int GetHits() => 16;
+
+        public override int GetAttack() => 5;
+
+        public override int GetDamage() => 5;
+
+        public override MoveTypes GetMoveTypes() => MoveTypes.Walking;
+
+        public override int GetAbilityLevel(AbilityId abilityId) => abilityId == AbilityId.SpellCasting ? 1 : 0;
+
+        public override int GetUnitMoraleValue(PlayerId? player, int independentRelation) => 0;
+
+        // No race record: the relation check falls back to the alignment.
+        public override int GetRace() => -1;
+
+        public override Alignment GetAlignment() => Alignment.Neutral;
+
+        public override string GetName() => "hero";
+
+        public override int UnitGraphicsResourceIndex => -1;
     }
 
     private sealed class Board : IDisposable
@@ -63,7 +111,7 @@ public sealed class ForcedTacticalCityTests
 
         internal ArmyHexSprite Attacker { get; }
 
-        private Board(bool defender, bool tactical, bool fixtureTactical, int selections)
+        private Board(bool defender, bool tactical, bool fixtureTactical, int selections, Func<Troop>? attacker)
         {
             Map = new StrategicMap(null, holder: EngineFixture.Engine);
             _restore = EngineFixture.UseMap(Map);
@@ -129,6 +177,9 @@ public sealed class ForcedTacticalCityTests
             City = new City(null!, holder: EngineFixture.Engine);
             City.SetResource(resource);
             City.WallType = (int)WallType.Wood;
+            // A structure answers its own terrain on the hexes its resource covers (Structur.PAS:1281). The
+            // wall query and the battle's wall find the city only through that answer.
+            typeof(ImageLibraryTerrainMapObject).GetProperty(nameof(ImageLibraryTerrainMapObject.TerrainType))!.SetValue(City, value: (int)TerrainType.Grass);
             MemberNames.Field(typeof(MultiHexMapObject), name: "StoredHexX")!.SetValue(City, value: 1);
             MemberNames.Field(typeof(MultiHexMapObject), name: "StoredHexY")!.SetValue(City, value: 1);
             CityField = container.GetField(1, 1, level: 0);
@@ -139,14 +190,15 @@ public sealed class ForcedTacticalCityTests
 
             // A played turn is synchronized. The combat log refuses an event on a map that is not.
             Map.SynchronizeBegin();
-            Attacker = Place(PlayerId.Player1, x: 2, y: 1, breacher: true);
+            Troop attackingTroop = attacker?.Invoke() ?? FixedTroop.With(AbilityId.HurlBoulder);
+            Attacker = Place(PlayerId.Player1, x: 2, y: 1, troop: attackingTroop);
             if (defender)
             {
-                _ = Place(player: PlayerId.Player2, x: 1, y: 1, breacher: false);
+                _ = Place(player: PlayerId.Player2, x: 1, y: 1, troop: FixedTroop.With(ability: null));
             }
         }
 
-        internal static Board Open(bool defender, bool tactical, bool fixtureTactical, int selections = 0) => new(defender, tactical, fixtureTactical, selections);
+        internal static Board Open(bool defender, bool tactical, bool fixtureTactical, int selections = 0, Func<Troop>? attacker = null) => new(defender, tactical, fixtureTactical, selections, attacker);
 
         internal ArmyCombatMoveTokenEvent Attack()
         {
@@ -191,15 +243,9 @@ public sealed class ForcedTacticalCityTests
             }
         }
 
-        private static ArmyHexSprite Place(PlayerId player, int x, int y, bool breacher)
+        private static ArmyHexSprite Place(PlayerId player, int x, int y, Troop troop)
         {
             ArmyHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
-            Breacher troop = new(null) { Holder = EngineFixture.Engine };
-            if (breacher)
-            {
-                troop.SetAbilitySet(AbilityId.HurlBoulder, value: 1);
-            }
-
             Army army = sprite.Army ?? throw new InvalidOperationException("The army is missing.");
             army.SetPlayer(player);
             Assert.True(army.AddUnit(troop));
@@ -262,5 +308,75 @@ public sealed class ForcedTacticalCityTests
         Assert.Equal(1, HeadlessHooks.TacticalSelections);
         Assert.Equal(0, HeadlessHooks.TacticalExecutions);
         Assert.Equal(CombatType.Fast, (CombatType)MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.GetValue(move)!);
+    }
+
+    // Issue 415: a tactical attack on a walled city runs without a unit that breaches or passes the
+    // wall. The original refused it with CannotBreachWall (AoWTC.pas:5145 and 5162-5167). Reaching
+    // the map generator is the battle starting. This board has no tactical map (see above).
+    private static void AssertTheSiegeBattleStarts(Func<Troop> attacker)
+    {
+        using Board board = Board.Open(defender: true, tactical: true, fixtureTactical: false, attacker: attacker);
+        ArmyCombatMoveTokenEvent move = board.Attack();
+
+        Exception error = Assert.Throws<NullReferenceException>(move.ExecuteCombat);
+
+        Assert.True(error.ToString().Contains("RandomBattleMapGenerator", comparisonType: StringComparison.Ordinal), userMessage: $"{board.Map.Combat?.CombatResult} {error}");
+        Assert.Equal(1, HeadlessHooks.TacticalExecutions);
+        TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
+        Assert.True(tokens.TokenExecutor.HoldTacticalBattle);
+        Assert.Equal(PlayerId.Player2, board.City.Player);
+        Battle combat = board.Map.Combat ?? throw new InvalidOperationException("The battle is missing.");
+        Assert.Equal((int)WallType.Wood, combat.CombatData.WallType);
+        Assert.Equal(WallType.Wood, (WallType)combat.CombatData.Parties.GetParty(0)!.Wall);
+    }
+
+    // Under the gate's emulation switch the original refuses the battle with CannotBreachWall. The board's
+    // fast finish then stops in the strategic selection (SelectedArmy), with no battle map built.
+    [Fact]
+    public void UnderEmulationARangedOnlyAttackOnAWalledCityCannotBreachTheWall()
+    {
+        using Board board = Board.Open(defender: true, tactical: true, fixtureTactical: false, attacker: static () => FixedTroop.With(AbilityId.Archery));
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        ArmyCombatMoveTokenEvent move = board.Attack();
+
+        Exception error = Assert.Throws<NullReferenceException>(move.ExecuteCombat);
+
+        Assert.DoesNotContain("RandomBattleMapGenerator", error.ToString(), comparisonType: StringComparison.Ordinal);
+        Assert.Equal(CombatResult.CannotBreachWall, board.Map.Combat?.CombatResult);
+        Assert.Equal(PlayerId.Player2, board.City.Player);
+    }
+
+    [Fact]
+    public void ARangedOnlyAttackOnAWalledCityStartsTheBattle() => AssertTheSiegeBattleStarts(static () => FixedTroop.With(AbilityId.Archery));
+
+    [Fact]
+    public void AMeleeOnlyAttackOnAWalledCityStartsTheBattle() => AssertTheSiegeBattleStarts(static () => FixedTroop.With(AbilityId.Strike));
+
+    // The spell cheat makes every combat spell castable, the first test of
+    // SpellCastingAbility.CanCastBreachWallSpell (AoWAb.PAS:4488). A hero who can cast a wall spell
+    // carries WallBreaching (Combat.pas:1164-1175), so the original already started this battle.
+    // Without the cheat the hero has no castable wall spell, and the original refused the battle.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AHeroOnlyAttackOnAWalledCityStartsTheBattle(bool canCastWallSpell)
+    {
+        AssertTheSiegeBattleStarts(() =>
+        {
+            StrategicMap map = StrategicMap.Current ?? throw new InvalidOperationException("The map is missing.");
+            Player player = map.Players.GetPlayers(PlayerId.Player1) ?? throw new InvalidOperationException("Player 1 is missing.");
+            player.PlayerType = PlayerType.Human;
+            player.MagicControl.CheatEnabled = canCastWallSpell;
+            // A blank resource: the hero's statistics read it, and the fixed members above stand in for the rest.
+            FixedHero hero = new(null)
+            {
+                Holder = EngineFixture.Engine,
+                Player = PlayerId.Player1,
+                HeroResource = new HeroResource(null) { Holder = EngineFixture.Engine, HeroType = HeroType.Hero },
+            };
+            hero.SetAbilitySet(AbilityId.SpellCasting, value: 1);
+            hero.SetAbilitySet(AbilityId.Strike, value: 1);
+            return hero;
+        });
     }
 }

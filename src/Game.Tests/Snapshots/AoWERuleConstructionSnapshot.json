@@ -227,6 +227,7 @@
                   "DelphiList\u00601.items": "$ref:$.AIGroupControl.CombatPredictor.CombatPredictor.Sides[0].DelphiList\u00601.items"
                 }
               ],
+              "CombatPredictor.WallTerrain": 1,
               "CombatPredictor.Work": 0,
               "CombatPredictor._activeUnits": {
                 "$type": "Aow.Game.Combat.CombatPredictorUnitList",
@@ -11160,6 +11161,7 @@
             "DelphiList\u00601.items": "$ref:$.CombatPredictor.Sides[0].DelphiList\u00601.items"
           }
         ],
+        "CombatPredictor.WallTerrain": 1,
         "CombatPredictor.Work": 0,
         "CombatPredictor._activeUnits": {
           "$type": "Aow.Game.Combat.CombatPredictorUnitList",
@@ -15594,6 +15596,7 @@
                   "DelphiList\u00601.items": "$ref:$.AIGroupControl.CombatPredictor.CombatPredictor.Sides[0].DelphiList\u00601.items"
                 }
               ],
+              "CombatPredictor.WallTerrain": 1,
               "CombatPredictor.Work": 0,
               "CombatPredictor._activeUnits": {
                 "$type": "Aow.Game.Combat.CombatPredictorUnitList",

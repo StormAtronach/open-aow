@@ -11,6 +11,7 @@ using Aow.Game.World.Movement;
 
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.PCharStrings;
 using static Aow.Rtl.RtlHost;
 
@@ -28,6 +29,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     private readonly List<TacticalBattleUnit> _enemies = [];
     private readonly List<BattleAIMove> _moves = [];
     private readonly List<CityWall> _walls = [];
+
+    // The units that stay in a siege although the flee flag stands (issue 415). A list, not a set keyed
+    // by a live object (issue 417).
+    private readonly List<TacticalBattleUnit> _siegeShooters = [];
     private int _currentMove;
     private int _unitIndex;
     private int _unitLimit;
@@ -46,6 +51,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
         _allies?.Clear();
         _enemies?.Clear();
         _walls?.Clear();
+        _siegeShooters.Clear();
+        _siegeDefenders.Clear();
         for (int i = 0, last = _moves.Count - 1; i <= last; i++)
         {
             (_moves[i] as IDisposable)?.Dispose();
@@ -85,6 +92,117 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             Value = value
         };
         _moves.Add(m);
+    }
+
+    // The rounds in which an attacker facing a standing wall stays to walk into shooting range.
+    private const int SiegeApproachRounds = 3;
+
+    // Issue 415 (docs/specs/deviations.md section 7). The original sets the flee flag for an
+    // attacker facing a standing wall (AoWTC.pas:1689-1690) and clears it only for a unit that
+    // passes or crushes the wall or damages it (AoWTC.pas:1750, 1859, 1868, 1877, 1186, 1242, 1464,
+    // 1515). While the flag stands, phase 4 sends every attacking unit to a flee location, also an
+    // archer that can shoot the defenders over the wall. The port keeps the flee move from a unit
+    // that plans a shot or a spell at a defending unit with a positive value after EvalPath: from
+    // where it stands in any round, or after a walk into range in the first rounds. Every other
+    // unit keeps the original's flee move.
+    internal void NoteSiegeShooter(TacticalBattleUnit unit, CombatObject? target, int shotValue, bool isApproach)
+    {
+        if (!GateSwitches.EmulateOriginalBugs
+            && _siegeIdleRounds < SiegeIdleRoundLimit
+            && shotValue > 0
+            && target is TacticalBattleUnit targetUnit
+            && targetUnit.Side != unit.Side
+            && (!isApproach || Creator.GetEngine().CombatMap.Round <= SiegeApproachRounds)
+            && !_siegeShooters.Contains(unit))
+        {
+            _siegeShooters.Add(unit);
+        }
+    }
+
+    // Whether the unit stays in this turn's siege although the flee flag stands (issue 415).
+    internal bool IsSiegeShooter(TacticalBattleUnit unit) => _siegeShooters.Contains(unit);
+
+    // The consecutive rounds after the approach rounds without damage to the defending side that end every
+    // stay (issue 415). The number is the approach window's: the original ends a fast battle after an idle
+    // round (FastBattle.ExecuteCombatRound), and a tactical battle has no such end.
+    private const int SiegeIdleRoundLimit = SiegeApproachRounds;
+
+    // A defending combat unit and its hit points at the start of an attacker round (issue 415).
+    private readonly record struct SiegeDefender(CombatUnit Unit, int HitPoints);
+
+    // The round of the last siege count, the defending units then, and the rounds since the last
+    // damage. A list, not a map keyed by a live object (issue 417).
+    private int _siegeRound;
+    private readonly List<SiegeDefender> _siegeDefenders = [];
+    private int _siegeIdleRounds;
+
+    // Counts the attacker's rounds without damage to a defending unit. Phase 0 runs once per attacker
+    // move, so a round counts once. Round 1 starts a new battle.
+    internal void CountSiegeRound(int round)
+    {
+        if (round == _siegeRound && round > 1)
+        {
+            return;
+        }
+
+        if (round <= 1 || round < _siegeRound)
+        {
+            _siegeIdleRounds = 0;
+        }
+        else
+        {
+            // The approach rounds walk into range and count no idle round.
+            _siegeIdleRounds = IsSiegeDefenderDamaged() || round <= SiegeApproachRounds ? 0 : _siegeIdleRounds + 1;
+        }
+
+        _siegeRound = round;
+        _siegeDefenders.Clear();
+        CombatData data = Creator.GetEngine().CombatMap.Combat.CombatData;
+        for (int i = 0; i < data.GetCount(); i++)
+        {
+            if (data.GetObjects(i) is CombatUnit unit && IsSiegeDefender(unit))
+            {
+                _siegeDefenders.Add(new SiegeDefender(unit, HitPoints: unit.HitPoints));
+            }
+        }
+    }
+
+    // Whether a defending unit of the last count lost hit points or left the battle since then. The
+    // count looks at each unit, not at the side's sum, so a heal on one defender (Remedy, Healing
+    // Water, High Prayer, Life Stealing) does not hide the damage on another. It reads the battle
+    // data, not the visible enemies of phase 0, so a unit that steps out of the explored fields is no
+    // damage.
+    private bool IsSiegeDefenderDamaged()
+    {
+        CombatData data = Creator.GetEngine().CombatMap.Combat.CombatData;
+        foreach ((CombatUnit unit, int hitPoints) in _siegeDefenders)
+        {
+            bool isPresent = false;
+            for (int i = 0; i < data.GetCount() && !isPresent; i++)
+            {
+                isPresent = ReferenceEquals(data.GetObjects(i), unit);
+            }
+
+            if (!isPresent || !IsSiegeDefender(unit) || unit.HitPoints < hitPoints)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // An enabled combat unit on the side the battle AI fights.
+    private bool IsSiegeDefender(CombatUnit unit)
+        => unit.GetEnabled() && unit.Side != _side && unit.Side != CombatSideIndex.Neutral;
+
+    // Issue 409: a unit that crosses a standing wall of this terrain in the battle AI's path checks. The
+    // gate's emulation keeps the original's names (AoWTC.pas:926-928, 1382, 1546).
+    private static bool CrossesWall(TacticalBattleUnit? unit, int terrain)
+    {
+        return GateSwitches.EmulateOriginalBugs
+            ? unit is not null && (unit.GetAbilityEnabled(AbilityId.Flying) || unit.GetAbilityEnabled(AbilityId.WallClimbing) || unit.GetAbilityEnabled(AbilityId.PassWall))
+            : CityWall.CanCross(unit?.Troop, terrain);
     }
 
     // AoWTC.pas:805
@@ -315,7 +433,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             }
                             else
                             {
-                                if ((_side == CombatSideIndex.Attacker || combatMap.Combat.CombatData.WallBreached || _ignoreWalls) && (wall.HitPoints == 0 || (_side == CombatSideIndex.Defender && wall is CityWallDoor) || combatMap.MoveControl.UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.Flying) || combatMap.MoveControl.UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.PassWall) || combatMap.MoveControl.UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.WallClimbing)))
+                                if ((_side == CombatSideIndex.Attacker || combatMap.Combat.CombatData.WallBreached || _ignoreWalls) && (wall.HitPoints == 0 || (_side == CombatSideIndex.Defender && wall is CityWallDoor) || CrossesWall(combatMap.MoveControl.UnitHexSprite.Unit, terrain: mapField.TerrainNumber)))
                                 {
                                     PathStep pathY = path[i];
                                     PathStep pathX = path[i];
@@ -1279,7 +1397,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                                 cityWall = combatMap.MapContainer.MapLevels[0].Field[path3.Location.X, path2.Location.Y].FindOwnedChild(2_229_510) as CityWall;
                                                             }
 
-                                                            if (!(cityWall is null || cityWall.HitPoints <= 0 || unit.GetAbilityEnabled(AbilityId.Flying) || unit.GetAbilityEnabled(AbilityId.WallClimbing) || unit.GetAbilityEnabled(AbilityId.PassWall)))
+                                                            if (!(cityWall is null || cityWall.HitPoints <= 0 || CrossesWall(unit, terrain: combatMap.MapContainer.MapLevels[0].Field[pathX.Location.X, path.Location.Y].TerrainNumber)))
                                                             {
                                                                 i = 1;
                                                             }
@@ -1403,6 +1521,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                     }
 
                                                     CreateMove(BattleAIMoveType.Ranged, x2, y2, value: ScaleDamageEvaluation(value, multiplier: value * 100 / i, divider: 1), ability, spell, unit, target);
+                                                    NoteSiegeShooter(unit, target, shotValue: value, isApproach: false);
                                                     if (pathValue > 0 && unit.MovePoints > 0 && detourPathPathStepList.Count > 1)
                                                     {
                                                         if (!(detourPathPathStepList.List[detourPathPathStepList.Count - 2].MoveCost > unit.MovePoints && detourPathPathStepList.List[detourPathPathStepList.Count - 2].MoveCost <= 15))
@@ -1423,6 +1542,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                             int multDamageEvaluation = ScaleDamageEvaluation(multiplier: unit.Moves, value: pathValue + terrainValue + value, divider: cost);
                                                             PathStep path = pathStepList[0];
                                                             CreateMove(BattleAIMoveType.MoveRanged, pathStepList[0].Location.X, path.Location.Y, value: multDamageEvaluation, ability, spell, unit, target);
+                                                            NoteSiegeShooter(unit, target, shotValue: value, isApproach: true);
                                                         }
                                                         else
                                                         {
@@ -1713,7 +1833,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                             cityWall = engineCombatMap.MapContainer.MapLevels[0].Field[path3.Location.X, path2.Location.Y].FindOwnedChild(2_229_510) as CityWall;
                                                         }
 
-                                                        if (!(cityWall is null || cityWall.HitPoints <= 0 || unit.GetAbilityEnabled(AbilityId.Flying) || unit.GetAbilityEnabled(AbilityId.WallClimbing) || unit.GetAbilityEnabled(AbilityId.PassWall)))
+                                                        if (!(cityWall is null || cityWall.HitPoints <= 0 || CrossesWall(unit, terrain: engineCombatMap.MapContainer.MapLevels[0].Field[pathX.Location.X, path.Location.Y].TerrainNumber)))
                                                         {
                                                             i = 1;
                                                         }
@@ -1842,6 +1962,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                 }
 
                                                 CreateMove(BattleAIMoveType.Ranged, x2, y2, value: ScaleDamageEvaluation(value, multiplier: i * value / v, divider: 1), ability, spell, unit, target);
+                                                NoteSiegeShooter(unit, target, shotValue: value, isApproach: false);
                                                 if (pathValue > 0 && unit.MovePoints > 0 && detourPathPathStepList.Count > 1)
                                                 {
                                                     if (!(detourPathPathStepList.List[detourPathPathStepList.Count - 2].MoveCost > unit.MovePoints && detourPathPathStepList.List[detourPathPathStepList.Count - 2].MoveCost <= 15))
@@ -1862,6 +1983,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                         int multDamageEvaluation = ScaleDamageEvaluation(multiplier: unit.Moves, value: pathValue + terrainValue + value, divider: cost);
                                                         PathStep path = pathStepList[0];
                                                         CreateMove(BattleAIMoveType.MoveRanged, pathStepList[0].Location.X, path.Location.Y, value: multDamageEvaluation, ability, spell, unit, target);
+                                                        NoteSiegeShooter(unit, target, shotValue: value, isApproach: true);
                                                     }
                                                     else
                                                     {
@@ -1968,6 +2090,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                         _moves.Clear();
                         _walls.Clear();
+                        _siegeShooters.Clear();
                         CombatMap combatMap = Creator.GetEngine().CombatMap;
                         TacticalBattle? tacticalBattle = combatMap.Combat;
                         _side = (CombatSideIndex)tacticalBattle.CombatData.Players.GetPlayers((sbyte)tacticalBattle.CombatData.CurrentPlayer).SideIndex;
@@ -2029,6 +2152,11 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         Creator.GetEngine().OutputDebugString($"AI found {_units.Count.ToString(CultureInfo.InvariantCulture)} Own units.");
                         Creator.GetEngine().OutputDebugString($"AI found {_allies.Count.ToString(CultureInfo.InvariantCulture)} Ally units.");
                         Creator.GetEngine().OutputDebugString($"AI found {_enemies.Count.ToString(CultureInfo.InvariantCulture)} Enemy units.");
+                        if (_side == CombatSideIndex.Attacker)
+                        {
+                            CountSiegeRound(Creator.GetEngine().CombatMap.Round);
+                        }
+
                         _ignoreWalls = _side == CombatSideIndex.Attacker;
                         _flee = _side == CombatSideIndex.Attacker && Creator.GetEngine().CombatMap.Combat.CombatData.WallType != 0 && !Creator.GetEngine().CombatMap.Combat.CombatData.WallBreached;
                         _minMoves = 100;
@@ -2168,6 +2296,14 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 abilities = [];
                                 try
                                 {
+                                    // Issue 409 (docs/specs/deviations.md section 8): the ability list below leaves out every
+                                    // other unit that crosses a wall, Wind Walking among them (TCityWall.CanMoveOn, CityWall.pas:155-176).
+                                    // The wall stands on the battle location's terrain, which the battle map copies to the city.
+                                    if (!GateSwitches.EmulateOriginalBugs && CityWall.CanCross(u.Troop, terrain: Creator.GetEngine().CombatMap.Combat.CombatData.TerrainAndOverlayTypes[0]))
+                                    {
+                                        _flee = false;
+                                    }
+
                                     j = 0;
                                     for (; j <= 169; j += 1)
                                     {
@@ -2422,6 +2558,14 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             if (!u.GetLocked())
                             {
                                 abilities = [];
+                                // Issue 409 (docs/specs/deviations.md section 8): the ability list below leaves out every
+                                // other unit that crosses a wall, Wind Walking among them (TCityWall.CanMoveOn, CityWall.pas:155-176).
+                                // The wall stands on the battle location's terrain, which the battle map copies to the city.
+                                if (!GateSwitches.EmulateOriginalBugs && CityWall.CanCross(u.Troop, terrain: Creator.GetEngine().CombatMap.Combat.CombatData.TerrainAndOverlayTypes[0]))
+                                {
+                                    _flee = false;
+                                }
+
                                 j = 0;
                                 for (; j <= 169; j += 1)
                                 {
@@ -2711,7 +2855,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             for (; i <= limit; i += 1)
                             {
                                 u = _units[i];
-                                if ((u.Troop is not Hero || _heroMoves == 0 || (u.Troop is Hero && _units.Count == 1)) && u.GetEnabled() && !u.GetLocked() && u.MovePoints > 0 && (_flee || u.CanFlee))
+                                // AoWTC.pas:1997 gives the move for FFlee or FCanFlee. A siege shooter keeps out of the side-wide flag (issue 415).
+                                if ((u.Troop is not Hero || _heroMoves == 0 || (u.Troop is Hero && _units.Count == 1)) && u.GetEnabled() && !u.GetLocked() && u.MovePoints > 0 && ((_flee && !IsSiegeShooter(u)) || u.CanFlee))
                                 {
                                     foreach (World.FleeLocation location in Creator.GetEngine().CombatMap.FleeLocations)
                                     {

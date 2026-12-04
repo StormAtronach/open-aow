@@ -157,3 +157,138 @@ translation).
 |---|---|
 | product tests | `RecoveredConstantCorrectionsTests.CombatUnitPersistFieldsKeepsTroopDuringTranslateVisit` pins that a `TranslateVisit` over `CombatUnit` visits `Troop` in place and keeps it |
 | oracle, scenarios, frames, persistence | unaffected: no translate pass in the port visits a `Battle` or `CombatUnit`, and no compared run takes the translate branch on `CombatUnit` |
+
+## 7. A tactical attack on a walled city runs without a wall breaker (issue 415)
+
+**Original.** `TTacticalCombat.Execute` refuses a battle at a walled city with `crCannotBreachWall`
+unless an attacking object has wall breaching or wall passing (`TTacticalCombat.ValidateWallCombat`,
+`AoWTC.pas` 5145 to 5155 and 5162 to 5167). The features come from abilities 1, 165, 36 and 66
+(passing) and 117, 24, 65 and 44 (breaching) (`Unit.PAS` 179 to 187), and from a hero who can
+cast a combat spell with wall damage (`Combat.pas` 1164 to 1175). Once a battle runs, the battle
+AI sets a flee flag for an attacker that faces a standing wall (`AoWTC.pas` 1689 to 1690). The
+flag clears only for a unit that passes or crushes the wall (abilities 1, 36, 66 and 117,
+`AoWTC.pas` 1750 and 1859), that has an ability or a castable spell with wall damage
+(`AoWTC.pas` 1868 and 1877), or that finds a damaging move against the wall (`AoWTC.pas` 1186,
+1242, 1464 and 1515). While the flag is set, phase 4 gives every attacking unit with move points
+a move to a flee location valued above every other move (`AoWTC.pas` 1993 to 2003).
+
+**Port.** The owner's ruling of 2026-11-27: the attack is legal, because ranged attacks and spells
+reach the defenders over the wall, and a battle's goal is not always full victory.
+`TacticalBattle.Execute` no longer refuses the battle. The rules inside the battle are the
+original's: a shot or a spell over a wall is allowed, and a standing wall hex on its path is an
+obstacle with a chance to stop it (`MakeRangedPath`, `AoWTC.pas` 553, `TacticalTables.cs`).
+The flee flag keeps the original's rules. While it stands, the battle AI takes the flee move from
+one kind of unit only: a unit that plans a shot or a spell at a defending unit whose value stays
+positive after `EvalPath` has weighed the walls and units on the path, from where the unit stands
+in any round, or after a walk into range in rounds 1 to 3 (`BattleAI.NoteSiegeShooter`). A spell
+needs a caster that can cast it now (`CanCastSpellInstantly` in the hero loop of `CheckUnit`). Every
+other attacking unit gets the original's flee move: a melee unit, a ranged unit out of range after
+round 3, and a unit whose damage evaluation found a defender it cannot reach. An army with nothing
+that reaches a defender retreats as a whole, as in the original.
+
+The rule applies to every attacker that faces a standing wall while the flag stands. One class of
+army changes beyond the ruling's own case: an army that holds a breaching or passing feature which
+fails the original's clear conditions in the turn at hand (`AoWTC.pas` 1750, 1859, 1868 and 1877
+read the current player's own unlocked units, with an enabled ability or a castable spell). Examples
+are a breaker that died, a locked Flying unit, a breaker in an allied army, and a hero whose wall
+spell is not castable this turn. The original sent that whole army away. The port keeps its
+shooters and sends the rest away.
+
+**Termination.** Neither the original nor the port has a round limit (`CombatMap.Round` has no cap,
+and a battle ends when a side has no undestroyed conquer object or a leader falls). The port adds a
+guard: after the approach rounds 1 to 3, 3 consecutive attacker rounds without damage to a defending
+unit end every stay (`BattleAI.CountSiegeRound`), and the whole army takes the original's flee
+moves. A round counts as damage when any enabled defending combat unit in the battle data has fewer
+hit points than at the start of the previous attacker round, or when a defending unit of that start
+is gone from the battle. The count reads the battle data, not the battle AI's visible enemies, so a
+defender that leaves the battle AI's explored fields is no damage. The count looks at each unit, not
+at the side's sum, because a defending side heals within a battle: Remedy (+5 hit points) and
+Healing Water (to full) are combat spells, High Prayer heals its target by 5 in a tactical battle,
+and Life Stealing gives 1 hit point for each strike that does damage. A heal on one defender
+therefore does not hide the damage on another. A heal that restores the same unit to its value at
+the last count reads as no damage for that unit. The guard has a cost: an army with a positive shot
+value and a low damage rate, whose shots miss, are stopped by the wall, or are undone by heals on
+the units they hit for 3 rounds in a row, leaves although it still reaches a defender. The number
+is the approach window's. It mirrors the original's fast battle, which ends after an idle round
+(`FastBattle.ExecuteCombatRound`), where a tactical battle has no such end. Every heal is paid from
+mana or casting points, which a battle does not restore, or from the attackers' hit points, so the
+heals add a bounded amount to the hit points a staying army has to take away (a human defender with
+the spell cheat is the exception, and that human chooses a longer battle). A staying army either
+keeps hurting a defender or leaves 3 rounds after its last damage (after round 6 when it deals
+none), and the battle ends by flight, by the death of the last defender (the wall is not a conquer
+object), or by the death of the shooters. Every unit without a stay leaves through a flee location
+in its own turn, because the flee move outranks every other move (`AoWTC.pas` 1993 to 2003).
+
+**Auto-resolve** (issue 415 item 4, the owner's ruling of 2026-12-02). The original's fast battle
+refuses a walled city with `crCannotBreachWall` while no attacking unit is a siege object, that is a
+unit with wall breaching, wall passing or a castable wall spell (`TFastCombat.ValidateWallBreaching`,
+`AIGroup.pas` 7256 to 7265, and `UpdateWallSiegeObjectRegistration`, 6809 to 6814). It asks again
+before each round (`AIGroup.pas` 7326). The port's `FastBattle.ValidateWallBreaching` also lets the
+battle go on while an enabled, unlocked attacking unit has a combat ability that damages an enabled
+defending unit across the wall situation between them (a ranged attack of medium or long range, or a
+flier), or a combat spell that does so and that the fast battle can cast now: the spell cheat, or a
+known spell the caster can cast instantly (casting points and mana), and no human caster with a
+strategic cast in progress (`SpellCastingAbility.FastBattlePrefetchCombatCommands`, `AoWAb.PAS` 4588).
+Melee and touch attacks give no damage across a wall (the wall situation in
+`StrikeAbility.FastBattleGetDamageValues`, and `TouchAbility.CanTouch`), so a melee-only army still
+gets `CannotBreachWall`. The fast round already resolves shots over a wall (`RangedAttackAbility`, with
+defense +2 for a target behind it), and the battle ends as any fast battle ends: a side with no
+undestroyed conquer object, or an idle round past the round distance (`FastBattle.ExecuteCombatRound`).
+The strategic AI's predictor still refuses a walled target it scores `CannotBreachWall` (section 8).
+
+**Emulation.** Under the gate's emulation switch (`AOW_EMULATE_ORIGINAL_BUGS=1`,
+`GateSwitches.EmulateOriginalBugs`) every rule of this section keeps the original's: the tactical entry
+refuses with `CannotBreachWall` (`TacticalBattle.ValidateWallCombat`), no unit stays in a siege, and
+the fast battle keeps the siege-object rule.
+
+| layer | handling |
+|---|---|
+| product tests | `ForcedTacticalCityTests` starts the battle for a ranged-only, a melee-only and a hero-only attacker, and `UnderEmulationARangedOnlyAttackOnAWalledCityCannotBreachTheWall` pins the original's refusal under the switch. `SiegeBattleTests.AnAutoResolvedRangedAttackAtAnUnbreachableWallIsFought` runs the game's fast battle on the installed game with the emulation switch off (the shooter hurts the defender) and on (no battle, as in the original), `AnAutoResolvedSpellOnlyHeroAtAnUnbreachableWallIsFought` does the same for a hero whose only damage over the wall is a castable spell, `AnAutoResolvedSpellOnlyHeroWithNoManaCannotBreachTheWall` refuses the same hero without mana, and `AnAutoResolvedMeleeAttackAtAnUnbreachableWallCannotBreachIt` pins the melee case. `SiegeBattleTests` also runs whole tactical battles on a map generated from the installed game: a ranged attacker shoots and the battle ends, and in a mixed army the melee unit, whose own damage evaluation found the defender behind the wall, gets the flee move and flees, the shooter shoots and the battle ends. `SiegeAttackTests` pins the unit rule: a shot at a defender with a positive value keeps the shooter in any round, a walk into range keeps it in rounds 1 to 3, a shot with no value after the path or at the wall or an own unit keeps no unit, 3 rounds without damage after the approach rounds end every stay, a defender that leaves the visible enemies is no damage, a heal on another defender does not hide the damage, and under the switch no unit stays |
+| oracle, scenarios, frames | emulated. The `magic` oracle scenario reaches the auto-resolve rule. On day 16 the AI army of seat 5 attacks a walled city whose only siege object is a summoned Wall Climbing unit (token line 667, `ArmyCombatMoveTokenEvent`). The original fights 3 rounds, the wall climber dies, the siege-object test fails before round 4, and the battle ends with `CannotInflictDamage`. The port fights on, because the army's hero can still shoot over the wall, so the random stream and the later days differ (the gate of issue 415 bisected it: with the original's rule the trace equals the baseline). This is not issue 409's pattern: the army held a siege object when the AI chose the target. No compared run starts a tactical battle at a walled city today: the stock game runs a battle between two AI players as a fast battle (`MoveT.PAS` 2696 to 2712), and the forced-tactical modes start a battle only where the game finds a defender (issue 413). The emulation keeps a later recording of such a battle comparable |
+| persistence | unaffected: the change adds no stored state |
+
+## 8. Wall passing is one rule, the wall's own, and the predictor counts living attackers (issue 409)
+
+**Original.** Wind Walking gives a unit the flying move type (`TAbilityOwner.GetAbMoveTypesAll`,
+`Ability.PAS` 1882 to 1886, for abilities 1, 165 and 59). A standing city wall answers a move onto
+its hex by name for Flying, Pass Wall and Wall Climbing (the no-overlay column of the move point
+table), refuses Floating (59) by name, and otherwise reads the wall column (overlay 8) of the unit's
+table at the wall hex's terrain (`TCityWall.CanMoveOn`, `CityWall.pas` 155 to 176). Only the flying
+template fills that column, and only on terrains 0 to 5 (water to wasteland). It is -1 on Ice, Lava,
+UndergroundWater, Dirt, UndergroundIce and Coast. Dirt is the underground floor, and the battle map
+copies the city hex's terrain to the city. So a Wind Walking unit crosses a standing wall of a city
+on grass, as a flier does, and does not cross one underground. The battle AI does not know Wind
+Walking at all. Its list of units that clear the flee flag names abilities 1, 36, 66 and 117 only
+(`AoWTC.pas` 1750 and 1859), and its path checks name Flying, Wall Climbing and Pass Wall only
+(`AoWTC.pas` 926 to 928, 1382 and 1546). The strategic predictor and the fast battle read wall passing
+from `GetWallCombatFeatures` (`Unit.PAS` 181 to 184), which takes abilities 1, 165, 36 and 66 on any
+terrain. So a Wind Walking army that the strategic AI sent against a walled city on the surface fled
+in round 1 of a tactical battle although its unit flies over that wall. A tactical battle with an AI
+attacker comes about when a human defends, so the original showed this only in games with a human,
+and rarely. This is the cause of issue 409 that the code shows. The stall26 record of cmp96 does not
+show it: that battle is the empty walled city of issue 413, with a breaker.
+
+A second defect sits in the predictor. `TCombatPredictor.CanPassWall` asks every troop in its list
+(`CombatPredictor.pas` 398 to 412), so a Flying defender and a Flying attacker that the wall phase
+killed both count as an attacker over the wall, and `FinishCombat` scores a victory that no living
+attacker can take (`CombatPredictor.pas` 430 to 432).
+
+**Port.** `CityWall.StandingWallMoveCost` states the wall's rule once, with the troop, its move point
+table and the wall hex's terrain, and `CityWall.CanMoveOn` uses it. `CityWall.CanCross` asks it with
+the troop's own table, and every reader of wall passing asks `CanCross`: the battle AI's flee clears
+in phases 1 and 2 (at the battle location's terrain), its three path checks (`BattleAI.MakeTerrainPath`
+and the two detour searches of `CheckUnit`, at the path hex's terrain), the strategic predictor's
+`CanPassWall` and `CombatPredictorUnit.UpdateWallTargets` (at the city hex's terrain), and the combat
+unit's wall features (`CombatUnit.UpdateWallCombatFeatures`, at the battle location's terrain), which
+the fast battle's siege registration and its strike, touch and self-destruct wall checks read.
+`CanPassWall` also counts only a living attacker (side 0, hit points above zero). The predictor prices
+combat abilities only: spell casting is an enhancement in the original and in the port (`AoWAb.PAS`
+4444), so a hero's spell adds no predictor damage, as in the original. Under the gate's emulation
+switch (`AOW_EMULATE_ORIGINAL_BUGS=1`, `GateSwitches.EmulateOriginalBugs`) every reader keeps the
+original's: the battle AI's names, every troop in the predictor's list, and `GetWallCombatFeatures`.
+
+| layer | handling |
+|---|---|
+| product tests | `SiegeBattleTests.AWindWalkingMeleeArmyCrossesAWallOnlyWhereTheWallLetsItOn` runs whole battles on a generated map: a melee unit enchanted with Wind Walking crosses the wall of a city on grass and wins, flees from a city on Dirt, and flees from the city on grass under the emulation switch, as in the original. `SiegeAttackTests.ThePredictorCountsTheWallPassingOfATacticalBattle` scores a wall-only target for Wind Walking, Flying, Wall Climbing, Pass Wall, Floating and a plain melee unit, and `TheWallTerrainDecidesWhetherAFlyingMoveTypeCrosses` scores Wind Walking on grass and Dirt and Flying on Dirt. `FloatingRefusesTheWallUnlessANamedAbilityCrossesIt` pins the order of the wall's tests: Floating refuses a Wind Walking unit, and Flying wins over Floating. `AFlyingDefenderLetsNoAttackerOverTheWall` and `AFlyingAttackerThatDiesInTheWallPhaseLetsNoAttackerOverTheWall` pin the living-attacker filter with the emulation switch off, and the original's victory with it on |
+| oracle, scenarios, frames | emulated. The `kin-slayers` scenario reaches the predictor filter: with it, its third-turn state and frame differ from the original (AI armies on fields 1823, 2152, 2209 and 2277 take other moves), and with the original's reading they match (the gate of issue 415 bisected it). The battle AI and the fast battle's wall features keep the original's reading under the switch as well |
+| persistence | unaffected: the change adds no stored state |

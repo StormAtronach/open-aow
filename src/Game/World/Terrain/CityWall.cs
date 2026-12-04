@@ -111,16 +111,45 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                 {
                     moveResult.Code = ((CombatMoveControl)info.Sender).MoveFlags.Contains(CombatMoveModes.WallCrushing) && HexX == ((MoveControl)info.Sender).Destination.X && HexY == ((MoveControl)info.Sender).Destination.Y
                         ? 0
-                        : ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.Flying) || ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.PassWall) || ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.WallClimbing)
-                            ? ((MoveControl)info.Sender).MovePointTable[info.MapField.TerrainNumber][-1 - MovementTables.FirstOverlay]
-                            : ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.Floating)
-                                ? -1
-                                : ((MoveControl)info.Sender).MovePointTable[info.MapField.TerrainNumber][8 - MovementTables.FirstOverlay];
+                        : StandingWallMoveCost(((CombatMoveControl)info.Sender).UnitHexSprite.Unit.Troop, table: ((MoveControl)info.Sender).MovePointTable, terrain: info.MapField.TerrainNumber);
                 }
             }
 
             moveResult.Done = true;
         }
+    }
+
+    /// <summary>
+    /// The cost of a move onto a standing wall hex (TCityWall.CanMoveOn, CityWall.pas:155-176): Flying,
+    /// Pass Wall and Wall Climbing by name read the no-overlay column of the move point table, Floating is
+    /// refused, and any other troop reads the wall column (overlay 8). Only the flying template fills that
+    /// column, and only on terrains 0 to 5, so a Wind Walking troop crosses a wall on grass and not on Dirt,
+    /// the underground floor. -1 refuses the move. A missing troop has no ability.
+    /// </summary>
+    public static int StandingWallMoveCost(Troop? troop, in MovePointTable table, int terrain)
+    {
+        return troop is not null && (troop.GetAbilityEnabled(AbilityId.Flying) || troop.GetAbilityEnabled(AbilityId.PassWall) || troop.GetAbilityEnabled(AbilityId.WallClimbing))
+            ? table[terrain][-1 - MovementTables.FirstOverlay]
+            : troop is not null && troop.GetAbilityEnabled(AbilityId.Floating)
+                ? -1
+                : table[terrain][8 - MovementTables.FirstOverlay];
+    }
+
+    /// <summary>
+    /// Issue 409 (docs/specs/deviations.md section 8): whether the troop moves onto a standing wall hex of
+    /// this terrain in a tactical battle, by the wall's own rule (<see cref="StandingWallMoveCost"/>) and the
+    /// troop's own move point table. The battle AI, the strategic predictor and the fast battle ask this
+    /// one rule.
+    /// </summary>
+    public static bool CanCross(Troop? troop, int terrain)
+    {
+        if (troop is null)
+        {
+            return false;
+        }
+
+        troop.CreateMovePointTable(out MovePointTable table);
+        return StandingWallMoveCost(troop, table: table, terrain: terrain) > 0;
     }
 
     // CityWall.pas:180
