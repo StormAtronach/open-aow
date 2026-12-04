@@ -91,7 +91,6 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
             CombatMap.Current.MakeVisible(hexX2, hexY2, 0, radius: 5);
             int hexY3 = HexY;
             HexGeometry.HexToPixel(HexX, hexY3, out int x, out int y);
-            SpellId? normalizedSpell = SpellId.FromOriginal(SpellIdExtensions.ToOriginal(spellId));
             for (int ring = 1; ring <= 3; ring++)
             {
                 int n = Random(5);
@@ -101,7 +100,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                 {
                     BattleEffectSprite effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                     effect.AbilityIndex = AbilityId.SpellCasting;
-                    effect.SpellIndex = normalizedSpell;
+                    effect.SpellIndex = SpellIdExtensions.ToOriginal(spellId);
                     deltaX = -deltaX;
                     if (i is 1 or 3 or 5 or 7 or 9 or 11 or 13 or 15 or 17)
                     {
@@ -134,13 +133,11 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
             int hexY2 = HexY;
             HexGeometry.HexToPixel(HexX, hexY2, out int x, out int y);
             int n = Random(6) + 25;
-            int rawSpellId = SpellIdExtensions.ToOriginal(spellId);
-            SpellId? normalizedSpell = SpellId.FromOriginal(rawSpellId);
             for (int i = 1; i <= n - 1; i++)
             {
                 BattleEffectSprite effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                 effect.AbilityIndex = AbilityId.SpellCasting;
-                effect.SpellIndex = normalizedSpell;
+                effect.SpellIndex = SpellIdExtensions.ToOriginal(spellId);
                 // AoWTC.pas:4064,4066. AoWTCPCK.dpl 0x0042414C holds 0.1 for both horizontal and vertical speed.
                 float speed = (float)((Random(10) + 10) * 0.1);
                 float gravity = (float)0.5;
@@ -151,22 +148,19 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                 effect.Path = path2;
             }
 
-            switch (rawSpellId)
+            if (spellId == SpellId.AnimateDead)
             {
-                case 130:
-                    RandSeed = StrategicMap.Current.Random(16_777_215);
-                    CombatAction? animateAction = GamePack.Current.SpellControl[SpellId.AnimateDead].CreateCombatAction(caster, target: Unit, chargeMana: false);
-                    CombatMap.Current.Combat.ExecuteCombatAction(animateAction);
-                    _ = animateAction.Release();
-                    break;
-                case 129:
-                    RandSeed = StrategicMap.Current.Random(16_777_215);
-                    CombatAction? raiseAction = GamePack.Current.SpellControl[SpellId.RecallSpirits].CreateCombatAction(caster, target: Unit, chargeMana: false);
-                    CombatMap.Current.Combat.ExecuteCombatAction(raiseAction);
-                    _ = raiseAction.Release();
-                    break;
-                default:
-                    break;
+                RandSeed = StrategicMap.Current.Random(16_777_215);
+                CombatAction? animateAction = GamePack.Current.SpellControl[SpellId.AnimateDead].CreateCombatAction(caster, target: Unit, chargeMana: false);
+                CombatMap.Current.Combat.ExecuteCombatAction(animateAction);
+                _ = animateAction.Release();
+            }
+            else if (spellId == SpellId.RecallSpirits)
+            {
+                RandSeed = StrategicMap.Current.Random(16_777_215);
+                CombatAction? raiseAction = GamePack.Current.SpellControl[SpellId.RecallSpirits].CreateCombatAction(caster, target: Unit, chargeMana: false);
+                CombatMap.Current.Combat.ExecuteCombatAction(raiseAction);
+                _ = raiseAction.Release();
             }
 
             if (Unit.GetEnabled())

@@ -191,7 +191,7 @@ public sealed class CampaignVictoryHookTests
     private static DirectedInputs RunCapture(StrategicMap map)
     {
         map.CurrentPlayer = PlayerId.FromOriginal(1);
-        DirectedInputs inputs = new(map, items: false, spell: 0, dispel: 0, endEnchantment: null!, leaderAttack: null, captureLocations: 1);
+        DirectedInputs inputs = new(map, items: false, spell: null, dispel: null, endEnchantment: null!, leaderAttack: null, captureLocations: 1);
         inputs.DaySaved();
         inputs.BeforeFrame();
         return inputs;

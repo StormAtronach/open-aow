@@ -37,12 +37,12 @@ public class DispelMagicSpellCombatAction(CustomNode owner) : DispelMagicCombatA
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
             GamePack gamePack = GetEngine().GamePack;
-            if (gamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))] is not null)
+            if (SpellId is SpellId spellId && gamePack.SpellControl[spellId] is Spell spell)
             {
                 CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
                 if (source is { Troop.IsRetired: false })
                 {
-                    gamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastingDone(source.Troop, mana: ManaCost);
+                    spell.CastingDone(source.Troop, mana: ManaCost);
                 }
             }
         }

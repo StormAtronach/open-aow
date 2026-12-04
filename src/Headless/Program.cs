@@ -12,6 +12,7 @@ using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Host;
 using Aow.Game.Invariants;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Recording;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -56,7 +57,8 @@ internal static class Program
         long frames = 0;
         bool tactical = false, ended = false, complete = false;
         bool exerciseItems = false;
-        int tacticalBattles = 0, globalSpell = 0, dispel = 0;
+        int tacticalBattles = 0;
+        SpellId? globalSpell = null, dispel = null;
         string endEnchantment = null;
         LeaderAttackTarget? leaderAttack = null;
         int captureLocations = 0;
@@ -628,6 +630,8 @@ internal static class Program
 
             if (writeManifest && output is not null && Directory.Exists(output))
             {
+                int globalSpellValue = SpellIdExtensions.ToOriginal(globalSpell);
+                int dispelSpellValue = SpellIdExtensions.ToOriginal(dispel);
                 File.WriteAllText(Path.Combine(output, "run.json"), contents: JsonSerializer.Serialize(new
                 {
                     input,
@@ -641,8 +645,8 @@ internal static class Program
                     tactical,
                     tactical_battles = tacticalBattles,
                     exercise_items = exerciseItems,
-                    global_spell = globalSpell,
-                    dispel_spell = dispel,
+                    global_spell = globalSpellValue,
+                    dispel_spell = dispelSpellValue,
                     end_enchantment_mode = endEnchantment,
                     leader_attack_target = leaderAttack is { } attack ? $"{attack.Player}:{attack.UnitId}{(attack.WholeArmy ? ":army" : "")}" : null,
                     campaign_seat_type = campaignSeatType is { } seat ? (int?)(byte)seat : null,

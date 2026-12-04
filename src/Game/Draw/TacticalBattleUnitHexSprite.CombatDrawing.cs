@@ -505,9 +505,9 @@ public partial class TacticalBattleUnitHexSprite
                     {
                         if (SelectedAbility == 52)
                         {
-                            if (SelectedSpell is not 112 and not 122 and not 119)
+                            if (SelectedSpell is not 112 and not 122 and not 119 && SpellId.FromRawOrNull(SelectedSpell) is SpellId selectedSpell)
                             {
-                                _ = GamePack.Current.SpellControl[SpellId.FromInt32(SelectedSpell)].CastSounds.Play(0);
+                                _ = GamePack.Current.SpellControl[selectedSpell].CastSounds.Play(0);
                             }
                         }
                         else

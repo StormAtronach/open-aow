@@ -2189,8 +2189,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                         {
                                             if (l == 52 && target.Troop is Hero)
                                             {
-                                                n = 0;
-                                                for (; n <= 130; n += 1)
+                                                for (n = 1; n <= 130; n += 1)
                                                 {
                                                     bool condition = PlayerIdExtensions.ToOriginal(target.Troop.Player) > 0 && TacticalTables.SpellTypes[n] != BattleEffectType.None && Creator.GetEngine().StrategicMap.Players.GetPlayers(target.Troop.Player).MagicControl.Spells.IndexOf(n) != -1;
                                                     if (condition)
@@ -2316,8 +2315,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                                             if (j == 52 && u.Troop is Hero)
                                             {
-                                                k = 0;
-                                                for (; k <= 130; k += 1)
+                                                for (k = 1; k <= 130; k += 1)
                                                 {
                                                     bool condition = PlayerIdExtensions.ToOriginal(u.Troop.Player) > 0 && TacticalTables.SpellTypes[k] != BattleEffectType.None && Creator.GetEngine().StrategicMap.Players.GetPlayers(u.Troop.Player).MagicControl.Spells.IndexOf(k) != -1;
                                                     if (condition)
@@ -2407,8 +2405,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                         {
                                             if (j == 52 && u.Troop is Hero)
                                             {
-                                                k = 0;
-                                                for (; k <= 130; k += 1)
+                                                for (k = 1; k <= 130; k += 1)
                                                 {
                                                     bool condition = TacticalTables.SpellTypes[k] != BattleEffectType.None && Creator.GetEngine().StrategicMap.Players.GetPlayers(u.Troop.Player).MagicControl.Spells.IndexOf(k) != -1;
                                                     if (condition)
@@ -2580,8 +2577,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                         {
                                             if (PlayerIdExtensions.ToOriginal(u.Troop.Player) > 0)
                                             {
-                                                k = 0;
-                                                for (; k <= 130; k += 1)
+                                                for (k = 1; k <= 130; k += 1)
                                                 {
                                                     bool condition = TacticalTables.SpellTypes[k] != BattleEffectType.None && Creator.GetEngine().StrategicMap.Players.GetPlayers(u.Troop.Player).MagicControl.Spells.IndexOf(k) != -1;
                                                     if (condition)
