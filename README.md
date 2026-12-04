@@ -24,7 +24,7 @@ and documents, not the original game's files, which the port never contains.
 The music player, libopenmpt, comes from vcpkg and is built from source on first use, never
 checked in. `vcpkg.json` pins it. From the repository root, once:
 
-```
+```sh
 vcpkg install
 ```
 
@@ -33,15 +33,22 @@ vcpkg (`VC\vcpkg\vcpkg.exe` under its install directory), and on Linux the vcpkg
 works the same way with the `x64-linux-dynamic` triplet. Without the libraries the game builds and
 runs silent.
 
+On macOS, specify the tripled explicitly:
+```sh
+vcpkg install --triplet arm64-osx-dynamic    # Apple Silicon
+vcpkg install --triplet x64-osx-dynamic      # Intel Mac
+```
+
 ## Running
 
-```
+```sh
 dotnet run --project src/Aow -- --game-root <install directory> [--scale 2] [--fullscreen] [--mute]
 ```
 
 Saves and settings go to a separate user directory, never into the install:
 `%LOCALAPPDATA%\OpenAoW` on Windows, `$XDG_DATA_HOME/openaow` (by default
-`~/.local/share/openaow`) on Linux. `--user-data <directory>` picks another one.
+`~/.local/share/openaow`) on Linux, and `~/Library/Application Support/OpenAoW` on macOS.
+`--user-data <directory>` picks another one.
 
 ## Linux
 
@@ -52,7 +59,7 @@ SDL3 comes with the `ppy.SDL3-CS` package. For music, install the distribution's
 Under WSL with WSLg and systemd, `/run/user/1000` has no `wayland-0` socket and `/tmp/.X11-unix`
 is empty, so SDL finds no display. X11 works after linking WSLg's socket:
 
-```
+```sh
 sudo mkdir -p /tmp/.X11-unix && sudo ln -sf /mnt/wslg/.X11-unix/X0 /tmp/.X11-unix/X0
 DISPLAY=:0 SDL_VIDEO_DRIVER=x11 dotnet run --project src/Aow -- --game-root "/mnt/c/GOG Games/Age of Wonders"
 ```
