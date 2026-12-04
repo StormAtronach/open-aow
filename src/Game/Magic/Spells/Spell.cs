@@ -57,6 +57,9 @@ public class Spell : EngineObject
     public ImageSequenceList CastImages { get; internal set; }
     public int CastDuration { get; protected init; }
 
+    /// <summary>Tactical battle target classes reached when this spell triggers an area strike.</summary>
+    public virtual StrikeTargets StrikeReach => StrikeTargets.None;
+
     // Spells.PAS:20
     public override void Dispose()
     {

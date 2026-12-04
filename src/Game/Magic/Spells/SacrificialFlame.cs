@@ -26,5 +26,7 @@ public class SacrificialFlame : CombatSpell
         CombatInfo = spellCombatInfo;
     }
 
+    public override StrikeTargets StrikeReach => StrikeTargets.Units | StrikeTargets.WoodenWalls | StrikeTargets.Structures | StrikeTargets.Terrain;
+
     private static readonly string s_sacrificialFlameText = "Sacrificial Flame";
 }

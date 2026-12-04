@@ -89,7 +89,6 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner)
     // CombatFire.pas:98
     public void NewTurn()
     {
-        MapFieldMessage message = default;
         if (_firstTurn)
         {
             _firstTurn = false;
@@ -98,14 +97,9 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner)
         {
             if (CombatMap.Current.CurrentCombatPlayer == _player)
             {
-                message.MessageId = 200711;
-                MapFieldMessageParameters param = message.Param;
-                param[0] = this;
-                message.Param = param;
-                message.Result = -1;
                 int yhx = HexY;
                 int xhx = HexX;
-                CombatMap.Current.MapContainer.GetMapLevel(0).GetField(xhx, yhx).SendMapFieldMessage(ref message);
+                CombatMap.Current.MapContainer.GetMapLevel(0).GetField(xhx, yhx).Visit<ICombatStrikeTarget>(static (target, visit) => target.TakeFireDamage(visit));
                 int hexX = default;
                 int hexY = default;
                 for (int i = 1; i <= 6; i++)

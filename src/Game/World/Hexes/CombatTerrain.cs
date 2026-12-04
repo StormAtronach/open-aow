@@ -16,7 +16,7 @@ using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Hexes;
 
-public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner)
+public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner), ICombatStrikeTarget
 {
 
     // CombatTerrain.pas:82
@@ -57,166 +57,47 @@ public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner)
     }
 
     // CombatTerrain.pas:149
-    public override void MapFieldMessageProc(ref MapFieldMessage message)
+    public virtual void TakeAbilityStrike(Ability ability, CombatStrike strike, MapFieldVisit visit)
     {
-        base.MapFieldMessageProc(ref message);
-        if (message.HexNumber == 0)
+        if (visit.HexNumber == 0
+            && ability.StrikeReach.HasFlag(StrikeTargets.Terrain)
+            && (byte)base.Resource.DecorationType is >= 1 and <= 3)
         {
-            switch (message.MessageId)
+            AbilityCombatInfo abilityInfo = default;
+            ability.GetCombatInfo(strike.Attacker.Troop, info: ref abilityInfo);
+            RandSeed = GetEngine().StrategicMap.Random(16_777_215);
+            int executeDamageRole = AbilityRules.ExecuteDamageRole(abilityInfo.Damage, attackDefense: abilityInfo.Attack - _defense);
+            SetHitPoints(_hitPoints - executeDamageRole);
+        }
+    }
+
+    // CombatTerrain.pas:149
+    public virtual void TakeSpellStrike(Spell spell, CombatStrike strike, MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0
+            && spell.StrikeReach.HasFlag(StrikeTargets.Terrain)
+            && (byte)base.Resource.DecorationType is >= 1 and <= 3)
+        {
+            SpellCombatInfo spellInfo = default;
+            spell.GetCombatInfo(strike.Attacker.Troop, info: ref spellInfo);
+            RandSeed = GetEngine().StrategicMap.Random(16_777_215);
+            int executeDamageRole = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - _defense);
+            SetHitPoints(_hitPoints - executeDamageRole);
+            if (strike.SingleImpactSound)
             {
-                case 200704:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        AbilityCombatInfo abilityInfo = default;
-                        GetEngine().GamePack.AbilityControl[AbilityId.SelfDestruct].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref abilityInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole = AbilityRules.ExecuteDamageRole(abilityInfo.Damage, attackDefense: abilityInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole);
-                    }
-
-                    break;
-                case 200705:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        AbilityCombatInfo abilityInfo = default;
-                        GetEngine().GamePack.AbilityControl[AbilityId.HurlBoulder].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref abilityInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole2 = AbilityRules.ExecuteDamageRole(abilityInfo.Damage, attackDefense: abilityInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole2);
-                    }
-
-                    break;
-                case 200706:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        AbilityCombatInfo abilityInfo = default;
-                        GetEngine().GamePack.AbilityControl[AbilityId.FireCannon].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref abilityInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole3 = AbilityRules.ExecuteDamageRole(abilityInfo.Damage, attackDefense: abilityInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole3);
-                    }
-
-                    break;
-                case 200707:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        SpellCombatInfo spellInfo = default;
-                        GetEngine().GamePack.SpellControl[SpellId.Fireball].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref spellInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole4 = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole4);
-                    }
-
-                    break;
-                case 200714:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        AbilityCombatInfo abilityInfo = default;
-                        GetEngine().GamePack.AbilityControl[AbilityId.CallFlames].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref abilityInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole5 = AbilityRules.ExecuteDamageRole(abilityInfo.Damage, attackDefense: abilityInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole5);
-                    }
-
-                    break;
-                case 200715:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        SpellCombatInfo spellInfo = default;
-                        GetEngine().GamePack.SpellControl[SpellId.CallFlames].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref spellInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole6 = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole6);
-                    }
-
-                    break;
-                case 200722:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        if (message.Param[1].Int is 30 or 86)
-                        {
-                            AbilityCombatInfo abilityInfo = default;
-                            GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(message.Param[1].Int)].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref abilityInfo);
-                            RandSeed = GetEngine().StrategicMap.Random(16777215);
-                            int executeDamageRole7 = AbilityRules.ExecuteDamageRole(abilityInfo.Damage, attackDefense: abilityInfo.Attack - _defense);
-                            SetHitPoints(_hitPoints - executeDamageRole7);
-                        }
-                    }
-
-                    break;
-                case 200723:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        if (message.Param[1].Int == 114)
-                        {
-                            SpellCombatInfo spellInfo = default;
-                            GetEngine().GamePack.SpellControl[SpellId.FromInt32(message.Param[1].Int)].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref spellInfo);
-                            RandSeed = GetEngine().StrategicMap.Random(16777215);
-                            int executeDamageRole7 = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - _defense);
-                            SetHitPoints(_hitPoints - executeDamageRole7);
-                        }
-                    }
-
-                    break;
-                case 200710:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        SpellCombatInfo spellInfo = default;
-                        GetEngine().GamePack.SpellControl[SpellId.GreatHail].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref spellInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole8 = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole8);
-                    }
-
-                    break;
-                case 200717:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        SpellCombatInfo spellInfo = default;
-                        GetEngine().GamePack.SpellControl[SpellId.ShockWave].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref spellInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole9 = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole9);
-                    }
-
-                    break;
-                case 200718:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        SpellCombatInfo spellInfo = default;
-                        GetEngine().GamePack.SpellControl[SpellId.SacrificialFlame].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref spellInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole10 = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole10);
-                    }
-
-                    break;
-                case 200708:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        SpellCombatInfo spellInfo = default;
-                        GetEngine().GamePack.SpellControl[SpellId.Tremors].GetCombatInfo(message.Param[0].As<CombatUnit>().Troop, info: ref spellInfo);
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole11 = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole11);
-                        MapFieldMessageParameters param = message.Param;
-                        param[1] = 1;
-                        message.Param = param;
-                    }
-
-                    break;
-                case 200711:
-                    if ((byte)base.Resource.DecorationType is >= 1 and <= 3)
-                    {
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
-                        int executeDamageRole12 = AbilityRules.ExecuteDamageRole(TacticalTables.TacticalBattleDamage[1], attackDefense: TacticalTables.TacticalBattleAttack[1] - _defense);
-                        SetHitPoints(_hitPoints - executeDamageRole12);
-                    }
-
-                    break;
-                default:
-                    break;
+                strike.SoundPlayed = true;
             }
+        }
+    }
+
+    // CombatTerrain.pas:149
+    public virtual void TakeFireDamage(MapFieldVisit visit)
+    {
+        if (visit.HexNumber == 0 && (byte)base.Resource.DecorationType is >= 1 and <= 3)
+        {
+            RandSeed = GetEngine().StrategicMap.Random(16_777_215);
+            int executeDamageRole = AbilityRules.ExecuteDamageRole(TacticalTables.TacticalBattleDamage[1], attackDefense: TacticalTables.TacticalBattleAttack[1] - _defense);
+            SetHitPoints(_hitPoints - executeDamageRole);
         }
     }
 

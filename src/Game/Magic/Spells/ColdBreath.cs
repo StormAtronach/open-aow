@@ -25,5 +25,7 @@ public class ColdBreath : CombatSpell
         CombatInfo = spellCombatInfo;
     }
 
+    public override StrikeTargets StrikeReach => StrikeTargets.Units;
+
     private static readonly string s_coldBreathText = "Cold Breath";
 }

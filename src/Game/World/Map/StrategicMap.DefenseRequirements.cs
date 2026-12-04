@@ -8,6 +8,8 @@ namespace Aow.Game.World.Map;
 
 public sealed partial class StrategicMap
 {
+    // Commits each completed field into info through the pure value Fold. The legacy try/finally
+    // also wrote a mid-field partial sum on a throw, and no caller catches around this method.
     public void RetrieveBattleFieldInfo(int x, int y, int level, int radius, ref BattleFieldInfo info)
     {
         MapLevel mapLevel = MapContainer.GetMapLevel(level);

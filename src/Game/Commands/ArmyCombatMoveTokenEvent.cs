@@ -668,7 +668,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
     // MoveT.PAS:2696. The probe fills the parties the same way ExecuteCombat does next.
     // An empty walled city has no defender-side object, so the caller stores a fast battle.
     // PlayerTypeInvolved runs only when a defender is present, matching the original test.
-    private (bool DefendersAvailable, bool HumanInvolved) ProbeCombatParties()
+    internal (bool DefendersAvailable, bool HumanInvolved) ProbeCombatParties()
     {
         Battle battle = new(null) { Holder = CreationHolder() };
         try
