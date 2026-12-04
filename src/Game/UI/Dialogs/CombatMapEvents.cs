@@ -303,15 +303,15 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
                     window.UnitAbilityList.HoverItem = -1;
                     window.UnitAbilityList.ListOffset = 0;
                 }
-                else if (window.UI.General.CombatUnit.SelectedAbility == 52 && window.UI.General.CombatUnit.SelectedSpell > -1)
+                else if (window.UI.General.CombatUnit.SelectedAbility == 52 && SpellId.FromRawOrNull(window.UI.General.CombatUnit.SelectedSpell) is SpellId selectedSpell)
                 {
                     window.CombatUnitPanel.Visible = false;
                     window.CombatAbilityPanel.Visible = true;
                     window.TargetSelectPanel.Visible = false;
                     SpellCombatInfo info = default;
                     GamePack gamePack = window.UI.Engine.GamePack;
-                    gamePack.SpellControl[SpellId.FromInt32(window.UI.General.CombatUnit.SelectedSpell)].GetCombatInfo(window.UI.General.CombatUnit.Unit.Troop, ref info);
-                    Spell? spell = gamePack.SpellControl[SpellId.FromInt32(window.UI.General.CombatUnit.SelectedSpell)];
+                    gamePack.SpellControl[selectedSpell].GetCombatInfo(window.UI.General.CombatUnit.Unit.Troop, ref info);
+                    Spell? spell = gamePack.SpellControl[selectedSpell];
                     window.AbilityNameLabel.Text = spell.SpellName;
                     window.AbilityAttackLabel.Text = info.Attack > 0 ? ((int)info.Attack).ToString(CultureInfo.InvariantCulture) : "-";
                     window.AbilityDamageLabel.Text = info.Damage > 0 ? ((int)info.Damage).ToString(CultureInfo.InvariantCulture) : "-";

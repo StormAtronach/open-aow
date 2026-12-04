@@ -29,7 +29,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
     public bool Cancelled { get; set; }
     public int Frame { get; private set; } = -1;
     public AbilityId AbilityIndex { get; set; }
-    public SpellId? SpellIndex { get; set; } = null;
+    public int SpellIndex { get; set; }
 
     public Point3DList Path { get; internal set; } = new Point3DList();
 
@@ -168,7 +168,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 Frame += 1;
                                 break;
                             case AbilityId.Values.SpellCasting:
-                                switch (SpellIdExtensions.ToOriginal(SpellIndex))
+                                switch (SpellIndex)
                                 {
                                     case SpellId.Values.Fireball:
                                         Frame += 1;
@@ -182,9 +182,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 break;
                         }
 
-                        if (Frame == 0 && CombatMap.Current.PlaySounds && AbilityIndex == AbilityId.SpellCasting && SpellIndex == SpellId.Stoning)
+                        if (Frame == 0 && CombatMap.Current.PlaySounds && AbilityIndex == AbilityId.SpellCasting && SpellId.FromRawOrNull(SpellIndex) == SpellId.Stoning)
                         {
-                            _ = GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(0);
+                            _ = GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
                         }
 
                         int count = Path.Count;
@@ -193,7 +193,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             if (CombatMap.Current.PlaySounds)
                             {
                                 _ = AbilityIndex == AbilityId.SpellCasting
-                                    ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                    ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                     : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                             }
 
@@ -214,7 +214,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                     case BattleEffectType.DecayComet:
                         if (Frame == 0 && CombatMap.Current.PlaySounds && AbilityIndex == AbilityId.SpellCasting)
                         {
-                            _ = GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(0);
+                            _ = GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
                         }
 
                         int fPathCount = Path.Count;
@@ -223,7 +223,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             if (CombatMap.Current.PlaySounds)
                             {
                                 _ = AbilityIndex == AbilityId.SpellCasting
-                                    ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                    ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                     : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                             }
 
@@ -235,7 +235,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                     case BattleEffectType.AltArrow:
                         if (Frame == 0 && CombatMap.Current.PlaySounds && AbilityIndex == AbilityId.SpellCasting)
                         {
-                            _ = GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(0);
+                            _ = GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
                         }
 
                         Frame += 3;
@@ -245,7 +245,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             if (CombatMap.Current.PlaySounds)
                             {
                                 _ = AbilityIndex == AbilityId.SpellCasting
-                                    ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                    ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                     : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                             }
 
@@ -271,7 +271,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             if (CombatMap.Current.PlaySounds)
                             {
                                 _ = AbilityIndex == AbilityId.SpellCasting
-                                    ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                    ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                     : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                             }
 
@@ -295,7 +295,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.HailImpact:
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[2]
+                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[2]
                             : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[2];
 
                         if (sequence is not null)
@@ -315,7 +315,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.PrayerGlow:
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[1]
+                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1]
                             : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[1];
 
                         if (sequence is not null)
@@ -354,7 +354,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             if (CombatMap.Current.PlaySounds)
                             {
                                 _ = Target is not null && AbilityIndex == AbilityId.SpellCasting
-                                    ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                    ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                     : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                             }
 
@@ -371,7 +371,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             if (CombatMap.Current.PlaySounds)
                             {
                                 _ = AbilityIndex == AbilityId.SpellCasting
-                                    ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                    ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                     : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                             }
 
@@ -536,7 +536,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 if (CombatMap.Current.PlaySounds)
                                 {
                                     _ = AbilityIndex == AbilityId.SpellCasting
-                                        ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                        ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                         : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                                 }
 
@@ -600,7 +600,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 if (Frame == 0 && CombatMap.Current.PlaySounds)
                                 {
                                     _ = AbilityIndex == AbilityId.SpellCasting
-                                        ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(0)
+                                        ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0)
                                         : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(0);
                                 }
 
@@ -687,7 +687,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 if (CombatMap.Current.PlaySounds)
                                 {
                                     _ = AbilityIndex == AbilityId.SpellCasting
-                                        ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                        ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                         : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                                 }
 
@@ -808,7 +808,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         if (CombatMap.Current.PlaySounds)
                                         {
                                             _ = AbilityIndex == AbilityId.SpellCasting
-                                                ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                                ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                                 : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                                         }
 
@@ -830,7 +830,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     if (CombatMap.Current.PlaySounds && (Frame == TargetX || Frame == TargetY))
                                     {
                                         _ = AbilityIndex == AbilityId.SpellCasting
-                                            ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(0)
+                                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0)
                                             : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(0);
                                     }
 
@@ -900,7 +900,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 if (Frame == 0 && CombatMap.Current.PlaySounds)
                                 {
                                     _ = AbilityIndex == AbilityId.SpellCasting
-                                        ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(0)
+                                        ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0)
                                         : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(0);
                                 }
 
@@ -940,7 +940,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         if (CombatMap.Current.PlaySounds)
                                         {
                                             _ = AbilityIndex == AbilityId.SpellCasting
-                                                ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                                ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                                 : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                                         }
 
@@ -980,7 +980,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 if (CombatMap.Current.PlaySounds)
                                 {
                                     _ = AbilityIndex == AbilityId.SpellCasting
-                                        ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                        ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                         : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                                 }
 
@@ -1256,7 +1256,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             if (CombatMap.Current.PlaySounds)
                             {
                                 _ = AbilityIndex == AbilityId.SpellCasting
-                                    ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                    ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                     : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                             }
 
@@ -1275,7 +1275,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         }
 
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[0]
+                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[0]
                             : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[0];
 
                         if (sequence is not null)
@@ -1286,7 +1286,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 if (CombatMap.Current.PlaySounds)
                                 {
                                     _ = AbilityIndex == AbilityId.SpellCasting
-                                        ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                        ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                         : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                                 }
 
@@ -1302,7 +1302,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.SacredWrath:
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[1]
+                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1]
                             : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[1];
 
                         if (sequence is null)
@@ -1312,7 +1312,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                         break;
                     case BattleEffectType.FBExplosion:
-                        sequence = GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[1];
+                        sequence = GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1];
                         if (sequence is not null)
                         {
                             int totalSequenceFrames = sequence.TotalSequenceFrames;
@@ -1523,7 +1523,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.CloudPuff:
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastImages.ImageSequences[0]
+                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[0]
                             : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[0];
 
                         if (sequence is not null)
@@ -1645,7 +1645,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     if (CombatMap.Current.PlaySounds)
                                     {
                                         _ = AbilityIndex == AbilityId.SpellCasting
-                                            ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(1)
+                                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(1)
                                             : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(1);
                                     }
 
@@ -1663,7 +1663,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 if (CombatMap.Current.PlaySounds && Frame % 30 == 29)
                                 {
                                     _ = AbilityIndex == AbilityId.SpellCasting
-                                        ? GamePack.Current.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellIndex))].CastSounds.Play(0)
+                                        ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0)
                                         : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(0);
                                 }
 
@@ -1728,7 +1728,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
         {
             // { Original puts the diagnostic in the message-box caption. }
             HostLog.DebugFallback(Logger, error: error, location: "BattleEffectSprite.NewFrame");
-            _ = MessageBox(0, text: "Error during NewFrame", caption: NullTerminatedText($"Error - fxHS {AbilityIndex.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(SpellIndex).ToString(CultureInfo.InvariantCulture)}"), flags: 0);
+            _ = MessageBox(0, text: "Error during NewFrame", caption: NullTerminatedText($"Error - fxHS {AbilityIndex.Value.ToString(CultureInfo.InvariantCulture)} {SpellIndex.ToString(CultureInfo.InvariantCulture)}"), flags: 0);
         }
     }
 }

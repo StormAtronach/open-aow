@@ -1,4 +1,5 @@
 using System.Globalization;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Recording;
 using Aow.Game.Session;
 using Aow.Rtl.Host;
@@ -30,9 +31,9 @@ internal sealed record HostRequest
 
     public int TacticalBattles { get; init; }
 
-    public int GlobalSpell { get; init; }
+    public SpellId? GlobalSpell { get; init; } = null;
 
-    public int Dispel { get; init; }
+    public SpellId? Dispel { get; init; } = null;
 
     public string? EndEnchantment { get; init; }
 
@@ -154,16 +155,29 @@ internal sealed record HostRequest
                     request = request with { TacticalBattles = int.Parse(Value(), provider: CultureInfo.InvariantCulture) };
                     break;
                 case "--global-spell":
-                    request = request with { GlobalSpell = int.Parse(Value(), provider: CultureInfo.InvariantCulture) };
-                    break;
-                case "--dispel":
-                    int dispel = int.Parse(Value(), provider: CultureInfo.InvariantCulture);
-                    if (dispel != 51)
+                    string globalSpellText = Value();
+                    if (!int.TryParse(globalSpellText, style: NumberStyles.Integer, provider: CultureInfo.InvariantCulture, result: out int globalSpellValue)
+                        || SpellId.FromRawOrNull(globalSpellValue) is not SpellId globalSpellId)
                     {
-                        throw new ArgumentException("the dispel input casts Disjunction (spell 51)");
+                        throw new ArgumentException($"--global-spell takes a positive spell id, got '{globalSpellText}'");
                     }
 
-                    request = request with { Dispel = dispel };
+                    request = request with { GlobalSpell = globalSpellId };
+                    break;
+                case "--dispel":
+                    string dispelText = Value();
+                    if (!int.TryParse(dispelText, style: NumberStyles.Integer, provider: CultureInfo.InvariantCulture, result: out int dispelValue)
+                        || SpellId.FromRawOrNull(dispelValue) is not SpellId dispelId)
+                    {
+                        throw new ArgumentException($"--dispel takes a positive spell id (Disjunction, spell {SpellId.Disjunction}), got '{dispelText}'");
+                    }
+
+                    if (dispelId != SpellId.Disjunction)
+                    {
+                        throw new ArgumentException($"the dispel input casts Disjunction (spell {SpellId.Disjunction})");
+                    }
+
+                    request = request with { Dispel = dispelId };
                     break;
                 case "--end-enchantment":
                     string endEnchantment = Value();

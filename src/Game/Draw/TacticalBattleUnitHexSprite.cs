@@ -484,7 +484,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         SpellCombatInfo info = default;
         CombatMap.Current.UnitSelection.DeactivateRangedPath();
         SelectedSpell = spellId.Value;
-        GamePack.Current.SpellControl[SpellId.FromInt32(SelectedSpell)].GetCombatInfo(Unit.Troop, ref info);
+        GamePack.Current.SpellControl[spellId].GetCombatInfo(Unit.Troop, ref info);
         if (info.Range != 0)
         {
             CombatMap.Current.UnitSelection.RangedPathHexSprite.Range = info.Range == -1 ? 100 : info.Range.TruncateToUInt16();
@@ -697,7 +697,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
         if (StrategicMap.Current.TokenManager.PlayerReady(PlayerId.FromOriginal(player)))
         {
-            CombatAbilityRangedTokenEvent? tokenEvent = CreateTacticalBattleAbilityRangedTokenEvent(Unit, X, Y, abilityId: AbilityId.FromInt32(SelectedAbility), spellId: SpellId.FromInt32(SelectedSpell));
+            CombatAbilityRangedTokenEvent? tokenEvent = CreateTacticalBattleAbilityRangedTokenEvent(Unit, X, Y, abilityId: AbilityId.FromInt32(SelectedAbility), spellId: SelectedSpell);
             if (tokenEvent is not null)
             {
                 sbyte fUnitPlayer = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
@@ -732,7 +732,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         return tacticalBattleAbilityTouchMoveTokenEvent;
     }
 
-    private static CombatAbilityRangedTokenEvent? CreateTacticalBattleAbilityRangedTokenEvent(TacticalBattleUnit unitObject, int X, int Y, AbilityId abilityId, SpellId spellId)
+    private static CombatAbilityRangedTokenEvent? CreateTacticalBattleAbilityRangedTokenEvent(TacticalBattleUnit unitObject, int X, int Y, AbilityId abilityId, int spellId)
     {
         CombatAbilityRangedTokenEvent tacticalBattleAbilityRangedTokenEvent = new(null) { Holder = unitObject };
         if (tacticalBattleAbilityRangedTokenEvent is not null)

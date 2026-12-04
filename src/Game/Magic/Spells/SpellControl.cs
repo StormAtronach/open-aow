@@ -65,6 +65,8 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
         }
     }
 
+    public Spell? this[SpellId? index] => index is SpellId spellId ? this[spellId] : null;
+
     // RegisterSpell stores exactly one instance per id and refuses a second registration. The caller names
     // the kind registered at that id. Another class throws InvalidCastException. An id past the list returns
     // null, as GetSpell does.

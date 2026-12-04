@@ -1,3 +1,4 @@
+using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Headless;
 
@@ -20,6 +21,67 @@ public sealed class HeadlessDirectedInputTests
 
         Assert.Null(request.LeaderAttack);
         Assert.Null(request.CampaignSeatType);
+        Assert.Null(request.GlobalSpell);
+        Assert.Null(request.Dispel);
+    }
+
+    [Fact]
+    public void GlobalSpellAcceptsPositiveSpellId()
+    {
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--global-spell", "46"]);
+
+        Assert.Equal(SpellId.Hatred, request.GlobalSpell);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("-50")]
+    [InlineData("abc")]
+    public void GlobalSpellRefusesNonPositiveAndMalformedValues(string text)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--global-spell", text]));
+
+        Assert.Contains("--global-spell", error.Message);
+    }
+
+    [Fact]
+    public void DispelAcceptsDisjunction()
+    {
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--dispel", "51"]);
+
+        Assert.Equal(SpellId.Disjunction, request.Dispel);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("abc")]
+    public void DispelRefusesNonPositiveAndMalformedValues(string text)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--dispel", text]));
+
+        Assert.Contains("--dispel", error.Message);
+    }
+
+    [Theory]
+    [InlineData("50")]
+    [InlineData("500")]
+    public void DispelRefusesNonDisjunctionSpellIds(string text)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--dispel", text]));
+
+        Assert.Contains("Disjunction (spell 51)", error.Message);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void CaptureLocationsRefusesNonPositiveValues(string text)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--capture-locations", text]));
+
+        Assert.Contains("--capture-locations", error.Message);
     }
 
     [Fact]
