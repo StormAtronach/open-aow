@@ -52,13 +52,7 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
             item.LibraryId = CreateUniqueLibraryId();
         }
 
-        int result = base.AddChild(child);
-        if (result != -1)
-        {
-            _ = child.AddRef();
-        }
-
-        return result;
+        return base.AddChild(child);
     }
 
     // Army.PAS:4516, the item list's release of each loaded child.
@@ -69,9 +63,9 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
         {
             for (int i = 0, last = Count - 1; i <= last; i++)
             {
-                if (GetChild(i) is not null)
+                if (GetChild(i) is Item loaded)
                 {
-                    _ = Items[i].Release();
+                    loaded.DisposeIfUnheld();
                 }
             }
         }
@@ -89,7 +83,11 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
                 {
                     if (child.Owner != this)
                     {
-                        _ = child.Release();
+                        if (child is Item loose)
+                        {
+                            loose.DisposeIfUnheld();
+                        }
+
                         DeleteChildAt(i);
                     }
                     else
@@ -108,18 +106,6 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
     {
         Clear();
         base.DestroyAllChildren();
-    }
-
-    // Army.PAS:4519
-    public override int RemoveChild(EngineObject? child)
-    {
-        int result = base.RemoveChild(child);
-        if (result != -1)
-        {
-            _ = child.Release();
-        }
-
-        return result;
     }
 
     // Army.PAS:4564
@@ -160,7 +146,7 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
             LibraryName = Name
         };
         item.SetOwner(this);
-        _ = item.Release();
+        item.DisposeIfUnheld();
         return item;
     }
 

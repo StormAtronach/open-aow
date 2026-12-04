@@ -36,9 +36,9 @@ public class ItemList(CustomNode? owner) : ObservableNode(owner), IChildList<Ite
         {
             for (int i = 0, last = Count - 1; i <= last; i++)
             {
-                if (GetChild(i) is not null)
+                if (GetChild(i) is Item loaded)
                 {
-                    _ = this[i].Release();
+                    loaded.DisposeIfUnheld();
                 }
             }
         }
@@ -56,7 +56,11 @@ public class ItemList(CustomNode? owner) : ObservableNode(owner), IChildList<Ite
                 {
                     if (child.Owner != this)
                     {
-                        _ = child.Release();
+                        if (child is Item loose)
+                        {
+                            loose.DisposeIfUnheld();
+                        }
+
                         DeleteChildAt(i);
                     }
                     else
@@ -75,30 +79,6 @@ public class ItemList(CustomNode? owner) : ObservableNode(owner), IChildList<Ite
     {
         Clear();
         base.DestroyAllChildren();
-    }
-
-    // Army.PAS:4519
-    public override int RemoveChild(EngineObject? child)
-    {
-        int result = base.RemoveChild(child);
-        if (result != -1)
-        {
-            _ = child.Release();
-        }
-
-        return result;
-    }
-
-    // Army.PAS:4525
-    public override int AddChild(EngineObject? child)
-    {
-        int result = base.AddChild(child);
-        if (result != -1)
-        {
-            _ = child.AddRef();
-        }
-
-        return result;
     }
 
     // Army.PAS:4564

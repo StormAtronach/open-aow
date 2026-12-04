@@ -42,9 +42,9 @@ public sealed partial class HeroInventory : ObservableNode, IChildList<Item>, II
         {
             for (int i = 0, last = Count - 1; i <= last; i++)
             {
-                if (GetChild(i) is not null)
+                if (GetChild(i) is Item loaded)
                 {
-                    _ = Items[i].Release();
+                    loaded.DisposeIfUnheld();
                 }
             }
         }
@@ -62,7 +62,11 @@ public sealed partial class HeroInventory : ObservableNode, IChildList<Item>, II
                 {
                     if (child.Owner != this)
                     {
-                        _ = child.Release();
+                        if (child is Item loose)
+                        {
+                            loose.DisposeIfUnheld();
+                        }
+
                         DeleteChildAt(i);
                     }
                     else
@@ -81,30 +85,6 @@ public sealed partial class HeroInventory : ObservableNode, IChildList<Item>, II
     {
         Clear();
         base.DestroyAllChildren();
-    }
-
-    // Army.PAS:4519
-    public override int RemoveChild(EngineObject? child)
-    {
-        int result = base.RemoveChild(child);
-        if (result != -1)
-        {
-            _ = child.Release();
-        }
-
-        return result;
-    }
-
-    // Army.PAS:4525
-    public override int AddChild(EngineObject? child)
-    {
-        int result = base.AddChild(child);
-        if (result != -1)
-        {
-            _ = child.AddRef();
-        }
-
-        return result;
     }
 
     // Army.PAS:4564
