@@ -10,7 +10,9 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
+using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
 
@@ -209,13 +211,17 @@ public sealed class CombatPredictor : IDisposable
         return result;
     }
 
+    // The terrain of the wall's city hex (issue 409). It decides which troops cross the wall.
+    public int WallTerrain { get; internal set; } = (int)TerrainType.Grass;
+
     // CombatPredictor.pas:398
     public bool CanPassWall()
     {
         PruneDepartedUnits();
         try
         {
-            return _allUnits.FindLastIndex(static unit =>
+            int terrain = WallTerrain;
+            return _allUnits.FindLastIndex(unit =>
             {
                 if (unit.Troop is { IsDisposed: true })
                 {
@@ -223,8 +229,17 @@ public sealed class CombatPredictor : IDisposable
                     return false;
                 }
 
-                return unit.Troop is { IsRetired: false }
-                    && unit.Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing);
+                // Issue 409 (docs/specs/deviations.md section 8): the original asks every troop in the
+                // list for wall passing, a defender and a troop the wall phase killed among them. The port
+                // counts a living attacker that crosses the city's wall in a tactical battle, on the city
+                // hex's terrain, which the battle map copies. The gate's emulation keeps the original's
+                // reading (CombatPredictor.pas:398-412).
+                return GateSwitches.EmulateOriginalBugs
+                    ? unit.Troop is { IsRetired: false } && unit.Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing)
+                    : unit.Side == 0
+                        && unit.HitPoints > 0
+                        && unit.Troop is { IsRetired: false }
+                        && CityWall.CanCross(unit.Troop, terrain);
             }) != -1;
         }
         catch
@@ -513,6 +528,7 @@ public sealed class CombatPredictor : IDisposable
             if (wallType != WallType.None)
             {
                 AddWall(wallType);
+                WallTerrain = fieldValue.TerrainNumber;
             }
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
             while (walk.Radius <= 1)
@@ -559,6 +575,7 @@ public sealed class CombatPredictor : IDisposable
             if (wallType != WallType.None)
             {
                 AddWall(wallType);
+                WallTerrain = fieldValue.TerrainNumber;
             }
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
             while (walk.Radius <= 1)

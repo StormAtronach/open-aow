@@ -4,7 +4,11 @@ using System.Globalization;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
+using Aow.Game.Session;
+using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat;
 
@@ -130,7 +134,10 @@ public sealed class FastBattle(CustomNode owner) : Battle(owner)
     public bool ValidateWallBreaching()
     {
         CombatWall? wall = CombatData.Wall;
-        if (wall is not null && !wall.Status.Contains(CombatObjectStatuses.Destroyed) && WallSiegeObjectCount == 0)
+        // The original refuses as soon as no siege object is left (AIGroup.pas:7256-7265). Issue 415 item 4
+        // (owner's ruling of 2026-12-02, docs/specs/deviations.md section 7): the battle also goes on while
+        // an attacker can damage a defender behind the wall. The gate's emulation keeps the original's rule.
+        if (wall is not null && !wall.Status.Contains(CombatObjectStatuses.Destroyed) && WallSiegeObjectCount == 0 && (GateSwitches.EmulateOriginalBugs || !AttackerReachesBehindWall()))
         {
             CombatResult = CombatResult.CannotBreachWall;
             return false;
@@ -139,6 +146,94 @@ public sealed class FastBattle(CustomNode owner) : Battle(owner)
         {
             return true;
         }
+    }
+
+    // Whether an enabled attacking unit has a combat ability, or a spell it can cast, that damages an
+    // enabled defending unit across the wall situation between them: a ranged attack of medium or long
+    // range, a flier, or a spell. A melee or touch attack does not reach over a wall (the wall situation
+    // in StrikeAbility.FastBattleGetDamageValues, and TouchAbility.CanTouch).
+    private bool AttackerReachesBehindWall()
+    {
+        AbilityTypeList abilities = GetEngine().GamePack.AbilityControl.AbilitiesByType[(int)AbilityType.Combat];
+        AbilityDamageValues values = default;
+        foreach (CombatObject source in Sides[(int)CombatSideIndex.Attacker])
+        {
+            // A locked unit takes no command in the round (ExecuteCombatRound).
+            if (source is not CombatUnit sourceUnit || !source.GetEnabled() || source.GetLocked())
+            {
+                continue;
+            }
+
+            foreach (CombatObject target in Sides[(int)CombatSideIndex.Defender])
+            {
+                if (target is not CombatUnit || !target.GetEnabled())
+                {
+                    continue;
+                }
+
+                WallSituation situation = GetWallSituation(source, target);
+                for (int i = abilities.Count - 1; i >= 0; i--)
+                {
+                    Ability ability = abilities.GetAbility(i);
+                    if (source.GetAbilityEnabled(ability.AbilityId))
+                    {
+                        values = default;
+                        ability.FastBattleGetDamageValues(source, defender: target, wallSituation: situation, damageValues: ref values);
+                        if (values.SourceDamage > 0)
+                        {
+                            return true;
+                        }
+                    }
+                }
+
+                // Spell casting is an enhancement, outside the combat list. A spell counts when the fast
+                // battle can cast it now, by the tests of its own spell commands
+                // (SpellCastingAbility.FastBattlePrefetchCombatCommands, AoWAb.PAS:4588).
+                if (source.GetAbilityEnabled(AbilityId.SpellCasting) && CanCastSpellBehindWall(sourceUnit, target, situation))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // Whether the unit has a combat spell it can cast in this battle that damages the target across the
+    // wall situation. The tests are the spell command's: a human caster with a strategic cast in progress
+    // casts nothing, the spell cheat opens every combat spell, and otherwise the caster casts a known combat
+    // spell now (CanCastSpellInstantly, the hero's casting points and the player's mana). The prefetch's
+    // strength test changes from round to round and stays out.
+    private bool CanCastSpellBehindWall(CombatUnit source, CombatObject target, WallSituation situation)
+    {
+        Troop troop = source.Troop;
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        if (strategicMap.Players.GetPlayers(troop.Player).PlayerType == PlayerType.Human && troop.GetCastingSpellId() is not null)
+        {
+            return false;
+        }
+
+        PlayerMagicControl magic = strategicMap.Players.GetPlayers(troop.Player).MagicControl;
+        SpellControl spells = GetEngine().GamePack.SpellControl;
+        AbilityDamageValues values = default;
+        string reason = "";
+        int count = magic.GetCheatEnabled() ? spells.GetCount() : magic.Spells.Count;
+        for (int i = 0; i < count; i++)
+        {
+            Spell? spell = spells[SpellId.FromInt32(magic.GetCheatEnabled() ? i : magic.Spells[i])];
+            if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat)
+                && (magic.GetCheatEnabled() || troop.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, ref reason)))
+            {
+                values = default;
+                spell.FastBattleGetDamageValues(source, target: target, wallSituation: situation, ref values);
+                if (values.SourceDamage > 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // AIGroup.pas:7268
