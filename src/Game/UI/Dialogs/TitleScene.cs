@@ -809,7 +809,9 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         controller.UI.TaskBar.WorldClockDelay = 0;
         controller.UI.TaskBar.ChatButton.TextColor = new Color(14, 0, 0);
         controller.UI.TaskBar.ChatFlash = 0;
-        controller.UI.VideoDialog.ChangeResolution(controller.UI.VideoDialog.DisplayWidth, controller.UI.VideoDialog.DisplayHeight);
+        // AoW.exe 0x4552c1 calls TVideoDialog.SetSceneSize here, not ChangeResolution as the
+        // recovered E2GameFlow.pas:591 has it. ChangeResolution switches a window to full screen.
+        controller.UI.VideoDialog.SetSceneSize(controller.UI.VideoDialog.DisplayWidth, H: controller.UI.VideoDialog.DisplayHeight);
     }
 
     private static void CloseGame(General controller)
