@@ -361,14 +361,14 @@ player drops every higher player's page, as the original count did.
 
 | layer | handling |
 |---|---|
-| product tests | `PlayerSpellPageTests.RememberKeepsAHigherPlayersPage` stores player 0, then player 2, then player 0 again, and player 2's page remains. `EmulationForgetsHigherPagesWhenALowerPlayerIsStored` drops that page under the switch. `ANeverStoredPlayerRecallsTheGlobalPage` returns the Global page 0 with the switch off and on |
+| product tests | `PlayerSpellPageTests.RememberKeepsAHigherPlayersPage` stores player 0, then player 2, then player 0 again, and player 2's page remains. `EmulationForgetsHigherPagesWhenALowerPlayerIsStored` drops that page under the switch. `EmulationRefillsAForgottenPage` remembers player 2, then player 0 under the switch, then player 2 again, and the gap stays the Global page 0 until that later remember stores page 7. `ANeverStoredPlayerRecallsTheGlobalPage` returns the Global page 0 with the switch off and on |
 | oracle, scenarios, frames | emulated. The hosts start with the switch, and a spell book opened in a compared run keeps the original's forgetting. The page list is not part of a save |
 | persistence | unaffected. The change adds no stored state |
 
 ## 12. Sort keys compare by wrapping subtraction (issue 456)
 
 **Original.** `CompareDoubleItemBAscending` returns `Item1.B - Item2.B` and
-`CompareDoubleItemBDescending` returns `Item2.B - Item1.B` (`Engine.pas` 5291 to 5304). Delphi
+`CompareDoubleItemBDescending` returns `Item2.B - Item1.B` (`Engine.pas` 5292 to 5305). Delphi
 integer subtraction wraps. `int.MaxValue - int.MinValue` wraps to -1, so that pair sorts the
 opposite way from a non-wrapping comparison. `DiplomaticAction.Day` is a persisted `Int32` with
 no range check on load, and `ListIdealPeaceWarPlayers` subtracts it from the map day before the
@@ -377,8 +377,9 @@ sort. A save can present the overflowing pair.
 **Port.** `SortDelphiAscending` and `SortDelphiDescending` compare with `int.CompareTo` when the
 emulation switch is off. Under the switch (`AOW_EMULATE_ORIGINAL_BUGS=1`,
 `GateSwitches.EmulateOriginalBugs`) they use the same unchecked subtraction, `key(left) - key(right)`
-ascending and `key(right) - key(left)` descending. The two wrappers cover every key sort, present
-and future. The quicksort itself is unchanged.
+ascending and `key(right) - key(left)` descending. The two wrappers cover every key sort that
+replaced `DoubleItemList`, present and future. `RecordList` and `QuadItemList` keep their own
+compares. The quicksort itself is unchanged.
 
 | layer | handling |
 |---|---|

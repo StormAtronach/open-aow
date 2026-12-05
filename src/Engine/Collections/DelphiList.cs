@@ -64,7 +64,11 @@ public static class DelphiListOperations
         return result;
     }
 
-    /// <summary>Sorts <paramref name="items"/> with the quicksort of <c>QuickSortDoubleItem</c>.</summary>
+    /// <summary>
+    /// Sorts <paramref name="items"/> with the quicksort of <c>QuickSortDoubleItem</c>. An integer
+    /// key sort goes through <see cref="SortDelphiAscending"/> or <see cref="SortDelphiDescending"/>.
+    /// This entry point serves a comparison that is not a single integer key.
+    /// </summary>
     public static void SortDelphi<T>(this List<T> items, Comparison<T> compare)
     {
         if (items.Count == 0)
