@@ -34,7 +34,7 @@ internal static class EffectPaths
         int total = 0;
         do
         {
-            float radiusLocal = (float)((double)(angle * Math.PI) / 180);
+            float radians = (float)((double)(angle * Math.PI) / 180);
             int b = (phase + angle) % 180;
             float r = b switch
             {
@@ -43,8 +43,8 @@ internal static class EffectPaths
             };
             Point3D xYZ = new()
             {
-                X = Round((double)Math.Sin(radiusLocal) * r) + x,
-                Y = Round((double)Math.Cos(radiusLocal) * r) + y
+                X = Round((double)Math.Sin(radians) * r) + x,
+                Y = Round((double)Math.Cos(radians) * r) + y
             };
             list.Add(xYZ);
             switch (direction)
@@ -109,8 +109,8 @@ internal static class EffectPaths
 
     internal static void MakeArcPath(int x, int y, int angle, ref float z, in float speed, ref float vz, in float gravity, Point3DList list)
     {
-        float effect = x;
-        float fy = y;
+        float arcX = x;
+        float arcY = y;
         float deltaX = (float)((double)Math.Cos(angle) * speed);
         float deltaY = (float)((double)Math.Sin(angle) * speed);
         if ((double)gravity > 0)
@@ -119,13 +119,13 @@ internal static class EffectPaths
             {
                 Point3D xYZ = new()
                 {
-                    X = Round(effect),
-                    Y = Round(fy),
+                    X = Round(arcX),
+                    Y = Round(arcY),
                     Z = Round(z)
                 };
                 list.Add(xYZ);
-                effect = (float)((double)effect + deltaX);
-                fy = (float)((double)fy + deltaY);
+                arcX = (float)((double)arcX + deltaX);
+                arcY = (float)((double)arcY + deltaY);
                 vz = (float)((double)vz - gravity);
                 z = (float)((double)z + vz);
             }

@@ -49,7 +49,7 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                 Hero hero = player.Heroes.GetHero(i);
                 if (hero.GetAbilityEnabled(AbilityId.SpellCasting) && hero.Owner is not null)
                 {
-                    _ = hero.CastingSpellId is null ? _idleHeroes.Add(hero.UnitId) : _castingHeroes.Add(hero.UnitId);
+                    _ = (hero.CastingSpellId is null ? _idleHeroes : _castingHeroes).Add(hero.UnitId);
                 }
             }
         }

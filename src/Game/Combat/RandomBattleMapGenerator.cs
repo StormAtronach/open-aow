@@ -863,8 +863,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                 case 0:
                     if (direction > 0)
                     {
-                        x = DefensePositionX[((direction - 1) * 8) + slot];
-                        y = DefensePositionY[((direction - 1) * 8) + slot];
+                        x = DefenderPositionX[((direction - 1) * 8) + slot];
+                        y = DefenderPositionY[((direction - 1) * 8) + slot];
                         unitHexSprite.SetDirection(direction.TruncateToByte());
                     }
                     else
@@ -1157,8 +1157,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
         _tagWeights[181] = 600;
     }
 
-    private static ReadOnlySpan<int> DefensePositionX => [32, 30, 34, 32, 28, 36, 30, 34, 34, 36, 32, 38, 30, 36, 32, 34, 36, 34, 38, 32, 36, 30, 34, 32, 32, 34, 30, 32, 36, 28, 34, 30, 30, 28, 32, 26, 34, 28, 32, 30, 28, 30, 26, 32, 28, 34, 30, 32];
-    private static ReadOnlySpan<int> DefensePositionY => [26, 27, 27, 28, 28, 28, 29, 29, 27, 28, 26, 29, 27, 30, 28, 29, 30, 31, 29, 32, 28, 31, 29, 30, 32, 31, 31, 30, 30, 30, 29, 29, 31, 30, 32, 29, 31, 28, 30, 29, 28, 27, 29, 26, 30, 27, 29, 28];
+    private static ReadOnlySpan<int> DefenderPositionX => [32, 30, 34, 32, 28, 36, 30, 34, 34, 36, 32, 38, 30, 36, 32, 34, 36, 34, 38, 32, 36, 30, 34, 32, 32, 34, 30, 32, 36, 28, 34, 30, 30, 28, 32, 26, 34, 28, 32, 30, 28, 30, 26, 32, 28, 34, 30, 32];
+    private static ReadOnlySpan<int> DefenderPositionY => [26, 27, 27, 28, 28, 28, 29, 29, 27, 28, 26, 29, 27, 30, 28, 29, 30, 31, 29, 32, 28, 31, 29, 30, 32, 31, 31, 30, 30, 30, 29, 29, 31, 30, 32, 29, 31, 28, 30, 29, 28, 27, 29, 26, 30, 27, 29, 28];
 
     private static ReadOnlySpan<byte> MapShape => [
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0,

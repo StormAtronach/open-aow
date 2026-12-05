@@ -776,7 +776,7 @@ public sealed partial class ItemsFoundDialog : ILayoutModule
         closeBtn2.ImageLibraryButton = UI.Graphics.GenericButtons;
         MessageMemo.Font = UI.Fonts.Age15WhiteOnGrey;
         messageMemoSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        messageMemoSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        messageMemoSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         messageMemoSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         messageMemoSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         gnd3.ToolTip = UI.General.ToolTip;

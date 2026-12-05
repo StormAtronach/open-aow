@@ -307,7 +307,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     // GlobalTargetSpells.pas:1321
     public void UpdateUnfog()
     {
-        int radius = (byte)PlayerIdExtensions.ToOriginal(StrategicMap.Current.SeatedPlayer) != 255 && (Enchantment.PlayerIndex == StrategicMap.Current.SeatedPlayer || (byte)StrategicMap.Current.Players.GetPlayers(Enchantment.PlayerIndex).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(StrategicMap.Current.SeatedPlayer))) == 2) && Activated()
+        int radius = (byte)PlayerIdExtensions.ToOriginal(StrategicMap.Current.SeatedPlayer) != 255 && (Enchantment.PlayerIndex == StrategicMap.Current.SeatedPlayer || (byte)StrategicMap.Current.Players.GetPlayers(Enchantment.PlayerIndex).DiplomaticRelations.GetDiplomaticRelation(StrategicMap.Current.SeatedPlayer) == 2) && Activated()
             ? VisibilityRange()
             : 0;
         if (radius != _unfogRadius)

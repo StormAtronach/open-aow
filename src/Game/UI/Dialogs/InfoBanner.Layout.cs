@@ -171,7 +171,7 @@ public sealed partial class InfoBanner : ILayoutModule
         BannerMenu.ImageLibraryTextureSelected = UI.Graphics.Menus;
         BannerMenu.Font = UI.Fonts.Age8;
         infoMemoSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        infoMemoSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        infoMemoSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         infoMemoSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         infoMemoSB.ThumbStrip = UI.Graphics.GenericScrollBars;
     }

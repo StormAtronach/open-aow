@@ -4722,7 +4722,7 @@ public partial class RelationWindow : ILayoutModule
         mRejectBtn.Font = UI.Fonts.Age10;
         mRejectBtn.ImageLibraryButton = UI.Graphics.GenericButtons;
         mScroll.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        mScroll.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        mScroll.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         mScroll.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         mScroll.ThumbStrip = UI.Graphics.GenericScrollBars;
         Player1Image.ToolTip = UI.General.ToolTip;
@@ -4782,7 +4782,7 @@ public partial class RelationWindow : ILayoutModule
         IncomingIcon.ToolTip = UI.General.ToolTip;
         IncomingIcon.ImageLibrary = UI.Graphics.RelationWindow;
         sScroll.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        sScroll.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        sScroll.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         sScroll.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         sScroll.ThumbStrip = UI.Graphics.GenericScrollBars;
         SendMessageMemo.ToolTip = UI.General.ToolTip;
@@ -4857,7 +4857,7 @@ public partial class RelationWindow : ILayoutModule
         ActionsList.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         ActionsList.ImageLibraryTextureSelected = UI.Graphics.Menus;
         actionSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        actionSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        actionSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         actionSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         actionSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         lbActionsPnl.ImageLibraryFrame = UI.Graphics.GenericFrames;
@@ -4953,7 +4953,7 @@ public partial class RelationWindow : ILayoutModule
         iiExitBtn.Font = UI.Fonts.Age10;
         iiExitBtn.ImageLibraryButton = UI.Graphics.GenericButtons;
         irScroll.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        irScroll.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        irScroll.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         irScroll.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         irScroll.ThumbStrip = UI.Graphics.GenericScrollBars;
         IncomingInfoMemo.Font = UI.Fonts.Age10;

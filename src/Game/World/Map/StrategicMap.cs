@@ -1233,7 +1233,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 CenterViewTo(army.Location.X, army.Location.Y, army.Location.MapLevel);
                 Selection.UnselectLocation();
                 HexGeometry.HexToPixel(army.Location.X, army.Location.Y, out int pixelX, out int pixelY);
-                Selection.SelectLocation(pixelX, pixelY, lHitPoints: army.Location.MapLevel);
+                Selection.SelectLocation(pixelX, pixelY, mapLevel: army.Location.MapLevel);
                 player.HeroJoinDay = i;
             }
             else
@@ -1279,7 +1279,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 CenterViewTo(army.Location.X, army.Location.Y, army.Location.MapLevel);
                 Selection.UnselectLocation();
                 HexGeometry.HexToPixel(army.Location.X, army.Location.Y, out int pixelX, out int pixelY);
-                Selection.SelectLocation(pixelX, pixelY, lHitPoints: army.Location.MapLevel);
+                Selection.SelectLocation(pixelX, pixelY, mapLevel: army.Location.MapLevel);
                 player.BaseHeroJoinDay = i;
             }
             else
@@ -1325,7 +1325,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 CenterViewTo(army.Location.X, army.Location.Y, army.Location.MapLevel);
                 Selection.UnselectLocation();
                 HexGeometry.HexToPixel(army.Location.X, army.Location.Y, out int pixelX, out int pixelY);
-                Selection.SelectLocation(pixelX, pixelY, lHitPoints: army.Location.MapLevel);
+                Selection.SelectLocation(pixelX, pixelY, mapLevel: army.Location.MapLevel);
                 player.BaseHeroJoinDay = i;
             }
             else
@@ -1650,9 +1650,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         MapValidationReport report = new(messages);
         IMapValidation.WalkValidateMapBelow(GetEngine().StrategicMap, report: report);
         bool result = !report.HasFailed;
-        _ = result
-            ? messages.Add(AbilityRules.TranslateResourceString(GetEngine(), S: s_mapSuccessfullyValidatedText))
-            : messages.Add(AbilityRules.TranslateResourceString(GetEngine(), S: s_mapValidationFailedText));
+        _ = messages.Add(result ? AbilityRules.TranslateResourceString(GetEngine(), S: s_mapSuccessfullyValidatedText) : AbilityRules.TranslateResourceString(GetEngine(), S: s_mapValidationFailedText));
 
         return result;
     }
@@ -1751,7 +1749,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                         strategicMap.Players.GetPlayers(player).PlayerSeen(otherPlayer);
                         for (int i = 0, last = Players.Count - 1; i <= last; i++)
                         {
-                            if (i != PlayerIdExtensions.ToOriginal(player) && Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player)), otherPlayer: PlayerId.FromOriginal((sbyte)i)) == DiplomaticRelation.Alliance)
+                            if (i != PlayerIdExtensions.ToOriginal(player) && Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)i)) == DiplomaticRelation.Alliance)
                             {
                                 strategicMap.Players.GetPlayers(i).PlayerSeen(otherPlayer);
                             }
@@ -1860,7 +1858,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             {
                 int pixelY = Mouse.PixelY;
                 int pixelX = Mouse.PixelX;
-                Mouse.CursorMode = Selection.CanSelectLocation(pixelX, pixelY, lHitPoints: ViewMapLevel) && !Mouse.SelectingRectangle
+                Mouse.CursorMode = Selection.CanSelectLocation(pixelX, pixelY, mapLevel: ViewMapLevel) && !Mouse.SelectingRectangle
                     ? 257
                     : 0;
             }
@@ -2296,7 +2294,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             if (_turnTimeBeep != 0 && seconds < _turnTimeBeep && CombatMap is null)
             {
                 _turnTimeBeep = seconds;
-                _ = _turnTimeBeep == 0 ? AudioPlayback.PlaySample("SFX\\EVENTS\\CLOCK.WAV") : AudioPlayback.PlaySample("SFX\\EVENTS\\CLOCK.WAV");
+                _ = AudioPlayback.PlaySample("SFX\\EVENTS\\CLOCK.WAV");
             }
         }
     }

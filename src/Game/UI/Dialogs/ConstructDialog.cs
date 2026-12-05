@@ -51,9 +51,9 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
             ConstructionControl control = controls.GetConstructionControl(i);
             control.GetInfo(u, text: out string name, out int gold, out int days);
             _ = ConstructionList.Items.AddObject(name, item: control);
-            _ = gold != 0 ? ConstructionCostList.Items.Add(gold.ToString(CultureInfo.InvariantCulture)) : ConstructionCostList.Items.Add("-");
+            _ = ConstructionCostList.Items.Add(gold != 0 ? gold.ToString(CultureInfo.InvariantCulture) : "-");
 
-            _ = days != 0 ? ConstructionTurnsList.Items.Add(days.ToString(CultureInfo.InvariantCulture)) : ConstructionTurnsList.Items.Add("-");
+            _ = ConstructionTurnsList.Items.Add(days != 0 ? days.ToString(CultureInfo.InvariantCulture) : "-");
         }
     }
 

@@ -542,7 +542,7 @@ public sealed partial class CampaignSettingsDialog : ILayoutModule
         DifficultyLevelComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         DifficultyLevelComboBox.ImageLibraryTextureSelected = UI.Graphics.Menus;
         combatResolveModeSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        combatResolveModeSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        combatResolveModeSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         combatResolveModeSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         combatResolveModeSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         turnModeLbl.Font = UI.Fonts.Age10BoldShadow;
@@ -552,7 +552,7 @@ public sealed partial class CampaignSettingsDialog : ILayoutModule
         TurnModeComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         TurnModeComboBox.ImageLibraryTextureSelected = UI.Graphics.Menus;
         vScrollBar1.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        vScrollBar1.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        vScrollBar1.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         vScrollBar1.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         vScrollBar1.ThumbStrip = UI.Graphics.GenericScrollBars;
         frame1.ImageLibraryLine = UI.Graphics.CelticDecorations;

@@ -542,7 +542,7 @@ public class LibraryImage : Persistent, ILibraryImageClass
     }
 
     // ImageLib.pas:2087
-    public virtual void ShowDisplayController(Rect? sourceRectangle, Rect? destinationRectangle, int displayController, Color bkColor)
+    public virtual void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color bkColor)
     {
     }
 

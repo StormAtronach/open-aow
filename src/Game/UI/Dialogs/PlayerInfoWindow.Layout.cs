@@ -760,7 +760,7 @@ public sealed partial class PlayerInfoWindow : ILayoutModule
         RaceShield.ImageLibrary = UI.Graphics.Shields;
         eventFr.ImageLibraryFrame = UI.Graphics.GenericFrames;
         eventSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        eventSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        eventSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         eventSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         eventSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         pInfoPnl.ImageLibraryFrame = UI.Graphics.GenericFrames;

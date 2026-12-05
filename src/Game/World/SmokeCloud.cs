@@ -250,9 +250,9 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPl
                 ByteList directions = [];
                 bool valid = false;
                 _ = directions.Add(_direction.TruncateToByte());
-                _ = _direction != 1 ? directions.Add((_direction - 1).TruncateToByte()) : directions.Add(6);
+                _ = directions.Add(_direction != 1 ? (_direction - 1).TruncateToByte() : 6);
 
-                _ = _direction != 6 ? directions.Add((_direction + 1).TruncateToByte()) : directions.Add(1);
+                _ = directions.Add(_direction != 6 ? (_direction + 1).TruncateToByte() : 1);
 
                 while (directions.Count != 0 && !valid)
                 {

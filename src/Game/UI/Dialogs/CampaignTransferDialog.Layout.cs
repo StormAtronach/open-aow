@@ -2985,12 +2985,12 @@ public sealed partial class CampaignTransferDialog : ILayoutModule
         rSep2.ImageLibraryLine = UI.Graphics.CampaignTransfer;
         GoldSlider.ToolTip = UI.General.ToolTip;
         GoldSlider.ImageLibraryImageIncrement = UI.Graphics.CampaignTransfer;
-        GoldSlider.ImageLibraryIDecrement = UI.Graphics.CampaignTransfer;
+        GoldSlider.ImageLibraryImageDecrement = UI.Graphics.CampaignTransfer;
         GoldSlider.ImageLibraryTileBack = UI.Graphics.CampaignTransfer;
         GoldSlider.ImageLibraryLineBack = UI.Graphics.CampaignTransfer;
         GoldSlider.ThumbStrip = UI.Graphics.CampaignTransfer;
         ManaSlider.ImageLibraryImageIncrement = UI.Graphics.CampaignTransfer;
-        ManaSlider.ImageLibraryIDecrement = UI.Graphics.CampaignTransfer;
+        ManaSlider.ImageLibraryImageDecrement = UI.Graphics.CampaignTransfer;
         ManaSlider.ImageLibraryTileBack = UI.Graphics.CampaignTransfer;
         ManaSlider.ImageLibraryLineBack = UI.Graphics.CampaignTransfer;
         ManaSlider.ThumbStrip = UI.Graphics.CampaignTransfer;

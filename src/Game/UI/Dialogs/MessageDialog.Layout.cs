@@ -885,7 +885,7 @@ public sealed partial class MessageDialog : ILayoutModule
         cancelBtn.ImageLibraryButton = UI.Graphics.GenericButtons;
         MessageMemo.Font = UI.Fonts.Age15WhiteOnGrey;
         messageMemoSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        messageMemoSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        messageMemoSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         messageMemoSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         messageMemoSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         yesBtn2.Font = UI.Fonts.Age10;
@@ -896,7 +896,7 @@ public sealed partial class MessageDialog : ILayoutModule
         cancelBtn2.ImageLibraryButton = UI.Graphics.GenericButtons;
         HeaderMemo.Font = UI.Fonts.Age10Shadow;
         headerMemoSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        headerMemoSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        headerMemoSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         headerMemoSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         headerMemoSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         HeaderLabel.Font = UI.Fonts.Age15WhiteOnGrey;

@@ -49,7 +49,7 @@ public sealed class MapViewerCenteringTests
             Viewer.HexSpriteMap = Map;
             Viewer.SceneWidth = sceneWidth;
             Viewer.SceneHeight = sceneHeight;
-            Viewer.ChangeScene(100, 30, lHitPoints: 0);
+            Viewer.ChangeScene(100, 30, mapLevel: 0);
             LockedSurface lockedSurface = default;
             Assert.Equal(GraphicsResult.Ok, _target.Lock(ref lockedSurface));
             _ = PixelFormats.ColorFillSurfaceDescription(new Rect(0, 0, lockedSurface.Width, lockedSurface.Height), color: Color.Lime, lockedSurface);
@@ -180,7 +180,7 @@ public sealed class MapViewerCenteringTests
     public void TheBottomEdgeHasPointsWithAColumnAndNoRow()
     {
         using Fixture fixture = new(300, 200);
-        fixture.Viewer.ChangeScene(100, 1000, lHitPoints: 0);
+        fixture.Viewer.ChangeScene(100, 1000, mapLevel: 0);
         HexSpriteMapMouse mouse = fixture.Map.Mouse;
         bool found = false;
         for (int x = 0; x < 300 && !found; x++)

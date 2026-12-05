@@ -401,11 +401,11 @@ public sealed partial class ChatWindow : ILayoutModule
         min.ImageLibraryIcon = UI.Graphics.GenericIcons;
         chatPnl.ImageLibraryFrame = UI.Graphics.GenericFrames;
         nsBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        nsBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        nsBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         nsBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         nsBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         ChatScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        ChatScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        ChatScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         ChatScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         ChatScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
     }

@@ -3170,7 +3170,7 @@ public sealed partial class RealmWindow : ILayoutModule
         t2SMor.Font = UI.Fonts.Age8;
         t2SMor.ImageLibraryButton = UI.Graphics.GenericButtons;
         CityScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        CityScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        CityScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         CityScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         CityScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         PlaceNameList.Font = UI.Fonts.Age10;
@@ -3188,7 +3188,7 @@ public sealed partial class RealmWindow : ILayoutModule
         t3Activity.Font = UI.Fonts.Age8;
         t3Activity.ImageLibraryButton = UI.Graphics.GenericButtons;
         PlaceScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        PlaceScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        PlaceScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         PlaceScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         PlaceScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         unitFr.ImageLibraryFrame = UI.Graphics.Units;
@@ -3228,7 +3228,7 @@ public sealed partial class RealmWindow : ILayoutModule
         Unit8List.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Unit8List.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         PartyScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        PartyScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        PartyScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         PartyScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         PartyScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         heroPnl.ImageLibraryTexture = UI.Graphics.GenericTextures;
@@ -3261,7 +3261,7 @@ public sealed partial class RealmWindow : ILayoutModule
         hInfoBtn.Font = UI.Fonts.Age10;
         hInfoBtn.ImageLibraryButton = UI.Graphics.GenericButtons;
         HeroScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        HeroScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        HeroScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         HeroScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         HeroScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         totalPnl.ImageLibraryFrame = UI.Graphics.GenericFrames;
@@ -3274,7 +3274,7 @@ public sealed partial class RealmWindow : ILayoutModule
         incomeBtm.ImageLibraryFrame = UI.Graphics.GenericFrames;
         incomeBtm.ImageLibraryTexture = UI.Graphics.GenericTextures;
         IncomeScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        IncomeScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        IncomeScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         IncomeScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         IncomeScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         incomeLbl.Font = UI.Fonts.Age8;
@@ -3287,7 +3287,7 @@ public sealed partial class RealmWindow : ILayoutModule
         upkeepBtm.ImageLibraryFrame = UI.Graphics.GenericFrames;
         upkeepBtm.ImageLibraryTexture = UI.Graphics.GenericTextures;
         UpkeepScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        UpkeepScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        UpkeepScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         UpkeepScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         UpkeepScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         upkeepLbl.Font = UI.Fonts.Age8;

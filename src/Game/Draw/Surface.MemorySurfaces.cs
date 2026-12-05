@@ -5,7 +5,7 @@ namespace Aow.Game.Draw;
 
 public partial class Surface
 {
-    public virtual int BlitDisplayController(int displayController, Rect? sourceRectangle, Rect? destinationRectangle) => throw new NotSupportedException("Native device context");
+    public virtual int BlitDeviceContext(int deviceContext, Rect? sourceRectangle, Rect? destinationRectangle) => throw new NotSupportedException("Native device context");
 
     public virtual GraphicsResult Clear(Color color)
     {

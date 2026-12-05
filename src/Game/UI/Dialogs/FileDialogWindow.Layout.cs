@@ -1937,7 +1937,7 @@ public sealed partial class FileDialogWindow : ILayoutModule
         pathL.Font = UI.Fonts.Age10;
         titleIcon.ImageLibrary = UI.Graphics.TitleIcons;
         driveSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        driveSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        driveSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         driveSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         driveSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         celtM.ImageLibrary = UI.Graphics.CelticDecorations;
@@ -1996,7 +1996,7 @@ public sealed partial class FileDialogWindow : ILayoutModule
         dateBtn.Font = UI.Fonts.Age8;
         dateBtn.ImageLibraryButton = UI.Graphics.GenericButtons;
         nsBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        nsBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        nsBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         nsBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         nsBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         driveFr.ImageLibraryFrame = UI.Graphics.GenericFrames;
@@ -2018,7 +2018,7 @@ public sealed partial class FileDialogWindow : ILayoutModule
         SaveListFrame.ImageLibraryFrame = UI.Graphics.GenericFrames;
         SaveListFrame.ImageLibraryTexture = UI.Graphics.GenericTextures;
         SaveScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        SaveScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        SaveScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         SaveScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         SaveScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         savedInfo1.ImageLibraryFrame = UI.Graphics.GenericFrames;

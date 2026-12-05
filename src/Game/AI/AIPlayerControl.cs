@@ -411,9 +411,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
             Player? players = engineStrategicMap.Players.GetPlayers(middlePlayer);
             Player? fPlayersPlayers = engineStrategicMap.Players.GetPlayers(Player.PlayerIndex);
             Status defaultRaceRelation = engineStrategicMap.Races.GetRace(fPlayersPlayers.PlayerRace).GetDefaultRaceRelation(players.PlayerRace);
-            _ = defaultRaceRelation is Status.Hostile or Status.Wary
-                ? war.Add(middlePlayer.TruncateToByte())
-                : peace.Add(middlePlayer.TruncateToByte());
+            _ = (defaultRaceRelation is Status.Hostile or Status.Wary ? war : peace).Add(middlePlayer.TruncateToByte());
         }
     }
 
@@ -421,7 +419,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     public bool CanOfferPeace(PlayerId? player)
     {
         bool result;
-        if (!(Player.DiplomaticRelations.GetHistory(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player))).GetRelationOnDay(0) == DiplomaticRelation.War && Player.DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player))) == DiplomaticRelation.War))
+        if (!(Player.DiplomaticRelations.GetHistory(player).GetRelationOnDay(0) == DiplomaticRelation.War && Player.DiplomaticRelations.GetDiplomaticRelation(player) == DiplomaticRelation.War))
         {
             ByteList idealPeace = [];
             ByteList idealWar = [];
@@ -491,7 +489,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     public bool CanDeclareWar(PlayerId? player)
     {
         bool result;
-        if (!(Player.DiplomaticRelations.GetHistory(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player))).GetRelationOnDay(0) == DiplomaticRelation.Peace && Player.DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player))) == DiplomaticRelation.Peace))
+        if (!(Player.DiplomaticRelations.GetHistory(player).GetRelationOnDay(0) == DiplomaticRelation.Peace && Player.DiplomaticRelations.GetDiplomaticRelation(player) == DiplomaticRelation.Peace))
         {
             ByteList idealPeace = [];
             ByteList idealWar = [];
@@ -536,7 +534,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                 }
             }
 
-            result = !(warCount > peaceCount && Player.DiplomaticRelations.GetHistory(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player))).GetRelationOnDay(0) != DiplomaticRelation.War);
+            result = !(warCount > peaceCount && Player.DiplomaticRelations.GetHistory(player).GetRelationOnDay(0) != DiplomaticRelation.War);
         }
         else
         {
@@ -550,11 +548,11 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     public bool CanProposeAlliance(PlayerId? player)
     {
         bool result;
-        if (CanOfferPeace(player) && Player.DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player))) == DiplomaticRelation.Peace)
+        if (CanOfferPeace(player) && Player.DiplomaticRelations.GetDiplomaticRelation(player) == DiplomaticRelation.Peace)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
             result = strategicMap.Day > 10;
-            int lastModifiedOnDay = Player.DiplomaticRelations.GetHistory(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player))).LastModifiedOnDay;
+            int lastModifiedOnDay = Player.DiplomaticRelations.GetHistory(player).LastModifiedOnDay;
             if (strategicMap.Day - lastModifiedOnDay < 8)
             {
                 result = false;

@@ -46,7 +46,7 @@ public class Image16(CustomImageLibrary owner) : LibraryImage(owner), ILibraryIm
     public override void WriteDiscardableImageData(Stream stream) => base.WriteDiscardableImageData(stream);
 
     // ImageLib.pas:2128
-    public override void ShowDisplayController(Rect? sourceRectangle, Rect? destinationRectangle, int displayController, Color bkColor)
+    public override void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color bkColor)
         /* TODO: Implement Windows.WindowFromDC in the platform or editor service. */
         => throw new NotImplementedException();
 
