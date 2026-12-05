@@ -1,5 +1,5 @@
 #nullable disable warnings
-using System.Runtime.CompilerServices;
+using Aow.Engine.Nodes;
 using Aow.Formats;
 using Aow.Game;
 using Aow.Game.Audio;
@@ -37,8 +37,8 @@ internal static class FrameFixtureChecks
         // The fixture host replays native scripts, so the game writes original names under it.
         Check(!RtlHost.WritesOwnExtensions && FileBoundary.WriteName("roundtrip.asg") == "roundtrip.asg"
             && FileBoundary.WriteExtension(DocumentKind.Save) == ".asg", label: "fixture host writes original extensions");
-        object instance = new();
-        Check(FrameFixtureInputs.AnimationOffset(instance) == ((RuntimeHelpers.GetHashCode(instance) >>> 2) & 65535), label: "ordinary animation phase");
+        EngineObject instance = new(null);
+        Check(FrameFixtureInputs.AnimationOffset(instance) == ((ObjectAddress.Of(instance) >>> 2) & 65535), label: "ordinary animation phase");
         Check(!new GDPlay().Connected && new GDPlay().ConnectionType == ConnectionType.None, label: "offline connection queries");
         Check(ControlWindow.UnitMoveText(32) == "   32", label: "native unit movement label spacing");
         FrameFixtureInputs.AddressAnimationPhase = 0;

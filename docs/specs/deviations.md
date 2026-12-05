@@ -303,3 +303,43 @@ original's: the battle AI's names, every troop in the predictor's list, and `Get
 |---|---|
 | product tests | `ItemLifetimeTests.ExecuteSelectionMissingLibraryLeftoverEndsAndCreatesNoBag` runs `ExecuteSelection` on an activated day-0 map with one leftover whose library is missing, and pins that the copy ends and no bag is created |
 | oracle, scenarios, frames, persistence | unaffected: no compared run transfers a leftover whose library source is missing |
+
+## 10. Sound effects pick their sample from a generator of their own (issue 417)
+
+**Original.** `TFID.Play` picks one of a sound effect's samples with `Random(Count)`, a draw from
+the global `RandSeed` (`Sound.pas` 1063 to 1076). The AI draws from the same seed. A move sound
+plays only on the animation frames that map to a sound slot, while the moving army is watched, so
+the number of draws depends on the frame and speed counters of the unit's image sequences, on the
+address that offsets the frame and on the view, none of which a save holds. A game resumed from a
+save therefore drew a different number of times than continuous play, and the AI's next draw
+changed. Draw-time sounds, such as the selected unit's sound in `UnitHexSprite.Show`, draw at the
+rate of the screen.
+
+**Port.** Every sound pick takes `SoundRandom.Pick`: Delphi's algorithm on a seed of its own,
+which `GameEngine.Create` sets to 0 on its thread and which only sound picks advance. The picks
+are the two `SfxSequence.Play` overloads and six picks outside them: the explosion sample of Fire
+Storm (`FireStorm.UpdateStorm`, which runs in the game path of every host), of a razed structure,
+of Anarchy and of Animate Ruins, the delay of the prisoners' join sound, and the song a windowed
+host picks when a tactical battle opens (`CombatMapEvents.CombatMapActivateMap`). A sound changes no
+game state and no save. In the headless host the AI's draws therefore no longer depend on which
+sounds played. Other draws from `RandSeed` remain, and some of them run in every host. The frame
+handlers of the effect sprites draw from it on every frame in every host, the headless host
+included: `WorldEffectHexSprite.NewFrame` after a Water Mastery, Earth Mastery, Crusade, Spell
+Ward, Hatred or Harmony cast, and in a tactical battle `BattleEffectSprite.NewFrame` and the move
+indicator of `TacticalBattleUnitHexSprite.NewFrame`. No save holds a strategic effect sprite
+(`StrategicMap.Effects`), so while one is active a headless run's AI draws depend on resumption and
+on how many frames the watched moves take. A windowed host also draws from `RandSeed` and sets it
+while it draws: the water animation (`WaterHex.ShowDynamic`), the random modes of
+`ImageSequence.GetFrameIndex`, `City.Show` and the spell animations draw from it, and
+`BirdsViewHexSprite`, `ConcealAreaHexSprite`, `WatcherHexSprite`, the Air, Death and Fire Mastery
+spells and Fountain of Life set it without restoring it. The AI draws without a reseed
+(`AIPlayerControl.GetRandomGroupBehavior`), so its draws still depend on what was drawn. Issue 457
+moves those draws and writes onto a presentation generator, the frame handlers included. Under the
+switch every pick draws from `RandSeed`, as the original does.
+
+| layer | handling |
+|---|---|
+| product tests | `SoundRandomTests` pins both sides of the switch: the port pick leaves `RandSeed` alone and repeats after a restart, and the emulated pick draws from `RandSeed`. `EverySoundPickInTheGameTakesTheSoundGenerator` reads the IL of every product assembly and fails on a method that both draws from a game generator (`Random` on any receiver, a `RandSeed` write, `System.Random`) and plays a sound (an audio type's `Play` members and the product's `Play` wrappers such as `PlaySfx`), unless an allow list names the method and why it stays (the draw chooses and times no sound, or issue 457 moves it). `TheSoundDrawScanFlagsEveryShapeOfASoundDraw` keeps the scan flagging one fixture method per shape of a sound draw. The scan is the only guard of the six picks outside `SfxSequence.Play`. It does not see a draw inside a callee that returns a sample or a delay |
+| oracle, scenarios, frames | emulated: the oracle runner and the frame verification harness start each host with the switch, because the scenario runs and the native references drew the move sounds from `RandSeed`. The token trace baselines record those draws |
+| port rules in the oracle layer | not emulated: the oracle layer also plays one scenario without the switch, five times, and requires equal token traces from runs in one process and in two, after unrelated identity hashes, and with a viewport that watches and sounds other moves (`testing.md` section 3.3). It fails when a sample pick that a watched move selects draws from `RandSeed`, today the move sound through `SfxSequence.Play`. It runs no drawing code and reaches no other sound pick. A control runs the first and the narrow run again with the switch and requires their traces to differ, so the pass fails once the scenario no longer has such a move |
+| segment replay of a recording (issue 343) | not in the gate yet. When it joins the gate, it runs without the switch, because it compares continuous and resumed play of the port. With the switch the move sound draws from `RandSeed` again, on frames that unsaved sequence counters select |

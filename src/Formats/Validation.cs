@@ -41,7 +41,12 @@ public sealed class ValidationContext(JsonObject document, FileProfile profile, 
 }
 
 /// <summary>What <see cref="DocumentValidation.Check"/> found. The structural step reads the document and does not encode an image.</summary>
-public sealed record DocumentCheck(IReadOnlyList<FormatDiagnostic> Findings);
+public sealed record DocumentCheck(IReadOnlyList<FormatDiagnostic> Findings)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("DocumentCheck does not support identity hashing on the game thread (issue 417).");
+}
 
 public static class DocumentValidation
 {

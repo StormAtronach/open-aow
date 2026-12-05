@@ -59,11 +59,9 @@ public sealed class TokenRecorder : IDisposable
     private readonly Func<string?>? _site;
     private readonly Func<int>? _sampleHash;
     private readonly IsolatedThread _isolated;
-    // Lists found by reference, not tables: a table hashes the event, and the first identity hash
-    // of an object takes the next value of the thread's hash sequence. The game reads identity
-    // hashes as addresses (FrameFixtureInputs.AnimationOffset), so one more moves an
-    // animation phase, a move sound and the global RandSeed it draws from. An input the game drops
-    // without executing it stays in the list. The desktop recorder of step 5 bounds it.
+    // Lists found by reference, not tables: a table hashes the event, and AOW0004 keeps identity
+    // hashes out of product code (issue 417). An input the game drops without executing it stays
+    // in the list. The desktop recorder of step 5 bounds it.
     private readonly List<InputEvent> _inputs = [];
     private readonly List<Execution> _running = [];
     private readonly Stack<Execution> _executing = [];

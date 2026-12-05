@@ -31,15 +31,18 @@ public static class IntegerObjects
         }
     }
 
-    // Integer(Obj): the value of an integer box, 0 for nil, and the identity hash of any other object.
-    // Product code stores integers in object slots and reads them back. It does not recover an object from the id.
+    // Integer(Obj): the value of an integer box, 0 for nil, and the address stand-in of an addressed
+    // object (issue 417). The slot contract: product code stores integers in object slots through
+    // IntToObject and reads them back, and it does not recover an object from the id. A slot that
+    // holds any other object breaks the contract, and the read throws rather than invent a number.
     public static int ObjectToInt(object? value)
     {
         return value switch
         {
             null => 0,
             IntegerObject box => box.Value,
-            _ => IdentityHash.Of(value),
+            IAddressed addressed => ObjectAddress.Of(addressed),
+            _ => throw new NotSupportedException($"A {value.GetType().Name} in an integer slot has no address stand-in (issue 417)."),
         };
     }
 }

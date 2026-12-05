@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Aow.Engine.Nodes;
@@ -14,7 +13,9 @@ namespace Aow.Headless;
 internal sealed class RandomTrace(string path, Func<long> frame) : IDisposable
 {
     private readonly StreamWriter _writer = new(path) { NewLine = "\n", AutoFlush = true };
-    private readonly Dictionary<MethodBase, string?> _sources = [];
+    // Keyed by the method handle, a value: a MethodBase key takes the method's identity hash on
+    // the game thread (issue 417).
+    private readonly Dictionary<RuntimeMethodHandle, string?> _sources = [];
 
     public void Save(int day) => _writer.WriteLine(JsonSerializer.Serialize(new { kind = "save", day, frame = frame() }));
 
@@ -105,7 +106,7 @@ internal sealed class RandomTrace(string path, Func<long> frame) : IDisposable
             return null;
         }
 
-        if (_sources.TryGetValue(method, out string? source))
+        if (_sources.TryGetValue(method.MethodHandle, out string? source))
         {
             return source;
         }
@@ -123,7 +124,7 @@ internal sealed class RandomTrace(string path, Func<long> frame) : IDisposable
                 }
             }
         }
-        _sources[method] = source;
+        _sources[method.MethodHandle] = source;
         return source;
     }
 

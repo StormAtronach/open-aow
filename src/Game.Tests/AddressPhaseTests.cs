@@ -1,16 +1,22 @@
-using System.Runtime.CompilerServices;
-
 using Aow.Game.Host;
 
 namespace Aow.Game.Tests;
 
 public sealed class AddressPhaseTests
 {
+    private sealed class Addressed(int address) : IAddressed
+    {
+        public int Address { get; } = address;
+    }
+
     [Fact]
     public void PinnedPhaseReachesEveryAddressRead()
     {
         const int address = 677;
-        object instance = new();
+        // The stand-in differs from the pin, so each reader shows which of the two it takes:
+        // AnimationOffset reads the stand-in, every other reader the pinned address.
+        const int standIn = 1_000;
+        Addressed instance = new(standIn);
         try
         {
             FrameFixtureInputs.PinnedAddress = address;
@@ -28,7 +34,7 @@ public sealed class AddressPhaseTests
 
             FrameFixtureInputs.AddressAnimationPhase = null;
             FrameFixtureInputs.WaterVariantPhase = null;
-            Assert.Equal((RuntimeHelpers.GetHashCode(instance) >>> 2) & 65535, FrameFixtureInputs.AnimationOffset(instance));
+            Assert.Equal((standIn >>> 2) & 65535, FrameFixtureInputs.AnimationOffset(instance));
             Assert.Equal(84, FrameFixtureInputs.WaterBasePhase(instance));
             Assert.Equal(0, FrameFixtureInputs.WaterBasePhase(null));
             Assert.Equal(2, FrameFixtureInputs.TextureVariant(instance));

@@ -10,6 +10,10 @@ namespace Aow.Game.Units;
 /// </summary>
 public readonly union ItemOwner(ItemList, HeroInventory, HeroItems, ItemLibrary)
 {
+    // The default hash reaches the identity hash of the case object, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("ItemOwner does not support identity hashing on the game thread (issue 417).");
+
     /// <summary>
     /// The owner an item stores, read from the untyped owner. An item admits only these kinds, so
     /// another kind is an error in the item and throws.

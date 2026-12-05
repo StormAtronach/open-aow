@@ -15,7 +15,6 @@ using Aow.Game.Session;
 
 using Aow.Game.World.Structures;
 using static Aow.Rtl.DelphiFormat;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Magic.Spells;
 
@@ -92,7 +91,8 @@ public class Anarchy : CityTargetSpell
         ImageSequenceAnimation imageSequenceAnimation = (ImageSequenceAnimation)animation;
         if (imageSequenceAnimation.ImageSequence.GetUnloopedFrameIndex(imageSequenceAnimation.FrameCounter) == 0 && GetEngine().AnimationDetail != 0)
         {
-            int random = Random(2);
+            // The sample is presentation: it comes from the sound generator (issue 417).
+            int random = SoundRandom.Pick(2);
             _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[random]);
         }
     }

@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using Aow.Rtl.Host;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,7 +9,10 @@ namespace Aow.Rtl;
 public static class RtlHost
 {
     private static readonly AsyncLocal<ILoggerFactory?> s_loggerFactory = new();
-    private static readonly ConditionalWeakTable<ILoggerFactory, ConcurrentDictionary<string, ILogger>> s_loggers = [];
+    // The loggers of each factory, found by reference. A weak table takes the factory's identity
+    // hash on the game thread (issue 417). The ephemeron entries keep the weak table's lifetime: a
+    // logger that refers to its factory does not keep the factory alive.
+    private static readonly EphemeronList<ILoggerFactory, ConcurrentDictionary<string, ILogger>> s_loggers = new();
 
     public static IFileSystem Files { get; set; } = new PhysicalFileSystem();
     public static IClock Clock { get; set; } = new SystemClock();
@@ -32,8 +34,11 @@ public static class RtlHost
     public static ILogger LoggerFor(string category)
     {
         ILoggerFactory factory = LoggerFactory;
-        return s_loggers.GetOrCreateValue(factory).GetOrAdd(category, static (name, current) => current.CreateLogger(name), factoryArgument: factory);
+        return Loggers(factory).GetOrAdd(category, static (name, current) => current.CreateLogger(name), factoryArgument: factory);
     }
+
+    private static ConcurrentDictionary<string, ILogger> Loggers(ILoggerFactory factory)
+        => s_loggers.GetOrAdd(factory, create: static () => new ConcurrentDictionary<string, ILogger>());
 
     public static IDisposable IsolateLoggerFactory(ILoggerFactory factory)
     {

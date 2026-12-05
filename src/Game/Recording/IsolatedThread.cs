@@ -3,8 +3,8 @@ namespace Aow.Game.Recording;
 /// <summary>
 /// Runs work on a thread of its own while the calling thread waits (issue 343). The runtime takes
 /// an object's first identity hash from a sequence of the thread that asks for it, and the game
-/// reads identity hashes as addresses (<c>FrameFixtureInputs.AnimationOffset</c> and
-/// <c>IdentityHash</c>). Reflection hashes objects of its own the first time it sees a class. On
+/// read identity hashes as addresses before the address stand-in (<c>ObjectAddress</c>) replaced
+/// them. Reflection hashes objects of its own the first time it sees a class. On
 /// this thread, the recorder's reflection and tree writing add no hash to the game thread's
 /// sequence. They can still fill a cache the game thread later reads, a reflection cache or a
 /// record catalog entry, and then the game thread skips a first-sight hash it would take without

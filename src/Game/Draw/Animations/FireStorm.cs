@@ -9,7 +9,6 @@ using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Draw.Animations;
 
@@ -106,7 +105,8 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
 
             if (condition)
             {
-                int random = Random(2);
+                // The sample is presentation: it comes from the sound generator (issue 417).
+                int random = SoundRandom.Pick(2);
                 _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[random]);
             }
         }

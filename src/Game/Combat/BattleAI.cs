@@ -128,7 +128,15 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     private const int SiegeIdleRoundLimit = SiegeApproachRounds;
 
     // A defending combat unit and its hit points at the start of an attacker round (issue 415).
-    private readonly record struct SiegeDefender(CombatUnit Unit, int HitPoints);
+    private readonly record struct SiegeDefender(CombatUnit Unit, int HitPoints)
+    {
+        // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+        public bool Equals(SiegeDefender other)
+            => throw new NotSupportedException("SiegeDefender does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("SiegeDefender does not support identity hashing on the game thread (issue 417).");
+    }
 
     // The round of the last siege count, the defending units then, and the rounds since the last
     // damage. A list, not a map keyed by a live object (issue 417).

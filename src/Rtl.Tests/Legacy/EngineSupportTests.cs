@@ -7,6 +7,10 @@ namespace Aow.Rtl.Tests;
 
 public sealed class EngineSupportTests
 {
+    private sealed class Addressed(int address) : IAddressed
+    {
+        public int Address { get; } = address;
+    }
 
     [InlineArray(4)] private struct FourBytes { private byte _first; }
 
@@ -70,8 +74,10 @@ public sealed class EngineSupportTests
             Assert.Same(IntegerObjects.IntToObject(value), IntegerObjects.IntToObject(value));
             Assert.Equal(value, IntegerObjects.ObjectToInt(IntegerObjects.IntToObject(value)));
         }
-        object instance = new();
-        Assert.Equal(RuntimeHelpers.GetHashCode(instance) & int.MaxValue, IntegerObjects.ObjectToInt(instance));
+        // An addressed object reads as its address stand-in (issue 417), any other object has none.
+        Addressed addressed = new(4_242);
+        Assert.Equal(4_242, IntegerObjects.ObjectToInt(addressed));
+        _ = Assert.Throws<NotSupportedException>(() => IntegerObjects.ObjectToInt(new object()));
         Assert.Equal(0, IntegerObjects.ObjectToInt(null));
     }
 

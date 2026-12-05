@@ -9,9 +9,13 @@ public sealed class NullSoundSystem : SoundSystem
     private bool _musicEnabled, _sfxEnabled;
     private string _song = "";
 
+    // A host that runs twice in one process finds the system registered by its first run.
     public static void Install()
     {
-        RegisterSoundSystem(Descriptor);
+        if (AudioHost.SoundSystems?.Find(Name) is null)
+        {
+            RegisterSoundSystem(Descriptor);
+        }
         _ = AudioPlayback.InitializeSoundSystem("Galaxy", settings: default);
     }
 

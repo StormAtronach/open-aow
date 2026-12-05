@@ -8,6 +8,9 @@ public sealed class EventView(string name)
 
     public override string ToString() => name;
 
+    // The name's hash, not the identity hash: the catalogs key by the view, and game code takes no identity hash (issue 417). Equality stays by reference.
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(name);
+
     // Nothing to show, and the screen does not report the event done.
     public static EventView None { get; } = new("None");
     // Nothing to show, and the screen reports the event done at once.

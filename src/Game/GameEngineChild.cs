@@ -10,6 +10,10 @@ namespace Aow.Game;
 /// </summary>
 public readonly union GameEngineChild(ControlStyleNode, GamePack, GameMap)
 {
+    // The default hash reaches the identity hash of the case object, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("GameEngineChild does not support identity hashing on the game thread (issue 417).");
+
     /// <summary>
     /// The child an engine slot holds, read from the untyped storage. The engine admits only
     /// these kinds, so another kind is an error in the engine and throws.

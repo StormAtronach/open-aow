@@ -13,7 +13,7 @@ namespace Aow.Engine;
 // any other class gets it right after construction
 public sealed class EngineClass
 {
-    private static readonly Catalog<Type, EngineClass> s_catalog = new("engine class");
+    private static readonly Catalog<TypeKey, EngineClass> s_catalog = new("engine class");
     private static readonly List<EngineClass> s_aliases = [];
     // A Func<CustomNode, EngineObject>, or a Func<CustomNode, EngineObject, EngineObject> for a class
     // that takes its holder in the constructor. The registered delegate itself, so a recording

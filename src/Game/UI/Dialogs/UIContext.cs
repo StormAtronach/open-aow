@@ -1,4 +1,5 @@
 #nullable disable warnings
+using System.Runtime.InteropServices;
 using Aow.Game.Layout;
 using Aow.Rtl;
 
@@ -18,7 +19,9 @@ namespace Aow.Game.UI.Dialogs;
 // The context carries the game engine the host owns, so the modules reach it as UI.Engine.
 public sealed class UIContext(GameEngine engine) : IDisposable
 {
-    private readonly Dictionary<Type, DataModule?> _modules = [];
+    // One slot per module type, at the type's ModuleSlot index. A Type key takes the type's
+    // identity hash, which game code keeps out (issue 417).
+    private readonly List<DataModule?> _modules = [];
     private bool _disposed;
 
     public GameEngine Engine { get; } = engine;
@@ -110,14 +113,7 @@ public sealed class UIContext(GameEngine engine) : IDisposable
     {
         session.Load(module, publish: published =>
         {
-            if (published is null)
-            {
-                _ = _modules.Remove(typeof(T));
-            }
-            else
-            {
-                _modules[typeof(T)] = published;
-            }
+            Slot<T>() = published;
         });
         return module;
     }
@@ -126,7 +122,7 @@ public sealed class UIContext(GameEngine engine) : IDisposable
     // its layout ran, or a test module without a layout.
     public T Add<T>(T module) where T : DataModule
     {
-        _modules[typeof(T)] = module;
+        Slot<T>() = module;
         return module;
     }
 
@@ -152,5 +148,25 @@ public sealed class UIContext(GameEngine engine) : IDisposable
     }
 
     private T Module<T>() where T : DataModule
-        => _modules.TryGetValue(typeof(T), out DataModule module) ? (T)module : null;
+        => ModuleSlot<T>.Index < _modules.Count ? (T)_modules[ModuleSlot<T>.Index] : null;
+
+    private ref DataModule Slot<T>() where T : DataModule
+    {
+        int index = ModuleSlot<T>.Index;
+        while (_modules.Count <= index)
+        {
+            _modules.Add(null);
+        }
+
+        return ref CollectionsMarshal.AsSpan(_modules)[index];
+    }
+
+    // The slot index of a module type, taken from a counter the first time the type is used. The
+    // runtime keeps one static per closed generic type, so the lookup hashes nothing.
+    private static class ModuleSlot<T> where T : DataModule
+    {
+        public static int Index { get; } = Interlocked.Increment(ref s_slotCount) - 1;
+    }
+
+    private static int s_slotCount;
 }

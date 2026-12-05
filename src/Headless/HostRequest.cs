@@ -9,6 +9,10 @@ namespace Aow.Headless;
 /// <summary>The play command. Persistence measurement stays on its own flag in Program.</summary>
 internal sealed record HostRequest
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("HostRequest does not support identity hashing on the game thread (issue 417).");
+
     public static string? DefaultRoot => ConfiguredPaths.ConfiguredGameRoot;
 
     public required string Input { get; init; }

@@ -128,7 +128,12 @@ public struct Ptr<T> : IEquatable<Ptr<T>>, IPointerBox
 
     public readonly bool Equals(Ptr<T> other) => ReferenceEquals(Storage, other.Storage) && ByteIndex == other.ByteIndex;
     public override readonly bool Equals(object? obj) => obj is Ptr<T> other && Equals(other);
-    public override readonly int GetHashCode() => HashCode.Combine(Storage, ByteIndex);
+
+    // The backing array hashes by identity, which takes the next value of the game thread's hash
+    // sequence (issue 417). No table keys a pointer, so the hash throws and equality stays.
+    public override readonly int GetHashCode()
+        => throw new NotSupportedException("Ptr does not support identity hashing on the game thread (issue 417).");
+
     public static bool operator ==(Ptr<T> a, Ptr<T> b) => a.Equals(b);
     public static bool operator !=(Ptr<T> a, Ptr<T> b) => !a.Equals(b);
 

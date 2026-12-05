@@ -7,13 +7,28 @@ namespace Aow.Rtl.Localize;
 public sealed record MldLanguage(int Offset, int? BlockSize, int PrimaryLanguageId,
     string IsoLanguage, int SubLanguageId, string IsoCountry, string AllSubs,
     string AllCountries, int CharacterSetType, int CodePage, byte Options,
-    string EnglishName, string NativeName, string ExtraString, byte ExtraByte, int Padding);
+    string EnglishName, string NativeName, string ExtraString, byte ExtraByte, int Padding)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("MldLanguage does not support identity hashing on the game thread (issue 417).");
+}
 
 public sealed record MldEntry(int Index, int Offset, string Native, string Form,
-    string Component, ReadOnlyCollection<string> Translations);
+    string Component, ReadOnlyCollection<string> Translations)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("MldEntry does not support identity hashing on the game thread (issue 417).");
+}
 
 public sealed record MldInfo(int Offset, string Description, string Owner,
-    ReadOnlyCollection<string> Users, string? Timestamp);
+    ReadOnlyCollection<string> Users, string? Timestamp)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("MldInfo does not support identity hashing on the game thread (issue 417).");
+}
 
 public sealed class MldDictionary
 {

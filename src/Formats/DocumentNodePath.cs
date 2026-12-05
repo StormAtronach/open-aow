@@ -5,6 +5,10 @@ namespace Aow.Formats;
 /// <summary>A JSON path such as root.Players.Children[1].Leader, built only when a diagnostic needs it.</summary>
 public sealed record class DocumentNodePath
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("DocumentNodePath does not support identity hashing on the game thread (issue 417).");
+
     private readonly DocumentNodePath? _parent;
     private readonly string? _name;
     private readonly int _index;

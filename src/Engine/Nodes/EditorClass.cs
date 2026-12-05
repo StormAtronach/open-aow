@@ -7,7 +7,7 @@ namespace Aow.Engine.Nodes;
 // One explicit registration per editor class keeps descriptor identity in the editor list.
 public sealed class EditorClass
 {
-    private static readonly Catalog<Type, EditorClass> s_catalog = new("editor class");
+    private static readonly Catalog<TypeKey, EditorClass> s_catalog = new("editor class");
     private readonly Action<EngineObject, GameEngine, Action<EditResult, EngineObject>> _edit;
 
     private EditorClass(EngineClass engineClass, int editorClassId, Action<EngineObject, GameEngine, Action<EditResult, EngineObject>> edit)
