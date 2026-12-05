@@ -7,7 +7,9 @@ using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
+using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat;
 
@@ -736,6 +738,19 @@ public class CombatUnit : CombatObject
         if (u is not null && !Status.Contains(CombatObjectStatuses.Destroyed))
         {
             WallCombatFeaturesValue = u.GetWallCombatFeatures();
+            // Issue 409 (docs/specs/deviations.md section 8): wall passing in a battle is the wall's own rule
+            // on the battle location's terrain, which the fast battle's siege registration and wall checks
+            // read here. The original takes abilities 1, 165, 36 and 66 on any terrain (Unit.PAS:181-184),
+            // and the gate's emulation keeps that.
+            if (!GateSwitches.EmulateOriginalBugs && Combat is not null)
+            {
+                WallCombatFeaturesValue &= ~Game.Combat.WallCombatFeatures.WallPassing;
+                if (CityWall.CanCross(u, terrain: Combat.CombatData.TerrainAndOverlayTypes[0]))
+                {
+                    WallCombatFeaturesValue |= Game.Combat.WallCombatFeatures.WallPassing | Game.Combat.WallCombatFeatures.Participate;
+                }
+            }
+
             if (Troop.GetAbilityEnabled(AbilityId.SpellCasting) && GetEngine().GamePack.AbilityControl.GetAbility<SpellCastingAbility>(AbilityId.SpellCasting).CanCastBreachWallSpell(Troop))
             {
                 WallCombatFeaturesValue |= Game.Combat.WallCombatFeatures.WallBreaching;

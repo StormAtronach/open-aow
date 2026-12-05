@@ -163,7 +163,7 @@ groups, equal by method for `Remove`.
 
 ### 2.4 The shim after 9.4
 
-`TObject` keeps `ClassNameOf`, `Destroy`, `FreeInstance`. The construction counter later left, and address reads use `IdentityHash.Of`. `Meta`, `ClassType`,
+`TObject` keeps `ClassNameOf`, `Destroy`, `FreeInstance`. The construction counter later left, and address reads use `ObjectAddress.Of`, the address stand-in of issue 417. `Meta`, `ClassType`,
 `MetaRegistry`, `Component.Meta` and the `TVarRec` conversion from `Meta` are deleted. `rtl-shim.md`
 1.1 and `transpiler.md` 4.4 get a note that the metaclass design was retired here and the
 transpiler's reference diffs are read with that in mind.

@@ -28,7 +28,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
     private TacticalBattleUnit _unit;
 
     public AbilityId? AbilityId { get; set; } = default(AbilityId);
-    public SpellId? SpellId { get; set; } = null;
+    public int SpellId { get; set; }
     public int SourceX { get; set; }
     public int SourceY { get; set; }
     public int TargetX { get; set; }
@@ -46,7 +46,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
     {
         base.PersistFields(persister);
         AbilityId = persister.OptionalId("AbilityId", value: AbilityId, width: IdWidth.Int32, fallback: 0);
-        SpellId = persister.OptionalId("SpellId", value: SpellId, width: IdWidth.Int32, fallback: 0);
+        SpellId = persister.Int32("SpellId", value: SpellId);
         TargetX = persister.UInt16("TargetX", value: TargetX.TruncateToUInt16());
         TargetY = persister.UInt16("TargetY", value: TargetY.TruncateToUInt16());
         SourceX = persister.UInt16("SourceX", value: SourceX.TruncateToUInt16());
@@ -77,12 +77,12 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             _unit = hexSprite.Unit;
                             _unit.UnitHexSprite.Unselect();
                             _unit.UnitHexSprite.SelectedAbility = AbilityIdExtensions.ToOriginal(AbilityId);
-                            _unit.UnitHexSprite.SelectedSpell = SpellIdExtensions.ToOriginal(SpellId);
-                            _effectType = AbilityId == Magic.Abilities.AbilityId.SpellCasting ? TacticalTables.SpellTypes[SpellIdExtensions.ToOriginal(SpellId)] : TacticalTables.AbilityTypes[AbilityIdExtensions.ToOriginal(AbilityId)];
+                            _unit.UnitHexSprite.SelectedSpell = SpellId;
+                            _effectType = AbilityId == Magic.Abilities.AbilityId.SpellCasting ? TacticalTables.SpellTypes[SpellId] : TacticalTables.AbilityTypes[AbilityIdExtensions.ToOriginal(AbilityId)];
 
                             if (AbilityId == Magic.Abilities.AbilityId.SpellCasting)
                             {
-                                GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CombatSpellCast(_unit);
+                                GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CombatSpellCast(_unit);
                             }
 
                             CombatMap combatMap = GetEngine().CombatMap;
@@ -110,7 +110,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                     _strikeCount = 10;
                                     break;
                                 case BattleEffectType.ScreenNS:
-                                    _strikeCount = SpellIdExtensions.ToOriginal(SpellId) switch
+                                    _strikeCount = SpellId switch
                                     {
                                         Magic.Spells.SpellId.Values.GreatHail => 21,
                                         Magic.Spells.SpellId.Values.Ooze => 19,
@@ -176,7 +176,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                     if (AbilityId == Magic.Abilities.AbilityId.SpellCasting)
                                     {
                                         SpellCombatInfo info = default;
-                                        GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].GetCombatInfo(_unit.Troop, ref info);
+                                        GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].GetCombatInfo(_unit.Troop, ref info);
                                         _strikeCount = info.RepeatCount;
                                     }
                                     else
@@ -190,11 +190,11 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             switch (_effectType)
                             {
                                 case BattleEffectType.Tremors:
-                                    _sound = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastSounds.Play(0, volume: 64, looped: true, delay: 0, panning: SamplePanning.Center, callback: null);
+                                    _sound = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CastSounds.Play(0, volume: 64, looped: true, delay: 0, panning: SamplePanning.Center, callback: null);
                                     NextStrike();
                                     break;
                                 case BattleEffectType.ScreenSwarm:
-                                    _sound = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastSounds.Play(2, volume: 64, looped: true, delay: 0, panning: SamplePanning.Center, callback: null);
+                                    _sound = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CastSounds.Play(2, volume: 64, looped: true, delay: 0, panning: SamplePanning.Center, callback: null);
                                     {
                                         i = 0;
                                         int last = _strikeCount - 1;
@@ -264,7 +264,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     }
                     catch
                     {
-                        _ = MessageBox(0, text: "Error during Token Start", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellIdExtensions.ToOriginal(SpellId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        _ = MessageBox(0, text: "Error during Token Start", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
                     }
 
                     break;
@@ -279,7 +279,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             int endX;
                             int endY;
                             BattleEffectSprite effect = GetEngine().CombatMap.Effects[effectIndex];
-                            if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.Fireball)
+                            if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.Fireball)
                             {
                                 if (effect.EffectType == BattleEffectType.Rock)
                                 {
@@ -320,7 +320,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             }
                             else
                             {
-                                if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.ChainLightning)
+                                if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.ChainLightning)
                                 {
                                     if (effect.Frame != -1 && effect.Path[effect.Frame].Z == 15)
                                     {
@@ -331,7 +331,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                         {
                                             RandSeed = GetEngine().StrategicMap.Random(16777215);
                                             // Spell 107 builds a damage action. Another action class fails in the typed create.
-                                            DamageCombatAction damage = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(effect.SpellIndex))].CreateCombatAction<DamageCombatAction>(_unit, target: hexSprite.Unit, chargeMana: false);
+                                            DamageCombatAction damage = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex)].CreateCombatAction<DamageCombatAction>(_unit, target: hexSprite.Unit, chargeMana: false);
                                             effect.CombatAction = damage;
                                             int hexY = hexSprite.HexY;
                                             HexGeometry.HexToPixel(hexSprite.HexX, hexY, out i, out x);
@@ -353,7 +353,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                 }
                                 else
                                 {
-                                    if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.Tremors)
+                                    if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.Tremors)
                                     {
                                         switch (effect.Frame)
                                         {
@@ -379,12 +379,12 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                     }
                                     else
                                     {
-                                        if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.EffectType == BattleEffectType.Resurrect && (effect.SpellIndex == Magic.Spells.SpellId.AnimateDead || effect.SpellIndex == Magic.Spells.SpellId.RecallSpirits))
+                                        if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.EffectType == BattleEffectType.Resurrect && (Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.AnimateDead || Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.RecallSpirits))
                                         {
                                             switch (effect.Frame)
                                             {
                                                 case 0:
-                                                    SpellId? beginResurrectionSpellId = SpellId;
+                                                    SpellId? beginResurrectionSpellId = Magic.Spells.SpellId.FromRawOrNull(SpellId);
                                                     {
                                                         i = 0;
                                                         for (; i <= 6; i += 1)
@@ -397,7 +397,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                     break;
                                                 case 99:
                                                     CombatUnit casterUnit = _unit;
-                                                    SpellId? endResurrectionSpellId = SpellId;
+                                                    SpellId? endResurrectionSpellId = Magic.Spells.SpellId.FromRawOrNull(SpellId);
                                                     {
                                                         i = 0;
                                                         for (; i <= 6; i += 1)
@@ -414,7 +414,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                         }
                                         else
                                         {
-                                            if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.DiseaseCloud)
+                                            if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.DiseaseCloud)
                                             {
                                                 switch (effect.Frame)
                                                 {
@@ -437,7 +437,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                             }
                                             else
                                             {
-                                                if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.ShockWave)
+                                                if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.ShockWave)
                                                 {
                                                     switch (effect.Frame)
                                                     {
@@ -486,7 +486,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                 }
                                                 else
                                                 {
-                                                    if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.SacrificialFlame)
+                                                    if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.SacrificialFlame)
                                                     {
                                                         switch (effect.Frame)
                                                         {
@@ -519,7 +519,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                     }
                                                     else
                                                     {
-                                                        if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.Terror && effect.Target is not null)
+                                                        if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.Terror && effect.Target is not null)
                                                         {
                                                             i = 0;
                                                             int last = GetEngine().CombatMap.Combat.CombatData.GetCount() - 1;
@@ -530,7 +530,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                 {
                                                                     RandSeed = GetEngine().StrategicMap.Random(16777215);
                                                                     CombatObject combatObject = GetEngine().CombatMap.Combat.CombatData.GetObjects(i);
-                                                                    ExclusiveCombatSpellCombatAction exclusive = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CreateCombatAction<ExclusiveCombatSpellCombatAction>(_unit, target: combatObject, chargeMana: false);
+                                                                    ExclusiveCombatSpellCombatAction exclusive = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CreateCombatAction<ExclusiveCombatSpellCombatAction>(_unit, target: combatObject, chargeMana: false);
                                                                     CombatAction action = exclusive;
                                                                     if (exclusive.Succeeded)
                                                                     {
@@ -546,7 +546,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                         }
                                                         else
                                                         {
-                                                            if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.FrostBeam)
+                                                            if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.FrostBeam)
                                                             {
                                                                 switch (effect.Frame)
                                                                 {
@@ -569,7 +569,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                             }
                                                             else
                                                             {
-                                                                if (effect.EffectType == BattleEffectType.SacredWrath && effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && effect.SpellIndex == Magic.Spells.SpellId.SacredWrath)
+                                                                if (effect.EffectType == BattleEffectType.SacredWrath && effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.SacredWrath)
                                                                 {
                                                                     switch (effect.Frame)
                                                                     {
@@ -606,7 +606,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                         i = 0;
                                                                         RandSeed = GetEngine().StrategicMap.Random(16777215);
                                                                         effect.CombatAction = AbilityId == Magic.Abilities.AbilityId.SpellCasting
-                                                                            ? GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CreateCombatAction(_unit, effect.Target, chargeMana: false)
+                                                                            ? GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CreateCombatAction(_unit, effect.Target, chargeMana: false)
                                                                             : GetEngine().GamePack.AbilityControl[Magic.Abilities.AbilityId.FromInt32(AbilityIdExtensions.ToOriginal(AbilityId))].CreateRangedCombatAction(_unit, target: effect.Target);
 
                                                                         if (effect.CombatAction is DamageCombatAction damage)
@@ -713,14 +713,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                                             case BattleEffectType.Breath:
                                                                                                 if (effect.TargetX > 0)
                                                                                                 {
-                                                                                                    Spell breathSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(effect.SpellIndex))];
+                                                                                                    Spell breathSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex)];
                                                                                                     CombatStrike breathSpellStrike = new(_unit);
                                                                                                     GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(effect.TargetX, effect.TargetY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(breathSpell, strike: breathSpellStrike, visit: visit));
                                                                                                 }
 
                                                                                                 break;
                                                                                             case BattleEffectType.ScreenNS:
-                                                                                                switch (SpellIdExtensions.ToOriginal(effect.SpellIndex))
+                                                                                                switch (effect.SpellIndex)
                                                                                                 {
                                                                                                     case Magic.Spells.SpellId.Values.GreatHail:
                                                                                                         Spell greatHailSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.GreatHail];
@@ -741,7 +741,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
 
                                                                                                 break;
                                                                                             case BattleEffectType.Effect:
-                                                                                                switch (SpellIdExtensions.ToOriginal(effect.SpellIndex))
+                                                                                                switch (effect.SpellIndex)
                                                                                                 {
                                                                                                     case Magic.Spells.SpellId.Values.CallFlames:
                                                                                                         Spell callFlamesSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.CallFlames];
@@ -859,7 +859,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     }
                     catch
                     {
-                        _ = MessageBox(0, text: "Error during Token Execute", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellIdExtensions.ToOriginal(SpellId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        _ = MessageBox(0, text: "Error during Token Execute", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
                     }
 
                     break;
@@ -889,7 +889,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         }
         catch
         {
-            _ = MessageBox(0, text: "Error during Token", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellIdExtensions.ToOriginal(SpellId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+            _ = MessageBox(0, text: "Error during Token", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
         }
 
         return result;
@@ -1296,7 +1296,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
 
                 break;
             case BattleEffectType.ScreenNS:
-                i = SpellIdExtensions.ToOriginal(SpellId) switch
+                i = SpellId switch
                 {
                     Magic.Spells.SpellId.Values.Ooze => 19,
                     _ => 7,
@@ -1309,7 +1309,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 Point3DList path25 = effect.Path;
                 EffectPaths.MakeLinePath(x2 + x1 - 100, y2 + y1 - 300, x2 + x1, y2 + y1, steps: 30, list: path25);
                 effect.Path = path25;
-                switch (SpellIdExtensions.ToOriginal(SpellId))
+                switch (SpellId)
                 {
                     case Magic.Spells.SpellId.Values.Ooze:
                         effect.Target = null;
@@ -1571,7 +1571,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 int hexX4 = _unit.UnitHexSprite.HexX;
                 int hexY9 = _unit.UnitHexSprite.HexY;
                 Point3DList path36 = effect.Path;
-                TacticalTables.MakeAbilityPath(_unit.Side, ability: AbilityId, spell: SpellId, hexX4, hexY9, TargetX.TruncateToInt16(), TargetY.TruncateToInt16(), path: path36, obstacles, engine: _unit.GetEngine()!);
+                TacticalTables.MakeAbilityPath(_unit.Side, ability: AbilityId, spell: Magic.Spells.SpellId.FromRawOrNull(SpellId), hexX4, hexY9, TargetX.TruncateToInt16(), TargetY.TruncateToInt16(), path: path36, obstacles, engine: _unit.GetEngine()!);
                 effect.Path = path36;
                 break;
         }
@@ -1702,7 +1702,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     effect.Target = null;
                     break;
                 case Magic.Abilities.AbilityId.Values.SpellCasting:
-                    switch (SpellIdExtensions.ToOriginal(SpellId))
+                    switch (SpellId)
                     {
                         case Magic.Spells.SpellId.Values.DiseaseCloud:
                         case Magic.Spells.SpellId.Values.ChainLightning:

@@ -4,7 +4,7 @@ namespace Aow.Game.Draw;
 
 public sealed class ImageFileClass
 {
-    private static readonly Catalog<Type, ImageFileClass> s_catalog = new("image file class");
+    private static readonly Catalog<TypeKey, ImageFileClass> s_catalog = new("image file class");
 
     private delegate GraphicsResult LoadImage(string fileName, ref readonly LockedSurface surface, int x, int y);
 

@@ -119,7 +119,12 @@ public sealed class GameFileResult
 /// The tree of a prepared load (persistence-tree.md 6): the root object and its stored class, by
 /// name and by the id of the profile's engine table (0 for a class the table does not name).
 /// </summary>
-public sealed record GameFileTree(ObjectNode Root, string ClassName, int ClassId);
+public sealed record GameFileTree(ObjectNode Root, string ClassName, int ClassId)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("GameFileTree does not support identity hashing on the game thread (issue 417).");
+}
 
 /// <summary>
 /// The conversion side of the game's file boundary (own-formats.md 4.1). Original loads import,

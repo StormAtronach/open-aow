@@ -6,6 +6,10 @@ namespace Aow.Platform.Logging;
 
 public sealed record FileLoggerSettings(string Directory, int RetainedFileCount, string? StartupError = null)
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("FileLoggerSettings does not support identity hashing on the game thread (issue 417).");
+
     public const string DirectoryVariable = "OPENAOW_LOG_DIRECTORY";
     public const string RetainedFileCountVariable = "OPENAOW_LOG_RETAINED_COUNT";
     public const int MaximumRetainedFileCount = 100;

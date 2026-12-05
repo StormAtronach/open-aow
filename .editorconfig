@@ -353,6 +353,9 @@ aow_read_write_namespaces = Aow.Formats, Aow.Platform
 # below marks the engine files with aow_engine_boundary. The allow list
 # (analyzers/EngineBoundaryAllowList.csv) names the references across the boundary that stay.
 dotnet_diagnostic.AOW0003.severity = warning
+# AOW0004 keeps identity hashes off the game thread (issue 417). The allow list
+# (analyzers/IdentityHashAllowList.csv) names each site that stays, with its reason.
+dotnet_diagnostic.AOW0004.severity = warning
 
 # Exclusions. Severity none. The reason for each one is in style1-status.md, as
 # amended by the decisions of 2026-11-15 (IDE2003 stays off).
@@ -412,6 +415,8 @@ aow_engine_boundary = Aow.Rtl, Aow.Formats
 # AOW0002. A test builds enum values from numbers on purpose, out-of-range ones included.
 [{src/*.Tests/*.cs,src/*.Tests/**/*.cs}]
 dotnet_diagnostic.AOW0002.severity = none
+# AOW0004. Tests run on their own threads, never on the game thread of a run.
+dotnet_diagnostic.AOW0004.severity = none
 
 # Begin of the stage 1 block of issue 315.
 # IDE0370. These files carry #nullable disable warnings after the annotations of stage 1, so a

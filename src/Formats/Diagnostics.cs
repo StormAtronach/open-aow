@@ -15,6 +15,10 @@ public readonly record struct TextSpan(int Offset, int Line, int Column)
 /// </summary>
 public sealed record FormatDiagnostic(string Code, string Message)
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("FormatDiagnostic does not support identity hashing on the game thread (issue 417).");
+
     public string? File { get; init; }
     public string? Path { get; init; }
     public TextSpan Span { get; init; }

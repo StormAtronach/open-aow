@@ -5,6 +5,10 @@ namespace Aow.Platform;
 
 public sealed record WaveData(int SampleRate, int Channels, float[] Samples)
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("WaveData does not support identity hashing on the game thread (issue 417).");
+
     public int Frames => Samples.Length / Channels;
 
     public static WaveData Read(Stream stream)

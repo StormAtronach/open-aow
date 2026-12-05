@@ -1,6 +1,5 @@
 #nullable disable warnings
 
-using System.Runtime.CompilerServices;
 using Aow.Rtl;
 
 namespace Aow.Game.UI.Controls;
@@ -16,7 +15,11 @@ public partial class UIComponent
         public Button? Forward { get; set; }
     }
 
-    private static readonly ConditionalWeakTable<UIComponent, WheelLink?> s_wheelLinks = [];
+    // The links of the components that carry one, found by reference. A weak table takes each
+    // component's identity hash on the game thread (issue 417). The ephemeron entries keep the
+    // weak table's lifetime: a link that reaches its component through the dialog does not keep
+    // the component alive.
+    private static readonly EphemeronList<UIComponent, WheelLink> s_wheelLinks = new();
 
     internal static bool PointInside(int X, int Y, int left, int top, int width, int height)
         => X > left - 1 && X < left + width && Y > top - 1 && Y < top + height;
@@ -30,23 +33,25 @@ public partial class UIComponent
 
     internal VerticalScrollBar? WheelScrollBar
     {
-        get => s_wheelLinks.TryGetValue(this, out WheelLink link) ? link.Bar : null;
+        get => FindLink() is WheelLink link ? link.Bar : null;
         set => Link().Bar = value;
     }
 
     internal Button? PageBack
     {
-        get => s_wheelLinks.TryGetValue(this, out WheelLink link) ? link.Back : null;
+        get => FindLink() is WheelLink link ? link.Back : null;
         set => Link().Back = value;
     }
 
     internal Button? PageForward
     {
-        get => s_wheelLinks.TryGetValue(this, out WheelLink link) ? link.Forward : null;
+        get => FindLink() is WheelLink link ? link.Forward : null;
         set => Link().Forward = value;
     }
 
-    private WheelLink? Link() => s_wheelLinks.GetOrCreateValue(this);
+    private WheelLink? FindLink() => s_wheelLinks.Find(this);
+
+    private WheelLink Link() => s_wheelLinks.GetOrAdd(this, create: static () => new WheelLink());
 
     protected UIComponent? TopWheelChild(int X, int Y) => Children.Reverse().FirstOrDefault(item => item.WantsMouseWheel && item.ContainsPoint(X, Y));
 
@@ -54,7 +59,7 @@ public partial class UIComponent
     // bar, exactly one visible enabled vertical scroll bar among the direct children is used.
     protected bool ScrollOwnedBar(int steps)
     {
-        if (s_wheelLinks.TryGetValue(this, out WheelLink link) && link.Bar is not null)
+        if (FindLink() is WheelLink link && link.Bar is not null)
         {
             if (!link.Bar._visible || !link.Bar.CaptureInput)
             {

@@ -1110,16 +1110,16 @@ public sealed class InvariantRuleTests
         _ = Assert.Throws<NotSupportedException>(() => recordedHostAction.Equals(recordedHostAction));
     }
 
-    // Boxes each struct and record whose GetHashCode throws for issue 417 and requires the throw.
-    // A record that keeps Equals is checked for the hash throw only.
+    // Boxes each struct and record of every product assembly whose GetHashCode carries the issue
+    // 417 throw and requires the throw. A type that keeps Equals is checked for the hash throw only.
+    // IdentityHashCarrierTests derives which types must carry it from the field graph.
     // A ref struct is not boxed. OperationPin stays on the stack. The test reads its Equals and
     // GetHashCode bodies for the issue 417 throw, so the default hash cannot run.
     [Fact]
     public void LiveObjectCarriersForbidEqualsAndGetHashCode()
     {
-        HashSet<string> pinned = [];
-        Assembly[] assemblies = [typeof(ObservableChange).Assembly, typeof(World).Assembly];
-        foreach (Assembly assembly in assemblies)
+        int pinnedCount = 0;
+        foreach (Assembly assembly in IdentityHashCarrierTests.ProductAssemblies())
         {
             foreach (Type type in LoadTypes(assembly))
             {
@@ -1191,74 +1191,11 @@ public sealed class InvariantRuleTests
                     }
                 }
 
-                _ = pinned.Add(closedType.Name);
+                pinnedCount++;
             }
         }
 
-        string[] required =
-        [
-            "ObservableChange",
-            "SortItem",
-            "DoubleItem`1",
-            "QuadItem`1",
-            "EngineMessage",
-            "EngineMessageParameters",
-            "UpdateBatch",
-            "SortStringsContext",
-            "HostInputScope",
-            "OverlapSought",
-            "AIRecruitmentGroupCollection",
-            "AIGroupCollection",
-            "AIGroupControlTargetCollection",
-            "AIGroupProductionLocationCollection",
-            "AIGroupUnitProductionCollection",
-            "CombatActionCollection",
-            "EventLogCollection",
-            "TokenEventCollection",
-            "DiplomaticActionCollection",
-            "ArmyCollection",
-            "HeroCollection",
-            "ItemCollection",
-            "UnitCollection",
-            "MoveTargetCollection",
-            "BattleFieldInfo",
-            "UpkeepCandidate",
-            "FastBattleCommand",
-            "FastBattleSpellCommand",
-            "MapFieldVisit",
-            "HexSpriteMapFieldInfo",
-            "HexSpriteSenderInfo",
-            "HexSpriteTerrainInfo",
-            "MapChangedInfo",
-            "MapFieldMessage",
-            "MapFieldMessageParameters",
-            "TerrainChangedInfo",
-            "HexSpriteMoveOnInfo",
-            "ExecuteEventLogInfo",
-            "AbilityOwnerArray3",
-            "ImageItem",
-            "BlendValue",
-            "Rows",
-            "ShowInfo",
-            "LockedSurface",
-            "Fixup",
-            "Prepared",
-            "PreviewEntry",
-            "StartupUnit",
-            "SpellCasterScreen",
-            "DiplomaticProposal",
-            "ProductionOrder",
-            "DisplayModeItem",
-            "FileTime",
-        ];
-        foreach (string name in required)
-        {
-            Assert.True(
-                pinned.Contains(name),
-                userMessage: "Missing " + name + ". Pinned: " + string.Join(
-                    separator: ", ",
-                    values: pinned.OrderBy(item => item, comparer: StringComparer.Ordinal)));
-        }
+        Assert.True(pinnedCount > 0);
 
         Type? operationPinType = typeof(Troop).GetNestedType(name: "OperationPin", bindingAttr: BindingFlags.Public | BindingFlags.NonPublic);
         Assert.NotNull(operationPinType);

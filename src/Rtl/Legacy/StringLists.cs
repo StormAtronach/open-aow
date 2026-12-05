@@ -425,7 +425,12 @@ public enum Duplicates : byte { Ignore, Accept, Error }
 
 public class DelphiStringList : DelphiStringCollection
 {
-    private record struct StringItem(string Text, object? Object);
+    private record struct StringItem(string Text, object? Object)
+    {
+        // The default hash reaches the identity hash of a reference field, and game code takes no identity hash (issue 417).
+        public override readonly int GetHashCode()
+            => throw new NotSupportedException("StringItem does not support identity hashing on the game thread (issue 417).");
+    }
 
     private StringItem[] items = [];
     private int count;

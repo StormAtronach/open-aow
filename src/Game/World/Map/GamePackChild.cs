@@ -9,6 +9,10 @@ namespace Aow.Game.World.Map;
 /// </summary>
 public readonly union GamePackChild(ResourceCollection, MapObjectResourceTerrainControl, ControlStyleObject)
 {
+    // The default hash reaches the identity hash of the case object, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("GamePackChild does not support identity hashing on the game thread (issue 417).");
+
     /// <summary>
     /// The child a set slot holds, read from the untyped storage. The set admits only these
     /// kinds, so another kind is an error in the set and throws.

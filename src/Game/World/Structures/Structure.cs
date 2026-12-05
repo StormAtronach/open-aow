@@ -1202,7 +1202,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         // The show event passes the animation. The raze handler reads an image sequence, and another kind fails here.
         if (((ImageSequenceAnimation)animation).ImageSequence.GetUnloopedFrameIndex(animation.FrameCounter) == 0 && GetEngine().AnimationDetail != (byte)DetailLevel.Low)
         {
-            int random = Random(2);
+            // The sample is presentation: it comes from the sound generator (issue 417).
+            int random = SoundRandom.Pick(2);
             _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[random]);
         }
     }

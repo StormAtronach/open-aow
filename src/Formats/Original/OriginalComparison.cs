@@ -517,7 +517,12 @@ internal static class OriginalComparison
         return true;
     }
 
-    private sealed record EntrySlice(TableEntry Entry, SchemaProperty? Property, int Start, int End);
+    private sealed record EntrySlice(TableEntry Entry, SchemaProperty? Property, int Start, int End)
+    {
+        // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+        public override int GetHashCode()
+            => throw new NotSupportedException("EntrySlice does not support identity hashing on the game thread (issue 417).");
+    }
 
     private static void CompareObject(
         State state,
@@ -718,16 +723,18 @@ internal static class OriginalComparison
 
     private static bool SamePropertyMultiset(List<EntrySlice> left, List<EntrySlice> right)
     {
-        Dictionary<(SchemaProperty Property, int Key), int> counts = [];
+        // Keyed by the class and property names, unique in a schema. A property key takes the
+        // property's identity hash (issue 417).
+        Dictionary<(string Class, string Property, int Key), int> counts = [];
         foreach (EntrySlice item in left)
         {
-            (SchemaProperty Property, int Key) key = (item.Property!, item.Property is { IsDynamic: true, SlotBase: null } ? -1 : item.Entry.Id);
+            (string Class, string Property, int Key) key = Key(item);
             counts[key] = counts.GetValueOrDefault(key) + 1;
         }
 
         foreach (EntrySlice item in right)
         {
-            (SchemaProperty Property, int Key) key = (item.Property!, item.Property is { IsDynamic: true, SlotBase: null } ? -1 : item.Entry.Id);
+            (string Class, string Property, int Key) key = Key(item);
             if (!counts.TryGetValue(key, out int count) || count == 0)
             {
                 return false;
@@ -737,6 +744,9 @@ internal static class OriginalComparison
         }
 
         return true;
+
+        static (string Class, string Property, int Key) Key(EntrySlice item)
+            => (item.Property!.Owner.Name, item.Property.Name, item.Property is { IsDynamic: true, SlotBase: null } ? -1 : item.Entry.Id);
     }
 
     private static long CountTableRuleDifference(

@@ -227,6 +227,7 @@
                   "DelphiList\u00601.items": "$ref:$.AIGroupControl.CombatPredictor.CombatPredictor.Sides[0].DelphiList\u00601.items"
                 }
               ],
+              "CombatPredictor.WallTerrain": 1,
               "CombatPredictor.Work": 0,
               "CombatPredictor._activeUnits": {
                 "$type": "Aow.Game.Combat.CombatPredictorUnitList",
@@ -11160,6 +11161,7 @@
             "DelphiList\u00601.items": "$ref:$.CombatPredictor.Sides[0].DelphiList\u00601.items"
           }
         ],
+        "CombatPredictor.WallTerrain": 1,
         "CombatPredictor.Work": 0,
         "CombatPredictor._activeUnits": {
           "$type": "Aow.Game.Combat.CombatPredictorUnitList",
@@ -15594,6 +15596,7 @@
                   "DelphiList\u00601.items": "$ref:$.AIGroupControl.CombatPredictor.CombatPredictor.Sides[0].DelphiList\u00601.items"
                 }
               ],
+              "CombatPredictor.WallTerrain": 1,
               "CombatPredictor.Work": 0,
               "CombatPredictor._activeUnits": {
                 "$type": "Aow.Game.Combat.CombatPredictorUnitList",
@@ -16119,18 +16122,18 @@
         "AbilityOwner.AbilityData": null,
         "CustomAbilityList.AbilityBits": [],
         "CustomAbilityList.AbilityCount": 0,
-        "EngineObject._owner": null,
+        "EngineObject._owner": "$owner",
         "Item.Attack": 0,
         "Item.Availability": 0,
         "Item.Damage": 0,
         "Item.Defense": 0,
+        "Item.IsDisposed": false,
         "Item.ItemId": 0,
         "Item.ItemType": 0,
         "Item.LibraryId": -1,
         "Item.LibraryName": "",
         "Item.Name": "",
         "Item.OwnerName": "",
-        "Item.RefCount": 1,
         "Item.Resistance": 0,
         "Item.Status": 0,
         "Item._description": {

@@ -87,7 +87,7 @@ public static class TObjectExtensions
 }
 ```
 
-The product has no construction counter. Where the original read an object address, the product reads `IdentityHash.Of`, the identity hash masked to a non-negative int (`transpiler.md` rule N7). A `Meta` exists only
+The product has no construction counter. Where the original read an object address, the product reads `ObjectAddress.Of`, the address stand-in of an `IAddressed` object (`transpiler.md` rule N7, issue 417). An engine object draws its stand-in the first time the game reads it, from a sequence of the reading thread that `GameEngine.Create` restarts, so the value depends on the order of the game's first reads since the engine was created and on no identity hash. A `Meta` exists only
 for the classes in the metaclass closure of `transpiler.md` 4.4, registered by the generated
 `MetaRegistry.cs`. `ClassType` on a class outside the closure throws, and the transpiler never emits
 it there. `Component` (Delphi `TComponent`) (section 4.4 of this document) carries the one VCL virtual constructor the
@@ -187,7 +187,7 @@ use `DelphiMemory.ReallocArray`, `MoveElements` and `ClearElements` (section 2.4
 
 `IntOrRef` was `struct IntOrRef { int Value; object Ref; }` (`src/Rtl/Legacy/IntOrRef.cs`) with implicit conversions from `int`,
 from `TObject` (a `PtrBox<T>` among them) and from `string`, and `T As<T>()`, which reads `""` for
-a string slot that holds no string. `Value` of an object is `IdentityHash.Of`, the identity hash masked to a non-negative int. `Value` of a string is the unmasked identity hash of that string. `Value` of null is 0. `Ref` of an integer is `null`. The first stage used it wherever the
+a string slot that holds no string. `Value` of an object was its identity hash masked to a non-negative int, and `Value` of a string was the unmasked identity hash of that string (issue 417 later replaced identity hashes with the address stand-in of rule N7). `Value` of null is 0. `Ref` of an integer is `null`. The first stage used it wherever the
 source overlays a reference and an integer (`transpiler.md` 4.3). Issue 150 removed its last
 product use and issue 201 removed the type. The hash lists (Delphi `THashList`, `TStringHashList`) became
 `Dictionary<TKey, TValue>` with typed keys. The message slots took `MsgArg` and the blend

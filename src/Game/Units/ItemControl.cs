@@ -168,7 +168,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
         if (!item.Status.Contains(ItemStatuses.Registered))
         {
             Item? existing = FindItem(item.ItemId);
-            if (existing is not null && existing.Compare(item, engine: GetEngine()) && existing.RefCount == 1)
+            if (existing is not null && existing.Compare(item, engine: GetEngine()) && !existing.IsSpawned)
             {
                 UnregisterItem(existing);
             }
@@ -176,10 +176,13 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
             ValidateItem(item);
             item.Status |= ItemStatuses.Registered;
             _items.Add(item);
-            _ = item.AddRef();
             if (_status.Contains(Statuses.Activated) && !item.Status.Contains(ItemStatuses.Activated))
             {
                 item.Activate();
+                if (item.IsDisposed)
+                {
+                    return;
+                }
             }
 
             NotifyChanged();
@@ -193,7 +196,11 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
         {
             _ = _items.Remove(item);
             item.Status &= ~ItemStatuses.Registered;
-            _ = item.Release();
+            if (item.Owner is null && !item.IsDisposed)
+            {
+                item.Dispose();
+            }
+
             NotifyChanged();
         }
     }
@@ -205,7 +212,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
         for (int i = 0, last = GetCount() - 1; i <= last; i++)
         {
             Item item = _items[i];
-            if (item.RefCount == 1 && types.Contains(item.ItemType.ToFlag()))
+            if (!item.IsSpawned && types.Contains(item.ItemType.ToFlag()))
             {
                 int value = item.ObtainValue;
                 if (value >= minValue && value <= maxValue)
@@ -228,7 +235,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
         for (int i = 0, last = GetCount() - 1; i <= last; i++)
         {
             item = _items[i];
-            if (types.Contains(item.ItemType.ToFlag()) && item.RefCount == 1)
+            if (types.Contains(item.ItemType.ToFlag()) && !item.IsSpawned)
             {
                 _ = list.AddAbility(item, (int)item.Availability);
             }

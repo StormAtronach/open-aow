@@ -4,6 +4,11 @@ namespace Aow.Rtl.Tests;
 
 public sealed class MemoryProbeTests
 {
+    private sealed class StoredObject : IAddressed
+    {
+        public int Address { get; } = ObjectAddress.Next();
+    }
+
     private struct Item
     {
         public int First { get; set; }
@@ -15,7 +20,8 @@ public sealed class MemoryProbeTests
     {
         ProbeLines probe = new("integer-list-slots");
         DelphiList<object> list = [];
-        object stored = new();
+        // A Delphi object reads as its address. The port's stand-in is the IAddressed address (issue 417).
+        StoredObject stored = new();
         list.Count = 3;
         for (int i = 0; i < 3; i++)
         {

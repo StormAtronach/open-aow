@@ -14,7 +14,7 @@ public sealed record class FastBattleSpellCommand : FastBattleCommand
     // The spell that created this command.
     public EngineObject Creator { get; }
 
-    public SpellId SpellId { get; init; }
+    public required SpellId SpellId { get; init; }
 
     // Spells.PAS:1
     public override string GetName(GameEngine engine)

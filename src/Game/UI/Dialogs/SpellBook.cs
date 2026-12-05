@@ -1099,10 +1099,12 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         Player? player = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer);
         GamePack gamePack = UI.Engine.GamePack;
-        Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(player.MagicControl.ResearchSpellId))];
-        if (spell is null && Mode == 3)
+        Spell? spell = player.MagicControl.ResearchSpellId is SpellId researchSpellId
+            ? gamePack.SpellControl[researchSpellId]
+            : null;
+        if (spell is null && Mode == 3 && _researchedSpell is SpellId researchedSpellId)
         {
-            spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_researchedSpell))];
+            spell = gamePack.SpellControl[researchedSpellId];
         }
 
         if (spell is not null)

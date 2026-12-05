@@ -19,10 +19,13 @@
   <PropertyGroup>
     <AowVcpkgTriplet Condition="'$(AowVcpkgTriplet)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">x64-windows</AowVcpkgTriplet>
     <AowVcpkgTriplet Condition="'$(AowVcpkgTriplet)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">x64-linux-dynamic</AowVcpkgTriplet>
+    <AowVcpkgTriplet Condition="'$(AowVcpkgTriplet)' == '' and $([MSBuild]::IsOSPlatform('OSX')) and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">arm64-osx-dynamic</AowVcpkgTriplet>
+    <AowVcpkgTriplet Condition="'$(AowVcpkgTriplet)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">x64-osx-dynamic</AowVcpkgTriplet>
     <AowVcpkgInstalled>$(MSBuildThisFileDirectory)../../vcpkg_installed/$(AowVcpkgTriplet)/</AowVcpkgInstalled>
   </PropertyGroup>
   <ItemGroup>
     <None Include="$(AowVcpkgInstalled)bin/*.dll" Exclude="$(AowVcpkgInstalled)bin/yasm*.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" LinkBase="." />
     <None Include="$(AowVcpkgInstalled)lib/*.so*" CopyToOutputDirectory="PreserveNewest" Visible="false" LinkBase="." />
+    <None Include="$(AowVcpkgInstalled)lib/*.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false" LinkBase="." />
   </ItemGroup>
 </Project>

@@ -463,6 +463,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     public static GameEngine Create(CustomNode? owner, IPlayerInput playerInput)
     {
+        // A new engine starts the address sequence and the sound generator of its thread, so a run
+        // gives its objects the same address stand-ins and its sounds the same samples whatever ran
+        // before it in the process (issue 417).
+        ObjectAddress.Restart();
+        SoundRandom.Restart();
         s_fullConstruction = true;
         try
         {

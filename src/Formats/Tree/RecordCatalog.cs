@@ -60,7 +60,9 @@ public static class RecordCatalog
 {
     private static readonly Lock s_gate = new();
     private static readonly List<IRecordCatalog> s_catalogs = [];
-    private static readonly HashSet<Assembly> s_assemblies = [];
+    // A list searched by reference. A set takes each assembly's identity hash on the game thread
+    // (issue 417). An application registers a handful of assemblies.
+    private static readonly List<Assembly> s_assemblies = [];
 
     internal static void Register(IRecordCatalog catalog)
     {
@@ -76,10 +78,12 @@ public static class RecordCatalog
         ArgumentNullException.ThrowIfNull(assembly);
         lock (s_gate)
         {
-            if (!s_assemblies.Add(assembly))
+            if (s_assemblies.Exists(registered => ReferenceEquals(registered, assembly)))
             {
                 return;
             }
+
+            s_assemblies.Add(assembly);
 
             s_catalogs.Add(new ReflectionRecordCatalog(assembly));
         }

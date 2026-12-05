@@ -99,7 +99,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     {
                         BattleEffectSprite effect = GetEngine().CombatMap.AddEffect(BattleEffectType.DecayComet);
                         effect.AbilityIndex = AbilityId.SpellCasting;
-                        effect.SpellIndex = SpellId.MindDecay;
+                        effect.SpellIndex = SpellId.MindDecay.Value;
                         int hexY = UnitHexSprite.HexY;
                         HexGeometry.HexToPixel(UnitHexSprite.HexX, hexY, out int x, out int y);
                         Point3D xyz = new();

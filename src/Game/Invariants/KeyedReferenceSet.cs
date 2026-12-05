@@ -1,5 +1,6 @@
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Units;
+using Aow.Rtl;
 
 namespace Aow.Game.Invariants;
 
@@ -8,7 +9,7 @@ namespace Aow.Game.Invariants;
 /// never trigger the first identity hash of any object on the game thread (issue 404, issue 417).
 /// Collisions under one key are compared by <see cref="object.ReferenceEquals"/> in a small list.
 /// </summary>
-internal sealed class KeyedReferenceSet<TKey, TValue>
+internal sealed class KeyedReferenceSet<[HashKey] TKey, TValue>
     where TKey : struct, IEquatable<TKey>
     where TValue : class
 {

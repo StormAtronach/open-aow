@@ -11,6 +11,7 @@ using Aow.Game.Session;
 
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat;
 
@@ -132,7 +133,11 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
             HeadlessHooks.TacticalExecutions++;
         }
         CombatResult result;
-        if (!ValidateWallCombat())
+        // The original refuses a walled city here with CannotBreachWall unless an attacking object can
+        // breach or pass the wall (AoWTC.pas:5162-5167). Issue 415: the battle runs, because ranged attacks
+        // and spells reach the defenders over the wall (docs/specs/deviations.md section 7). The gate's
+        // emulation keeps the refusal.
+        if (GateSwitches.EmulateOriginalBugs && !ValidateWallCombat())
         {
             SetLogCombatActions(1);
             SetLogbookHeader(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CannotBreachWallText));

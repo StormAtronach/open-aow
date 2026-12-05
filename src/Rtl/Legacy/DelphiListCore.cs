@@ -11,6 +11,10 @@ internal static class DelphiListCore
     private readonly struct TypedCompare<T>(Comparison<T?> compare) : ICompare<T?>
         where T : class
     {
+        // The default hash reaches the identity hash of a reference field, and game code takes no identity hash (issue 417).
+        public override int GetHashCode()
+            => throw new NotSupportedException("TypedCompare does not support identity hashing on the game thread (issue 417).");
+
         public int Compare(T? left, T? right) => compare(left, right);
     }
 
@@ -20,6 +24,10 @@ internal static class DelphiListCore
         where T : class
         where TItem : class, T
     {
+        // The default hash reaches the identity hash of a reference field, and game code takes no identity hash (issue 417).
+        public override int GetHashCode()
+            => throw new NotSupportedException("NarrowCompare does not support identity hashing on the game thread (issue 417).");
+
         public int Compare(T? left, T? right) => compare((TItem?)left, (TItem?)right);
     }
 

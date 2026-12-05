@@ -5,6 +5,8 @@ using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Collections;
 
 using Aow.Game.Magic.Abilities;
+using Aow.Game.World.Terrain;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat;
 
@@ -226,7 +228,11 @@ public sealed partial class CombatPredictorUnit : IDisposable
             return;
         }
 
-        bool passing = Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing);
+        // Issue 409 (docs/specs/deviations.md section 8): the port takes the tactical reading that
+        // CombatPredictor.CanPassWall takes. The gate's emulation keeps the original's wall passing.
+        bool passing = GateSwitches.EmulateOriginalBugs
+            ? Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing)
+            : CityWall.CanCross(Troop, terrain: _predictor.WallTerrain);
 
         int j;
         for (int i = WallTargets.Count - 1; i >= 0; i--)

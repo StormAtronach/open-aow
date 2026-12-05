@@ -19,7 +19,7 @@ namespace Aow.Headless;
 //
 // Each input runs as a host action of the token recorder (issue 343). Those that change the game
 // state outside the token stream say so, so their marker line is written even with no add.
-internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, int dispel, string endEnchantment, LeaderAttackTarget? leaderAttack, int captureLocations, TokenRecorder? recorder = null)
+internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spell, SpellId? dispel, string endEnchantment, LeaderAttackTarget? leaderAttack, int captureLocations, TokenRecorder? recorder = null)
 {
     public List<object> ItemActions { get; } = [];
     public List<object> GlobalRequests { get; } = [];
@@ -62,18 +62,30 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
     private bool _replayedInitialCast;
     private readonly List<(int Player, int Leader)> _livingLeaders = [];
 
-    public object DispelRecord => dispel == 0 ? null : new
+    public object DispelRecord
     {
-        spell_id = dispel,
-        player = _dispeller,
-        level = _dispellerLevel,
-        base_mana = _baseMana,
-        research_cost = _researchCost,
-        global_magic_control_offset = "0x188",
-        dispelled = _dispelled,
-        draw_failed = _drawFailed,
-        requests = DispelRequests
-    };
+        get
+        {
+            if (dispel is not SpellId dispelSpell)
+            {
+                return null;
+            }
+
+            int spellId = dispelSpell.Value;
+            return new
+            {
+                spell_id = spellId,
+                player = _dispeller,
+                level = _dispellerLevel,
+                base_mana = _baseMana,
+                research_cost = _researchCost,
+                global_magic_control_offset = "0x188",
+                dispelled = _dispelled,
+                draw_failed = _drawFailed,
+                requests = DispelRequests
+            };
+        }
+    }
 
     public object EndRecord => endEnchantment is null ? null : new
     {
@@ -103,10 +115,24 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
         requests = CaptureRequests
     };
 
-    public bool HasTurnInputs => spell != 0 || dispel != 0 || endEnchantment is not null || leaderAttack is not null || captureLocations != 0;
+    public bool HasTurnInputs => spell is not null || dispel is not null || endEnchantment is not null || leaderAttack is not null || captureLocations != 0;
+
+    private static Spell RequireRegisteredSpell(SpellId spellId, string option)
+        => GamePack.Current?.SpellControl[spellId] is Spell registered
+            ? registered
+            : throw new InvalidOperationException($"{option} spell {spellId} is not registered");
 
     public void Initial()
     {
+        if (spell is SpellId requestedGlobalSpell)
+        {
+            _ = RequireRegisteredSpell(requestedGlobalSpell, option: "--global-spell");
+        }
+
+        Spell? dispelSpellObject = dispel is SpellId requestedDispelSpell
+            ? RequireRegisteredSpell(requestedDispelSpell, option: "--dispel")
+            : null;
+
         if (leaderAttack is not null)
         {
             for (int i = 1; i < map.Players.GetCount(); i++)
@@ -124,35 +150,39 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             Act("equip-items", alwaysMarks: true, outsideStream: true, action: EquipItems);
         }
 
-        if (spell != 0 || dispel != 0 || endEnchantment is not null)
+        if (spell is not null || dispel is not null || endEnchantment is not null)
         {
             _caster = SelectCaster();
         }
 
-        if (spell != 0)
+        if (spell is SpellId globalSpell)
         {
-            Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(spell)));
+            Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(globalSpell));
             Act("cast-global", alwaysMarks: true, outsideStream: true, action: CastGlobal);
         }
 
-        if (dispel != 0)
+        if (dispel is SpellId dispelSpell && dispelSpellObject is not null)
         {
-            if (GamePack.Current is null || GamePack.Current.SpellControl[SpellId.FromInt32(dispel)] is not Spell spellObject)
-            {
-                throw new InvalidOperationException("Disjunction is not registered");
-            }
-
             _dispeller = SelectDispeller();
             _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader.Level;
-            _baseMana = spellObject.BaseManaCost;
-            _researchCost = spellObject.ResearchCost;
-            Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(dispel)));
+            _baseMana = dispelSpellObject.BaseManaCost;
+            _researchCost = dispelSpellObject.ResearchCost;
+            Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(dispelSpell));
         }
     }
 
     /// <summary>Prepares target seat ids for replay without executing any outside-stream action yet.</summary>
     public void PrepareReplay()
     {
+        if (spell is SpellId requestedGlobalSpell)
+        {
+            _ = RequireRegisteredSpell(requestedGlobalSpell, option: "--global-spell");
+        }
+
+        Spell? dispelSpellObject = dispel is SpellId requestedDispelSpell
+            ? RequireRegisteredSpell(requestedDispelSpell, option: "--dispel")
+            : null;
+
         if (leaderAttack is not null)
         {
             for (int i = 1; i < map.Players.GetCount(); i++)
@@ -164,22 +194,17 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             }
         }
 
-        if (spell != 0 || dispel != 0 || endEnchantment is not null)
+        if (spell is not null || dispel is not null || endEnchantment is not null)
         {
             _caster = SelectCaster();
         }
 
-        if (dispel != 0)
+        if (dispel is not null && dispelSpellObject is not null)
         {
-            if (GamePack.Current is null || GamePack.Current.SpellControl[SpellId.FromInt32(dispel)] is not Spell spellObject)
-            {
-                throw new InvalidOperationException("Disjunction is not registered");
-            }
-
             _dispeller = SelectDispeller();
             _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader.Level;
-            _baseMana = spellObject.BaseManaCost;
-            _researchCost = spellObject.ResearchCost;
+            _baseMana = dispelSpellObject.BaseManaCost;
+            _researchCost = dispelSpellObject.ResearchCost;
         }
     }
 
@@ -200,23 +225,23 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
                 Act("equip-items", alwaysMarks: true, outsideStream: true, action: EquipItems);
                 return true;
             case "research-spell":
-                if (spell != 0 && !_replayedCasterResearch)
+                if (spell is SpellId globalSpell && !_replayedCasterResearch)
                 {
                     _replayedCasterResearch = true;
-                    Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(spell)));
+                    Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_caster).MagicControl.ExecuteSpellResearched(globalSpell));
                     return true;
                 }
 
-                if (dispel != 0 && !_replayedDispellerResearch)
+                if (dispel is SpellId dispelSpell && !_replayedDispellerResearch)
                 {
                     _replayedDispellerResearch = true;
-                    Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(SpellId.FromInt32(dispel)));
+                    Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(dispelSpell));
                     return true;
                 }
 
                 throw new InvalidOperationException($"Unexpected recorded research-spell action (line {action.LineNumber}).");
             case "cast-global":
-                if (spell == 0)
+                if (spell is null)
                 {
                     throw new InvalidOperationException("Recorded cast-global action requires --global-spell.");
                 }
@@ -285,8 +310,8 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             _endRemoved = true;
         }
 
-        _pendingGlobal = spell != 0;
-        _pendingDispel = dispel != 0 && !_dispelled && !_dispellerDead;
+        _pendingGlobal = spell is not null;
+        _pendingDispel = dispel is not null && !_dispelled && !_dispellerDead;
         _pendingEnd = endEnchantment is not null && !_endQueued && !_casterDead;
         _pendingAttack = leaderAttack is not null && !_attackDone;
         _pendingCapture = captureLocations != 0 && !_captureDone;
@@ -334,7 +359,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             return;
         }
 
-        if (dispel != 0 && _dispelAttempts == 0)
+        if (dispel is not null && _dispelAttempts == 0)
         {
             throw new InvalidOperationException("dispel never cast");
         }
@@ -408,8 +433,9 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             return;
         }
 
-        Spell spellObject = GamePack.Current.SpellControl[SpellId.FromInt32(dispel)];
-        bool channelReady = SpellIdExtensions.ToOriginal(hero.CastingSpellId) == dispel && hero.CastingReady();
+        SpellId dispelSpell = dispel ?? throw new InvalidOperationException("dispel requested without --dispel");
+        Spell spellObject = RequireRegisteredSpell(dispelSpell, option: "--dispel");
+        bool channelReady = hero.CastingSpellId == dispelSpell && hero.CastingReady();
         int manaBefore = player.MagicControl.Mana;
         string reason = "";
         bool canActivate = spellObject.CanActivate(hero, messageText: ref reason);
@@ -423,7 +449,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             DisjunctionSpellCaster caster = new(null)
             {
                 Holder = spellObject.CreationHolder(),
-                CasterSpellId = SpellId.FromInt32(dispel),
+                CasterSpellId = dispelSpell,
                 CasterSourceId = hero.UnitId
             };
             caster.SetEnchantmentId(target.EnchantmentId);
@@ -667,10 +693,11 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, int spell, in
             GlobalRequests.Add(new { dead = true });
             return;
         }
+        SpellId globalSpell = spell ?? throw new InvalidOperationException("global cast requested without --global-spell");
         int before = SpellIdExtensions.ToOriginal(hero.CastingSpellId), required = hero.CastingProgress;
         string reason = "";
-        bool accepted = hero.CastSpell(SpellId.FromInt32(spell), ref reason);
-        bool started = !accepted && reason.Length == 0 && before == 0 && hero.ExecuteStartCasting(SpellId.FromInt32(spell));
+        bool accepted = hero.CastSpell(globalSpell, ref reason);
+        bool started = !accepted && reason.Length == 0 && before == 0 && hero.ExecuteStartCasting(globalSpell);
         GlobalRequests.Add(new
         {
             accepted,

@@ -8,7 +8,7 @@ namespace Aow.Game.AI.Groups;
 // One explicit registration per group class keeps descriptor identity in the game lists.
 public sealed class AIGroupClass
 {
-    private static readonly Catalog<Type, AIGroupClass> s_catalog = new("AI group class");
+    private static readonly Catalog<TypeKey, AIGroupClass> s_catalog = new("AI group class");
 
     private AIGroupClass(EngineClass engineClass, GroupBehavior behavior)
     {

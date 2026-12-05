@@ -1,0 +1,2 @@
+member,key,reason
+M:Aow.Game.Recording.TokenRecorder.SampleGameThreadHash~System.Int32,object,Diagnostic only: --record-hash-samples samples the hash sequence at each executed event to find a stray hash. A baseline is never minted from such a run.

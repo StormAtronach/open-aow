@@ -6,7 +6,12 @@ namespace Aow.Convert;
 public sealed class ExpectationException(string message) : Exception(message);
 
 /// <summary>One in-scope row of the accepted census manifest.</summary>
-public sealed record CensusRow(string Identity, string SourceRoot, string RelativePath, string Profile, string Kind, string Sha256);
+public sealed record CensusRow(string Identity, string SourceRoot, string RelativePath, string Profile, string Kind, string Sha256)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("CensusRow does not support identity hashing on the game thread (issue 417).");
+}
 
 /// <summary>G1 outcome counts for one profile.</summary>
 public readonly record struct ProfileG1Counts(int Exact, int Masked, int Document);

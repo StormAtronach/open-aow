@@ -17,6 +17,10 @@ internal sealed class ValueSite
 /// <summary>One encoded value of an object, before the table places it.</summary>
 internal readonly record struct EncodedItem(int Id, int Start, int Length, SchemaProperty? Property, int Element)
 {
+    // The default hash reaches the identity hash of a reference field, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("EncodedItem does not support identity hashing on the game thread (issue 417).");
+
     public bool IsSequential => Property is { IsDynamic: true, SlotBase: null };
 }
 
@@ -115,12 +119,14 @@ internal static class ObjectImage
         }
 
         List<Slot> order = [.. slots.OrderBy(s => s.Entry.Offset).ThenBy(s => s.End > s.Start ? 1 : 0).ThenBy(s => s.Entry.Index)];
-        Dictionary<SchemaProperty, List<Slot>> byProperty = [];
+        // Keyed by the property name, unique in a class. A property key takes the property's
+        // identity hash (issue 417).
+        Dictionary<string, List<Slot>> byProperty = [];
         foreach (Slot s in order)
         {
-            if (!byProperty.TryGetValue(s.Property, out List<Slot>? list))
+            if (!byProperty.TryGetValue(s.Property.Name, out List<Slot>? list))
             {
-                byProperty[s.Property] = list = [];
+                byProperty[s.Property.Name] = list = [];
             }
 
             list.Add(s);
@@ -128,7 +134,7 @@ internal static class ObjectImage
 
         foreach (SchemaProperty prop in classValue.Properties)
         {
-            if (!byProperty.TryGetValue(prop, out List<Slot>? list))
+            if (!byProperty.TryGetValue(prop.Name, out List<Slot>? list))
             {
                 continue;
             }

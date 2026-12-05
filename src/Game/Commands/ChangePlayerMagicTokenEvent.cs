@@ -44,7 +44,7 @@ public class ChangePlayerMagicTokenEvent(CustomNode owner) : TokenEvent(owner)
                 success = magic.ExecuteChangePowerSettings(Value);
                 break;
             case ChangePlayerMagicTokenEventMode.ResearchSpell:
-                success = magic.ExecuteResearchSpell(SpellId.FromOriginal(Value));
+                success = magic.ExecuteResearchSpell(SpellId.FromRawOrNull(Value));
                 break;
             default:
                 break;

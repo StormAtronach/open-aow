@@ -486,7 +486,7 @@ public sealed class InvariantFlowTests
         throw new InvalidOperationException("No splittable army with an empty passable neighbor was found.");
     }
 
-    private sealed class InstalledSession : IDisposable
+    internal sealed class InstalledSession : IDisposable
     {
         private readonly IFileSystem _savedFiles;
         private readonly string _savedCurrentDirectory;
@@ -502,7 +502,6 @@ public sealed class InvariantFlowTests
         private readonly CombatMap? _savedEngineCombatMap;
         private readonly bool _wasRandomizeSuppressed;
         private readonly int _savedRandSeed;
-        private readonly HexSpriteMapViewer _viewer;
 
         public InstalledSession()
         {
@@ -531,7 +530,7 @@ public sealed class InvariantFlowTests
             Engine.Registry.SetAutoSave(false);
             Engine.LoadHsm(InstalledSave.Save, edit: false, progress: null!, profile: GameProfile.WorldMap);
             Map = (StrategicMap)Engine.HexSpriteMap!;
-            _viewer = new HexSpriteMapViewer(null) { HexSpriteMap = Map, SceneWidth = 1024, SceneHeight = 768 };
+            Viewer = new HexSpriteMapViewer(null) { HexSpriteMap = Map, SceneWidth = 1024, SceneHeight = 768 };
             Map.ExecutingEventLog += (_, e) =>
             {
                 if (e.Info.Log is MessageEventLog message)
@@ -548,6 +547,8 @@ public sealed class InvariantFlowTests
         public GameEngine Engine { get; }
 
         public StrategicMap Map { get; }
+
+        public HexSpriteMapViewer Viewer { get; }
 
         public List<InvariantViolation> Reported { get; } = [];
 
@@ -570,7 +571,7 @@ public sealed class InvariantFlowTests
         public void Dispose()
         {
             InvariantChecks.Violated -= OnViolation;
-            _viewer.Dispose();
+            Viewer.Dispose();
             Engine.Dispose();
             DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
             DelphiRandom.RandSeed = _savedRandSeed;
