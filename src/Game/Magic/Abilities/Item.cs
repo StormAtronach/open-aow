@@ -25,7 +25,7 @@ namespace Aow.Game.Magic.Abilities;
 
 // ID, owner name, status, references, library ID, library name, value, name, type, spell ID,
 // description, graphics index, hidden, availability, attack, defense, damage, resistance
-public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner>
+public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner>, IEditorDropTarget
 {
     [SuppressMessage("Style", "IDE0290", Justification = "LibraryId is stored after the base constructor. AddChild during that constructor reads LibraryId and stamps an id when the id is not positive, and the constructor then stores -1.")]
     public Item(CustomNode? owner) : base(owner)
@@ -198,17 +198,16 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         }
     }
 
-    // Army.PAS:4510
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Army.PAS:4510. Every notice checks the item is alive (#334), as every message did.
+    protected internal override void GuardWalk(EngineNotice notice, Action walkNode)
     {
         ThrowIfDisposed();
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 65541)
-        {
-            /* TODO: Implement the managed record view field mapping. */
-            throw new NotImplementedException();
-        }
+        walkNode();
     }
+
+    // Army.PAS:4513
+    public void EditDropAfterChildren(EditorDrop drop)
+        => /* TODO: Implement the managed record view field mapping. */ throw new NotImplementedException();
 
     // Army.PAS:4311
     public override void SetArrayOwner(CustomNode owner, int index)

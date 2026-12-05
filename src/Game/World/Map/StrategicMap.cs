@@ -3,7 +3,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine;
-using Aow.Engine.Buffers;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -38,7 +37,7 @@ namespace Aow.Game.World.Map;
 // map name, heroes, game mode, stream mode, fixed leaders, allied victory, day limit, turn
 // order, day/turn events, event-log locks, diplomacy events, initial seed, random seed, debug
 // save, communicator, token log Text, logging enabled
-public sealed partial class StrategicMap : GameMap
+public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 {
 
     public new const int ClassId = 131_089;
@@ -593,57 +592,67 @@ public sealed partial class StrategicMap : GameMap
         Mouse.Moved += MouseMoved;
     }
 
-    // AoWHSMap.PAS:2826
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // AoWHSMap.PAS:2826. The map opens its update brackets before the nodes below it and closes
+    // them after.
+    public override NodeWalk AttachToEngineBeforeChildren(GameEngine engine)
     {
-        if (message.MessageId == 536870920)
+        SynchronizeBegin();
+        GlobalMagicControl.BeginUpdate();
+        Players.BeginUpdate();
+        BeginUnitUpdate();
+        LockUpdateVisibility();
+        ItemControl.Activate();
+        StructureControl.Activate();
+        if (Day == 0)
         {
-            SynchronizeBegin();
-            GlobalMagicControl.BeginUpdate();
-            Players.BeginUpdate();
-            BeginUnitUpdate();
-            LockUpdateVisibility();
-            ItemControl.Activate();
-            StructureControl.Activate();
-            if (Day == 0)
-            {
-                ResetMapLevels();
-            }
+            ResetMapLevels();
         }
 
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            ActivateMessage();
-            EndUnitUpdate();
-            Players.EndUpdate();
-            GlobalMagicControl.EndUpdate();
-            UnLockUpdateVisibility();
-            SynchronizeEnd();
-        }
-        else
-        {
-            if (message.MessageId == 537001989)
-            {
-                EventHandler? handlers = VisibilityUpdated;
-                EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(VisibilityUpdated));
-                handlers?.Invoke(this, e: EventArgs.Empty);
-            }
-        }
+        return base.AttachToEngineBeforeChildren(engine);
     }
 
-    // AoWHSMap.PAS:2853
-    public override void SendMessage(ref EngineMessage message, EngineObject? sender)
+    // AoWHSMap.PAS:2826
+    public override void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.SendMessage(ref message, sender);
-        GlobalMagicControl?.MessageProc(ref message, sender);
+        base.AttachToEngineAfterChildren(engine);
+        ActivateMessage();
+        EndUnitUpdate();
+        Players.EndUpdate();
+        GlobalMagicControl.EndUpdate();
+        UnLockUpdateVisibility();
+        SynchronizeEnd();
+    }
 
-        Players.MessageProc(ref message, sender);
-        Races.MessageProc(ref message, sender);
-        ItemControl.MessageProc(ref message, sender);
-        HeroControl.MessageProc(ref message, sender);
-        AIGroupManager.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer))
+    // AoWHSMap.PAS:2849
+    public void PlayersChangedAfterChildren()
+    {
+        EventHandler? handlers = VisibilityUpdated;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(VisibilityUpdated));
+        handlers?.Invoke(this, e: EventArgs.Empty);
+    }
+
+    // AoWHSMap.PAS:2853. Below the map come its children, then the global magic, the players, the
+    // races, the items, the heroes and the AI groups, which are not its children.
+    protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
+    {
+        base.ForEachBelow(notice, visit: visit);
+        if (GlobalMagicControl is not null)
+        {
+            visit(GlobalMagicControl);
+        }
+
+        visit(Players);
+        visit(Races);
+        visit(ItemControl);
+        visit(HeroControl);
+        visit(AIGroupManager);
+    }
+
+    // AoWHSMap.PAS:2860. After a turn start has walked the map, the seated player's selected army
+    // updates.
+    public void UpdateSelectedArmyAfterTurnStart(PlayerId? player)
+    {
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer))
         {
             if (SelectedArmy.ArmyHexSprite is not null)
             {
@@ -1332,10 +1341,8 @@ public sealed partial class StrategicMap : GameMap
     public void NotifySeatedPlayerChanged()
     {
         Selection.UnselectAll();
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537001990, sender: this);
-        MapContainer.SendMessage(ref message, sender: this);
-        EngineMessage.InitializeMessage(out message, messageId: 537001993, sender: this);
-        MapContainer.SendMessage(ref message, sender: this);
+        ISeatedPlayerView.WalkUpdateForSeatedPlayerBelow(MapContainer);
+        ISeatedPlayerView.WalkUpdateVisibleForSeatedPlayerBelow(MapContainer);
         EventHandler? handlers = SeatedPlayerChanged;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(SeatedPlayerChanged));
         handlers?.Invoke(this, e: EventArgs.Empty);
@@ -1640,13 +1647,9 @@ public sealed partial class StrategicMap : GameMap
     // AoWHSMap.PAS:2088
     public bool ValidateMap(DelphiStringCollection messages)
     {
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537002243, sender: this);
-        message.Payload = messages;
-        Array4<int> data = message.Data;
-        data[0] = 0;
-        message.Data = data;
-        GetEngine().StrategicMap.SendMessage(ref message, sender: this);
-        bool result = message.Data[0] == 0;
+        MapValidationReport report = new(messages);
+        IMapValidation.WalkValidateMapBelow(GetEngine().StrategicMap, report: report);
+        bool result = !report.HasFailed;
         _ = result
             ? messages.Add(AbilityRules.TranslateResourceString(GetEngine(), S: s_mapSuccessfullyValidatedText))
             : messages.Add(AbilityRules.TranslateResourceString(GetEngine(), S: s_mapValidationFailedText));
@@ -2092,8 +2095,7 @@ public sealed partial class StrategicMap : GameMap
             if (!Status.Contains(HexSpriteMapStatuses.Destroying))
             {
                 LockMapChangedEvent();
-                EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537001992, sender: this);
-                GetEngine().StrategicMap.SendMessage(ref message, sender: this);
+                ISeatedPlayerView.WalkUpdateVisibilityBelow(GetEngine().StrategicMap);
                 UnlockMapChangedEvent();
                 GetEngine().StrategicMap.InvalidateMap();
             }

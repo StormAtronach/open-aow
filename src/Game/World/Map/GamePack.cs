@@ -282,15 +282,17 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     public override void Clear() => base.Clear();
 
     // HSEngine.pas:3399, then Ability.PAS:206.
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public override void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            ActivatedEngine = message.Payload.As<GameEngine>();
-        }
+        base.AttachToEngineAfterChildren(engine);
+        ActivatedEngine = engine;
+    }
 
-        ItemLibraries.MessageProc(ref message, sender);
+    // HSEngine.pas:3399, then Ability.PAS:206. The item libraries come after the pack's own handling.
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
+    {
+        base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
+        visit(ItemLibraries);
     }
 
     // HSEngine.pas:3421

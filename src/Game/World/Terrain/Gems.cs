@@ -16,7 +16,7 @@ namespace Aow.Game.World.Terrain;
 
 // { ot=1 }
 // Amount, GenerateMode
-public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver
+public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ITurnCycle
 {
 
     // Gems.pas:53
@@ -34,10 +34,9 @@ public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITa
     }
 
     // Gems.pas:93
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartDayAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001985 && GetEngine().StrategicMap.Day == 1)
+        if (GetEngine().StrategicMap.Day == 1)
         {
             GenerateGemsAmount();
         }

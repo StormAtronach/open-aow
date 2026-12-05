@@ -273,12 +273,7 @@ public partial class GameEngine : OwningNode
     }
 
     // Engine.pas:8878
-    public void ActivateEngineObject(EngineObject objectValue)
-    {
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 536870920, sender: this);
-        message.Payload = this;
-        objectValue.MessageProc(ref message, sender: this);
-    }
+    public void ActivateEngineObject(EngineObject objectValue) => IEngineAttachment.WalkAttachToEngine(objectValue, engine: this);
 
     // Engine.pas:8947
     // rwCreateEObject at id 0. The original backend writes the object in its engine table, inside

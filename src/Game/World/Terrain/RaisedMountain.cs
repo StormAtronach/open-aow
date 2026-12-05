@@ -16,7 +16,7 @@ using Aow.Rtl;
 namespace Aow.Game.World.Terrain;
 
 // Mode, Player, Duration, OriginalOverlay
-public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(owner)
+public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(owner), ITurnCycle
 {
 
     // Mountain.pas:178
@@ -38,14 +38,7 @@ public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(own
     }
 
     // Mountain.pas:210
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
-        {
-            NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-        }
-    }
+    public virtual void StartTurnAfterChildren(PlayerId? player) => NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
 
     // Mountain.pas:223
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)

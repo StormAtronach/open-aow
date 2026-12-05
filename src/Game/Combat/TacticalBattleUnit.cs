@@ -29,9 +29,6 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
     public bool CanFlee { get; set; }
     public TacticalBattleUnitDeathMethod DeathMethod { get; set; }
 
-    // AoWTC.pas:2626
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender) => base.MessageProc(ref message, sender);
-
     // AoWTC.pas:2612
     public override void NewTurn(byte combatPlayer)
     {

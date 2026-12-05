@@ -73,9 +73,7 @@ public sealed class MapFieldQueryTests
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
-            attach.Payload = EngineFixture.Engine;
-            MessageProc(ref attach, sender: this);
+            EngineFixture.Engine.ActivateEngineObject(this);
         }
     }
 
@@ -189,19 +187,6 @@ public sealed class MapFieldQueryTests
         public override int GetUnitMoraleValue(PlayerId? player, int independentRelation) => 0;
     }
 
-    private sealed class LegacySeenSprite(int priority, PlayerId? player, bool concealed) : HexSprite(null!)
-    {
-        public override int GetShowPriority() => priority;
-
-        public override void MapFieldMessageProc(ref MapFieldMessage message)
-        {
-            if (message.MessageId == 4400 && message.HexNumber == 0 && (!concealed || message.Param[1].Int == 1))
-            {
-                message.Result = Session.MsgArgIds.FromPlayer(player);
-            }
-        }
-    }
-
     private sealed class TestStructureResource : PlayerStructureResource
     {
         public TestStructureResource(bool claimed, bool connectRoads) : base(null!)
@@ -218,9 +203,7 @@ public sealed class MapFieldQueryTests
     {
         TestStructureResource resource = new(claimed: claimed, connectRoads: connectRoads);
         resource.TerrainList.SetTerrain(0, value: 1);
-        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: resource);
-        attach.Payload = EngineFixture.Engine;
-        resource.MessageProc(ref attach, sender: resource);
+        EngineFixture.Engine.ActivateEngineObject(resource);
         return resource;
     }
 
@@ -229,7 +212,7 @@ public sealed class MapFieldQueryTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void UpdatePlayerSeenCarriesSeenAlwaysAcrossRadiusLikeLegacyDispatch(bool includeInRadiusOwner)
+    public void UpdatePlayerSeenCarriesSeenAlwaysAcrossRadius(bool includeInRadiusOwner)
     {
         using StrategicMap map = new(null, holder: EngineFixture.Engine) { Day = 5 };
         using IDisposable scope = EngineFixture.UseMap(map);
@@ -241,9 +224,7 @@ public sealed class MapFieldQueryTests
         container.Height = 7;
         container.LevelCount = 1;
         map.MapContainer = container;
-        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
-        attach.Payload = EngineFixture.Engine;
-        level.MessageProc(ref attach, sender: map);
+        EngineFixture.Engine.ActivateEngineObject(level);
 
         while (map.Players.Count < 3)
         {
@@ -284,67 +265,12 @@ public sealed class MapFieldQueryTests
         typeof(Army).GetProperty(nameof(Army.ConcealedUnits))!.SetValue(concealedArmy, value: AbilityRules.ArmySelectionMasks[concealedArmy.Units.Count]);
         farField.FieldFlags |= MapField.OwnerFlag;
 
-        // Reference run mirroring the legacy SendMapFieldMessage loop carry (Param[1] never reset).
-        bool legacySawPlayer2 = RunLegacySeenLoop(includeInRadiusOwner, viewer: PlayerId.Player1, centerX: 3, centerY: 3, sightRadius: 3, radius: 1);
-
-        // Converted UpdatePlayerSeen run on the same map.
         map.UpdatePlayerSeen(PlayerId.Player1, X: 3, Y: 3, L: 0, sightRadius: 3, radius: 1);
         bool actualSawPlayer2 = map.Players[PlayerId.Player1].GetFirstDaySeen(PlayerId.Player2) == map.Day;
 
-        Assert.Equal(includeInRadiusOwner, actual: legacySawPlayer2);
-        Assert.Equal(legacySawPlayer2, actual: actualSawPlayer2);
-    }
-
-    private static bool RunLegacySeenLoop(bool includeInRadiusOwner, PlayerId viewer, int centerX, int centerY, int sightRadius, int radius)
-    {
-        MapLevel level = new(null) { Holder = EngineFixture.Engine };
-        level.CreateMapFieldList(7, 7);
-        if (includeInRadiusOwner)
-        {
-            MapField nearField = level.GetField(3, 2);
-            nearField.FieldFlags |= MapField.OwnerFlag;
-            _ = nearField.AddHexSprite(new LegacySeenSprite(priority: 2_130_706_440, player: PlayerId.Player1, concealed: false), hexNumber: 0);
-        }
-
-        MapField farField = level.GetField(3, 1);
-        farField.FieldFlags |= MapField.OwnerFlag;
-        _ = farField.AddHexSprite(new LegacySeenSprite(priority: 2_130_706_440, player: PlayerId.Player2, concealed: true), hexNumber: 0);
-
-        MapFieldMessage message = default;
-        message.MessageId = 4400;
-        MapFieldMessageParameters initParam = message.Param;
-        initParam[0] = Session.MsgArgIds.FromPlayer(viewer);
-        message.Param = initParam;
-        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, centerX, centerY, radius: 0);
-        while (walk.Radius <= sightRadius || walk.Radius <= radius)
-        {
-            if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
-            {
-                MapField field = level.GetField(walk.X, walk.Y);
-                if ((field.FieldFlags & MapField.OwnerFlag) != 0)
-                {
-                    message.Result = -1;
-                    if (walk.Radius <= radius)
-                    {
-                        MapFieldMessageParameters param2 = message.Param;
-                        param2[1] = 1;
-                        message.Param = param2;
-                    }
-
-                    field.SendMapFieldMessage(ref message);
-                    if (message.Result.Int != -1
-                        && message.Result.Int != PlayerIdExtensions.ToOriginal(viewer)
-                        && PlayerId.FromOriginal((sbyte)message.Result.Int) == PlayerId.Player2)
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            HexNumberWalkData.WalkToNextHexNumber(ref walk);
-        }
-
-        return false;
+        // The original SendMapFieldMessage loop never reset its in-radius flag, so the concealed
+        // army beyond the radius is seen exactly when an owner field inside the radius came first.
+        Assert.Equal(includeInRadiusOwner, actual: actualSawPlayer2);
     }
 
     // M2 0x1100 preset -1 pin: unclaimed independent PlayerStructure returns null so walk continues.
@@ -404,9 +330,7 @@ public sealed class MapFieldQueryTests
         container.Height = 3;
         container.LevelCount = 1;
         map.MapContainer = container;
-        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
-        attach.Payload = EngineFixture.Engine;
-        level.MessageProc(ref attach, sender: map);
+        EngineFixture.Engine.ActivateEngineObject(level);
 
         MapField field = level.GetField(1, 1);
         ArmyHexSprite armySprite = new(null) { Holder = EngineFixture.Engine };
@@ -439,9 +363,7 @@ public sealed class MapFieldQueryTests
         container.Height = 4;
         container.LevelCount = 1;
         map.MapContainer = container;
-        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
-        attach.Payload = EngineFixture.Engine;
-        level.MessageProc(ref attach, sender: map);
+        EngineFixture.Engine.ActivateEngineObject(level);
 
         while (map.Players.Count < 2)
         {
@@ -547,9 +469,7 @@ public sealed class MapFieldQueryTests
         container.Height = 3;
         container.LevelCount = 1;
         map.MapContainer = container;
-        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
-        attach.Payload = EngineFixture.Engine;
-        level.MessageProc(ref attach, sender: map);
+        EngineFixture.Engine.ActivateEngineObject(level);
 
         using PlayerStructureResource resource = CreateStructureResource(claimed: true);
         MapField field = level.GetField(1, 1);
@@ -618,9 +538,7 @@ public sealed class MapFieldQueryTests
         container.Height = 5;
         container.LevelCount = 1;
         map.MapContainer = container;
-        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
-        attach.Payload = EngineFixture.Engine;
-        level.MessageProc(ref attach, sender: map);
+        EngineFixture.Engine.ActivateEngineObject(level);
 
         using PlayerStructureResource structureResource = CreateStructureResource();
         using TestCloudResource cloudResource = new();

@@ -2,10 +2,8 @@
 // Translated from HSEngine.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Graphics;
@@ -16,7 +14,7 @@ namespace Aow.Game.World;
 // the resource of map objects. FEngine (set by the engine activation message),
 // _showPriorityOffset (id 4), _imageLibrary (id 8), _imageSequenceList (nil without complex
 // images. ids 9, 10), _terrainList (id 7), _level (id 5), _name (id 6)
-public class MapObjectResource : EngineResource
+public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropTarget, IEditorPlacement
 {
     public new const int ClassId = 65_876;
 
@@ -81,32 +79,56 @@ public class MapObjectResource : EngineResource
     }
 
     // MAPOBJ.PAS:620
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
+        Engine = engine;
+        if (ImageSequenceList is not null)
         {
-            Engine = message.Payload.As<GameEngine>();
-            if (ImageSequenceList is not null)
-            {
-                ImageSequenceList.ImageLibraryManager = Engine.GamePack.ImageLibraryManager;
-                ImageSequenceList.LinkToImageLibrary();
-            }
+            ImageSequenceList.ImageLibraryManager = Engine.GamePack.ImageLibraryManager;
+            ImageSequenceList.LinkToImageLibrary();
         }
-        else
+    }
+
+    // MAPOBJ.PAS:633
+    public virtual void EditDropAfterChildren(EditorDrop drop) => EditDrop(drop);
+
+    // MAPOBJ.PAS:635
+    public virtual void PlaceOptionsAfterChildren(PlaceOptionsQuery query) => query.Options = PlaceOptions.ShowPlaceHexSprite;
+
+    // MAPOBJ.PAS:586
+    // { The resource was dropped on the map (message $10005): fill the hexagons in BrushRadius rings
+    //   around the drop point with its users, clearing the terrain first when IsOverwriting is set }
+    public void EditDrop(EditorDrop drop)
+    {
+        bool placed = true;
+        MapContainer map = drop.Map;
+        int hexLevel = drop.Level;
+        int radius = drop.BrushRadius;
+        HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int hexX, out int hexY);
+        bool clear = drop.IsOverwriting;
+        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 0);
+        while (walk.Radius <= radius)
         {
-            if (message.MessageId == 65541)
+            if (walk.X >= 0 && walk.Y >= 0 && walk.X < map.Width && walk.Y < map.Height)
             {
-                EditDropMessage(ref message);
-            }
-            else
-            {
-                if (message.MessageId == 65621)
+                if (clear)
                 {
-                    message.Result = 8;
+                    ClearTerrain(walk.X, walk.Y, hexLevel);
                 }
+
+                placed = placed && PlaceResourceUser(Engine.HexSpriteMap, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), hexLevel.TruncateToSByte()) is not null;
             }
+
+            HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
+
+        drop.IsPlaced = placed;
+    }
+
+    public virtual NodeWalk RegisterWithControlsBeforeChildren() => NodeWalk.Continue;
+
+    public virtual void RegisterWithControlsAfterChildren()
+    {
     }
 
     // MAPOBJ.PAS:450
@@ -254,36 +276,6 @@ public class MapObjectResource : EngineResource
                 Engine.HexSpriteMap.ClearTerrain(hexX, hexY, L: hexLevel, radius: 0, terrainType: -1);
             }
         }
-    }
-
-    // MAPOBJ.PAS:586
-    // { The resource was dropped on the map (message $10005): fill the hexagons in Param[1] rings around
-    //   the drop point with its users, clearing the terrain first when Param[2] = 1 }
-    public void EditDropMessage(ref EngineMessage message)
-    {
-        bool placed = true;
-        MapLevel? mapLevel = message.Param[0].As<MapLevel>();
-        int hexLevel = message.Data[1];
-        int radius = message.Param[1].Int;
-        HexGeometry.PixelToHex(message.Payload.Int, vertical: message.Data[0], out int hexX, out int hexY);
-        bool clear = message.Param[2].Int == 1;
-        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 0);
-        while (walk.Radius <= radius)
-        {
-            if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
-            {
-                if (clear)
-                {
-                    ClearTerrain(walk.X, walk.Y, hexLevel);
-                }
-
-                placed = placed && PlaceResourceUser(Engine.HexSpriteMap, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), hexLevel.TruncateToSByte()) is not null;
-            }
-
-            HexNumberWalkData.WalkToNextHexNumber(ref walk);
-        }
-
-        message.Result = placed ? 0 : -1;
     }
 
     public GameEngine? Engine { get; private set; }

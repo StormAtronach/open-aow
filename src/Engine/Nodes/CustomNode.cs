@@ -9,8 +9,8 @@ using Aow.Rtl;
 
 namespace Aow.Engine.Nodes;
 
-// children through an abstract list interface. Message ids carry flags: $10000000 deliver once
-// per Seq, $20000000 owned children only, $40000000 do not forward to children
+// children through an abstract list interface. A typed engine walk (EngineWalk) visits them from
+// the last index down, owned ones only for a notice of the original's $20000000 group
 public abstract class CustomNode : EngineObject, IOwner
 {
 
@@ -75,16 +75,6 @@ public abstract class CustomNode : EngineObject, IOwner
         base.Assign(source, engine);
     }
 
-    // Engine.pas:2720
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (SendToChild(in message))
-        {
-            SendMessage(ref message, sender);
-        }
-    }
-
     // Engine.pas:593
     public abstract EngineObject? GetChild(int index);
 
@@ -96,9 +86,6 @@ public abstract class CustomNode : EngineObject, IOwner
 
     // Engine.pas:2661
     public virtual void PersistChildren(IPersister persister) => persister.Children("Children", children: new NodeChildren(this));
-
-    // Engine.pas:2715
-    public virtual bool SendToChild(ref readonly EngineMessage message) => (message.MessageId & 0b0100_0000_0000_0000_0000_0000_0000_0000) == 0;
 
     // Engine.pas:2608
     public virtual void DestroyAllChildren()
@@ -135,31 +122,8 @@ public abstract class CustomNode : EngineObject, IOwner
         }
     }
 
-    // Engine.pas:2674
-    public virtual void SendMessage(ref EngineMessage message, EngineObject? sender)
-    {
-        EngineObject? c;
-        if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
-        {
-            for (int i = Count - 1; i >= 0; i--)
-            {
-                c = Children[i];
-                c?.MessageProc(ref message, sender: this);
-            }
-        }
-        else
-        {
-            for (int i = Count - 1; i >= 0; i--)
-            {
-                c = Children[i];
-                if (c is not null && c.Owner == this)
-                {
-                    c.MessageProc(ref message, sender: this);
-                }
-            }
-        }
-    }
-
+    // Engine.pas:2674. The children of a walk, from the last index down, owned ones only when the
+    // notice says so.
     protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
     {
         for (int i = Count - 1; i >= 0; i--)

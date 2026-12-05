@@ -1,22 +1,18 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 
-using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.Magic.Abilities;
-
+using Aow.Game.Session;
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Draw;
 
 // items, generation mode
-public partial class ItemHexSprite : SingleHexSprite
+public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
 {
 
     public new const int ClassId = 131_697;
@@ -45,10 +41,9 @@ public partial class ItemHexSprite : SingleHexSprite
     }
 
     // Army.PAS:5321
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartDayAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001985 && StrategicMap.Current.Day == 1)
+        if (StrategicMap.Current.Day == 1)
         {
             GenerateItems();
         }

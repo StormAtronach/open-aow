@@ -28,7 +28,7 @@ namespace Aow.Game.Units;
 // The original's TArmy derives from TUnitList. The port's army owns its troops as its node
 // children (it routes messages to them, notifies their changes, frees them and stores them) and
 // reads them through Units. The members below that carry a Unit.PAS line are TUnitList's part.
-public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>, IUnitHolder
+public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>, IUnitHolder, ITurnCycle, ISeatedPlayerView, IPlayerListObserver
 {
     private const MoveTypes AllMoveTypes = World.Movement.MoveTypes.Walking | World.Movement.MoveTypes.Flying | World.Movement.MoveTypes.Swimming | World.Movement.MoveTypes.Forestry | World.Movement.MoveTypes.CaveCrawling | World.Movement.MoveTypes.Mountaineering | World.Movement.MoveTypes.LavaCrossing | World.Movement.MoveTypes.Tunneling;
 
@@ -108,70 +108,62 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         }
     }
 
-    // Army.PAS:2259
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Army.PAS:2259. The army handles a turn start around its troops: it locks its change events
+    // before them and unlocks after.
+    public virtual NodeWalk StartTurnBeforeChildren(PlayerId? player)
     {
-        if (message.MessageId == 537001987)
-        {
-            NewTurnDone(PlayerId.FromInt32((sbyte)message.Payload.Int));
-        }
+        LockChanged();
+        return NodeWalk.Continue;
+    }
 
-        if (message.MessageId == 537001986)
-        {
-            LockChanged();
-        }
+    // Army.PAS:2261
+    public virtual NodeWalk CompleteTurnStartBeforeChildren(PlayerId? player)
+    {
+        NewTurnDone(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+        return NodeWalk.Continue;
+    }
 
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
-        {
-            UnlockChanged();
-        }
+    // Army.PAS:2264
+    public virtual void StartTurnAfterChildren(PlayerId? player)
+    {
+        UnlockChanged();
+        NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+    }
 
-        if (message.MessageId == 537001989)
+    // Army.PAS:2265
+    public virtual void PlayersChangedAfterChildren() => SetPlayer(Player);
+
+    // Army.PAS:2266
+    public virtual void UpdateForSeatedPlayerAfterChildren()
+    {
+        if (GetEngine().StrategicMap.SeatedPlayer is not null)
         {
-            SetPlayer(Player);
+            UpdateUnfog();
+            UpdateConcealment();
         }
-        else
+    }
+
+    // Army.PAS:2271
+    public virtual void UpdateVisibilityAfterChildren()
+    {
+        UpdateVisibilityRanges();
+        UpdateExploration();
+        if (GetEngine().StrategicMap.SeatedPlayer is not null)
         {
-            if (message.MessageId == 537001990 && GetEngine().StrategicMap.SeatedPlayer is not null)
-            {
-                UpdateUnfog();
-                UpdateConcealment();
-            }
-            else
-            {
-                if (message.MessageId == 537001992)
-                {
-                    UpdateVisibilityRanges();
-                    UpdateExploration();
-                    if (GetEngine().StrategicMap.SeatedPlayer is not null)
-                    {
-                        UpdateUnfog();
-                        UpdateConcealment();
-                    }
-                }
-                else
-                {
-                    if (message.MessageId == 537001986)
-                    {
-                        NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-                    }
-                    else
-                    {
-                        if (message.MessageId == 537001985)
-                        {
-                            NewDay();
-                        }
-                        else
-                        {
-                            if (message.MessageId == 537001987 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Player))
-                            {
-                                _ = ValidateCrusaders();
-                            }
-                        }
-                    }
-                }
-            }
+            UpdateUnfog();
+            UpdateConcealment();
+        }
+    }
+
+    // Army.PAS:2279
+    public virtual void StartDayAfterChildren() => NewDay();
+
+    // Army.PAS:2280
+    public virtual void CompleteTurnStartAfterChildren(PlayerId? player)
+    {
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Player))
+        {
+            _ = ValidateCrusaders();
         }
     }
 

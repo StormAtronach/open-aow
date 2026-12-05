@@ -3,8 +3,9 @@ M:Aow.Engine.EnginePersistableFactory.Create(System.String)~Aow.Formats.Tree.IPe
 "M:Aow.Engine.Nodes.CustomNode.Assign(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine)",T:Aow.Game.GameEngine
 "M:Aow.Engine.Nodes.EditorClass.#ctor(Aow.Engine.EngineClass,System.Int32,System.Action{Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine,System.Action{Aow.Engine.Nodes.EditResult,Aow.Engine.Nodes.EngineObject}})",T:Aow.Game.GameEngine
 "M:Aow.Engine.Nodes.EditorClass.Edit(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine,System.Action{Aow.Engine.Nodes.EditResult,Aow.Engine.Nodes.EngineObject})",T:Aow.Game.GameEngine
+M:Aow.Engine.Nodes.EngineNode.AttachToEngineAfterChildren(Aow.Game.GameEngine),T:Aow.Game.GameEngine
+M:Aow.Engine.Nodes.EngineNode.AttachToEngineBeforeChildren(Aow.Game.GameEngine)~Aow.Engine.Nodes.NodeWalk,T:Aow.Game.GameEngine
 M:Aow.Engine.Nodes.EngineNode.GetEngine~Aow.Game.GameEngine,T:Aow.Game.GameEngine
-"M:Aow.Engine.Nodes.EngineNode.MessageProc(Aow.Engine.Nodes.EngineMessage@,Aow.Engine.Nodes.EngineObject)",T:Aow.Game.GameEngine
 M:Aow.Engine.Nodes.EngineNode.SetEngine(Aow.Game.GameEngine),T:Aow.Game.GameEngine
 "M:Aow.Engine.Nodes.EngineObject.Assign(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine)",T:Aow.Game.GameEngine
 "M:Aow.Engine.Nodes.EngineObject.Compare(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine)~System.Boolean",T:Aow.Game.GameEngine
@@ -18,6 +19,9 @@ M:Aow.Engine.Nodes.EngineObject.WalkEngine~Aow.Game.GameEngine,T:Aow.Game.GameEn
 "M:Aow.Engine.Nodes.EngineObjectEditor.UpdateMultiPopupMenu(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine,Aow.Engine.Nodes.EngineObjectEditor.EditModes@,Aow.Rtl.PopupMenu,Aow.Engine.Nodes.EngineObjectList)",T:Aow.Game.GameEngine
 "M:Aow.Engine.Nodes.EngineObjectEditor.UpdatePopupMenu(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine,Aow.Engine.Nodes.EngineObjectEditor.EditModes@,Aow.Rtl.PopupMenu)",T:Aow.Game.GameEngine
 M:Aow.Engine.Nodes.EngineResource.CreateResourceUser~Aow.Engine.Nodes.EngineObject,"M:Aow.Game.GameEngine.CreateEngineObject(System.Int32,Aow.Engine.Nodes.CustomNode)~Aow.Engine.Nodes.EngineObject"
+M:Aow.Engine.Nodes.IEngineAttachment.AttachToEngineAfterChildren(Aow.Game.GameEngine),T:Aow.Game.GameEngine
+M:Aow.Engine.Nodes.IEngineAttachment.AttachToEngineBeforeChildren(Aow.Game.GameEngine)~Aow.Engine.Nodes.NodeWalk,T:Aow.Game.GameEngine
+"M:Aow.Engine.Nodes.IEngineAttachment.WalkAttachToEngine(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine)",T:Aow.Game.GameEngine
 "M:Aow.Engine.Nodes.IEngineObjectEditorClass.Edit(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine,System.Action{Aow.Engine.Nodes.EditResult,Aow.Engine.Nodes.EngineObject})",T:Aow.Game.GameEngine
 "M:Aow.Engine.Nodes.ObservableNode.Assign(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine)",T:Aow.Game.GameEngine
 M:Aow.Engine.PersistSupport.Engine(Aow.Formats.Tree.IPersister)~Aow.Game.GameEngine,T:Aow.Game.GameEngine

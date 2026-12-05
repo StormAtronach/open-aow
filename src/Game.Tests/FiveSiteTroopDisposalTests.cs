@@ -224,10 +224,11 @@ public sealed class FiveSiteTroopDisposalTests
     }
 
     [Fact]
-    public void ArmyMessageProcUpdateDesertionDisposesSummonedUnitAndRejectsPostDisposeUse()
+    public void ArmyTurnStartUpdateDesertionDisposesSummonedUnitAndRejectsPostDisposeUse()
     {
         // Exercises the sole production caller chain of Army.Desert:
-        // Army.MessageProc (537001986) -> Army.NewTurn -> Army.UpdateDesertion -> Army.Desert.
+        // the StartTurn walk (0x20020002) -> Army.StartTurnAfterChildren -> Army.NewTurn ->
+        // Army.UpdateDesertion -> Army.Desert.
         using DisposalWorld world = new();
         (Army army, Unit summoned) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
         Assert.True(summoned.ExpandAbility(AbilityId.Summoned));
@@ -250,9 +251,11 @@ public sealed class FiveSiteTroopDisposalTests
         world.Map.DefendersSeed = chosenSeed;
         DelphiRandom.RandSeed = chosenSeed;
 
-        EngineMessage.InitializeMessage(out EngineMessage turnMessage, messageId: 537_001_986, sender: world.Map);
-        turnMessage.Payload = PlayerIdExtensions.ToOriginal(PlayerId.Player1);
-        army.MessageProc(ref turnMessage, sender: world.Map);
+        EngineWalk.Walk<ITurnCycle>(
+            army,
+            notice: ITurnCycle.StartTurnNotice,
+            before: static receiver => receiver.StartTurnBeforeChildren(PlayerId.Player1),
+            after: static receiver => receiver.StartTurnAfterChildren(PlayerId.Player1));
 
         Assert.True(summoned.IsDisposed);
         Assert.True(summoned.IsRetired);
@@ -2990,13 +2993,13 @@ public sealed class FiveSiteTroopDisposalTests
     }
 
     [Fact]
-    public void CrusaderAbilityRemoveAndNewDayMessageProcRetireAndDisposeOnce()
+    public void CrusaderAbilityRemoveAndNewDayWalkRetireAndDisposeOnce()
     {
         // Kind 2 callers for CrusaderAbility.Remove:
         // 1. Direct RemoveAbility(AbilityId.Crusader).
-        // 2. Troop.MessageProc (537_001_985) on Day == 1 -> AbilityOwner.TriggerNewDay ->
-        //    DurationAbility.NewDay -> CrusaderAbility.Remove. Troop.MessageProc pins this and
-        //    skips NewDay() after retirement so the unit disposes once at MessageProc pin exit.
+        // 2. The StartDay walk (0x20020001) on Day == 1 -> AbilityOwner.TriggerNewDay ->
+        //    DurationAbility.NewDay -> CrusaderAbility.Remove. Troop.GuardWalk pins this and the
+        //    after step skips NewDay() after retirement, so the unit disposes once at the pin's exit.
         using DisposalWorld world = new();
         (Army army, Unit keeper) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
         Unit directCrusader = world.AddUnitToArmy(army, player: PlayerId.Player1);
@@ -3027,8 +3030,11 @@ public sealed class FiveSiteTroopDisposalTests
             Assert.Equal(1, directDestroyed);
 
             world.Map.Day = 1;
-            EngineMessage.InitializeMessage(out EngineMessage newDayMessage, messageId: 537_001_985, sender: world.Map);
-            dayOneCrusader.MessageProc(ref newDayMessage, sender: world.Map);
+            EngineWalk.Walk<ITurnCycle>(
+                dayOneCrusader,
+                notice: ITurnCycle.StartDayNotice,
+                before: static receiver => receiver.StartDayBeforeChildren(),
+                after: static receiver => receiver.StartDayAfterChildren());
 
             Assert.True(dayOneCrusader.IsRetired);
             Assert.True(dayOneCrusader.IsDisposed);
@@ -4933,8 +4939,11 @@ public sealed class FiveSiteTroopDisposalTests
         _ = Assert.Throws<ObjectDisposedException>(() => disposed.Place(1, 1, L: 0, player: PlayerId.Player1, mode: UnitPlaceModes.None));
         _ = Assert.Throws<ObjectDisposedException>(() =>
         {
-            EngineMessage message = default;
-            disposed.MessageProc(ref message, sender: null);
+            EngineWalk.Walk<ITurnCycle>(
+                disposed,
+                notice: ITurnCycle.CompleteTurnStartNotice,
+                before: static receiver => receiver.CompleteTurnStartBeforeChildren(null),
+                after: static receiver => receiver.CompleteTurnStartAfterChildren(null));
         });
         _ = Assert.Throws<ObjectDisposedException>(() =>
         {
@@ -5056,9 +5065,7 @@ public sealed class FiveSiteTroopDisposalTests
             container.Height = 5;
             container.LevelCount = 1;
             Map.MapContainer = container;
-            EngineMessage.InitializeMessage(out EngineMessage containerMessage, messageId: 0x2000_0008, sender: Map);
-            containerMessage.Payload = EngineFixture.Engine;
-            level.MessageProc(ref containerMessage, sender: Map);
+            IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
             for (int x = 0; x < 5; x++)
             {
                 for (int y = 0; y < 5; y++)

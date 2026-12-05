@@ -1113,9 +1113,7 @@ public sealed class NetworkTroopHoldTests
             container.Height = 5;
             container.LevelCount = 1;
             Map.MapContainer = container;
-            EngineMessage.InitializeMessage(out EngineMessage containerMessage, messageId: 0x2000_0008, sender: Map);
-            containerMessage.Payload = EngineFixture.Engine;
-            level.MessageProc(ref containerMessage, sender: Map);
+            IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
             for (int x = 0; x < 5; x++)
             {
                 for (int y = 0; y < 5; y++)
@@ -1369,9 +1367,7 @@ public sealed class NetworkTroopHoldTests
         private static void InitializeResource(StructureResource resource)
         {
             resource.TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage message, messageId: 536_870_920, sender: resource);
-            message.Payload = EngineFixture.Engine;
-            resource.MessageProc(ref message, sender: resource);
+            IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
         }
     }
 }

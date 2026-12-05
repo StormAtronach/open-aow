@@ -104,64 +104,8 @@ public class OwningNode : CustomNode
         }
     }
 
-    // Engine.pas:2884
-    public override void SendMessage(ref EngineMessage message, EngineObject? sender)
-    {
-        EngineObjectList children = _children;
-        if (GetControlStyle().Contains(EngineServices.KeepIndex))
-        {
-            if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
-            {
-                for (int i = children.Count - 1; i >= 0; i--)
-                {
-                    if (children.List[i] is not null)
-                    {
-                        EngineObject? node = children.List[i];
-                        node.MessageProc(ref message, sender: this);
-                    }
-                }
-            }
-            else
-            {
-                for (int i = children.Count - 1; i >= 0; i--)
-                {
-                    if (children.List[i] is not null)
-                    {
-                        EngineObject? node = children[i];
-                        if (node.Owner == this)
-                        {
-                            node.MessageProc(ref message, sender: this);
-                        }
-                    }
-                }
-            }
-        }
-        else
-        {
-            if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
-            {
-                for (int i = children.Count - 1; i >= 0; i--)
-                {
-                    EngineObject? node = children.List[i];
-                    node.MessageProc(ref message, sender: this);
-                }
-            }
-            else
-            {
-                for (int i = children.Count - 1; i >= 0; i--)
-                {
-                    EngineObject? node = children[i];
-                    if (node.Owner == this)
-                    {
-                        node.MessageProc(ref message, sender: this);
-                    }
-                }
-            }
-        }
-    }
-
-    // Matches SendMessage directly: reads _children.List[i] (non-owned) and _children[i] (owned),
-    // skipping null slots only under KeepIndex and throwing NullReferenceException otherwise.
+    // Engine.pas:2884. Reads _children.List[i] (non-owned) and _children[i] (owned), skipping null
+    // slots only under KeepIndex and throwing NullReferenceException otherwise.
     protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
     {
         EngineObjectList children = _children;

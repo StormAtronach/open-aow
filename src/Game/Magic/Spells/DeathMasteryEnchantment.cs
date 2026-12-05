@@ -1,19 +1,15 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.Magic.Abilities;
-
 using Aow.Game.Session;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-
 using Aow.Rtl;
 
 namespace Aow.Game.Magic.Spells;
 
-public class DeathMasteryEnchantment : GlobalEnchantment
+public class DeathMasteryEnchantment : GlobalEnchantment, ITurnCycle
 {
     // GlobalEnchantmentSpells.pas:1483
     public new const int ClassId = 135_968;
@@ -28,17 +24,14 @@ public class DeathMasteryEnchantment : GlobalEnchantment
     }
 
     // GlobalEnchantmentSpells.pas:1568
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    public virtual void StartTurnAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
+        int playerValue = PlayerIdExtensions.ToOriginal(player);
+        if (playerValue != 0)
         {
-            if (message.Payload.Int != 0)
+            if (GetEngine().StrategicMap.Players.GetPlayers(playerValue).MagicControl.EnemyEnchantments.Contains(PlayerEnchantmentTypes.DeathMastery))
             {
-                if (GetEngine().StrategicMap.Players.GetPlayers(message.Payload.Int).MagicControl.EnemyEnchantments.Contains(PlayerEnchantmentTypes.DeathMastery))
-                {
-                    NewTurn(PlayerId.FromOriginal((sbyte)message.Payload.Int));
-                }
+                NewTurn(player.NormalizeOptional());
             }
         }
     }
@@ -55,8 +48,7 @@ public class DeathMasteryEnchantment : GlobalEnchantment
         strategicMap.GlobalMagicControl.DecrementDoubleSphereManaCount(MagicSphere.Life);
         Player playerLocal = strategicMap.Players.GetPlayers(PlayerIndex);
         strategicMap.Players.GetPlayers(PlayerIndex).MagicControl.SetActiveEnchantments(playerLocal.MagicControl.ActiveEnchantments & ~PlayerEnchantmentTypes.DeathMastery);
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537002241, sender: this);
-        strategicMap.SendMessage(ref message, sender: this);
+        IMasteryWatcher.WalkValidateDeathMasteryBelow(strategicMap);
         return true;
     }
 

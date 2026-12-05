@@ -17,7 +17,7 @@ using static Aow.Rtl.DelphiTextCompare;
 namespace Aow.Game.Units;
 
 // Changed. UpdateCount. HeroChanged. Heroes
-public sealed class HeroControl : EngineObject
+public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
 {
     // Hero.PAS:2413
     public HeroControl(CustomNode? owner) : base(owner) => _heroes = new HeroList(null) { Holder = CreationHolder() };
@@ -64,29 +64,30 @@ public sealed class HeroControl : EngineObject
     }
 
     // Hero.PAS:2567
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
+        ValidateLibraryHeroes();
+        Activate();
+    }
+
+    // Hero.PAS:2573
+    public void ReleaseMapAfterChildren() => Deactivate();
+
+    // Hero.PAS:2567. Every notice but the attach and the map release goes on to the heroes no
+    // army or structure owns, from the last down, after this control's own handling.
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
+    {
+        runAfterChildren();
+        if (notice == IEngineAttachment.AttachToEngineNotice || notice == IMapRelease.ReleaseMapNotice)
         {
-            ValidateLibraryHeroes();
-            Activate();
+            return;
         }
-        else
+
+        for (int i = _heroes.GetCount() - 1; i >= 0; i--)
         {
-            if (message.MessageId == 536936471)
+            if (_heroes[i].Owner is null)
             {
-                Deactivate();
-            }
-            else
-            {
-                for (int i = _heroes.GetCount() - 1; i >= 0; i--)
-                {
-                    if (_heroes[i].Owner is null)
-                    {
-                        _heroes[i].MessageProc(ref message, sender);
-                    }
-                }
+                visit(_heroes[i]);
             }
         }
     }

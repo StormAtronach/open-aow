@@ -1,30 +1,25 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.Audio;
 using Aow.Game.Combat;
-
 using Aow.Game.Draw;
-
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Terrain;
 
 // { Interface declaration run owned by P1. }
 // Mode, TurnsLeft, Age, _showPriority, Player, ExplosionFrame
-public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard
+public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard, ITurnCycle, IMasteryWatcher
 {
 
     public new const int ClassId = 132_990;
@@ -51,25 +46,29 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
     }
 
     // Structur.PAS:3672
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartTurnAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Player))
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Player))
         {
             NewTurn();
-            return;
         }
+    }
 
-        if (message.MessageId == 537001987 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Player))
+    // Structur.PAS:3680
+    public virtual void CompleteTurnStartAfterChildren(PlayerId? player)
+    {
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Player))
         {
             NewTurnDone();
         }
-        else
+    }
+
+    // Structur.PAS:3681
+    public virtual void NotifyMasterySpellCastAfterChildren(PlayerId? caster, MagicSphere sphere)
+    {
+        if (sphere == MagicSphere.Water)
         {
-            if (message.MessageId == 537002242 && (byte)message.Param[1].Int == 6)
-            {
-                WaterMasteryCast();
-            }
+            WaterMasteryCast();
         }
     }
 
@@ -412,13 +411,10 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
         }
 
         // Structur.PAS:3713
-        public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+        public override void AttachToEngineAfterChildren(GameEngine engine)
         {
-            base.MessageProc(ref message, sender);
-            if (message.MessageId == 536870920)
-            {
-                GetEngine().GamePack.FireControl.RegisterFireResource(this);
-            }
+            base.AttachToEngineAfterChildren(engine);
+            GetEngine().GamePack.FireControl.RegisterFireResource(this);
         }
 
         // Structur.PAS:3702

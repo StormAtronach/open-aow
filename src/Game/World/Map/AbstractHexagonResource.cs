@@ -10,13 +10,10 @@ public class AbstractHexagonResource : MapObjectResource
     public AbstractHexagonResource(CustomNode owner) : base(owner) => SetLevel(0);
 
     // MAPOBJ.PAS:781
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    public override void RegisterWithControlsAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 65556)
-        {
-            HexControl?.RegisterResource(this);
-        }
+        base.RegisterWithControlsAfterChildren();
+        HexControl?.RegisterResource(this);
     }
 
     // MAPOBJ.PAS:776

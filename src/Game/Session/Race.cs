@@ -13,7 +13,7 @@ namespace Aow.Game.Session;
 
 // { Interface declaration run owned by P1. }
 // race, defaults, player relations, enabled
-public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceList>, IOwnedSink<RaceList>
+public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceList>, IOwnedSink<RaceList>, ITurnCycle
 {
 
     // The race list the race belongs to. AcceptsOwner admits only a RaceList, so the cast never fails.
@@ -69,14 +69,7 @@ public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceLis
     }
 
     // Ability.PAS:361
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001985)
-        {
-            NewDay();
-        }
-    }
+    public void StartDayAfterChildren() => NewDay();
 
     // Ability.PAS:229
     public int GetRelationValue(int race)

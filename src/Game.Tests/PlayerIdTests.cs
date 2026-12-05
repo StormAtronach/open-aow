@@ -50,17 +50,6 @@ public sealed class PlayerIdTests
     }
 
     [Fact]
-    public void MessageArgumentsRoundTripEveryByte()
-    {
-        for (int stored = 0; stored <= 255; stored++)
-        {
-            MsgArg argument = MsgArg.FromPlayer(PlayerId.FromOriginal(stored));
-            Assert.Equal(stored == 255 ? -1 : unchecked((sbyte)stored), argument.Int);
-            Assert.Equal(PlayerId.FromOriginal(stored), argument.Player);
-        }
-    }
-
-    [Fact]
     public void SnapshotRenderingUsesTheOriginalNumber()
     {
         Assert.True(OriginalValueSnapshot.TryRender(PlayerId.Player3, declaredType: typeof(PlayerId), rendered: out object? present));

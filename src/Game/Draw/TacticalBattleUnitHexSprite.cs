@@ -48,12 +48,12 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     public bool Busy { get; set; }
 
     // AoWTC.pas:3566
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId != 536936471 && (message.MessageId & 0b0100_0000_0000_0000_0000_0000_0000_0000) == 0 && Unit is not null)
+        base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
+        if (notice != IMapRelease.ReleaseMapNotice && Unit is not null)
         {
-            Unit.MessageProc(ref message, sender);
+            visit(Unit);
         }
     }
 

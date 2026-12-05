@@ -19,7 +19,7 @@ namespace Aow.Game.Session;
 // { Interface declaration run owned by P1. }
 // face library, city library, library name, name, race name, description, alignments,
 // references, units, hero unit, special units, hero names
-public sealed class RaceResource(CustomNode owner) : EngineResource(owner)
+public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEngineAttachment
 {
 
     public new const int ClassId = 131_585;
@@ -101,14 +101,7 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner)
     }
 
     // PlayerC.PAS:1855
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            UnitIndexes.VerifyUnits(true);
-        }
-    }
+    public void AttachToEngineAfterChildren(GameEngine engine) => UnitIndexes.VerifyUnits(true);
 
     // PlayerC.PAS:1818
     public LibraryImage? GetCellImage()

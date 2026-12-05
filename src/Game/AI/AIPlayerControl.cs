@@ -16,7 +16,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.AI;
 
 // player, actions, action, action index, cycles, move executer, phase, progress
-public sealed partial class AIPlayerControl : EngineObject
+public sealed partial class AIPlayerControl : EngineObject, IMapRelease
 {
     // AI.pas:84
     public AIPlayerControl(CustomNode? owner) : base(owner)
@@ -73,14 +73,7 @@ public sealed partial class AIPlayerControl : EngineObject
     }
 
     // AI.pas:114
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536936471)
-        {
-            Deactivate();
-        }
-    }
+    public void ReleaseMapAfterChildren() => Deactivate();
 
     // AI.pas:120
     public int ListAvailableTransporters(UnitList units)

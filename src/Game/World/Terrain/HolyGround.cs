@@ -22,7 +22,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.World.Terrain;
 
 // Mode, Player, Duration, OriginalOverlay
-public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard
+public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard, ITurnCycle
 {
 
     // HolyG.pas:92
@@ -44,14 +44,7 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
     }
 
     // HolyG.pas:243
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
-        {
-            NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-        }
-    }
+    public virtual void StartTurnAfterChildren(PlayerId? player) => NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
 
     // HolyG.pas:249
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)

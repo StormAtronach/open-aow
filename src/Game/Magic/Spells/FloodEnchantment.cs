@@ -13,7 +13,7 @@ using static Aow.Rtl.DelphiTextCompare;
 namespace Aow.Game.Magic.Spells;
 
 // Removed, RestoreDays, DispelPlayer, TurnsActive, FloodControl
-public class FloodEnchantment : GlobalEnchantment
+public class FloodEnchantment : GlobalEnchantment, ITurnCycle
 {
     // GlobalEnchantmentSpells.pas:1240
     public new const int ClassId = 135_960;
@@ -61,25 +61,22 @@ public class FloodEnchantment : GlobalEnchantment
     }
 
     // GlobalEnchantmentSpells.pas:1302
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void CompleteTurnStartAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001987)
+        int playerValue = PlayerIdExtensions.ToOriginal(player);
+        if (playerValue == PlayerIdExtensions.ToOriginal(PlayerIndex) && !Removed)
         {
-            if (message.Payload.Int == PlayerIdExtensions.ToOriginal(PlayerIndex) && !Removed)
-            {
-                NewTurn();
-            }
+            NewTurn();
+        }
 
-            if (message.Payload.Int == PlayerIdExtensions.ToOriginal(DispelPlayer) && Removed)
+        if (playerValue == PlayerIdExtensions.ToOriginal(DispelPlayer) && Removed)
+        {
+            RestoreDays = (RestoreDays - 1).TruncateToSByte();
+            if (RestoreDays <= 0)
             {
-                RestoreDays = (RestoreDays - 1).TruncateToSByte();
-                if (RestoreDays <= 0)
-                {
-                    FloodControl.Restore();
-                    _ = base.Deactivate(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(DispelPlayer)));
-                    Dispose();
-                }
+                FloodControl.Restore();
+                _ = base.Deactivate(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(DispelPlayer)));
+                Dispose();
             }
         }
     }

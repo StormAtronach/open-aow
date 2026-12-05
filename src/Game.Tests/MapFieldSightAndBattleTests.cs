@@ -184,9 +184,7 @@ public sealed class MapFieldSightAndBattleTests
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
-            attach.Payload = EngineFixture.Engine;
-            MessageProc(ref attach, sender: this);
+            IEngineAttachment.WalkAttachToEngine(this, engine: EngineFixture.Engine);
         }
     }
 
@@ -205,9 +203,7 @@ public sealed class MapFieldSightAndBattleTests
                 TerrainList.SetTerrain(1, value: 1);
             }
 
-            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
-            attach.Payload = EngineFixture.Engine;
-            MessageProc(ref attach, sender: this);
+            IEngineAttachment.WalkAttachToEngine(this, engine: EngineFixture.Engine);
         }
     }
 

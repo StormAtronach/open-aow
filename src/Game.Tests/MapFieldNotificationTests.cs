@@ -118,9 +118,7 @@ public sealed class MapFieldNotificationTests
             Holder = EngineFixture.Engine;
             DecorationType = decorationType;
             TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
-            attach.Payload = EngineFixture.Engine;
-            MessageProc(ref attach, sender: this);
+            IEngineAttachment.WalkAttachToEngine(this, engine: EngineFixture.Engine);
         }
     }
 
@@ -130,9 +128,7 @@ public sealed class MapFieldNotificationTests
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
-            attach.Payload = EngineFixture.Engine;
-            MessageProc(ref attach, sender: this);
+            IEngineAttachment.WalkAttachToEngine(this, engine: EngineFixture.Engine);
         }
     }
 
@@ -151,9 +147,7 @@ public sealed class MapFieldNotificationTests
                 TerrainList.SetTerrain(1, value: 1);
             }
 
-            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
-            attach.Payload = EngineFixture.Engine;
-            MessageProc(ref attach, sender: this);
+            IEngineAttachment.WalkAttachToEngine(this, engine: EngineFixture.Engine);
         }
     }
 
@@ -163,9 +157,7 @@ public sealed class MapFieldNotificationTests
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: this);
-            attach.Payload = EngineFixture.Engine;
-            MessageProc(ref attach, sender: this);
+            IEngineAttachment.WalkAttachToEngine(this, engine: EngineFixture.Engine);
         }
     }
 
@@ -179,9 +171,7 @@ public sealed class MapFieldNotificationTests
         container.Height = height;
         container.LevelCount = 1;
         map.MapContainer = container;
-        EngineMessage.InitializeMessage(out EngineMessage attach, messageId: 0x2000_0008, sender: map);
-        attach.Payload = EngineFixture.Engine;
-        level.MessageProc(ref attach, sender: map);
+        IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
 
         if (withPlayers)
         {

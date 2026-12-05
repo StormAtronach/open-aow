@@ -413,28 +413,6 @@ public partial class MapField
         return result;
     }
 
-    // A handler answers by changing Result, and the first answer ends the delivery. The test
-    // compares the slot as a MsgArg, whose equality is that of the original word: an int or a
-    // reference answer stops the loop alike, and a handler that writes 0 into an empty slot has
-    // not answered.
-    public void SendMapFieldMessage(ref MapFieldMessage message)
-    {
-        MsgArg oldResult = message.Result;
-        int i = StoredCount;
-        message.MapField = this;
-        while (i != 0 && oldResult == message.Result)
-        {
-            i--;
-            if (i >= Count)
-            {
-                continue;
-            }
-
-            message.HexNumber = _directions[i];
-            _hexSpriteList[i].MapFieldMessageProc(ref message);
-        }
-    }
-
     public int CanMoveOn(object sender, int defaultCode, int moveOverCode)
     {
         HexSpriteMoveOnInfo info = new() { Sender = sender, MapField = this, MoveOverCode = moveOverCode };

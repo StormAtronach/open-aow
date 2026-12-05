@@ -158,9 +158,7 @@ public sealed class ForcedTacticalCityTests
             container.Height = 3;
             container.LevelCount = 1;
             Map.MapContainer = container;
-            EngineMessage.InitializeMessage(out EngineMessage message, messageId: 0x2000_0008, sender: Map);
-            message.Payload = EngineFixture.Engine;
-            level.MessageProc(ref message, sender: Map);
+            IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
             for (int x = 0; x < 3; x++)
             {
                 for (int y = 0; y < 3; y++)
@@ -171,9 +169,7 @@ public sealed class ForcedTacticalCityTests
 
             Resource resource = new(null!) { Holder = EngineFixture.Engine };
             resource.TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage resourceMessage, messageId: 536_870_920, sender: resource);
-            resourceMessage.Payload = EngineFixture.Engine;
-            resource.MessageProc(ref resourceMessage, sender: resource);
+            IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
             City = new City(null!, holder: EngineFixture.Engine);
             City.SetResource(resource);
             City.WallType = (int)WallType.Wood;

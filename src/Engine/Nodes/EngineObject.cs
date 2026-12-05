@@ -249,17 +249,31 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
         TreeReader.ReadObject(TreeWriter.WriteObject(source, factory: factory), objectValue: this, factory: factory);
     }
 
-    // Engine.pas:2585
-    public virtual void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-    }
-
     /// <summary>
-    /// Visits the nodes below this object for a typed engine walk, in reverse child order.
+    /// Visits the nodes below this object for a typed engine walk, in reverse child order: the
+    /// loops of the original SendMessage (Engine.pas:2674) and the extra nodes an override sends to.
     /// </summary>
     protected internal virtual void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
     {
     }
+
+    /// <summary>
+    /// Runs this object's after-children step for a typed engine walk, with the forwards its
+    /// original message procedure called on objects that are not its children, in their place
+    /// before or after that step. The default has no forwards. The after step runs every class
+    /// level of the object at once, so a forward before it holds only while no ancestor handles a
+    /// family notice, and a forward after it only while no descendant does
+    /// (EngineNoticeTests.EveryForwardKeepsItsPlaceAgainstTheOtherClassLevels).
+    /// </summary>
+    protected internal virtual void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
+        => runAfterChildren();
+
+    /// <summary>
+    /// Runs a typed engine walk through this object. An override guards the whole visit of the
+    /// object (its before step, the nodes below it, its forwards and its after step), as the
+    /// original message procedure did around its base call.
+    /// </summary>
+    protected internal virtual void GuardWalk(EngineNotice notice, Action walkNode) => walkNode();
 
     // Engine.pas:2578
     public virtual void SetArrayOwner(CustomNode owner, int index)

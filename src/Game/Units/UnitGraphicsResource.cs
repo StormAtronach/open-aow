@@ -20,7 +20,7 @@ namespace Aow.Game.Units;
 // { Interface declaration run owned by P2. }
 // Name. FaceIndex. FaceImageLibrary. FaceImageLibraryName. Sequences. RefCount. flags.
 // SfxLibraries
-public sealed class UnitGraphicsResource : EngineResource
+public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
 {
     public new const int ClassId = 131_600;
 
@@ -118,14 +118,7 @@ public sealed class UnitGraphicsResource : EngineResource
     }
 
     // UnitHS.PAS:31
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            Sequences.ImageLibraryManager = message.Payload.As<GameEngine>().GamePack.ImageLibraryManager;
-        }
-    }
+    public void AttachToEngineAfterChildren(GameEngine engine) => Sequences.ImageLibraryManager = engine.GamePack.ImageLibraryManager;
 
     // UnitHS.PAS:88
     public LibraryImage? GetCellImage()

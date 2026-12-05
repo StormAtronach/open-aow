@@ -9,7 +9,7 @@ namespace Aow.Engine.Nodes;
 
 // FEngine, FControlStyle. A node that knows its engine: message $20000008
 // (TEngine.ActivateEObject) carries the engine in the message
-public class EngineNode : OwningNode
+public class EngineNode : OwningNode, IEngineAttachment
 {
     // Engine.pas:8257
     public new const int ClassId = 259;
@@ -46,13 +46,13 @@ public class EngineNode : OwningNode
     }
 
     // Engine.pas:8288
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual NodeWalk AttachToEngineBeforeChildren(GameEngine engine)
     {
-        if (message.MessageId == 536870920)
-        {
-            _engine = message.Payload.As<GameEngine>();
-        }
+        _engine = engine;
+        return NodeWalk.Continue;
+    }
 
-        base.MessageProc(ref message, sender);
+    public virtual void AttachToEngineAfterChildren(GameEngine engine)
+    {
     }
 }

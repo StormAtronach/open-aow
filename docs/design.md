@@ -131,7 +131,8 @@ Two Delphi features need a design, not a mapping:
    element 7 of `DamageStrengths`, and `Palette.Entry` (Delphi `TPaletteEntry`) one 32-bit pixel value whose `Red`,
    `Green`, `Blue`, `Flags` and `PackedColor` members name its bytes. The three combat-info buffers of `AoWTC` became plain `AbilityCombatInfo` (Delphi `TAbilityCombatInfo`) locals,
    because their second arm is never read. The message slots of `EngineMessage` and `MapFieldMessage` (Delphi `TMapFieldMsg`) became
-   the union `MsgArg` and the blend slot of `ShowInfo` the union `BlendValue` (section 9).
+   the union `MsgArg` and the blend slot of `ShowInfo` the union `BlendValue` (section 9). Issue 349 later
+   replaced the messages and `MsgArg` with typed calls of the engine walk.
 
 ### Names
 
@@ -561,8 +562,8 @@ The second stage starts when milestone 2.4 passes and the C# tree becomes the so
   puns stay explicit-layout structs. Milestone 9.6 (`specs/unions-and-kinds.md`) applied the rule:
   - Three unions hold data closed by nature, each a custom `[Union]` struct that stores its value
     cases without boxing: `FormatArg` for the arguments of `Format` (`src/Rtl/Legacy/FormatArg.cs`, in
-    place of `TVarRec`), `MsgArg` for the slots of the engine messages `EngineMessage` and `MapFieldMessage`
-    (`src/Rtl/Legacy/MsgArg.cs`), and `BlendValue` for the percentage or table of `ShowInfo`
+    place of `TVarRec`), `MsgArg` for the integer-or-reference slots of the original messages (removed with
+    those records by issue 349, which replaced them with typed calls), and `BlendValue` for the percentage or table of `ShowInfo`
     (`src/Game/Draw/BlendValue.cs`).
   - Four kind families became virtual dispatch (section 6): structure and event log views, whose
     keys the screens render from `Catalog` tables, and production orders and diplomatic proposals,

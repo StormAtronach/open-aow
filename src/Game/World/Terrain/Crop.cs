@@ -13,7 +13,7 @@ using Aow.Game.World.Structures;
 namespace Aow.Game.World.Terrain;
 
 // CropOwner
-public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFireTarget
+public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFireTarget, ITurnCycle
 {
 
     // Crops.pas:119
@@ -22,14 +22,7 @@ public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFir
     public PlayerCropStructure? CropOwner { get; private set; }
 
     // Crops.pas:151
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001991)
-        {
-            EndTurn(PlayerId.FromOriginal((sbyte)message.Payload.Int));
-        }
-    }
+    public virtual void EndTurnAfterChildren(PlayerId? player) => EndTurn(player.NormalizeOptional());
 
     // Crops.pas:203
     public override void TerrainChanged(in HexSpriteTerrainInfo info)

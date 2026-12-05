@@ -1,13 +1,9 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from City.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.Draw;
-
 using Aow.Game.Draw.Images;
-
 using Aow.Game.Magic.Abilities;
-
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
@@ -24,13 +20,10 @@ public class Resource : PlayerCropStructureResource
     public int Size { get; private set; }
 
     // City.pas:2669
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    public override void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            ActivateMessage();
-        }
+        base.AttachToEngineAfterChildren(engine);
+        ActivateMessage();
     }
 
     // City.pas:2638

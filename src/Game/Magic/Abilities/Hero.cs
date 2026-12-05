@@ -38,7 +38,7 @@ namespace Aow.Game.Magic.Abilities;
 // DeathPlayer. Level. HeroStatus. HeroName. Nickname. Race. Gender. unit statistics.
 // CastSpellInstantly. MovePoints. HitPoints. PowerSource. CastingPoints. CastingManaValue.
 // CastingProgress. LibraryId. LibraryName. Registered
-public partial class Hero : Troop
+public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
 {
     public new const int ClassId = 131_632;
 
@@ -215,25 +215,51 @@ public partial class Hero : Troop
         }
     }
 
-    // Hero.PAS:1694
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Hero.PAS:1694. A hero whose player the new player list no longer has, and that nothing
+    // owns, loses its player.
+    public virtual void PlayersChangedAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001989)
+        if (GetEngine().StrategicMap.Players.GetCount() <= PlayerIdExtensions.ToOriginal(Player) && Owner is null)
         {
-            if (GetEngine().StrategicMap.Players.GetCount() <= PlayerIdExtensions.ToOriginal(Player) && Owner is null)
+            SetPlayer(null);
+        }
+    }
+
+    // Hero.PAS:1705
+    public virtual void EditDropAfterChildren(EditorDrop drop) => EditDrop(drop);
+
+    // Hero.PAS:1674
+    public virtual void EditDrop(EditorDrop drop)
+    {
+        MapContainer map = drop.Map;
+        int l = drop.Level;
+        HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int x, out int y);
+        bool placed;
+        if (x >= 0 && y >= 0 && x < map.Width && y < map.Height)
+        {
+            int player;
+            StrategicMap strategicMap = GetEngine().StrategicMap;
+            if (strategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
             {
-                SetPlayer(null);
-                return;
+                player = PlayerIdExtensions.ToOriginal(strategicMap.MapContainer.GetField(x, y, l).GetPlayer());
+                if (player == -1)
+                {
+                    player = PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.EditorPlayer);
+                }
             }
+            else
+            {
+                player = -1;
+            }
+
+            placed = Place(x, y, l, player: PlayerId.FromOriginal((sbyte)player), mode: UnitPlaceModes.None) is not null;
         }
         else
         {
-            if (message.MessageId == 65541)
-            {
-                EditDropMessage(ref message);
-            }
+            placed = false;
         }
+
+        drop.IsPlaced = placed;
     }
 
     // Hero.PAS:1347
@@ -939,40 +965,6 @@ public partial class Hero : Troop
             HeroResource = gamePack.HeroResources.GetHeroResource(value);
             ResetResourceSettings();
         }
-    }
-
-    // Hero.PAS:1674
-    public virtual void EditDropMessage(ref EngineMessage message)
-    {
-        MapLevel? level = message.Param[0].As<MapLevel>();
-        int l = message.Data[1];
-        HexGeometry.PixelToHex(message.Payload.Int, vertical: message.Data[0], out int x, out int y);
-        bool placed;
-        if (x >= 0 && y >= 0 && x < level.Width && y < level.Height)
-        {
-            int player;
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (strategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
-            {
-                player = PlayerIdExtensions.ToOriginal(strategicMap.MapContainer.GetField(x, y, l).GetPlayer());
-                if (player == -1)
-                {
-                    player = PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.EditorPlayer);
-                }
-            }
-            else
-            {
-                player = -1;
-            }
-
-            placed = Place(x, y, l, player: PlayerId.FromOriginal((sbyte)player), mode: UnitPlaceModes.None) is not null;
-        }
-        else
-        {
-            placed = false;
-        }
-
-        message.Result = placed ? 0 : -1;
     }
 
     // Hero.PAS:650
