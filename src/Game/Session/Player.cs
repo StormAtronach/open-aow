@@ -1868,7 +1868,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         {
             if (Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.Alliance)
             {
-                action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Target)), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.OtherPlayer)), relation: DiplomaticRelation.Peace);
+                action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(action.Target, otherPlayer: action.OtherPlayer, relation: DiplomaticRelation.Peace);
                 DiplomaticAction? broken = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).CreateDiplomaticAction(new BreakAlliance(), target: action.OtherPlayer, other: null);
                 if (broken is not null)
                 {
@@ -1939,7 +1939,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             {
                 StrategicMap strategicMap = action.GetEngine().StrategicMap;
                 strategicMap.Players.GetPlayers(action.OtherPlayer).PlayerSeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Target)));
-                strategicMap.Players.SetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Target)), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.OtherPlayer)), relation: DiplomaticRelation.War);
+                strategicMap.Players.SetDiplomaticRelation(action.Target, otherPlayer: action.OtherPlayer, relation: DiplomaticRelation.War);
                 DiplomaticAction? war = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).CreateDiplomaticAction(new DeclareWar(), target: action.OtherPlayer, other: null);
                 if (war is not null)
                 {
@@ -1960,7 +1960,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             _ = Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.War
                 ? action.Accept(errorText)
                 : idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(action.OtherPlayer)) != -1
-                    ? action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).AIControl.CanDeclareWar(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(action.OtherPlayer)))
+                    ? action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).AIControl.CanDeclareWar(action.OtherPlayer)
                         ? action.GetEngine().StrategicMap.Random(5) == 1 && action.GetEngine().StrategicMap.Random(550) + 250 < action.EscrowGold + action.EscrowMana
                             ? action.Accept(errorText)
                             : action.Reject(errorText)

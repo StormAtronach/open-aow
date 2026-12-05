@@ -604,7 +604,7 @@ public sealed partial class VideoDialog : ILayoutModule
         applyBtn.ImageLibraryButton = UI.Graphics.GenericButtons;
         t3LBPnl.ImageLibraryFrame = UI.Graphics.GenericFrames;
         videoSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        videoSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        videoSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         videoSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         videoSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         if (session.FireCreateEvents)

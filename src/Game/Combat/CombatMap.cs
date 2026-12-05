@@ -675,7 +675,7 @@ public class CombatMap : GameMap
                     Selection.UnselectLocation();
                     int fUnitHexSpriteHexY = u.UnitHexSprite.HexY;
                     HexGeometry.HexToPixel(u.UnitHexSprite.HexX, fUnitHexSpriteHexY, out int x, out int y);
-                    Selection.SelectLocation(x, y, lHitPoints: 0);
+                    Selection.SelectLocation(x, y, mapLevel: 0);
                 }
             }
         }

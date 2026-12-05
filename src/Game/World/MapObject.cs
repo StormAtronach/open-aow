@@ -281,9 +281,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
         RemoveFromMap();
         if (Visible)
         {
-            _ = Level <= 15
-                ? mapField.Owner.MapContainer.Map.StaticVisibleHexSprite.RemoveChild(this)
-                : mapField.Owner.MapContainer.Map.DynamicVisibleHexSprite.RemoveChild(this);
+            _ = (Level <= 15 ? mapField.Owner.MapContainer.Map.StaticVisibleHexSprite : mapField.Owner.MapContainer.Map.DynamicVisibleHexSprite).RemoveChild(this);
 
             Visible = false;
         }

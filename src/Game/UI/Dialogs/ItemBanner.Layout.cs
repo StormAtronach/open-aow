@@ -420,7 +420,7 @@ public sealed partial class ItemBanner : ILayoutModule
         ResistanceLabel.Font = UI.Fonts.Age8;
         AbilityList.Font = UI.Fonts.Age8;
         abVSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        abVSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        abVSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         abVSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         abVSB.ThumbStrip = UI.Graphics.GenericScrollBars;
     }

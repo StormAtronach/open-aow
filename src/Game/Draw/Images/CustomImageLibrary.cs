@@ -268,24 +268,24 @@ public partial class CustomImageLibrary : Component
         else
         {
             DataOffset = header.IndexEnd + startPosition;
-            MemoryStream milliseconds = new();
+            MemoryStream memoryStream = new();
             try
             {
-                milliseconds.SetLength(header.IndexEnd - header.HeaderSize);
-                stream.ReadBuffer(milliseconds.GetBuffer().AsSpan(length: (int)milliseconds.Length, start: 0));
-                PaletteManager.LoadFromStream(milliseconds);
-                milliseconds.ReadBuffer(Bytes.Of(ref index));
+                memoryStream.SetLength(header.IndexEnd - header.HeaderSize);
+                stream.ReadBuffer(memoryStream.GetBuffer().AsSpan(length: (int)memoryStream.Length, start: 0));
+                PaletteManager.LoadFromStream(memoryStream);
+                memoryStream.ReadBuffer(Bytes.Of(ref index));
                 while (index != -1)
                 {
-                    SetImage(image: ImageStreams.ReadImageFromStream(milliseconds, dataStream: stream, owner: this), index: index);
-                    _ = milliseconds.Read(Bytes.Of(ref reference));
+                    SetImage(image: ImageStreams.ReadImageFromStream(memoryStream, dataStream: stream, owner: this), index: index);
+                    _ = memoryStream.Read(Bytes.Of(ref reference));
                     SetImageReference(index, value: reference);
-                    milliseconds.ReadBuffer(Bytes.Of(ref index));
+                    memoryStream.ReadBuffer(Bytes.Of(ref index));
                 }
             }
             finally
             {
-                milliseconds?.Dispose();
+                memoryStream?.Dispose();
             }
 
             if (!Status.Contains(ImageLibraryStatuses.LoadingFromFile))

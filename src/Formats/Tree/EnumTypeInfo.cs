@@ -10,7 +10,7 @@ namespace Aow.Formats.Tree;
 public sealed class EnumTypeInfo
 {
     public required string Name { get; init; }
-    internal Type Color { get; init; } = null!;
+    internal Type ClrType { get; init; } = null!;
     internal int Width { get; init; }
     public required bool Signed { get; init; }
     public required IReadOnlyDictionary<string, long> ByName { get; init; }
@@ -89,7 +89,7 @@ public sealed class EnumTypeInfo
         return new EnumTypeInfo
         {
             Name = NameTable.Stored(type),
-            Color = type,
+            ClrType = type,
             Width = width,
             Signed = signed,
             ByName = byName,
@@ -97,7 +97,7 @@ public sealed class EnumTypeInfo
         };
     }
 
-    internal bool TryNumber(string text, out long number) => ByName.TryGetValue(text, out number) || (NameTable.TryMember(Color, text, out string? member) && ByName.TryGetValue(member, out number));
+    internal bool TryNumber(string text, out long number) => ByName.TryGetValue(text, out number) || (NameTable.TryMember(ClrType, text, out string? member) && ByName.TryGetValue(member, out number));
 
     internal static long ToInt64(object value) => Convert.ToInt64(value);
 }

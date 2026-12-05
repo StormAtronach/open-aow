@@ -66,7 +66,7 @@ public class HexSpriteMapMouse : IDisposable
             {
                 int pixelY = PixelY;
                 int pixelX = PixelX;
-                HexSpriteMap.Selection.SelectLocation(pixelX, pixelY, lHitPoints: HexSpriteMap.ViewMapLevel);
+                HexSpriteMap.Selection.SelectLocation(pixelX, pixelY, mapLevel: HexSpriteMap.ViewMapLevel);
                 return false;
             }
             else

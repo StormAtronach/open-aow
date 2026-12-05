@@ -2834,7 +2834,7 @@ public sealed partial class HeroUpgradeDialog : ILayoutModule
         AvailableAbilitiesList.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         session.Defer("InfoBanner", (InfoBanner module) => AvailableAbilitiesList.PopupMenu = module.BannerMenu);
         AvailableAbilitiesScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        AvailableAbilitiesScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        AvailableAbilitiesScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         AvailableAbilitiesScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         AvailableAbilitiesScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         SelectedAbilitiesList.Font = UI.Fonts.Age8;
@@ -2843,7 +2843,7 @@ public sealed partial class HeroUpgradeDialog : ILayoutModule
         SelectedAbilitiesList.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         session.Defer("InfoBanner", (InfoBanner module) => SelectedAbilitiesList.PopupMenu = module.BannerMenu);
         SelectedAbilitiesScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        SelectedAbilitiesScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        SelectedAbilitiesScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         SelectedAbilitiesScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         SelectedAbilitiesScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         selectedAbilitiesSort.Font = UI.Fonts.Age8;

@@ -742,7 +742,7 @@ public sealed partial class Pop3Dialog : ILayoutModule
         modePnl.ImageLibraryFrame = UI.Graphics.GenericFrames;
         modePnl.ImageLibraryTexture = UI.Graphics.GenericTextures;
         emailGamesSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        emailGamesSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        emailGamesSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         emailGamesSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         emailGamesSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         close.ToolTip = UI.General.ToolTip;

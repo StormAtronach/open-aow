@@ -2313,8 +2313,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         DamageTypes active = damageTypes & ~GetImmunityTypes();
         if (active != DamageTypes.None)
         {
-            int displayController = attack - GetDefense();
-            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: displayController);
+            int attackDefense = attack - GetDefense();
+            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: attackDefense);
             if ((active & ~GetProtectionTypes()) == DamageTypes.None)
             {
                 return (result + 1) / 2;

@@ -32,7 +32,7 @@ public sealed record DeclareWar : DiplomaticProposal
         action.ApplyRelationModifiers();
         StrategicMap strategicMap = action.GetEngine().StrategicMap;
         strategicMap.Players.GetPlayers(action.Target).PlayerSeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Source)));
-        strategicMap.Players.SetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Source)), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Target)), relation: DiplomaticRelation.War);
+        strategicMap.Players.SetDiplomaticRelation(action.Source, otherPlayer: action.Target, relation: DiplomaticRelation.War);
         if (action.Source == action.GetEngine().StrategicMap.SeatedPlayer)
         {
             string warDeclared = AbilityRules.TranslateResourceString(action.GetEngine(), S: s_warDeclaredText);

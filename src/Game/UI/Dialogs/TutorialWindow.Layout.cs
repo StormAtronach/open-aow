@@ -231,7 +231,7 @@ public sealed partial class TutorialWindow : ILayoutModule
         HeaderMemo.Font = UI.Fonts.Age15BlackOnBrown;
         HeaderMemo.ImageLibraryFrame = UI.Graphics.GenericFrames;
         AbilityScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        AbilityScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        AbilityScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         AbilityScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         AbilityScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
     }

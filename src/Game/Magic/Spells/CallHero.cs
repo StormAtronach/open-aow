@@ -160,7 +160,7 @@ public class CallHero : Spell
             hero = GetEngine().StrategicMap.HeroControl[i];
             if (hero.Player == PlayerId.Independent && hero.Owner is Army && hero.ArmyOwner.Location.X != -1)
             {
-                _ = hero.OfferToJoin(source.Player) ? heroes.AddAbility(hero, 10) : heroes.AddAbility(hero, 1);
+                _ = heroes.AddAbility(hero, hero.OfferToJoin(source.Player) ? 10 : 1);
             }
         }
 
@@ -171,7 +171,7 @@ public class CallHero : Spell
                 hero = GetEngine().StrategicMap.HeroControl[i];
                 if (!hero.UnitStatus.Contains(UnitStatuses.Killed) && PlayerIdExtensions.ToOriginal(hero.Player) <= 0 && hero.Owner is null)
                 {
-                    _ = hero.OfferToJoin(source.Player) ? heroes.AddAbility(hero, 10) : heroes.AddAbility(hero, 1);
+                    _ = heroes.AddAbility(hero, hero.OfferToJoin(source.Player) ? 10 : 1);
                 }
             }
         }

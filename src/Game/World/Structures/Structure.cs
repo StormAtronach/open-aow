@@ -1158,7 +1158,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     }
 
     // Structur.PAS:1688
-    public bool ShowBorderImageDisplayController(int displayController, Rect R)
+    public bool ShowBorderImageDeviceContext(int deviceContext, Rect R)
     {
         bool result = false;
         if (GetBottomBorderImage() is not null)

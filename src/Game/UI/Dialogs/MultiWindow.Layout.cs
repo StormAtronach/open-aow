@@ -1374,7 +1374,7 @@ public sealed partial class MultiWindow : ILayoutModule
         GamesList.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         GamesList.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         glBvsc.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        glBvsc.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        glBvsc.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         glBvsc.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         glBvsc.ThumbStrip = UI.Graphics.GenericScrollBars;
         JoinButton.ToolTip = UI.General.ToolTip;

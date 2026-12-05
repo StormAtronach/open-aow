@@ -987,7 +987,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
             LockedSurface viewSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, r);
             _preview.SetExplorationEnabled(false);
             _preview.SetFogEnabled(false);
-            _ = _preview.SetViewPort(_viewX, _viewY, lHitPoints: 0, width, r.Bottom - r.Top);
+            _ = _preview.SetViewPort(_viewX, _viewY, mapLevel: 0, width, r.Bottom - r.Top);
             _preview.UpdateStaticScene();
             _preview.UpdateDynamicScene();
             _preview.DrawStaticScene(in viewSurfaceDescription);

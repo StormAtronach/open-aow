@@ -110,7 +110,7 @@ public sealed partial class CombatChoice(UIContext ui) : UIModule(ui)
         }
 
         LockedSurface viewSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, r);
-        _ = UI.Engine.StrategicMap.SetViewPort(x, y, lHitPoints: _request.Location.MapLevel, r.Right - r.Left, r.Bottom - r.Top);
+        _ = UI.Engine.StrategicMap.SetViewPort(x, y, mapLevel: _request.Location.MapLevel, r.Right - r.Left, r.Bottom - r.Top);
         UI.Engine.StrategicMap.UpdateStaticScene();
         UI.Engine.StrategicMap.UpdateDynamicScene();
         UI.Engine.StrategicMap.DrawStaticScene(in viewSurfaceDescription);

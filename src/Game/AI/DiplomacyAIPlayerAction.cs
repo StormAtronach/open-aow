@@ -94,26 +94,26 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
         Control.ListPeaceWarUnknownPlayers(peace, war, unknown);
         Control.ListIdealPeaceWarPlayers(idealPeace, war: idealWar);
         int index;
-        switch (GetEngine().StrategicMap.Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)source), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(player))))
+        switch (GetEngine().StrategicMap.Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)source), otherPlayer: player))
         {
             case DiplomaticRelation.Unknown:
                 if (idealPeace.IndexOf((byte)PlayerIdExtensions.ToOriginal(player)) != -1)
                 {
-                    action = Control.CanOfferPeace(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player)))
+                    action = Control.CanOfferPeace(player)
                         ? CreateDA(new OfferPeace(), target: player, other: -1, minDays: 10)
                         : CreateDA(new DeclareWar(), target: player, other: -1, minDays: -1);
                 }
 
                 if (idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(player)) != -1)
                 {
-                    action = Control.CanDeclareWar(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player)))
+                    action = Control.CanDeclareWar(player)
                         ? CreateDA(new DeclareWar(), target: player, other: -1, minDays: -1)
                         : CreateDA(new OfferPeace(), target: player, other: -1, minDays: 10);
                 }
 
                 break;
             case DiplomaticRelation.Peace:
-                if (!Control.CanOfferPeace(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player))) && idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(player)) != -1)
+                if (!Control.CanOfferPeace(player) && idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(player)) != -1)
                 {
                     StrategicMap strategicMap = GetEngine().StrategicMap;
                     RandSeed = strategicMap.InitialRandomSeed + strategicMap.Day + source;
@@ -125,7 +125,7 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
                 }
                 else
                 {
-                    if (Control.CanProposeAlliance(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player))))
+                    if (Control.CanProposeAlliance(player))
                     {
                         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                         RandSeed = (engineStrategicMap.InitialRandomSeed + engineStrategicMap.Day + source) >>> 2;
@@ -138,7 +138,7 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
 
                 break;
             case DiplomaticRelation.Alliance:
-                if (!Control.CanOfferPeace(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player))) && idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(player)) != -1)
+                if (!Control.CanOfferPeace(player) && idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(player)) != -1)
                 {
                     StrategicMap initialRandomSeedStrategicMap = GetEngine().StrategicMap;
                     RandSeed = initialRandomSeedStrategicMap.InitialRandomSeed + initialRandomSeedStrategicMap.Day + source + 1;
@@ -151,7 +151,7 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
 
                 break;
             case DiplomaticRelation.War:
-                if (!Control.CanDeclareWar(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player))))
+                if (!Control.CanDeclareWar(player))
                 {
                     DoubleItemList candidates = [];
                     int score;

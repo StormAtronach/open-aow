@@ -1414,9 +1414,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
 
             if (gamePack.AbilityControl[AbilityId.SpellCasting].CanExpand(this))
             {
-                _ = points >= gamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this)
-                    ? choices.AddAbility(7, 9999)
-                    : choices.AddAbility(7, 100);
+                _ = choices.AddAbility(7, points >= gamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this) ? 9999 : 100);
             }
 
             if (choices.Count != 0)

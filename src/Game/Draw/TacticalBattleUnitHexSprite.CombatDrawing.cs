@@ -517,7 +517,7 @@ public partial class TacticalBattleUnitHexSprite
                     }
                     else
                     {
-                        _ = Action == SpriteAction.MeleeMiss ? UnitGraphicsResource.SfxLibraries[2].Play(1) : UnitGraphicsResource.SfxLibraries[2].Play(0);
+                        _ = UnitGraphicsResource.SfxLibraries[2].Play(Action == SpriteAction.MeleeMiss ? 1 : 0);
                     }
                 }
 
@@ -526,7 +526,7 @@ public partial class TacticalBattleUnitHexSprite
             case SpriteAction.Killed:
                 if (ActionFrame == 0 && CombatMap.Current.PlaySounds)
                 {
-                    _ = Action == SpriteAction.Hit ? UnitGraphicsResource.SfxLibraries[3].Play(0) : UnitGraphicsResource.SfxLibraries[4].Play(0);
+                    _ = (Action == SpriteAction.Hit ? UnitGraphicsResource.SfxLibraries[3] : UnitGraphicsResource.SfxLibraries[4]).Play(0);
                 }
 
                 break;
@@ -534,9 +534,7 @@ public partial class TacticalBattleUnitHexSprite
             case SpriteAction.RoundAttackHit:
                 if (ActionFrame < 18 && CombatMap.Current.PlaySounds && TacticalTables.RangedAttackDirection[ActionFrame] > 0)
                 {
-                    _ = Action == SpriteAction.RoundAttack
-                        ? UnitGraphicsResource.SfxLibraries[2].Play(1)
-                        : UnitGraphicsResource.SfxLibraries[2].Play(0);
+                    _ = UnitGraphicsResource.SfxLibraries[2].Play(Action == SpriteAction.RoundAttack ? 1 : 0);
                 }
 
                 break;

@@ -660,7 +660,7 @@ public sealed partial class HtmlMemo : BaseWindow
                 {
                     if (_images.Count <= ImageLibraryIndexTexture)
                     {
-                        _ = Masked ? BackSurface.Clear(MaskColor) : BackSurface.Clear(Color.Black);
+                        _ = BackSurface.Clear(Masked ? MaskColor : Color.Black);
 
                         _ = BackSurface.Lock(ref backSurfaceDescription);
                     }

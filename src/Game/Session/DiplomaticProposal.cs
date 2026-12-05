@@ -146,7 +146,7 @@ public abstract record DiplomaticProposal
 
     // The relation of First to Second.
     protected static DiplomaticRelation Relation(PlayerId? first, PlayerId? second, GameEngine engine)
-        => engine.StrategicMap.Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(first)), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(second)));
+        => engine.StrategicMap.Players.GetDiplomaticRelation(first, otherPlayer: second);
 
     // Shows Log at once when Player is seated.
     protected static void ShowTo(EventLog log, PlayerId? player)

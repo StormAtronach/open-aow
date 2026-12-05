@@ -189,7 +189,7 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         if (reaction == DiplomaticActionReaction.None)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            DiplomaticRelation relation = strategicMap.Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(Source)), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(Target)));
+            DiplomaticRelation relation = strategicMap.Players.GetDiplomaticRelation(Source, otherPlayer: Target);
             ByteList idealPeace = [];
             ByteList idealWar = [];
             ByteList peace = [];
@@ -335,7 +335,7 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         text.Clear();
         TextControl fTextControl = engine.GamePack.TextControl;
         StrategicMap strategicMap = engine.StrategicMap;
-        DiplomaticRelation diplomaticRelation = strategicMap.Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(source)), otherPlayer: PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(target)));
+        DiplomaticRelation diplomaticRelation = strategicMap.Players.GetDiplomaticRelation(source, otherPlayer: target);
         Player? players = strategicMap.Players.GetPlayers(source);
         string sourceRace = AbilityRules.TranslateResourceString(engine, S: GameTables.RaceNamesPluralTexts[players.PlayerRace]);
         Player? players2 = engine.StrategicMap.Players.GetPlayers(target);

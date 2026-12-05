@@ -98,9 +98,9 @@ public sealed class GraphicsConstructionTests
         }
         if (value is DisplayController displayController)
         {
-            Assert.NotNull(displayController.InverseMatrix);
-            Assert.Equal(4, Field(displayController.InverseMatrix, name: "Width"));
-            Assert.Equal(4, Field(displayController.InverseMatrix, name: "Height"));
+            Assert.NotNull(displayController.InvalidMatrix);
+            Assert.Equal(4, Field(displayController.InvalidMatrix, name: "Width"));
+            Assert.Equal(4, Field(displayController.InvalidMatrix, name: "Height"));
         }
         if (value is CustomImageLibrary library)
         {

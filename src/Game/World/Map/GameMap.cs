@@ -370,7 +370,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
     public virtual void CenterViewTo(int hexX, int hexY, int hexLevel) => _centerView?.Invoke(hexX, hexY, hexLevel);
 
     // HSMAP.PAS:121
-    public virtual void ChangeViewTo(int pixelX, int pixelY, int lHitPoints) => _changeView?.Invoke(pixelX, pixelY, lHitPoints);
+    public virtual void ChangeViewTo(int pixelX, int pixelY, int mapLevel) => _changeView?.Invoke(pixelX, pixelY, mapLevel);
 
     // HSMAP.PAS:579
     public virtual void GetViewCenter(out int hexX, out int hexY, out int hexLevel)
@@ -948,12 +948,12 @@ public partial class GameMap : OwningNode, IEngineAttachment
     public void Remove(HexSprite hexSprite) => hexSprite.MainRemove();
 
     // HSMAP.PAS:585
-    public bool SetViewPort(int pixelX, int pixelY, int lHitPoints, int width, int height)
+    public bool SetViewPort(int pixelX, int pixelY, int mapLevel, int width, int height)
     {
-        if (pixelX != ViewPixelX || pixelY != ViewPixelY || lHitPoints != ViewMapLevel || width != ViewWidth || height != ViewHeight)
+        if (pixelX != ViewPixelX || pixelY != ViewPixelY || mapLevel != ViewMapLevel || width != ViewWidth || height != ViewHeight)
         {
             ClearViewPort();
-            ViewMapLevel = lHitPoints;
+            ViewMapLevel = mapLevel;
             ViewPixelX = pixelX;
             ViewWidth = width;
             ViewPixelY = pixelY;
