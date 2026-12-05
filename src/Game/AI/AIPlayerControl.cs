@@ -191,6 +191,18 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
         }
     }
 
+    private readonly record struct PlayerPriority(int PlayerIndex, int Priority);
+
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct SkirmishCandidate(Troop Troop, int Priority)
+    {
+        public bool Equals(SkirmishCandidate other)
+            => throw new NotSupportedException("SkirmishCandidate does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("SkirmishCandidate does not support identity hashing on the game thread (issue 417).");
+    }
+
     // AI.pas:213
     public void UpdateSkirmishGroups()
     {
@@ -219,7 +231,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
 
         if (skirmishCount < wantedCount)
         {
-            DoubleItemList<Troop> units = [];
+            List<SkirmishCandidate> units = [];
             AIGroup? group;
             for (int i = Player.AIGroups.Count - 1; i >= 0; i--)
             {
@@ -238,21 +250,21 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                                 unitPriority += 15;
                             }
 
-                            _ = units.AddAbility(troop, unitPriority + groupPriority);
+                            units.Add(new SkirmishCandidate(troop, Priority: unitPriority + groupPriority));
                         }
                     }
                 }
             }
 
-            units.SortDescendingItemB();
+            units.SortDelphiDescending(key: candidate => candidate.Priority);
             while (skirmishCount < wantedCount && units.Count != 0)
             {
                 group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Player.PlayerIndex, relation: 0, behavior: GroupBehavior.Skirmish);
-                DoubleItem<Troop> item = units[0];
-                _ = group.AddUnit(item.First);
+                SkirmishCandidate item = units[0];
+                _ = group.AddUnit(item.Troop);
                 _ = group.Release();
                 skirmishCount += 1;
-                units.Delete(0);
+                units.RemoveAt(0);
             }
         }
     }
@@ -328,8 +340,8 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     {
         peace.Clear();
         war.Clear();
-        DoubleItemList doubleItemList = [];
-        _ = doubleItemList.AddAbility(PlayerIdExtensions.ToOriginal(Player.PlayerIndex), 999);
+        List<PlayerPriority> priorities = [];
+        priorities.Add(new PlayerPriority(PlayerIdExtensions.ToOriginal(Player.PlayerIndex), Priority: 999));
         for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
         {
             if (i != PlayerIdExtensions.ToOriginal(Player.PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing)
@@ -384,28 +396,28 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                     priority -= 5;
                 }
 
-                _ = doubleItemList.AddAbility(i, priority);
+                priorities.Add(new PlayerPriority(i, Priority: priority));
             }
         }
 
-        doubleItemList.SortDescendingItemB();
-        DoubleItemList.DoubleItem item;
+        priorities.SortDelphiDescending(key: entry => entry.Priority);
+        PlayerPriority item;
         // The first half, in stored order. Add appends into the byte list.
-        foreach (DoubleItemList.DoubleItem entry in doubleItemList.Take(doubleItemList.Count / 2))
+        foreach (PlayerPriority entry in priorities.Take(priorities.Count / 2))
         {
-            _ = peace.Add(entry.First.TruncateToByte());
+            _ = peace.Add(entry.PlayerIndex.TruncateToByte());
         }
 
         // The second half from the end, so the higher index is added first.
-        foreach (DoubleItemList.DoubleItem entry in doubleItemList.Reverse().Take(doubleItemList.Count / 2))
+        foreach (PlayerPriority entry in Enumerable.Reverse(priorities).Take(priorities.Count / 2))
         {
-            _ = war.Add(entry.First.TruncateToByte());
+            _ = war.Add(entry.PlayerIndex.TruncateToByte());
         }
 
-        if ((doubleItemList.Count & 1) != 0)
+        if ((priorities.Count & 1) != 0)
         {
-            item = doubleItemList[doubleItemList.Count / 2];
-            int middlePlayer = item.First;
+            item = priorities[priorities.Count / 2];
+            int middlePlayer = item.PlayerIndex;
             // { The middle player relation is evaluated directly below. }
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
             Player? players = engineStrategicMap.Players.GetPlayers(middlePlayer);

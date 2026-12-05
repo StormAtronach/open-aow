@@ -22,6 +22,16 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
     private PathStep _meetingPoint;
     private readonly AdjacentArmyList _adjacentArmies;
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct AdjacentMove(AdjacentArmy Army, int MovementHundredths)
+    {
+        public bool Equals(AdjacentMove other)
+            => throw new NotSupportedException("AdjacentMove does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("AdjacentMove does not support identity hashing on the game thread (issue 417).");
+    }
+
     // AIGroup.pas:5123
     public override void Dispose()
     {
@@ -345,21 +355,21 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
     {
         bool result = true;
         AIMoveExecutorArmyList armies = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
-        DoubleItemList<AdjacentArmy> sorted = [];
+        List<AdjacentMove> sorted = [];
         int i = 0;
         int last = _adjacentArmies.Count - 1;
         for (; i <= last; i += 1)
         {
             float movementDays = _adjacentArmies.GetAdjacentArmies(i).GetMovementDays();
-            _ = sorted.AddAbility(_adjacentArmies.GetAdjacentArmies(i), Round((double)movementDays * 100));
+            sorted.Add(new AdjacentMove(_adjacentArmies.GetAdjacentArmies(i), MovementHundredths: Round((double)movementDays * 100)));
         }
 
-        sorted.SortDescendingItemB();
-        _ = sorted[0].First.Path[1];
+        sorted.SortDelphiDescending(key: move => move.MovementHundredths);
+        _ = sorted[0].Army.Path[1];
         i = 0;
         while (result && i < sorted.Count)
         {
-            int index = armies.IndexOfLocation(sorted[i].First.Location);
+            int index = armies.IndexOfLocation(sorted[i].Army.Location);
             if (index != -1)
             {
                 AIMoveExecutorArmy army = armies.GetArmies(index);
@@ -453,17 +463,17 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
         }
 
         AIMoveExecutorArmyList armies = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready);
-        DoubleItemList<AdjacentArmy> sorted = [];
+        List<AdjacentMove> sorted = [];
         for (int i = 0, last = _adjacentArmies.Count - 1; i <= last; i++)
         {
             float movementDays = _adjacentArmies.GetAdjacentArmies(i).GetMovementDays();
-            _ = sorted.AddAbility(_adjacentArmies.GetAdjacentArmies(i), Round((double)movementDays * 100));
+            sorted.Add(new AdjacentMove(_adjacentArmies.GetAdjacentArmies(i), MovementHundredths: Round((double)movementDays * 100)));
         }
 
-        sorted.SortDescendingItemB();
+        sorted.SortDelphiDescending(key: move => move.MovementHundredths);
         for (int i = 0, last = sorted.Count - 1; i <= last; i++)
         {
-            int index = armies.IndexOfLocation(sorted[i].First.Location);
+            int index = armies.IndexOfLocation(sorted[i].Army.Location);
             if (index != -1)
             {
                 int moveResult = CreateMove(armies.GetArmies(index), selection: 255, mapCoordinate.X, mapCoordinate.Y, mapCoordinate.MapLevel, mode: CreateMoveModes.None).MoveResult;

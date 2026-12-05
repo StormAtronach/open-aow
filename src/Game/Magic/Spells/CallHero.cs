@@ -150,17 +150,27 @@ public class CallHero : Spell
         }
     }
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct CalledHero(Hero Hero, int Weight)
+    {
+        public bool Equals(CalledHero other)
+            => throw new NotSupportedException("CalledHero does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("CalledHero does not support identity hashing on the game thread (issue 417).");
+    }
+
     // GlobalSpells.pas:1212
     public Hero? FindCallHero(Troop source)
     {
-        DoubleItemList<Hero> heroes = [];
+        List<CalledHero> heroes = [];
         Hero hero;
         for (int i = GetEngine().StrategicMap.HeroControl.GetCount() - 1; i >= 0; i--)
         {
             hero = GetEngine().StrategicMap.HeroControl[i];
             if (hero.Player == PlayerId.Independent && hero.Owner is Army && hero.ArmyOwner.Location.X != -1)
             {
-                _ = heroes.AddAbility(hero, hero.OfferToJoin(source.Player) ? 10 : 1);
+                heroes.Add(new CalledHero(hero, Weight: hero.OfferToJoin(source.Player) ? 10 : 1));
             }
         }
 
@@ -171,7 +181,7 @@ public class CallHero : Spell
                 hero = GetEngine().StrategicMap.HeroControl[i];
                 if (!hero.UnitStatus.Contains(UnitStatuses.Killed) && PlayerIdExtensions.ToOriginal(hero.Player) <= 0 && hero.Owner is null)
                 {
-                    _ = heroes.AddAbility(hero, hero.OfferToJoin(source.Player) ? 10 : 1);
+                    heroes.Add(new CalledHero(hero, Weight: hero.OfferToJoin(source.Player) ? 10 : 1));
                 }
             }
         }
@@ -180,8 +190,8 @@ public class CallHero : Spell
         if (heroes.Count != 0)
         {
             RandSeed = GetEngine().StrategicMap.Random(16777215);
-            int index = heroes.RandomChanceItemB(0);
-            result = heroes[index].First;
+            int index = heroes.PickWeightedIndex(weight: calledHero => calledHero.Weight, bonus: 0);
+            result = heroes[index].Hero;
         }
         else
         {

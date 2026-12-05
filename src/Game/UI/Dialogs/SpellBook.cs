@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWSpellBook.pas.
 using System.Globalization;
-using Aow.Engine.Collections;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
@@ -145,7 +144,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     private SpellId? _researchedSpell = null;
     private ExecuteDoneEvent? _done;
     private PlayerMagicEventLog? _event;
-    private DoubleItemList _playerPages;
+    private PlayerSpellPages _playerPages;
 
     // AoWSpellBook.pas:393
     public void FinishDialog()
@@ -309,8 +308,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
             if (Mode == 0)
             {
                 StrategicMap strategicMap = UI.Engine.StrategicMap;
-                _playerPages.Count = PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer) + 1;
-                _playerPages.List[PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer)] = new DoubleItemList.DoubleItem(First: (int)_spellType, Second: Page);
+                _playerPages.Remember(PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer), spellType: _spellType, page: Page);
             }
 
             if (PageKind == 1)
@@ -831,8 +829,9 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         if (ValidateHero())
         {
             StrategicMap strategicMap = UI.Engine.StrategicMap;
-            _spellType = (SpellType)_playerPages[PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer)].First;
-            Page = _playerPages[PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer)].Second;
+            PlayerSpellPages.PlayerSpellPage stored = _playerPages.Recall(PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer));
+            _spellType = stored.SpellType;
+            Page = stored.Page;
             if (_hero.Casting())
             {
                 SetPageKind(0);
@@ -908,12 +907,8 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     // AoWSpellBook.pas:197
     public void SpellBookCreate()
     {
-        DoubleItemList.DoubleItem defaults = new(First: 2, Second: 0);
         _spells = new SpellList();
-        _playerPages = new DoubleItemList
-        {
-            Default = defaults
-        };
+        _playerPages = new PlayerSpellPages();
     }
 
     // AoWSpellBook.pas:206
@@ -922,7 +917,6 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         _ = (_activation?.Release());
         _activation = null;
 
-        _playerPages?.Dispose();
         _spells?.Dispose();
     }
 

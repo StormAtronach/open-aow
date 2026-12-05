@@ -343,3 +343,46 @@ switch every pick draws from `RandSeed`, as the original does.
 | oracle, scenarios, frames | emulated: the oracle runner and the frame verification harness start each host with the switch, because the scenario runs and the native references drew the move sounds from `RandSeed`. The token trace baselines record those draws |
 | port rules in the oracle layer | not emulated: the oracle layer also plays one scenario without the switch, five times, and requires equal token traces from runs in one process and in two, after unrelated identity hashes, and with a viewport that watches and sounds other moves (`testing.md` section 3.3). It fails when a sample pick that a watched move selects draws from `RandSeed`, today the move sound through `SfxSequence.Play`. It runs no drawing code and reaches no other sound pick. A control runs the first and the narrow run again with the switch and requires their traces to differ, so the pass fails once the scenario no longer has such a move |
 | segment replay of a recording (issue 343) | not in the gate yet. When it joins the gate, it runs without the switch, because it compares continuous and resumed play of the port. With the switch the move sound draws from `RandSeed` again, on frames that unsaved sequence counters select |
+
+## 11. A lower player's spell page forgets the higher pages (issue 456)
+
+**Original.** The spell book keeps the page each seated player last opened in `FPlayerPages`, a
+`TDoubleItemList` (`AoWSpellBook.pas` 151). `SpellBookCreate` sets the list default to spell type 2
+and page 0 (`AoWSpellBook.pas` 201 to 203), the Global page. While the book is not in combat,
+`UpdateSpellPages` sets the count to the seated player index plus one and writes that slot
+(`AoWSpellBook.pas` 626 to 628). A shorter count drops every higher index. The next read of a
+missing slot is the default (`AoWSpellBook.pas` 536 to 537). Storing a lower player's page forgets
+every higher player's page. The list is UI memory and is not in a save.
+
+**Port.** `PlayerSpellPages.Remember` writes only that player's slot. A gap grows as the Global page
+0. `Recall` of a player who has no stored page returns the Global page 0. Under the gate's emulation
+switch (`AOW_EMULATE_ORIGINAL_BUGS=1`, `GateSwitches.EmulateOriginalBugs`) a remember of a lower
+player drops every higher player's page, as the original count did.
+
+| layer | handling |
+|---|---|
+| product tests | `PlayerSpellPageTests.RememberKeepsAHigherPlayersPage` stores player 0, then player 2, then player 0 again, and player 2's page remains. `EmulationForgetsHigherPagesWhenALowerPlayerIsStored` drops that page under the switch. `EmulationRefillsAForgottenPage` remembers player 2, then player 0 under the switch, then player 2 again, and the gap stays the Global page 0 until that later remember stores page 7. `ANeverStoredPlayerRecallsTheGlobalPage` returns the Global page 0 with the switch off and on |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, and a spell book opened in a compared run keeps the original's forgetting. The page list is not part of a save |
+| persistence | unaffected. The change adds no stored state |
+
+## 12. Sort keys compare by wrapping subtraction (issue 456)
+
+**Original.** `CompareDoubleItemBAscending` returns `Item1.B - Item2.B` and
+`CompareDoubleItemBDescending` returns `Item2.B - Item1.B` (`Engine.pas` 5292 to 5305). Delphi
+integer subtraction wraps. `int.MaxValue - int.MinValue` wraps to -1, so that pair sorts the
+opposite way from a non-wrapping comparison. `DiplomaticAction.Day` is a persisted `Int32` with
+no range check on load, and `ListIdealPeaceWarPlayers` subtracts it from the map day before the
+sort. A save can present the overflowing pair.
+
+**Port.** `SortDelphiAscending` and `SortDelphiDescending` compare with `int.CompareTo` when the
+emulation switch is off. Under the switch (`AOW_EMULATE_ORIGINAL_BUGS=1`,
+`GateSwitches.EmulateOriginalBugs`) they use the same unchecked subtraction, `key(left) - key(right)`
+ascending and `key(right) - key(left)` descending. The two wrappers cover every key sort that
+replaced `DoubleItemList`, present and future. `RecordList` and `QuadItemList` keep their own
+compares. The quicksort itself is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `WrappedSortExtremeKeysFollowTheSwitch` sorts `int.MaxValue` then `int.MinValue` ascending and descending with the switch off and on. `WrappedSortDeclareWarDaysSplitPeaceAndWar` builds the three-player save input: map day 0, declare-war days 2147483619 and 2147483618, and checks the peace and war lists under both switch states |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a save whose action day overflows sorts as the original does. The gate scenarios hold no such day, and the switch still keeps the order |
+| persistence | unaffected. The stored day is the same integer. The comparison runs during play, not during a load |

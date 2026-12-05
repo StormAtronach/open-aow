@@ -925,10 +925,6 @@ type,TDivineStorm,Aow.Game.Draw.Animations.DivineStorm
 type,TDivineStormSpell,Aow.Game.Magic.Spells.DivineStormSpell
 type,TDominateAbility,Aow.Game.Magic.Abilities.DominateAbility
 type,TDominatedAbility,Aow.Game.Magic.Abilities.DominatedAbility
-type,TDoubleItem,Aow.Engine.Collections.DoubleItemList.DoubleItem
-type,TDoubleItemList,Aow.Engine.Collections.DoubleItemList
-type,TDoubleItemList`1,Aow.Game.Engine.Collections.DoubleItemList`1
-type,TDoubleItem`1,Aow.Game.Engine.Collections.DoubleItem`1
 type,TDrawCellEvent`1,Aow.Rtl.DrawCellEvent`1
 type,TDungeon,Aow.Game.World.Structures.Dungeon
 type,TDungeonResource,Aow.Game.World.Structures.Dungeon.Resource

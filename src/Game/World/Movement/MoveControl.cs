@@ -354,12 +354,12 @@ public partial class MoveControl(GameMap owner) : IDisposable
         {
             Settings.SetupLevel(pathFindingStep.Location.MapLevel);
             SetMapL(Map.MapContainer.GetMapLevel(pathFindingStep.Location.MapLevel));
-            int direction = pathFindingStep.MovePointLines[0].First;
-            int count = pathFindingStep.MovePointLines[0].Second;
+            int direction = pathFindingStep.MovePointLines[0].Direction;
+            int count = pathFindingStep.MovePointLines[0].Count;
             int x = default;
             int y = default;
             HexGeometry.CenterHexNumberToHex(pathFindingStep.Location.X, pathFindingStep.Location.Y, hexNumber: direction, ref x, ref y);
-            pathFindingStep.MovePointLines.Delete(0);
+            pathFindingStep.MovePointLines.RemoveAt(0);
             int processed = _processedCount;
             ProcessHex(MapLevel.GetField(x, y), direction, count: count - 1);
             processed = _processedCount - processed;
