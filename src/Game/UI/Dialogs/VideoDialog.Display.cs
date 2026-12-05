@@ -1,4 +1,5 @@
 #nullable disable warnings
+using Aow.Game.Draw;
 using Aow.Game.Host;
 
 namespace Aow.Game.UI.Dialogs;
@@ -29,6 +30,9 @@ public sealed partial class VideoDialog
         ModeChanged = false;
     }
 
+    // AoWVideoDlg.pas:150. A size switches the full screen to it, or switches the window to full
+    // screen. No size switches full screen to the window, whose back surfaces follow its size. The
+    // port's one controller serves both modes, and the host's full screen flag tells them apart.
     public void ChangeResolution(int width, int height)
     {
         IGameHost? form = GameHost.MainForm;
@@ -37,13 +41,47 @@ public sealed partial class VideoDialog
             return;
         }
 
-        if (width == 0 || height == 0)
+        Display display = form.Display;
+        if (width != 0)
         {
-            (width, height) = form.Display.Host.ClientSize;
+            if (display.Host.Fullscreen)
+            {
+                if (width != display.BackSurfaceWidth || height != display.BackSurfaceHeight)
+                {
+                    display.ResizeBackSurfaces(width, height);
+                    UI.MapWindow.MapViewer?.ResetStaticSurface();
+                    if (Window.Visible)
+                    {
+                        Window.FreeBackSurface();
+                    }
+                }
+            }
+            else
+            {
+                // The swap handler sizes the full screen (AoWUnit.pas:448, FullscreenSize).
+                _ = display.SwapDisplayController();
+            }
+        }
+        else if (display.Host.Fullscreen)
+        {
+            _ = display.SwapDisplayController();
+        }
+        else
+        {
+            (int clientWidth, int clientHeight) = display.Host.ClientSize;
+            display.ResizeBackSurfaces(clientWidth, clientHeight);
         }
 
-        form.Display.ResizeBackSurfaces(width, height);
+        UpdateModes();
+        UI.General.ResetLayout();
     }
+
+    /// <summary>The size a switch to full screen takes (AoWUnit.pas:448 `DisplaySwapDC`): the scene
+    /// size when resolution switches are allowed, else the chosen display size.</summary>
+    public (int Width, int Height) FullscreenSize()
+        => UI.Engine.Registry.GetAllowResolutionSwitches() && _sceneWidth > 0 && _sceneHeight > 0
+            ? (_sceneWidth, _sceneHeight)
+            : (DisplayWidth, DisplayHeight);
 
     public int CurrentMode()
     {

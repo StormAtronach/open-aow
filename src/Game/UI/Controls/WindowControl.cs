@@ -109,6 +109,10 @@ public class WindowControl(Component? owner) : UIComponent(owner)
 
     public Surface? BackSurface { get; protected set; }
 
+    // AoWVideoDlg.pas:157 frees a visible window's back surface after a resolution switch, and the
+    // next draw creates it again (VerifyBackSurface).
+    public void FreeBackSurface() => BackSurface = null;
+
     public SizedRectangle BackRectangle { get; internal set; }
 
     [Published]

@@ -16,7 +16,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     private SDL_Window* _window;
     private SDL_Renderer* _renderer;
     private SDL_Texture* _texture;
-    private int _width, _height, _windowedScale;
+    // The image is the back surface the game draws. Its scale is fixed at start (graphics.md 7.4).
+    // Windowed, the image follows the window, and the image's minimum size is the size the window
+    // was created for.
+    private int _width, _height;
+    private readonly int _minimumWidth, _minimumHeight;
     private readonly InputMapper _input = new();
     private byte[] _upload = [];
     private bool _disposed;
@@ -40,10 +44,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             // Real pixels on a scaled Windows desktop, instead of a bitmap the system stretches.
             _ = SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
             Check(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO));
-            _width = width;
-            _height = height;
-            _windowedScale = scale;
-            _window = SDL_CreateWindow(title, w: checked(width * scale), h: checked(height * scale), flags: SDL_WindowFlags.SDL_WINDOW_RESIZABLE | SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY | (hidden ? SDL_WindowFlags.SDL_WINDOW_HIDDEN : 0));
+            _width = _minimumWidth = width;
+            _height = _minimumHeight = height;
+            // The window starts hidden at the minimum image, takes its size at the scale and its place
+            // on the desktop below, and shows only then, so no small window flashes first.
+            _window = SDL_CreateWindow(title, w: width, h: height, flags: SDL_WindowFlags.SDL_WINDOW_RESIZABLE | SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WindowFlags.SDL_WINDOW_HIDDEN);
             if (_window is null)
             {
                 throw Error();
@@ -55,7 +60,22 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 throw Error();
             }
 
-            Check(SDL_SetWindowMinimumSize(_window, min_w: width, min_h: height));
+            // The window coordinates are points. On a high-density display a point is several pixels,
+            // and the scale counts pixels, so the window is sized again in points for its pixel size.
+            Scale = FittingScale(scale);
+            if (Scale != scale)
+            {
+                HostLog.Information(RtlHost.Logger, text: $"SDL: scale {scale} puts {width} by {height} past the desktop, the run uses scale {Scale}");
+            }
+
+            Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
+            SetMinimumWindowSize();
+            PlaceWindow();
+            if (!hidden)
+            {
+                Check(SDL_ShowWindow(_window));
+            }
+
             Check(SDL_SetRenderDrawColor(_renderer, r: 0, g: 0, b: 0, a: 255));
             CreateTexture();
             if (HasFocus)
@@ -89,20 +109,100 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         }
     }
 
-    private (int Width, int Height) WindowSize()
+    /// <summary>The window's size in pixels, which the scale divides (a point can be several pixels).</summary>
+    private (int Width, int Height) WindowPixelSize()
     {
-        int w, h;
-        Check(SDL_GetWindowSize(_window, w: &w, h: &h));
-        return (w, h);
+        int width, height;
+        Check(SDL_GetWindowSizeInPixels(_window, w: &width, h: &height));
+        return (width, height);
     }
 
+    // Window coordinates for a size in pixels, rounded up so that the window holds the pixels.
+    private int ToPoints(int pixels)
+    {
+        float density = SDL_GetWindowPixelDensity(_window);
+        return density > 0 ? (int)Math.Ceiling(pixels / density) : pixels;
+    }
+
+    // The minimum window holds the minimum image at the scale. A change of pixel density (a move to
+    // another display) changes it in points.
+    private void SetMinimumWindowSize()
+        => Check(SDL_SetWindowMinimumSize(_window, min_w: ToPoints(checked(_minimumWidth * Scale)), min_h: ToPoints(checked(_minimumHeight * Scale))));
+
+    // The owner's decision (issue 454, graphics.md 7.4): when the minimum image at the requested
+    // scale does not fit the desktop's usable area less the window frame, the run takes the largest
+    // scale that fits, at least 1. Only the start decides it, a resize never changes the scale.
+    private int FittingScale(int requested)
+    {
+        SDL_Rect usable;
+        if (!SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(_window), rect: &usable))
+        {
+            HostLog.Information(RtlHost.Logger, text: $"SDL: desktop usable area unknown ({SDL_GetError()}), the run keeps scale {requested}");
+            return requested;
+        }
+
+        (int top, int left, int bottom, int right, bool measured) = WindowFrame();
+        float density = SDL_GetWindowPixelDensity(_window);
+        int scale = FittingScale(requested, usableWidth: usable.w, usableHeight: usable.h, top, left, bottom, right, density, _minimumWidth, _minimumHeight);
+        HostLog.Information(RtlHost.Logger, text: $"SDL: usable area {usable.w} by {usable.h} points, window frame {(measured ? "measured" : "unknown, allowance")} top {top} left {left} bottom {bottom} right {right}, density {density}, scale {scale}");
+        return scale;
+    }
+
+    // A resize keeps the window's top left corner, so the start centers the framed window in the
+    // usable area of the display the scale was fitted to, after it took its size.
+    private void PlaceWindow()
+    {
+        SDL_DisplayID display = SDL_GetDisplayForWindow(_window);
+        SDL_Rect usable;
+        int width, height;
+        Check(SDL_GetWindowSize(_window, w: &width, h: &height));
+        if (!SDL_GetDisplayUsableBounds(display, rect: &usable))
+        {
+            Check(SDL_SetWindowPosition(_window, x: SDL_WINDOWPOS_CENTERED_DISPLAY(display), y: SDL_WINDOWPOS_CENTERED_DISPLAY(display)));
+            return;
+        }
+
+        (int top, int left, int bottom, int right, _) = WindowFrame();
+        int x = usable.x + left + ((usable.w - left - right - width) / 2), y = usable.y + top + ((usable.h - top - bottom - height) / 2);
+        Check(SDL_SetWindowPosition(_window, x, y));
+    }
+
+    /// <summary>The frame SDL allows for top, sides and bottom when it cannot measure the window's
+    /// frame at start (X11 and Wayland decorate the window late): a title bar and a border of a
+    /// common desktop, in points, so that an unknown frame never lets the window pass the desktop.</summary>
+    public const int FrameAllowanceTop = 64, FrameAllowanceEdge = 16;
+
+    // The window's frame in points, or the allowance when the platform cannot tell yet.
+    private (int Top, int Left, int Bottom, int Right, bool Measured) WindowFrame()
+    {
+        int top, left, bottom, right;
+        return SDL_GetWindowBordersSize(_window, top: &top, left: &left, bottom: &bottom, right: &right)
+            ? (top, left, bottom, right, true)
+            : (FrameAllowanceTop, FrameAllowanceEdge, FrameAllowanceEdge, FrameAllowanceEdge, false);
+    }
+
+    /// <summary>The largest scale at most the requested one at which the minimum image and the window's
+    /// frame fit the usable area, at least 1 (graphics.md 7.4).</summary>
+    internal static int FittingScale(int requested, int usableWidth, int usableHeight, int top, int left, int bottom, int right, float density, int minimumWidth, int minimumHeight)
+    {
+        density = density > 0 ? density : 1;
+        int pixelWidth = (int)((usableWidth - left - right) * density), pixelHeight = (int)((usableHeight - top - bottom) * density);
+        return Math.Clamp(Math.Min(pixelWidth / minimumWidth, pixelHeight / minimumHeight), 1, requested);
+    }
+
+    // Windowed, the image sits at the run's scale, centered in what the pixel division leaves over,
+    // while the window holds the minimum size. A window held below it (a compositor that ignores the
+    // minimum, a move to a smaller display) and full screen take the largest whole scale that fits,
+    // so the whole image shows (graphics.md 7.4).
     private DisplayViewport Viewport
     {
         get
         {
-            int w, h;
-            Check(SDL_GetCurrentRenderOutputSize(_renderer, w: &w, h: &h));
-            return DisplayViewport.Fit(_width, _height, w, h);
+            int outputWidth, outputHeight;
+            Check(SDL_GetCurrentRenderOutputSize(_renderer, w: &outputWidth, h: &outputHeight));
+            return Fullscreen || outputWidth < _width * Scale || outputHeight < _height * Scale
+                ? DisplayViewport.Fit(_width, _height, outputWidth, outputHeight)
+                : new(Width: _width, Height: _height, Scale: Scale, Left: (outputWidth - (_width * Scale)) / 2, Top: (outputHeight - (_height * Scale)) / 2, OutputWidth: outputWidth, OutputHeight: outputHeight);
         }
     }
 
@@ -119,14 +219,27 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         return Viewport.Map(outputX, outputY);
     }
 
+    /// <summary>The size the game's screen has, in game pixels. Windowed it is the window's pixel
+    /// size divided by the scale, at least the minimum image, so the back surfaces follow the
+    /// window as the original's windowed display controller followed its form's client area. In
+    /// full screen it is the image the game chose.</summary>
     public (int Width, int Height) ClientSize
     {
         get
         {
             OnThread();
-            return (_width, _height);
+            if (Fullscreen)
+            {
+                return (_width, _height);
+            }
+
+            (int pixelWidth, int pixelHeight) = WindowPixelSize();
+            return (Math.Max(_minimumWidth, pixelWidth / Scale), Math.Max(_minimumHeight, pixelHeight / Scale));
         }
     }
+
+    /// <summary>Window pixels per game pixel, fixed for the run.</summary>
+    public int Scale { get; }
 
     public (int Width, int Height) DesktopSize
     {
@@ -165,11 +278,6 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         _width = newWidth;
         _height = newHeight;
         CreateTexture();
-        Check(SDL_SetWindowMinimumSize(_window, min_w: _width, min_h: _height));
-        if (!Fullscreen)
-        {
-            Check(SDL_SetWindowSize(_window, w: _width * _windowedScale, h: _height * _windowedScale));
-        }
     }
 
     public bool HasFocus
@@ -202,11 +310,6 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             if (SDL_GetCurrentVideoDriver() == "wayland")
             {
                 Check(SDL_SyncWindow(_window));
-            }
-
-            if (!value)
-            {
-                Check(SDL_SetWindowSize(_window, w: _width * _windowedScale, h: _height * _windowedScale));
             }
         }
     }
@@ -440,16 +543,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     _input.Leave(sink);
                     ShowSystemCursor(true);
                     break;
-                case SDL_EVENT_WINDOW_RESIZED:
-                    if (!Fullscreen)
-                    {
-                        int scale = Math.Max(1, (int)Math.Round(Math.Min((double)ev.window.data1 / _width, (double)ev.window.data2 / _height), mode: MidpointRounding.AwayFromZero));
-                        _windowedScale = scale;
-                        if (ev.window.data1 != _width * scale || ev.window.data2 != _height * scale)
-                        {
-                            Check(SDL_SetWindowSize(_window, w: _width * scale, h: _height * scale));
-                        }
-                    }
+                case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                    // Every resize that changes the pixels comes here, a change of pixel density too.
+                    SetMinimumWindowSize();
                     (int width, int height) = ClientSize;
                     sink.Resize(width, height);
                     break;
@@ -525,7 +621,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     break;
                 case SDL_EVENT_WINDOW_MOVED:
                     break;
-                case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                case SDL_EVENT_WINDOW_RESIZED:
                     break;
                 case SDL_EVENT_WINDOW_METAL_VIEW_RESIZED:
                     break;
