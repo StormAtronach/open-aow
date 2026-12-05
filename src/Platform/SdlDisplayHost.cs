@@ -46,8 +46,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             Check(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO));
             _width = _minimumWidth = width;
             _height = _minimumHeight = height;
-            // The window starts at the minimum image, and takes its size at the scale below.
-            _window = SDL_CreateWindow(title, w: width, h: height, flags: SDL_WindowFlags.SDL_WINDOW_RESIZABLE | SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY | (hidden ? SDL_WindowFlags.SDL_WINDOW_HIDDEN : 0));
+            // The window starts hidden at the minimum image, takes its size at the scale and its place
+            // on the desktop below, and shows only then, so no small window flashes first.
+            _window = SDL_CreateWindow(title, w: width, h: height, flags: SDL_WindowFlags.SDL_WINDOW_RESIZABLE | SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WindowFlags.SDL_WINDOW_HIDDEN);
             if (_window is null)
             {
                 throw Error();
@@ -69,6 +70,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
             Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
             SetMinimumWindowSize();
+            PlaceWindow();
+            if (!hidden)
+            {
+                Check(SDL_ShowWindow(_window));
+            }
+
             Check(SDL_SetRenderDrawColor(_renderer, r: 0, g: 0, b: 0, a: 255));
             CreateTexture();
             if (HasFocus)
@@ -141,6 +148,25 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         return scale;
     }
 
+    // A resize keeps the window's top left corner, so the start centers the framed window in the
+    // usable area of the display the scale was fitted to, after it took its size.
+    private void PlaceWindow()
+    {
+        SDL_DisplayID display = SDL_GetDisplayForWindow(_window);
+        SDL_Rect usable;
+        int width, height;
+        Check(SDL_GetWindowSize(_window, w: &width, h: &height));
+        if (!SDL_GetDisplayUsableBounds(display, rect: &usable))
+        {
+            Check(SDL_SetWindowPosition(_window, x: SDL_WINDOWPOS_CENTERED_DISPLAY(display), y: SDL_WINDOWPOS_CENTERED_DISPLAY(display)));
+            return;
+        }
+
+        (int top, int left, int bottom, int right, _) = WindowFrame();
+        int x = usable.x + left + ((usable.w - left - right - width) / 2), y = usable.y + top + ((usable.h - top - bottom - height) / 2);
+        Check(SDL_SetWindowPosition(_window, x, y));
+    }
+
     /// <summary>The frame SDL allows for top, sides and bottom when it cannot measure the window's
     /// frame at start (X11 and Wayland decorate the window late): a title bar and a border of a
     /// common desktop, in points, so that an unknown frame never lets the window pass the desktop.</summary>
@@ -157,22 +183,24 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     /// <summary>The largest scale at most the requested one at which the minimum image and the window's
     /// frame fit the usable area, at least 1 (graphics.md 7.4).</summary>
-    private static int FittingScale(int requested, int usableWidth, int usableHeight, int top, int left, int bottom, int right, float density, int minimumWidth, int minimumHeight)
+    internal static int FittingScale(int requested, int usableWidth, int usableHeight, int top, int left, int bottom, int right, float density, int minimumWidth, int minimumHeight)
     {
         density = density > 0 ? density : 1;
         int pixelWidth = (int)((usableWidth - left - right) * density), pixelHeight = (int)((usableHeight - top - bottom) * density);
         return Math.Clamp(Math.Min(pixelWidth / minimumWidth, pixelHeight / minimumHeight), 1, requested);
     }
 
-    // Windowed, the image sits at the run's scale, centered in what the pixel division leaves over.
-    // In full screen it takes the largest whole scale that fits the screen (graphics.md 7.4).
+    // Windowed, the image sits at the run's scale, centered in what the pixel division leaves over,
+    // while the window holds the minimum size. A window held below it (a compositor that ignores the
+    // minimum, a move to a smaller display) and full screen take the largest whole scale that fits,
+    // so the whole image shows (graphics.md 7.4).
     private DisplayViewport Viewport
     {
         get
         {
             int outputWidth, outputHeight;
             Check(SDL_GetCurrentRenderOutputSize(_renderer, w: &outputWidth, h: &outputHeight));
-            return Fullscreen
+            return Fullscreen || outputWidth < _width * Scale || outputHeight < _height * Scale
                 ? DisplayViewport.Fit(_width, _height, outputWidth, outputHeight)
                 : new(Width: _width, Height: _height, Scale: Scale, Left: (outputWidth - (_width * Scale)) / 2, Top: (outputHeight - (_height * Scale)) / 2, OutputWidth: outputWidth, OutputHeight: outputHeight);
         }

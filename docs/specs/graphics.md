@@ -545,43 +545,49 @@ surface; `Present(surface)` uploads the rows (`SDL_UpdateTexture` with the surfa
 draws the texture into the window with `SDL_RenderTexture`, then `SDL_RenderPresent`. The texture
 is recreated when the back surface size changes.
 
-Scaling policy: the back surface is the game's logical screen. The scale is a whole number of
-window pixels per game pixel, set at start (`--scale`, 1 by default) and kept for the run.
-Windowed, the game's resolution follows the window, as the original's windowed display controller
-sized the back surfaces to its form's client area (issue 454): `ClientSize` is the window's size in
-pixels divided by the scale, rounded down, so a larger window shows more of the map. A resize
-never changes the scale or snaps the window. The image sits at the scale, centered in the less
-than one game pixel the division leaves over. The window's minimum size is 640 by 480 game pixels
-at the scale. When that minimum does not fit the desktop's usable area less the window frame, the
-run takes the largest scale that fits, at least 1, once at start, and logs the change. The window
-frame comes from `SDL_GetWindowBordersSize`. Where the platform cannot answer it at start (X11 and
-Wayland decorate a window late), the frame is unknown, not zero: the host subtracts an allowance of
-64 points at the top and 16 points at each other edge, and the log line names which path the run
-took. A resize
-never changes the scale, and the minimum window is 640 by 480 times the scale the run took (the
-owner's decision on issue 454, 2026-12-04). On a high-density display the window's pixel size is what is divided, and the
-window's sizes in points follow from the pixel density. A resize reaches the game in the event
-pump after the frame is presented, so the frame at a resize boundary shows the previous image in
-the new window, cropped or padded, and the next frame has the new size. The port accepts that one
-frame. Fullscreen uses the desktop mode (`SDL_WINDOW_FULLSCREEN` with the
-borderless desktop size), draws the back surface centered with the largest integer scale that fits,
-and letterboxes the rest in black. There is no mode switching. The game's own resolution logic
-(`VideoDialog`: `FDisplayWidth`, `FDisplayHeight` for play, 640 by 480 for the title scene when
+Scaling policy: the back surface is the game's logical screen. The scale is a whole number of window
+pixels per game pixel, set at start (`--scale`, 1 by default) and kept for the run. Windowed, the
+game's resolution follows the window, as the original's windowed display controller sized the back
+surfaces to its form's client area (issue 454): `ClientSize` is the window's size in pixels divided
+by the scale, rounded down, so a larger window shows more of the map. A resize never changes the
+scale or snaps the window. While the window holds its minimum size, the image sits at the scale,
+centered in the less than one game pixel the division leaves over. A window held below the minimum
+(a compositor that ignores it, a move to a smaller display) draws the image with the largest whole
+scale that fits, as full screen does, so the whole image shows. That fit equals the run's scale
+whenever the minimum holds. The window's minimum size is 640 by 480 game pixels at the scale. When
+that minimum does not fit the desktop's usable area less the window frame, the run takes the largest
+scale that fits, at least 1, once at start, and logs the change. The minimum window is then 640 by
+480 times the scale the run took (the owner's decision on issue 454, 2026-12-04). The window frame
+comes from `SDL_GetWindowBordersSize`. Where the platform cannot answer it at start (X11 and Wayland
+decorate a window late), the frame is unknown, not zero: the host subtracts an allowance of 64
+points at the top and 16 points at each other edge, and the log line names which path the run took.
+The window is created hidden, takes its size at the scale, is centered with its frame in the usable
+area of the display the scale was fitted to, and shows only then. On a high-density display the
+window's pixel size is what is divided, and the window's sizes in points follow from the pixel
+density. A resize reaches the game in the event pump after the frame is presented, so the frame at a
+resize boundary shows the previous image in the new window, cropped or padded, and the next frame
+has the new size. The port accepts that one frame.
+
+Fullscreen uses the desktop mode (`SDL_WINDOW_FULLSCREEN` with the borderless desktop size), draws
+the back surface centered with the largest integer scale that fits, and letterboxes the rest in
+black. The display's own video mode never changes. The game's own resolution logic (`VideoDialog`:
+`FDisplayWidth`, `FDisplayHeight` for play, 640 by 480 for the title scene when
 `AllowResolutionSwitches` is set, `ChangeResolution` in `ApplyVideoSettings`) is kept and acts on
-the back surface size: `ChangeResolution(W, H)` resizes the back surfaces in full screen and switches the window to full
-screen, `ChangeResolution(0, 0)` switches full screen to the window and sizes the back surfaces to
-it (`AoWVideoDlg.pas:150`). A switch to full screen takes the size the original's `DisplaySwapDC`
-gave its full screen controller: the scene size when resolution switches are allowed, else the
-chosen display size. A switch to the window marks the windowed mode, as `DisplayActivateDC` did.
-In full screen `ChangeResolution` switches when either dimension differs, as the original's
-`ChangeResolution` tests (`AoW.exe` 0x40b2d3). The original's `TDDrawFullScrDC.SwitchResolution`
-then changed the mode only when both dimensions differed (`DisplayC.pas`), a bug the port does not
-keep: a size that shares one dimension with the current one switches too. The registry's `DisplayMode` (0 windowed, 1 full screen) maps to the fullscreen flag. The game
-clamps the toolkit's layout to at least 640 by 480 (`DisplayResizeBackSurface`).
+the back surface size: `ChangeResolution(W, H)` resizes the back surfaces in full screen and
+switches the window to full screen, `ChangeResolution(0, 0)` switches full screen to the window and
+sizes the back surfaces to it (`AoWVideoDlg.pas:150`). A switch to full screen takes the size the
+original's `DisplaySwapDC` gave its full screen controller: the scene size when resolution switches
+are allowed, else the chosen display size. A switch to the window marks the windowed mode, as
+`DisplayActivateDC` did. In full screen `ChangeResolution` switches when either dimension differs,
+as the original's `ChangeResolution` tests (`AoW.exe` 0x40b2d3). The original's
+`TDDrawFullScrDC.SwitchResolution` then changed the mode only when both dimensions differed
+(`DisplayC.pas`), a bug the port does not keep: a size that shares one dimension with the current
+one switches too. The registry's `DisplayMode` (0 windowed, 1 full screen) maps to the fullscreen
+flag. The game clamps the toolkit's layout to at least 640 by 480 (`DisplayResizeBackSurface`).
 
 Mouse coordinates are mapped back through the same scale and offset to back-surface pixels, so
 `GetMousePosition` returns what the original returned on a 1:1 window. A position in the margin
-around the image, the full screen letterbox and the windowed centring margin alike, maps to the
+around the image, the full screen letterbox and the windowed centering margin alike, maps to the
 nearest edge pixel and is inside, so edge scrolling keeps working past the image (the owner's
 decision, issue 137). Only a position off the window's output is outside.
 
@@ -617,8 +623,9 @@ map cursor image at `(X - 25, Y - 25)`, blended with a pulsing alpha when the se
 busy, a secondary cursor image at `(X - 15, Y - 20)`, and the interface cursor from `UIGraphics.Cursors`
 outside a game. The host hides the system cursor while the pointer is over the window's output,
 the margin around the image included, since a position there maps to the edge pixel (issue 137),
-and shows it when the pointer leaves the window (`SDL_HideCursor`, `SDL_ShowCursor`). `GetCursorRectangle` and `FLastCursorRectangle` only drive
-`FCursorChanged`, a hint the toolkit uses to redraw the cursor's old place; they are transcribed.
+and shows it when the pointer leaves the window (`SDL_HideCursor`, `SDL_ShowCursor`).
+`GetCursorRectangle` and `FLastCursorRectangle` only drive `FCursorChanged`, a hint the toolkit uses
+to redraw the cursor's old place; they are transcribed.
 
 ### 7.6 Headless
 

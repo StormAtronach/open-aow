@@ -80,14 +80,15 @@ the two settings stay writable for a user who keeps data elsewhere.
 
 ## 3. Window, presenter and input
 
-The window is created at 640 by 480 game pixels times the scale (`graphics.md` 7.4), title from
-`Application.Title`, resizable, with `SDL_WINDOW_HIGH_PIXEL_DENSITY` on so that the scale counts
-real pixels. A resize changes the game's resolution, never the scale. `IDisplayHost` (`graphics.md` section 8)
-is implemented over an `SDL_Renderer` with a streaming `SDL_PIXELFORMAT_XRGB1555` texture. `Present`
-uploads and draws. `ClientSize` reports the window's size in pixels divided by the scale when
-windowed, and the image size in full screen. `PointerPosition` maps the pointer through the scale
-and the margin around the image, a margin point to the nearest edge pixel (`graphics.md` 7.4). `HasFocus` is the keyboard focus flag. `ShowSystemCursor` toggles
-`SDL_ShowCursor`.
+The window is created at 640 by 480 game pixels times the scale the run took (`graphics.md` 7.4),
+title from `Application.Title`, resizable, with `SDL_WINDOW_HIGH_PIXEL_DENSITY` on so that the scale
+counts real pixels. A resize changes the game's resolution, never the scale. `IDisplayHost`
+(`graphics.md` section 8) is implemented over an `SDL_Renderer` with a streaming
+`SDL_PIXELFORMAT_XRGB1555` texture. `Present` uploads and draws. `ClientSize` reports the window's
+size in pixels divided by the scale when windowed, and the image size in full screen.
+`PointerPosition` maps the pointer through the scale and the margin around the image, a margin point
+to the nearest edge pixel (`graphics.md` 7.4). `HasFocus` is the keyboard focus flag.
+`ShowSystemCursor` toggles `SDL_ShowCursor`.
 
 `Present` waits for the vertical blank (`SDL_SetRenderVSync` with interval 1), so a scrolled frame
 never tears. The game's limiter (`graphics.md` 7.2) keeps its 33 ms target, which is two refreshes

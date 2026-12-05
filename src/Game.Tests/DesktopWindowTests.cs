@@ -189,8 +189,10 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
     [Fact]
     public unsafe void AScaleTooLargeForTheDesktopTakesTheLargestThatFitsOnceAtStart()
     {
-        using Window window = new(scale: 8);
-        LogDensity("scale 8 requested");
+        // A scale no desktop holds, so the cap always acts.
+        const int requested = 1_000;
+        using Window window = new(scale: requested);
+        LogDensity("scale 1000 requested");
         SDL_Rect usable;
         Assert.True(SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(SdlWindow()), rect: &usable), userMessage: SDL_GetError());
         int scale = window.Host.Scale;
@@ -207,10 +209,18 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         }
 
         float density = SDL_GetWindowPixelDensity(SdlWindow());
-        int expected = Math.Clamp(Math.Min((int)((usable.w - left - right) * density) / 640, (int)((usable.h - top - bottom) * density) / 480), 1, 8);
+        int expected = Math.Clamp(Math.Min((int)((usable.w - left - right) * density) / 640, (int)((usable.h - top - bottom) * density) / 480), 1, requested);
         _output.WriteLine($"frame measured {measured}: top {top} left {left} bottom {bottom} right {right}, expected scale {expected}");
         Assert.Equal(expected, scale);
-        Assert.True(scale < 8);
+
+        // The framed window lies inside the usable area: the start places it after sizing it.
+        int windowX, windowY, windowWidth, windowHeight;
+        Assert.True(SDL_GetWindowPosition(SdlWindow(), x: &windowX, y: &windowY));
+        Assert.True(SDL_GetWindowSize(SdlWindow(), w: &windowWidth, h: &windowHeight));
+        _output.WriteLine($"window at {windowX}, {windowY}, {windowWidth} by {windowHeight} points, usable from {usable.x}, {usable.y}");
+        Assert.True(windowX - left >= usable.x && windowY - top >= usable.y
+            && windowX + windowWidth + right <= usable.x + usable.w && windowY + windowHeight + bottom <= usable.y + usable.h,
+            userMessage: $"framed window {windowX - left}, {windowY - top} to {windowX + windowWidth + right}, {windowY + windowHeight + bottom} past usable {usable.x}, {usable.y} to {usable.x + usable.w}, {usable.y + usable.h}");
         Assert.Equal((ToPoints(640 * scale), ToPoints(480 * scale)), (minimumWidth, minimumHeight));
         Assert.Equal((640 * scale, 480 * scale), WindowPixels());
         Assert.Equal((640, 480), window.Host.ClientSize);
@@ -222,6 +232,18 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         Assert.Equal(scale, window.Host.Scale);
         Assert.Equal((700, 500), window.BackSurface);
     }
+
+    // The start scale's arithmetic with hand-computed values: a measured frame, the allowance on each
+    // side of a boundary, pixel density 2, and a desktop smaller than the minimum image.
+    [Theory]
+    [InlineData(8, 3_840, 2_064, 58, 13, 13, 13, 1f, 4)] // 3814 / 640 = 5, 1993 / 480 = 4
+    [InlineData(3, 1_920, 1_040, SdlDisplayHost.FrameAllowanceTop, SdlDisplayHost.FrameAllowanceEdge, SdlDisplayHost.FrameAllowanceEdge, SdlDisplayHost.FrameAllowanceEdge, 1f, 2)] // 960 / 480 = 2
+    [InlineData(3, 1_920, 1_039, SdlDisplayHost.FrameAllowanceTop, SdlDisplayHost.FrameAllowanceEdge, SdlDisplayHost.FrameAllowanceEdge, SdlDisplayHost.FrameAllowanceEdge, 1f, 1)] // 959 / 480 = 1
+    [InlineData(8, 1_920, 1_080, 0, 0, 0, 0, 2f, 4)] // 3840 / 640 = 6, 2160 / 480 = 4
+    [InlineData(3, 1_920, 1_080, 0, 0, 0, 0, 2f, 3)] // the request bounds it
+    [InlineData(4, 600, 400, 0, 0, 0, 0, 1f, 1)] // at least 1
+    public void TheStartScaleIsTheLargestWholeScaleThatFits(int requested, int usableWidth, int usableHeight, int top, int left, int bottom, int right, float density, int expected)
+        => Assert.Equal(expected, SdlDisplayHost.FittingScale(requested, usableWidth, usableHeight, top, left, bottom, right, density, minimumWidth: 640, minimumHeight: 480));
 
     [Fact]
     public void FullScreenKeepsItsResolutionAndTheWindowComesBackAtItsSize()
