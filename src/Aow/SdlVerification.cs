@@ -92,8 +92,42 @@ internal static unsafe class SdlVerification
                 throw new InvalidOperationException("The display accepted a call from another thread.");
             }
         }
-        Console.WriteLine("SDL PASS: two window lifecycles, vsync switch, positive and negative pitch, texture resize, key repeat, focus, close refusal and acceptance, thread ownership");
+        VerifyRgb555Expansion();
+        Console.WriteLine("SDL PASS: two window lifecycles, vsync switch, positive and negative pitch, texture resize, key repeat, focus, close refusal and acceptance, thread ownership, 555 expansion equal to SDL_ConvertPixels");
         return 0;
+    }
+
+    /// <summary>
+    /// The presenter expands 555 pixels itself. The screen keeps the colors SDL gave an XRGB1555
+    /// texture only while the expansion equals SDL_ConvertPixels for every pixel value.
+    /// </summary>
+    private static void VerifyRgb555Expansion()
+    {
+        // One more than the 32,768 colors, so the row ends in a partial vector and the scalar tail runs.
+        const int count = 32_769;
+        ushort[] source = new ushort[count];
+        for (int i = 0; i < count; i++)
+        {
+            source[i] = (ushort)(i % 32_768);
+        }
+
+        uint[] expanded = new uint[count];
+        uint[] converted = new uint[count];
+        Rgb555Expansion.ExpandRow(source, destination: expanded);
+        fixed (ushort* sourcePixels = source)
+        fixed (uint* convertedPixels = converted)
+        {
+            if (!SDL_ConvertPixels(width: count, height: 1, src_format: SDL_PixelFormat.SDL_PIXELFORMAT_XRGB1555, src: (nint)sourcePixels, src_pitch: count * 2, dst_format: SDL_PixelFormat.SDL_PIXELFORMAT_XRGB8888, dst: (nint)convertedPixels, dst_pitch: count * 4))
+            {
+                throw new InvalidOperationException(SDL_GetError());
+            }
+        }
+
+        int matching = expanded.AsSpan().CommonPrefixLength(converted);
+        if (matching != count)
+        {
+            throw new InvalidOperationException($"555 expansion of 0x{source[matching]:X4} gave 0x{expanded[matching]:X8}, SDL gives 0x{converted[matching]:X8}.");
+        }
     }
 
     private static void Push(SDL_Event ev)
