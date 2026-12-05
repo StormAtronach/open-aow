@@ -1,23 +1,52 @@
-using System.Runtime.CompilerServices;
-
 namespace Aow.Rtl.Localize;
 
-public sealed record TranslationTarget(string ClassName, string PropertyName, int Options = 0);
+public sealed record TranslationTarget(string ClassName, string PropertyName, int Options = 0)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("TranslationTarget does not support identity hashing on the game thread (issue 417).");
+}
 
 public static class TranslatorProperties
 {
     internal sealed record Binding(Type Type, string Name, Func<Component, string[]> Read,
-        Action<Component, string[]> Write, bool IsList);
+        Action<Component, string[]> Write, bool IsList)
+    {
+        // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+        public override int GetHashCode()
+            => throw new NotSupportedException("Binding does not support identity hashing on the game thread (issue 417).");
+    }
 
-    private static readonly Dictionary<(Type, string), Binding> s_bindings = [];
+    // Keyed by the property name only: a Type key takes the type's identity hash, which moves the
+    // game thread's hash sequence (issue 417). The few bindings of one name are told apart by
+    // reference equality of their types.
+    private static readonly Dictionary<string, List<Binding>> s_bindings = [];
 
     public static void Register<T>(string name, Func<T, string> read, Action<T, string> write) where T : Component
-        => s_bindings[(typeof(T), name)] = new(typeof(T), name, Read: component => [read((T)component)],
-            Write: (component, values) => write((T)component, values[0]), IsList: false);
+        => Add(new(typeof(T), name, Read: component => [read((T)component)],
+            Write: (component, values) => write((T)component, values[0]), IsList: false));
+
+    private static void Add(Binding binding)
+    {
+        if (!s_bindings.TryGetValue(binding.Name, out List<Binding>? bindings))
+        {
+            s_bindings.Add(binding.Name, bindings = []);
+        }
+
+        int index = bindings.FindIndex(existing => existing.Type == binding.Type);
+        if (index < 0)
+        {
+            bindings.Add(binding);
+        }
+        else
+        {
+            bindings[index] = binding;
+        }
+    }
 
     public static void RegisterStrings<T>(string name, Func<T, DelphiStringCollection?> read) where T : Component
     {
-        s_bindings[(typeof(T), name)] = new(typeof(T), name, Read: component =>
+        Add(new(typeof(T), name, Read: component =>
         {
             DelphiStringCollection? strings = read((T)component);
             return strings is null ? [] : [.. Enumerable.Range(0, strings.Count).Select(i => strings[i])];
@@ -42,16 +71,24 @@ public static class TranslatorProperties
             {
                 strings.EndUpdate();
             }
-        }, IsList: true);
+        }, IsList: true));
     }
 
     internal static Binding? Find(Type type, string name)
     {
+        if (!s_bindings.TryGetValue(name, out List<Binding>? bindings))
+        {
+            return null;
+        }
+
         for (Type? current = type; current is not null; current = current.BaseType)
         {
-            if (s_bindings.TryGetValue((current, name), out Binding? binding))
+            foreach (Binding binding in bindings)
             {
-                return binding;
+                if (binding.Type == current)
+                {
+                    return binding;
+                }
             }
         }
 
@@ -61,7 +98,10 @@ public static class TranslatorProperties
 
 public class IvCustomTranslator(Component? owner = null) : Component(owner)
 {
-    private ConditionalWeakTable<Component, Dictionary<string, string[]>> _nativeValues = [];
+    // The untranslated values of each translated component, found by reference. A weak table
+    // takes each component's identity hash on the game thread (issue 417). The ephemeron entries
+    // keep the weak table's lifetime.
+    private readonly EphemeronList<Component, Dictionary<string, string[]>> _nativeValues = new();
 
     public string DictionaryName { get; set; } = "AoW";
     public IList<TranslationTarget> TargetsData { get; } = [];
@@ -76,7 +116,10 @@ public class IvCustomTranslator(Component? owner = null) : Component(owner)
         }
     }
 
-    public void ClearNativeValues() => _nativeValues = [];
+    public void ClearNativeValues() => _nativeValues.Clear();
+
+    private Dictionary<string, string[]> NativeValues(Component component)
+        => _nativeValues.GetOrAdd(component, create: static () => []);
 
     public void Translate(Component module)
     {
@@ -105,7 +148,7 @@ public class IvCustomTranslator(Component? owner = null) : Component(owner)
                     continue;
                 }
 
-                Dictionary<string, string[]> values = _nativeValues.GetOrCreateValue(component);
+                Dictionary<string, string[]> values = NativeValues(component);
                 if (!values.TryGetValue(name, out string[]? native))
                 {
                     native = binding.Read(component);

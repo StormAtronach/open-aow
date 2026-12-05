@@ -81,7 +81,10 @@ public readonly struct MsgArg : IUnion, IEquatable<MsgArg>
     // A type pattern on this union builds the reference case from any object, so the override unboxes.
     public override bool Equals(object? obj) => obj is not null && obj.GetType() == typeof(MsgArg) && Equals((MsgArg)obj);
 
-    public override int GetHashCode() => IsZero ? 0 : kind == Case.Integer ? bits : RuntimeHelpers.GetHashCode(reference);
+    // The reference case hashes by identity, which takes the next value of the game thread's
+    // hash sequence (issue 417). No table keys a slot, so the hash throws and equality stays.
+    public override int GetHashCode()
+        => throw new NotSupportedException("MsgArg does not support identity hashing on the game thread (issue 417).");
 
     public static bool operator ==(MsgArg left, MsgArg right) => left.Equals(right);
 

@@ -4,7 +4,6 @@ using Aow.Game.Combat;
 using Aow.Game.UI.Controls;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -19,7 +18,8 @@ public sealed partial class CombatMapEvents
         }
         else
         {
-            switch (Random(3))
+            // The song is presentation: it comes from the sound generator (issue 417).
+            switch (SoundRandom.Pick(3))
             {
                 case 0:
                     _ = AudioPlayback.PlaySong("Songs\\Combat\\Defend.IT", fadeOut: 2, fadeIn: 0, loop: true);

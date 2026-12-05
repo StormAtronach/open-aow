@@ -4,7 +4,12 @@ using Aow.Game.Session;
 namespace Aow.Headless;
 
 /// <summary>One next node the world map draws from the current scenario's first three paths.</summary>
-internal sealed record ScenarioOffer(int Id, int Index, string FileName, string PathDescription);
+internal sealed record ScenarioOffer(int Id, int Index, string FileName, string PathDescription)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("ScenarioOffer does not support identity hashing on the game thread (issue 417).");
+}
 
 /// <summary>
 /// The paths the world map offers, and the name the host accepts for one of them. The fourth path

@@ -268,5 +268,10 @@ internal static class ImageTree
         return node;
     }
 
-    private readonly record struct Located(TableEntry Entry, SchemaProperty? Property, int Ordinal, int Start, int End);
+    private readonly record struct Located(TableEntry Entry, SchemaProperty? Property, int Ordinal, int Start, int End)
+    {
+        // The default hash reaches the identity hash of a reference field, and game code takes no identity hash (issue 417).
+        public override int GetHashCode()
+            => throw new NotSupportedException("Located does not support identity hashing on the game thread (issue 417).");
+    }
 }

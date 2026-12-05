@@ -9,7 +9,6 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Events;
 
@@ -53,7 +52,8 @@ public partial class PrisonersJoinEventLog(CustomNode? owner, EngineObject holde
                     int index = dungeon.Prisoners.Units.GetUnit(i).UnitGraphicsResourceIndex;
                     if (GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(index) is not null)
                     {
-                        int random = Random(15);
+                        // The sample is presentation: it comes from the sound generator (issue 417).
+                        int random = SoundRandom.Pick(15);
                         UnitGraphicsResource? unitGraphicsResource = GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(index);
                         _ = unitGraphicsResource.SfxLibraries[3].Play(0, volume: 100, looped: false, delay: random, panning: SamplePanning.Center, callback: null);
                     }

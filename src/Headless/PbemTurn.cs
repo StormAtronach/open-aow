@@ -234,6 +234,10 @@ internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder
 /// </summary>
 internal sealed record EmailGameFacts(int UniqueLocalId, int UniqueId, int SecurityId, int LastDay, string Status)
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("EmailGameFacts does not support identity hashing on the game thread (issue 417).");
+
     public static EmailGameFacts Of(StrategicMap map, PlayerId? seat)
     {
         PbemPlayerSettings settings = map.Players.GetPlayers(seat)?.PbemSettings ?? throw new InvalidOperationException("The seat has no email settings.");

@@ -226,6 +226,10 @@ public sealed class PairListNode(IReadOnlyList<(sbyte First, sbyte Second)> pair
 /// </summary>
 public sealed record FrameTable(int Default, IReadOnlyList<int> Items)
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("FrameTable does not support identity hashing on the game thread (issue 417).");
+
     /// <summary>Whether two frame tables hold the same default and the same items.</summary>
     public bool ValueEquals(FrameTable other) => other.Default == Default && other.Items.SequenceEqual(Items);
 }
@@ -239,6 +243,10 @@ public sealed record FrameTable(int Default, IReadOnlyList<int> Items)
 /// </summary>
 public sealed record SequenceLayer
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("SequenceLayer does not support identity hashing on the game thread (issue 417).");
+
     public string Library { get; init; } = "";
     public byte Layer { get; init; }
     public byte Speed { get; init; }
@@ -477,7 +485,12 @@ public sealed class DefaultListNode(int width, long defaultValue, IReadOnlyList<
 }
 
 /// <summary>One slot of a keyed dynamic member: an object node or the stored null.</summary>
-public readonly record struct SlotEntry(int Slot, TreeValue Value);
+public readonly record struct SlotEntry(int Slot, TreeValue Value)
+{
+    // The default hash reaches the identity hash of a reference field, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("SlotEntry does not support identity hashing on the game thread (issue 417).");
+}
 
 /// <summary>
 /// The objects of a keyed dynamic member, in stored order. The slot is the stored id less the

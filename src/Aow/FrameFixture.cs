@@ -590,7 +590,12 @@ internal sealed class FrameFixture
 
     private string Get(string key) => _values.TryGetValue(key, out string? value) ? value : _defaults.TryGetValue(key, out value) ? value : throw new InvalidDataException($"Missing fixture field {key}");
 
-    private sealed record Snapshot(string Name, int Day, int Frame);
+    private sealed record Snapshot(string Name, int Day, int Frame)
+    {
+        // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+        public override int GetHashCode()
+            => throw new NotSupportedException("Snapshot does not support identity hashing on the game thread (issue 417).");
+    }
 
     private (int X, int Y) Pair(string key)
     {
@@ -668,7 +673,12 @@ internal sealed class FrameFixture
         return result;
     }
 
-    private sealed record Click(int At, int X, int Y, int Button, bool Double, int? Key, string? Clock, int? Day, int? KeyDown, int Repeat, int? Hex, int? Hy, bool DoubleUI, bool MoveOnly);
+    private sealed record Click(int At, int X, int Y, int Button, bool Double, int? Key, string? Clock, int? Day, int? KeyDown, int Repeat, int? Hex, int? Hy, bool DoubleUI, bool MoveOnly)
+    {
+        // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+        public override int GetHashCode()
+            => throw new NotSupportedException("Click does not support identity hashing on the game thread (issue 417).");
+    }
 
     private List<Click> Clicks()
     {

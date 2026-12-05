@@ -9,7 +9,7 @@ namespace Aow.Game.AI;
 // One explicit registration per action class keeps descriptor identity in the game lists.
 public sealed class AIPlayerActionClass
 {
-    private static readonly Catalog<Type, AIPlayerActionClass> s_catalog = new("AI player action class");
+    private static readonly Catalog<TypeKey, AIPlayerActionClass> s_catalog = new("AI player action class");
     private readonly Func<int> _priority;
 
     private AIPlayerActionClass(EngineClass engineClass, Func<int> priority, AIPlayerProcessPhases supportedPhases)

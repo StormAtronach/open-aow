@@ -108,7 +108,9 @@ public sealed class MsgArgTests
         Assert.True(empty == zero);
         Assert.True(zero == nil);
         Assert.True(nil == empty);
-        Assert.Equal(empty.GetHashCode(), zero.GetHashCode());
+        // The hash throws (issue 417). The reference case hashes by identity.
+        _ = Assert.Throws<NotSupportedException>(() => empty.GetHashCode());
+        _ = Assert.Throws<NotSupportedException>(() => reference.GetHashCode());
         // An integer equals the same integer only.
         Assert.True(one == (MsgArg)1);
         Assert.True(one != zero);

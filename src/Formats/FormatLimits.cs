@@ -6,6 +6,10 @@ namespace Aow.Formats;
 /// </summary>
 public sealed record FormatLimits
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("FormatLimits does not support identity hashing on the game thread (issue 417).");
+
     public long DecompressedBytes { get; init; } = 256L * 1024 * 1024;
     public int Depth { get; init; } = 128;
     public long Nodes { get; init; } = 4_000_000;

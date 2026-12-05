@@ -4,7 +4,12 @@ using Aow.Game.World.Map;
 namespace Aow.Headless;
 
 /// <summary>One player at the end of a run.</summary>
-internal sealed record PlayerEnd(int Id, string Type, string Status, string GameOver);
+internal sealed record PlayerEnd(int Id, string Type, string Status, string GameOver)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("PlayerEnd does not support identity hashing on the game thread (issue 417).");
+}
 
 /// <summary>
 /// The map's end state. <see cref="How"/> is win, loss, turn-limit or allied-victory when the
@@ -16,6 +21,10 @@ internal sealed record RunEnd(
     IReadOnlyList<PlayerEnd> Players,
     string? How)
 {
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("RunEnd does not support identity hashing on the game thread (issue 417).");
+
     public static RunEnd Capture(StrategicMap map, bool ended)
     {
         int wonCount = 0;

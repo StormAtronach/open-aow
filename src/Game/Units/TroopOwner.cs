@@ -11,6 +11,10 @@ namespace Aow.Game.Units;
 /// </summary>
 public readonly union TroopOwner(Army, UnitList, HeroLibrary, HeroList, UnitUserList)
 {
+    // The default hash reaches the identity hash of the case object, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("TroopOwner does not support identity hashing on the game thread (issue 417).");
+
     /// <summary>
     /// The owner a troop stores, read from the untyped owner. A troop admits only these kinds, so
     /// another kind is an error in the troop and throws.

@@ -8,7 +8,7 @@ namespace Aow.Game.Draw.Images;
 
 public sealed class LibraryImageClass
 {
-    private static readonly Catalog<Type, LibraryImageClass> s_catalog = new("library image class");
+    private static readonly Catalog<TypeKey, LibraryImageClass> s_catalog = new("library image class");
     private readonly Func<CustomImageLibrary?, LibraryImage> _create;
 
     private LibraryImageClass(Type type, int classId, byte classVersion, string name, Func<CustomImageLibrary?, LibraryImage> create)

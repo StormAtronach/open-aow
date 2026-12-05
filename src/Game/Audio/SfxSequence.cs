@@ -3,8 +3,6 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Audio;
 
 // FID. A sound effect: its children are TSFX, one of them plays (at random)
@@ -30,11 +28,11 @@ public sealed class SfxSequence(CustomNode? owner) : OwningNode(owner), IChildLi
     // Sound.pas:1052
     public Sfx GetSfx(int index) => this[index];
 
-    // Sound.pas:1063
-    public Sample? Play() => Count != 0 ? this[Random(Count)].Play() : null;
+    // Sound.pas:1063. The sample comes from the sound generator, not from RandSeed (issue 417).
+    public Sample? Play() => Count != 0 ? this[SoundRandom.Pick(Count)].Play() : null;
 
-    // Sound.pas:1071
-    public Sample? Play(int volume, bool looped, int delay, SamplePanning panning, Action<Sample, SampleCallbackMode>? callback) => Count != 0 ? this[Random(Count)].Play(volume, looped, delay, panning, callback) : null;
+    // Sound.pas:1071. The sample comes from the sound generator, not from RandSeed (issue 417).
+    public Sample? Play(int volume, bool looped, int delay, SamplePanning panning, Action<Sample, SampleCallbackMode>? callback) => Count != 0 ? this[SoundRandom.Pick(Count)].Play(volume, looped, delay, panning, callback) : null;
 
     public int Id { get; private set; }
 }

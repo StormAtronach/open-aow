@@ -8,6 +8,9 @@ public sealed class StructureView(string name)
 
     public override string ToString() => name;
 
+    // The name's hash, not the identity hash: the catalogs key by the view, and game code takes no identity hash (issue 417). Equality stays by reference.
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(name);
+
     // Nothing to open, or the kind already ran its own action.
     public static StructureView None { get; } = new("None");
     // Screens the info window button and a double click on the map open.

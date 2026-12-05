@@ -143,7 +143,8 @@ public sealed class CoreTests
         Assert.True(pointer != pointer + 1);
         Assert.True(pointer.Equals((object)Ptr<int>.To(pointer.Array, index: 0)));
         Assert.False(pointer.Equals(0));
-        Assert.Equal(pointer.GetHashCode(), Ptr<int>.To(pointer.Array, index: 0).GetHashCode());
+        // The hash throws (issue 417). The backing array hashes by identity.
+        _ = Assert.Throws<NotSupportedException>(() => pointer.GetHashCode());
         _ = Assert.Throws<InvalidOperationException>(() => pointer - Ptr<int>.Alloc(1));
         Ptr<int>.Copy(pointer, destination: pointer + 1, count: 3);
         Assert.Equal((int[])[1, 1, 2, 3, 0], pointer.Array);

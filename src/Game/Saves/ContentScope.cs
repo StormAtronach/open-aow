@@ -10,7 +10,9 @@ namespace Aow.Game.Saves;
 /// </summary>
 public sealed class ContentScope(ValidationContext context, JsonObject root, DocumentNodePath rootPath)
 {
-    private readonly Dictionary<ReferenceDomain, IReadOnlySet<long>> _domains = [];
+    // Found by reference. A table keyed by the domain takes its identity hash on the game thread
+    // (issue 417). A document has a few domains.
+    private readonly List<(ReferenceDomain Domain, IReadOnlySet<long> Identities)> _domains = [];
 
     public ValidationContext Context { get; } = context;
 
@@ -25,11 +27,16 @@ public sealed class ContentScope(ValidationContext context, JsonObject root, Doc
 
     public IReadOnlySet<long> Identities(ReferenceDomain domain)
     {
-        if (!_domains.TryGetValue(domain, out IReadOnlySet<long>? identities))
+        foreach ((ReferenceDomain collected, IReadOnlySet<long> identities) in _domains)
         {
-            _domains[domain] = identities = domain.Collect(Root);
+            if (ReferenceEquals(collected, domain))
+            {
+                return identities;
+            }
         }
 
-        return identities;
+        IReadOnlySet<long> added = domain.Collect(Root);
+        _domains.Add((domain, added));
+        return added;
     }
 }

@@ -259,11 +259,11 @@ only and never mints a baseline. `--record-hash-samples` (issue 417) samples
 recording and replay. It is diagnostic only and never mints a baseline. A fault of the recorder
 stops the recording and leaves the game state alone, and `run.json` names it. Trace formatting and
 trace writes run inside the isolated call per event, so no recorder or trace-writer fault throws on
-the game thread or shifts its identity hashes. The recorder reads and changes nothing the game
-saves: the oracle runner records every scenario, and the saves stay equal to the native ones. The
-recorder adds no identity hash to the game thread, which the game reads as addresses for animation
-phases (`FrameFixtureInputs`): an animation phase moves a move sound, and the sound draws from the
-global `RandSeed` that the AI also draws from. So it searches lists by reference, its reflection,
+the game thread. The recorder reads and changes nothing the game saves: the oracle runner records
+every scenario, and the saves stay equal to the native ones. The game once read identity hashes as
+addresses for animation phases, so a recorder hash on the game thread moved a move sound and the
+`RandSeed` draw behind it (issue 417). The game now reads the address stand-in instead (section
+3.3), and the recorder still searches lists by reference, while its reflection,
 tree writing and trace writing run on a thread of their own, and the document backend maps the
 captured trees after the game, when `events.jsonl` is written. That thread can still fill a cache
 the game thread later reads. The saves of the fourteen oracle scenarios and the random traces
@@ -306,8 +306,16 @@ the same input give identical saves. What the recovery verified about the origin
   `FDefendersSeed` before every call and stores it back after (`AoWHSMap.PAS:2703-2711`), and
   `ReadWrite` ends with `RandSeed := FDefendersSeed`. Drawing code sets `RandSeed` from frame
   counters and positions (`GlobalEnchantmentSpells.pas:707, 1597`, `Animation.pas:547`, restored at
-  571) without reaching the logic, and a clock-seeded `System.Random` exists only in e-mail games
-  (`Diplomacy.pas:2547, 2569`). The shim's `Random` is exact (`rtl-shim.md`), and the harness fixes
+  571), and other drawing code draws from it. The AI draws without a reseed
+  (`AIPlayerControl.GetRandomGroupBehavior`), so its draws depend on every draw before them. The
+  headless host draws no pixels, but the frame handlers of the effect sprites run on every frame in
+  every host and draw from `RandSeed`: `WorldEffectHexSprite.NewFrame` after a Water Mastery, Earth
+  Mastery, Crusade, Spell Ward, Hatred or Harmony cast, and in a tactical battle
+  `BattleEffectSprite.NewFrame` and the move indicator of `TacticalBattleUnitHexSprite.NewFrame`.
+  No save holds a strategic effect sprite, so while one is active a headless run's AI draws depend
+  on resumption and on which moves animate. Issue 457 moves these draws, and the drawing draws and
+  writes of a windowed host, onto a generator of their own. A clock-seeded `System.Random` exists
+  only in e-mail games (`Diplomacy.pas:2547, 2569`). The shim's `Random` is exact (`rtl-shim.md`), and the harness fixes
   the seed as above.
 - The clock. There is no `GetTickCount` in the source. `timeGetTime` is read only in
   `GetElapsedMilliSeconds` (`GFXE.pas:12857`), in editor profiling and in the DirectPlay ping. The
@@ -324,7 +332,30 @@ the same input give identical saves. What the recovery verified about the origin
   `TacticalCombat.HostPlayer` (Delphi `TTacticalCombat`) to 0 in `Execute`, because without a human it stays -1
   (`AoWTC.pas:5103-5107`). The harness has the same option (`--tactical`), applied at the same two
   points, so the tactical resolver is covered by the `heroes` tactical runs.
-- Object addresses: `IdentityHash.Of` replaces them (`transpiler.md` N7). Fixture captures pin
+- Object addresses: the address stand-in replaces them (`ObjectAddress`, `transpiler.md` N7,
+  issue 417). An engine object draws it the first time the game reads it, from a sequence of the
+  reading thread that `GameEngine.Create` restarts, so the stand-in follows the order of the
+  game's first reads since the engine was created: drawing, the move sound and `Integer(obj)`
+  reads count, and so does any other reader, a debugger evaluation or a diagnostic included. No
+  identity hash enters it, so an unrelated hash moves nothing. A save holds no stand-in, so a game
+  resumed from a save numbers its objects afresh. Under port rules no game rule reads it: the move
+  sound, which reads it, picks its sample from a generator of its own (`deviations.md` section 10),
+  so in the headless host the AI's `RandSeed` draws do not depend on which sounds played. The
+  effect sprites' frame handlers still draw from `RandSeed` in every host (random numbers above),
+  and drawing code in a windowed host draws from it and sets it (issue 457). Under the emulation
+  switch the move sound draws from `RandSeed` as the original's did, and the token traces of the
+  oracle record those draws. Every compared layer runs with the switch, so the gate covers the port
+  rules through one pass of the oracle layer: the small scenario for 5 turns without the switch,
+  three runs in one process (the third after a thousand unrelated identity hashes), one in a fresh
+  process and one with a narrow viewport, all with equal token traces. The pass fails when a sample
+  pick that a watched move selects draws from `RandSeed`, which today is the move sound through
+  `SfxSequence.Play`. It runs no drawing code, and small's 5 turns reach no other sound pick, so
+  the six picks outside `SfxSequence.Play` are held by
+  `SoundRandomTests.EverySoundPickInTheGameTakesTheSoundGenerator` alone, an IL scan of the product
+  assemblies for a method that both draws from a game generator and plays a sound. A control keeps
+  the pass able to see the move sound: it runs the first and the narrow run again with the switch,
+  where the move sound draws from `RandSeed`, and requires their traces to differ. The emulated
+  layers show that the switch keeps the original's draws. Fixture captures pin
   animation and water through `address_animation_phase` and `water_variant_phase`. Saves hold no
   paths or addresses: the original gave equal saves from runs in different directories.
 - Uninitialized reads. The recovered source marks six (`AoWReg.pas:268, 295`, `Ability.PAS:352`,

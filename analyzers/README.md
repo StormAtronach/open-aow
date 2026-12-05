@@ -1,6 +1,6 @@
 # OpenAoW analyzers
 
-Three Roslyn analyzers check rules of AGENTS.md and of the design that the .editorconfig style
+Four Roslyn analyzers check rules of AGENTS.md and of the design that the .editorconfig style
 rules do not cover. The first two come with code fixes. `Aow.Analyzers.csproj` builds them. `Tests/` holds their
 tests, which run with the product's `dotnet test OpenAow.slnx`.
 
@@ -9,6 +9,7 @@ tests, which run with the product's `dotnet test OpenAow.slnx`.
 | AOW0001 | Named arguments (issue 325) | warning | names the arguments of the call |
 | AOW0002 | Integer-to-enum conversions only in read and write code (issues 333 and 357) | warning | a constant cast becomes the enum member of that value |
 | AOW0003 | Engine code refers only to the engine, Aow.Rtl and Aow.Formats (issue 311) | warning | none |
+| AOW0004 | No identity hash outside the sites the allow list names (issue 417) | warning | none |
 
 ## Where the analyzers live and how builds load them
 
@@ -205,3 +206,78 @@ across the boundary adds its line only by a decision recorded in its issue.
 
 The list starts at the references that stay after the cuts of issue 311: the references to
 `GameEngine` itself, which the `IEngine` interface of issue 335's design takes over.
+
+## AOW0004: identity hashes
+
+The runtime takes an object's first identity hash from a sequence of the thread that asks for
+it, so the value depends on the runtime version, the thread and every hash taken before, and on
+nothing in the game. The game once read identity hashes as object addresses: an address picked an
+animation phase, the phase picked a move sound, and the sound drew from the global `RandSeed`, so
+an unrelated hash moved later random draws (issue 417). The game now reads the address stand-in
+of `ObjectAddress`, a number each engine object takes at construction, and this rule keeps
+identity hashes out of product code, so no game value can come to depend on one again.
+
+The analyzer reports each operation that can take one, or that hashes a key whose hash throws:
+
+- the creation of a hashed collection whose key hashes by identity: `Dictionary`, `HashSet`,
+  `OrderedDictionary`, `ConcurrentDictionary`, the frozen and immutable sets and dictionaries and
+  their builders, `KeyedCollection`, a lookup, `Hashtable`, `HybridDictionary` and the non-generic
+  `OrderedDictionary`, by `new`, a target-typed `new()`, a collection expression, a derived class,
+  `Activator.CreateInstance` or a library call that returns one, and every `ConditionalWeakTable`,
+  which hashes its keys by identity whatever their type,
+- a member call or an indexer on such a collection wherever it was created, so a table that
+  arrives as a parameter, a field value or the result of another assembly is reported where it is
+  used,
+- a LINQ operator that hashes its elements or keys (`Distinct`, `Union`, `Intersect`, `Except`
+  and their `By` forms, `GroupBy`, `GroupJoin`, `Join`, `LeftJoin`, `RightJoin`, `ToLookup`,
+  `ToDictionary`, `ToHashSet`, `CountBy`, `AggregateBy`, and the frozen and immutable `To`
+  operators), query syntax included,
+- a hash call: `GetHashCode` on a value whose hash is an identity hash (`base.GetHashCode()` of
+  a class over `object` too), `HashCode.Combine` and `HashCode.Add` of such a value,
+  `EqualityComparer<T>.Default.GetHashCode`, `ReferenceEqualityComparer.GetHashCode` and every
+  `RuntimeHelpers.GetHashCode`.
+
+A key hashes by identity when its default hash reaches `RuntimeHelpers.GetHashCode`: a class
+without a hash of its own, `object`, an interface, an array, a delegate, a `Type` or another
+reflection object, a record class (its synthesized hash takes the `Type` of its
+`EqualityContract`), a type parameter, and a struct, a tuple, a `KeyValuePair`, a `Nullable` or a
+record struct that holds one of these in a field. A type parameter constrained to `Enum` hashes
+its value. A hand-written `GetHashCode` counts as a hash of its own, and the analyzer checks the
+calls it makes where it is written. A hand-written `GetHashCode` whose body only throws (the
+carriers of issue 417) is reported like an identity hash, so a table keyed by a carrier fails the
+build rather than the run.
+
+A comparer argument decides the hash. `ReferenceEqualityComparer` hashes by identity. The default
+comparer, a null comparer and a `StringComparer` leave the key's hash. A comparer of a concrete
+type is its own hash, checked where that type is written. A comparer whose static type is an
+interface or an abstract class (an `IEqualityComparer<T>` parameter, say) can be any comparer at
+run time, so it counts as an identity hash.
+
+Limits, each because no exact rule is possible from the source alone:
+
+- A collection reached only through an interface other than a lookup (`IDictionary<TKey, TValue>`,
+  `IReadOnlySet<T>`) is reported where it is created, not where it is used, since a sorted table
+  implements the same interfaces and hashes nothing.
+- A `GetHashCode` declared in another assembly is read from metadata, which holds no body, so its
+  throw is not seen. The carrier test of the game tests covers those types at run time.
+- A comparer passed inside a collection expression (`[with(comparer)]`) is not read: the
+  collection counts as one with the default comparer.
+- Reflection other than `Activator.CreateInstance` (`MakeGenericType`, `Invoke`) is not followed.
+
+A generic type or method that hashes a key of its type parameter marks the parameter with
+`[HashKey]` (`Aow.Rtl.HashKeyAttribute`). The site in the generic code then passes, and the
+analyzer checks each type argument given for the parameter where the type or a type derived
+from it is created, where the method is called and where an indexer of the type is read. A parameter without the attribute is reported at the hashed site.
+
+The allow list is `IdentityHashAllowList.csv` beside the analyzer project, passed to every
+product project as an additional file. Its header is `member,key,reason`. Each line names one
+kept site: the documentation id of the member that holds it (as AOW0002 finds it), the key type
+as the diagnostic message writes it, and the reason the site stays. The list holds one site
+today, the diagnostic hash sampler of the token recorder, which runs only when a run asks for it
+and never in a run that mints a baseline. One line allows every site of that key in that member. The
+diagnostic message carries the start of the line to add. An entry that matches no site of the
+compilation that declares its member is reported at its line as stale, and a line without the
+three fields as malformed.
+
+The tests of `src` are opted out in .editorconfig: they run on threads of their own, never on
+the game thread of a run.

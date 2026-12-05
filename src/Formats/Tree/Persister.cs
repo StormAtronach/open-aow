@@ -39,7 +39,12 @@ public delegate void LoadErrorHandler(string message, out bool continueLoad);
 /// <param name="Path">The document path of the object, as <c>root.TransferSettings.Units[0]</c>.</param>
 /// <param name="Message">The message the load's handler received.</param>
 /// <param name="Error">The exception that ended the read of the object.</param>
-public sealed record DroppedObject(string ClassName, string Path, string Message, Exception Error);
+public sealed record DroppedObject(string ClassName, string Path, string Message, Exception Error)
+{
+    // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("DroppedObject does not support identity hashing on the game thread (issue 417).");
+}
 
 /// <summary>
 /// The children of one node, in stored order. A stored child has its owner, is not shared and

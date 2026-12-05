@@ -12,6 +12,10 @@ public readonly record struct PointerArg(uint Value);
 [Union]
 public readonly struct FormatArg : IUnion
 {
+    // The default hash reaches the identity hash of a reference field, and game code takes no identity hash (issue 417).
+    public override int GetHashCode()
+        => throw new NotSupportedException("FormatArg does not support identity hashing on the game thread (issue 417).");
+
     private enum Case : byte { None, Integer, Boolean, Char, Extended, String, Object, Pointer }
 
     private readonly long bits;

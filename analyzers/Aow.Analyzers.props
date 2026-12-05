@@ -13,5 +13,7 @@
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)EnumCastAllowList.txt" />
     <!-- The allow list of AOW0003 (EngineBoundaryAllowList.csv beside this file). -->
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)EngineBoundaryAllowList.csv" />
+    <!-- The allow list of AOW0004 (IdentityHashAllowList.csv beside this file). -->
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)IdentityHashAllowList.csv" />
   </ItemGroup>
 </Project>

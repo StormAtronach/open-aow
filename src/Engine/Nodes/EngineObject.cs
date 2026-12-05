@@ -11,7 +11,7 @@ namespace Aow.Engine.Nodes;
 
 // _owner
 [DebuggerDisplay("{ToString(),nq}")]
-public class EngineObject : IDisposable, IPersistable, IOwned
+public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
 {
     // Engine.pas:2461
     public const int ClassId = 80;
@@ -34,6 +34,17 @@ public class EngineObject : IDisposable, IPersistable, IOwned
     }
 
     private protected EngineObject? ConstructionHolder { get; private set; }
+
+    /// <summary>
+    /// The stand-in for the object's Delphi address (issue 417), drawn from the address sequence
+    /// the first time the game reads it: the animation phases, texture variants and Integer(Obj)
+    /// reads take it. An object the game creates and never draws (a token event a replay injects,
+    /// an AI scratch object) takes no number, so it moves no address of a drawn object. A first
+    /// read moves the numbers of every object read after it, so the member is explicit and hidden
+    /// from the debugger: only the readers that go through <see cref="ObjectAddress.Of"/> take one.
+    /// </summary>
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    int IAddressed.Address => field != 0 ? field : field = ObjectAddress.Next();
 
     // The Delphi pre-inherited statements run after capture and before any inherited body. The
     // owner reaches the hook before the base body assigns it to this instance.
