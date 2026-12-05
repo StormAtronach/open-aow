@@ -147,7 +147,6 @@ M:Aow.Game.World.Structures.CityEnchantmentIdConversions.<G>$8E8D400D7F2A8B18DCE
 M:Aow.Game.World.Structures.Dungeon.GeneratePrisoners
 M:Aow.Game.World.Structures.ExplorationSite.ExecuteTokenEvent(Aow.Game.Commands.StructureTokenEvent,Aow.Game.Net.TokenExecutor)~Aow.Game.Net.ExecuteResult
 M:Aow.Game.World.Structures.ExplorationSite.GenerateDefenders
-M:Aow.Game.World.Structures.ProductionPlace.MessageProc(Aow.Engine.Nodes.EngineMessage@,Aow.Engine.Nodes.EngineObject)
 M:Aow.Game.World.Terrain.Gems.GenerateGemsAmount
 M:Aow.Headless.DirectedInputs.EquipItems
 M:Aow.Rtl.Host.PhysicalFileSystem.SetAttributes(System.String,System.Int32)~System.Int32

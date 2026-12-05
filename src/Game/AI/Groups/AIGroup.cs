@@ -17,7 +17,7 @@ namespace Aow.Game.AI.Groups;
 // references in its node children (it routes messages to them and notifies their changes) and
 // reads them through Units. It does not own the troops. Their owner stays the army or the unit
 // list that holds them. The members below that carry a Unit.PAS line are TUnitList's part.
-public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, IAIGroupClass
+public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, IAIGroupClass, ITurnCycle, IEngineAttachment
 {
     // AIGroup.pas:101
     public new const int ClassId = 136_272;
@@ -216,21 +216,13 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     }
 
     // AIGroup.pas:515
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartTurnAfterChildren(PlayerId? player) => NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+
+    // AIGroup.pas:515
+    public virtual void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
-        {
-            NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-        }
-        else
-        {
-            if (message.MessageId == 536870920)
-            {
-                Activate();
-                ValidateEmpty();
-            }
-        }
+        Activate();
+        ValidateEmpty();
     }
 
     // AIGroup.pas:365

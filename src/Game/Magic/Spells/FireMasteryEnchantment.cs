@@ -14,7 +14,7 @@ using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Magic.Spells;
 
-public class FireMasteryEnchantment : GlobalEnchantment
+public class FireMasteryEnchantment : GlobalEnchantment, ITurnCycle
 {
     // GlobalEnchantmentSpells.pas:1647
     public new const int ClassId = 135_969;
@@ -29,18 +29,15 @@ public class FireMasteryEnchantment : GlobalEnchantment
     }
 
     // GlobalEnchantmentSpells.pas:1724
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    public virtual void CompleteTurnStartAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001987)
+        int playerValue = PlayerIdExtensions.ToOriginal(player);
+        if (playerValue != 0)
         {
-            if (message.Payload.Int != 0)
+            StrategicMap strategicMap = GetEngine().StrategicMap;
+            if (strategicMap.Players.GetPlayers(playerValue).MagicControl.ActiveEnchantments.Contains(PlayerEnchantmentTypes.FireMastery))
             {
-                StrategicMap strategicMap = GetEngine().StrategicMap;
-                if (strategicMap.Players.GetPlayers(message.Payload.Int).MagicControl.ActiveEnchantments.Contains(PlayerEnchantmentTypes.FireMastery))
-                {
-                    UpdateFire(2, explosions: !strategicMap.RequestCombatType);
-                }
+                UpdateFire(2, explosions: !strategicMap.RequestCombatType);
             }
         }
     }

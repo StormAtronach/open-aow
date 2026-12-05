@@ -231,9 +231,8 @@ public partial class GameEngine : OwningNode
         {
             ReadTree(tree, objectValue: GamePack, progress: progress);
             ActivateEngineObject(GamePack);
-            EngineMessage.InitializeMessage(out EngineMessage message, messageId: 65556, sender: this);
-            GamePack.MessageProc(ref message, sender: this);
-            ControlNode.MessageProc(ref message, sender: this);
+            IEngineAttachment.WalkRegisterWithControls(GamePack);
+            IEngineAttachment.WalkRegisterWithControls(ControlNode);
             EventHandler? handlers = HexSpriteSetLoaded;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(HexSpriteSetLoaded));
             handlers?.Invoke(this, e: EventArgs.Empty);

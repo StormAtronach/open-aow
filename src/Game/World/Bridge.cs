@@ -300,13 +300,12 @@ public class Bridge(CustomNode owner) : AbstractRoad(owner)
         // Bridge.pas:253
         public override EditorClass Editor() => Engine.Editors.FindEditor(ClassId) ?? base.Editor();
 
+        // Bridge.pas:259. A bridge registers with no control, and neither do the nodes below it.
+        public override NodeWalk RegisterWithControlsBeforeChildren() => NodeWalk.StopBelow;
+
         // Bridge.pas:259
-        public override void MessageProc(ref EngineMessage message, EngineObject sender)
+        public override void RegisterWithControlsAfterChildren()
         {
-            if (message.MessageId != 65556)
-            {
-                base.MessageProc(ref message, sender);
-            }
         }
 
         // Bridge.pas:200

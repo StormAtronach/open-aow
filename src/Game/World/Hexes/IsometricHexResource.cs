@@ -9,21 +9,17 @@ namespace Aow.Game.World.Hexes;
 // DynamicLevel (26)
 public class IsometricHexResource(CustomNode owner) : AbstractHexagonResource(owner)
 {
+    // IsoHex.pas:305
+    public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)
+    {
+        base.PlaceOptionsAfterChildren(query);
+        query.Options = PlaceOptions.Brush | PlaceOptions.DropWhileDown;
+    }
 
     // IsoHex.pas:268
     public new const int ClassId = 131_438;
 
     protected internal int DynamicLevel { get; protected init; } = 26;
-
-    // IsoHex.pas:302
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 65621)
-        {
-            message.Result = 5;
-        }
-    }
 
     // IsoHex.pas:273
     public override MapObject? PlaceResourceUser(GameMap? map, int hexX, int hexY, int hexLevel)

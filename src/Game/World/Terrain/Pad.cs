@@ -1,7 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Pad.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
@@ -45,13 +44,10 @@ public class Pad(CustomNode owner) : FixedImageLibraryTerrainMapObject(owner)
         public override EditorClass Editor() => Engine.Editors.FindEditor(ClassId) ?? base.Editor();
 
         // Pad.pas:95
-        public override void MessageProc(ref EngineMessage message, EngineObject sender)
+        public override void AttachToEngineAfterChildren(GameEngine engine)
         {
-            base.MessageProc(ref message, sender);
-            if (message.MessageId == 536870920)
-            {
-                ActivateMessage();
-            }
+            base.AttachToEngineAfterChildren(engine);
+            ActivateMessage();
         }
 
         // Pad.pas:82

@@ -18,7 +18,7 @@ using static Aow.Rtl.IntegerObjects;
 namespace Aow.Game.Magic.Abilities;
 
 // (AbilityData,)
-public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner)
+public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCycle
 {
     public AbilityData? AbilityData { get; set; }
 
@@ -85,20 +85,13 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner)
     }
 
     // Ability.PAS:1998
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartDayAfterChildren() => TriggerNewDay();
+
+    // Ability.PAS:1998
+    public virtual void StartTurnAfterChildren(PlayerId? player) => TriggerNewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+
+    public virtual void CompleteTurnStartAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001985)
-        {
-            TriggerNewDay();
-        }
-        else
-        {
-            if (message.MessageId == 537001986)
-            {
-                TriggerNewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-            }
-        }
     }
 
     // Ability.PAS:1754

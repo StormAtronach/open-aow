@@ -205,7 +205,6 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
     // PlayerC.PAS:1305
     public override void EndTurn(PlayerId? player)
     {
-        EngineMessage message = default;
         GetEngine().StrategicMap.Players.GetPlayers(player).SetEndTurn(true);
         bool allDone = true;
         int i = 1;
@@ -243,9 +242,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
                     _ = log.Release();
                 }
 
-                EngineMessage.InitializeMessage(out message, messageId: 537001991, sender: this);
-                message.Payload = i;
-                GetEngine().StrategicMap.SendMessage(ref message, sender: this);
+                ITurnCycle.WalkEndTurnBelow(GetEngine().StrategicMap, player: PlayerId.FromInt32(i));
             }
 
             GetEngine().StrategicMap.UnlockRelationsChanged();

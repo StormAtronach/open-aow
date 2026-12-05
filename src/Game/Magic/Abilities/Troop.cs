@@ -8,24 +8,17 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
-
 using Aow.Game.Commands;
 using Aow.Game.Draw;
-
 using Aow.Game.Draw.Images;
-
+using Aow.Game.Magic;
 using Aow.Game.Magic.Spells;
-
 using Aow.Game.Session;
-
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
-
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiStrings;
@@ -34,7 +27,7 @@ using static Aow.Rtl.IntegerObjects;
 namespace Aow.Game.Magic.Abilities;
 
 // FRefCount. FUnitID. FGroupID. FGroup: TAIGroup. FUnitStatus
-public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopOwner>
+public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopOwner>, IMasteryWatcher
 {
     [SuppressMessage("Style", "IDE0290", Justification = "Hero.cs:746 and Hero.cs:759 read UnitId from CanActivate and Activate while an owner AddChild runs during the base constructor. Delphi sees 0, and FindId looks up that id. The constructor then stores -1.")]
     public Troop(CustomNode? owner) : base(owner)
@@ -601,51 +594,57 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
     }
 
-    // Unit.PAS:1494
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Unit.PAS:1494. Every notice checks the troop is alive, and a new day or turn pins it while
+    // the notice runs through it, so a retirement inside waits for the end.
+    protected internal override void GuardWalk(EngineNotice notice, Action walkNode)
     {
         ThrowIfDisposed();
-        if (message.MessageId is 537_001_985 or 537_001_986)
+        if (notice == ITurnCycle.StartDayNotice || notice == ITurnCycle.StartTurnNotice)
         {
             using OperationPin pin = PinOperation();
-            base.MessageProc(ref message, sender);
-            if (IsRetired)
-            {
-                return;
-            }
-
-            if (message.MessageId == 537_001_986)
-            {
-                NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-            }
-            else
-            {
-                NewDay();
-            }
-
+            walkNode();
             return;
         }
 
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001987)
-        {
-            NewTurnDone(PlayerId.FromInt32((sbyte)message.Payload.Int));
-        }
-        else
-        {
-            if (message.MessageId == 537002240)
-            {
-                ValidateLifeMastery();
-            }
-            else
-            {
-                if (message.MessageId == 537002241)
-                {
-                    ValidateDeathMastery();
-                }
-            }
-        }
+        walkNode();
     }
+
+    // Unit.PAS:1494
+    public override void StartDayAfterChildren()
+    {
+        base.StartDayAfterChildren();
+        if (IsRetired)
+        {
+            return;
+        }
+
+        NewDay();
+    }
+
+    // Unit.PAS:1494
+    public override void StartTurnAfterChildren(PlayerId? player)
+    {
+        base.StartTurnAfterChildren(player);
+        if (IsRetired)
+        {
+            return;
+        }
+
+        NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+    }
+
+    // Unit.PAS:1499
+    public override void CompleteTurnStartAfterChildren(PlayerId? player)
+    {
+        base.CompleteTurnStartAfterChildren(player);
+        NewTurnDone(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+    }
+
+    // Unit.PAS:1501
+    public virtual void ValidateLifeMasteryAfterChildren() => ValidateLifeMastery();
+
+    // Unit.PAS:1502
+    public virtual void ValidateDeathMasteryAfterChildren() => ValidateDeathMastery();
 
     // Unit.PAS:590
     public override string GetOwnerName() => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.InherentText);

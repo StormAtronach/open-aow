@@ -263,19 +263,24 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
     public new class Resource(CustomNode owner) : HexagonResource(owner)
     {
 
-        // AoWHex.pas:254
-        public override void MessageProc(ref EngineMessage message, EngineObject sender)
-        {
-            if (message.MessageId == 65556)
-            {
-                int terrain = TerrainList.Terrain[0].ToOriginal();
-                if ((byte)terrain is 0 or 6)
-                {
-                    return;
-                }
-            }
+        // AoWHex.pas:254. A hexagon of terrain 0 or 6 registers with no control, and neither do the
+        // nodes below it.
+        public override NodeWalk RegisterWithControlsBeforeChildren()
+            => IsUnregisteredTerrain() ? NodeWalk.StopBelow : base.RegisterWithControlsBeforeChildren();
 
-            base.MessageProc(ref message, sender);
+        // AoWHex.pas:254
+        public override void RegisterWithControlsAfterChildren()
+        {
+            if (!IsUnregisteredTerrain())
+            {
+                base.RegisterWithControlsAfterChildren();
+            }
+        }
+
+        private bool IsUnregisteredTerrain()
+        {
+            int terrain = TerrainList.Terrain[0].ToOriginal();
+            return (byte)terrain is 0 or 6;
         }
     }
 }

@@ -48,18 +48,14 @@ public sealed class CityEnchantmentDispelManaTests
         container.Height = 3;
         container.LevelCount = 1;
         map.MapContainer = container;
-        EngineMessage.InitializeMessage(out EngineMessage mapMessage, messageId: 0x2000_0008, sender: map);
-        mapMessage.Payload = EngineFixture.Engine;
-        level.MessageProc(ref mapMessage, sender: map);
+        IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
 
         using IDisposable mapScope = EngineFixture.UseMap(map);
         try
         {
             using Resource resource = new(null!) { Holder = EngineFixture.Engine };
             resource.TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage resourceMessage, messageId: 0x2000_0008, sender: resource);
-            resourceMessage.Payload = EngineFixture.Engine;
-            resource.MessageProc(ref resourceMessage, sender: resource);
+            IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
 
             City targetCity = new(null!, holder: EngineFixture.Engine);
             targetCity.SetResource(resource);

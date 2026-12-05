@@ -40,10 +40,10 @@ public sealed class EventLogbook : EngineObject
     public EventLogbook(CustomNode? owner) : base(owner) => _events = new EventLogList(null) { Holder = CreationHolder() };
 
     // EventLog.pas:535
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        base.MessageProc(ref message, sender);
-        _events.MessageProc(ref message, sender);
+        base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
+        visit(_events);
     }
 
     // EventLog.pas:538

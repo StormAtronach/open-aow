@@ -50,11 +50,11 @@ public partial class Dungeon : ExplorationSite
         _prisonersMode = persister.Enum("PrisonersMode", value: _prisonersMode);
     }
 
-    // Dungeon.pas:249
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Dungeon.pas:249. The prisoners come after the site's own handling and its defenders.
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        base.MessageProc(ref message, sender);
-        Prisoners.MessageProc(ref message, sender);
+        base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
+        visit(Prisoners);
     }
 
     // Dungeon.pas:237

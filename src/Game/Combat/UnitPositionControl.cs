@@ -1,16 +1,39 @@
 #nullable disable warnings
 // Translated from AoWTC.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.Draw;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.Combat;
 
 // Positions: the unit positions, eight per army position, each with the direction the unit faces
-public sealed class UnitPositionControl : EngineObject
+public sealed class UnitPositionControl : EngineObject, IEditorDropTarget
 {
+    // AoWTC.pas:4990
+    public void EditDropAfterChildren(EditorDrop drop)
+    {
+        int l = drop.Level;
+        HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int x, out int y);
+        CombatMap combatMap = GetEngine().CombatMap;
+        if (combatMap.MapContainer.GetField(x, y, l).Terrain != TerrainType.Border)
+        {
+            UnitPositionHexSprite? hexSprite = combatMap.MapContainer.GetField(x, y, l).FindOwnedChild<UnitPositionHexSprite>(UnitPositionHexSprite.ClassId);
+            if (hexSprite is null)
+            {
+                hexSprite = new UnitPositionHexSprite(null) { Holder = CreationHolder() };
+                if (!combatMap.PlaceHex(hexSprite, x, y, l))
+                {
+                    hexSprite?.Dispose();
+                    hexSprite = null;
+                }
+            }
+
+            if (hexSprite is not null)
+            {
+            }
+        }
+    }
+
     public DefaultItemList<UnitPosition>? Positions { get; private set; }
 
     // AoWTC.pas:4943
@@ -23,35 +46,6 @@ public sealed class UnitPositionControl : EngineObject
 
     // AoWTC.pas:4936
     public UnitPositionControl(CustomNode? owner) : base(owner) => Positions = new DefaultItemList<UnitPosition> { Default = UnitPosition.None };
-
-    // AoWTC.pas:4990
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 65541)
-        {
-            int l = message.Data[1];
-            HexGeometry.PixelToHex(message.Payload.Int, vertical: message.Data[0], out int x, out int y);
-            CombatMap combatMap = GetEngine().CombatMap;
-            if (combatMap.MapContainer.GetField(x, y, l).Terrain != TerrainType.Border)
-            {
-                UnitPositionHexSprite? hexSprite = combatMap.MapContainer.GetField(x, y, l).FindOwnedChild<UnitPositionHexSprite>(UnitPositionHexSprite.ClassId);
-                if (hexSprite is null)
-                {
-                    hexSprite = new UnitPositionHexSprite(null) { Holder = CreationHolder() };
-                    if (!combatMap.PlaceHex(hexSprite, x, y, l))
-                    {
-                        hexSprite?.Dispose();
-                        hexSprite = null;
-                    }
-                }
-
-                if (hexSprite is not null)
-                {
-                }
-            }
-        }
-    }
 
     // AoWTC.pas:4950
     public UnitPosition GetUnitPosition(int position, int index)

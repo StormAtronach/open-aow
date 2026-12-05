@@ -51,29 +51,38 @@ public class Leader(CustomNode? owner) : Hero(owner)
         persister.ByteList(name: "Spheres", list: _spheres);
     }
 
-    // Hero.PAS:2845
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Hero.PAS:2845. A leader takes the sphere picks of the new map, keeps its player's race or
+    // takes the hero resource of it, and goes when its player is gone.
+    public override void PlayersChangedAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001989)
+        base.PlayersChangedAfterChildren();
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        SetSpherePicksMax(strategicMap.SphereCount.TruncateToByte());
+        if (strategicMap.Players.GetCount() > PlayerIdExtensions.ToOriginal(Player))
         {
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            SetSpherePicksMax(strategicMap.SphereCount.TruncateToByte());
-            if (strategicMap.Players.GetCount() > PlayerIdExtensions.ToOriginal(Player))
+            // { reload FPlayer }
+            if (strategicMap.Players.GetPlayers((sbyte)(byte)PlayerIdExtensions.ToOriginal(Player)).PlayerRace != Race)
             {
-                // { reload FPlayer }
-                if (strategicMap.Players.GetPlayers((sbyte)(byte)PlayerIdExtensions.ToOriginal(Player)).PlayerRace != Race)
-                {
-                    Player? players = strategicMap.Players.GetPlayers(Player);
-                    SetHeroResourceIndex(GetEngine().GamePack.HeroResources.Find(players.PlayerRace, heroType: HeroType.HeroLeader));
-                    Changed();
-                }
-            }
-            else
-            {
-                Dispose();
+                Player? players = strategicMap.Players.GetPlayers(Player);
+                SetHeroResourceIndex(GetEngine().GamePack.HeroResources.Find(players.PlayerRace, heroType: HeroType.HeroLeader));
+                Changed();
             }
         }
+        else
+        {
+            Dispose();
+        }
+    }
+
+    // Hero.PAS:2960
+    public override void EditDrop(EditorDrop drop)
+    {
+        MapContainer map = drop.Map;
+        int l = drop.Level;
+        HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int x, out int y);
+        bool placed = x >= 0 && y >= 0 && x < map.Width && y < map.Height && Place(x, y, l, Player, mode: UnitPlaceModes.None) is not null;
+
+        drop.IsPlaced = placed;
     }
 
     // Hero.PAS:2774
@@ -248,17 +257,6 @@ public class Leader(CustomNode? owner) : Hero(owner)
         {
             HeroName = HeroResource.Name;
         }
-    }
-
-    // Hero.PAS:2960
-    public override void EditDropMessage(ref EngineMessage message)
-    {
-        MapLevel? level = message.Param[0].As<MapLevel>();
-        int l = message.Data[1];
-        HexGeometry.PixelToHex(message.Payload.Int, vertical: message.Data[0], out int x, out int y);
-        bool placed = x >= 0 && y >= 0 && x < level.Width && y < level.Height && Place(x, y, l, Player, mode: UnitPlaceModes.None) is not null;
-
-        message.Result = placed ? 0 : -1;
     }
 
     // Hero.PAS:2800

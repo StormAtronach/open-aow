@@ -10,7 +10,7 @@ namespace Aow.Game.World;
 
 // { ot=1 }
 // TriggerMode, TriggerPlayers (player 1 is bit 0)
-public class FlagEvent(CustomNode owner) : MapObject(owner), IFieldViewer
+public class FlagEvent(CustomNode owner) : MapObject(owner), IFieldViewer, ITurnCycle
 {
     public FlagEventTriggerMode TriggerMode { get; private set; }
 
@@ -25,12 +25,11 @@ public class FlagEvent(CustomNode owner) : MapObject(owner), IFieldViewer
     }
 
     // FlagEvents.pas:157
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    public virtual void CompleteTurnStartAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001987 && TriggerMode == FlagEventTriggerMode.NewTurn)
+        if (TriggerMode == FlagEventTriggerMode.NewTurn)
         {
-            UpdateNewTurnTrigger(PlayerId.FromOriginal((sbyte)message.Payload.Int));
+            UpdateNewTurnTrigger(player.NormalizeOptional());
         }
     }
 

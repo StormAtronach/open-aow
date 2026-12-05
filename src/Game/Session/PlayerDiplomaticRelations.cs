@@ -11,7 +11,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.Session;
 
 // player, relations, history
-public sealed class PlayerDiplomaticRelations : EngineObject
+public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
 {
     // Player.PAS:78
     public PlayerDiplomaticRelations(CustomNode? owner) : base(owner)
@@ -47,40 +47,36 @@ public sealed class PlayerDiplomaticRelations : EngineObject
     }
 
     // Player.PAS:127
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
+        ValidateHistory();
+        if (Player.LegacyNewRelations.Count != 0)
         {
-            ValidateHistory();
-            if (Player.LegacyNewRelations.Count != 0)
-            {
-                _relations.Assign(Player.LegacyNewRelations);
-                Player.LegacyNewRelations.Clear();
-            }
+            _relations.Assign(Player.LegacyNewRelations);
+            Player.LegacyNewRelations.Clear();
+        }
 
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (strategicMap.Day == 0 && !strategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        if (strategicMap.Day == 0 && !strategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        {
+            for (int i = 1, last = strategicMap.Players.Count - 1; i <= last; i++)
+            {
+                // { The loop index supplies the player. }
+                DiplomaticRelation diplomaticRelation = GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)i));
+                GetHistory(PlayerId.FromOriginal((sbyte)i)).Add(diplomaticRelation, day: 0);
+            }
+        }
+        else
+        {
+            if (Player.LegacyRelations.Count != 0)
             {
                 for (int i = 1, last = strategicMap.Players.Count - 1; i <= last; i++)
                 {
-                    // { The loop index supplies the player. }
-                    DiplomaticRelation diplomaticRelation = GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)i));
+                    DiplomaticRelation diplomaticRelation = Player.LegacyRelations.GetDiplomaticRelation(i);
                     GetHistory(PlayerId.FromOriginal((sbyte)i)).Add(diplomaticRelation, day: 0);
                 }
-            }
-            else
-            {
-                if (Player.LegacyRelations.Count != 0)
-                {
-                    for (int i = 1, last = strategicMap.Players.Count - 1; i <= last; i++)
-                    {
-                        DiplomaticRelation diplomaticRelation = Player.LegacyRelations.GetDiplomaticRelation(i);
-                        GetHistory(PlayerId.FromOriginal((sbyte)i)).Add(diplomaticRelation, day: 0);
-                    }
 
-                    Player.LegacyRelations.Clear();
-                }
+                Player.LegacyRelations.Clear();
             }
         }
     }

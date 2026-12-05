@@ -2,7 +2,6 @@
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
-using Aow.Engine.Buffers;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -38,7 +37,7 @@ using static Aow.Rtl.DelphiStrings;
 namespace Aow.Game.World.Structures;
 
 // ID, update count, building player, days left, shadow, fogged
-public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ICombatTerrainSource, IScannerIconSource
+public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ICombatTerrainSource, IScannerIconSource, ITurnCycle, ISeatedPlayerView, IMapValidation
 {
 
     public new const int ClassId = 131_914;
@@ -88,39 +87,29 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         BuildingPlayer = persister.OptionalPlayer(name: "BuildingPlayer", value: BuildingPlayer, fallback: 255, width: IdWidth.UnsignedByte);
     }
 
-    // Structur.PAS:1629
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Structur.PAS:1632
+    public virtual void StartDayAfterChildren() => NewDay();
+
+    // Structur.PAS:1633
+    public virtual void StartTurnAfterChildren(PlayerId? player) => NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+
+    // Structur.PAS:1634
+    public virtual void UpdateForSeatedPlayerAfterChildren() => SeatedPlayerChanged();
+
+    public virtual void UpdateVisibilityAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001985)
+    }
+
+    public virtual void UpdateVisibleForSeatedPlayerAfterChildren()
+    {
+    }
+
+    // Structur.PAS:1635
+    public virtual void ValidateMapAfterChildren(MapValidationReport report)
+    {
+        if (!MainValidateMap(report.Messages))
         {
-            NewDay();
-        }
-        else
-        {
-            if (message.MessageId == 537001986)
-            {
-                NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-            }
-            else
-            {
-                if (message.MessageId == 537001990)
-                {
-                    SeatedPlayerChanged();
-                }
-                else
-                {
-                    if (message.MessageId == 537002243)
-                    {
-                        if (!MainValidateMap(message.Payload.As<DelphiStringCollection>()))
-                        {
-                            Array4<int> data = message.Data;
-                            data[0] = 1;
-                            message.Data = data;
-                        }
-                    }
-                }
-            }
+            report.Fail();
         }
     }
 

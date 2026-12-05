@@ -62,9 +62,7 @@ public sealed class GlobalEnchantmentLifetimeTests
         {
             Resource resource = new(null!) { Holder = EngineFixture.Engine };
             resource.TerrainList.SetTerrain(0, value: 1);
-            EngineMessage.InitializeMessage(out EngineMessage resourceMessage, messageId: 536_870_920, sender: resource);
-            resourceMessage.Payload = EngineFixture.Engine;
-            resource.MessageProc(ref resourceMessage, sender: resource);
+            IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
 
             City city = new(null!, holder: EngineFixture.Engine);
             city.SetResource(resource);
@@ -414,12 +412,11 @@ public sealed class GlobalEnchantmentLifetimeTests
         Assert.Same(scope.Map.GlobalMagicControl.Enchantments, flood.Owner);
         Assert.Equal(1, scope.Map.GlobalMagicControl.Enchantments.Count);
 
-        EngineMessage endTurn = new()
-        {
-            MessageId = 537_001_987,
-            Payload = PlayerIdExtensions.ToOriginal(PlayerId.Player2)
-        };
-        scope.Map.GlobalMagicControl.MessageProc(ref endTurn, sender: null);
+        EngineWalk.Walk<ITurnCycle>(
+            scope.Map.GlobalMagicControl,
+            notice: ITurnCycle.CompleteTurnStartNotice,
+            before: static receiver => receiver.CompleteTurnStartBeforeChildren(PlayerId.Player2),
+            after: static receiver => receiver.CompleteTurnStartAfterChildren(PlayerId.Player2));
 
         Assert.True(flood.IsDisposed);
         Assert.Null(flood.Owner);
@@ -469,12 +466,11 @@ public sealed class GlobalEnchantmentLifetimeTests
             Assert.False(reloaded.IsDisposed);
             Assert.Same(reloadedScope.Map.GlobalMagicControl.Enchantments, reloaded.Owner);
 
-            EngineMessage endTurn = new()
-            {
-                MessageId = 537_001_987,
-                Payload = PlayerIdExtensions.ToOriginal(PlayerId.Player2)
-            };
-            reloadedScope.Map.GlobalMagicControl.MessageProc(ref endTurn, sender: null);
+            EngineWalk.Walk<ITurnCycle>(
+                reloadedScope.Map.GlobalMagicControl,
+                notice: ITurnCycle.CompleteTurnStartNotice,
+                before: static receiver => receiver.CompleteTurnStartBeforeChildren(PlayerId.Player2),
+                after: static receiver => receiver.CompleteTurnStartAfterChildren(PlayerId.Player2));
 
             Assert.True(reloaded.IsDisposed);
             Assert.Null(reloaded.Owner);

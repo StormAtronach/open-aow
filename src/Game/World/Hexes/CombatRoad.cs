@@ -126,19 +126,15 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
 
     public new class Resource(CustomNode owner) : AbstractRoadResource(owner)
     {
+        // CombatRoad.pas:147
+        public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)
+        {
+            base.PlaceOptionsAfterChildren(query);
+            query.Options = PlaceOptions.Brush | PlaceOptions.DropWhileDown;
+        }
 
         // CombatRoad.pas:133
         public new const int ClassId = 2_229_507;
-
-        // CombatRoad.pas:144
-        public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-        {
-            base.MessageProc(ref message, sender);
-            if (message.MessageId == 65621)
-            {
-                message.Result = 5;
-            }
-        }
 
         // CombatRoad.pas:153
         public override LibraryImage? GetCellImage()

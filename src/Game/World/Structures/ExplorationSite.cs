@@ -49,11 +49,11 @@ public partial class ExplorationSite : Structure
         _defendersMode = persister.Enum("DefendersMode", value: _defendersMode);
     }
 
-    // ExploreS.pas:351
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // ExploreS.pas:351. The defenders come after the site's own handling.
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        base.MessageProc(ref message, sender);
-        _defenders.MessageProc(ref message, sender);
+        base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
+        visit(_defenders);
     }
 
     // ExploreS.pas:339

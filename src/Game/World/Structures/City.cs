@@ -117,29 +117,26 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         persister.Object("EnchantmentList", objectValue: _enchantmentList);
     }
 
-    // City.pas:2191
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // City.pas:2194
+    public override void PlayersChangedAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001989)
+        base.PlayersChangedAfterChildren();
+        if (Race >= 0)
         {
-            if (Race >= 0)
+            StrategicMap strategicMap = GetEngine().StrategicMap;
+            if (strategicMap.Races.GetRace(Race) is null || !strategicMap.Races.GetRace(Race).Enabled)
             {
-                StrategicMap strategicMap = GetEngine().StrategicMap;
-                if (strategicMap.Races.GetRace(Race) is null || !strategicMap.Races.GetRace(Race).Enabled)
-                {
-                    Race = -1;
-                    UpdateImages();
-                }
+                Race = -1;
+                UpdateImages();
             }
         }
-        else
-        {
-            if (message.MessageId == 537001993)
-            {
-                UpdateVisibleForSeatedPlayer();
-            }
-        }
+    }
+
+    // City.pas:2203
+    public override void UpdateVisibleForSeatedPlayerAfterChildren()
+    {
+        base.UpdateVisibleForSeatedPlayerAfterChildren();
+        UpdateVisibleForSeatedPlayer();
     }
 
     // City.pas:2065

@@ -23,7 +23,7 @@ namespace Aow.Game.Session;
 
 // RefCount, Day, Source, Target, OtherPlayer, Reaction, EscrowGold, EscrowMana, EventLogID and the
 // proposal (AoWE.DiplomaticProposals.cs), stored as Kind, Gold, Mana and Message
-public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), IOwned<DiplomaticActionList>, IOwnedSink<DiplomaticActionList>
+public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), IOwned<DiplomaticActionList>, IOwnedSink<DiplomaticActionList>, ITurnCycle
 {
     // A reference list holds the action and owns it only while the list saves or loads it, and
     // nothing else owns it. AcceptsOwner admits only that list, so the cast never fails.
@@ -105,10 +105,9 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     }
 
     // Diplomacy.pas:613
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartTurnAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Source) && Reaction == DiplomaticActionReaction.None)
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Source) && Reaction == DiplomaticActionReaction.None)
         {
             bool ignore = Proposal.LapsesUnanswered(this);
             if (ignore && (GetEngine().StrategicMap.PlayMode != PlayMode.Simultaneous || GetEngine().StrategicMap.Day > Day + 1))

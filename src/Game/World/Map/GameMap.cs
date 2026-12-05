@@ -32,7 +32,7 @@ namespace Aow.Game.World.Map;
 // (rwInteger). FVersion is a guessed name: nothing but ReadWrite touches it. The original's FTimer
 // (the Delphi timer node, child slot 5) is gone (issue 185 PE-3-i): no file stores it, nothing
 // raised a timer event, and the stored children keep their original slots through ChildSlots
-public partial class GameMap : OwningNode
+public partial class GameMap : OwningNode, IEngineAttachment
 {
     public new const int ClassId = 66_048;
 
@@ -142,8 +142,7 @@ public partial class GameMap : OwningNode
         DynamicVisibleHexSprite.QuickClear();
         StaticFixedVisibleHexSprite.QuickClear();
         DynamicFixedVisibleHexSprite.QuickClear();
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 536936471, sender: this);
-        SendMessage(ref message, sender: this);
+        IMapRelease.WalkReleaseMapBelow(this);
         NewFrameEventsStore.Clear();
         base.Dispose();
         HexSpriteChanged = null;
@@ -240,20 +239,16 @@ public partial class GameMap : OwningNode
         ClearViewPort();
     }
 
-    // HSMAP.PAS:189
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // HSMAP.PAS:189. The map takes its engine before the nodes below it and resets its mouse
+    // after them.
+    public virtual NodeWalk AttachToEngineBeforeChildren(GameEngine engine)
     {
-        if (message.MessageId == 536870920)
-        {
-            Engine = message.Payload.As<GameEngine>();
-        }
-
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            Mouse.Reset();
-        }
+        Engine = engine;
+        return NodeWalk.Continue;
     }
+
+    // HSMAP.PAS:189
+    public virtual void AttachToEngineAfterChildren(GameEngine engine) => Mouse.Reset();
 
     // HSMAP.PAS makes the engine mouse. AoWHSMap.PAS:396 makes the game mouse.
     public virtual GameMapMouse CreateMouse() => new();

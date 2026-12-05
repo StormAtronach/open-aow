@@ -22,7 +22,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.World.Terrain;
 
 // summoning status. caster player. remaining turns. original overlay
-public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard
+public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard, ITurnCycle
 {
 
     // PoisonP.pas:87
@@ -44,14 +44,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
     }
 
     // PoisonP.pas:255
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
-        {
-            NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-        }
-    }
+    public virtual void StartTurnAfterChildren(PlayerId? player) => NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
 
     // PoisonP.pas:261
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)

@@ -1,13 +1,9 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.Magic.Abilities;
-
 using Aow.Game.Session;
-
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
 
 namespace Aow.Game.Magic.Spells;
@@ -38,8 +34,7 @@ public class LifeMasteryEnchantment : GlobalEnchantment
         strategicMap.GlobalMagicControl.DecrementDoubleSphereManaCount(MagicSphere.Death);
         Player playerLocal = strategicMap.Players.GetPlayers(PlayerIndex);
         strategicMap.Players.GetPlayers(PlayerIndex).MagicControl.SetActiveEnchantments(playerLocal.MagicControl.ActiveEnchantments & ~PlayerEnchantmentTypes.LifeMastery);
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537002240, sender: this);
-        strategicMap.SendMessage(ref message, sender: this);
+        IMasteryWatcher.WalkValidateLifeMasteryBelow(strategicMap);
         return true;
     }
 

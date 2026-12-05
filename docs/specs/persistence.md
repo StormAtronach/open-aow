@@ -281,8 +281,9 @@ inventory of the public persistence interface. The migration chain is dropped. O
 Milestone 9.6 (`unions-and-kinds.md` section 4) changed the model of two persisted classes and no
 byte of a file:
 
-- The engine's message slots (`MsgArg`, `rtl-shim.md` 1.5) and the arguments of `Format`
-  (`FormatArg`, 1.6) are not persisted. No message record reaches a stream or a packet.
+- The engine's message slots (`MsgArg`, `rtl-shim.md` 1.5, removed by issue 349 with the message
+  records) and the arguments of `Format` (`FormatArg`, 1.6) were never persisted. No message record
+  reached a stream or a packet.
 - `ProductionItem` (Delphi `TProductionItem`) holds a `ProductionOrder` in place of its production id, parameter and group id,
   and `DiplomaticAction` holds a `DiplomaticProposal` in place of its action type, gold, mana and
   message. Each `ReadWrite` writes the same bytes as before, with the same calls, property ids and

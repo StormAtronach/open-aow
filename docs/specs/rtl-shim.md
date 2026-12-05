@@ -193,7 +193,10 @@ product use and issue 201 removed the type. The hash lists (Delphi `THashList`, 
 `Dictionary<TKey, TValue>` with typed keys. The message slots took `MsgArg` and the blend
 slot of `ShowInfo` (Delphi `TShowInfo`) took the union `BlendValue` of the units (`unions-and-kinds.md` 3.3).
 
-`MsgArg` (`src/Rtl/Legacy/MsgArg.cs`, brief 9.6-4) is the slot of an engine message, a 32-bit word of the
+Issue 349 replaced the message records with typed calls and then removed `MsgArg` and its
+`MsgArgIds` decoders, which nothing else used. This section records what the type was.
+
+`MsgArg` (brief 9.6-4) was the slot of an engine message, a 32-bit word of the
 original that holds an integer or an object reference. It is a custom union, a `[Union] readonly
 struct` implementing `IUnion`, with two cases:
 
@@ -210,13 +213,14 @@ integer, the empty slot or another type. `Value` boxes and serves reflection onl
 the cases through `TryGetValue`. Equality (`==`, `Equals`) is the equality of the original word:
 an integer equals the same integer, a reference the same object, the empty slot, the nil
 reference and the integer 0 are all the word 0, and a nonzero integer never equals a reference.
-`MapField.SendMapFieldMessage` (Delphi `TMapField`) compares the answer slot that way to tell whether a handler answered.
+The original map field dispatch (Delphi `TMapField`) compared the answer slot that way to tell
+whether a handler answered.
 
-The parameter arrays are inline arrays of `MsgArg` named by their role, with the arity of the
-message protocol as a named constant: `EngineMessageParameters` (Delphi `TEMsgParams`) (`Engine.cs`, `Arity = 3`) for `EngineMessage.Param` (Delphi `TEMsg`)
-and `MapFieldMessageParameters` (Delphi `TMapFieldMsgParams`) (`HSEngine.cs`, `Arity = 4`) for `MapFieldMessage.Param` (Delphi `TMapFieldMsg`). `EngineMessage.Payload`
-and `MapFieldMessage.Result` are single `MsgArg` fields. The `Engine`, `Obj` and `Value` accessors of
-the first stage's `EngineMessage` are gone. No message record reaches a stream or a packet.
+Issue 349 replaced the engine and map field message records (Delphi `TEMsg`, `TMapFieldMsg`) and
+their parameter arrays with typed calls: the engine notices walk the tree through family
+interfaces (`EngineWalk`), and the map field queries walk the sprites of a field
+(`MapField.Ask`, `AskReference`, `Visit`, `Fold`). No message record remains, and none reached a
+stream or a packet.
 
 ### 1.6 FormatArg
 
