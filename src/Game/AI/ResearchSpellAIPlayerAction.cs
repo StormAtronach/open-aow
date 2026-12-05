@@ -13,6 +13,7 @@ namespace Aow.Game.AI;
 
 public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPlayerActionClass
 {
+    private readonly record struct ResearchChoice(SpellId Spell, int Value);
 
     // Spells.PAS:1504
     public override bool Process()
@@ -20,7 +21,7 @@ public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owne
         if (Control.Player.PlayerIndex != PlayerId.Independent && Control.Player.MagicControl.ResearchSpellId is null)
         {
             SpellList spells = new();
-            DoubleItemList choices = [];
+            List<ResearchChoice> choices = [];
             Control.Player.MagicControl.ListResearchSpells(spells, spellTypes: SpellTypes.Combat | SpellTypes.Unit | SpellTypes.Global);
             for (int i = 0, last = spells.GetCount() - 1; i <= last; i++)
             {
@@ -33,15 +34,15 @@ public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owne
                     value = 1;
                 }
 
-                _ = choices.AddAbility(spells[i].SpellId.Value, value);
+                choices.Add(new ResearchChoice(spells[i].SpellId, Value: value));
             }
 
             if (choices.Count != 0)
             {
                 RandSeed = GetEngine().StrategicMap.Random(16777215);
-                int index = choices.RandomChanceItemB(0);
-                DoubleItemList.DoubleItem item = choices[index];
-                _ = Control.Player.MagicControl.ExecuteResearchSpell(SpellId.FromOriginal(item.First));
+                int index = choices.PickWeightedIndex(weight: choice => choice.Value, bonus: 0);
+                ResearchChoice item = choices[index];
+                _ = Control.Player.MagicControl.ExecuteResearchSpell(SpellId.FromOriginal(item.Spell.Value));
             }
         }
 

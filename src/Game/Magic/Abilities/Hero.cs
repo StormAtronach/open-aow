@@ -1368,84 +1368,99 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
     // Hero.PAS:1221
     public void ListSpells(SpellList list) => GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.ListSpells(list, spellTypes: SpellTypes.Combat | SpellTypes.Unit | SpellTypes.Global);
 
+    private enum HeroUpgradeKind
+    {
+        Attack = 0,
+        Defense = 1,
+        Resistance = 2,
+        Damage = 3,
+        Hits = 4,
+        Leadership = 5,
+        Archery = 6,
+        SpellCasting = 7,
+    }
+
+    private readonly record struct UpgradeOption(HeroUpgradeKind Kind, int Weight);
+
     // Hero.PAS:1226
     public void ExecuteUpgradeHeroAI()
     {
-        DoubleItemList choices = [];
+        List<UpgradeOption> choices = [];
         while (true)
         {
             choices.Clear();
             int points = GetSkillPoints();
             if (points >= 5 && UnitAttack + HeroResource.Attack < 10)
             {
-                _ = choices.AddAbility(0, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Attack, Weight: 10));
             }
 
             if (points >= 5 && UnitDefense + HeroResource.Defense < 10)
             {
-                _ = choices.AddAbility(1, 25);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Defense, Weight: 25));
             }
 
             if (points >= 5 && UnitResistance + HeroResource.Resistance < 10)
             {
-                _ = choices.AddAbility(2, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Resistance, Weight: 10));
             }
 
             if (points >= 10 && UnitDamage + HeroResource.Damage < 10)
             {
-                _ = choices.AddAbility(3, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Damage, Weight: 10));
             }
 
             if (points >= 5 && UnitHits + HeroResource.Hits < 30)
             {
-                _ = choices.AddAbility(4, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Hits, Weight: 10));
             }
 
             GamePack gamePack = GetEngine().GamePack;
             if (gamePack.AbilityControl[AbilityId.Leadership].CanExpand(this) && points >= gamePack.AbilityControl[AbilityId.Leadership].ExpandCost(this))
             {
-                _ = choices.AddAbility(5, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Leadership, Weight: 10));
             }
 
             if (gamePack.AbilityControl[AbilityId.Archery].CanExpand(this) && points >= gamePack.AbilityControl[AbilityId.Archery].ExpandCost(this))
             {
-                _ = choices.AddAbility(6, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Archery, Weight: 10));
             }
 
             if (gamePack.AbilityControl[AbilityId.SpellCasting].CanExpand(this))
             {
-                _ = choices.AddAbility(7, points >= gamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this) ? 9999 : 100);
+                int spellWeight = points >= gamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this) ? 9_999 : 100;
+                choices.Add(new UpgradeOption(HeroUpgradeKind.SpellCasting, Weight: spellWeight));
             }
 
             if (choices.Count != 0)
             {
                 RandSeed = GetEngine().StrategicMap.Random(16777215);
-                int index = choices.RandomChanceItemB(0);
-                DoubleItemList.DoubleItem choice = choices[index];
-                switch (choice.First)
+                int index = choices.PickWeightedIndex(weight: option => option.Weight, bonus: 0);
+                UpgradeOption choice = choices[index];
+                switch (choice.Kind)
                 {
-                    case 0:
+                    case HeroUpgradeKind.Attack:
                         SetUnitAttack((UnitAttack + 1).TruncateToSByte());
                         break;
-                    case 1:
+                    case HeroUpgradeKind.Defense:
                         SetUnitDefense((UnitDefense + 1).TruncateToSByte());
                         break;
-                    case 2:
+                    case HeroUpgradeKind.Resistance:
                         SetUnitResistance((UnitResistance + 1).TruncateToSByte());
                         break;
-                    case 3:
+                    case HeroUpgradeKind.Damage:
                         SetUnitDamage((UnitDamage + 1).TruncateToSByte());
                         break;
-                    case 4:
+                    case HeroUpgradeKind.Hits:
                         SetUnitHits((UnitHits + 1).TruncateToSByte());
                         break;
-                    case 5:
+                    case HeroUpgradeKind.Leadership:
                         _ = ExpandAbility(AbilityId.Leadership);
                         break;
-                    case 6:
+                    case HeroUpgradeKind.Archery:
                         _ = ExpandAbility(AbilityId.Archery);
                         break;
-                    case 7:
+                    case HeroUpgradeKind.SpellCasting:
                         if (points >= GetEngine().GamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this))
                         {
                             _ = ExpandAbility(AbilityId.SpellCasting);

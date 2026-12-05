@@ -1,0 +1,144 @@
+using System.Runtime.InteropServices;
+
+using Aow.Rtl.Host;
+
+using static Aow.Rtl.DelphiRandom;
+
+namespace Aow.Engine.Collections;
+
+/// <summary>
+/// The weighted pick of <c>RandomChanceItemB</c> and the quicksort of <c>QuickSortDoubleItem</c>
+/// (Engine.pas). The pick draws once and does not reseed. The sort swaps equal keys, and the pivot
+/// index is <c>(left + right) &gt;&gt;&gt; 1</c>.
+/// </summary>
+public static class DelphiListOperations
+{
+    /// <summary>
+    /// The index <c>RandomChanceItemB</c> returns. An empty list returns -1. A non-positive
+    /// <c>weight(item) + bonus</c> adds nothing. The positive total is a checked sum. A non-empty
+    /// list whose positive total is 0 throws, in place of the original read past the buffer.
+    /// <paramref name="weight"/> returns the same value for the same item for the whole call, as the
+    /// original stored column did.
+    /// </summary>
+    public static int PickWeightedIndex<T>(this IReadOnlyList<T> items, Func<T, int> weight, int bonus)
+    {
+        if (items.Count == 0)
+        {
+            return -1;
+        }
+
+        int total = 0;
+        for (int i = 0; i < items.Count; i++)
+        {
+            int chance = unchecked(weight(items[i]) + bonus);
+            if (chance > 0)
+            {
+                total = checked(total + chance);
+            }
+        }
+
+        if (total == 0)
+        {
+            throw new InvalidOperationException("A non-empty weighted list has no positive weight.");
+        }
+
+        int draw = Random(total);
+        int result = 0;
+        int runningTotal = 0;
+        int firstChance = unchecked(weight(items[0]) + bonus);
+        if (firstChance > 0)
+        {
+            runningTotal += firstChance;
+        }
+
+        while (runningTotal <= draw)
+        {
+            result += 1;
+            int chance = unchecked(weight(items[result]) + bonus);
+            if (chance > 0)
+            {
+                runningTotal += chance;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Sorts <paramref name="items"/> with the quicksort of <c>QuickSortDoubleItem</c>.</summary>
+    public static void SortDelphi<T>(this List<T> items, Comparison<T> compare)
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        QuickSort(CollectionsMarshal.AsSpan(items), left: 0, right: items.Count - 1, compare: compare);
+    }
+
+    /// <summary>
+    /// Sorts by <paramref name="key"/> ascending. Under <see cref="GateSwitches.EmulateOriginalBugs"/>
+    /// the order is the unchecked subtraction <c>key(left) - key(right)</c>. With the switch off the
+    /// order is <see cref="int.CompareTo(int)"/>. <paramref name="key"/> returns the same value for
+    /// the same item for the whole call, as the original stored column did.
+    /// </summary>
+    public static void SortDelphiAscending<T>(this List<T> items, Func<T, int> key)
+        => items.SortDelphi((left, right) => GateSwitches.EmulateOriginalBugs
+            ? unchecked(key(left) - key(right))
+            : key(left).CompareTo(key(right)));
+
+    /// <summary>
+    /// Sorts by <paramref name="key"/> descending. Under <see cref="GateSwitches.EmulateOriginalBugs"/>
+    /// the order is the unchecked subtraction <c>key(right) - key(left)</c>. With the switch off the
+    /// order is <see cref="int.CompareTo(int)"/>. <paramref name="key"/> returns the same value for
+    /// the same item for the whole call, as the original stored column did.
+    /// </summary>
+    public static void SortDelphiDescending<T>(this List<T> items, Func<T, int> key)
+        => items.SortDelphi((left, right) => GateSwitches.EmulateOriginalBugs
+            ? unchecked(key(right) - key(left))
+            : key(right).CompareTo(key(left)));
+
+    // Engine.pas QuickSortDoubleItem. A compare of 0 stops both scans, then the two positions exchange.
+    private static void QuickSort<T>(Span<T> items, int left, int right, Comparison<T> compare)
+    {
+        int i;
+        do
+        {
+            i = left;
+            int j = right;
+            T pivot = items[(left + right) >>> 1];
+            while (true)
+            {
+                if (compare(items[i], pivot) < 0)
+                {
+                    i++;
+                    continue;
+                }
+
+                while (compare(items[j], pivot) > 0)
+                {
+                    j--;
+                }
+
+                if (i <= j)
+                {
+                    (items[j], items[i]) = (items[i], items[j]);
+                    i++;
+                    j--;
+                }
+
+                if (i > j)
+                {
+                    break;
+                }
+            }
+
+            if (left < j)
+            {
+                QuickSort(items, left, right: j, compare: compare);
+            }
+
+            left = i;
+        }
+        while (i < right);
+    }
+}

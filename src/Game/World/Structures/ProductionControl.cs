@@ -734,13 +734,15 @@ public partial class ProductionControl : EngineObject
         EndUpdate();
     }
 
+    private readonly record struct ResearchProduction(int ProductionIndex, int Priority);
+
     // Structur.PAS:890
     public int FindOptimalResearchProduction(CombatPredictor? predictor, int gold)
     {
         sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
         Player? playerPlayer = GetEngine().StrategicMap.Players.GetPlayers(player);
         Unit unit = new(null) { Holder = CreationHolder() };
-        DoubleItemList productions = [];
+        List<ResearchProduction> productions = [];
         for (int i = UnitProductions.Count - 1; i >= 0; i--)
         {
             if (!UnitProductions.GetItem(i).Researched)
@@ -762,7 +764,7 @@ public partial class ProductionControl : EngineObject
 
                 if (include)
                 {
-                    _ = productions.AddAbility(i, priority);
+                    productions.Add(new ResearchProduction(i, Priority: priority));
                 }
             }
         }
@@ -770,17 +772,17 @@ public partial class ProductionControl : EngineObject
         int result;
         if (productions.Count != 0)
         {
-            productions.SortDescendingItemB();
+            productions.SortDelphiDescending(key: production => production.Priority);
             result = 0;
-            int minimum = Round(productions[0].Second * 0.8);
-            while (result + 1 < productions.Count && productions[result + 1].Second >= minimum)
+            int minimum = Round(productions[0].Priority * 0.8);
+            while (result + 1 < productions.Count && productions[result + 1].Priority >= minimum)
             {
                 result += 1;
             }
 
             result = GetEngine().StrategicMap.Random(2) == 1 ? 0 : GetEngine().StrategicMap.Random(result + 1);
 
-            result = productions[result].First;
+            result = productions[result].ProductionIndex;
         }
         else
         {

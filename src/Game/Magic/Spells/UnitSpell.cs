@@ -298,25 +298,35 @@ public class UnitSpell : Spell
         }
     }
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct SpellTarget(Troop Troop, int Priority)
+    {
+        public bool Equals(SpellTarget other)
+            => throw new NotSupportedException("SpellTarget does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("SpellTarget does not support identity hashing on the game thread (issue 417).");
+    }
+
     // Spells.PAS:1422
     public virtual bool AIRetrieveOptimalTargetUnit(Troop source, UnitCollection targets, ref Troop? target, ref int priority)
     {
-        DoubleItemList<Troop?> list = [];
+        List<SpellTarget> list = [];
         for (int i = 0, last = targets.Count - 1; i <= last; i++)
         {
             if (ValidTargetUnit(source, target: targets.GetUnit(i)) && targets.GetUnit(i).GetUnitType() != UnitType.Machine)
             {
                 int value = targets.GetUnit(i).UnitLevel + AIValue;
-                _ = list.AddAbility(targets.GetUnit(i), value);
+                list.Add(new SpellTarget(targets.GetUnit(i), Priority: value));
             }
         }
 
         bool result;
         if (list.Count != 0)
         {
-            list.SortDescendingItemB();
-            target = list[0].First;
-            priority = list[0].Second;
+            list.SortDelphiDescending(key: spellTarget => spellTarget.Priority);
+            target = list[0].Troop;
+            priority = list[0].Priority;
             result = true;
         }
         else

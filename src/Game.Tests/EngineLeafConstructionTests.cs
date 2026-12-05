@@ -131,7 +131,6 @@ public sealed class EngineLeafConstructionTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
@@ -145,7 +144,6 @@ public sealed class EngineLeafConstructionTests
         object value = kind switch
         {
             0 => new BitList(),
-            1 => new DoubleItemList(),
             2 => new BufferStream(),
             3 => new EngineObjectList(),
             4 => new PropertyTable(),
@@ -161,9 +159,6 @@ public sealed class EngineLeafConstructionTests
             {
                 case BitList list:
                     Assert.Empty(list); Assert.Equal(0, list.Capacity); Assert.True(Field<Memory<byte>>(list, name: "List").IsEmpty);
-                    break;
-                case DoubleItemList list:
-                    Assert.Empty(list); Assert.Equal(0, list.Capacity); Assert.Empty(list.List);
                     break;
                 case BufferStream stream:
                     Assert.Equal(0L, stream.Length); Assert.Equal(0L, stream.Position);

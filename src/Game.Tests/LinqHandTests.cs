@@ -51,15 +51,6 @@ public sealed class LinqHandTests
         Assert.Equal(0, words.IndexOf(2));
         Assert.Equal(1, words.IndexOf(0));
 
-        DoubleItemList pairs = [];
-        Assert.Equal(-1, pairs.IndexOf(new DoubleItemList.DoubleItem(First: 1, Second: 2)));
-        _ = pairs.Add(new DoubleItemList.DoubleItem(First: 1, Second: 2));
-        _ = pairs.Add(new DoubleItemList.DoubleItem(First: 0, Second: 0));
-        _ = pairs.Add(new DoubleItemList.DoubleItem(First: 1, Second: 2));
-        Assert.Equal(0, pairs.IndexOf(new DoubleItemList.DoubleItem(First: 1, Second: 2)));
-        Assert.Equal(1, pairs.IndexOfItemA(0));
-        Assert.Equal(0, pairs.IndexOfItemB(2));
-
         QuadItemList quads = [];
         QuadItemList.QuadInteger quad = new(First: 1, Second: 2, Third: 3, Fourth: 4);
         Assert.Equal(-1, quads.IndexOf(quad));

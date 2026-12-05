@@ -218,7 +218,7 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
     protected internal static void Error(string message, int data) => throw new ArgumentOutOfRangeException(paramName: null, message: DelphiFormat.Format(message, args: [data]));
 
     // The record lists above with an object column. Engine.pas stored Integer(Object) in column A of a
-    // TDoubleItemList or TQuadItemList and cast it back on read. These lists keep the reference itself,
+    // TQuadItemList and cast it back on read. These lists keep the reference itself,
     // so no id table holds the object and the owner of the list alone decides its lifetime. Every
     // column that held a number stays an int. Sort runs the quicksort of EngineUnit.QuickSortDoubleItem,
     // so a list sorted on its int columns keeps the original order.

@@ -12,6 +12,16 @@ namespace Aow.Game.AI;
 // CityCount, ProductionLevelCounts, MaxProductionLevel, ProductionRatio
 public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPlayerActionClass
 {
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct CityPriority(City City, int Priority)
+    {
+        public bool Equals(CityPriority other)
+            => throw new NotSupportedException("CityPriority does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("CityPriority does not support identity hashing on the game thread (issue 417).");
+    }
+
     private int _cityCount;
     private readonly int[] _productionLevelCounts = new int[4];
     private int _maxProductionLevel;
@@ -164,7 +174,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
     {
         bool result = false;
         Player player = Control.Player;
-        DoubleItemList<City> cities = [];
+        List<CityPriority> cities = [];
         City city;
         for (int i = player.Structures.Count - 1; i >= 0; i--)
         {
@@ -185,25 +195,25 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
                 if (valid)
                 {
                     int priority = (city.Size * 2) + city.ProductionPriority + (city.WallType * 3);
-                    _ = cities.AddAbility(city, priority);
+                    cities.Add(new CityPriority(city, Priority: priority));
                 }
             }
         }
 
-        cities.SortDescendingItemB();
+        cities.SortDelphiDescending(key: entry => entry.Priority);
         if (cities.Count != 0)
         {
             int index = 0;
-            int value = Round(cities[0].Second * 0.75);
-            while (index + 1 < cities.Count && value <= cities[index + 1].Second)
+            int value = Round(cities[0].Priority * 0.75);
+            while (index + 1 < cities.Count && value <= cities[index + 1].Priority)
             {
                 index += 1;
             }
 
             index = GetEngine().StrategicMap.Random(index + 1);
-            city = cities[index].First;
+            city = cities[index].City;
             RandSeed = GetEngine().StrategicMap.Random(16777215);
-            index = cities[index].First.Production.FindOptimalResearchProduction(null, gold: researchBudget.Gold + upgradeBudget.Gold);
+            index = cities[index].City.Production.FindOptimalResearchProduction(null, gold: researchBudget.Gold + upgradeBudget.Gold);
             if (index != -1)
             {
                 city.Production.ExecuteDeleteProductions();
@@ -267,7 +277,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
     public bool UpgradeCity(AIBudget budget)
     {
         Player player = Control.Player;
-        DoubleItemList<City> cities = [];
+        List<CityPriority> cities = [];
         City city;
         for (int i = player.Structures.Count - 1; i >= 0; i--)
         {
@@ -277,15 +287,15 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
             {
                 city = found;
                 int priority = (city.Size * 2) + city.ProductionPriority + (city.WallType * 3);
-                _ = cities.AddAbility(city, priority);
+                cities.Add(new CityPriority(city, Priority: priority));
             }
         }
 
-        cities.SortDescendingItemB();
+        cities.SortDelphiDescending(key: entry => entry.Priority);
         bool result;
         if (cities.Count != 0)
         {
-            city = cities[0].First;
+            city = cities[0].City;
             city.Production.ExecuteDeleteProductions();
             ProductionItem production = new(null)
             {
@@ -366,7 +376,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
     public bool FortifyCity(AIBudget budget)
     {
         Player player = Control.Player;
-        DoubleItemList<City> cities = [];
+        List<CityPriority> cities = [];
         City city;
         for (int i = player.Structures.Count - 1; i >= 0; i--)
         {
@@ -381,15 +391,15 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
                     priority += 3;
                 }
 
-                _ = cities.AddAbility(city, priority);
+                cities.Add(new CityPriority(city, Priority: priority));
             }
         }
 
-        cities.SortDescendingItemB();
+        cities.SortDelphiDescending(key: entry => entry.Priority);
         bool result;
         if (cities.Count != 0)
         {
-            city = cities[0].First;
+            city = cities[0].City;
             city.Production.ExecuteDeleteProductions();
             int fortifyCost = city.FortifyCost();
             _ = player.AIBudget.BudgetExpenseMade(fortifyCost, mana: 0, budget, mode: AIBudgetManager.ExpenseMode.Budget);

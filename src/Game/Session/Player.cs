@@ -1088,10 +1088,20 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // Player.PAS:733
     public void ResetBaseHeroJoinDay() => _lastHeroJoinDay = GetEngine().StrategicMap.Day;
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct EmergingHero(Hero Hero, int Weight)
+    {
+        public bool Equals(EmergingHero other)
+            => throw new NotSupportedException("EmergingHero does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("EmergingHero does not support identity hashing on the game thread (issue 417).");
+    }
+
     // Player.PAS:738
     public void MakeHeroEmerge(HeroEmergeMode mode)
     {
-        DoubleItemList<Hero> heroes = [];
+        List<EmergingHero> heroes = [];
         int i;
         Hero hero;
         if (mode == HeroEmergeMode.Normal)
@@ -1105,7 +1115,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                     int chance = GetHeroJoinChance(hero.GetLevel());
                     if (chance > 0 && hero.JoinAmount(PlayerIndex) < Gems)
                     {
-                        _ = heroes.AddAbility(hero, chance * chance);
+                        heroes.Add(new EmergingHero(hero, Weight: chance * chance));
                     }
                 }
             }
@@ -1125,7 +1135,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                         if (playerRelation is Session.Status.Polite or Session.Status.Friendly && hero.JoinAmount(PlayerIndex) < Gems)
                         {
                             int level = hero.GetLevel();
-                            _ = heroes.AddAbility(hero, ((level - 2) * 1_000) + 1);
+                            heroes.Add(new EmergingHero(hero, Weight: ((level - 2) * 1_000) + 1));
                         }
                     }
                 }
@@ -1151,9 +1161,9 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                 _lastHeroEmergeDay = engineStrategicMap.Day;
                 RandSeed = engineStrategicMap.Random(1_048_575);
-                i = heroes.RandomChanceItemB(0);
-                DoubleItem<Hero> doubleItem = heroes[i];
-                hero = doubleItem.First;
+                i = heroes.PickWeightedIndex(weight: emergingHero => emergingHero.Weight, bonus: 0);
+                EmergingHero emergingHero = heroes[i];
+                hero = emergingHero.Hero;
                 i = GetEngine().StrategicMap.Random(locations.Count);
                 EmergingHeroId = hero.UnitId;
                 hero.UpdateSettings();

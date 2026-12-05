@@ -30,7 +30,7 @@ public sealed class AsmStubsProbeTests
 
     private static readonly Family[] s_families =
     [
-        new("engine fills", Prefixes: ["Engine.FillInteger", "Engine.FillWord", "Engine.FillLargeInteger", "Engine.FillQuadInteger"]),
+        new("engine fills", Prefixes: ["Engine.FillInteger", "Engine.FillWord", "Engine.FillQuadInteger"]),
         new("bit get and put", Prefixes: ["Engine.TBitList.Get", "Engine.TBitList.Put"]),
         new("bit load and save", Prefixes: ["Engine.TBitList.Load", "Engine.TBitList.Save"]),
         new("explored flags", Prefixes: ["AoWE.TAoWMapField."]),
@@ -90,7 +90,7 @@ public sealed class AsmStubsProbeTests
         {
             if (i == s_lines.Length - 1)
             {
-                Assert.True(s_lines[i] == "end 28222", userMessage: $"asm-stubs.txt line {i + 1} expected <end 28222> actual <{s_lines[i]}>");
+                Assert.True(s_lines[i] == "end 27350", userMessage: $"asm-stubs.txt line {i + 1} expected <end 27350> actual <{s_lines[i]}>");
                 continue;
             }
 
@@ -99,7 +99,7 @@ public sealed class AsmStubsProbeTests
             facts++;
         }
 
-        Assert.Equal(28222, facts);
+        Assert.Equal(27350, facts);
     }
 
     private static void Check(int family, List<string> actual)
@@ -158,7 +158,6 @@ public sealed class AsmStubsProbeTests
         List<string> lines = [];
         int[] ints = new int[12];
         ushort[] words = new ushort[12];
-        DoubleItemList.DoubleItem[] doubles = new DoubleItemList.DoubleItem[12];
         QuadItemList.QuadInteger[] quads = new QuadItemList.QuadInteger[12];
         QuadItemList.QuadInteger quadValue = default;
         for (int i = 0; i < s_counts.Length; i++)
@@ -172,9 +171,6 @@ public sealed class AsmStubsProbeTests
                 Int32List.FillInteger(ints.AsSpan(1), count, value);
                 FillA5(words);
                 UInt16List.FillWord(words.AsSpan(1), count, value: value.TruncateToUInt16());
-                DoubleItemList.DoubleItem large = new(First: value, Second: ~value);
-                FillA5(doubles);
-                FillLarge(doubles, start: 1, count, value: large);
                 quadValue = new QuadItemList.QuadInteger(First: value, Second: ~value, Third: value ^ 0x55AA55AA, Fourth: -17);
                 FillA5(quads);
                 QuadItemList.FillQuadInteger(quads.AsSpan(1), count, value: quadValue);
@@ -182,8 +178,6 @@ public sealed class AsmStubsProbeTests
                 {
                     AddHex(lines, label: $"Engine.FillInteger{tag}_slot{Decrement(k)}", value: ints[k]);
                     AddHex(lines, label: $"Engine.FillWord{tag}_slot{Decrement(k)}", value: words[k]);
-                    AddHex(lines, label: $"Engine.FillLargeInteger{tag}_slot{Decrement(k)}_A", value: doubles[k].First);
-                    AddHex(lines, label: $"Engine.FillLargeInteger{tag}_slot{Decrement(k)}_B", value: doubles[k].Second);
                     AddHex(lines, label: $"Engine.FillQuadInteger{tag}_slot{Decrement(k)}_A", value: quads[k].First);
                     AddHex(lines, label: $"Engine.FillQuadInteger{tag}_slot{Decrement(k)}_B", value: quads[k].Second);
                     AddHex(lines, label: $"Engine.FillQuadInteger{tag}_slot{Decrement(k)}_C", value: quads[k].Third);
@@ -192,14 +186,10 @@ public sealed class AsmStubsProbeTests
             }
         }
 
-        doubles[1] = new DoubleItemList.DoubleItem(First: 0x12345678, Second: -17);
-        FillLarge(doubles, start: 0, count: 4, value: doubles[1]);
         quads[1] = quadValue;
         QuadItemList.FillQuadInteger(quads, count: 4, value: quads[1]);
         for (int k = 0; k < 4; k++)
         {
-            AddHex(lines, label: $"Engine.FillLargeInteger_overlap_A_{Decrement(k)}", value: doubles[k].First);
-            AddHex(lines, label: $"Engine.FillLargeInteger_overlap_B_{Decrement(k)}", value: doubles[k].Second);
             AddHex(lines, label: $"Engine.FillQuadInteger_overlap_A_{Decrement(k)}", value: quads[k].First);
             AddHex(lines, label: $"Engine.FillQuadInteger_overlap_D_{Decrement(k)}", value: quads[k].Fourth);
         }
@@ -499,9 +489,6 @@ public sealed class AsmStubsProbeTests
 
         return lines;
     }
-
-    private static void FillLarge(DoubleItemList.DoubleItem[] items, int start, int count, DoubleItemList.DoubleItem value)
-        => items.AsSpan(start)[..count].Fill(value);
 
     private static void FillA5<T>(Span<T> items) where T : unmanaged => MemoryMarshal.AsBytes(items).Fill(0xA5);
 
