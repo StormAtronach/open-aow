@@ -183,26 +183,19 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     // Unit.PAS:2177
     public override void Clear()
     {
-        for (int i = Units.Count - 1; i >= 0; i--)
+        // An empty map army disposes its sprite from the update, and that disposes this army
+        // before Clear returns. The reentrant dispose already cleared the slots.
+        for (int i = Units.Count - 1; !IsDisposed && i >= 0; i--)
         {
             Troop troop = Units[i];
-            // A hero copy that a battle unit holds only detaches here. Its battle unit retires it.
-            if (troop is Hero { CanRetire: true, IsHeldByBattle: false })
-            {
-                using (troop.PinOperation())
-                {
-                    troop.Retire();
-                    troop.SetOwner(null);
-                }
-            }
-            else
-            {
-                troop.SetOwner(null);
-                troop.DiscardScope();
-            }
+            // A battle hold only detaches. Its battle unit retires it. Every other leaver ends here.
+            troop.ReleaseFromClearingHolder();
         }
 
-        ClearChildren();
+        if (!IsDisposed)
+        {
+            ClearChildren();
+        }
     }
 
     // Unit.PAS:2184
@@ -337,7 +330,13 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             {
                 for (int i = units.Count - 1; i >= 0; i--)
                 {
-                    _ = AddUnit(units.GetUnit(i));
+                    // The transporter pre-check tests capacity only. A false add has already
+                    // cleared the old owner, so the troop ends here.
+                    Troop troop = units.GetUnit(i);
+                    if (!AddUnit(troop))
+                    {
+                        troop.RetireForLeavePlay();
+                    }
                 }
             }
         }
@@ -1011,7 +1010,12 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                         Unit newUnit = new(null) { Holder = CreationHolder() };
                         newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(152));
                         troop.Killed();
-                        _ = AddUnit(newUnit);
+                        // Army.PAS:801 adds this replacement and does not release it. The original
+                        // leaks a refusal. A leak is not game state, so a refusal ends the replacement.
+                        if (!AddUnit(newUnit))
+                        {
+                            newUnit.RetireForLeavePlay();
+                        }
                     }
                     else
                     {
@@ -1974,13 +1978,32 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                 {
                     if (((1 << i) & selection) != 0)
                     {
-                        _ = !units.GetUnit(i).GetTransporter() ? list.AddUnit(units.GetUnit(i)) : AddUnit(units.GetUnit(i));
+                        Troop troop = units.GetUnit(i);
+                        if (troop.GetTransporter())
+                        {
+                            // The transporter pre-check tests capacity only. A false add has
+                            // already cleared the old owner, so the troop ends here.
+                            if (!AddUnit(troop))
+                            {
+                                troop.RetireForLeavePlay();
+                            }
+                        }
+                        else
+                        {
+                            // UnitUserList.AddUnit returns false only when CanAddToList is false,
+                            // and that method returns true. A false result leaves the old owner.
+                            _ = list.AddUnit(troop);
+                        }
                     }
                 }
 
                 for (int i = list.GetCount() - 1; i >= 0; i--)
                 {
-                    _ = AddUnit(list.GetUnit(i));
+                    Troop troop = list.GetUnit(i);
+                    if (!AddUnit(troop))
+                    {
+                        troop.RetireForLeavePlay();
+                    }
                 }
             }
             list?.Dispose();

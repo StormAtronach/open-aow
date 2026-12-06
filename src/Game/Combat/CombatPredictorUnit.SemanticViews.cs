@@ -11,10 +11,6 @@ public sealed partial class CombatPredictorUnit
         {
             troop.ProductionPredictorAttached();
         }
-        else if (!troop.IsScopeTemporary && !troop.IsPredictorOwned)
-        {
-            _ = troop.AddRef();
-        }
 
         Troop = troop;
         _predictor = predictor;

@@ -39,7 +39,14 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
         BeginUpdate();
         for (int i = _heroes.GetCount() - 1; i >= 0; i--)
         {
-            UnregisterHero(_heroes[i]);
+            Hero hero = _heroes[i];
+            UnregisterHero(hero);
+            // An army, a battle, or a holder pin still ends this hero. The control list is not a holder.
+            // Retire leaves the dispose to the last open operation pin.
+            if (!hero.IsDisposed && !HeroList.HasLiveHolder(hero, listBeingCleared: _heroes))
+            {
+                hero.RetireForLeavePlay();
+            }
         }
 
         _heroes?.Dispose();

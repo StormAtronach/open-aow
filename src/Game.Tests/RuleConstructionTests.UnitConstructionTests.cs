@@ -26,7 +26,7 @@ public sealed partial class RuleConstructionTests
         public override int AddChild(EngineObject? child)
         {
             Troop? troop = (Troop?)child;
-            Events.Add($"insert:{troop.RefCount}:{troop.UnitId}:{troop.GroupId}");
+            Events.Add($"insert:{troop.UnitId}:{troop.GroupId}");
             if (reject)
             {
                 return -1;
@@ -86,7 +86,7 @@ public sealed partial class RuleConstructionTests
                     UnitOwner owner = new(ownerMode == 2);
                     Troop? value = CreateUnit(type, owner: ownerMode == 0 ? null : owner, route);
                     Assert.IsType(type, @object: value);
-                    Assert.Equal(1, value.RefCount);
+                    Assert.False(value.IsDisposed);
                     Assert.Equal(-1, value.UnitId);
                     Assert.Equal(0, value.GroupId);
                     Assert.Same(ownerMode == 1 ? owner : null, value.Owner);
@@ -164,7 +164,7 @@ public sealed partial class RuleConstructionTests
             result = engine.RetrieveEngineObject(memory, progress: null);
             Troop loaded = Assert.IsAssignableFrom<Troop>(result);
             Assert.IsType(type, @object: loaded);
-            Assert.Equal(1, loaded.RefCount);
+            Assert.False(loaded.IsDisposed);
             Assert.Equal(317, loaded.UnitId);
             Assert.Equal(29, loaded.GroupId);
             Assert.Null(loaded.Owner);
@@ -232,9 +232,9 @@ public sealed partial class RuleConstructionTests
         try
         {
             Troop value = hero ? new ObservedHero(owner) : new ObservedUnit(owner);
-            Assert.Equal(hero ? new[] { "add:2", "add:3", "insert:3:0:0", "release:2", "release:1" }
-                : ["add:2", "insert:2:0:0", "release:1"], owner.Events);
-            Assert.Equal(1, value.RefCount);
+            Assert.Equal(hero ? new[] { "add:1", "add:1", "insert:0:0", "release:1", "release:1" }
+                : ["add:1", "insert:0:0", "release:1"], owner.Events);
+            Assert.False(value.IsDisposed);
             Assert.Same(reject ? null : owner, value.Owner);
             value.Dispose();
             Assert.Empty(owner.Members);

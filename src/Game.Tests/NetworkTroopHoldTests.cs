@@ -283,21 +283,19 @@ public sealed class NetworkTroopHoldTests
         // At least one handed-over troop ends the turn adopted into an AI group (not a vacuous pass).
         Assert.Contains(before, snapshot => snapshot.Player == leaving && snapshot.Troop.Group is not null);
 
-        // Every troop's reference count increase matches an active AI group hold (and no troop is leaked).
+        // A troop adopted into an AI group stays in that group and stays alive.
         foreach (TroopSnapshot snapshot in before)
         {
             Troop troop = snapshot.Troop;
             Assert.False(troop.IsDisposed);
+            Assert.False(troop.IsRetired);
             Assert.NotNull(troop.Owner);
             Assert.Equal(snapshot.Player, troop.Player);
-            int groupHold = troop.Group is not null ? 1 : 0;
             if (troop.Group is not null)
             {
                 bool inGroup = troop.Group.Units.IndexOf(troop) != -1 || ReferenceEquals(troop.Group.Transporter, troop);
                 Assert.True(inGroup);
             }
-
-            Assert.Equal(snapshot.RefCount + groupHold, troop.RefCount);
         }
 
         Assert.Empty(violations);
@@ -671,7 +669,7 @@ public sealed class NetworkTroopHoldTests
 
         Assert.Empty(InvariantChecks.Check(world.Invariants));
         List<TroopSnapshot> before = Snapshot(caster, targetUnit);
-        int targetRefBefore = targetUnit.RefCount;
+        int pinsBefore = HolderPins(targetUnit);
 
         SpellControl spellControl = EngineFixture.GamePack.SpellControl!;
         int spellId = spellControl.RegisteredSpells.Count;
@@ -685,22 +683,22 @@ public sealed class NetworkTroopHoldTests
             UnitSpellTokenEvent validatedSpell = new(null) { Holder = EngineFixture.Engine };
             validatedSpell.Initialize(spellId: SpellId.FromInt32(spellId), source: caster, targets: targets, mana: 0);
             targets.Clear();
-            Assert.Equal(targetRefBefore, targetUnit.RefCount);
+            Assert.Equal(pinsBefore, HolderPins(targetUnit));
 
-            // Validate fills the spell's internal UnitUserList and takes a ref-count hold on targetUnit.
+            // Validate fills the spell's internal UnitUserList and takes a holder pin on targetUnit.
             Assert.True(validatedSpell.Validate(caster));
-            Assert.Equal(targetRefBefore + 1, targetUnit.RefCount);
+            Assert.Equal(pinsBefore + 1, HolderPins(targetUnit));
 
             // Queueing and clearing disposes the event and releases the UnitUserList target hold.
             TokenControl control = world.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!;
             control.AddEvent(validatedSpell);
             _ = validatedSpell.Release();
             Assert.Equal(1, control.GetCount());
-            Assert.Equal(targetRefBefore + 1, targetUnit.RefCount);
+            Assert.Equal(pinsBefore + 1, HolderPins(targetUnit));
 
             control.ClearEvents();
             Assert.Equal(0, control.GetCount());
-            Assert.Equal(targetRefBefore, targetUnit.RefCount);
+            Assert.Equal(pinsBefore, HolderPins(targetUnit));
         }
         finally
         {
@@ -819,8 +817,6 @@ public sealed class NetworkTroopHoldTests
         Mine indepMine = world.PlaceMine(x: 3, y: 2, player: PlayerId.Player2);
 
         Assert.Empty(InvariantChecks.Check(world.Invariants));
-        int indepLeaderRefBefore = indepLeader.RefCount;
-        int player1LeaderRefBefore = player1Leader.RefCount;
 
         EngineClass[] setupClasses =
         [
@@ -892,7 +888,8 @@ public sealed class NetworkTroopHoldTests
             Assert.Same(player1Leader, world.Map.Players[PlayerId.Player1].Leader);
             Assert.Equal("CustomNetLeader", player1Leader.HeroName);
             Assert.Same(player1Army, player1Leader.Owner);
-            Assert.Equal(player1LeaderRefBefore, player1Leader.RefCount);
+            Assert.False(player1Leader.IsDisposed);
+            Assert.False(player1Leader.IsRetired);
             Assert.NotEqual(-1, world.Map.Players[PlayerId.Player1].Heroes.FindChildIndex(player1Leader));
             Assert.NotEqual(-1, world.Map.HeroControl!.IndexOf(player1Leader));
             Assert.Same(player1Army, player1Unit.Owner);
@@ -919,7 +916,8 @@ public sealed class NetworkTroopHoldTests
             // active army or independent hero list.
             Assert.Null(indepLeader.Owner);
             Assert.Equal(-1, indepLeaderArmy.FindChildIndex(indepLeader));
-            Assert.Equal(indepLeaderRefBefore - 1, indepLeader.RefCount);
+            Assert.False(indepLeader.IsDisposed);
+            Assert.False(indepLeader.IsRetired);
             Assert.Equal(-1, independents.Heroes.FindChildIndex(indepLeader));
 
             // 4. The invariant checker reports nothing after SetupMap.
@@ -931,7 +929,29 @@ public sealed class NetworkTroopHoldTests
         }
     }
 
-    private readonly record struct TroopSnapshot(Troop Troop, Army Holder, PlayerId? Player, int RefCount, int UnitId);
+    private readonly struct TroopSnapshot(Troop troop, Army holder, PlayerId? player, int unitId)
+    {
+        internal Troop Troop { get; } = troop;
+
+        internal Army Holder { get; } = holder;
+
+        internal PlayerId? Player { get; } = player;
+
+        internal int UnitId { get; } = unitId;
+
+        public override bool Equals(object? obj)
+            => throw new NotSupportedException("TroopSnapshot does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("TroopSnapshot does not support identity hashing on the game thread (issue 417).");
+    }
+
+    private static int HolderPins(Troop troop)
+    {
+        FieldInfo? field = typeof(Troop).GetField("_holderPins", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        return (int)field.GetValue(troop)!;
+    }
 
     private static List<TroopSnapshot> Snapshot(params Troop[] troops)
     {
@@ -939,11 +959,10 @@ public sealed class NetworkTroopHoldTests
         foreach (Troop troop in troops)
         {
             result.Add(new TroopSnapshot(
-                Troop: troop,
-                Holder: Assert.IsAssignableFrom<Army>(troop.Owner),
-                Player: troop.Player,
-                RefCount: troop.RefCount,
-                UnitId: troop.UnitId));
+                troop: troop,
+                holder: Assert.IsAssignableFrom<Army>(troop.Owner),
+                player: troop.Player,
+                unitId: troop.UnitId));
         }
 
         return result;
@@ -958,12 +977,10 @@ public sealed class NetworkTroopHoldTests
             Assert.False(entry.Troop.IsRetired);
             Assert.False(entry.Troop.IsDisposed);
             Assert.False(entry.Troop.IsHeldByBattle);
-            Assert.True(entry.Troop.RefCount > 0);
             Assert.False(entry.Holder.IsDisposed);
             Assert.Same(entry.Holder, entry.Troop.Owner);
             Assert.NotEqual(-1, entry.Holder.FindChildIndex(entry.Troop));
             Assert.Equal(entry.Player, entry.Troop.Player);
-            Assert.Equal(entry.RefCount, entry.Troop.RefCount);
             Assert.True(entry.Troop.UnitStatus.Contains(UnitStatuses.Registered));
             Assert.True(entry.Troop.UnitStatus.Contains(UnitStatuses.Activated));
             Assert.Same(entry.Troop, map.UnitControl!.FindUnit(entry.UnitId));

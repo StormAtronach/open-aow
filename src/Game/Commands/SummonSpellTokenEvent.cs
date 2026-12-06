@@ -46,32 +46,40 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             Unit u = new(null) { Holder = CreationHolder() };
             int unitIndex = UnitIndices[i];
             u.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex));
-            ArmyHexSprite? army = u.Place(x, y, l, source.Player, mode: UnitPlaceModes.ScanArea);
-            if (army is not null)
+            using (u.PinOperation())
             {
-                int hexY = army.HexY;
-                int hexX = army.HexX;
-                if (HexGeometry.DeltaHexToRadius(x, y, hexX, hexY) <= 2)
+                ArmyHexSprite? army = u.Place(x, y, l, source.Player, mode: UnitPlaceModes.ScanArea);
+                if (army is not null)
                 {
-                    if (u.ExpandAbility(AbilityId.Summoned))
+                    int hexY = army.HexY;
+                    int hexX = army.HexX;
+                    if (HexGeometry.DeltaHexToRadius(x, y, hexX, hexY) <= 2)
                     {
-                        UnitEnchantment? enchantment = u.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
-                        enchantment.SetUpkeep(GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].ManaUpkeep);
-                        enchantment.SetSource(source.Player);
-                        enchantment.DispelResistance = GetEngine().GamePack.SpellControl.GetSpell<SummonSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).GetDispelResistance(u).TruncateToSByte();
-                        AIGroup? group = source.Group;
-                        _ = (group?.AddUnit(u));
-                    }
+                        if (u.ExpandAbility(AbilityId.Summoned))
+                        {
+                            UnitEnchantment? enchantment = u.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
+                            enchantment.SetUpkeep(GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].ManaUpkeep);
+                            enchantment.SetSource(source.Player);
+                            enchantment.DispelResistance = GetEngine().GamePack.SpellControl.GetSpell<SummonSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).GetDispelResistance(u).TruncateToSByte();
+                            AIGroup? group = source.Group;
+                            _ = (group?.AddUnit(u));
+                        }
 
-                    done = true;
+                        done = true;
+                    }
+                    else
+                    {
+                        u.RetireForLeavePlay();
+                        u.SetOwner(null);
+                    }
                 }
                 else
                 {
-                    u.SetOwner(null);
+                    u.RetireForLeavePlay();
                 }
-            }
 
-            _ = u.Release();
+                u.EndCreationHold();
+            }
         }
 
         if (done)

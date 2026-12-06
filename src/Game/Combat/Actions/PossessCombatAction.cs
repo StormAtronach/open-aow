@@ -46,6 +46,7 @@ public class PossessCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
 
             Troop? newUnit = target.Troop;
             using Troop.OperationPin newUnitPin = newUnit.PinOperation();
+            using Troop.LeavePlaySuspension newUnitStay = newUnit.SuspendLeavePlay();
             _ = newUnit.AddRef();
             target.SetUnit(null);
             target.DestroyObject();

@@ -75,7 +75,7 @@ internal static class RandomUnits
                         _ = units.AddUnit(unit);
                         result += unit.GetObtainValue();
                         tries = 50;
-                        _ = unit.Release();
+                        unit.EndCreationHold();
                     }
                 }
             }

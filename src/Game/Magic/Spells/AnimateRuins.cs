@@ -78,7 +78,7 @@ public class AnimateRuins : CityTargetSpell
                     int hexLevel = targetCity.HexLevel;
                     int hexY = targetCity.HexY;
                     _ = unit.Place(targetCity.HexX, hexY, L: hexLevel, source.Player, mode: UnitPlaceModes.ScanArea);
-                    _ = unit.Release();
+                    unit.EndCreationHold();
                 }
 
                 CastingDone(source, mana: eventValue.EventMana);

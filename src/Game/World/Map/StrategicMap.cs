@@ -747,7 +747,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         {
             Hero heroValue = GetEngine().GamePack.HeroLibraries.SystemLibrary.Heroes.GetHero(i).Copy<Hero>(GetEngine());
             _ = HeroControl.RegisterHero(heroValue);
-            _ = heroValue.Release();
+            heroValue.EndCreationHold();
         }
     }
 
