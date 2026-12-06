@@ -413,7 +413,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
 
         _scrollBudget += PanExperiment.ScrollStep * elapsed / Display.FrameTime;
-        int step = (int)_scrollBudget;
+        int grain = PanExperiment.ScrollGrain;
+        int step = (int)(_scrollBudget / grain) * grain;
         _scrollBudget -= step;
         return step;
     }

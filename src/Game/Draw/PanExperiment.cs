@@ -26,6 +26,11 @@ public static class PanExperiment
     /// <summary>AOW_PAN_SPEED=N: edge scroll speed in game pixels per 33 ms tick (16 in the original).</summary>
     public static int ScrollStep { get; } = ReadInt("AOW_PAN_SPEED", fallback: 16);
 
+    /// <summary>AOW_PAN_GRAIN=N: the split loop moves the view in whole multiples of N game pixels.
+    /// The fog and the shadows are a one-pixel checkerboard fixed to the map. An odd step flips
+    /// that checkerboard on screen, so the default of 2 keeps it still while the view moves.</summary>
+    public static int ScrollGrain { get; } = Math.Max(1, ReadInt("AOW_PAN_GRAIN", fallback: 2));
+
     /// <summary>AOW_PAN_LAYER=N: the map is composed once per logic tick into a layer larger than
     /// the view by N game pixels, and frames between ticks only blit the layer.</summary>
     public static int LayerMargin { get; } = ReadInt("AOW_PAN_LAYER", fallback: 0);
@@ -60,7 +65,7 @@ public static class PanExperiment
         }
 
         StreamWriter writer = new(path) { NewLine = "\n" };
-        writer.WriteLine($"# split={Split} cache={CacheMargin} verify={Verify} vsync={VSyncInterval} hz={TimerRate} step={ScrollStep}");
+        writer.WriteLine($"# split={Split} cache={CacheMargin} verify={Verify} vsync={VSyncInterval} hz={TimerRate} step={ScrollStep} grain={ScrollGrain}");
         writer.WriteLine("start_ms,drawn_ms,presented_ms,tick,scene_x,scene_y,static_redraws,cache_redraws,show_scene_ms,verify_edge,verify_inner,random_draws,seed_sets,map_draws,layer_misses");
         Aow.Rtl.DelphiRandom.RandomTrace = entry =>
         {
