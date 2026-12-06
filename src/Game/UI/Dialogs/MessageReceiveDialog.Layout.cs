@@ -304,7 +304,7 @@ public sealed partial class MessageReceiveDialog : ILayoutModule
         close.Font = UI.Fonts.Age10Bold;
         close.ImageLibraryButton = UI.Graphics.CampaignTransfer;
         messageSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        messageSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        messageSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         messageSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         messageSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         LeftShield.ToolTip = UI.General.ToolTip;

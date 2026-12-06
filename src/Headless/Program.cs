@@ -342,7 +342,7 @@ internal static class Program
                     recorder = new TokenRecorder(map, events: recordedEvents, trace: recordedTrace, site: recordSites ? TokenSites.Describe : null, recordHashSamples: recordHashSamples);
                 }
 
-                _ = map.SetViewPort(map.ViewPixelX, map.ViewPixelY, lHitPoints: map.ViewMapLevel, 0, 0);
+                _ = map.SetViewPort(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel, 0, 0);
                 DelphiRandom.RandSeed = seed;
                 DelphiRandom.SuppressRandomize = true;
                 HeadlessHooks.Tactical = tactical;
@@ -495,7 +495,7 @@ internal static class Program
                 void PlaceScene()
                 {
                     map.UpdateFPS(animationFps);
-                    viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, lHitPoints: map.ViewMapLevel);
+                    viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel);
                 }
 
                 if (pbemTurn is not null)
@@ -545,7 +545,7 @@ internal static class Program
                     if (pbemTurn?.Layout.Width(viewportWidth) is int width && width != viewer.SceneWidth)
                     {
                         viewer.SceneWidth = width;
-                        viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, lHitPoints: map.ViewMapLevel);
+                        viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel);
                     }
 
                     pbemTurn?.BeforeFrame(frames, saveLoaded: () => SaveAs("pbem-loaded.asg", control: map.PlayerControl));

@@ -3906,11 +3906,11 @@ public sealed partial class UnitWindow : ILayoutModule
         t1ListPnl.ImageLibraryFrame = UI.Graphics.GenericFrames;
         t1ListPnl.ImageLibraryTexture = UI.Graphics.GenericTextures;
         AbilityScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        AbilityScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        AbilityScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         AbilityScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         AbilityScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         InfoScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        InfoScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        InfoScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         InfoScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         InfoScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         InfoTextPanel.ImageLibraryFrame = UI.Graphics.GenericFrames;

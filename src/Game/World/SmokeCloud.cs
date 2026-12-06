@@ -18,7 +18,7 @@ namespace Aow.Game.World;
 
 // Player, TurnsRemaining, Drifting, Direction, Updated, VisibleForSeatedPlayer,
 // Enchantment
-public class SmokeCloud : MultiHexMapObject, IFieldViewer
+public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPlayerView
 {
     public SmokeCloud(CustomNode owner) : base(owner)
     {
@@ -63,27 +63,25 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer
     }
 
     // SmokeCloud.pas:373
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartTurnAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Player) && !_updated)
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Player) && !_updated)
         {
             UpdateCloud();
-            return;
         }
+    }
 
-        if (message.MessageId == 537001987 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Player))
+    // SmokeCloud.pas:373
+    public virtual void CompleteTurnStartAfterChildren(PlayerId? player)
+    {
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Player))
         {
             _updated = false;
         }
-        else
-        {
-            if (message.MessageId == 537001993)
-            {
-                UpdateVisibleForSeatedPlayer();
-            }
-        }
     }
+
+    // SmokeCloud.pas:382
+    public virtual void UpdateVisibleForSeatedPlayerAfterChildren() => UpdateVisibleForSeatedPlayer();
 
     // SmokeCloud.pas:190
     public override int GetShowPriority() => base.GetShowPriority() + 201_326_592;
@@ -252,9 +250,9 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer
                 ByteList directions = [];
                 bool valid = false;
                 _ = directions.Add(_direction.TruncateToByte());
-                _ = _direction != 1 ? directions.Add((_direction - 1).TruncateToByte()) : directions.Add(6);
+                _ = directions.Add(_direction != 1 ? (_direction - 1).TruncateToByte() : 6);
 
-                _ = _direction != 6 ? directions.Add((_direction + 1).TruncateToByte()) : directions.Add(1);
+                _ = directions.Add(_direction != 6 ? (_direction + 1).TruncateToByte() : 1);
 
                 while (directions.Count != 0 && !valid)
                 {

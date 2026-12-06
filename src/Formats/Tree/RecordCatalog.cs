@@ -258,8 +258,8 @@ internal sealed partial class RecordTypeInfo
                 Size = fieldSize,
                 ElementType = NameTable.Stored(element),
                 ElementWidth = fieldSize,
-                ElementColor = element,
-                FlagsColor = property.PropertyType,
+                ElementClrType = element,
+                FlagsClrType = property.PropertyType,
             });
         }
         foreach ((FieldInfo? field, FieldOffsetAttribute? offset) in raw)
@@ -340,7 +340,7 @@ internal sealed partial class RecordTypeInfo
                 ElementWidth = width,
                 ElementSigned = signed,
                 ElementCount = inline.Length,
-                ElementColor = element.FieldType,
+                ElementClrType = element.FieldType,
             };
         }
         if (field.FieldType.IsEnum)
@@ -354,7 +354,7 @@ internal sealed partial class RecordTypeInfo
                 ElementType = NameTable.Stored(field.FieldType),
                 ElementWidth = width,
                 ElementSigned = signed,
-                ElementColor = field.FieldType,
+                ElementClrType = field.FieldType,
             };
         }
         if (field.FieldType == typeof(bool))
@@ -371,7 +371,7 @@ internal sealed partial class RecordTypeInfo
                 Offset = offset,
                 Size = nested.Size,
                 ElementType = StoredName(field.FieldType),
-                ElementColor = field.FieldType,
+                ElementClrType = field.FieldType,
             };
         }
 

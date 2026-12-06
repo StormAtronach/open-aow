@@ -69,7 +69,7 @@ public sealed class ArmyView(CustomNode owner) : Army(owner)
             {
                 Troop troop = army.Units.GetUnit(i).Copy<Troop>(GetEngine());
                 troop.SetOwner(this);
-                _ = troop.Release();
+                troop.EndCreationHold();
                 Troop unit = army.Units.GetUnit(i);
                 int count = Units.Count;
                 MoraleValues[count - 1] = unit.MoraleValue;

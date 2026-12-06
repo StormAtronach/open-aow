@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Formats;
@@ -31,7 +30,10 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     private ExitGameCallBack? _exitCallback;
     private ExitGameMode _exitMode;
     private string _password = "";
-    private readonly DoubleItemList _disconnectedPlayers = [];
+    private readonly List<DisconnectedPlayer> _disconnectedPlayers = [];
+
+    private readonly record struct DisconnectedPlayer(int PlayerIndex, int FramesLeft);
+
     private bool _outOfSyncShown;
 
     // PlayerC.PAS:7
@@ -101,8 +103,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
 
         try
         {
-            EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537001985, sender: this);
-            GetEngine().StrategicMap.SendMessage(ref message, sender: this);
+            ITurnCycle.WalkStartDayBelow(GetEngine().StrategicMap);
         }
         catch (Exception error)
         {
@@ -179,13 +180,10 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         Player? players3 = lockUpdateVisibilityStrategicMap.Players.GetPlayers(player);
         players3.Day += 1;
         lockUpdateVisibilityStrategicMap.LockUpdateVisibility();
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537001986, sender: this);
-        message.Payload = MsgArgIds.FromPlayer(player);
-        lockUpdateVisibilityStrategicMap.SendMessage(ref message, sender: this);
+        ITurnCycle.WalkStartTurnBelow(lockUpdateVisibilityStrategicMap, player: player);
+        lockUpdateVisibilityStrategicMap.UpdateSelectedArmyAfterTurnStart(player);
         GetEngine().StrategicMap.OnTurnStarted((sbyte)PlayerIdExtensions.ToOriginal(player));
-        EngineMessage.InitializeMessage(out message, messageId: 537001987, sender: this);
-        message.Payload = MsgArgIds.FromPlayer(player);
-        GetEngine().StrategicMap.SendMessage(ref message, sender: this);
+        ITurnCycle.WalkCompleteTurnStartBelow(GetEngine().StrategicMap, player: player);
         GetEngine().StrategicMap.UnLockUpdateVisibility();
         StrategicMap saveHsmStrategicMap = GetEngine().StrategicMap;
         if (saveHsmStrategicMap.DebugSave)
@@ -505,9 +503,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             }
         }
 
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537001991, sender: this);
-        message.Payload = MsgArgIds.FromPlayer(player);
-        GetEngine().StrategicMap.SendMessage(ref message, sender: this);
+        ITurnCycle.WalkEndTurnBelow(GetEngine().StrategicMap, player: player);
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
         engineStrategicMap.UnlockRelationsChanged();
         engineStrategicMap.TriggerRelationsChanged();
@@ -530,17 +526,17 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     {
         for (int i = _disconnectedPlayers.Count - 1; i >= 0; i--)
         {
-            int player = _disconnectedPlayers[i].First;
+            int player = _disconnectedPlayers[i].PlayerIndex;
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.Players.GetPlayers(player).GameOverStatus == GameOverStatus.None)
             {
                 if (strategicMap.TokenManager.PlayerReady(strategicMap.CurrentPlayer) && strategicMap.TokenManager.TokenExecutor.ActiveTacticalBattle.Count == 0)
                 {
-                    int count = _disconnectedPlayers[i].Second;
+                    int count = _disconnectedPlayers[i].FramesLeft;
                     if (count > 0)
                     {
                         count -= 1;
-                        _disconnectedPlayers.List[i] = _disconnectedPlayers.List[i] with { Second = count };
+                        _disconnectedPlayers[i] = _disconnectedPlayers[i] with { FramesLeft = count };
                     }
 
                     if (count == 0)
@@ -549,13 +545,13 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                         log.Setup(PlayerId.FromOriginal((sbyte)player), reason: 2);
                         GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate: false, done: null);
                         _ = log.Release();
-                        _disconnectedPlayers.Delete(i);
+                        _disconnectedPlayers.RemoveAt(i);
                     }
                 }
             }
             else
             {
-                _disconnectedPlayers.Delete(i);
+                _disconnectedPlayers.RemoveAt(i);
             }
         }
     }
@@ -791,9 +787,9 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     // PlayerC.PAS:551
     public void PlayerDisconnected(PlayerId? player)
     {
-        if (_disconnectedPlayers.IndexOfItemA(PlayerIdExtensions.ToOriginal(player)) == -1)
+        if (_disconnectedPlayers.FindIndex(disconnected => disconnected.PlayerIndex == PlayerIdExtensions.ToOriginal(player)) == -1)
         {
-            _ = _disconnectedPlayers.AddAbility(PlayerIdExtensions.ToOriginal(player), 150);
+            _disconnectedPlayers.Add(new DisconnectedPlayer(PlayerIdExtensions.ToOriginal(player), FramesLeft: 150));
         }
     }
 

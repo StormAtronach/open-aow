@@ -624,12 +624,13 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1358
-    // A departing troop leaves play here when it can retire, has no owner once the party lets go,
-    // and this unit holds its last count: a troop killed in the battle, one the battle created or
-    // decayed, or a logbook or viewer copy. The unit retires it, so the battle pin release disposes
-    // it once, or a later operation pin does. A troop that another holder still counts (an AI
-    // predictor, an AI group, a caller's own transfer hold) and a survivor back on a map army keep
-    // the counted path, and the holder that lets go last ends them as in the original.
+    // A departing troop leaves play here when it can retire and has no owner once the party lets
+    // go: a troop killed in the battle, one the battle created or decayed, or a logbook or viewer
+    // copy. RetireForLeavePlay retires it while this unit still holds its battle pin, so the pin
+    // release disposes it once, or a later operation pin does. A second battle unit still naming
+    // the troop keeps it. A predictor that still names the troop does not keep it. A transfer holds
+    // SuspendLeavePlay so the troop stays in play. A survivor back on a map army has an owner and
+    // stays.
     public virtual void SetUnit(Troop? troop)
     {
         Troop? u = Troop;
@@ -643,9 +644,9 @@ public class CombatUnit : CombatObject
                     u.SetOwner(null);
                 }
 
-                if (u is { IsDisposed: false, IsRetired: false, CanRetire: true, Owner: null, RefCount: 1 })
+                if (u is { IsDisposed: false, Owner: null })
                 {
-                    u.Retire();
+                    u.RetireForLeavePlay(heldBattlePin: true);
                 }
 
                 bool holdsPin = _holdsBattlePin;

@@ -46,26 +46,18 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
     // Unit.PAS:2177
     public override void Clear()
     {
-        for (int i = Count - 1; i >= 0; i--)
+        // A holder that disposes this list from a troop teardown has already cleared the slots.
+        for (int i = Count - 1; !IsDisposed && i >= 0; i--)
         {
             Troop troop = this[i];
-            // A hero copy that a battle unit holds only detaches here. Its battle unit retires it.
-            if (troop is Hero { CanRetire: true, IsHeldByBattle: false })
-            {
-                using (troop.PinOperation())
-                {
-                    troop.Retire();
-                    troop.SetOwner(null);
-                }
-            }
-            else
-            {
-                troop.SetOwner(null);
-                troop.DiscardScope();
-            }
+            // A battle hold only detaches. Its battle unit retires it. Every other leaver ends here.
+            troop.ReleaseFromClearingHolder();
         }
 
-        ClearChildren();
+        if (!IsDisposed)
+        {
+            ClearChildren();
+        }
     }
 
     // Marks every troop in this list as a scope temporary. The caller discards the list inside

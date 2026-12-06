@@ -11,6 +11,9 @@
     <PackageReference Include="ppy.SDL3-CS" Version="2026.1002.1" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Aow.Game.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Rtl\Aow.Rtl.csproj" />
     <ProjectReference Include="..\Game\Aow.Game.csproj" />
   </ItemGroup>

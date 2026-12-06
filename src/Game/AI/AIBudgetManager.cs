@@ -12,7 +12,7 @@ namespace Aow.Game.AI;
 
 // player, budgets, income/reserve factors, production upkeep, available upkeep, pool, savings
 // budget
-public sealed class AIBudgetManager : EngineObject
+public sealed class AIBudgetManager : EngineObject, IEngineAttachment
 {
     // AI.pas:1712
     public AIBudgetManager(CustomNode? owner) : base(owner)
@@ -62,10 +62,9 @@ public sealed class AIBudgetManager : EngineObject
     }
 
     // AI.pas:2166
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (Player.PlayerType != PlayerType.Human && message.MessageId == 536870920)
+        if (Player.PlayerType != PlayerType.Human)
         {
             DefaultBudget = Budgets.FindChild<AIBudget>(AISavingsBudget.ClassId);
             if (DefaultBudget is null)

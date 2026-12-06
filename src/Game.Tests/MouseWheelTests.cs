@@ -388,7 +388,7 @@ public sealed class MouseWheelTests
         Picture16 image = new(library);
         image.SetHeight(8);
         library.SetImage(0, image);
-        bar.SetImageLibraryIDecrementWithoutInvalidate(library);
+        bar.SetImageLibraryImageDecrementWithoutInvalidate(library);
         bar.SetImageLibraryImageIncrementWithoutInvalidate(library);
         int changes = 0;
         bar.Changed += (_, _) => changes++;

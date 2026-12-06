@@ -3176,7 +3176,7 @@ public sealed partial class ProductionScreen : ILayoutModule
         Action2CheckBox.ImageLibraryIcon = UI.Graphics.RelationWindow;
         Action3CheckBox.ImageLibraryIcon = UI.Graphics.RelationWindow;
         t2SBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        t2SBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        t2SBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         t2SBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         t2SBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         abilPnl.ImageLibraryFrame = UI.Graphics.GenericFrames;
@@ -3267,15 +3267,15 @@ public sealed partial class ProductionScreen : ILayoutModule
         relIcn.ToolTip = UI.General.ToolTip;
         relIcn.ImageLibrary = UI.Graphics.ListIcons;
         queueVSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        queueVSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        queueVSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         queueVSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         queueVSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         ipvsb.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        ipvsb.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        ipvsb.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         ipvsb.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         ipvsb.ThumbStrip = UI.Graphics.GenericScrollBars;
         iivsb.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        iivsb.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        iivsb.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         iivsb.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         iivsb.ThumbStrip = UI.Graphics.GenericScrollBars;
         IncomeValuesMemo.Font = UI.Fonts.Age8;

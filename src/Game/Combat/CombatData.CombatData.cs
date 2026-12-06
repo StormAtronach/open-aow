@@ -17,11 +17,11 @@ public sealed partial class CombatData
         Parties.Clear();
     }
 
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        base.MessageProc(ref message, sender);
-        CombatObjects.MessageProc(ref message, sender);
-        Parties.MessageProc(ref message, sender);
+        base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
+        visit(CombatObjects);
+        visit(Parties);
     }
 
     public override void PersistFields(IPersister persister)

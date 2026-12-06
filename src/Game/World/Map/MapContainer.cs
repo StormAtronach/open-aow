@@ -9,7 +9,7 @@ using Aow.Rtl;
 namespace Aow.Game.World.Map;
 
 // FWidth, FHeight, FLevelCount, FMap, FEngine. The levels of a map (the children, TMapLevel)
-public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChildList<MapLevel>, IOwned<GameMap>, IOwnedSink<GameMap>
+public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChildList<MapLevel>, IOwned<GameMap>, IOwnedSink<GameMap>, IEngineAttachment
 {
     // The level in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a level, so the cast never fails.
@@ -87,20 +87,19 @@ public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChild
         LevelCount = 0;
     }
 
-    // HSEngine.pas:3213
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // HSEngine.pas:3213. The container takes its engine before its levels and updates its
+    // terrain after them.
+    public virtual NodeWalk AttachToEngineBeforeChildren(GameEngine engine)
     {
-        if (message.MessageId == 536870920)
-        {
-            _engine = message.Payload.As<GameEngine>();
-        }
+        _engine = engine;
+        return NodeWalk.Continue;
+    }
 
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            UpdateTerrain();
-            Activate();
-        }
+    // HSEngine.pas:3213
+    public virtual void AttachToEngineAfterChildren(GameEngine engine)
+    {
+        UpdateTerrain();
+        Activate();
     }
 
     // HSEngine.pas:3249

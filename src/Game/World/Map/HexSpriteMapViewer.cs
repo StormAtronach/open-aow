@@ -86,14 +86,14 @@ public sealed class HexSpriteMapViewer : Component
     }
 
     // HSEngine.pas:4689
-    public void ChangeScene(int pixelX, int pixelY, int lHitPoints)
+    public void ChangeScene(int pixelX, int pixelY, int mapLevel)
     {
         if (_hexSpriteMap is not null)
         {
             SetSceneX(pixelX);
             SetSceneY(pixelY);
-            SetSceneL(lHitPoints);
-            if (_hexSpriteMap.SetViewPort(_sceneX, _sceneY, lHitPoints: _sceneL, _sceneWidth, _sceneHeight) && SceneChanged is not null)
+            SetSceneL(mapLevel);
+            if (_hexSpriteMap.SetViewPort(_sceneX, _sceneY, mapLevel: _sceneL, _sceneWidth, _sceneHeight) && SceneChanged is not null)
             {
                 SceneChanged(this, EventArgs.Empty);
             }
@@ -109,7 +109,7 @@ public sealed class HexSpriteMapViewer : Component
             SetSceneX(pixelX + 16 - (_sceneWidth >>> 1));
             SetSceneY(pixelY + 16 - (_sceneHeight >>> 1));
             SetSceneL(hexLevel);
-            if (_hexSpriteMap.SetViewPort(_sceneX, _sceneY, lHitPoints: _sceneL, _sceneWidth, _sceneHeight) && SceneChanged is not null)
+            if (_hexSpriteMap.SetViewPort(_sceneX, _sceneY, mapLevel: _sceneL, _sceneWidth, _sceneHeight) && SceneChanged is not null)
             {
                 SceneChanged(this, EventArgs.Empty);
             }
@@ -202,7 +202,7 @@ public sealed class HexSpriteMapViewer : Component
             {
                 // The field holds the map. The object-typed copy belongs to #150.
                 GameMap m = (GameMap)mp;
-                if (m.SetViewPort(_sceneX, _sceneY, lHitPoints: _sceneL, _sceneWidth, _sceneHeight) && SceneChanged is not null)
+                if (m.SetViewPort(_sceneX, _sceneY, mapLevel: _sceneL, _sceneWidth, _sceneHeight) && SceneChanged is not null)
                 {
                     SceneChanged(this, EventArgs.Empty);
                 }

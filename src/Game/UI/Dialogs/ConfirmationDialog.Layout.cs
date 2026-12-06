@@ -760,7 +760,7 @@ public sealed partial class ConfirmationDialog : ILayoutModule
         debugMemo.ImageLibraryFrame = UI.Graphics.GenericFrames;
         debugMemo.ImageLibraryTexture = UI.Graphics.GenericTextures;
         dMemoScroll.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        dMemoScroll.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        dMemoScroll.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         dMemoScroll.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         dMemoScroll.ThumbStrip = UI.Graphics.GenericScrollBars;
         yesBtn.Font = UI.Fonts.Age10;

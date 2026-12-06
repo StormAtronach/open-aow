@@ -183,11 +183,6 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
         return true;
     }
 
-    // HXSPRITE.PAS:26
-    public virtual void MapFieldMessageProc(ref MapFieldMessage message)
-    {
-    }
-
     // HXSPRITE.PAS:30
     public virtual void CanMoveOn(in HexSpriteMoveOnInfo info, ref HexSpriteMoveOnResult moveResult)
     {

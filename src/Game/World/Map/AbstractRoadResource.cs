@@ -7,19 +7,18 @@ namespace Aow.Game.World.Map;
 public class AbstractRoadResource(CustomNode owner) : MapObjectResource(owner)
 {
 
-    // MAPOBJ.PAS:874
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // MAPOBJ.PAS:879
+    public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 65556)
-        {
-            RoadControl.RegisterResource(this);
-        }
+        base.PlaceOptionsAfterChildren(query);
+        query.Options = PlaceOptions.Cursor | PlaceOptions.DropWhileDown;
+    }
 
-        if (message.MessageId == 65621)
-        {
-            message.Result = 6;
-        }
+    // MAPOBJ.PAS:874
+    public override void RegisterWithControlsAfterChildren()
+    {
+        base.RegisterWithControlsAfterChildren();
+        RoadControl.RegisterResource(this);
     }
 
     // MAPOBJ.PAS:883

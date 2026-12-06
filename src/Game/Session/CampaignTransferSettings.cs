@@ -113,15 +113,7 @@ public sealed class CampaignTransferSettings : EngineObject
         base.Clear();
         if (Leader is not null)
         {
-            if (Leader.IsScopeTemporary)
-            {
-                Leader.DiscardScope();
-            }
-            else
-            {
-                _ = Leader.Release();
-            }
-
+            EndHeldLeader(Leader);
             Leader = null;
         }
 
@@ -153,19 +145,28 @@ public sealed class CampaignTransferSettings : EngineObject
         Leader = leader;
         if (previous is not null)
         {
-            if (previous.IsScopeTemporary)
-            {
-                previous.DiscardScope();
-            }
-            else
-            {
-                _ = previous.Release();
-            }
+            EndHeldLeader(previous);
         }
 
         if (Leader is not null && !Leader.IsScopeTemporary)
         {
             _ = Leader.AddRef();
+        }
+    }
+
+    // A scope leader ends through DiscardScope. Any other leader ends here when no live holder
+    // remains. An open operation pin defers the dispose until that pin releases.
+    private static void EndHeldLeader(Leader leader)
+    {
+        if (leader.IsScopeTemporary)
+        {
+            leader.DiscardScope();
+            return;
+        }
+
+        if (!leader.IsDisposed && !HeroList.HasLiveHolder(leader, listBeingCleared: null))
+        {
+            leader.RetireForLeavePlay();
         }
     }
 
@@ -619,7 +620,7 @@ public sealed class CampaignTransferSettings : EngineObject
                 Troop troop = Units.GetUnit(item).Copy<Troop>(GetEngine());
                 troop.UnitId = -1;
                 _ = troop.Place(x, y, l, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.ScanArea);
-                _ = troop.Release();
+                troop.EndCreationHold();
             }
 
             for (int i = SelectedHeroes.Count - 1; i >= 0; i--)
@@ -647,7 +648,7 @@ public sealed class CampaignTransferSettings : EngineObject
                 hero.Mode |= HeroModes.SkipLibraryUpdate;
                 _ = hero.Place(x, y, l, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.ScanArea);
                 hero.Mode &= ~HeroModes.SkipLibraryUpdate;
-                _ = hero.Release();
+                hero.EndCreationHold();
             }
 
             for (int i = SelectedItems.Count - 1; i >= 0; i--)

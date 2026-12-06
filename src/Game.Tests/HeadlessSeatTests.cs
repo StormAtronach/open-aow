@@ -593,9 +593,7 @@ public sealed class HeadlessSeatTests
             container.LevelCount = 1;
             Map.MapContainer = container;
             // The level learns its map from the same activation message a real load sends.
-            EngineMessage.InitializeMessage(out EngineMessage message, messageId: 0x2000_0008, sender: Map);
-            message.Payload = EngineFixture.Engine;
-            level.MessageProc(ref message, sender: Map);
+            IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
         }
 
         internal TokenManager Tokens() => Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");

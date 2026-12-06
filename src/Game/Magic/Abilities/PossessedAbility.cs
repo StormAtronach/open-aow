@@ -74,7 +74,7 @@ public class PossessedAbility : PossessAbility
 
             combatUnit.Troop.Killed();
             combatUnit.SetUnit(newUnit);
-            _ = newUnit.Release();
+            newUnit.EndCreationHold();
         }
     }
 

@@ -186,15 +186,15 @@ public class CombatMap : GameMap
     }
 
     // AoWTC.pas:2249
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public override NodeWalk AttachToEngineBeforeChildren(GameEngine engine)
     {
-        if (message.MessageId == 536870920 && !Status.Contains(HexSpriteMapStatuses.Editting))
+        if (!Status.Contains(HexSpriteMapStatuses.Editting))
         {
             // A combat map runs a tactical battle, so the current combat is that battle.
             SetCombat((TacticalBattle?)GetEngine().StrategicMap.Combat);
         }
 
-        base.MessageProc(ref message, sender);
+        return base.AttachToEngineBeforeChildren(engine);
     }
 
     // AoWTC.pas:2240
@@ -484,8 +484,7 @@ public class CombatMap : GameMap
         }
 
         _ = AudioPlayback.PlaySample("Sfx\\Events\\NewEvent.wav");
-        EngineMessage.InitializeMessage(out EngineMessage message, messageId: 537006081, sender: this);
-        SendMessage(ref message, sender: this);
+        ITurnCycle.WalkStartCombatTurnBelow(this);
         if (ExplorationEnabled)
         {
             Rect rectangle = new(0, 0, 65, 58);
@@ -676,7 +675,7 @@ public class CombatMap : GameMap
                     Selection.UnselectLocation();
                     int fUnitHexSpriteHexY = u.UnitHexSprite.HexY;
                     HexGeometry.HexToPixel(u.UnitHexSprite.HexX, fUnitHexSpriteHexY, out int x, out int y);
-                    Selection.SelectLocation(x, y, lHitPoints: 0);
+                    Selection.SelectLocation(x, y, mapLevel: 0);
                 }
             }
         }

@@ -5,13 +5,13 @@ namespace Aow.Game.World.Map;
 
 public sealed partial class HexSpriteSelection
 {
-    public bool CanSelectLocation(int pixelX, int pixelY, int lHitPoints)
+    public bool CanSelectLocation(int pixelX, int pixelY, int mapLevel)
     {
         HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int hexX, out int hexY);
         bool result;
         if (hexX >= 0 && Owner.MapContainer.Width > hexX && Owner.MapContainer.Height > hexY && hexY >= 0)
         {
-            MapField mapField = Owner.MapContainer.GetField(hexX, hexY, lHitPoints);
+            MapField mapField = Owner.MapContainer.GetField(hexX, hexY, mapLevel);
             int i = mapField.Count;
             result = false;
             while (!result && i != 0)
@@ -28,10 +28,10 @@ public sealed partial class HexSpriteSelection
         return result;
     }
 
-    public void SelectLocation(int pixelX, int pixelY, int lHitPoints)
+    public void SelectLocation(int pixelX, int pixelY, int mapLevel)
     {
         HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int hexX, out int hexY);
-        MapField mapField = Owner.MapContainer.GetField(hexX, hexY, lHitPoints);
+        MapField mapField = Owner.MapContainer.GetField(hexX, hexY, mapLevel);
         int i = FindLocationHexSpriteIndex(mapField) - 1;
         HexSprite? hexSprite = null;
         if (i < 0)

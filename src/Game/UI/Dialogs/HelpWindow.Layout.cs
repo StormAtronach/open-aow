@@ -474,7 +474,7 @@ public sealed partial class HelpWindow : ILayoutModule
         bBar.ImageLibrary = UI.Graphics.CelticDecorations;
         celtLineL.ImageLibrary = UI.Graphics.CelticDecorations;
         HelpScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        HelpScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        HelpScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         HelpScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         HelpScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         HeaderMemo.Font = UI.Fonts.Age15BlackOnBrown;

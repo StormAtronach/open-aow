@@ -57,10 +57,10 @@ public sealed class GlobalMagicControl : EngineObject
     }
 
     // Spells.PAS:2690
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        base.MessageProc(ref message, sender);
-        Enchantments.MessageProc(ref message, sender);
+        base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
+        visit(Enchantments);
     }
 
     // Spells.PAS:2679

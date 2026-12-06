@@ -27,7 +27,7 @@ namespace Aow.Game.Session;
 // (next ID, cheat, player, updates, external mana/power, external source, mana, spheres,
 // research percentage, spells, research spell, points, enchantments, power sources, enchantment
 // sets, changed events)
-public sealed class PlayerMagicControl : EngineObject
+public sealed class PlayerMagicControl : EngineObject, ITurnCycle
 {
 
     // Spells.PAS:1908
@@ -130,15 +130,19 @@ public sealed class PlayerMagicControl : EngineObject
     }
 
     // Spells.PAS:2243
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public void StartTurnAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Player.PlayerIndex))
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Player.PlayerIndex))
         {
             NewTurn();
         }
+    }
 
-        Enchantments.MessageProc(ref message, sender);
+    // Spells.PAS:2243. The enchantments come after this control's own handling.
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
+    {
+        runAfterChildren();
+        visit(Enchantments);
     }
 
     // Spells.PAS:1962

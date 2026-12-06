@@ -18,7 +18,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.Draw;
 
 // state, unfog radius, enchantment, animation frame, unexplored HNs, visibility flag
-public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer
+public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPlayerView
 {
     // GlobalTargetSpells.pas:1220
     public new const int ClassId = 132_989;
@@ -61,22 +61,17 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer
     }
 
     // GlobalTargetSpells.pas:1422
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public void UpdateVisibilityAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        int id = message.MessageId;
-        if (id == 537_001_992)
-        {
-            UpdateExploration();
-            UpdateUnfog();
-            return;
-        }
+        UpdateExploration();
+        UpdateUnfog();
+    }
 
-        if (id == 537_001_990)
-        {
-            UpdateUnfog();
-            UpdateVisibleForSeatedPlayer();
-        }
+    // GlobalTargetSpells.pas:1422
+    public void UpdateForSeatedPlayerAfterChildren()
+    {
+        UpdateUnfog();
+        UpdateVisibleForSeatedPlayer();
     }
 
     // GlobalTargetSpells.pas:1223
@@ -312,7 +307,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer
     // GlobalTargetSpells.pas:1321
     public void UpdateUnfog()
     {
-        int radius = (byte)PlayerIdExtensions.ToOriginal(StrategicMap.Current.SeatedPlayer) != 255 && (Enchantment.PlayerIndex == StrategicMap.Current.SeatedPlayer || (byte)StrategicMap.Current.Players.GetPlayers(Enchantment.PlayerIndex).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(StrategicMap.Current.SeatedPlayer))) == 2) && Activated()
+        int radius = (byte)PlayerIdExtensions.ToOriginal(StrategicMap.Current.SeatedPlayer) != 255 && (Enchantment.PlayerIndex == StrategicMap.Current.SeatedPlayer || (byte)StrategicMap.Current.Players.GetPlayers(Enchantment.PlayerIndex).DiplomaticRelations.GetDiplomaticRelation(StrategicMap.Current.SeatedPlayer) == 2) && Activated()
             ? VisibilityRange()
             : 0;
         if (radius != _unfogRadius)

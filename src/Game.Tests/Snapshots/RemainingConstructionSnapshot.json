@@ -36161,7 +36161,6 @@
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
               "Troop.Player": 0,
-              "Troop.RefCount": 1,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
               "Troop._defensiveStrength": 0,
@@ -36178,9 +36177,11 @@
                 0
               ],
               "Troop._battlePins": 0,
+              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
+              "Troop._suspendLeavePlay": 0,
               "Troop._use": 0
             },
             "LeaderSetupControl.Mode": 7,
@@ -36265,7 +36266,6 @@
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
               "Troop.Player": 0,
-              "Troop.RefCount": 1,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
               "Troop._defensiveStrength": 0,
@@ -36282,9 +36282,11 @@
                 0
               ],
               "Troop._battlePins": 0,
+              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
+              "Troop._suspendLeavePlay": 0,
               "Troop._use": 0
             },
             "LeaderSetupControl.Status": 0,
@@ -36403,7 +36405,6 @@
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
               "Troop.Player": 0,
-              "Troop.RefCount": 1,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
               "Troop._defensiveStrength": 0,
@@ -36420,9 +36421,11 @@
                 0
               ],
               "Troop._battlePins": 0,
+              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
+              "Troop._suspendLeavePlay": 0,
               "Troop._use": 0
             },
             "LeaderSetupControl.Mode": 7,
@@ -36507,7 +36510,6 @@
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
               "Troop.Player": 0,
-              "Troop.RefCount": 1,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
               "Troop._defensiveStrength": 0,
@@ -36524,9 +36526,11 @@
                 0
               ],
               "Troop._battlePins": 0,
+              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
+              "Troop._suspendLeavePlay": 0,
               "Troop._use": 0
             },
             "LeaderSetupControl.Status": 0,
@@ -36662,7 +36666,6 @@
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
               "Troop.Player": 0,
-              "Troop.RefCount": 1,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
               "Troop._defensiveStrength": 0,
@@ -36679,9 +36682,11 @@
                 0
               ],
               "Troop._battlePins": 0,
+              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
+              "Troop._suspendLeavePlay": 0,
               "Troop._use": 0
             },
             "PlayerSetupSettings.OriginalBehavior": {
@@ -36803,7 +36808,6 @@
               "Troop.MaxOffensiveStrength": 0,
               "Troop.MoraleValue": 0,
               "Troop.Player": 0,
-              "Troop.RefCount": 1,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
               "Troop._defensiveStrength": 0,
@@ -36820,9 +36824,11 @@
                 0
               ],
               "Troop._battlePins": 0,
+              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
+              "Troop._suspendLeavePlay": 0,
               "Troop._use": 0
             },
             "PlayerSetupSettings.OriginalBehavior": {

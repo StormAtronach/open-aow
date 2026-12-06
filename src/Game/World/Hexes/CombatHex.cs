@@ -4,7 +4,6 @@ using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
@@ -208,30 +207,38 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
 
         public CustomImageLibrary? TransitionLibrary { get; private set; }
 
-        // CombatHex.pas:194
-        public override void MessageProc(ref EngineMessage message, EngineObject sender)
+        // CombatHex.pas:198
+        public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)
         {
-            bool condition = message.MessageId != 65556;
-            if (!condition)
-            {
-                int terrain = TerrainList.GetTerrain(0).ToOriginal();
-                condition = (byte)terrain is not (0 or 6);
-            }
+            base.PlaceOptionsAfterChildren(query);
+            query.Options = PlaceOptions.Brush | PlaceOptions.DropWhileDown;
+        }
 
-            if (condition)
-            {
-                base.MessageProc(ref message, sender);
-            }
+        // CombatHex.pas:194. A hexagon of terrain 0 or 6 registers with no control, and neither do
+        // the nodes below it.
+        public override NodeWalk RegisterWithControlsBeforeChildren()
+            => IsUnregisteredTerrain() ? NodeWalk.StopBelow : base.RegisterWithControlsBeforeChildren();
 
-            if (message.MessageId == 65621)
+        // CombatHex.pas:194
+        public override void RegisterWithControlsAfterChildren()
+        {
+            if (!IsUnregisteredTerrain())
             {
-                message.Result = 5;
+                base.RegisterWithControlsAfterChildren();
             }
+        }
 
-            if (message.MessageId == 536870920)
-            {
-                TransitionLibrary = GetEngine().GamePack.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCombat\\Base_Hex\\CTransHx.ILB");
-            }
+        // CombatHex.pas:194
+        public override void AttachToEngineAfterChildren(GameEngine engine)
+        {
+            base.AttachToEngineAfterChildren(engine);
+            TransitionLibrary = GetEngine().GamePack.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCombat\\Base_Hex\\CTransHx.ILB");
+        }
+
+        private bool IsUnregisteredTerrain()
+        {
+            int terrain = TerrainList.GetTerrain(0).ToOriginal();
+            return (byte)terrain is 0 or 6;
         }
 
         // CombatHex.pas:207

@@ -2,7 +2,6 @@
 // Translated from Crops.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Structures;
@@ -24,13 +23,10 @@ public class PlayerCropStructureResource(CustomNode owner) : PlayerStructureReso
     }
 
     // Crops.pas:605
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public override void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            CropLocations = TerrainList.CreateSurroundingHexNumberTable();
-        }
+        base.AttachToEngineAfterChildren(engine);
+        CropLocations = TerrainList.CreateSurroundingHexNumberTable();
     }
 
     // Crops.pas:602

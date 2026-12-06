@@ -38,7 +38,7 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
 
     public override void Accepted(DiplomaticAction action)
     {
-        action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Source)), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Target)), relation: DiplomaticRelation.Alliance);
+        action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(action.Source, otherPlayer: action.Target, relation: DiplomaticRelation.Alliance);
         Broadcast(action, exclude: -1, viewer: action.Source);
         RemoveTargetLog(action);
     }
@@ -49,7 +49,7 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
     public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, ByteList idealPeace, ByteList idealWar)
     {
         string errorText = "";
-        if (action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).AIControl.CanProposeAlliance(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(action.Source))))
+        if (action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).AIControl.CanProposeAlliance(action.Source))
         {
             StrategicMap strategicMap = action.GetEngine().StrategicMap;
             RandSeed = (strategicMap.InitialRandomSeed + strategicMap.Day + PlayerIdExtensions.ToOriginal(action.Source) + PlayerIdExtensions.ToOriginal(action.Target)) >>> 2;

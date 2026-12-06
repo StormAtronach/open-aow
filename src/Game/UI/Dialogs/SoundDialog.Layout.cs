@@ -1751,11 +1751,11 @@ public sealed partial class SoundDialog : ILayoutModule
         EffectsVolumeSlider.ThumbStrip = UI.Graphics.GenericScrollBars;
         titleIcon.ImageLibrary = UI.Graphics.TitleIcons;
         SongScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        SongScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        SongScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         SongScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         SongScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         playSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        playSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        playSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         playSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         playSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         DirectSoundEnabledCheckBox.ToolTip = UI.General.ToolTip;

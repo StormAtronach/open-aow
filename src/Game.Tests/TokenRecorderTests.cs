@@ -656,9 +656,7 @@ public sealed class TokenRecorderTests
             container.Height = 1;
             container.LevelCount = 1;
             Map.MapContainer = container;
-            EngineMessage.InitializeMessage(out EngineMessage message, messageId: 0x2000_0008, sender: Map);
-            message.Payload = EngineFixture.Engine;
-            level.MessageProc(ref message, sender: Map);
+            IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
         }
 
         internal ProbeTokenEvent Probe(string name, Func<ProbeTokenEvent, TokenExecutor, ExecuteResult>? run = null)

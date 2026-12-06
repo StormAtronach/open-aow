@@ -12,6 +12,16 @@ namespace Aow.Game.AI.Groups;
 // mode, move limit, move settings, control
 public class AIGroupWanderControl : AIGroupTask
 {
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct WanderField(MapField Field, int MovePoints)
+    {
+        public bool Equals(WanderField other)
+            => throw new NotSupportedException("WanderField does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("WanderField does not support identity hashing on the game thread (issue 417).");
+    }
+
     public int MovePointsMax { get; set; }
 
     private readonly MoveControlSettings _moveSettings;
@@ -71,7 +81,7 @@ public class AIGroupWanderControl : AIGroupTask
                 return false;
             case 1:
                 MoveControlSettings settings = _moveSettings;
-                DoubleItemList<MapField> fields = [];
+                List<WanderField> fields = [];
                 MapField? field;
                 int i;
                 if (settings.ProcessedMapFields.Count > 40)
@@ -84,7 +94,7 @@ public class AIGroupWanderControl : AIGroupTask
                             field = settings.ProcessedMapFields[i];
                             if (_moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel) != 16777215)
                             {
-                                _ = fields.AddAbility(b: _moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel), a: field);
+                                fields.Add(new WanderField(field, MovePoints: _moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel)));
                             }
                         }
                     }
@@ -97,23 +107,23 @@ public class AIGroupWanderControl : AIGroupTask
                         field = settings.ProcessedMapFields[i];
                         if (_moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel) != 16777215)
                         {
-                            _ = fields.AddAbility(b: _moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel), a: field);
+                            fields.Add(new WanderField(field, MovePoints: _moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel)));
                         }
                     }
                 }
 
                 if (fields.Count > 0)
                 {
-                    fields.Sort(CompareWanderFields);
+                    fields.SortDelphiDescending(key: wanderField => wanderField.MovePoints);
                     field = null;
                     i = 0;
                     while (fields.Count != 0 && field is null)
                     {
                         i = GetEngine().StrategicMap.Random(Round(fields.Count * 0.1) + 1);
-                        field = fields[i].First;
+                        field = fields[i].Field;
                         if (field.GetPlayer() is not null)
                         {
-                            fields.Delete(i);
+                            fields.RemoveAt(i);
                             field = null;
                         }
                     }
@@ -121,7 +131,7 @@ public class AIGroupWanderControl : AIGroupTask
                     if (field is not null)
                     {
                         // { Original reads the list item before GetXYL. }
-                        int targetWeight = fields[i].Second;
+                        int targetWeight = fields[i].MovePoints;
                         MapCoordinate location = field.MapCoordinate;
                         _ = _control.Group.SetupTarget(location, movePoints: targetWeight, targetType: AIGroupTargetStatus.Execute, mode: 1, transporterId: -1, gold: 0, mana: 0);
                         State += 1;
@@ -169,8 +179,6 @@ public class AIGroupWanderControl : AIGroupTask
         Reset();
         return true;
     }
-
-    private static int CompareWanderFields(in DoubleItem<MapField> item1, in DoubleItem<MapField> item2) => item2.Second - item1.Second;
 
     public enum ModeElement : byte
     {

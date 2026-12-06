@@ -24,12 +24,12 @@ internal static class PacingVerification
         ThreadPriority priority = Thread.CurrentThread.Priority;
         using Process process = Process.GetCurrentProcess();
         ProcessPriorityClass processPriority = process.PriorityClass;
-        bool noGroupControl = false;
+        bool hasStartedNoGCRegion = false;
         try
         {
             Thread.CurrentThread.Priority = ThreadPriority.Highest;
             process.PriorityClass = ProcessPriorityClass.High;
-            noGroupControl = GC.TryStartNoGCRegion(16 * 1024 * 1024);
+            hasStartedNoGCRegion = GC.TryStartNoGCRegion(16 * 1024 * 1024);
             display.Host = host;
             display.EventSink = host;
             _ = display.ActivateDisplayController(controller);
@@ -63,7 +63,7 @@ internal static class PacingVerification
         }
         finally
         {
-            if (noGroupControl)
+            if (hasStartedNoGCRegion)
             {
                 GC.EndNoGCRegion();
             }

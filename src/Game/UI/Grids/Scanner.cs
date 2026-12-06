@@ -409,7 +409,7 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:246
     public int GetExplored(int X, int Y)
     {
-        _ = StrategicMap.Current.CombatMap is not null ? Level.GetField(X + 8, Y + 6) : Level.GetField(X + 6, Y + 6);
+        _ = Level.GetField(StrategicMap.Current.CombatMap is not null ? X + 8 : X + 6, Y + 6);
 
         MapField field = StrategicMap.Current.CombatMap is not null ? Level.GetField(X + 8, Y + 6) : Level.GetField(X + 6, Y + 6);
 

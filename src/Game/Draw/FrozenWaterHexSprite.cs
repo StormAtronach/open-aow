@@ -11,7 +11,7 @@ using Aow.Rtl;
 namespace Aow.Game.Draw;
 
 // signed days remaining, caster player
-public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner)
+public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), ITurnCycle
 {
     public new const int ClassId = 131_436;
 
@@ -27,14 +27,7 @@ public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner)
     }
 
     // Structur.PAS:4518
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986)
-        {
-            NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-        }
-    }
+    public virtual void StartTurnAfterChildren(PlayerId? player) => NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
 
     // Structur.PAS:4482
     public override int Level => 28;

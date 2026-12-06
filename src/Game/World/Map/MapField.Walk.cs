@@ -17,11 +17,11 @@ public partial class MapField
     /// Asks the sprites on the field that are a <typeparamref name="TSource"/>, from the last
     /// index of the sprite list down, and returns the first answer that is not null. This
     /// visiting order is intended behavior, not an accident of the loop: where two sprites
-    /// answer, the first in this order wins. Conversion rule for <see cref="SendMapFieldMessage"/>
-    /// queries: a receiver returns null exactly where it leaves <c>Result</c> equal to the
-    /// sender's preset (such as -1 or 0), and returns a non-null value only where <c>Result</c>
-    /// changes. The walk reads the count once and skips the indexes a receiver removed, as
-    /// <see cref="SendMapFieldMessage"/> does.
+    /// answer, the first in this order wins. Conversion rule for queries of the original field
+    /// message dispatch (HSEngine.pas:2279): a receiver returns null exactly where the original
+    /// left the result equal to the sender's preset (such as -1 or 0), and returns a non-null
+    /// value only where the result changed. The walk reads the count once and skips the indexes
+    /// a receiver removed, as the original dispatch does.
     /// </summary>
     public TResult? Ask<TSource, TResult>(Func<TSource, MapFieldVisit, TResult?> ask)
         where TSource : class
@@ -45,11 +45,11 @@ public partial class MapField
     /// Asks the sprites on the field that are a <typeparamref name="TSource"/>, from the last
     /// index of the sprite list down, and returns the first reference answer that is not null.
     /// This visiting order is intended behavior, not an accident of the loop: where two sprites
-    /// answer, the first in this order wins. Conversion rule for <see cref="SendMapFieldMessage"/>
-    /// queries: a receiver returns null exactly where it leaves <c>Result</c> equal to the
-    /// sender's preset, and returns a non-null reference only where <c>Result</c> changes. The
-    /// walk reads the count once and skips the indexes a receiver removed, as
-    /// <see cref="SendMapFieldMessage"/> does.
+    /// answer, the first in this order wins. Conversion rule for queries of the original field
+    /// message dispatch (HSEngine.pas:2279): a receiver returns null exactly where the original
+    /// left the result equal to the sender's preset, and returns a non-null reference only where
+    /// the result changed. The walk reads the count once and skips the indexes a receiver
+    /// removed, as the original dispatch does.
     /// </summary>
     public TResult? AskReference<TSource, TResult>(Func<TSource, MapFieldVisit, TResult?> ask)
         where TSource : class
@@ -76,7 +76,7 @@ public partial class MapField
     /// in this order (the lowest sprite) decides. For combining queries (sums, boolean "any", or
     /// last non-null), prefer <see cref="Fold{TSource, TAccumulate}"/> with a static lambda and
     /// no captured state. The walk reads the count once and skips the indexes a receiver removed,
-    /// as <see cref="SendMapFieldMessage"/> does.
+    /// as the original field message dispatch (HSEngine.pas:2279) does.
     /// </summary>
     public void Visit<TSource>(Action<TSource, MapFieldVisit> visit)
         where TSource : class
@@ -100,7 +100,7 @@ public partial class MapField
     /// magic shield and road connection) and last-write-wins queries where a receiver that does
     /// not write returns null and leaves the running value unchanged so the last non-null answer
     /// in walk order decides. The walk reads the count once and skips the indexes a receiver
-    /// removed, as <see cref="SendMapFieldMessage"/> does.
+    /// removed, as the original field message dispatch (HSEngine.pas:2279) does.
     /// </summary>
     public TAccumulate Fold<TSource, TAccumulate>(TAccumulate seed, Func<TAccumulate, TSource, MapFieldVisit, TAccumulate> fold)
         where TSource : class

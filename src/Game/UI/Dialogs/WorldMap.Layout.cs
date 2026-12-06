@@ -1871,11 +1871,11 @@ public sealed partial class WorldMap : ILayoutModule
         SetButton.Font = UI.Fonts.Age10;
         SetButton.ImageLibraryButton = UI.Graphics.GenericButtons;
         LeftPageScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        LeftPageScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        LeftPageScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         LeftPageScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         LeftPageScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         RightPageScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        RightPageScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        RightPageScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         RightPageScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         RightPageScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         if (session.FireCreateEvents)

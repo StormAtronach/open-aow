@@ -108,6 +108,9 @@ what each conversion character takes.
 
 ### 3.2 MsgArg
 
+Issue 349 removed `MsgArg`, its decoders and its tests with the message records it served. This
+section records the milestone 9.6 design.
+
 ```csharp
 [Union] public readonly struct MsgArg : IUnion, IEquatable<MsgArg>   // src/Rtl/Legacy/MsgArg.cs, cases int and TObject
 {

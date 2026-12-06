@@ -548,9 +548,7 @@ public sealed class AIMoveExecutor : EngineObject
                 if (condition)
                 {
                     Status = AIMoveExecutorStatus.Busy;
-                    _ = Mode.Contains(AIMoveExecutorModes.Adjacent) && aiMoveExecutorArmyList.Count > 1
-                        ? ControlQueue.Add(2)
-                        : ControlQueue.Add(0);
+                    _ = ControlQueue.Add(Mode.Contains(AIMoveExecutorModes.Adjacent) && aiMoveExecutorArmyList.Count > 1 ? 2 : 0);
 
                     if (Transporter is not null)
                     {

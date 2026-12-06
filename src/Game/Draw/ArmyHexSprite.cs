@@ -23,7 +23,7 @@ using static Aow.Rtl.DelphiAssert;
 namespace Aow.Game.Draw;
 
 // Army. UnitIndex. UnitYOffset. MoveSteps
-public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationParty, IAITarget, IFireTarget, IStormTarget, IScannerIconSource, IBattleFieldInfoSource, IFieldViewer
+public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationParty, IAITarget, IFireTarget, IStormTarget, IScannerIconSource, IBattleFieldInfoSource, IFieldViewer, IPlayerListObserver
 {
 
     public new const int ClassId = 131_607;
@@ -61,20 +61,21 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         Army.Clear();
     }
 
-    // Army.PAS:3414
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Army.PAS:3414. Base handling, then the army, then this class (inherited, FArmy.MsgProc,
+    // UpdateFlagID). No ancestor handles a family notice, so the army comes before the whole after
+    // step (EngineNoticeTests pins that).
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        base.MessageProc(ref message, sender);
-        if ((message.MessageId & 0b0100_0000_0000_0000_0000_0000_0000_0000) == 0 && Army is not null)
+        if (Army is not null)
         {
-            Army.MessageProc(ref message, sender);
+            visit(Army);
         }
 
-        if (message.MessageId == 537001989)
-        {
-            UpdateFlagId();
-        }
+        base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
     }
+
+    // Army.PAS:3418
+    public virtual void PlayersChangedAfterChildren() => UpdateFlagId();
 
     // Army.PAS:2740
     public override bool GetSelected() => Army.Status.Contains(ArmyStatuses.Selected);

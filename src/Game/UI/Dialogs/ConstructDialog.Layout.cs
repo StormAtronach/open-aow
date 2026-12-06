@@ -699,14 +699,14 @@ public sealed partial class ConstructDialog : ILayoutModule
         sortConstructionTurnsBtn.ImageLibraryButton = UI.Graphics.GenericButtons;
         label1.Font = UI.Fonts.Age15WhiteOnGrey;
         conSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        conSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        conSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         conSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         conSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         celtM.ImageLibrary = UI.Graphics.CelticDecorations;
         button2.Font = UI.Fonts.Age8;
         button2.ImageLibraryButton = UI.Graphics.GenericButtons;
         t4VSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        t4VSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        t4VSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         t4VSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         t4VSB.ThumbStrip = UI.Graphics.GenericScrollBars;
     }

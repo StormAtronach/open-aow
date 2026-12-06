@@ -21,7 +21,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.World.Structures;
 
 // player, turns owned (FProductionPriority), flag ID, victory-location bits, unfog range
-public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFieldOwner, IFieldViewer
+public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFieldOwner, IFieldViewer, IPlayerListObserver
 {
 
     public new const int ClassId = 131_916;
@@ -48,27 +48,23 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
         ProductionPriority = persister.Byte("ProductionPriority", value: ProductionPriority);
     }
 
-    // Structur.PAS:2328
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Structur.PAS:2331
+    public virtual void PlayersChangedAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001989)
+        if (GetEngine().StrategicMap.Players.NumberOfPlayers < PlayerIdExtensions.ToOriginal(Player))
         {
-            if (GetEngine().StrategicMap.Players.NumberOfPlayers < PlayerIdExtensions.ToOriginal(Player))
-            {
-                SetPlayer(PlayerId.Independent);
-            }
+            SetPlayer(PlayerId.Independent);
+        }
 
-            UpdateFlagId();
-        }
-        else
-        {
-            if (message.MessageId == 537001992)
-            {
-                UpdateExploration();
-                UpdateUnfog();
-            }
-        }
+        UpdateFlagId();
+    }
+
+    // Structur.PAS:2336
+    public override void UpdateVisibilityAfterChildren()
+    {
+        base.UpdateVisibilityAfterChildren();
+        UpdateExploration();
+        UpdateUnfog();
     }
 
     // Structur.PAS:2188

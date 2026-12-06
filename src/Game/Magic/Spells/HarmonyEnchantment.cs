@@ -9,7 +9,7 @@ using Aow.Game.Session;
 namespace Aow.Game.Magic.Spells;
 
 // DaysActive
-public class HarmonyEnchantment : GlobalEnchantment
+public class HarmonyEnchantment : GlobalEnchantment, ITurnCycle
 {
     // GlobalEnchantmentSpells.pas:921
     public new const int ClassId = 135_958;
@@ -33,10 +33,9 @@ public class HarmonyEnchantment : GlobalEnchantment
     }
 
     // GlobalEnchantmentSpells.pas:943
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    public virtual void StartTurnAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(PlayerIndex))
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(PlayerIndex))
         {
             NewDay();
         }

@@ -382,17 +382,15 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.Equal(-1, control.State);
 
         // Turn boundary for another player leaves both Done and Split untouched.
-        EngineMessage.InitializeMessage(out EngineMessage otherTurnMessage, messageId: 537_001_986, sender: map);
-        otherTurnMessage.Payload = Session.MsgArgIds.FromPlayer(otherPlayer);
-        map.SendMessage(ref otherTurnMessage, sender: map);
+        ITurnCycle.WalkStartTurnBelow(map, player: otherPlayer);
+        map.UpdateSelectedArmyAfterTurnStart(otherPlayer);
 
         Assert.True(group.Status.Contains(AIGroupStatuses.Done));
         Assert.True(group.Status.Contains(AIGroupStatuses.Split));
 
         // Turn boundary for the group's player broadcasts emNewTurn through StrategicMap and AIGroupManager.
-        EngineMessage.InitializeMessage(out EngineMessage playerTurnMessage, messageId: 537_001_986, sender: map);
-        playerTurnMessage.Payload = Session.MsgArgIds.FromPlayer(player);
-        map.SendMessage(ref playerTurnMessage, sender: map);
+        ITurnCycle.WalkStartTurnBelow(map, player: player);
+        map.UpdateSelectedArmyAfterTurnStart(player);
 
         Assert.False(group.Status.Contains(AIGroupStatuses.Done));
         Assert.False(group.Status.Contains(AIGroupStatuses.Split));

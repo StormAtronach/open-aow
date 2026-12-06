@@ -12,7 +12,7 @@ namespace Aow.Game.World.Map;
 // TList of resources per terrain type name of the set (THSSet.TerrainTypes), filled by
 // RegisterResource when a resource is activated. Place and PlaceClass put a random resource of
 // a terrain type on a map field
-public class MapObjectResourceTerrainControl(CustomNode owner) : EngineObject(owner)
+public class MapObjectResourceTerrainControl(CustomNode owner) : EngineObject(owner), IEngineAttachment
 {
 
     // HSEngine.pas:4522
@@ -52,14 +52,10 @@ public class MapObjectResourceTerrainControl(CustomNode owner) : EngineObject(ow
     }
 
     // HSEngine.pas:4531
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            HexSpriteEngine = message.Payload.As<GameEngine>();
-            Initialize();
-        }
+        HexSpriteEngine = engine;
+        Initialize();
     }
 
     // HSEngine.pas:4585

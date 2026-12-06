@@ -3,7 +3,6 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Hexes;
@@ -18,19 +17,18 @@ public class HexagonResource : AbstractHexagonResource
 
     protected internal CustomImageLibrary? TransitionLibrary { get; private set; }
 
-    // Hexagon.pas:99
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    // Hexagon.pas:104
+    public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            TransitionLibrary = Engine.GamePack.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "HexTrans.ILB");
-        }
+        base.PlaceOptionsAfterChildren(query);
+        query.Options = PlaceOptions.Brush | PlaceOptions.DropWhileDown;
+    }
 
-        if (message.MessageId == 65621)
-        {
-            message.Result = 5;
-        }
+    // Hexagon.pas:99
+    public override void AttachToEngineAfterChildren(GameEngine engine)
+    {
+        base.AttachToEngineAfterChildren(engine);
+        TransitionLibrary = Engine.GamePack.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "HexTrans.ILB");
     }
 
     // Hexagon.pas:94

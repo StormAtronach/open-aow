@@ -2,19 +2,17 @@
 // Translated from CombatFire.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
-
 using Aow.Game.Draw.Images;
-
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Draw;
 
-public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner)
+public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurnCycle
 {
 
     // CombatFire.pas:80
@@ -26,15 +24,11 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner)
     private bool _firstTurn;
 
     // CombatFire.pas:119
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    public void StartCombatTurnAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537006081)
+        if (!CombatMap.Current.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            if (!CombatMap.Current.Status.Contains(HexSpriteMapStatuses.Editting))
-            {
-                NewTurn();
-            }
+            NewTurn();
         }
     }
 

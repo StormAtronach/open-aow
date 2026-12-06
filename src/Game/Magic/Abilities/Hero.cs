@@ -38,7 +38,7 @@ namespace Aow.Game.Magic.Abilities;
 // DeathPlayer. Level. HeroStatus. HeroName. Nickname. Race. Gender. unit statistics.
 // CastSpellInstantly. MovePoints. HitPoints. PowerSource. CastingPoints. CastingManaValue.
 // CastingProgress. LibraryId. LibraryName. Registered
-public partial class Hero : Troop
+public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
 {
     public new const int ClassId = 131_632;
 
@@ -215,25 +215,51 @@ public partial class Hero : Troop
         }
     }
 
-    // Hero.PAS:1694
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Hero.PAS:1694. A hero whose player the new player list no longer has, and that nothing
+    // owns, loses its player.
+    public virtual void PlayersChangedAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001989)
+        if (GetEngine().StrategicMap.Players.GetCount() <= PlayerIdExtensions.ToOriginal(Player) && Owner is null)
         {
-            if (GetEngine().StrategicMap.Players.GetCount() <= PlayerIdExtensions.ToOriginal(Player) && Owner is null)
+            SetPlayer(null);
+        }
+    }
+
+    // Hero.PAS:1705
+    public virtual void EditDropAfterChildren(EditorDrop drop) => EditDrop(drop);
+
+    // Hero.PAS:1674
+    public virtual void EditDrop(EditorDrop drop)
+    {
+        MapContainer map = drop.Map;
+        int l = drop.Level;
+        HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int x, out int y);
+        bool placed;
+        if (x >= 0 && y >= 0 && x < map.Width && y < map.Height)
+        {
+            int player;
+            StrategicMap strategicMap = GetEngine().StrategicMap;
+            if (strategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
             {
-                SetPlayer(null);
-                return;
+                player = PlayerIdExtensions.ToOriginal(strategicMap.MapContainer.GetField(x, y, l).GetPlayer());
+                if (player == -1)
+                {
+                    player = PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.EditorPlayer);
+                }
             }
+            else
+            {
+                player = -1;
+            }
+
+            placed = Place(x, y, l, player: PlayerId.FromOriginal((sbyte)player), mode: UnitPlaceModes.None) is not null;
         }
         else
         {
-            if (message.MessageId == 65541)
-            {
-                EditDropMessage(ref message);
-            }
+            placed = false;
         }
+
+        drop.IsPlaced = placed;
     }
 
     // Hero.PAS:1347
@@ -897,9 +923,10 @@ public partial class Hero : Troop
             _deathPlayer = Player;
             // Retire before Troop.Killed when no battle unit holds this hero.
             // Its virtual SetPlayer detaches a Leader through SetOwner.
+            // RetireForLeavePlay also drops the AI group before the retire.
             if (retireUnregistered)
             {
-                Retire();
+                RetireForLeavePlay();
             }
 
             base.Killed();
@@ -939,40 +966,6 @@ public partial class Hero : Troop
             HeroResource = gamePack.HeroResources.GetHeroResource(value);
             ResetResourceSettings();
         }
-    }
-
-    // Hero.PAS:1674
-    public virtual void EditDropMessage(ref EngineMessage message)
-    {
-        MapLevel? level = message.Param[0].As<MapLevel>();
-        int l = message.Data[1];
-        HexGeometry.PixelToHex(message.Payload.Int, vertical: message.Data[0], out int x, out int y);
-        bool placed;
-        if (x >= 0 && y >= 0 && x < level.Width && y < level.Height)
-        {
-            int player;
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (strategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
-            {
-                player = PlayerIdExtensions.ToOriginal(strategicMap.MapContainer.GetField(x, y, l).GetPlayer());
-                if (player == -1)
-                {
-                    player = PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.EditorPlayer);
-                }
-            }
-            else
-            {
-                player = -1;
-            }
-
-            placed = Place(x, y, l, player: PlayerId.FromOriginal((sbyte)player), mode: UnitPlaceModes.None) is not null;
-        }
-        else
-        {
-            placed = false;
-        }
-
-        message.Result = placed ? 0 : -1;
     }
 
     // Hero.PAS:650
@@ -1376,86 +1369,99 @@ public partial class Hero : Troop
     // Hero.PAS:1221
     public void ListSpells(SpellList list) => GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.ListSpells(list, spellTypes: SpellTypes.Combat | SpellTypes.Unit | SpellTypes.Global);
 
+    private enum HeroUpgradeKind
+    {
+        Attack = 0,
+        Defense = 1,
+        Resistance = 2,
+        Damage = 3,
+        Hits = 4,
+        Leadership = 5,
+        Archery = 6,
+        SpellCasting = 7,
+    }
+
+    private readonly record struct UpgradeOption(HeroUpgradeKind Kind, int Weight);
+
     // Hero.PAS:1226
     public void ExecuteUpgradeHeroAI()
     {
-        DoubleItemList choices = [];
+        List<UpgradeOption> choices = [];
         while (true)
         {
             choices.Clear();
             int points = GetSkillPoints();
             if (points >= 5 && UnitAttack + HeroResource.Attack < 10)
             {
-                _ = choices.AddAbility(0, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Attack, Weight: 10));
             }
 
             if (points >= 5 && UnitDefense + HeroResource.Defense < 10)
             {
-                _ = choices.AddAbility(1, 25);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Defense, Weight: 25));
             }
 
             if (points >= 5 && UnitResistance + HeroResource.Resistance < 10)
             {
-                _ = choices.AddAbility(2, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Resistance, Weight: 10));
             }
 
             if (points >= 10 && UnitDamage + HeroResource.Damage < 10)
             {
-                _ = choices.AddAbility(3, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Damage, Weight: 10));
             }
 
             if (points >= 5 && UnitHits + HeroResource.Hits < 30)
             {
-                _ = choices.AddAbility(4, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Hits, Weight: 10));
             }
 
             GamePack gamePack = GetEngine().GamePack;
             if (gamePack.AbilityControl[AbilityId.Leadership].CanExpand(this) && points >= gamePack.AbilityControl[AbilityId.Leadership].ExpandCost(this))
             {
-                _ = choices.AddAbility(5, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Leadership, Weight: 10));
             }
 
             if (gamePack.AbilityControl[AbilityId.Archery].CanExpand(this) && points >= gamePack.AbilityControl[AbilityId.Archery].ExpandCost(this))
             {
-                _ = choices.AddAbility(6, 10);
+                choices.Add(new UpgradeOption(HeroUpgradeKind.Archery, Weight: 10));
             }
 
             if (gamePack.AbilityControl[AbilityId.SpellCasting].CanExpand(this))
             {
-                _ = points >= gamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this)
-                    ? choices.AddAbility(7, 9999)
-                    : choices.AddAbility(7, 100);
+                int spellWeight = points >= gamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this) ? 9_999 : 100;
+                choices.Add(new UpgradeOption(HeroUpgradeKind.SpellCasting, Weight: spellWeight));
             }
 
             if (choices.Count != 0)
             {
                 RandSeed = GetEngine().StrategicMap.Random(16777215);
-                int index = choices.RandomChanceItemB(0);
-                DoubleItemList.DoubleItem choice = choices[index];
-                switch (choice.First)
+                int index = choices.PickWeightedIndex(weight: option => option.Weight, bonus: 0);
+                UpgradeOption choice = choices[index];
+                switch (choice.Kind)
                 {
-                    case 0:
+                    case HeroUpgradeKind.Attack:
                         SetUnitAttack((UnitAttack + 1).TruncateToSByte());
                         break;
-                    case 1:
+                    case HeroUpgradeKind.Defense:
                         SetUnitDefense((UnitDefense + 1).TruncateToSByte());
                         break;
-                    case 2:
+                    case HeroUpgradeKind.Resistance:
                         SetUnitResistance((UnitResistance + 1).TruncateToSByte());
                         break;
-                    case 3:
+                    case HeroUpgradeKind.Damage:
                         SetUnitDamage((UnitDamage + 1).TruncateToSByte());
                         break;
-                    case 4:
+                    case HeroUpgradeKind.Hits:
                         SetUnitHits((UnitHits + 1).TruncateToSByte());
                         break;
-                    case 5:
+                    case HeroUpgradeKind.Leadership:
                         _ = ExpandAbility(AbilityId.Leadership);
                         break;
-                    case 6:
+                    case HeroUpgradeKind.Archery:
                         _ = ExpandAbility(AbilityId.Archery);
                         break;
-                    case 7:
+                    case HeroUpgradeKind.SpellCasting:
                         if (points >= GetEngine().GamePack.AbilityControl[AbilityId.SpellCasting].ExpandCost(this))
                         {
                             _ = ExpandAbility(AbilityId.SpellCasting);

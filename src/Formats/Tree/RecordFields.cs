@@ -32,7 +32,7 @@ internal abstract class RecordFieldInfo
     public virtual int Count => 0;
 
     /// <summary>The C# type of an enum, a set element, a nested record or an array element.</summary>
-    internal virtual Type? ColorType => null;
+    internal virtual Type? ClrType => null;
 
     internal abstract void Transfer(IPersister persister, Span<byte> image);
 
@@ -194,12 +194,12 @@ internal sealed class EnumRecordField : RecordFieldInfo
     public required string ElementType { get; init; }
     public required int ElementWidth { get; init; }
     public required bool ElementSigned { get; init; }
-    internal Type? ElementColor { get; init; }
+    internal Type? ElementClrType { get; init; }
     public override RecordFieldKind Kind => RecordFieldKind.Enum;
     public override int Width => ElementWidth;
     public override bool Signed => ElementSigned;
     public override string? TypeName => ElementType;
-    internal override Type? ColorType => ElementColor;
+    internal override Type? ClrType => ElementClrType;
 
     internal override PropertyCodec CreateCodec() => new EnumCodec(ElementType, width: ElementWidth, signed: ElementSigned);
 
@@ -207,7 +207,7 @@ internal sealed class EnumRecordField : RecordFieldInfo
     {
         object[] box = [ReadBytes(image, width: ElementWidth, signed: ElementSigned)];
         _ = typeof(EnumRecordField).GetMethod(nameof(Move), bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(ElementColor!)
+            .MakeGenericMethod(ElementClrType!)
             .Invoke(null, parameters: [persister, Name, box]);
         if (persister.Loading)
         {
@@ -227,12 +227,12 @@ internal sealed class SetRecordField : RecordFieldInfo
 {
     public required string ElementType { get; init; }
     public required int ElementWidth { get; init; }
-    internal Type? ElementColor { get; init; }
-    internal Type? FlagsColor { get; init; }
+    internal Type? ElementClrType { get; init; }
+    internal Type? FlagsClrType { get; init; }
     public override RecordFieldKind Kind => RecordFieldKind.Set;
     public override int Width => ElementWidth;
     public override string? TypeName => ElementType;
-    internal override Type? ColorType => ElementColor;
+    internal override Type? ClrType => ElementClrType;
 
     internal override PropertyCodec CreateCodec() => new SetCodec(ElementType, width: ElementWidth);
 
@@ -242,7 +242,7 @@ internal sealed class SetRecordField : RecordFieldInfo
     {
         object[] box = [image.ToArray()];
         _ = typeof(SetRecordField).GetMethod(nameof(Move), bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(FlagsColor!)
+            .MakeGenericMethod(FlagsClrType!)
             .Invoke(null, parameters: [persister, name, box]);
         if (persister.Loading)
         {
@@ -276,12 +276,12 @@ internal sealed class ArrayRecordField : RecordFieldInfo
     public required int ElementWidth { get; init; }
     public required bool ElementSigned { get; init; }
     public required int ElementCount { get; init; }
-    internal Type? ElementColor { get; init; }
+    internal Type? ElementClrType { get; init; }
     public override RecordFieldKind Kind => RecordFieldKind.Array;
     public override int Width => ElementWidth;
     public override bool Signed => ElementSigned;
     public override int Count => ElementCount;
-    internal override Type? ColorType => ElementColor;
+    internal override Type? ClrType => ElementClrType;
 
     internal override PropertyCodec CreateCodec() => new FixedArrayCodec(ElementWidth, signed: ElementSigned, count: ElementCount);
 
@@ -399,10 +399,10 @@ internal sealed class ArrayRecordField : RecordFieldInfo
 internal sealed class NestedRecordField : RecordFieldInfo
 {
     public required string ElementType { get; init; }
-    internal Type? ElementColor { get; init; }
+    internal Type? ElementClrType { get; init; }
     public override RecordFieldKind Kind => RecordFieldKind.Record;
     public override string? TypeName => ElementType;
-    internal override Type? ColorType => ElementColor;
+    internal override Type? ClrType => ElementClrType;
 
     internal override PropertyCodec CreateCodec() => new CatalogRecordCodec(ElementType, Size);
 

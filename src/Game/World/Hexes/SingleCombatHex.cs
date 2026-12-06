@@ -29,19 +29,15 @@ public class SingleCombatHex(CustomNode owner) : AbstractHexagon(owner)
 
     public new class Resource(CustomNode owner) : AbstractHexagonResource(owner)
     {
+        // SingleCombatHex.pas:76
+        public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)
+        {
+            base.PlaceOptionsAfterChildren(query);
+            query.Options = PlaceOptions.Brush | PlaceOptions.DropWhileDown;
+        }
 
         // SingleCombatHex.pas:59
         public new const int ClassId = 2_229_535;
-
-        // SingleCombatHex.pas:73
-        public override void MessageProc(ref EngineMessage message, EngineObject sender)
-        {
-            base.MessageProc(ref message, sender);
-            if (message.MessageId == 65621)
-            {
-                message.Result = 5;
-            }
-        }
 
         // SingleCombatHex.pas:79
         public override int ResourceUserClassId() => SingleCombatHex.ClassId;

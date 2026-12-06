@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from HSEngine.pas and AoWE.pas.
 
+using System.Diagnostics;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat;
@@ -326,35 +327,8 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     private TerrainType? TerrainType { get; set; }
     public OverlayType? OverlayType { get; set; }
 
-    public override void SendMessage(ref EngineMessage message, EngineObject? sender)
-    {
-        if ((message.MessageId & 0b0010_0000_0000_0000_0000_0000_0000_0000) == 0)
-        {
-            for (int i = Count - 1; i >= 0; i--)
-            {
-                _hexSpriteList[i].MessageProc(ref message, sender: this);
-            }
-        }
-        else
-        {
-            int count = StoredCount;
-            for (int i = 0; i < count; i++)
-            {
-                s_sendMessageList[i] = _hexSpriteList[i];
-            }
-
-            for (int i = count - 1; i >= 0; i--)
-            {
-                if (s_sendMessageList[i].Owner == this)
-                {
-                    s_sendMessageList[i].MessageProc(ref message, sender: this);
-                }
-            }
-        }
-    }
-
-    // Takes a per-call local snapshot for owned-only walks instead of sharing s_sendMessageList,
-    // so a reentrant nested owned walk does not overwrite an enclosing walk's snapshot.
+    // HSEngine.pas:2260. The children of a walk are the field's sprites from the last down. An
+    // owned walk visits a snapshot of the list taken before the first sprite.
     protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
     {
         if (!notice.OwnedOnly)
@@ -367,27 +341,57 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         }
         else
         {
-            int count = StoredCount;
-            HexSprite?[] snapshot = new HexSprite?[count];
-            for (int i = 0; i < count; i++)
+            // A nested owned field walk reads the outer walk's snapshot in the original and the
+            // base (the shared SendMsgList, HSEngine.pas:1893) and a snapshot of its own here. A
+            // probe over the oracle and scenarios layers found none (#349 Engine pass), so a
+            // debug build asserts that none happens.
+            s_ownedWalkDepth++;
+            try
             {
-                snapshot[i] = _hexSpriteList[i];
-            }
-
-            for (int i = count - 1; i >= 0; i--)
-            {
-                HexSprite sprite = snapshot[i] ?? throw new NullReferenceException();
-                if (sprite.Owner == this)
+                Debug.Assert(
+                    s_ownedWalkDepth == 1 || s_nestedOwnedWalksAllowed != 0,
+                    message: $"Nested owned field walk of {notice}: the original's shared snapshot and this walk differ here.");
+                int count = StoredCount;
+                HexSprite?[] snapshot = new HexSprite?[count];
+                for (int i = 0; i < count; i++)
                 {
-                    visit(sprite);
+                    snapshot[i] = _hexSpriteList[i];
                 }
+
+                for (int i = count - 1; i >= 0; i--)
+                {
+                    HexSprite sprite = snapshot[i] ?? throw new NullReferenceException();
+                    if (sprite.Owner == this)
+                    {
+                        visit(sprite);
+                    }
+                }
+            }
+            finally
+            {
+                s_ownedWalkDepth--;
             }
         }
     }
 
+    [ThreadStatic]
+    private static int s_ownedWalkDepth;
+
+    [ThreadStatic]
+    private static int s_nestedOwnedWalksAllowed;
+
+    /// <summary>Lets a test nest owned field walks on this thread while the scope lives.</summary>
+    internal static NestedOwnedWalkScope AllowNestedOwnedWalks() => new();
+
+    internal sealed class NestedOwnedWalkScope : IDisposable
+    {
+        public NestedOwnedWalkScope() => s_nestedOwnedWalksAllowed++;
+
+        public void Dispose() => s_nestedOwnedWalksAllowed--;
+    }
+
     private static ReadOnlySpan<byte> OppositeHexDirectionTable => [4, 5, 6, 1, 2, 3];
 
-    private static readonly HexSprite?[] s_sendMessageList = new HexSprite[256];
     private static readonly HexSprite?[] s_loadedList = new HexSprite[256];
 
     // TAoWMapField.FFieldFlags (intf_P1_03.inc:353). Bits 0 to 11 mark the field explored by

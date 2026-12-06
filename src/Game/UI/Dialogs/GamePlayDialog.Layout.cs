@@ -1855,7 +1855,7 @@ public sealed partial class GamePlayDialog : ILayoutModule
         CombatResolveModeComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         CombatResolveModeComboBox.ImageLibraryTextureSelected = UI.Graphics.Menus;
         combatResolveModeSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        combatResolveModeSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        combatResolveModeSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         combatResolveModeSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         combatResolveModeSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Classic1CheckBox.ImageLibraryIcon = UI.Graphics.GenericIcons;

@@ -2,7 +2,6 @@
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
-using Aow.Engine.Buffers;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -32,7 +31,7 @@ namespace Aow.Game.Session;
 // players, seen days, PBEM, emerging hero, participating, initial gold, base income, hero join
 // days, upkeep. end turn, view, password, turn number, base hero level, emerging hero ID,
 // emerge day, highest hero level, settings/description
-public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<PlayerCollection>
+public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<PlayerCollection>, IEngineAttachment, ITurnCycle, IMapValidation, IPlayerListObserver
 {
     // The list that holds the player. AcceptsOwner admits only that list, so the cast never fails.
     public new PlayerCollection Owner => GetOwner<PlayerCollection>();
@@ -501,65 +500,86 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         }
     }
 
-    // Player.PAS:974
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Player.PAS:974. The relations come before this player's own handling, the magic control,
+    // AI, budget and logbook after it.
+    protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        base.MessageProc(ref message, sender);
-        DiplomaticRelations.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920 && GetEngine().StrategicMap.Day == 0)
+        visit(DiplomaticRelations);
+        runAfterChildren();
+        visit(MagicControl);
+        visit(AIControl);
+        visit(AIBudget);
+        visit(EventLogbook);
+    }
+
+    // Player.PAS:978, 1011
+    public void AttachToEngineAfterChildren(GameEngine engine)
+    {
+        if (GetEngine().StrategicMap.Day == 0)
         {
             FirstDaySeen.Clear();
             _lastDaySeen.Clear();
         }
 
-        if (message.MessageId == 537001989)
+        if (GetEngine().StrategicMap.Day == 0)
         {
-            ValidateLeader();
+            View = new MapCoordinate(-1, -1, -1);
         }
+    }
 
-        if (message.MessageId == 537001985)
+    // Player.PAS:983
+    public void PlayersChangedAfterChildren() => ValidateLeader();
+
+    // Player.PAS:984
+    public void StartDayAfterChildren()
+    {
+        try
         {
-            try
+            UpdateLogbook();
+            StrategicMap strategicMap = GetEngine().StrategicMap;
+            if (strategicMap.Day == 1)
             {
-                UpdateLogbook();
-                StrategicMap strategicMap = GetEngine().StrategicMap;
-                if (strategicMap.Day == 1)
+                View = View with { X = -1 };
+                if (strategicMap.GameType != GameType.Campaign && !strategicMap.FixedLeaders && Leader is not null)
                 {
-                    View = View with { X = -1 };
-                    if (strategicMap.GameType != GameType.Campaign && !strategicMap.FixedLeaders && Leader is not null)
-                    {
-                        Leader.Owner = null;
-                        _ = MagicControl.UnregisterPowerSource(Leader.PowerSource);
-                        // { Original removes the player, not the leader. }
-                        _ = Heroes.RemoveChild(this);
-                    }
-
-                    UpdateAlliedPlayersSeen();
-                    SetupAIValidAttackPlayers();
+                    Leader.Owner = null;
+                    _ = MagicControl.UnregisterPowerSource(Leader.PowerSource);
+                    // { Original removes the player, not the leader. }
+                    _ = Heroes.RemoveChild(this);
                 }
-            }
-            catch (Exception error)
-            {
-                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+
+                UpdateAlliedPlayersSeen();
+                SetupAIValidAttackPlayers();
             }
         }
-
-        if (message.MessageId == 537002243)
+        catch (Exception error)
         {
-            if (!Validate(message.Payload.As<DelphiStringCollection>()))
-            {
-                Array4<int> data = message.Data;
-                data[0] = 1;
-                message.Data = data;
-            }
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
         }
+    }
 
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(PlayerIndex))
+    // Player.PAS:1002
+    public void ValidateMapAfterChildren(MapValidationReport report)
+    {
+        if (!Validate(report.Messages))
+        {
+            report.Fail();
+        }
+    }
+
+    // Player.PAS:1005
+    public void StartTurnAfterChildren(PlayerId? player)
+    {
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(PlayerIndex))
         {
             UpdateAlliedPlayersSeen();
         }
+    }
 
-        if (message.MessageId == 537001987 && message.Payload.Int == PlayerIdExtensions.ToOriginal(PlayerIndex))
+    // Player.PAS:1006
+    public void CompleteTurnStartAfterChildren(PlayerId? player)
+    {
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(PlayerIndex))
         {
             UpdateTurnInfo();
             if (PlayerIndex != PlayerId.Independent)
@@ -567,16 +587,6 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 UpdateHeroJoin();
             }
         }
-
-        if (message.MessageId == 536870920 && GetEngine().StrategicMap.Day == 0)
-        {
-            View = new MapCoordinate(-1, -1, -1);
-        }
-
-        MagicControl.MessageProc(ref message, sender);
-        AIControl.MessageProc(ref message, sender);
-        AIBudget.MessageProc(ref message, sender);
-        EventLogbook.MessageProc(ref message, sender);
     }
 
     // Player.PAS:394
@@ -1078,10 +1088,20 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // Player.PAS:733
     public void ResetBaseHeroJoinDay() => _lastHeroJoinDay = GetEngine().StrategicMap.Day;
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct EmergingHero(Hero Hero, int Weight)
+    {
+        public bool Equals(EmergingHero other)
+            => throw new NotSupportedException("EmergingHero does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("EmergingHero does not support identity hashing on the game thread (issue 417).");
+    }
+
     // Player.PAS:738
     public void MakeHeroEmerge(HeroEmergeMode mode)
     {
-        DoubleItemList<Hero> heroes = [];
+        List<EmergingHero> heroes = [];
         int i;
         Hero hero;
         if (mode == HeroEmergeMode.Normal)
@@ -1095,7 +1115,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                     int chance = GetHeroJoinChance(hero.GetLevel());
                     if (chance > 0 && hero.JoinAmount(PlayerIndex) < Gems)
                     {
-                        _ = heroes.AddAbility(hero, chance * chance);
+                        heroes.Add(new EmergingHero(hero, Weight: chance * chance));
                     }
                 }
             }
@@ -1115,7 +1135,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                         if (playerRelation is Session.Status.Polite or Session.Status.Friendly && hero.JoinAmount(PlayerIndex) < Gems)
                         {
                             int level = hero.GetLevel();
-                            _ = heroes.AddAbility(hero, ((level - 2) * 1_000) + 1);
+                            heroes.Add(new EmergingHero(hero, Weight: ((level - 2) * 1_000) + 1));
                         }
                     }
                 }
@@ -1141,9 +1161,9 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                 _lastHeroEmergeDay = engineStrategicMap.Day;
                 RandSeed = engineStrategicMap.Random(1_048_575);
-                i = heroes.RandomChanceItemB(0);
-                DoubleItem<Hero> doubleItem = heroes[i];
-                hero = doubleItem.First;
+                i = heroes.PickWeightedIndex(weight: emergingHero => emergingHero.Weight, bonus: 0);
+                EmergingHero emergingHero = heroes[i];
+                hero = emergingHero.Hero;
                 i = GetEngine().StrategicMap.Random(locations.Count);
                 EmergingHeroId = hero.UnitId;
                 hero.UpdateSettings();
@@ -1858,7 +1878,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         {
             if (Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.Alliance)
             {
-                action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Target)), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.OtherPlayer)), relation: DiplomaticRelation.Peace);
+                action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(action.Target, otherPlayer: action.OtherPlayer, relation: DiplomaticRelation.Peace);
                 DiplomaticAction? broken = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).CreateDiplomaticAction(new BreakAlliance(), target: action.OtherPlayer, other: null);
                 if (broken is not null)
                 {
@@ -1929,7 +1949,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             {
                 StrategicMap strategicMap = action.GetEngine().StrategicMap;
                 strategicMap.Players.GetPlayers(action.OtherPlayer).PlayerSeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Target)));
-                strategicMap.Players.SetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.Target)), otherPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(action.OtherPlayer)), relation: DiplomaticRelation.War);
+                strategicMap.Players.SetDiplomaticRelation(action.Target, otherPlayer: action.OtherPlayer, relation: DiplomaticRelation.War);
                 DiplomaticAction? war = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).CreateDiplomaticAction(new DeclareWar(), target: action.OtherPlayer, other: null);
                 if (war is not null)
                 {
@@ -1950,7 +1970,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             _ = Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.War
                 ? action.Accept(errorText)
                 : idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(action.OtherPlayer)) != -1
-                    ? action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).AIControl.CanDeclareWar(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(action.OtherPlayer)))
+                    ? action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).AIControl.CanDeclareWar(action.OtherPlayer)
                         ? action.GetEngine().StrategicMap.Random(5) == 1 && action.GetEngine().StrategicMap.Random(550) + 250 < action.EscrowGold + action.EscrowMana
                             ? action.Accept(errorText)
                             : action.Reject(errorText)

@@ -27,7 +27,7 @@ using static Aow.Rtl.DelphiTextCompare;
 namespace Aow.Game.World.Structures;
 
 // power source, income source, production control, razed state, defender level
-public partial class ProductionPlace : PlayerStructure
+public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
 {
     public ProductionPlace(CustomNode owner) : base(owner)
     {
@@ -78,14 +78,8 @@ public partial class ProductionPlace : PlayerStructure
     }
 
     // PrdPlace.pas:352
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
-    {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537002242)
-        {
-            MasterySpellCast(PlayerId.FromInt32((sbyte)message.Param[0].Int), sphere: (MagicSphere)message.Param[1].Int);
-        }
-    }
+    public virtual void NotifyMasterySpellCastAfterChildren(PlayerId? caster, MagicSphere sphere)
+        => MasterySpellCast(caster ?? PlayerId.FromInt32(PlayerId.NoneValue), sphere: sphere);
 
     public override ProductionControl? GetProductionControl(MapFieldVisit visit)
         => visit.HexNumber == 0 ? ProductionControl : null;
@@ -515,7 +509,7 @@ public partial class ProductionPlace : PlayerStructure
                     }
                 }
 
-                _ = unit.Release();
+                unit.EndCreationHold();
             }
         }
     }

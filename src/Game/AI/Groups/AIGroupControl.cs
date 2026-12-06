@@ -506,10 +506,20 @@ public class AIGroupControl : EngineObject
         }
     }
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct TransporterCandidate(Troop Troop, int Distance)
+    {
+        public bool Equals(TransporterCandidate other)
+            => throw new NotSupportedException("TransporterCandidate does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("TransporterCandidate does not support identity hashing on the game thread (issue 417).");
+    }
+
     // AIGroup.pas:1323
     public Troop? FindAvailableTransporter()
     {
-        DoubleItemList<Troop> list = [];
+        List<TransporterCandidate> list = [];
         Player? player = GetEngine().StrategicMap.Players.GetPlayers(Group.Player);
         for (int i = 0, last = player.Armies.Count - 1; i <= last; i++)
         {
@@ -524,7 +534,7 @@ public class AIGroupControl : EngineObject
                 int distance = HexGeometry.DeltaHexToRadius(location.X, location.Y, Location.X, Location.Y);
                 if (Location.MapLevel == location.MapLevel && distance < 30)
                 {
-                    _ = list.AddAbility(troop, distance);
+                    list.Add(new TransporterCandidate(troop, Distance: distance));
                 }
             }
         }
@@ -532,8 +542,8 @@ public class AIGroupControl : EngineObject
         Troop? result;
         if (list.Count != 0)
         {
-            list.SortAscendingItemB();
-            result = list[0].First;
+            list.SortDelphiAscending(key: candidate => candidate.Distance);
+            result = list[0].Troop;
         }
         else
         {

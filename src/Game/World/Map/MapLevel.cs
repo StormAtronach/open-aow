@@ -8,7 +8,7 @@ namespace Aow.Game.World.Map;
 
 // A map level owns its fields in row order. The fields are its children.
 // Field size and neighbour offsets keep the recovered layout values.
-public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<MapContainer>, IOwnedSink<MapContainer>
+public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<MapContainer>, IOwnedSink<MapContainer>, IEngineAttachment, IMapRelease
 {
 
     // The container the level belongs to. AcceptsOwner admits only a container, so the cast never
@@ -32,26 +32,21 @@ public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<Map
     // HSEngine.pas:2925. Before the activation message the level reaches the engine as any node does.
     public override GameEngine? GetEngine() => Engine ?? base.GetEngine();
 
-    // HSEngine.pas:2913
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // HSEngine.pas:2913. A level takes its engine and map and passes the attach no further: the
+    // container reaches the fields itself.
+    public virtual NodeWalk AttachToEngineBeforeChildren(GameEngine engine)
     {
-        if (message.MessageId == 536870920)
-        {
-            Engine = message.Payload.As<GameEngine>();
-            MapContainer = Owner;
-            Map = MapContainer.Map;
-        }
-        else
-        {
-            if (message.MessageId == 536936471)
-            {
-                DestroyHexSprite();
-            }
-            else
-            {
-                base.MessageProc(ref message, sender);
-            }
-        }
+        Engine = engine;
+        MapContainer = Owner;
+        Map = MapContainer.Map;
+        return NodeWalk.StopBelow;
+    }
+
+    // HSEngine.pas:2913. A level destroys its sprites and passes the release no further.
+    public virtual NodeWalk ReleaseMapBeforeChildren()
+    {
+        DestroyHexSprite();
+        return NodeWalk.StopBelow;
     }
 
     // HSEngine.pas:2935

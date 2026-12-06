@@ -2,32 +2,29 @@
 // Translated from AoWTer.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
 
 namespace Aow.Game.World.Hexes;
 
-public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget, ICombatTerrainSource
+public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget, ICombatTerrainSource, ITurnCycle
 {
 
     // AoWTer.pas:89
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartDayAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001985)
+        try
         {
-            try
+            if (base.Resource.DecorationType == 3)
             {
-                if (base.Resource.DecorationType == 3)
-                {
-                    ValidateDeadTreeRegrow();
-                }
+                ValidateDeadTreeRegrow();
             }
-            catch (Exception error)
-            {
-                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
-            }
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
         }
     }
 

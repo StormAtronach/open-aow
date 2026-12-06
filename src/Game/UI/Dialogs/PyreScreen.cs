@@ -197,9 +197,7 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
 
     private static void ShowResults(ResultsWindow window)
     {
-        _ = window.UI.Engine.Demo
-            ? AudioPlayback.PlaySong("Songs\\Special\\end2.s3m", fadeOut: 2, fadeIn: 2, loop: true)
-            : AudioPlayback.PlaySong("Songs\\Special\\Sunset.it", fadeOut: 2, fadeIn: 2, loop: true);
+        _ = AudioPlayback.PlaySong(window.UI.Engine.Demo ? "Songs\\Special\\end2.s3m" : "Songs\\Special\\Sunset.it", fadeOut: 2, fadeIn: 2, loop: true);
 
         _ = (AudioHost.SoundSystem?.SetMusicVolume(0));
         AudioPlayback.FadeMusicVolume(window.UI.SoundDialog.MusicVolumeSlider.Position, speed: 1);

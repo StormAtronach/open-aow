@@ -87,6 +87,11 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
                             armyHexSprite.Army.SetGroup((1 << indexOf).TruncateToByte(), unit.Group);
                         }
                     }
+                    else if (troop.Owner is null)
+                    {
+                        // The place branch already cleared the owner. An army that still holds the troop stays in play.
+                        troop.RetireForLeavePlay();
+                    }
                 }
                 else
                 {
@@ -94,7 +99,7 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
                 }
 
                 troop.RemoveEnchantments();
-                _ = troop.Release();
+                troop.EndCreationHold();
             }
 
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;

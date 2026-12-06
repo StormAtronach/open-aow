@@ -343,3 +343,64 @@ switch every pick draws from `RandSeed`, as the original does.
 | oracle, scenarios, frames | emulated: the oracle runner and the frame verification harness start each host with the switch, because the scenario runs and the native references drew the move sounds from `RandSeed`. The token trace baselines record those draws |
 | port rules in the oracle layer | not emulated: the oracle layer also plays one scenario without the switch, five times, and requires equal token traces from runs in one process and in two, after unrelated identity hashes, and with a viewport that watches and sounds other moves (`testing.md` section 3.3). It fails when a sample pick that a watched move selects draws from `RandSeed`, today the move sound through `SfxSequence.Play`. It runs no drawing code and reaches no other sound pick. A control runs the first and the narrow run again with the switch and requires their traces to differ, so the pass fails once the scenario no longer has such a move |
 | segment replay of a recording (issue 343) | not in the gate yet. When it joins the gate, it runs without the switch, because it compares continuous and resumed play of the port. With the switch the move sound draws from `RandSeed` again, on frames that unsaved sequence counters select |
+
+## 11. A lower player's spell page forgets the higher pages (issue 456)
+
+**Original.** The spell book keeps the page each seated player last opened in `FPlayerPages`, a
+`TDoubleItemList` (`AoWSpellBook.pas` 151). `SpellBookCreate` sets the list default to spell type 2
+and page 0 (`AoWSpellBook.pas` 201 to 203), the Global page. While the book is not in combat,
+`UpdateSpellPages` sets the count to the seated player index plus one and writes that slot
+(`AoWSpellBook.pas` 626 to 628). A shorter count drops every higher index. The next read of a
+missing slot is the default (`AoWSpellBook.pas` 536 to 537). Storing a lower player's page forgets
+every higher player's page. The list is UI memory and is not in a save.
+
+**Port.** `PlayerSpellPages.Remember` writes only that player's slot. A gap grows as the Global page
+0. `Recall` of a player who has no stored page returns the Global page 0. Under the gate's emulation
+switch (`AOW_EMULATE_ORIGINAL_BUGS=1`, `GateSwitches.EmulateOriginalBugs`) a remember of a lower
+player drops every higher player's page, as the original count did.
+
+| layer | handling |
+|---|---|
+| product tests | `PlayerSpellPageTests.RememberKeepsAHigherPlayersPage` stores player 0, then player 2, then player 0 again, and player 2's page remains. `EmulationForgetsHigherPagesWhenALowerPlayerIsStored` drops that page under the switch. `EmulationRefillsAForgottenPage` remembers player 2, then player 0 under the switch, then player 2 again, and the gap stays the Global page 0 until that later remember stores page 7. `ANeverStoredPlayerRecallsTheGlobalPage` returns the Global page 0 with the switch off and on |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, and a spell book opened in a compared run keeps the original's forgetting. The page list is not part of a save |
+| persistence | unaffected. The change adds no stored state |
+
+## 12. Sort keys compare by wrapping subtraction (issue 456)
+
+**Original.** `CompareDoubleItemBAscending` returns `Item1.B - Item2.B` and
+`CompareDoubleItemBDescending` returns `Item2.B - Item1.B` (`Engine.pas` 5292 to 5305). Delphi
+integer subtraction wraps. `int.MaxValue - int.MinValue` wraps to -1, so that pair sorts the
+opposite way from a non-wrapping comparison. `DiplomaticAction.Day` is a persisted `Int32` with
+no range check on load, and `ListIdealPeaceWarPlayers` subtracts it from the map day before the
+sort. A save can present the overflowing pair.
+
+**Port.** `SortDelphiAscending` and `SortDelphiDescending` compare with `int.CompareTo` when the
+emulation switch is off. Under the switch (`AOW_EMULATE_ORIGINAL_BUGS=1`,
+`GateSwitches.EmulateOriginalBugs`) they use the same unchecked subtraction, `key(left) - key(right)`
+ascending and `key(right) - key(left)` descending. The two wrappers cover every key sort that
+replaced `DoubleItemList`, present and future. `RecordList` and `QuadItemList` keep their own
+compares. The quicksort itself is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `WrappedSortExtremeKeysFollowTheSwitch` sorts `int.MaxValue` then `int.MinValue` ascending and descending with the switch off and on. `WrappedSortDeclareWarDaysSplitPeaceAndWar` builds the three-player save input: map day 0, declare-war days 2147483619 and 2147483618, and checks the peace and war lists under both switch states |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a save whose action day overflows sorts as the original does. The gate scenarios hold no such day, and the switch still keeps the order |
+| persistence | unaffected. The stored day is the same integer. The comparison runs during play, not during a load |
+
+## 13. A troop retires where it leaves play, also while a predictor names it (issue 334)
+
+**Original.** A combat predictor holds a troop by count. `Setup` calls `AddRef` (`CombatPredictor.pas:22`) and the destructor calls `Release` (`CombatPredictor.pas:13`). `DeleteUnit` then adds that troop's strength. An AI group keeps a dead transporter the same way (`AIGroup.pas:6393`). `TProductionSettings.Clear` (`Structur.PAS:135`) releases the settings hold and nulls `FUnit`. A unit an army already holds stays alive, because the army's count is still above zero.
+
+**Port.** Package 5 retires a troop where it leaves play, through `Troop.RetireForLeavePlay`, also when a combat predictor still names it. The predictor and the other AI caches treat a retired troop as gone. `PruneDepartedUnits` drops the slot and reads no strength. This is the same correction package 3 made for those caches. A dead unit kept in a prediction is a bug of the original. The method is the whole rule, so a later switch to a predictor holder pin replaces that body. The covered oracle is equal. The window is a reader that uses a stale predictor between the death and the next reset, on seeds the oracle does not cover.
+
+`ProductionSettings.Clear` is a separate correction, not that window. `ProduceUnit.Complete` places the unit, and `GroupProductionProduced` adds it to an AI group when the leader is within two hexes, before `Clear`. The first package 5 `Clear` retired that placed unit, so scenario `small` lost a live `TUnit` (army 53, resource index 180) on day 3. `Clear` now drops the field and calls `RetireForLeavePlay` only when `Owner` is null. A placed unit stays in the army and in its group.
+
+When the last unit leaves a live map army, `ArmyHexSprite.ArmyUpdated` disposes the sprite and that disposes the army, re-entering `Army.Clear`. The original destructor calls `BeginUpdate` first, so the re-entered clear does not fire the update again. The last unit is already gone, so the re-entered loop body does not run, and the destructor then frees the child list. The outer clear's trailing child clear reads that nil list. The port skips that trailing `ClearChildren` once `IsDisposed` is set. The units were already detached from the end down to the last one. The guard does not change that order.
+
+A disband retires only when `Owner` is null after the place branch. The `SetPlayer(Independent)` branch keeps a single-unit army that has no hex sprite. `HeroList.Clear` retires a hero or leader with no live holder, and the list being cleared is not that holder. It drops a disposed child and removes a child that retire left on the list. Animate and Resurrect lists hold registered heroes and take no new dispose. `CampaignTransferSettings` owns the leader it is handed. The join dialog's default button hands its leader to the settings and takes a fresh leader, so each leader has one owner. `Clear` and a replacing `SetLeader` retire a non-scope leader when no live holder remains, and an open operation pin defers that dispose. A scope leader still ends through `DiscardScope`. `CampaignJoinDialog` retires a leader it still holds and leaves a leader it handed to the transfer settings. `HeroLibrary.Clear` uses that same holder test and retire, then drops a disposed child and removes a child that retire left on the library. `HasLiveHolder` also counts a hero listed in an engine pack hero library other than the node being cleared. An exploration defender the site army refuses retires. A possessed replacement `Army.Validate` cannot add retires too. The original leaks that replacement (`Army.PAS:801`). A combat-move merge into an activated army retires a troop the destination refuses, because `SetOwner` has already cleared the old owner. `AddUnitSelection` and `AddUnits` retire a troop when an inner add returns false. The transporter branch of each pre-check tests capacity only, so an activated army can still refuse a boat on terrain or on count after that pre-check returns Ok. `SetOwner` has already cleared the old owner. The original leaves that boat alive and out of both armies (`Army.PAS` `AddUnitSelection`). The port ends it. Saves stay equal because the boat is absent from army state in both builds. The join dialog stores its fresh leader before it calls `SetLeader`, so a throw while the settings end the previous leader leaves the two fields on different leaders. `Troop.EndCreationHold` is the end of the creator's hold. It retires a troop that has no owner, no battle pin, and no holder pin. `Troop.Place` detaches the troop from a sprite army that failed to add or place it before that sprite is disposed, so a later hex of a scan can still place the troop. `Leader.Activate`'s missing-player catch retires a leader with no live holder, and an open operation pin defers the dispose until the pin releases. `CombatUnit.SetUnit` is the one caller that passes `heldBattlePin: true` to `RetireForLeavePlay`.
+
+| layer | handling |
+|---|---|
+| product tests | `FiveSiteTroopDisposalTests` pins the leave-play ends, a placed production unit that stays in its army and group, an ownerless production unit that retires, a single-unit disband that stays in its army, an ownerless hero that a load clear disposes once, and a leader the activate catch leaves in play when an owner, a battle, or a list still holds it. The same class pins a scan that places on the next hex after the first hex fails, a dropped unit and a mastery cast and a campaign copy that end when no hex accepts them, a non-scope campaign leader that `Clear` and a replacing `SetLeader` retire, a join dialog that retires a leader it kept, a second default hand-over that leaves a live leader in the settings and a live leader in the dialog, an exploration defender the site army refuses, a library-listed leader the activate catch leaves in play, a holder that defers dispose while a pin is open, a transporter an activated army refuses inside `AddUnitSelection`, and a possessed replacement `Army.Validate` cannot add |
+| oracle | equal: 239/239 saves and 14/14 traces (`check-ypsgobuo`, hash `99c81ffac3362175`, and earlier `check-mud9o_4t`, `check-kv5b751p`, `check-f5oz03ki` and `check-9x5jx_3x`). The stale-predictor window sits outside the covered seeds |
+| persistence, scenarios, frames | unaffected: `check-ypsgobuo`. Persistence passed. Scenarios kept 92 states and 92 frames equal. Frames kept 102/102 pixel-identical, with 61 states and 7 dialog saves equal |

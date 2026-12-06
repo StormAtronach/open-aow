@@ -16407,7 +16407,6 @@
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
           "Troop.Player": 0,
-          "Troop.RefCount": 1,
           "Troop.UnitId": -1,
           "Troop.UnitStatus": 0,
           "Troop._defensiveStrength": 0,
@@ -16424,9 +16423,11 @@
             0
           ],
           "Troop._battlePins": 0,
+          "Troop._holderPins": 0,
           "Troop._operationPins": 0,
           "Troop._predictorHolds": false,
           "Troop._productionHolds": false,
+          "Troop._suspendLeavePlay": 0,
           "Troop._use": 0
         },
         "LeaderSetupControl.Mode": 7,
@@ -16512,7 +16513,6 @@
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
           "Troop.Player": 0,
-          "Troop.RefCount": 1,
           "Troop.UnitId": -1,
           "Troop.UnitStatus": 0,
           "Troop._defensiveStrength": 0,
@@ -16529,9 +16529,11 @@
             0
           ],
           "Troop._battlePins": 0,
+          "Troop._holderPins": 0,
           "Troop._operationPins": 0,
           "Troop._predictorHolds": false,
           "Troop._productionHolds": false,
+          "Troop._suspendLeavePlay": 0,
           "Troop._use": 0
         },
         "LeaderSetupControl.Status": 0,
@@ -18004,7 +18006,6 @@
                     "Troop.MaxOffensiveStrength": 0,
                     "Troop.MoraleValue": 0,
                     "Troop.Player": 0,
-                    "Troop.RefCount": 1,
                     "Troop.UnitId": -1,
                     "Troop.UnitStatus": 0,
                     "Troop._defensiveStrength": 0,
@@ -18021,9 +18022,11 @@
                       0
                     ],
                     "Troop._battlePins": 0,
+                    "Troop._holderPins": 0,
                     "Troop._operationPins": 0,
                     "Troop._predictorHolds": false,
                     "Troop._productionHolds": false,
+                    "Troop._suspendLeavePlay": 0,
                     "Troop._use": 0
                   },
                   "Player.LegacyNewRelations": {
@@ -18506,7 +18509,6 @@
                     "Troop.MaxOffensiveStrength": 0,
                     "Troop.MoraleValue": 0,
                     "Troop.Player": 0,
-                    "Troop.RefCount": 1,
                     "Troop.UnitId": -1,
                     "Troop.UnitStatus": 0,
                     "Troop._defensiveStrength": 0,
@@ -18523,9 +18525,11 @@
                       0
                     ],
                     "Troop._battlePins": 0,
+                    "Troop._holderPins": 0,
                     "Troop._operationPins": 0,
                     "Troop._predictorHolds": false,
                     "Troop._productionHolds": false,
+                    "Troop._suspendLeavePlay": 0,
                     "Troop._use": 0
                   },
                   "Player.LegacyNewRelations": {
@@ -19008,7 +19012,6 @@
                     "Troop.MaxOffensiveStrength": 0,
                     "Troop.MoraleValue": 0,
                     "Troop.Player": 0,
-                    "Troop.RefCount": 1,
                     "Troop.UnitId": -1,
                     "Troop.UnitStatus": 0,
                     "Troop._defensiveStrength": 0,
@@ -19025,9 +19028,11 @@
                       0
                     ],
                     "Troop._battlePins": 0,
+                    "Troop._holderPins": 0,
                     "Troop._operationPins": 0,
                     "Troop._predictorHolds": false,
                     "Troop._productionHolds": false,
+                    "Troop._suspendLeavePlay": 0,
                     "Troop._use": 0
                   },
                   "Player.LegacyNewRelations": {
@@ -21396,17 +21401,7 @@
           "MapCoordinate.X": -1,
           "MapCoordinate.Y": -1
         },
-        "PathFindingStep.MovePointLines": {
-          "$type": "Aow.Engine.Collections.DoubleItemList",
-          "DoubleItemList.Default": {
-            "$type": "Aow.Engine.Collections.DoubleItemList\u002BDoubleItem",
-            "DoubleItem.First": 0,
-            "DoubleItem.Second": 0
-          },
-          "DoubleItemList._capacity": 0,
-          "DoubleItemList._count": 0,
-          "DoubleItemList._list": []
-        },
+        "PathFindingStep.MovePointLines": [],
         "PathFindingStep.Origin": {
           "$type": "Aow.Game.World.Map.MapCoordinate",
           "MapCoordinate.MapLevel": -1,
@@ -21423,17 +21418,7 @@
         "$type": "Aow.Game.Session.PbemPlayerControl",
         "EngineObject._owner": "$owner",
         "PbemPlayerControl._localPlayer": 0,
-        "PlayerControl._disconnectedPlayers": {
-          "$type": "Aow.Engine.Collections.DoubleItemList",
-          "DoubleItemList.Default": {
-            "$type": "Aow.Engine.Collections.DoubleItemList\u002BDoubleItem",
-            "DoubleItem.First": 0,
-            "DoubleItem.Second": 0
-          },
-          "DoubleItemList._capacity": 0,
-          "DoubleItemList._count": 0,
-          "DoubleItemList._list": []
-        },
+        "PlayerControl._disconnectedPlayers": [],
         "PlayerControl._exitCallback": null,
         "PlayerControl._exitMode": 0,
         "PlayerControl._outOfSyncShown": false,
@@ -21749,7 +21734,6 @@
           "Troop.MaxOffensiveStrength": 0,
           "Troop.MoraleValue": 0,
           "Troop.Player": 0,
-          "Troop.RefCount": 1,
           "Troop.UnitId": -1,
           "Troop.UnitStatus": 0,
           "Troop._defensiveStrength": 0,
@@ -21766,9 +21750,11 @@
             0
           ],
           "Troop._battlePins": 0,
+          "Troop._holderPins": 0,
           "Troop._operationPins": 0,
           "Troop._predictorHolds": false,
           "Troop._productionHolds": false,
+          "Troop._suspendLeavePlay": 0,
           "Troop._use": 0
         },
         "Player.LegacyNewRelations": {
@@ -22264,7 +22250,6 @@
                 "Troop.MaxOffensiveStrength": 0,
                 "Troop.MoraleValue": 0,
                 "Troop.Player": 0,
-                "Troop.RefCount": 1,
                 "Troop.UnitId": -1,
                 "Troop.UnitStatus": 0,
                 "Troop._defensiveStrength": 0,
@@ -22281,9 +22266,11 @@
                   0
                 ],
                 "Troop._battlePins": 0,
+                "Troop._holderPins": 0,
                 "Troop._operationPins": 0,
                 "Troop._predictorHolds": false,
                 "Troop._productionHolds": false,
+                "Troop._suspendLeavePlay": 0,
                 "Troop._use": 0
               },
               "Player.LegacyNewRelations": {
@@ -22766,7 +22753,6 @@
                 "Troop.MaxOffensiveStrength": 0,
                 "Troop.MoraleValue": 0,
                 "Troop.Player": 0,
-                "Troop.RefCount": 1,
                 "Troop.UnitId": -1,
                 "Troop.UnitStatus": 0,
                 "Troop._defensiveStrength": 0,
@@ -22783,9 +22769,11 @@
                   0
                 ],
                 "Troop._battlePins": 0,
+                "Troop._holderPins": 0,
                 "Troop._operationPins": 0,
                 "Troop._predictorHolds": false,
                 "Troop._productionHolds": false,
+                "Troop._suspendLeavePlay": 0,
                 "Troop._use": 0
               },
               "Player.LegacyNewRelations": {
@@ -23268,7 +23256,6 @@
                 "Troop.MaxOffensiveStrength": 0,
                 "Troop.MoraleValue": 0,
                 "Troop.Player": 0,
-                "Troop.RefCount": 1,
                 "Troop.UnitId": -1,
                 "Troop.UnitStatus": 0,
                 "Troop._defensiveStrength": 0,
@@ -23285,9 +23272,11 @@
                   0
                 ],
                 "Troop._battlePins": 0,
+                "Troop._holderPins": 0,
                 "Troop._operationPins": 0,
                 "Troop._predictorHolds": false,
                 "Troop._productionHolds": false,
+                "Troop._suspendLeavePlay": 0,
                 "Troop._use": 0
               },
               "Player.LegacyNewRelations": {
@@ -23525,17 +23514,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Session.PlayerControl",
         "EngineObject._owner": "$owner",
-        "PlayerControl._disconnectedPlayers": {
-          "$type": "Aow.Engine.Collections.DoubleItemList",
-          "DoubleItemList.Default": {
-            "$type": "Aow.Engine.Collections.DoubleItemList\u002BDoubleItem",
-            "DoubleItem.First": 0,
-            "DoubleItem.Second": 0
-          },
-          "DoubleItemList._capacity": 0,
-          "DoubleItemList._count": 0,
-          "DoubleItemList._list": []
-        },
+        "PlayerControl._disconnectedPlayers": [],
         "PlayerControl._exitCallback": null,
         "PlayerControl._exitMode": 0,
         "PlayerControl._outOfSyncShown": false,
@@ -25209,17 +25188,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Session.SimultaneousPlayerControl",
         "EngineObject._owner": "$owner",
-        "PlayerControl._disconnectedPlayers": {
-          "$type": "Aow.Engine.Collections.DoubleItemList",
-          "DoubleItemList.Default": {
-            "$type": "Aow.Engine.Collections.DoubleItemList\u002BDoubleItem",
-            "DoubleItem.First": 0,
-            "DoubleItem.Second": 0
-          },
-          "DoubleItemList._capacity": 0,
-          "DoubleItemList._count": 0,
-          "DoubleItemList._list": []
-        },
+        "PlayerControl._disconnectedPlayers": [],
         "PlayerControl._exitCallback": null,
         "PlayerControl._exitMode": 0,
         "PlayerControl._outOfSyncShown": false,
@@ -27188,17 +27157,7 @@
       "$jsonText": {
         "$type": "Aow.Game.Session.TurnPlayerControl",
         "EngineObject._owner": "$owner",
-        "PlayerControl._disconnectedPlayers": {
-          "$type": "Aow.Engine.Collections.DoubleItemList",
-          "DoubleItemList.Default": {
-            "$type": "Aow.Engine.Collections.DoubleItemList\u002BDoubleItem",
-            "DoubleItem.First": 0,
-            "DoubleItem.Second": 0
-          },
-          "DoubleItemList._capacity": 0,
-          "DoubleItemList._count": 0,
-          "DoubleItemList._list": []
-        },
+        "PlayerControl._disconnectedPlayers": [],
         "PlayerControl._exitCallback": null,
         "PlayerControl._exitMode": 0,
         "PlayerControl._outOfSyncShown": false,

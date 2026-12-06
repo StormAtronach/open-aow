@@ -9,7 +9,7 @@ using Aow.Game.Session;
 namespace Aow.Game.Magic.Spells;
 
 // DaysActive
-public class HatredEnchantment : GlobalEnchantment
+public class HatredEnchantment : GlobalEnchantment, ITurnCycle
 {
     // GlobalEnchantmentSpells.pas:841
     public new const int ClassId = 135_957;
@@ -33,10 +33,9 @@ public class HatredEnchantment : GlobalEnchantment
     }
 
     // GlobalEnchantmentSpells.pas:863
-    public override void MessageProc(ref EngineMessage message, EngineObject sender)
+    public virtual void StartTurnAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(PlayerIndex))
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(PlayerIndex))
         {
             NewDay();
         }

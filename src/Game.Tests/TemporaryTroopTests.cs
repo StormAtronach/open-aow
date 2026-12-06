@@ -60,7 +60,7 @@ public sealed class TemporaryTroopTests
         settings.SetLeader(leader);
         hero.SetOwner(settings.Heroes);
         _ = settings.Units.AddUnit(unit);
-        Assert.Equal(1, leader.RefCount);
+        Assert.False(leader.IsDisposed);
         Assert.False(hero.Registered);
         Assert.Same(leader, settings.Leader);
 
@@ -77,20 +77,16 @@ public sealed class TemporaryTroopTests
     }
 
     [Fact]
-    public void CountedLeaderStaysUntilItsOwnHolderReleasesIt()
+    public void ClearEndsANonScopeLeaderTheSettingsWereHanded()
     {
         GameEngine engine = EngineFixture.Engine;
         CampaignTransferSettings settings = new(null) { Holder = engine };
         Leader leader = new(null) { Holder = engine };
         settings.SetLeader(leader);
-        Assert.Equal(2, leader.RefCount);
 
         settings.Clear();
 
         Assert.Null(settings.Leader);
-        Assert.False(leader.IsDisposed);
-        Assert.Equal(1, leader.RefCount);
-        _ = leader.Release();
         Assert.True(leader.IsDisposed);
         settings.Dispose();
     }
@@ -148,13 +144,12 @@ public sealed class TemporaryTroopTests
         Unit unit = new(null) { Holder = engine };
         AIGroupUnitProduction production = new(null) { Holder = engine };
         production.SetU(unit);
-        Assert.Equal(2, unit.RefCount);
         Assert.False(unit.IsProductionPrototype);
 
         production.SetU(null);
 
-        Assert.Equal(1, unit.RefCount);
         Assert.False(unit.IsDisposed);
+        Assert.False(unit.IsRetired);
         production.Dispose();
         unit.Dispose();
         Assert.True(unit.IsDisposed);
@@ -199,17 +194,16 @@ public sealed class TemporaryTroopTests
         CombatPredictorUnit borrowedSlot = new();
         wallSlot.Setup(wall, predictor: predictor, side: 1);
         borrowedSlot.Setup(borrowed, predictor: predictor, side: 0);
-        Assert.Equal(1, wall.RefCount);
-        Assert.Equal(2, borrowed.RefCount);
 
         wallSlot.Dispose();
         borrowedSlot.Dispose();
 
         Assert.True(wall.IsDisposed);
         Assert.False(borrowed.IsDisposed);
-        Assert.Equal(1, borrowed.RefCount);
+        Assert.False(borrowed.IsRetired);
         predictor.Dispose();
         borrowed.Dispose();
+        Assert.True(borrowed.IsDisposed);
     }
 
     [Fact]
@@ -263,14 +257,16 @@ public sealed class TemporaryTroopTests
     }
 
     [Fact]
-    public void CountedTroopStillDiesAtTheLastRelease()
+    public void CountedTroopEndsAtDisposeNotAtRelease()
     {
         GameEngine engine = EngineFixture.Engine;
         Unit unit = new(null) { Holder = engine };
-        Assert.Equal(2, unit.AddRef());
+        Assert.Equal(1, unit.AddRef());
         Assert.Equal(1, unit.Release());
         Assert.False(unit.IsDisposed);
-        Assert.Equal(0, unit.Release());
+        Assert.Equal(1, unit.Release());
+        Assert.False(unit.IsDisposed);
+        unit.Dispose();
         Assert.True(unit.IsDisposed);
         _ = Assert.Throws<InvalidOperationException>(unit.MarkScopeTemporary);
     }

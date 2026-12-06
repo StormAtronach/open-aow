@@ -789,7 +789,7 @@ public sealed partial class DisjunctionDialog : ILayoutModule
         sortEnchantment.Font = UI.Fonts.Age8;
         sortEnchantment.ImageLibraryButton = UI.Graphics.GenericButtons;
         EnchantmentsScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        EnchantmentsScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        EnchantmentsScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         EnchantmentsScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         EnchantmentsScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         spell.Font = UI.Fonts.Age15WhiteOnGrey;

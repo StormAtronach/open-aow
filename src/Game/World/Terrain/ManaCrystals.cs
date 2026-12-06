@@ -16,7 +16,7 @@ using static Aow.Rtl.DelphiFormat;
 namespace Aow.Game.World.Terrain;
 
 // Amount, Size
-public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver
+public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ITurnCycle
 {
 
     // ManaCrystals.pas:80
@@ -34,10 +34,9 @@ public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner
     }
 
     // ManaCrystals.pas:118
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartDayAfterChildren()
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001985 && GetEngine().StrategicMap.Day == 1)
+        if (GetEngine().StrategicMap.Day == 1)
         {
             GenerateManaCrystalsAmount();
         }

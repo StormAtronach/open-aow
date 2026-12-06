@@ -148,9 +148,7 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
         base.Remove();
         if (Visible)
         {
-            _ = AnimationLevel <= 15
-                ? AnimationMap.StaticVisibleHexSprite.RemoveChild(this)
-                : AnimationMap.DynamicVisibleHexSprite.RemoveChild(this);
+            _ = (AnimationLevel <= 15 ? AnimationMap.StaticVisibleHexSprite : AnimationMap.DynamicVisibleHexSprite).RemoveChild(this);
 
             Visible = false;
         }

@@ -1216,7 +1216,7 @@ public sealed partial class EmailGameSettingsDialog : ILayoutModule
         PlayerPanel.ImageLibraryTexture = UI.Graphics.GenericTextures;
         PlayerLabel1.Font = UI.Fonts.Age10Shadow;
         PlayerScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        PlayerScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        PlayerScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         PlayerScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         PlayerScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         PlayerLabel2.Font = UI.Fonts.Age10;

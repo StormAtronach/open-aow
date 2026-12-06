@@ -180,7 +180,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
 
         LockedSurface mapSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, r);
         int hexLevel = _event.Arena.HexLevel;
-        _ = UI.Engine.StrategicMap.SetViewPort(x, y, lHitPoints: hexLevel, r.Right - r.Left, r.Bottom - r.Top);
+        _ = UI.Engine.StrategicMap.SetViewPort(x, y, mapLevel: hexLevel, r.Right - r.Left, r.Bottom - r.Top);
         UI.Engine.StrategicMap.UpdateStaticScene();
         UI.Engine.StrategicMap.UpdateDynamicScene();
         UI.Engine.StrategicMap.DrawStaticScene(in mapSurfaceDescription);

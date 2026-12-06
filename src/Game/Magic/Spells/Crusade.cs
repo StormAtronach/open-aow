@@ -62,7 +62,7 @@ public class Crusade : Spell
                     newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(LargeUnitResourceIds[unitIndex]));
                     _ = newUnit.ExpandAbility(AbilityId.Crusader);
                     _ = party.Army.AddUnit(newUnit);
-                    _ = newUnit.Release();
+                    newUnit.EndCreationHold();
                 }
 
                 if (!PlaceParty(source, party))
@@ -84,7 +84,7 @@ public class Crusade : Spell
                         newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(FootUnitResourceIds[unitIndex]));
                         _ = newUnit.ExpandAbility(AbilityId.Crusader);
                         _ = party.Army.AddUnit(newUnit);
-                        _ = newUnit.Release();
+                        newUnit.EndCreationHold();
                     }
 
                     if (!PlaceParty(source, party))
@@ -108,7 +108,7 @@ public class Crusade : Spell
                     newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(MountedUnitResourceIds[unitIndex]));
                     _ = newUnit.ExpandAbility(AbilityId.Crusader);
                     _ = party.Army.AddUnit(newUnit);
-                    _ = newUnit.Release();
+                    newUnit.EndCreationHold();
                 }
 
                 if (!PlaceParty(source, party))

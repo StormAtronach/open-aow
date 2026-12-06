@@ -6139,7 +6139,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         chatPnl.ImageLibraryFrame = UI.Graphics.GenericFrames;
         chatPnl.ImageLibraryTexture = UI.Graphics.GenericTextures;
         ChatScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        ChatScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        ChatScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         ChatScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         ChatScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         ChatEdit.Font = UI.Fonts.Age8Shadow;
@@ -6221,11 +6221,11 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side1BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side1BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r1BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r1BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r1BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r1BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r1BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         r1PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r1PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r1PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r1PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r1PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         PlayModeComboBox.Font = UI.Fonts.Age8;
@@ -6234,7 +6234,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         PlayModeComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         PlayModeComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         turnVSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        turnVSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        turnVSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         turnVSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         turnVSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side1InfoLabel.Font = UI.Fonts.Age8Shadow;
@@ -6245,7 +6245,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side3BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side3BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r3BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r3BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r3BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r3BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r3BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side3PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6256,7 +6256,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side3PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side3PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r3PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r3PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r3PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r3PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r3PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side3InfoLabel.Font = UI.Fonts.Age8Shadow;
@@ -6267,7 +6267,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side2BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side2BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r2BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r2BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r2BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r2BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r2BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side2PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6278,7 +6278,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side2PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side2PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r2PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r2PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r2PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r2PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r2PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side2PlayerLabel.Font = UI.Fonts.Age8Shadow;
@@ -6286,7 +6286,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side4PlayerLabel.Font = UI.Fonts.Age8Shadow;
         r4Lbl.Font = UI.Fonts.Age10Shadow;
         r4BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r4BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r4BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r4BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r4BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side4PlayerComboBox.Font = UI.Fonts.Age8Shadow;
@@ -6295,7 +6295,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side4PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side4PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r4PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r4PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r4PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r4PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r4PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side4PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6312,11 +6312,11 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side5BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side5BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r5BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r5BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r5BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r5BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r5BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         r5PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r5PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r5PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r5PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r5PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side5InfoLabel.Font = UI.Fonts.Age8Shadow;
@@ -6328,7 +6328,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side6BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side6BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r6BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r6BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r6BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r6BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r6BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side6PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6339,7 +6339,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side6PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side6PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r6PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r6PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r6PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r6PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r6PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side6InfoLabel.Font = UI.Fonts.Age8Shadow;
@@ -6350,7 +6350,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side7BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side7BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r7BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r7BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r7BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r7BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r7BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side7PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6361,7 +6361,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side7PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side7PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r7PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r7PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r7PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r7PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r7PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side7InfoLabel.Font = UI.Fonts.Age8Shadow;
@@ -6374,7 +6374,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side8BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side8BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r8BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r8BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r8BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r8BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r8BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side8PlayerComboBox.Font = UI.Fonts.Age8Shadow;
@@ -6383,7 +6383,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side8PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side8PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r8PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r8PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r8PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r8PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r8PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side8PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6400,11 +6400,11 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side9BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side9BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r9BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r9BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r9BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r9BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r9BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         r9PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r9PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r9PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r9PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r9PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side9InfoLabel.Font = UI.Fonts.Age8Shadow;
@@ -6416,7 +6416,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side10BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side10BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r10BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r10BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r10BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r10BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r10BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side10PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6427,7 +6427,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side10PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side10PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         s10sb2.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        s10sb2.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        s10sb2.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         s10sb2.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         s10sb2.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side10InfoLabel.Font = UI.Fonts.Age8Shadow;
@@ -6438,7 +6438,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side11BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side11BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r11BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r11BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r11BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r11BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r11BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side11PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6449,7 +6449,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side11PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side11PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r11PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r11PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r11PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r11PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r11PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side11InfoLabel.Font = UI.Fonts.Age8Shadow;
@@ -6462,7 +6462,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side12BehaviorComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side12BehaviorComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r12BehaviorSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r12BehaviorSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r12BehaviorSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r12BehaviorSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r12BehaviorSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side12PlayerComboBox.Font = UI.Fonts.Age8Shadow;
@@ -6471,7 +6471,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         Side12PlayerComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         Side12PlayerComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         r12PlayerSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        r12PlayerSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        r12PlayerSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         r12PlayerSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         r12PlayerSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         Side12PlayerIcon.ImageLibrary = UI.Graphics.PlayerIcons;
@@ -6481,7 +6481,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         PreferredRaceComboBox.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         PreferredRaceComboBox.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         preferredRaceSB.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        preferredRaceSB.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        preferredRaceSB.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         preferredRaceSB.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         preferredRaceSB.ThumbStrip = UI.Graphics.GenericScrollBars;
         PreferredRaceLabel.Font = UI.Fonts.Age8Shadow;
@@ -6523,7 +6523,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         PingList.ImageLibraryTextureNormal = UI.Graphics.GenericTextures;
         PingList.ImageLibraryTextureSelected = UI.Graphics.GenericTextures;
         PlayerListScrollBar.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        PlayerListScrollBar.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        PlayerListScrollBar.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         PlayerListScrollBar.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         PlayerListScrollBar.ThumbStrip = UI.Graphics.GenericScrollBars;
         SettingsFogPanel.ImageLibraryTexture = UI.Graphics.GenericTextures;
@@ -6548,7 +6548,7 @@ public sealed partial class ScenarioSetup : ILayoutModule
         AlliedVictoryLabel.ToolTip = UI.General.ToolTip;
         AlliedVictoryLabel.Font = UI.Fonts.Age8Shadow;
         vScrollBar1.ImageLibraryImageIncrement = UI.Graphics.GenericScrollBars;
-        vScrollBar1.ImageLibraryIDecrement = UI.Graphics.GenericScrollBars;
+        vScrollBar1.ImageLibraryImageDecrement = UI.Graphics.GenericScrollBars;
         vScrollBar1.ImageLibraryTileBack = UI.Graphics.GenericScrollBars;
         vScrollBar1.ThumbStrip = UI.Graphics.GenericScrollBars;
         TacticalCombatComboBox.Font = UI.Fonts.Age8;

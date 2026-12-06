@@ -89,11 +89,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         Display.SetUpdateFrameHandler(DisplayUpdateFrame);
         Display.SetResizeBackSurfaceHandler((_, w, h) => DisplayResizeBackSurface(w, h));
         Display.SetSurfaceDataLostHandler((_, _) => UI.General.Manager.Aligned = false);
-        Display.SetSwapDisplayControllerHandler(_ =>
-        {
-            UI.VideoDialog.ModeChanged = true;
-            UI.VideoDialog.ApplyMode();
-        });
+        Display.SetSwapDisplayControllerHandler(_ => DisplaySwapDisplayController());
         Display.PrimaryDisplayController = WinDisplayController;
         Display.SecondaryDisplayController = WinDisplayController;
         FormCreate();
@@ -186,6 +182,23 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         else
         {
             UI.TitleScene.ShowScene(true);
+        }
+    }
+
+    // AoWUnit.pas:448 DisplaySwapDC gives the full screen controller its size, and its activation
+    // sizes the back surfaces to it (TDDrawFullScrDC.Activate). AoWUnit.pas:397 DisplayActivateDC
+    // marks the windowed mode, and the display's Resize after this handler sizes the back surfaces
+    // to the window (TWindowsDC.Activate). The one controller runs this after the host switched.
+    private void DisplaySwapDisplayController()
+    {
+        if (_host.Fullscreen)
+        {
+            (int width, int height) = UI.VideoDialog.FullscreenSize();
+            Display.ResizeBackSurfaces(width, height);
+        }
+        else
+        {
+            VideoDialog.SetVideoMode(UI.VideoDialog, fullScreen: VideoDialog.ScreenMode.Windowed);
         }
     }
 

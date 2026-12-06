@@ -30,7 +30,7 @@ public class RecallSpiritCombatAction(CustomNode? owner) : ExclusiveCombatSpellC
             _ = newUnit.ExpandAbility(AbilityId.CombatResurrected);
             newUnit.Activate();
             target.SetUnit(newUnit);
-            _ = newUnit.Release();
+            newUnit.EndCreationHold();
             target.SetStatus(target.Status & ~CombatObjectStatuses.Destroyed);
             target.SetCombatPlayer((byte)source.CombatPlayer);
         }

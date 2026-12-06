@@ -17,7 +17,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
 
     // DisplayC.pas:562
     // { Blits the invalidated blocks of back surface Index to the primary surface: every block the
-    //   matrix marks is merged with its marked neighbours (GetInverseBlockSize) into one rectangle, and
+    //   matrix marks is merged with its marked neighbours (GetInvalidBlockSize) into one rectangle, and
     //   the marks count down, so a block is blitted once per back surface. }
     public virtual DisplayControllerError BlitInvalidatedSurface(int index)
     {
@@ -25,16 +25,16 @@ public partial class DisplayController(Component? owner) : Component(owner)
         Rect clipR = default;
         Rect sourceR = default;
         Rect destinationR = default;
-        if (InverseMatrix is not null)
+        if (InvalidMatrix is not null)
         {
             result = DisplayControllerError.Ok;
-            Matrix inverseMatrix = InverseMatrix;
-            Matrix m = new(InverseMatrix.Width, inverseMatrix.Height);
-            for (int i = 0, last = InverseMatrix.Width - 1; i <= last; i++)
+            Matrix invalidMatrix = InvalidMatrix;
+            Matrix m = new(InvalidMatrix.Width, invalidMatrix.Height);
+            for (int i = 0, last = InvalidMatrix.Width - 1; i <= last; i++)
             {
-                for (int j = 0, lastJ = InverseMatrix.Height - 1; j <= lastJ; j++)
+                for (int j = 0, lastJ = InvalidMatrix.Height - 1; j <= lastJ; j++)
                 {
-                    if (InverseMatrix.GetValue(i.TruncateToByte(), j.TruncateToByte()) != 0)
+                    if (InvalidMatrix.GetValue(i.TruncateToByte(), j.TruncateToByte()) != 0)
                     {
                         m.SetValue(i.TruncateToByte(), j.TruncateToByte(), value: 1);
                     }
@@ -53,15 +53,15 @@ public partial class DisplayController(Component? owner) : Component(owner)
                 {
                     if (result >= 0)
                     {
-                        int v = InverseMatrix.GetValue(i.TruncateToByte(), j.TruncateToByte());
+                        int v = InvalidMatrix.GetValue(i.TruncateToByte(), j.TruncateToByte());
                         if (v != 0)
                         {
-                            InverseMatrix.SetValue(i.TruncateToByte(), j.TruncateToByte(), value: (v - 1).TruncateToByte());
+                            InvalidMatrix.SetValue(i.TruncateToByte(), j.TruncateToByte(), value: (v - 1).TruncateToByte());
                         }
 
                         if (m.GetValue(i.TruncateToByte(), j.TruncateToByte()) != 0)
                         {
-                            _ = GetInverseBlockSize(i, j, matrix: m, ref bw, ref bh);
+                            _ = GetInvalidBlockSize(i, j, matrix: m, ref bw, ref bh);
                             _ = sourceR.Left;
                             _ = sourceR.Top;
                             GetPixelPositionOfBlock(i, j, R: clipR, out int left, out int top, bw: out int blockWidth, bh: out int blockHeight);
@@ -137,7 +137,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
 
     internal Rect PrimarySurfaceRegion { get; private set; }
 
-    private Matrix? _inverseMatrix = new(4, 4);
+    private Matrix? _invalidMatrix = new(4, 4);
 
     // DisplayC.pas:1031
     public override void Dispose()
@@ -147,14 +147,14 @@ public partial class DisplayController(Component? owner) : Component(owner)
             _ = Deactivate();
         }
 
-        _inverseMatrix?.Dispose();
-        _inverseMatrix = null;
+        _invalidMatrix?.Dispose();
+        _invalidMatrix = null;
 
         base.Dispose();
     }
 
     // DisplayC.pas:634
-    public virtual Matrix? InverseMatrix => _inverseMatrix;
+    public virtual Matrix? InvalidMatrix => _invalidMatrix;
 
     // DisplayC.pas:639
     public virtual int SurfaceCount => Display is null ? 0 : (int)Display.BufferingScheme;
@@ -283,23 +283,23 @@ public partial class DisplayController(Component? owner) : Component(owner)
     public virtual Palette? GetPalette() => null;
 
     // DisplayC.pas:873
-    public virtual void InitializeInverseMatrix(int width, int height)
+    public virtual void InitializeInvalidMatrix(int width, int height)
     {
-        _inverseMatrix?.Dispose();
+        _invalidMatrix?.Dispose();
 
-        _inverseMatrix = new Matrix(width, height);
+        _invalidMatrix = new Matrix(width, height);
     }
 
     // DisplayC.pas:880
     public virtual void InvalidateAll()
     {
-        if (_inverseMatrix is not null)
+        if (_invalidMatrix is not null)
         {
-            for (int i = 0, last = _inverseMatrix.Width - 1; i <= last; i++)
+            for (int i = 0, last = _invalidMatrix.Width - 1; i <= last; i++)
             {
-                for (int j = 0, lastJ = _inverseMatrix.Height - 1; j <= lastJ; j++)
+                for (int j = 0, lastJ = _invalidMatrix.Height - 1; j <= lastJ; j++)
                 {
-                    _inverseMatrix.SetValue(i.TruncateToByte(), j.TruncateToByte(), value: 1);
+                    _invalidMatrix.SetValue(i.TruncateToByte(), j.TruncateToByte(), value: 1);
                 }
             }
         }
@@ -309,7 +309,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
     // { The size of the largest rectangle of marked blocks with its top left corner at X, Y, grown
     //   first downwards (rows of shrinking width) and then to the right (columns of shrinking
     //   height); BW and BH get its size in blocks, the result is its area. }
-    public virtual int GetInverseBlockSize(int X, int Y, Matrix matrix, ref int bw, ref int bh)
+    public virtual int GetInvalidBlockSize(int X, int Y, Matrix matrix, ref int bw, ref int bh)
     {
         // P and Q are indexes into Matrix.FData.
         int p = X + (matrix.Width * Y);
@@ -390,8 +390,8 @@ public partial class DisplayController(Component? owner) : Component(owner)
     // DisplayC.pas:964
     public virtual void GetPixelPositionOfBlock(int bx, int by, Rect R, out int pixelX, out int pixelY, out int bw, out int bh)
     {
-        int w = (R.Right - R.Left + _inverseMatrix.Width - 1) / _inverseMatrix.Width;
-        int h = (R.Bottom - R.Top + _inverseMatrix.Height - 1) / _inverseMatrix.Height;
+        int w = (R.Right - R.Left + _invalidMatrix.Width - 1) / _invalidMatrix.Width;
+        int h = (R.Bottom - R.Top + _invalidMatrix.Height - 1) / _invalidMatrix.Height;
         pixelX = w * bx;
         pixelY = h * by;
         bw = w;
@@ -401,8 +401,8 @@ public partial class DisplayController(Component? owner) : Component(owner)
     // DisplayC.pas:976
     public virtual void GetBlockPositionOfPixel(int pixelX, int pixelY, Rect R, out int bx, out int by)
     {
-        int w = (R.Right - R.Left + 1 + _inverseMatrix.Width - 1) / _inverseMatrix.Width;
-        int h = (R.Bottom - R.Top + 1 + _inverseMatrix.Height - 1) / _inverseMatrix.Height;
+        int w = (R.Right - R.Left + 1 + _invalidMatrix.Width - 1) / _invalidMatrix.Width;
+        int h = (R.Bottom - R.Top + 1 + _invalidMatrix.Height - 1) / _invalidMatrix.Height;
         bx = (pixelX - R.Left) / w;
         by = (pixelY - R.Top) / h;
     }
@@ -410,12 +410,12 @@ public partial class DisplayController(Component? owner) : Component(owner)
     // DisplayC.pas:988
     // { Marks the blocks of the pixel rectangle X, Y, W, H with Value. Bug kept from the original:
     //   the range test checks BY2 >= 0 where BX2 >= 0 was meant (and BY1 twice). }
-    public void InverseWndwithValue(int X, int Y, int W, int H, int value)
+    public void InvalidateWindowWithValue(int X, int Y, int W, int H, int value)
     {
         Rect r = default;
-        if (_inverseMatrix is not null)
+        if (_invalidMatrix is not null)
         {
-            Matrix m = _inverseMatrix;
+            Matrix m = _invalidMatrix;
             r.Left = 0;
             r.Right = GetSurface(1).Width;
             r.Top = 0;
@@ -460,7 +460,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
     }
 
     // DisplayC.pas:1020
-    public virtual void Invalidate(int X, int Y, int W, int H) => InverseWndwithValue(X, Y, W, H, value: 1);
+    public virtual void Invalidate(int X, int Y, int W, int H) => InvalidateWindowWithValue(X, Y, W, H, value: 1);
 
     // DisplayC.pas:1043
     public int CurrentFrameRate => _display.CurrentFrameRate;

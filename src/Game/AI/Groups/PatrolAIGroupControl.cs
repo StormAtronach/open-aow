@@ -193,10 +193,20 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         }
     }
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct PatrolField(MapField Field, int MovePoints)
+    {
+        public bool Equals(PatrolField other)
+            => throw new NotSupportedException("PatrolField does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("PatrolField does not support identity hashing on the game thread (issue 417).");
+    }
+
     // IndependentAG.pas:324
     public bool ResetPatrolToLocation()
     {
-        DoubleItemList<MapField>[] lists = new DoubleItemList<MapField>[HexDirectionSlotCount];
+        List<PatrolField>[] lists = new List<PatrolField>[HexDirectionSlotCount];
         PatrolAIGroup group = Group;
         if (group.PatrolFrom.X == -1)
         {
@@ -219,8 +229,7 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         DelphiList<MapField> fields = settings.ProcessedMapFields;
         for (int i = 0; i < HexDirectionSlotCount; i++)
         {
-            DoubleItemList<MapField> doubleItemList = [];
-            lists[i] = doubleItemList;
+            lists[i] = [];
         }
 
         int x = group.PatrolFrom.X;
@@ -235,41 +244,39 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 mapField = fields.List[i];
                 heading = HexGeometry.DeltaHexToHexDirection(x, y, mapField.HexX, mapField.HexY);
                 int movePoints = settings.GetMovePoints(mapField.HexX, mapField.HexY, mapField.HexLevel);
-                _ = lists[heading].AddAbility(mapField, movePoints);
+                lists[heading].Add(new PatrolField(mapField, MovePoints: movePoints));
             }
         }
 
         for (int i = 0; i < HexDirectionSlotCount; i++)
         {
-            lists[i].Sort(ComparePatrolFields);
+            lists[i].SortDelphiDescending(key: patrolField => patrolField.MovePoints);
         }
         for (int i = 1; i < HexDirectionSlotCount; i++)
         {
-            DoubleItemList<MapField> newList = [];
+            List<PatrolField> newList = [];
             int j = 0;
             while (newList.Count != 30 && j != lists[i].Count)
             {
-                mapField = lists[i].List[j].First;
+                mapField = lists[i][j].Field;
                 if (mapField.GetPlayer() is null)
                 {
                     if (mapField.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(ArmyHexSprite, visit: visit)) is null)
                     {
-                        DoubleItem<MapField> item = lists[i][j];
-                        _ = newList.Add(item);
+                        newList.Add(lists[i][j]);
                     }
                 }
 
                 j += 1;
             }
 
-            lists[i]?.Dispose();
             lists[i] = newList;
         }
 
         mapField = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(group.PatrolFrom);
         if (mapField.GetPlayer() is null)
         {
-            _ = lists[0].AddAbility(mapField, 0);
+            lists[0].Add(new PatrolField(mapField, MovePoints: 0));
         }
 
         int lastHeading = group.PatrolTo.X != -1
@@ -305,9 +312,9 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         {
             group.PreviousHeading = (sbyte)lastHeading;
             heading = choices[GetEngine().StrategicMap.Random(choices.Count)];
-            DoubleItemList<MapField> selectedList = lists[heading];
+            List<PatrolField> selectedList = lists[heading];
             int random = GetEngine().StrategicMap.Random(selectedList.Count);
-            mapField = selectedList.List[random].First;
+            mapField = selectedList[random].Field;
             MapCoordinate mapCoordinate = mapField.MapCoordinate;
             group.PatrolTo = mapCoordinate;
             result = true;
@@ -317,15 +324,9 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
             result = false;
         }
 
-        for (int i = 0; i < HexDirectionSlotCount; i++)
-        {
-            lists[i]?.Dispose();
-        }
         _ = settings.Release();
         return result;
     }
-
-    private static int ComparePatrolFields(in DoubleItem<MapField> A, in DoubleItem<MapField> B) => B.Second - A.Second;
 
     private static int PatrolHeadingDistance(int A, int B)
     {

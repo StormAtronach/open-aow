@@ -3,7 +3,6 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Structures;
@@ -33,13 +32,10 @@ public class PlayerStructureResource(CustomNode owner) : StructureResource(owner
     // (claimed, flag position, flag control)
 
     // Structur.PAS:2467
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public override void AttachToEngineAfterChildren(GameEngine engine)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 536870920)
-        {
-            ActivateMessage();
-        }
+        base.AttachToEngineAfterChildren(engine);
+        ActivateMessage();
     }
 
     // Structur.PAS:2440

@@ -711,6 +711,16 @@ public sealed class CombatPredictor : IDisposable
         return _efficiency;
     }
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct RequiredUnit(CombatPredictorUnit Unit, int Score)
+    {
+        public bool Equals(RequiredUnit other)
+            => throw new NotSupportedException("RequiredUnit does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("RequiredUnit does not support identity hashing on the game thread (issue 417).");
+    }
+
     // CombatPredictor.pas:899
     public void ListRequiredUnits(UnitUserList? required, UnitUserList? optional, UnitUserList? useless, int superiority)
     {
@@ -720,7 +730,7 @@ public sealed class CombatPredictor : IDisposable
         CombatPredictorUnit? u;
         if (GetSuperiority() > superiority && Sides[0].Count != 0)
         {
-            DoubleItemList<CombatPredictorUnit> list = [];
+            List<RequiredUnit> list = [];
             int total = 0;
             for (int i = Sides[0].Count - 1; i >= 0; i--)
             {
@@ -728,10 +738,10 @@ public sealed class CombatPredictor : IDisposable
                 int score = u.IncomingCombatValue != 0 ? u.CombatValueTotal * 100 / u.IncomingCombatValue : 9_999;
 
                 total += u.CombatValueTotal;
-                _ = list.AddAbility(u, score);
+                list.Add(new RequiredUnit(u, Score: score));
             }
 
-            list.Sort(CompareRequiredUnits);
+            list.SortDelphiDescending(key: requiredUnit => requiredUnit.Score);
             int minimum = 1;
             int maximum = list.Count;
             int count;
@@ -742,7 +752,7 @@ public sealed class CombatPredictor : IDisposable
                 while (count > 1 && budget > 0)
                 {
                     count -= 1;
-                    budget -= list[count].First.CombatValueTotal;
+                    budget -= list[count].Unit.CombatValueTotal;
                 }
 
                 if (count < minimum)
@@ -766,12 +776,12 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = count - 1; i >= 0; i--)
                 {
-                    list.List[i].First.SetEnabled(1);
+                    list[i].Unit.SetEnabled(1);
                 }
 
                 for (int i = list.Count - 1; i >= count; i--)
                 {
-                    list.List[i].First.SetEnabled(0);
+                    list[i].Unit.SetEnabled(0);
                 }
 
                 _ = Execute();
@@ -820,7 +830,7 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = 0; i <= minimum - 1; i++)
                 {
-                    AddLiveUnit(required, troop: list.List[i].First.Troop, caller: nameof(ListRequiredUnits));
+                    AddLiveUnit(required, troop: list[i].Unit.Troop, caller: nameof(ListRequiredUnits));
                 }
             }
 
@@ -828,7 +838,7 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = list.Count - 1; i >= minimum; i--)
                 {
-                    AddLiveUnit(optional, troop: list.List[i].First.Troop, caller: nameof(ListRequiredUnits));
+                    AddLiveUnit(optional, troop: list[i].Unit.Troop, caller: nameof(ListRequiredUnits));
                 }
             }
 
@@ -836,7 +846,7 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = list.Count - 1; i >= minimum; i--)
                 {
-                    u = list.List[i].First;
+                    u = list[i].Unit;
                     if (u.CombatValueTotal <= 0)
                     {
                         AddLiveUnit(useless, troop: u.Troop, caller: nameof(ListRequiredUnits));
@@ -962,6 +972,4 @@ public sealed class CombatPredictor : IDisposable
         u?.Dispose();
         return result;
     }
-
-    private static int CompareRequiredUnits(in DoubleItem<CombatPredictorUnit> A, in DoubleItem<CombatPredictorUnit> B) => B.Second - A.Second;
 }

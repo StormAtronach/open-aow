@@ -24,6 +24,25 @@ public sealed class HeroLibrary(CustomNode? owner) : Engine.Nodes.ReferenceNode(
 
     int IChildSink<Hero>.AddChild(Hero child) => AddChild(child);
 
+    // Templates end with the library. Release no longer disposes them.
+    public override void Clear()
+    {
+        while (Count > 0)
+        {
+            EngineObject child = GetChild(Count - 1);
+            if (child is Hero hero && !hero.IsDisposed && !HeroList.HasLiveHolder(hero, listBeingCleared: this))
+            {
+                hero.RetireForLeavePlay();
+            }
+
+            if (Count > 0 && ReferenceEquals(GetChild(Count - 1), child))
+            {
+                // A disposed hero stays on this library. Release rejects a disposed troop.
+                _ = child is Hero { IsDisposed: true } ? DropChild(child) : RemoveChild(child);
+            }
+        }
+    }
+
     public string LibraryName { get; set; } = "";
 
     private int _nextLibraryId;
@@ -75,7 +94,7 @@ public sealed class HeroLibrary(CustomNode? owner) : Engine.Nodes.ReferenceNode(
         hero.LibraryId = CreateUniqueLibraryId();
         hero.LibraryName = LibraryName;
         hero.SetOwner(this);
-        _ = hero.Release();
+        hero.EndCreationHold();
         return hero;
     }
 

@@ -22,7 +22,7 @@ public partial class ScrollBar(Rtl.Component owner) : Control(owner)
 {
 
     private InterfaceImageLibrary? _imageLibraryImageIncrement;
-    private InterfaceImageLibrary? _imageLibraryIDecrement;
+    private InterfaceImageLibrary? _imageLibraryImageDecrement;
     private InterfaceImageLibrary? _imageLibraryTileBack;
     private InterfaceImageLibrary? _imageLibraryLineBack;
     private InterfaceImageLibrary? _thumbImage;
@@ -71,14 +71,14 @@ public partial class ScrollBar(Rtl.Component owner) : Control(owner)
             _imageLibraryImageIncrement = _imageLibraryImageIncrement.CheckImageLibrary(_imageLibraryIndexIncrementDown, count: 1, sender: this);
         }
 
-        if (_imageLibraryIDecrement is not null)
+        if (_imageLibraryImageDecrement is not null)
         {
-            _imageLibraryIDecrement = _imageLibraryIDecrement.CheckImageLibrary(_imageLibraryIndexDecrementUp, count: 1, sender: this);
+            _imageLibraryImageDecrement = _imageLibraryImageDecrement.CheckImageLibrary(_imageLibraryIndexDecrementUp, count: 1, sender: this);
         }
 
-        if (_imageLibraryIDecrement is not null)
+        if (_imageLibraryImageDecrement is not null)
         {
-            _imageLibraryIDecrement = _imageLibraryIDecrement.CheckImageLibrary(_imageLibraryIndexDecrementDown, count: 1, sender: this);
+            _imageLibraryImageDecrement = _imageLibraryImageDecrement.CheckImageLibrary(_imageLibraryIndexDecrementDown, count: 1, sender: this);
         }
 
         if (_imageLibraryTileBack is not null)
@@ -103,7 +103,7 @@ public partial class ScrollBar(Rtl.Component owner) : Control(owner)
 
         ThumbStyle = _thumbImage is not null ? ScrollBarThumbStyle.Icon : ScrollBarThumbStyle.Bar;
 
-        if (_imageLibraryImageIncrement is not null && _imageLibraryIDecrement is not null)
+        if (_imageLibraryImageIncrement is not null && _imageLibraryImageDecrement is not null)
         {
             Valid = true;
             ScrollType = _imageLibraryTileBack is not null && (_thumbImage is not null || _thumbStrip is not null) ? Style.Scroll : Style.IncrementDecrement;
@@ -248,10 +248,10 @@ public partial class ScrollBar(Rtl.Component owner) : Control(owner)
     // AoWVScroll.pas:149
     public virtual void SetImageLibraryDecrement(InterfaceImageLibrary? value)
     {
-        if (value != _imageLibraryIDecrement)
+        if (value != _imageLibraryImageDecrement)
         {
             Valid = false;
-            _imageLibraryIDecrement = value;
+            _imageLibraryImageDecrement = value;
         }
     }
 
@@ -425,9 +425,9 @@ public partial class ScrollBar(Rtl.Component owner) : Control(owner)
     internal void SetImageLibraryImageIncrementWithoutInvalidate(InterfaceImageLibrary value) => _imageLibraryImageIncrement = value;
 
     [Published]
-    public InterfaceImageLibrary? ImageLibraryIDecrement { get => _imageLibraryIDecrement; set => SetImageLibraryDecrement(value); }
+    public InterfaceImageLibrary? ImageLibraryImageDecrement { get => _imageLibraryImageDecrement; set => SetImageLibraryDecrement(value); }
 
-    internal void SetImageLibraryIDecrementWithoutInvalidate(InterfaceImageLibrary value) => _imageLibraryIDecrement = value;
+    internal void SetImageLibraryImageDecrementWithoutInvalidate(InterfaceImageLibrary value) => _imageLibraryImageDecrement = value;
 
     [Published]
     public InterfaceImageLibrary? ImageLibraryTileBack { get => _imageLibraryTileBack; set => SetImageLibraryBack(value); }

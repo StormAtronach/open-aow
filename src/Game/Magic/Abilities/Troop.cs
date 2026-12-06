@@ -8,24 +8,17 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
-
 using Aow.Game.Commands;
 using Aow.Game.Draw;
-
 using Aow.Game.Draw.Images;
-
+using Aow.Game.Magic;
 using Aow.Game.Magic.Spells;
-
 using Aow.Game.Session;
-
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
-
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiStrings;
@@ -34,7 +27,7 @@ using static Aow.Rtl.IntegerObjects;
 namespace Aow.Game.Magic.Abilities;
 
 // FRefCount. FUnitID. FGroupID. FGroup: TAIGroup. FUnitStatus
-public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopOwner>
+public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopOwner>, IMasteryWatcher
 {
     [SuppressMessage("Style", "IDE0290", Justification = "Hero.cs:746 and Hero.cs:759 read UnitId from CanActivate and Activate while an owner AddChild runs during the base constructor. Delphi sees 0, and FindId looks up that id. The constructor then stores -1.")]
     public Troop(CustomNode? owner) : base(owner)
@@ -51,14 +44,11 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     void IOwnedSink<TroopOwner>.SetOwner(TroopOwner owner) => SetOwner(owner.Node);
 
-    // SetOwner observes this count before the base body, as in Unit.PAS:95.
-    public int RefCount { get; private set; } = 1;
-
-    // A counted troop takes a hold on AddRef and gives it back on Release. A temporary takes no
-    // hold and gives none back. AddRef and Release return the current count for a temporary.
-    // They do not return -1. ReferenceNode.AddChild throws when AddRef returns -1.
-    // A marked troop has one holder, the scope that discards it, and it was never activated or placed.
-    // A mark is one-way. The flag stays until the holder-token conversion decides its form.
+    // AddRef and Release do not decide the end of a troop. A counted troop ends at RetireForLeavePlay
+    // or at an explicit Dispose. A temporary ends at DiscardScope, at production detach, or with its
+    // predictor slot. AddRef and Release return 1. They do not return -1. ReferenceNode.AddChild
+    // throws when AddRef returns -1.
+    // A marked troop was never activated or placed. A mark is one-way.
     // Whoever discards a scope troop goes last. A borrower lets go while the troop is still alive.
     private enum TroopUse : byte
     {
@@ -72,6 +62,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Active synchronous operation guards and temporary list pins defer disposal of a retired troop
     // until the outermost frame and every temporary event list release it.
     private int _operationPins;
+
+    // Holder pins only. An operation frame shares _operationPins and stays out of this count, so a
+    // leave-play catch can see a list or battle hold while that frame is still open.
+    private int _holderPins;
+
+    // A transfer raises this so a battle unit letting go does not retire the troop it is handing on.
+    private int _suspendLeavePlay;
 
     // Per-thread so only the thread currently running Dispose bypasses ThrowIfDisposed for its own
     // re-entrant SetOwner(null) and Deactivate teardown.
@@ -163,6 +160,40 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             => throw new NotSupportedException("OperationPin does not support identity hashing on the game thread (issue 417).");
     }
 
+    // A transfer holds this across SetUnit so the troop stays in play. PossessCombatAction and
+    // ExplorationSite.CombatExecuted are the holders. A ref struct keeps it off a hash collection (issue 417).
+    internal ref struct LeavePlaySuspension : IDisposable
+    {
+        private Troop? _troop;
+
+        internal LeavePlaySuspension(Troop troop)
+        {
+            troop._suspendLeavePlay += 1;
+            _troop = troop;
+        }
+
+        public void Dispose()
+        {
+            Troop? troop = _troop;
+            if (troop is null)
+            {
+                return;
+            }
+
+            _troop = null;
+            if (troop._suspendLeavePlay > 0)
+            {
+                troop._suspendLeavePlay -= 1;
+            }
+        }
+
+        public override readonly bool Equals(object? obj)
+            => throw new NotSupportedException("LeavePlaySuspension does not support value equality or identity hashing (issue 417).");
+
+        public override readonly int GetHashCode()
+            => throw new NotSupportedException("LeavePlaySuspension does not support identity hashing on the game thread (issue 417).");
+    }
+
     private static long AllocateOperationPinId()
     {
         long id = ++s_nextOperationPinId;
@@ -249,6 +280,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         {
             ThrowIfDisposed();
             _operationPins += 1;
+            _holderPins += 1;
             return true;
         }
 
@@ -262,12 +294,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             return false;
         }
 
-        if (_operationPins <= 0)
+        if (_operationPins <= 0 || _holderPins <= 0)
         {
             throw new InvalidOperationException("Troop holder pins underflowed.");
         }
 
         _operationPins -= 1;
+        _holderPins -= 1;
         if (_operationPins == 0 && _use == TroopUse.Retired && !IsDisposed)
         {
             Dispose();
@@ -284,7 +317,15 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         {
             _operationPins -= 1;
         }
+
+        if (_holderPins > 0)
+        {
+            _holderPins -= 1;
+        }
     }
+
+    // True while a battle unit or another holder still pins this troop.
+    internal bool HasHolderPin => _holderPins > 0;
 
     // The battle units whose Troop points at this troop. CombatUnit.SetUnit raises it through
     // AddBattlePin and lowers it through ReleaseBattlePin.
@@ -353,6 +394,76 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
     }
 
+    // Shape (a), issue 334 package 5. The troop has left play. A combat predictor that still names
+    // it does not keep it. This method is the whole of that rule. Shape (b) replaces this body
+    // with a holder pin taken by the predictor, and the predictor release retires the troop.
+    // heldBattlePin is true only from CombatUnit.SetUnit, which still holds one battle pin.
+    // Every other caller leaves play only when no battle unit names the troop.
+    internal void RetireForLeavePlay(bool heldBattlePin = false)
+    {
+        bool battleStillHolds = heldBattlePin ? _battlePins > 1 : _battlePins > 0;
+        if (_suspendLeavePlay > 0 || IsDisposed || IsRetired || !CanRetire || battleStillHolds)
+        {
+            return;
+        }
+
+        DetachAiGroup();
+        Retire();
+    }
+
+    // The creator's initial hold. Release no longer ends the troop, so each creator calls this
+    // where it used to release that hold. A troop that still has an owner, a battle hold, or a
+    // holder pin stays. CanRetire keeps a scope temporary, a prototype, a predictor, and a
+    // registered hero.
+    internal void EndCreationHold()
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        _ = Release();
+        if (IsRetired || Owner is not null || IsHeldByBattle || HasHolderPin)
+        {
+            return;
+        }
+
+        RetireForLeavePlay();
+    }
+
+    internal LeavePlaySuspension SuspendLeavePlay() => new(this);
+
+    // Army.Clear and UnitList.Clear. A battle hold stays for the battle unit. A registered hero
+    // and a temporary stay on their own paths. Every other troop leaves play here.
+    internal void ReleaseFromClearingHolder()
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        if (IsHeldByBattle || !CanRetire)
+        {
+            SetOwner(null);
+            DiscardScope();
+            return;
+        }
+
+        using OperationPin pin = PinOperation();
+        RetireForLeavePlay();
+        SetOwner(null);
+        DiscardScope();
+    }
+
+    private void DetachAiGroup()
+    {
+        AIGroup? group = Group;
+        if (group is not null)
+        {
+            _ = group.DeleteUnit(this);
+        }
+    }
+
     public int UnitId { get; set; }
 
     public int GroupId { get; set; }
@@ -405,6 +516,9 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         s_disposingTroop = this;
         try
         {
+            // The group lets go before teardown. A later group clear then never calls a disposed troop.
+            DetachAiGroup();
+
             // A counted troop still re-enters from SetOwner while this runs. That re-entry is port behavior.
             // The Delphi destructor notifies once (Unit.PAS:108). A temporary or retired troop is disposed once, and a second call returns.
             if (SkipsHolderCount)
@@ -431,9 +545,10 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:518
-    // When the new owner's AddChild returns -1, the owner is cleared and Release runs. A counted troop at count 1 dies there.
-    // A temporary stays alive with no owner. The previous list has already removed it, and the caller that still holds it discards it.
-    // UnitList.AddChild can return -1. ReferenceNode.AddChild throws when AddRef returns -1, and a temporary's AddRef does not return -1.
+    // When the new owner's AddChild returns -1, the owner is cleared. Release does not end the troop.
+    // A leave-play caller retires it through RetireForLeavePlay. A temporary stays alive with no owner
+    // until its holder discards it. UnitList.AddChild can return -1. ReferenceNode.AddChild throws
+    // when AddRef returns -1, and AddRef does not return -1.
     public override void SetOwner(CustomNode? owner)
     {
         ThrowIfDisposed();
@@ -491,36 +606,19 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:127
+    // The count is gone. AddRef only rejects use after Dispose.
     public override int AddRef()
     {
         ThrowIfDisposed();
-        if (SkipsHolderCount)
-        {
-            return RefCount;
-        }
-
-        RefCount += 1;
-        return RefCount;
+        return 1;
     }
 
     // Unit.PAS:132
+    // The count is gone. Release only rejects use after Dispose. It does not dispose the troop.
     public override int Release()
     {
         ThrowIfDisposed();
-        if (SkipsHolderCount)
-        {
-            return RefCount;
-        }
-
-        RefCount -= 1;
-        int count = RefCount;
-        int result = count;
-        if (count == 0)
-        {
-            Dispose();
-        }
-
-        return result;
+        return 1;
     }
 
     internal void MarkScopeTemporary() => Mark(TroopUse.Scope);
@@ -585,7 +683,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     {
         Debug.Assert(!UnitStatus.Contains(UnitStatuses.Activated), message: "A marked troop was never activated.");
         Debug.Assert(Owner is not Army, message: "A marked troop is not in an army.");
-        if (IsDisposed || _use != TroopUse.Counted || RefCount != 1)
+        if (IsDisposed || _use != TroopUse.Counted)
         {
             throw new InvalidOperationException("A temporary starts as a new troop.");
         }
@@ -601,51 +699,57 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
     }
 
-    // Unit.PAS:1494
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    // Unit.PAS:1494. Every notice checks the troop is alive, and a new day or turn pins it while
+    // the notice runs through it, so a retirement inside waits for the end.
+    protected internal override void GuardWalk(EngineNotice notice, Action walkNode)
     {
         ThrowIfDisposed();
-        if (message.MessageId is 537_001_985 or 537_001_986)
+        if (notice == ITurnCycle.StartDayNotice || notice == ITurnCycle.StartTurnNotice)
         {
             using OperationPin pin = PinOperation();
-            base.MessageProc(ref message, sender);
-            if (IsRetired)
-            {
-                return;
-            }
-
-            if (message.MessageId == 537_001_986)
-            {
-                NewTurn(PlayerId.FromInt32((sbyte)message.Payload.Int));
-            }
-            else
-            {
-                NewDay();
-            }
-
+            walkNode();
             return;
         }
 
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001987)
-        {
-            NewTurnDone(PlayerId.FromInt32((sbyte)message.Payload.Int));
-        }
-        else
-        {
-            if (message.MessageId == 537002240)
-            {
-                ValidateLifeMastery();
-            }
-            else
-            {
-                if (message.MessageId == 537002241)
-                {
-                    ValidateDeathMastery();
-                }
-            }
-        }
+        walkNode();
     }
+
+    // Unit.PAS:1494
+    public override void StartDayAfterChildren()
+    {
+        base.StartDayAfterChildren();
+        if (IsRetired)
+        {
+            return;
+        }
+
+        NewDay();
+    }
+
+    // Unit.PAS:1494
+    public override void StartTurnAfterChildren(PlayerId? player)
+    {
+        base.StartTurnAfterChildren(player);
+        if (IsRetired)
+        {
+            return;
+        }
+
+        NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+    }
+
+    // Unit.PAS:1499
+    public override void CompleteTurnStartAfterChildren(PlayerId? player)
+    {
+        base.CompleteTurnStartAfterChildren(player);
+        NewTurnDone(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
+    }
+
+    // Unit.PAS:1501
+    public virtual void ValidateLifeMasteryAfterChildren() => ValidateLifeMastery();
+
+    // Unit.PAS:1502
+    public virtual void ValidateDeathMasteryAfterChildren() => ValidateDeathMastery();
 
     // Unit.PAS:590
     public override string GetOwnerName() => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.InherentText);
@@ -936,6 +1040,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         ThrowIfDisposed();
         if (player != Player)
         {
+            using OperationPin pin = PinOperation();
             _ = AddRef();
             ResetLifeMasteryBlessing();
             ResetLifeMasteryFear();
@@ -2246,7 +2351,14 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
                     if (!armyHexSprite.Army.AddUnit(this) || !GetEngine().StrategicMap.PlaceHex(armyHexSprite, walk.X, walk.Y, L))
                     {
-                        armyHexSprite?.Dispose();
+                        // Detach before the sprite dispose. Army.Clear would otherwise retire the
+                        // troop being placed, and a later scan hex could not take it.
+                        if (ReferenceEquals(Owner, armyHexSprite.Army))
+                        {
+                            SetOwner(null);
+                        }
+
+                        armyHexSprite.Dispose();
                         armyHexSprite = null;
                     }
 
@@ -2314,8 +2426,8 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         DamageTypes active = damageTypes & ~GetImmunityTypes();
         if (active != DamageTypes.None)
         {
-            int displayController = attack - GetDefense();
-            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: displayController);
+            int attackDefense = attack - GetDefense();
+            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: attackDefense);
             if ((active & ~GetProtectionTypes()) == DamageTypes.None)
             {
                 return (result + 1) / 2;

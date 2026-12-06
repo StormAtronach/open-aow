@@ -103,12 +103,7 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
     }
 
     // Combat2.pas:467
-    public override void PlayLoggedSfx(EventLogbook logbook)
-    {
-        _ = Logbook.InitialData.Players.IndexOfPlayer((byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer)) != -1
-            ? AudioPlayback.PlaySample("SFX\\EVENTS\\ROLL.WAV")
-            : AudioPlayback.PlaySample("SFX\\EVENTS\\NEWEVENT.WAV");
-    }
+    public override void PlayLoggedSfx(EventLogbook logbook) => _ = AudioPlayback.PlaySample(Logbook.InitialData.Players.IndexOfPlayer((byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer)) != -1 ? "SFX\\EVENTS\\ROLL.WAV" : "SFX\\EVENTS\\NEWEVENT.WAV");
 
     // Combat2.pas:474
     public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)

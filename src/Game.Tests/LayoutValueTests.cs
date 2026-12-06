@@ -12,48 +12,8 @@ namespace Aow.Game.Tests;
 public sealed class LayoutValueTests
 {
     [Fact]
-    public void DoubleItemsAboveTwoToTheFiftyThirdCompareExactly()
-    {
-        // Two items whose 64-bit images differ only in the lowest bit, above 2^53. The port compared
-        // them through double, which rounds both to the same value. The Delphi Comp compare is exact.
-        DoubleItemList.DoubleItem low = new(First: 0, Second: 0x00400000);
-        DoubleItemList.DoubleItem high = new(First: 1, Second: 0x00400000);
-        long lowImage = ((long)low.Second << 32) | (uint)low.First;
-        long highImage = ((long)high.Second << 32) | (uint)high.First;
-        Assert.True(lowImage > 1L << 53);
-        Assert.Equal<double>(lowImage, highImage);
-        Assert.NotEqual(low, high);
-
-        DoubleItemList list = [];
-        _ = list.Add(low);
-        Assert.Equal(-1, list.IndexOf(high));
-        Assert.Equal(0, list.IndexOf(low));
-        list.Default = high;
-        list.Pack();
-        _ = Assert.Single(list);
-        list.Default = low;
-        list.Pack();
-        Assert.Empty(list);
-    }
-
-    [Fact]
     public void ValueListsMoveCompareAndFillTypedItems()
     {
-        using DoubleItemList list = new();
-        for (int i = 0; i < 5; i++)
-        {
-            _ = list.Add(new DoubleItemList.DoubleItem(First: i, Second: -i));
-        }
-
-        list.Insert(1, item: new DoubleItemList.DoubleItem(First: 9, Second: 9));
-        list.Delete(3);
-        Assert.Equal([0, 9, 1, 3, 4], Enumerable.Range(0, list.Count).Select(i => list[i].First));
-        using DoubleItemList copy = new();
-        copy.Assign(list);
-        Assert.True(list.Compare(copy));
-        copy[4] = new DoubleItemList.DoubleItem(First: 4, Second: 0);
-        Assert.False(list.Compare(copy));
-
         using QuadItemList quads = new();
         for (int i = 0; i < 4; i++)
         {

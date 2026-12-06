@@ -19,7 +19,7 @@ using Aow.Rtl;
 namespace Aow.Game.World;
 
 // Player, TurnsRemaining, Drifting, Direction, Updated
-public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPresenceObserver, IFieldHazard, IStormTarget
+public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPresenceObserver, IFieldHazard, IStormTarget, ITurnCycle
 {
 
     // PoisonC.pas:64
@@ -43,16 +43,18 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPres
     }
 
     // PoisonC.pas:275
-    public override void MessageProc(ref EngineMessage message, EngineObject? sender)
+    public virtual void StartTurnAfterChildren(PlayerId? player)
     {
-        base.MessageProc(ref message, sender);
-        if (message.MessageId == 537001986 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Player) && !_updated)
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Player) && !_updated)
         {
             UpdateCloud();
-            return;
         }
+    }
 
-        if (message.MessageId == 537001987 && message.Payload.Int == PlayerIdExtensions.ToOriginal(Player))
+    // PoisonC.pas:275
+    public virtual void CompleteTurnStartAfterChildren(PlayerId? player)
+    {
+        if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Player))
         {
             _updated = false;
         }
@@ -250,9 +252,9 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPres
                 ByteList directions = [];
                 bool valid = false;
                 _ = directions.Add(_direction.TruncateToByte());
-                _ = _direction != 1 ? directions.Add((_direction - 1).TruncateToByte()) : directions.Add(6);
+                _ = directions.Add(_direction != 1 ? (_direction - 1).TruncateToByte() : 6);
 
-                _ = _direction != 6 ? directions.Add((_direction + 1).TruncateToByte()) : directions.Add(1);
+                _ = directions.Add(_direction != 6 ? (_direction + 1).TruncateToByte() : 1);
 
                 while (directions.Count != 0 && !valid)
                 {

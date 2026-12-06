@@ -205,10 +205,20 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
         }
     }
 
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct ItemOffer(Item Item, int Availability)
+    {
+        public bool Equals(ItemOffer other)
+            => throw new NotSupportedException("ItemOffer does not support value equality or identity hashing (issue 417).");
+
+        public override int GetHashCode()
+            => throw new NotSupportedException("ItemOffer does not support identity hashing on the game thread (issue 417).");
+    }
+
     // Army.PAS:4807
     public Item? GenerateItem(ItemTypes types, int minValue, int maxValue)
     {
-        DoubleItemList<Item> list = [];
+        List<ItemOffer> list = [];
         for (int i = 0, last = GetCount() - 1; i <= last; i++)
         {
             Item item = _items[i];
@@ -217,12 +227,12 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
                 int value = item.ObtainValue;
                 if (value >= minValue && value <= maxValue)
                 {
-                    _ = list.AddAbility(item, (int)item.Availability);
+                    list.Add(new ItemOffer(item, Availability: (int)item.Availability));
                 }
             }
         }
 
-        Item? result = list.Count != 0 ? list[list.RandomChanceItemB(1)].First : null;
+        Item? result = list.Count != 0 ? list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1)].Item : null;
         return result;
     }
 
@@ -230,21 +240,21 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
     public int GenerateItems(ItemTypes types, CustomNode owner, int value)
     {
         int result = 0;
-        DoubleItemList<Item> list = [];
+        List<ItemOffer> list = [];
         Item item;
         for (int i = 0, last = GetCount() - 1; i <= last; i++)
         {
             item = _items[i];
             if (types.Contains(item.ItemType.ToFlag()) && !item.IsSpawned)
             {
-                _ = list.AddAbility(item, (int)item.Availability);
+                list.Add(new ItemOffer(item, Availability: (int)item.Availability));
             }
         }
 
         bool done = false;
         while (!done && list.Count != 0)
         {
-            Item? candidate = list[list.RandomChanceItemB(1)].First;
+            Item? candidate = list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1)].Item;
             int itemValue = candidate.ObtainValue;
             if (itemValue > value)
             {
@@ -252,7 +262,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
                 int difference = Math.Abs(itemValue - value);
                 do
                 {
-                    item = list[list.RandomChanceItemB(1)].First;
+                    item = list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1)].Item;
                     int distance = Math.Abs(item.ObtainValue - value);
                     if (distance < difference)
                     {
@@ -273,7 +283,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
             if (candidate is not null)
             {
                 candidate.SetOwner(owner);
-                list.Delete(list.IndexOfItemA(candidate));
+                list.RemoveAt(list.FindIndex(offer => ReferenceEquals(offer.Item, candidate)));
                 value -= candidate.ObtainValue;
                 result += 1;
             }
