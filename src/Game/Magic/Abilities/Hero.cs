@@ -923,9 +923,10 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             _deathPlayer = Player;
             // Retire before Troop.Killed when no battle unit holds this hero.
             // Its virtual SetPlayer detaches a Leader through SetOwner.
+            // RetireForLeavePlay also drops the AI group before the retire.
             if (retireUnregistered)
             {
-                Retire();
+                RetireForLeavePlay();
             }
 
             base.Killed();

@@ -119,7 +119,13 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignJoin.pas:64
     public void CampaignJoinDialogDestroy()
     {
-        _ = Leader.Release();
+        // The settings own a leader this dialog handed over. A leader still held here ends here.
+        // Retire defers the dispose while an operation pin is open.
+        if (Leader is not null && !ReferenceEquals(Leader, UI.Engine.Campaign?.TransferSettings.Leader) && !Leader.IsDisposed && !HeroList.HasLiveHolder(Leader, listBeingCleared: null))
+        {
+            Leader.RetireForLeavePlay();
+        }
+
         ScrollText?.Dispose();
     }
 
@@ -142,11 +148,25 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignJoin.pas:88
     public void CustomBtnClick() => CustomizeLeader();
 
-    // AoWCampaignJoin.pas:91
+    // AoWCampaignJoin.pas:91. The button hands this dialog's leader to the settings and takes a
+    // fresh leader, the same construction as CampaignJoinDialogCreate. WorldMap.Campaign returns
+    // UI.Engine.Campaign, so this is the settings object the button uses. The original holds that
+    // one leader from the dialog create (AoWCampaignJoin.pas:59) and again from the settings AddRef
+    // (Diplomacy.pas:1801). Each settings release drops one hold and leaves the dialog's hold.
+    // The port ends a leader at its one owner, so the dialog keeps a new leader for the next join.
     public void DefaultBtnClick()
     {
-        UI.WorldMap.Campaign.TransferSettings.SetLeader(Leader);
+        HandOverDefaultLeader();
         FinishSelection();
+    }
+
+    // The fresh leader is stored before SetLeader runs. A throw while SetLeader ends the
+    // previous leader then leaves the dialog and the settings on different leaders.
+    internal void HandOverDefaultLeader()
+    {
+        Leader handedLeader = Leader;
+        Leader = new Leader(null) { Holder = UI.Engine };
+        UI.Engine.Campaign.TransferSettings.SetLeader(handedLeader);
     }
 
     // AoWCampaignJoin.pas:97

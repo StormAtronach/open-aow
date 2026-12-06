@@ -163,7 +163,7 @@ public class UnitResource : TroopResource
         Unit unit = new(null) { Holder = CreationHolder() };
         unit.SetUnitResource(this);
         bool result = unit.Place(hexX, hexY, L: hexLevel, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.None) is not null;
-        _ = unit.Release();
+        unit.EndCreationHold();
         return result;
     }
 

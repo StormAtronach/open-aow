@@ -48,7 +48,9 @@ public sealed class ProductionSettings(CustomNode? owner) : EngineObject(owner)
         ManaUpkeep = persister.Int32("ManaUpkeep", value: ManaUpkeep);
     }
 
-    // Structur.PAS:135
+    // Structur.PAS:135 releases the settings hold. The army from Place, and the AI group from
+    // GroupProductionProduced, already hold the unit when ProduceUnit.Complete calls Clear.
+    // Clear drops this field. A unit with no owner never entered play and ends here.
     public override void Clear()
     {
         TurnsLeft = 0;
@@ -59,10 +61,10 @@ public sealed class ProductionSettings(CustomNode? owner) : EngineObject(owner)
         GroupId = 0;
         UnitProductionIndex = -1;
         Troop? u = Unit;
-        if (u is not null)
+        Unit = null;
+        if (u is not null && u.Owner is null)
         {
-            _ = u.Release();
-            Unit = null;
+            u.RetireForLeavePlay();
         }
     }
 }

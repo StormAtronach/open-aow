@@ -509,7 +509,7 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
                     }
                 }
 
-                _ = unit.Release();
+                unit.EndCreationHold();
             }
         }
     }

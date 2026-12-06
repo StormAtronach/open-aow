@@ -365,9 +365,23 @@ public class Unit(CustomNode? owner) : Troop(owner)
     // Unit.PAS:1960
     public override void Killed()
     {
-        base.Killed();
-        Deactivate();
-        SetOwner(null);
+        // A battle unit retires this troop when it lets go. Outside battle the troop leaves play here.
+        if (CanRetire && !IsHeldByBattle && !IsRetired && !IsDisposed)
+        {
+            using (PinOperation())
+            {
+                RetireForLeavePlay();
+                base.Killed();
+                Deactivate();
+                SetOwner(null);
+            }
+        }
+        else
+        {
+            base.Killed();
+            Deactivate();
+            SetOwner(null);
+        }
     }
 
     // Unit.PAS:2009

@@ -291,9 +291,20 @@ public partial class ExplorationSite : Structure
                 }
 
                 _ = troop.AddRef();
-                combatUnit.SetUnit(null);
-                _ = _defenders.AddUnit(troop);
+                using (troop.SuspendLeavePlay())
+                {
+                    combatUnit.SetUnit(null);
+                }
+
+                // The suspension has ended. Release does not end the troop. A refused defender
+                // has no owner and no battle pin, so retire ends it. Release runs first, because
+                // a retired troop is disposed and Release rejects a disposed troop.
+                bool added = _defenders.AddUnit(troop);
                 _ = troop.Release();
+                if (!added)
+                {
+                    troop.RetireForLeavePlay();
+                }
             }
         }
 

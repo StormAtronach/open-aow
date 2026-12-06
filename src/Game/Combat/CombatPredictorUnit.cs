@@ -78,9 +78,9 @@ public sealed partial class CombatPredictorUnit : IDisposable
             {
                 Debug.Assert(!u.IsDisposed, message: "A predictor slot still points at a discarded scope troop.");
             }
-            else if (u.IsDisposed)
+            else if (u.IsDisposed || u.IsRetired)
             {
-                // Retired in-play troop already disposed when it left play.
+                // Shape (a). The troop left play on its own. The slot only drops the reference.
             }
             else if (u.IsProductionPrototype)
             {
@@ -89,10 +89,6 @@ public sealed partial class CombatPredictorUnit : IDisposable
             else if (u.IsPredictorOwned)
             {
                 u.Dispose();
-            }
-            else
-            {
-                _ = u.Release();
             }
 
             Troop = null;

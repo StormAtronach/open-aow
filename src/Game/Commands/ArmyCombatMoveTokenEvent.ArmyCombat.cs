@@ -56,7 +56,11 @@ public partial class ArmyCombatMoveTokenEvent
                 {
                     Troop? troop = otherArmyHexSprite.Army.Units.GetUnit(i);
                     troop.UnitStatus &= ~UnitStatuses.Moving;
-                    _ = ArmyHexSprite.Army.AddUnit(troop);
+                    // An activated army can refuse this merge. SetOwner has already cleared the old owner.
+                    if (!ArmyHexSprite.Army.AddUnit(troop))
+                    {
+                        troop.RetireForLeavePlay();
+                    }
                 }
 
                 ArmyHexSprite armyHexSprite3 = ArmyHexSprite;

@@ -184,8 +184,9 @@ public class Leader(CustomNode? owner) : Hero(owner)
             {
                 // The hold covers the detach and the unregister. Retire runs before this hold
                 // is released, so a leader whose only remaining holder is this hold does not
-                // dispose before Retire. A throw releases the hold and does not retire.
-                // After Retire the hold no longer counts.
+                // dispose before Retire. Release no longer ends the troop. The catch retires a
+                // leader with no live holder, and the last open pin disposes it. Every other
+                // throw leaves the leader where it stands. After Retire the hold no longer counts.
                 _ = AddRef();
                 try
                 {
@@ -197,6 +198,22 @@ public class Leader(CustomNode? owner) : Hero(owner)
                     if (!IsRetired && !IsDisposed)
                     {
                         _ = Release();
+                        if (Registered && strategicMap.HeroControl is { } control)
+                        {
+                            try
+                            {
+                                control.UnregisterHero(this);
+                            }
+                            catch
+                            {
+                                Registered = false;
+                            }
+                        }
+
+                        if (!HeroList.HasLiveHolder(this, listBeingCleared: null))
+                        {
+                            RetireForLeavePlay();
+                        }
                     }
 
                     throw;
