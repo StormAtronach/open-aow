@@ -137,8 +137,73 @@ public partial class CustomDisplay
 
     public virtual int MouseButton => MouseButtons.Contains(ShiftStates.Left) ? 1 : MouseButtons.Contains(ShiftStates.Right) ? 2 : 0;
 
+    private double _nextLogicTick = double.NaN;
+    private double _nextSplitFrame = double.NaN;
+
+    // Pan experiment: the logic tick keeps the original 33 ms, every loop pass draws and presents.
+    private void UpdateSplitFrame()
+    {
+        Aow.Rtl.Host.IClock clock = RtlHost.Clock;
+        double start = clock.ElapsedMilliseconds;
+        if (double.IsNaN(_nextLogicTick))
+        {
+            _nextLogicTick = start;
+        }
+
+        bool tick = start >= _nextLogicTick;
+        if (tick)
+        {
+            _nextLogicTick += FrameTime;
+            if (start - _nextLogicTick > 4 * FrameTime)
+            {
+                _nextLogicTick = start + FrameTime;
+            }
+        }
+
+        PanExperiment.LogicTick = tick;
+        int x = -1, y = -1;
+        GetMousePosition(ref x, ref y);
+        if (_mouseAboveSurface && x == -1 && MouseButton == 0)
+        {
+            EventSink.MouseMove(default, -1, -1);
+        }
+
+        _mouseAboveSurface = x != -1;
+        _updateFrame?.Invoke(this, ActiveDisplayController, SurfaceIndex);
+        if (ActiveDisplayController is null)
+        {
+            return;
+        }
+
+        if (tick)
+        {
+            ActiveDisplayController.NewFrame();
+        }
+
+        double drawn = clock.ElapsedMilliseconds;
+        if (PanExperiment.TimerRate > 0)
+        {
+            double period = 1_000.0 / PanExperiment.TimerRate;
+            _nextSplitFrame = double.IsNaN(_nextSplitFrame) || drawn - _nextSplitFrame > 2 * period ? drawn : _nextSplitFrame + period;
+            clock.WaitUntil(_nextSplitFrame);
+        }
+
+        _ = ExecuteBlitSurfaceEvent();
+        double presented = clock.ElapsedMilliseconds;
+        PresentedFrames++;
+        FramePresented?.Invoke(PresentedFrames);
+        PanExperiment.LogFrame(start, drawn: drawn, presented: presented, tick: tick);
+    }
+
     public virtual void UpdateFrame()
     {
+        if (PanExperiment.Split)
+        {
+            UpdateSplitFrame();
+            return;
+        }
+
+        double frameStart = RtlHost.Clock.ElapsedMilliseconds;
         if (_bufferingScheme == BufferingScheme.Triple)
         {
             SurfaceIndex = SurfaceIndex == 1 ? 2 : 1;
@@ -159,10 +224,12 @@ public partial class CustomDisplay
         }
 
         ActiveDisplayController.NewFrame();
+        double frameDrawn = RtlHost.Clock.ElapsedMilliseconds;
         _ = ActiveDisplayController.WaitForVerticalBlank();
         _ = ExecuteBlitSurfaceEvent();
         PresentedFrames++;
         FramePresented?.Invoke(PresentedFrames);
+        PanExperiment.LogFrame(frameStart, drawn: frameDrawn, presented: RtlHost.Clock.ElapsedMilliseconds, tick: true);
     }
 
     public DisplayControllerError ActivateDisplayController(DisplayController displayController)

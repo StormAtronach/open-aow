@@ -188,6 +188,202 @@ public sealed class HexSpriteMapViewer : Component
     // HSEngine.pas:4837
     public void ResetStaticSurface() => StaticSurface = null;
 
+    private DataSurface? _layerSurface;
+    private int _layerX;
+    private int _layerY;
+    private int _layerL = -1;
+
+    // Pan experiment: on a logic tick the whole map scene (static and dynamic) is drawn into a layer
+    // larger than the view by a margin. Between ticks no map drawing code runs, the layer is blitted
+    // at the current view. The map's view port and visible lists end on the scene, as in the original.
+    private void ShowLayeredScene(GameMap m, Surface surface, int X, int Y)
+    {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        int margin = PanExperiment.LayerMargin;
+        int layerWidth = _sceneWidth + (2 * margin);
+        int layerHeight = _sceneHeight + (2 * margin);
+        PixelFormat format = surface.GetPixelFormatId();
+        bool usable = _layerSurface is not null && _layerSurface.Width == layerWidth && _layerSurface.Height == layerHeight
+            && _layerSurface.GetPixelFormatId() == format && _layerL == _sceneL;
+        bool inside = usable && _sceneX >= _layerX && _sceneY >= _layerY && _sceneX + _sceneWidth <= _layerX + layerWidth && _sceneY + _sceneHeight <= _layerY + layerHeight;
+        if (PanExperiment.LogicTick || !inside)
+        {
+            if (_layerSurface is null || _layerSurface.GetPixelFormatId() != format)
+            {
+                _layerSurface?.Dispose();
+                _layerSurface = new DataSurface(layerWidth, layerHeight, pixelFormatId: format, palette: null);
+            }
+            else if (_layerSurface.Width != layerWidth || _layerSurface.Height != layerHeight)
+            {
+                _ = _layerSurface.Resize(layerWidth, layerHeight);
+            }
+
+            _layerX = _sceneX - margin;
+            _layerY = _sceneY - margin;
+            _layerL = _sceneL;
+            _ = m.SetViewPort(_layerX, _layerY, mapLevel: _layerL, layerWidth, layerHeight);
+            m.UpdateStaticScene();
+            m.UpdateDynamicScene();
+            LockedSurface locked = default;
+            if (_layerSurface.Lock(ref locked) >= 0)
+            {
+                _ = PixelFormats.ColorFillSurfaceDescription(new Rect(0, 0, locked.Width, locked.Height), color: Color.Black, lockedSurface: locked);
+                m.DrawStaticScene(in locked);
+                m.DrawDynamicScene(ref locked);
+                _ = _layerSurface.Unlock();
+            }
+
+            if (!PanExperiment.LogicTick)
+            {
+                PanExperiment.LayerMisses++;
+            }
+        }
+
+        // The view port and the visible lists of the scene, for the mouse and the game, no drawing.
+        _ = m.SetViewPort(_sceneX, _sceneY, mapLevel: _sceneL, _sceneWidth, _sceneHeight);
+        m.UpdateStaticScene();
+        m.UpdateDynamicScene();
+        Rect source = new(_sceneX - _layerX, _sceneY - _layerY, _sceneX - _layerX + _sceneWidth, _sceneY - _layerY + _sceneHeight);
+        _ = _layerSurface.BlitClipped(surface, sourceRectangle: source, X, Y);
+        PanExperiment.ShowSceneMilliseconds += System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+    }
+
+    private DataSurface? _cacheSurface;
+    private DataSurface? _verifySurface;
+    private int _cacheX;
+    private int _cacheY;
+    private int _cacheL = -1;
+    private int _cacheVersion = -1;
+
+    // Pan experiment: the static scene comes from a cache larger than the view by a margin on
+    // every side. A view inside the cache only moves the source rectangle of the blit.
+    private void ShowCachedScene(GameMap m, Surface surface, int X, int Y)
+    {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        int margin = PanExperiment.CacheMargin;
+        int cacheWidth = _sceneWidth + (2 * margin);
+        int cacheHeight = _sceneHeight + (2 * margin);
+        PixelFormat format = surface.GetPixelFormatId();
+        bool inside = _cacheSurface is not null && _cacheSurface.Width == cacheWidth && _cacheSurface.Height == cacheHeight
+            && _cacheSurface.GetPixelFormatId() == format && _cacheVersion == m.StaticVersion && _cacheL == _sceneL
+            && _sceneX >= _cacheX && _sceneY >= _cacheY && _sceneX + _sceneWidth <= _cacheX + cacheWidth && _sceneY + _sceneHeight <= _cacheY + cacheHeight;
+        if (!inside)
+        {
+            if (_cacheSurface is null || _cacheSurface.GetPixelFormatId() != format)
+            {
+                _cacheSurface?.Dispose();
+                _cacheSurface = new DataSurface(cacheWidth, cacheHeight, pixelFormatId: format, palette: null);
+            }
+            else if (_cacheSurface.Width != cacheWidth || _cacheSurface.Height != cacheHeight)
+            {
+                _ = _cacheSurface.Resize(cacheWidth, cacheHeight);
+            }
+
+            _cacheX = _sceneX - margin;
+            _cacheY = _sceneY - margin;
+            _cacheL = _sceneL;
+            BuildCacheList(m, draw: true);
+            PanExperiment.CacheRedraws++;
+        }
+
+        Rect source = new(_sceneX - _cacheX, _sceneY - _cacheY, _sceneX - _cacheX + _sceneWidth, _sceneY - _cacheY + _sceneHeight);
+        _ = _cacheSurface.BlitClipped(surface, sourceRectangle: source, X, Y);
+        if (PanExperiment.Verify)
+        {
+            VerifyCachedStatic(m, surface, X, Y);
+        }
+
+        Rect r = new(X, Y, X + _sceneWidth, Y + _sceneHeight);
+        m.UpdateDynamicScene();
+        LockedSurface lockedSurface = default;
+        if (surface.Lock(ref lockedSurface, r) >= 0)
+        {
+            m.DrawDynamicScene(ref lockedSurface);
+            _ = surface.Unlock(lockedSurface);
+        }
+
+        PanExperiment.ShowSceneMilliseconds += System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+    }
+
+    // Pan experiment: the static list of the cached region, drawn into the cache while the view
+    // port is on the region, then the view port goes back on the scene.
+    private void BuildCacheList(GameMap m, bool draw)
+    {
+        _ = m.SetViewPort(_cacheX, _cacheY, mapLevel: _cacheL, _cacheSurface.Width, _cacheSurface.Height);
+        m.MarkCacheRegion();
+        m.UpdateStaticScene();
+        LockedSurface locked = default;
+        if (draw && _cacheSurface.Lock(ref locked) >= 0)
+        {
+            _ = PixelFormats.ColorFillSurfaceDescription(new Rect(0, 0, locked.Width, locked.Height), color: Color.Black, lockedSurface: locked);
+            m.DrawStaticScene(in locked);
+            _ = _cacheSurface.Unlock();
+        }
+
+        _ = m.SetViewPort(_sceneX, _sceneY, mapLevel: _sceneL, _sceneWidth, _sceneHeight);
+        _cacheVersion = m.StaticVersion;
+    }
+
+    // Pan experiment: draws the static scene the original way and counts the pixels that differ
+    // from the cached blit, near the border (32 pixels) and inside.
+    private void VerifyCachedStatic(GameMap m, Surface surface, int X, int Y)
+    {
+        PixelFormat format = surface.GetPixelFormatId();
+        if (_verifySurface is null || _verifySurface.GetPixelFormatId() != format)
+        {
+            _verifySurface?.Dispose();
+            _verifySurface = new DataSurface(_sceneWidth, _sceneHeight, pixelFormatId: format, palette: null);
+        }
+        else if (_verifySurface.Width != _sceneWidth || _verifySurface.Height != _sceneHeight)
+        {
+            _ = _verifySurface.Resize(_sceneWidth, _sceneHeight);
+        }
+
+        m.UpdateStaticScene();
+        LockedSurface fresh = default;
+        if (_verifySurface.Lock(ref fresh) >= 0)
+        {
+            _ = PixelFormats.ColorFillSurfaceDescription(new Rect(0, 0, fresh.Width, fresh.Height), color: Color.Black, lockedSurface: fresh);
+            m.DrawStaticScene(in fresh);
+            LockedSurface shown = default;
+            if (surface.Lock(ref shown, R: new Rect(X, Y, X + _sceneWidth, Y + _sceneHeight)) >= 0)
+            {
+                long edge = 0;
+                long inner = 0;
+                for (int row = 0; row < _sceneHeight; row++)
+                {
+                    int freshRow = fresh.DataIndex + (row * fresh.Pitch);
+                    int shownRow = shown.DataIndex + (row * shown.Pitch);
+                    for (int column = 0; column < _sceneWidth; column++)
+                    {
+                        int a = freshRow + (column * 2);
+                        int b = shownRow + (column * 2);
+                        if (fresh.Data[a] != shown.Data[b] || fresh.Data[a + 1] != shown.Data[b + 1])
+                        {
+                            bool border = row < 32 || column < 32 || row >= _sceneHeight - 32 || column >= _sceneWidth - 32;
+                            if (border)
+                            {
+                                edge++;
+                            }
+                            else
+                            {
+                                inner++;
+                            }
+                        }
+                    }
+                }
+
+                PanExperiment.VerifyEdgePixels += edge;
+                PanExperiment.VerifyInnerPixels += inner;
+                _ = surface.Unlock(shown);
+            }
+
+            _ = _verifySurface.Unlock();
+        }
+
+        BuildCacheList(m, draw: false);
+    }
+
     // HSEngine.pas:4843
     public void ShowScene(int X, int Y, Surface? surface)
     {
@@ -221,6 +417,19 @@ public sealed class HexSpriteMapViewer : Component
                     CenteredSurface = null;
                 }
 
+                if (PanExperiment.LayerMargin > 0 && surface == target)
+                {
+                    ShowLayeredScene(m, surface, X, Y);
+                    return;
+                }
+
+                if (PanExperiment.CacheMargin > 0 && surface == target)
+                {
+                    ShowCachedScene(m, surface, X, Y);
+                    return;
+                }
+
+                long started = System.Diagnostics.Stopwatch.GetTimestamp();
                 VerifyStaticSurface(surface);
                 r.Left = X;
                 r.Right = _sceneWidth + X;
@@ -229,6 +438,7 @@ public sealed class HexSpriteMapViewer : Component
                 LockedSurface lockedSurface = default;
                 if (m.StaticSceneInvalid)
                 {
+                    PanExperiment.StaticRedraws++;
                     m.UpdateStaticScene();
                     m.UpdateDynamicScene();
                     if (surface.Lock(ref lockedSurface, r) >= 0)
@@ -278,6 +488,8 @@ public sealed class HexSpriteMapViewer : Component
                 {
                     ShowCenteredMap(target, targetX, targetY);
                 }
+
+                PanExperiment.ShowSceneMilliseconds += System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             }
         }
         catch

@@ -655,6 +655,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
 
             StaticVisibleHexSprite.Sort();
             StaticSceneInvalid = false;
+            StaticVersion++;
         }
         else
         {
@@ -684,6 +685,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
 
         StaticVisibleHexSprite.Sort();
         StaticSceneInvalid = false;
+        StaticVersion++;
     }
 
     // AoWHSMap.PAS:833 shows the explored fields only.
@@ -759,6 +761,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
     // HSMAP.PAS:739
     public virtual void DrawDynamicScene(ref LockedSurface lockedSurface)
     {
+        PanExperiment.MapDraws++;
         DrawDynamicHexSprite(in lockedSurface);
         DrawDynamicExtras(in lockedSurface);
     }
@@ -999,9 +1002,17 @@ public partial class GameMap : OwningNode, IEngineAttachment
     // HSMAP.PAS:619
     public void ClearViewPort()
     {
-        ResetVisibleStaticHexSprite();
+        // Pan experiment: the cache keeps the static list of its own region, and a view change
+        // alone does not change the static content.
+        if (PanExperiment.CacheMargin == 0)
+        {
+            ResetVisibleStaticHexSprite();
+        }
+
         ResetVisibleDynamicHexSprite();
+        _clearingViewPort = true;
         StaticSceneInvalid = true;
+        _clearingViewPort = false;
         DynamicSceneInvalid = true;
         ViewPixelX = -1;
         ViewPixelY = -1;
@@ -1054,7 +1065,34 @@ public partial class GameMap : OwningNode, IEngineAttachment
     }
 
     // HSMAP.PAS:745
-    public void InvalidateStaticScene(int hexX, int hexY, int hexLevel) => StaticSceneInvalid = StaticSceneInvalid || (hexX >= ViewHexX && hexX < ViewHexX + ViewWidthHex && hexY >= ViewHexY && hexY < ViewHexY + ViewHeightHex && hexLevel == ViewMapLevel);
+    public void InvalidateStaticScene(int hexX, int hexY, int hexLevel)
+    {
+        if (hexX >= ViewHexX && hexX < ViewHexX + ViewWidthHex && hexY >= ViewHexY && hexY < ViewHexY + ViewHeightHex && hexLevel == ViewMapLevel)
+        {
+            StaticSceneInvalid = true;
+        }
+
+        // Pan experiment: a change inside the cached region outdates the cache.
+        if (hexX >= _cacheHexX && hexX < _cacheHexX + _cacheHexWidth && hexY >= _cacheHexY && hexY < _cacheHexY + _cacheHexHeight && hexLevel == _cacheHexLevel)
+        {
+            StaticVersion++;
+        }
+    }
+
+    // Pan experiment: counts changes of the static content. A view change alone does not count.
+    public int StaticVersion { get; private set; }
+    private bool _clearingViewPort;
+    private int _cacheHexX, _cacheHexY, _cacheHexWidth, _cacheHexHeight, _cacheHexLevel = -1;
+
+    // Pan experiment: the hexes of the current view port become the cached region.
+    public void MarkCacheRegion()
+    {
+        _cacheHexX = ViewHexX;
+        _cacheHexY = ViewHexY;
+        _cacheHexWidth = ViewWidthHex;
+        _cacheHexHeight = ViewHeightHex;
+        _cacheHexLevel = ViewMapLevel;
+    }
 
     public GameMapMouse Mouse { get; }
     public MapContainer? MapContainer { get; internal set; }
@@ -1064,7 +1102,19 @@ public partial class GameMap : OwningNode, IEngineAttachment
     public VisibilityList DynamicVisibleHexSprite { get; }
     public VisibilityList StaticFixedVisibleHexSprite { get; }
     public VisibilityList DynamicFixedVisibleHexSprite { get; }
-    public bool StaticSceneInvalid { get; set; }
+    public bool StaticSceneInvalid
+    {
+        get;
+        set
+        {
+            if (value && !_clearingViewPort)
+            {
+                StaticVersion++;
+            }
+
+            field = value;
+        }
+    }
     public bool DynamicSceneInvalid { get; protected set; }
     public int Version { get; private set; }
     public string HssFileName { get => _hssFileName; set => SetHssFileName(value); }

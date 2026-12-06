@@ -443,9 +443,42 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         Check(SDL_SetTextureScaleMode(_texture, scaleMode: SDL_ScaleMode.SDL_SCALEMODE_NEAREST));
     }
 
+    private long _panPresents;
+
+    // Pan experiment: sets the vsync interval in refreshes (0 off, 1 every refresh, 2 every second).
+    public void SetVSyncInterval(int interval)
+    {
+        OnThread();
+        if (!SDL_SetRenderVSync(_renderer, vsync: interval))
+        {
+            HostLog.Warning(RtlHost.Logger, text: $"SDL: vsync interval {interval} unavailable: {SDL_GetError()}");
+        }
+    }
+
+    // Pan experiment: the renderer name and its vsync interval, for the log.
+    public string DescribeRenderer()
+    {
+        OnThread();
+        int interval;
+        bool known = SDL_GetRenderVSync(_renderer, vsync: &interval);
+        return $"renderer={SDL_GetRendererName(_renderer)} vsync={(known ? interval : -99)} fullscreen={Fullscreen}";
+    }
+
     public void Present(in LockedSurface backSurface)
     {
         OnThread();
+        if (++_panPresents == 60 && Environment.GetEnvironmentVariable("AOW_PAN_REAPPLY") == "1")
+        {
+            int wanted = Aow.Game.Draw.PanExperiment.VSyncInterval >= 0 ? Aow.Game.Draw.PanExperiment.VSyncInterval : 1;
+            SetVSyncInterval(0);
+            SetVSyncInterval(wanted);
+            Aow.Game.Draw.PanExperiment.Note($"reapplied vsync {wanted} " + DescribeRenderer());
+        }
+
+        if (_panPresents is 300 or 3_000)
+        {
+            Aow.Game.Draw.PanExperiment.Note($"present {_panPresents} " + DescribeRenderer());
+        }
         if (backSurface.Width <= 0 || backSurface.Height <= 0 || backSurface.BitCount != 16 || backSurface.PixelFormatId != PixelFormat.Rgb555 || Math.Abs((long)backSurface.Pitch) < (long)backSurface.Width * 2)
         {
             throw new ArgumentException("The presenter requires 555 rows with a valid pitch.", paramName: nameof(backSurface));

@@ -20,6 +20,12 @@ public sealed class SdlHost : IRtlHost, IDisposable
             Display.Fullscreen = fullscreen ?? (Settings.Read(@"\Software\Triumph Studios\Age of Wonders\Video\Display Mode") is not int mode || mode != 0);
             // The port's own setting, absent from the original: on unless it reads 0.
             Display.VSync = vsync ?? (Settings.Read(@"\Software\Triumph Studios\Age of Wonders\Video\VSync") is not int interval || interval != 0);
+            if (Aow.Game.Draw.PanExperiment.VSyncInterval >= 0)
+            {
+                Display.SetVSyncInterval(Aow.Game.Draw.PanExperiment.VSyncInterval);
+            }
+
+            Aow.Game.Draw.PanExperiment.Note("start " + Display.DescribeRenderer());
         }
         catch
         {

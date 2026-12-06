@@ -228,6 +228,12 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
 
     public void DisplayUpdateFrame(object sender, DisplayController displayController, int surfaceType)
     {
+        if (!PanExperiment.LogicTick)
+        {
+            DisplayDrawFrame(displayController);
+            return;
+        }
+
         RtlHost.Clock.WaitMilliseconds(UI.Engine.Registry.GetDebugMode() ? 1 : 0);
         switch (GameHost.DeferredSetupAction)
         {
@@ -251,6 +257,19 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             HostLog.CatchDialog(RtlHost.Logger, location: "MainForm.DisplayUpdateFrame.NewFrame", text: "Exception during AoWHSMap.NewFrame", error: error);
             LegacyApplication.ShowMessage("Exception during AoWHSMap.NewFrame");
         }
+        DisplayDrawFrame(displayController);
+        StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
+        if (engineStrategicMap is not null && engineStrategicMap.ExitPending)
+        {
+            UI.General.ReturnToTitle();
+        }
+
+        VideoDialog.ApplyVideoSettings(UI.VideoDialog);
+    }
+
+    // Pan experiment: the drawing half of DisplayUpdateFrame, which the split loop runs every frame.
+    private void DisplayDrawFrame(DisplayController displayController)
+    {
         if (displayController?.GetSurface(1) is Surface back)
         {
             int x = -1, y = -1;
@@ -263,6 +282,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             if (strategicMap is not null)
             {
                 ScrollMap(x, y);
+                PanExperiment.SceneX = UI.MapWindow.MapViewer.SceneX;
+                PanExperiment.SceneY = UI.MapWindow.MapViewer.SceneY;
             }
 
             try
@@ -289,13 +310,6 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             FLastCursorRectangle = rectangle;
             UI.DebugWindow.ShowFrameRate(Display.CurrentFrameRate);
         }
-        StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
-        if (engineStrategicMap is not null && engineStrategicMap.ExitPending)
-        {
-            UI.General.ReturnToTitle();
-        }
-
-        VideoDialog.ApplyVideoSettings(UI.VideoDialog);
     }
 
     private int CursorIndex => FCursor == 9999 && UI.Engine.StrategicMap is not null ? UI.Engine.StrategicMap.Mouse.Cursor : FCursor;
@@ -377,31 +391,69 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
     }
 
+    private double _scrollTime = double.NaN;
+    private double _scrollBudget;
+
+    // Pan experiment: the step of this frame. The original moves 16 pixels per 33 ms tick. The
+    // split loop moves the same speed by the time since the previous frame.
+    private int ScrollStep(bool scrolling)
+    {
+        double now = RtlHost.Clock.ElapsedMilliseconds;
+        double elapsed = double.IsNaN(_scrollTime) ? 0 : Math.Min(now - _scrollTime, 50);
+        _scrollTime = now;
+        if (!PanExperiment.Split)
+        {
+            return PanExperiment.ScrollStep;
+        }
+
+        if (!scrolling)
+        {
+            _scrollBudget = 0;
+            return 0;
+        }
+
+        _scrollBudget += PanExperiment.ScrollStep * elapsed / Display.FrameTime;
+        int step = (int)_scrollBudget;
+        _scrollBudget -= step;
+        return step;
+    }
+
     public void ScrollMap(int x, int y)
     {
         if (General.HasModalWindow(UI.General) || x == -1 || !_host.HasFocus)
         {
+            _ = ScrollStep(scrolling: false);
             return;
         }
 
-        if (x <= 1)
+        bool left = x <= 1;
+        bool right = x >= Display.ActiveDisplayController.GetSurface(0).Width - 1;
+        bool up = y <= 1;
+        bool down = y >= Display.ActiveDisplayController.GetSurface(0).Height - 1;
+        int step = ScrollStep(scrolling: left || right || up || down);
+        if (step == 0)
         {
-            UI.MapWindow.MapViewer.SceneX -= 16;
+            return;
+        }
+
+        if (left)
+        {
+            UI.MapWindow.MapViewer.SceneX -= step;
             UI.ScannerWindow.Scanner.SetTLeft((UI.MapWindow.MapViewer.SceneX / 32) - 6);
         }
-        if (x >= Display.ActiveDisplayController.GetSurface(0).Width - 1)
+        if (right)
         {
-            UI.MapWindow.MapViewer.SceneX += 16;
+            UI.MapWindow.MapViewer.SceneX += step;
             UI.ScannerWindow.Scanner.SetTLeft((UI.MapWindow.MapViewer.SceneX / 32) - 6);
         }
-        if (y <= 1)
+        if (up)
         {
-            UI.MapWindow.MapViewer.SceneY -= 16;
+            UI.MapWindow.MapViewer.SceneY -= step;
             UI.ScannerWindow.Scanner.SetTTop((UI.MapWindow.MapViewer.SceneY / 32) - 6);
         }
-        if (y >= Display.ActiveDisplayController.GetSurface(0).Height - 1)
+        if (down)
         {
-            UI.MapWindow.MapViewer.SceneY += 16;
+            UI.MapWindow.MapViewer.SceneY += step;
             UI.ScannerWindow.Scanner.SetTTop((UI.MapWindow.MapViewer.SceneY / 32) - 6);
         }
     }
