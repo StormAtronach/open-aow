@@ -16,7 +16,7 @@ namespace Aow.Game.Tests;
 public sealed class WindowIconTests
 {
     [Fact]
-    public void Platform_embeds_the_window_icon_png()
+    public void PlatformEmbedsTheWindowIconPng()
     {
         using Stream stream = typeof(SdlDisplayHost).Assembly.GetManifestResourceStream(WindowIcon.ResourceName)
             ?? throw new InvalidOperationException($"The build did not embed {WindowIcon.ResourceName}.");
@@ -31,7 +31,7 @@ public sealed class WindowIconTests
     }
 
     [Fact]
-    public unsafe void Surface_uses_the_icon_pixels_without_a_window()
+    public unsafe void SurfaceUsesTheIconPixelsWithoutAWindow()
     {
         IconBitmap bitmap = WindowIcon.Load();
         ReadOnlySpan<byte> rgba = bitmap.Rgba.Span;
@@ -64,7 +64,7 @@ public sealed class WindowIconTests
     }
 
     [Fact]
-    public unsafe void Hidden_window_reports_the_app_id_when_the_icon_is_declined()
+    public unsafe void HiddenWindowReportsTheAppIdWhenTheIconIsDeclined()
     {
         SdlDisplayHost.IconAcceptedForTests = false;
         try
@@ -91,7 +91,7 @@ public sealed class WindowIconTests
     }
 
     [Fact]
-    public void Hidden_window_starts_when_the_icon_fails_to_decode()
+    public void HiddenWindowStartsWhenTheIconFailsToDecode()
     {
         SdlDisplayHost.FailIconLoadForTests = true;
         try
@@ -132,7 +132,7 @@ public sealed class AppIconPackagingTests
     ];
 
     [Fact]
-    public void Png_filters_reconstruct_known_rows()
+    public void PngFiltersReconstructKnownRows()
     {
         Expect(
         [
@@ -165,7 +165,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Png_rejects_damaged_icon_files()
+    public void PngRejectsDamagedIconFiles()
     {
         byte[] scanlines = [0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9, 10, 11, 12, 13, 14, 15, 16];
         _ = Assert.Throws<InvalidDataException>(() => PngImage.Decode(Pack(width: 2, height: 2, scanlines: scanlines, interlace: 0, split: false, badCrc: true, trailing: false, endPayload: false, extraCritical: false)));
@@ -178,7 +178,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Version_text_uses_three_parts_unless_the_revision_is_set()
+    public void VersionTextUsesThreePartsUnlessTheRevisionIsSet()
     {
         Assert.Equal("1.0.0", ApplicationIdentity.VersionText(null));
         Assert.Equal("1.2.0", ApplicationIdentity.VersionText(new Version(1, minor: 2)));
@@ -196,7 +196,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Windows_runtime_is_not_packaged()
+    public void WindowsRuntimeIsNotPackaged()
     {
         ArgumentException error = Assert.Throws<ArgumentException>(() => PublishedLaunchers.Integrate(
             publishDirectory: "unused",
@@ -207,7 +207,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Mac_bundle_has_the_plist_keys_and_a_parsed_icns()
+    public void MacBundleHasThePlistKeysAndAParsedIcns()
     {
         InPublish((publish, icons) =>
         {
@@ -256,7 +256,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Mac_plist_keeps_a_revision_on_the_build_version_only()
+    public void MacPlistKeepsARevisionOnTheBuildVersionOnly()
     {
         InPublish((publish, icons) =>
         {
@@ -269,7 +269,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Linux_publish_accepts_a_prerelease_version()
+    public void LinuxPublishAcceptsAPrereleaseVersion()
     {
         InPublish((publish, icons) =>
         {
@@ -280,7 +280,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Linux_desktop_entry_matches_the_sdl_app_id()
+    public void LinuxDesktopEntryMatchesTheSdlAppId()
     {
         InPublish((publish, icons) =>
         {
@@ -303,7 +303,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Missing_executable_writes_no_bundle()
+    public void MissingExecutableWritesNoBundle()
     {
         InPublish((publish, icons) =>
         {
@@ -317,7 +317,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void A_prerelease_version_is_rejected_before_the_bundle_is_replaced()
+    public void APrereleaseVersionIsRejectedBeforeTheBundleIsReplaced()
     {
         InPublish((publish, icons) =>
         {
@@ -337,7 +337,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void A_missing_icon_keeps_the_old_bundle()
+    public void AMissingIconKeepsTheOldBundle()
     {
         InPublish((publish, icons) =>
         {
@@ -357,7 +357,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void A_publish_link_is_copied_into_the_bundle()
+    public void APublishLinkIsCopiedIntoTheBundle()
     {
         InPublish((publish, icons) =>
         {
@@ -383,7 +383,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void A_leftover_bundle_backup_stays_out_of_the_new_bundle()
+    public void ALeftoverBundleBackupStaysOutOfTheNewBundle()
     {
         InPublish((publish, icons) =>
         {
@@ -404,7 +404,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Linux_install_commands_match_the_readme()
+    public void LinuxInstallCommandsMatchTheReadme()
     {
         string commands = PublishedLaunchers.LinuxInstallCommands();
         Assert.Contains(commands, PublishedLaunchers.LinuxInstallNote());
@@ -415,7 +415,7 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
-    public void Icon_projects_do_not_spell_output_folders()
+    public void IconProjectsDoNotSpellOutputFolders()
     {
         string root = RepositoryRoot();
         string platform = File.ReadAllText(Path.Combine(root, "src", "Platform", "Aow.Platform.csproj"));
@@ -570,7 +570,7 @@ public sealed class AppIconPackagingTests
             uint entry = index;
             for (int bit = 0; bit < 8; bit++)
             {
-                entry = (entry & 1) != 0 ? 0xEDB8_8320 ^ (entry >> 1) : entry >> 1;
+                entry = (entry & 0b0001) != 0 ? 0xEDB8_8320 ^ (entry >> 1) : entry >> 1;
             }
 
             crc = entry ^ (crc >> 8);

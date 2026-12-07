@@ -120,7 +120,7 @@ internal static class PngImage
 
                 sawEnd = true;
             }
-            else if ((name[0] & 0x20) == 0)
+            else if ((name[0] & 0b0010_0000) == 0)
             {
                 throw new InvalidDataException($"The PNG chunk {name} is not part of an RGBA icon.");
             }
@@ -243,7 +243,7 @@ internal static class PngImage
             uint crc = index;
             for (int bit = 0; bit < 8; bit++)
             {
-                crc = (crc & 1) != 0 ? 0xEDB8_8320 ^ (crc >> 1) : crc >> 1;
+                crc = (crc & 0b0001) != 0 ? 0xEDB8_8320 ^ (crc >> 1) : crc >> 1;
             }
 
             table[index] = crc;
