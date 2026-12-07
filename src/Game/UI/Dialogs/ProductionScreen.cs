@@ -571,7 +571,8 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         RandomBattleMapGenerator generator = new(UI.Engine);
         int hexLevel = _place.HexLevel;
         int hexY = _place.HexY;
-        _preview = generator.RandomMap(null, _place.HexX, hexY, L: hexLevel);
+        int hexX = _place.HexX;
+        _preview = generator.BuildGuardedPreview(hexX, hexY, hexLevel);
         ArmyHexSprite army = _place.Owner.GetArmyHexSprite();
         if (army is not null)
         {

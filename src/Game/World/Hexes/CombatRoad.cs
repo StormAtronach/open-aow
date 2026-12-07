@@ -6,7 +6,6 @@ using Aow.Game.Draw.Images;
 
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Hexes;
 
@@ -49,7 +48,7 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
     public override void Activate()
     {
         base.Activate();
-        int random = Random(12);
+        int random = PresentationRandom.Draw(12);
         _images[0] = (byte)(random + 10);
     }
 
@@ -93,11 +92,11 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
                 switch (hexNumber)
                 {
                     case 1:
-                        int random = Random(2);
+                        int random = PresentationRandom.Draw(2);
                         _images[hexNumber] = (byte)((random * 3) + 1);
                         break;
                     case 2:
-                        int random2 = Random(2);
+                        int random2 = PresentationRandom.Draw(2);
                         _images[hexNumber] = (byte)((random2 * 3) + 2);
                         break;
                     case 3:
@@ -110,7 +109,7 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
                         _images[hexNumber] = 8;
                         break;
                     case 6:
-                        int random3 = Random(2);
+                        int random3 = PresentationRandom.Draw(2);
                         _images[hexNumber] = (byte)(random3 * 3);
                         break;
                     default:

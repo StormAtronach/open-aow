@@ -5,7 +5,8 @@ using Aow.Game.World.Map;
 
 using Aow.Game.World.Terrain;
 
-using static Aow.Rtl.DelphiRandom;
+using Aow.Rtl;
+
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Draw;
@@ -83,10 +84,11 @@ internal static class EffectPaths
         float a2 = angle;
         int length = Round(Math.Sqrt(((x2 - x1) * (x2 - x1)) + ((y2 - y1) * (y2 - y1))));
         int dist = 0;
-        int seg = Random(15) + 5;
+        int seg = DelphiRandom.Random(15) + 5;
         while (dist + seg < length)
         {
-            a2 = (double)a2 > angle ? (float)((double)angle - double.DegreesToRadians(Random(40) + 40)) : (float)((double)angle + double.DegreesToRadians(Random(40) + 40));
+            // The jitter changes the projected segment, the loop count and the later draw count.
+            a2 = (double)a2 > angle ? (float)((double)angle - double.DegreesToRadians(DelphiRandom.Random(40) + 40)) : (float)((double)angle + double.DegreesToRadians(DelphiRandom.Random(40) + 40));
 
             double cos = Math.Cos(angle);
             double mathCos = Math.Cos(a2);
@@ -99,7 +101,7 @@ internal static class EffectPaths
             cy = hexY;
             seg = Math.Abs(Round((double)Math.Cos((double)a2 - angle) * seg));
             dist += seg;
-            seg = Random(15) + 5;
+            seg = DelphiRandom.Random(15) + 5;
         }
 
         MakeLinePath(cx, cy, x2, y2, steps: length - dist, list);

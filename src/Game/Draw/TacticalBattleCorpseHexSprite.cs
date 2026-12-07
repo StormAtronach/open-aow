@@ -93,9 +93,9 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
             HexGeometry.HexToPixel(HexX, hexY3, out int x, out int y);
             for (int ring = 1; ring <= 3; ring++)
             {
-                int n = Random(5);
-                int deltaX = Random(20) + (ring * 30);
-                int deltaY = Random(20) + (ring * 30);
+                int n = PresentationRandom.Draw(5);
+                int deltaX = PresentationRandom.Draw(20) + (ring * 30);
+                int deltaY = PresentationRandom.Draw(20) + (ring * 30);
                 for (int i = 0; i <= 17; i++)
                 {
                     BattleEffectSprite effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
@@ -132,6 +132,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
         {
             int hexY2 = HexY;
             HexGeometry.HexToPixel(HexX, hexY2, out int x, out int y);
+            // Spawn count and vertical speed set the arc point count. MakeArcPath stops on height.
             int n = Random(6) + 25;
             for (int i = 1; i <= n - 1; i++)
             {
@@ -139,7 +140,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                 effect.AbilityIndex = AbilityId.SpellCasting;
                 effect.SpellIndex = SpellIdExtensions.ToOriginal(spellId);
                 // AoWTC.pas:4064,4066. AoWTCPCK.dpl 0x0042414C holds 0.1 for both horizontal and vertical speed.
-                float speed = (float)((Random(10) + 10) * 0.1);
+                float speed = (float)((PresentationRandom.Draw(10) + 10) * 0.1);
                 float gravity = (float)0.5;
                 float vz = (float)((Random(50) + 50) * 0.1);
                 float z = 0;
@@ -167,7 +168,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
             {
                 TacticalBattleUnitHexSprite unitHexSprite = new(null) { Holder = CreationHolder() };
                 unitHexSprite.Initialize(Unit);
-                unitHexSprite.SetDirection((Random(6) + 1).TruncateToByte());
+                unitHexSprite.SetDirection((PresentationRandom.Draw(6) + 1).TruncateToByte());
                 int hexY3 = HexY;
                 int hexX2 = HexX;
                 _ = CombatMap.Current.PlaceHex(unitHexSprite, hexX2, hexY3, L: 0);

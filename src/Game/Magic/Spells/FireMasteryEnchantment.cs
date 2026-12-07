@@ -1,13 +1,10 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
-
 using Aow.Game.Session;
-
 using Aow.Game.World.Map;
-
 using Aow.Game.World.Terrain;
 using static Aow.Rtl.DelphiFormat;
 using static Aow.Rtl.DelphiRandom;
@@ -126,7 +123,7 @@ public class FireMasteryEnchantment : GlobalEnchantment, ITurnCycle
                             {
                                 if (explosions)
                                 {
-                                    fire.SetupExplosion(Random(30));
+                                    fire.SetupExplosion(PresentationRandom.Draw(30));
                                 }
 
                                 fire.TurnsLeft = 3;

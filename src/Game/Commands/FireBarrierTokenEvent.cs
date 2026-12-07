@@ -2,6 +2,7 @@
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 
+using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 
@@ -46,7 +47,7 @@ public class FireBarrierTokenEvent(CustomNode owner) : GlobalTargetSpellTokenEve
                     Fire fire = gamePack.FireControl.PlaceFire(walk.X, walk.Y, L: Location.MapLevel, fireType: FireType.Large);
                     if (fire is not null)
                     {
-                        fire.SetupExplosion(Random(35));
+                        fire.SetupExplosion(PresentationRandom.Draw(35));
                         fire.TurnsLeft = 3;
                         fire.Player = Source.Player;
                     }

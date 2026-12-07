@@ -780,16 +780,9 @@ public sealed class RecoveredConstantCorrectionsTests
         sprite.Initialize(unit);
 
         const int seed = 77_777;
-        int savedSeed = DelphiRandom.RandSeed;
-        try
-        {
-            DelphiRandom.RandSeed = seed;
-            _ = unit.ExecuteDamage(damage: 10);
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = savedSeed;
-        }
+        DelphiRandom.RandSeed = seed;
+        PresentationRandom.SetSeed(seed, emulate: false);
+        _ = unit.ExecuteDamage(damage: 10);
 
         List<BattleEffectSprite> decayComets = [.. combatMap.Effects.Where(effect => effect.EffectType == BattleEffectType.DecayComet)];
         Assert.Equal(10, decayComets.Count);
@@ -804,32 +797,25 @@ public sealed class RecoveredConstantCorrectionsTests
         Point3D oldStart = new() { X = startX + 16, Y = startY + 8 };
         oldPath.Add(oldStart);
 
-        savedSeed = DelphiRandom.RandSeed;
-        try
-        {
-            DelphiRandom.RandSeed = seed;
-            // MakeHitBlood consumes two Random(10) draws before the DecayComet loop starts.
-            _ = DelphiRandom.Random(10);
-            _ = DelphiRandom.Random(10);
-            float speed = (float)((DelphiRandom.Random(50) + 50) * binaryScale);
-            float verticalSpeed = (float)((DelphiRandom.Random(25) + 25) * binaryScale);
-            int angle = DelphiRandom.Random(360);
-            float z = 0;
-            EffectPaths.MakeArcPath(expectedStart.X, expectedStart.Y - expectedStart.Z, angle: angle, z: ref z, speed: speed, vz: ref verticalSpeed, gravity: 1.5f, list: expectedPath);
+        // MakeHitBlood draws two picture offsets. Speed and angle stay on the picture seed.
+        // Vertical speed sets the arc point count, so it is the first RandSeed draw.
+        PresentationRandom.SetSeed(seed, emulate: false);
+        DelphiRandom.RandSeed = seed;
+        _ = PresentationRandom.Draw(10);
+        _ = PresentationRandom.Draw(10);
+        int speedDraw = PresentationRandom.Draw(50);
+        int verticalDraw = DelphiRandom.Random(25);
+        int angle = PresentationRandom.Draw(360);
+        float speed = (float)((speedDraw + 50) * binaryScale);
+        float verticalSpeed = (float)((verticalDraw + 25) * binaryScale);
+        float z = 0;
+        EffectPaths.MakeArcPath(expectedStart.X, expectedStart.Y - expectedStart.Z, angle: angle, z: ref z, speed: speed, vz: ref verticalSpeed, gravity: 1.5f, list: expectedPath);
 
-            DelphiRandom.RandSeed = seed;
-            _ = DelphiRandom.Random(10);
-            _ = DelphiRandom.Random(10);
-            float oldSpeed = (float)((DelphiRandom.Random(50) + 50) * 0.05);
-            float oldVerticalSpeed = (float)((DelphiRandom.Random(25) + 25) * 0.05);
-            int oldAngle = DelphiRandom.Random(360);
-            float oldZ = 0;
-            EffectPaths.MakeArcPath(oldStart.X, oldStart.Y - oldStart.Z, angle: oldAngle, z: ref oldZ, speed: oldSpeed, vz: ref oldVerticalSpeed, gravity: 1.5f, list: oldPath);
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = savedSeed;
-        }
+        float oldSpeed = (float)((speedDraw + 50) * 0.05);
+        float oldVerticalSpeed = (float)((verticalDraw + 25) * 0.05);
+        int oldAngle = angle;
+        float oldZ = 0;
+        EffectPaths.MakeArcPath(oldStart.X, oldStart.Y - oldStart.Z, angle: oldAngle, z: ref oldZ, speed: oldSpeed, vz: ref oldVerticalSpeed, gravity: 1.5f, list: oldPath);
 
         Assert.True(firstEffect.Path.Count >= expectedPath.Count);
         for (int index = 0; index < expectedPath.Count; index++)
@@ -861,17 +847,13 @@ public sealed class RecoveredConstantCorrectionsTests
             UnitGraphics = new UnitGraphicsResource(null) { Holder = EngineFixture.Engine },
         };
 
-        const int seed = 88_888;
-        int savedSeed = DelphiRandom.RandSeed;
-        try
-        {
-            DelphiRandom.RandSeed = seed;
-            corpse.EndResurrection(null!, spellId: null, visit: new MapFieldVisit(field, HexNumber: 0));
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = savedSeed;
-        }
+        // Different seeds pin the split. The count and the vertical speed draw RandSeed.
+        // Horizontal speed draws the picture seed.
+        const int gameSeed = 88_888;
+        const int pictureSeed = 42_424;
+        DelphiRandom.RandSeed = gameSeed;
+        PresentationRandom.SetSeed(pictureSeed, emulate: false);
+        corpse.EndResurrection(null!, spellId: null, visit: new MapFieldVisit(field, HexNumber: 0));
 
         Assert.NotEmpty(combatMap.Effects);
         BattleEffectSprite firstEffect = combatMap.Effects[0];
@@ -880,27 +862,21 @@ public sealed class RecoveredConstantCorrectionsTests
         HexGeometry.HexToPixel(3, 3, out int startX, out int startY);
         using Point3DList expectedPath = new();
         using Point3DList oldPath = new();
-        savedSeed = DelphiRandom.RandSeed;
-        try
-        {
-            DelphiRandom.RandSeed = seed;
-            int particleCount = DelphiRandom.Random(6) + 25;
-            float speed = (float)((DelphiRandom.Random(10) + 10) * binaryScale);
-            float verticalSpeed = (float)((DelphiRandom.Random(50) + 50) * binaryScale);
-            float z = 0;
-            EffectPaths.MakeArcPath(startX + 16, startY + 16, angle: 360 / particleCount, z: ref z, speed: speed, vz: ref verticalSpeed, gravity: 0.5f, list: expectedPath);
+        DelphiRandom.RandSeed = gameSeed;
+        PresentationRandom.SetSeed(pictureSeed, emulate: false);
+        int particleCount = DelphiRandom.Random(6) + 25;
+        Assert.Equal(particleCount - 1, combatMap.Effects.Count);
+        int speedDraw = PresentationRandom.Draw(10);
+        int verticalDraw = DelphiRandom.Random(50);
+        float speed = (float)((speedDraw + 10) * binaryScale);
+        float verticalSpeed = (float)((verticalDraw + 50) * binaryScale);
+        float z = 0;
+        EffectPaths.MakeArcPath(startX + 16, startY + 16, angle: 360 / particleCount, z: ref z, speed: speed, vz: ref verticalSpeed, gravity: 0.5f, list: expectedPath);
 
-            DelphiRandom.RandSeed = seed;
-            int oldParticleCount = DelphiRandom.Random(6) + 25;
-            float oldSpeed = (float)((DelphiRandom.Random(10) + 10) * 0.05);
-            float oldVerticalSpeed = (float)((DelphiRandom.Random(50) + 50) * 0.05);
-            float oldZ = 0;
-            EffectPaths.MakeArcPath(startX + 16, startY + 16, angle: 360 / oldParticleCount, z: ref oldZ, speed: oldSpeed, vz: ref oldVerticalSpeed, gravity: 0.5f, list: oldPath);
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = savedSeed;
-        }
+        float oldSpeed = (float)((speedDraw + 10) * 0.05);
+        float oldVerticalSpeed = (float)((verticalDraw + 50) * 0.05);
+        float oldZ = 0;
+        EffectPaths.MakeArcPath(startX + 16, startY + 16, angle: 360 / particleCount, z: ref oldZ, speed: oldSpeed, vz: ref oldVerticalSpeed, gravity: 0.5f, list: oldPath);
 
         Assert.Equal(expectedPath.Count, firstEffect.Path.Count);
         for (int index = 0; index < expectedPath.Count; index++)

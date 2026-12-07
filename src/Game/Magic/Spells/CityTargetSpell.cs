@@ -1,12 +1,10 @@
 #nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.Combat;
 using Aow.Game.Commands;
-
+using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
-
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
@@ -14,7 +12,6 @@ using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiFormat;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Magic.Spells;
 
@@ -110,7 +107,7 @@ public class CityTargetSpell : Spell
                     // { Original passes the city layer before the radius. }
                     ImageSequenceAnimation a = new(null) { Holder = CreationHolder() };
                     a.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId].CastImages.ImageSequences[0]);
-                    a.FrameCounter = Random(5);
+                    a.FrameCounter = PresentationRandom.Draw(5);
                     a.AnimationLevel = 27;
                     int targetCityHexLevel = targetCity.HexLevel;
                     _ = GetEngine().StrategicMap.PlaceHex(a, walk.X, walk.Y, L: targetCityHexLevel);

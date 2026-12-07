@@ -7,7 +7,6 @@ using Aow.Game.Host;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.RtlHost;
 
@@ -260,11 +259,11 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                                     radiusX = -radiusX;
                                     double pi = Math.PI;
                                     double sin = Math.Sin((double)(((i * 6) + (Frame * 4)) * pi) / 180);
-                                    int random = Random(10);
-                                    int random2 = Random(12);
+                                    int random = PresentationRandom.Draw(10);
+                                    int random2 = PresentationRandom.Draw(12);
                                     double mathPI = Math.PI;
                                     Point3DList path = effect.Path;
-                                    EffectPaths.MakeLinePath(0, 0, Round((double)Math.Cos((double)((random2 + ((i * 12) + (Frame * 4))) * mathPI) / 180) * (radiusX + Random(10))), Round((double)sin * (radiusY + random)) / 2, steps: 75, list: path);
+                                    EffectPaths.MakeLinePath(0, 0, Round((double)Math.Cos((double)((random2 + ((i * 12) + (Frame * 4))) * mathPI) / 180) * (radiusX + PresentationRandom.Draw(10))), Round((double)sin * (radiusY + random)) / 2, steps: 75, list: path);
                                     effect.Path = path;
                                 }
                             }
@@ -294,11 +293,11 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                                     radiusX = -radiusX;
                                     double pi = Math.PI;
                                     double sin = Math.Sin((double)(((i * 6) + (Frame * 4)) * pi) / 180);
-                                    int random = Random(10);
-                                    int random2 = Random(12);
+                                    int random = PresentationRandom.Draw(10);
+                                    int random2 = PresentationRandom.Draw(12);
                                     double mathPI = Math.PI;
                                     Point3DList path2 = effect.Path;
-                                    EffectPaths.MakeLinePath(0, 0, Round((double)Math.Cos((double)((random2 + ((i * 12) + (Frame * 4))) * mathPI) / 180) * (radiusX + Random(10))), Round((double)sin * (radiusY + random)) / 2, steps: 75, list: path2);
+                                    EffectPaths.MakeLinePath(0, 0, Round((double)Math.Cos((double)((random2 + ((i * 12) + (Frame * 4))) * mathPI) / 180) * (radiusX + PresentationRandom.Draw(10))), Round((double)sin * (radiusY + random)) / 2, steps: 75, list: path2);
                                     effect.Path = path2;
                                 }
                             }
@@ -327,10 +326,10 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                                     radiusX = -radiusX;
                                     double pi = Math.PI;
                                     double sin = Math.Sin((double)(((i * 6) + (Frame * 4)) * pi) / 180);
-                                    int random = Random(10);
+                                    int random = PresentationRandom.Draw(10);
                                     double mathPI = Math.PI;
                                     double cos = Math.Cos((double)(((i * 6) + (Frame * 4)) * mathPI) / 180);
-                                    int random2 = Random(10);
+                                    int random2 = PresentationRandom.Draw(10);
                                     Point3DList path3 = effect.Path;
                                     EffectPaths.MakeLinePath(X, Y, X + Round((double)cos * (radiusX + random2)), Y + (Round((double)sin * (radiusY + random)) / 2), steps: 50, list: path3);
                                     effect.Path = path3;
@@ -353,18 +352,18 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                             if (Frame % 5 == 0)
                             {
                                 _ = GamePack.Current.SpellControl[SpellId.WaterMastery].CastSounds.Play(1);
-                                count2 = Random(10) + 100;
+                                count2 = PresentationRandom.Draw(10) + 100;
                                 for (int j = 0; j <= count2; j++)
                                 {
                                     effect = StrategicMap.Current.AddEffect(WorldEffectType.WMParticle);
                                     effect.X = 50;
                                     effect.Y = 50;
-                                    speed = (float)((Random(50) + 50) * 0.1);
+                                    speed = (float)((PresentationRandom.Draw(50) + 50) * 0.1);
                                     gravity = (float)0.1;
-                                    vz = (float)((Random(5) + 5) * 0.1);
+                                    vz = (float)((PresentationRandom.Draw(5) + 5) * 0.1);
                                     z = 0;
                                     Point3DList path4 = effect.Path;
-                                    EffectPaths.MakeArcPath(0, 0, angle: Random(360), ref z, speed, ref vz, gravity, list: path4);
+                                    EffectPaths.MakeArcPath(0, 0, angle: PresentationRandom.Draw(360), ref z, speed, ref vz, gravity, list: path4);
                                     effect.Path = path4;
                                 }
                             }
@@ -372,7 +371,7 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                             {
                                 for (int j = 0; j <= 1; j++)
                                 {
-                                    count2 = Random(3) + 7;
+                                    count2 = PresentationRandom.Draw(3) + 7;
                                     for (int i = 1; i <= count2 - 1; i++)
                                     {
                                         effect = StrategicMap.Current.AddEffect(WorldEffectType.WMParticle);
@@ -386,9 +385,9 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                                             effect.Y = 100 - effect.Y;
                                         }
 
-                                        speed = (float)((Random(10) + 30) * 0.1);
+                                        speed = (float)((PresentationRandom.Draw(10) + 30) * 0.1);
                                         gravity = (float)0.5;
-                                        vz = (float)((Random(50) + (Frame / 2)) * 0.1);
+                                        vz = (float)((PresentationRandom.Draw(50) + (Frame / 2)) * 0.1);
                                         z = 0;
                                         Point3DList path5 = effect.Path;
                                         EffectPaths.MakeArcPath(0, 0, angle: i * 360 / count2, ref z, speed, ref vz, gravity, list: path5);
@@ -421,10 +420,10 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                                     radiusX = -radiusX;
                                     double pi = Math.PI;
                                     double sin = Math.Sin((double)(((i * 12) + (Frame * 5)) * pi) / 180);
-                                    int random = Random(10);
+                                    int random = PresentationRandom.Draw(10);
                                     double mathPI = Math.PI;
                                     Point3DList path6 = effect.Path;
-                                    EffectPaths.MakeArcPathXY(Round((double)Math.Cos((double)(((i * 12) + (Frame * 5)) * mathPI) / 180) * (radiusX + Random(10))).TruncateToInt16(), (Round((double)sin * (radiusY + random)) / 2).TruncateToInt16(), 0, -150, stepSize: 100, height: 10, list: path6);
+                                    EffectPaths.MakeArcPathXY(Round((double)Math.Cos((double)(((i * 12) + (Frame * 5)) * mathPI) / 180) * (radiusX + PresentationRandom.Draw(10))).TruncateToInt16(), (Round((double)sin * (radiusY + random)) / 2).TruncateToInt16(), 0, -150, stepSize: 100, height: 10, list: path6);
                                     effect.Path = path6;
                                     for (int j = 0, last = effect.Path.Count - 1; j <= last; j++)
                                     {
@@ -446,18 +445,18 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                         case >= 15 and <= 44:
                             if (Frame % 5 == 0)
                             {
-                                count2 = Random(10) + 100;
+                                count2 = PresentationRandom.Draw(10) + 100;
                                 for (int j = 0; j <= count2; j++)
                                 {
                                     effect = StrategicMap.Current.AddEffect(WorldEffectType.SWBeamParticle);
                                     effect.X = 50;
                                     effect.Y = 50;
-                                    speed = (float)((Random(50) + 50) * 0.1);
+                                    speed = (float)((PresentationRandom.Draw(50) + 50) * 0.1);
                                     gravity = (float)0.1;
-                                    vz = (float)((Random(5) + 5) * 0.1);
+                                    vz = (float)((PresentationRandom.Draw(5) + 5) * 0.1);
                                     z = 0;
                                     Point3DList path8 = effect.Path;
-                                    EffectPaths.MakeArcPath(0, -150, angle: Random(360), ref z, speed, ref vz, gravity, list: path8);
+                                    EffectPaths.MakeArcPath(0, -150, angle: PresentationRandom.Draw(360), ref z, speed, ref vz, gravity, list: path8);
                                     effect.Path = path8;
                                 }
                             }
@@ -479,7 +478,7 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                                 for (int i = 0; i <= 29; i++)
                                 {
                                     effect = StrategicMap.Current.AddEffect(WorldEffectType.EMParticle);
-                                    radiusX = Random(12);
+                                    radiusX = PresentationRandom.Draw(12);
                                     double pi = Math.PI;
                                     effect.X = Round((double)Math.Cos((double)(((i * 12) + radiusX) * pi) / 180) * Frame) + 50;
                                     double mathPI = Math.PI;

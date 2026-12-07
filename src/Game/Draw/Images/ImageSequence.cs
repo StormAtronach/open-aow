@@ -3,7 +3,6 @@
 using Aow.Formats.Tree;
 using Aow.Graphics;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
 
 namespace Aow.Game.Draw.Images;
@@ -258,7 +257,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
                     case SequenceMode.RandomFrameTable:
                         if (frame != _lastFrame && frame % (_sequenceSpeed + 1) == 0)
                         {
-                            _imageIndex = Random(FrameTable.Count);
+                            _imageIndex = PresentationRandom.Draw(FrameTable.Count);
                             _lastFrame = frame;
                         }
 
@@ -266,7 +265,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
                     case SequenceMode.Random:
                         if (frame != _lastFrame && frame % (_sequenceSpeed + 1) == 0)
                         {
-                            _imageIndex = Random(ImageLibrary.Count);
+                            _imageIndex = PresentationRandom.Draw(ImageLibrary.Count);
                             _lastFrame = frame;
                         }
 
@@ -401,7 +400,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
             FrameTable ??= new FrameTableList();
 
             FrameTable.LoadFromStream(stream);
-            _imageIndex = Random(FrameTable.Count);
+            _imageIndex = PresentationRandom.Draw(FrameTable.Count);
         }
 
         stream.ReadExactly(Bytes.Of(ref hasNext));
@@ -442,8 +441,8 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
 
     /// <summary>
     /// <see cref="LoadFromStream"/> from the stored layer at <paramref name="index"/> and the
-    /// layers after it. A frame-table layer draws its image index from <c>Random</c> after its
-    /// frame table, before the next layer, as the stream load does.
+    /// layers after it. A frame-table layer draws its image index from the picture generator after
+    /// its frame table, before the next layer, as the stream load does.
     /// </summary>
     internal void LoadLayers(IReadOnlyList<SequenceLayer> layers, int index)
     {
@@ -461,7 +460,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
             FrameTable ??= new FrameTableList();
 
             FrameTable.LoadItems(stored.Frames.Default, stored.Frames.Items);
-            _imageIndex = Random(FrameTable.Count);
+            _imageIndex = PresentationRandom.Draw(FrameTable.Count);
         }
 
         if (index + 1 < layers.Count)

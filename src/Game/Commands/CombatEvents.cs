@@ -3,7 +3,8 @@
 using Aow.Game.Combat;
 
 using Aow.Game.Draw;
-using static Aow.Rtl.DelphiRandom;
+
+using Aow.Rtl;
 
 namespace Aow.Game.Commands;
 
@@ -13,13 +14,14 @@ internal static class CombatEvents
     {
         void MakeEffect(BattleEffectType effectType)
         {
-            int count = Random(5) + 8;
+            int count = DelphiRandom.Random(5) + 8;
             for (int i = 1; i <= count - 1; i++)
             {
                 BattleEffectSprite effect = engine.CombatMap.AddEffect(effectType);
-                float speed = (float)((Random(10) + 10) * 0.1);
+                // Horizontal speed does not change the arc point count. MakeArcPath stops on height.
+                float speed = (float)((PresentationRandom.Draw(10) + 10) * 0.1);
                 float gravity = (float)0.5;
-                float vz = resisted || effectType == BattleEffectType.DamMagic ? (float)((Random(50) + 50) * 0.1) : (float)((Random(25) + 25) * 0.1);
+                float vz = resisted || effectType == BattleEffectType.DamMagic ? (float)((DelphiRandom.Random(50) + 50) * 0.1) : (float)((DelphiRandom.Random(25) + 25) * 0.1);
 
                 float z = 0;
                 Point3DList path = effect.Path;

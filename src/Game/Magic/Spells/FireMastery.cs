@@ -11,8 +11,6 @@ using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Magic.Spells;
 
 public class FireMastery : GlobalEnchantmentSpell
@@ -88,13 +86,13 @@ public class FireMastery : GlobalEnchantmentSpell
                     continue;
                 }
 
-                RandSeed = field.HexX + (field.HexY * 8) + (field.FogCount * 65_536);
-                if (Random(100) >= chance)
+                PresentationRandom.Seed = field.HexX + (field.HexY * 8) + (field.FogCount * 65_536);
+                if (PresentationRandom.Draw(100) >= chance)
                 {
                     continue;
                 }
 
-                int delay = Random(40);
+                int delay = PresentationRandom.Draw(40);
                 _ = CastImages.Show(0, pixelX, pixelY, frame: animation.FrameCounter - delay, lockedSurface: surface);
                 if (animation.FrameCounter == delay && GetEngine().AnimationDetail != 0)
                 {

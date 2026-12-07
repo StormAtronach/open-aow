@@ -1,4 +1,5 @@
 using System.Reflection;
+using Aow.Game.Draw;
 using Xunit.Sdk;
 
 namespace Aow.Game.Tests;
@@ -14,6 +15,8 @@ public sealed class EngineStateAttribute : BeforeAfterTestAttribute
     private IClock _clock = null!;
     private string _executable = "";
     private Action<string> _message = null!;
+    private int _randSeed;
+    private int _pictureSeed;
 
     public override void Before(MethodInfo methodUnderTest)
     {
@@ -26,11 +29,15 @@ public sealed class EngineStateAttribute : BeforeAfterTestAttribute
         _message = LegacyApplication.MessageHandler;
         EngineFixture.InstallServices();
         EngineFixture.RestoreEngine();
+        _randSeed = DelphiRandom.RandSeed;
+        _pictureSeed = PresentationRandom.GetSeed(emulate: false);
     }
 
     public override void After(MethodInfo methodUnderTest)
     {
         EngineFixture.RestoreEngine();
+        DelphiRandom.RandSeed = _randSeed;
+        PresentationRandom.SetSeed(_pictureSeed, emulate: false);
         RtlHost.Files = _files;
         RtlHost.Settings = _settings;
         RtlHost.Dialogs = _dialogs;
