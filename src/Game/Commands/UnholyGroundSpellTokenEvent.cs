@@ -34,11 +34,8 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
     // UnHolyG.pas:293
     public void CreateUnholyGround(Troop source)
     {
-        HexNumberWalkData[] walkCell = new HexNumberWalkData[1];
-        ref HexNumberWalkData hexNumberWalkData = ref walkCell[0];
-        HexNumberWalkData walk = hexNumberWalkData;
         MapLevel level = GetEngine().StrategicMap.MapContainer.MapLevels[Location.MapLevel];
-        HexNumberWalkData.InitializeHexNumberWalk(out hexNumberWalkData, Location.X, Location.Y, radius: 0);
+        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, Location.X, Location.Y, radius: 0);
         UnholyGround.Resource resource = GetEngine().GamePack.MapObjectResourceList.FindChild<UnholyGround.Resource>(UnholyGround.Resource.ClassId);
         while (walk.Radius <= 1)
         {
@@ -69,7 +66,7 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
                 }
             }
 
-            HexNumberWalkData.WalkToNextHexNumber(ref hexNumberWalkData);
+            HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
     }
 }
