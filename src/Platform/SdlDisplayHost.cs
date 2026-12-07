@@ -22,7 +22,6 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     private int _width, _height;
     private readonly int _minimumWidth, _minimumHeight;
     private readonly InputMapper _input = new();
-    private byte[] _upload = [];
     private bool _disposed;
 
     public bool IsClosed { get; private set; }
@@ -433,14 +432,15 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             SDL_DestroyTexture(_texture);
         }
 
-        _texture = SDL_CreateTexture(_renderer, format: SDL_PixelFormat.SDL_PIXELFORMAT_XRGB1555, access: SDL_TextureAccess.SDL_TEXTUREACCESS_STREAMING, w: _width, h: _height);
+        // XRGB8888 is a format the renderers sample directly. An XRGB1555 texture made SDL convert
+        // every pixel on each update. Present expands the rows itself (Rgb555Expansion).
+        _texture = SDL_CreateTexture(_renderer, format: SDL_PixelFormat.SDL_PIXELFORMAT_XRGB8888, access: SDL_TextureAccess.SDL_TEXTUREACCESS_STREAMING, w: _width, h: _height);
         if (_texture is null)
         {
             throw Error();
         }
 
         Check(SDL_SetTextureScaleMode(_texture, scaleMode: SDL_ScaleMode.SDL_SCALEMODE_NEAREST));
-        _upload = new byte[checked(_width * _height * 2)];
     }
 
     public void Present(in LockedSurface backSurface)
@@ -456,14 +456,21 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             ResizeImage(backSurface.Width, backSurface.Height);
         }
         int rowBytes = checked(_width * 2);
-        for (int y = 0; y < _height; y++)
+        nint texturePixels;
+        int texturePitch;
+        Check(SDL_LockTexture(_texture, rect: null, pixels: &texturePixels, pitch: &texturePitch));
+        try
         {
-            backSurface.Data.AsSpan(checked(backSurface.DataIndex + (y * backSurface.Pitch)), length: rowBytes).CopyTo(_upload.AsSpan(y * rowBytes));
+            for (int y = 0; y < _height; y++)
+            {
+                ReadOnlySpan<byte> sourceBytes = backSurface.Data.AsSpan(checked(backSurface.DataIndex + (y * backSurface.Pitch)), length: rowBytes);
+                Span<uint> textureRow = new((byte*)texturePixels + ((nint)y * texturePitch), length: _width);
+                Rgb555Expansion.ExpandRow(MemoryMarshal.Cast<byte, ushort>(sourceBytes), destination: textureRow);
+            }
         }
-
-        fixed (byte* pixels = _upload)
+        finally
         {
-            Check(SDL_UpdateTexture(_texture, rect: null, pixels: (nint)pixels, pitch: rowBytes));
+            SDL_UnlockTexture(_texture);
         }
 
         Check(SDL_RenderClear(_renderer));

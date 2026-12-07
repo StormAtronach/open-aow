@@ -42,7 +42,10 @@ public partial class UnitSpellCaster : SpellCaster
                     int mana = GetRequiredMana();
                     if (hero.CastingReady() && hero.CastingSpellId == CasterSpellId)
                     {
-                        mana -= GetEngine().GamePack.SpellControl[CasterSpellId].BaseManaCost;
+                        // The token charges nothing for the first successful target and one current
+                        // per-target cost for each later one. The gate credits that current cost, so
+                        // it asks for the same amount.
+                        mana -= hero.CastingMana(GetEngine().GamePack.SpellControl[CasterSpellId]);
                     }
 
                     if (mana <= hero.GetCastingPoints())
