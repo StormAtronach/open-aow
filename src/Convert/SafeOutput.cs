@@ -8,8 +8,15 @@ namespace Aow.Convert;
 /// </summary>
 public static class SafeOutput
 {
+    // Canonical full paths compare ordinally outside Windows. Resolve puts each
+    // part in its on-disk case first through its own listing walk, so the ordinal
+    // rule holds on a case-insensitive macOS volume and on a case-sensitive one
+    // alike, with no volume probe. Two names that differ in case and both exist
+    // stay two files. The game ExpandPath shortcut returns a spelling that
+    // exists as spelled, and on a case-insensitive volume an alias spelling
+    // exists too, so it never lands in the case of the file on disk here.
     private static readonly StringComparison s_pathComparison =
-        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     /// <summary>The full path with every symbolic link along it resolved.</summary>
     public static string Resolve(string path)
@@ -19,14 +26,51 @@ public static class SafeOutput
         string current = root;
         foreach (string part in full[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
         {
-            current = Path.Combine(current, part);
+            current = Path.Combine(current, ListedName(current, part));
             FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
             if (info.Exists && info.LinkTarget is not null && info.ResolveLinkTarget(true) is { } target)
             {
                 current = target.FullName;
             }
         }
+
         return current.TrimEnd(Path.DirectorySeparatorChar);
+    }
+
+    // The name of part in the listing of its parent: an entry with the exact
+    // spelling first, then the first entry that matches in another case in
+    // ordinal order. A parent that is missing or does not list keeps the
+    // given spelling.
+    private static string ListedName(string parent, string part)
+    {
+        if (!Directory.Exists(parent))
+        {
+            return part;
+        }
+
+        try
+        {
+            string? twin = null;
+            foreach (string entry in Directory.EnumerateFileSystemEntries(parent).Order(comparer: StringComparer.Ordinal))
+            {
+                string name = Path.GetFileName(entry);
+                if (string.Equals(name, part, comparisonType: StringComparison.Ordinal))
+                {
+                    return name;
+                }
+
+                if (twin is null && string.Equals(name, part, comparisonType: StringComparison.OrdinalIgnoreCase))
+                {
+                    twin = name;
+                }
+            }
+
+            return twin ?? part;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return part;
+        }
     }
 
     public static bool SamePath(string a, string b) => string.Equals(Resolve(a), Resolve(b), comparisonType: s_pathComparison);

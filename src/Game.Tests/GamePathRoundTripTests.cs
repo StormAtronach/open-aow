@@ -7,6 +7,7 @@ using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Saves;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Platform;
@@ -103,6 +104,48 @@ public sealed class GamePathRoundTripTests : IDisposable
         Assert.Same(set, Engine.GamePack);
         Assert.Equal(before, Image(set));
         SavesTheSameDocumentAgain(file, () => Engine.SaveHss(file, progress: null, profile: GameProfile.ScenarioSet));
+    }
+
+    // The set a map names takes the candidate in the form of the host root, while the
+    // stored set name holds the expanded form of the file system in use. On a layered
+    // host on a non-Windows platform the expanded form names the virtual drive, and
+    // the raw candidate then missed the stored name, so a tactical map load loaded
+    // the whole set again. Since issue 457 the image sequence draws of a reload
+    // come from PresentationRandom and move the picture sequence and the frames,
+    // and only under the original-bugs emulation do they touch the battle seed.
+    // This test counts the file opens of the set, so it pins the reload itself.
+    // The candidate takes the stored form, so the set that is loaded stays loaded.
+    // This test fails before that fix on Linux.
+    [Fact]
+    public void InitializeHexSpriteSetWithAHostRootNameLeavesTheLoadedSetAlone()
+    {
+        UseLayers();
+        GamePack set = Engine.GamePack;
+        string file = Path.Combine(Folder, "Release.ohss");
+        Engine.SaveHss(file, progress: null, profile: GameProfile.ScenarioSet);
+        Engine.LoadHss(file, edit: false, progress: null, profile: GameProfile.ScenarioSet);
+        string stored = Engine.HssFileName;
+        int opens = 0;
+        Action<FileLogRecord>? previousLog = FileBoundary.Log;
+        FileBoundary.Log = record =>
+        {
+            if (record.Report.Operation == "open" && record.Path.EndsWith(value: "Release.ohss", comparisonType: StringComparison.OrdinalIgnoreCase))
+            {
+                opens++;
+            }
+        };
+        try
+        {
+            Engine.InitializeHexSpriteSet(file, progress: null);
+        }
+        finally
+        {
+            FileBoundary.Log = previousLog;
+        }
+
+        Assert.Equal(0, opens);
+        Assert.Equal(stored, Engine.HssFileName);
+        Assert.Same(set, Engine.GamePack);
     }
 
     // A tactical map of one level, three fields wide and two high, with no hexagon sprite: the

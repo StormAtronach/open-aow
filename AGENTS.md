@@ -32,6 +32,12 @@ The port derives its rules from the recovered Delphi 3 source of the `aow` recov
   report that claims completion carries the done measure's command output.
 - Prose in documents and comments is plain English: no "should", "may", "could", "would",
   "might", no semicolons, no em-dashes.
+- The game and its tests run on Windows, Linux and macOS. Product code builds paths with the
+  `Path` APIs and never with a hard-coded separator or drive letter, and it does not rely on
+  Windows file system behavior such as case-insensitive names, mandatory file locks or
+  directory listing order. A test that checks behavior of one platform says which one in its
+  name or summary and checks the matching behavior on the others. A change that touches
+  platform code passes the tests on Linux as well as on Windows.
 
 ## How new code is written
 

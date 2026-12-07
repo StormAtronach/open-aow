@@ -121,8 +121,15 @@ public partial class GameEngine : OwningNode
         {
             CloseCampaign();
             CloseHsm(null);
-            UnregisterCoreSpells(this);
-            UnregisterCoreAbilities(GamePack.AbilityControl);
+            if (GamePack is not null)
+            {
+                UnregisterCoreSpells(this);
+                if (GamePack.AbilityControl is not null)
+                {
+                    UnregisterCoreAbilities(GamePack.AbilityControl);
+                }
+            }
+
             HexSpriteMapLoaded = null;
             HexSpriteMapClosing = null;
             CloseHsm(null);
@@ -164,7 +171,10 @@ public partial class GameEngine : OwningNode
             SetStartupDirectory(ExtractFilePath(LegacyApplication.Application.ExeName));
         }
 
-        if (StartupDirectory[^1] != 92)
+        // An empty startup directory stays empty on this path and on the bare
+        // engine path above. A lone backslash names the root, not the current
+        // directory, and no caller earns it from an empty name.
+        if (StartupDirectory.Length > 0 && StartupDirectory[^1] != 92)
         {
             SetStartupDirectory($"{StartupDirectory}\\");
         }
@@ -249,6 +259,11 @@ public partial class GameEngine : OwningNode
     // Engine.pas:8849
     public void UnregisterEngineClasses(ReadOnlySpan<EngineClass> classes)
     {
+        if (EngineClasses is null || ClassTable is null)
+        {
+            return;
+        }
+
         for (int i = 0, last = classes.Length - 1; i <= last; i++)
         {
             _ = EngineClasses.Remove(classes[i]);

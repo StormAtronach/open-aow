@@ -122,6 +122,11 @@ public sealed class AbilityControl : EngineObject
     // Ability.PAS:2116
     public void UnregisterAll()
     {
+        if (Abilities is null)
+        {
+            return;
+        }
+
         for (int i = Abilities.Count - 1; i >= 0; i--)
         {
             if (Abilities[i] is not null)

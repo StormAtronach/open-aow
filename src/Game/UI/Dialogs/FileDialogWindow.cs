@@ -56,6 +56,12 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     public string Directory { get; set; } = "";
     public string LastFileName { get; set; } = "";
 
+    // A stored map or campaign name and a name built from this dialog name the
+    // same file. Both sides take the expanded Delphi form before a compare, as
+    // the stored set names do, because a stored name on a non-Windows host
+    // holds slashes and the candidate holds the startup directory form.
+    private static string DelphiForm(string name) => ExpandFileName(name).Replace('/', '\\');
+
     private SaveGameEventLog? _saveEvent;
     private ExecuteDoneEvent? _done;
 
@@ -321,7 +327,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                             {
                                 if (UI.Engine.Campaign is not null)
                                 {
-                                    if (CompareText(UI.Engine.Campaign.FileName, Directory + SaveFileNameEdit.Text) == 0)
+                                    if (CompareText(DelphiForm(UI.Engine.Campaign.FileName), DelphiForm(Directory + SaveFileNameEdit.Text)) == 0)
                                     {
                                         UI.Engine.StrategicMap.ExitGame(ExitGameMode.Reload, done: ExitForLoad);
                                     }
@@ -332,7 +338,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                                 }
                                 else
                                 {
-                                    if (CompareText(UI.Engine.StrategicMap.FileName, Directory + SaveFileNameEdit.Text) == 0)
+                                    if (CompareText(DelphiForm(UI.Engine.StrategicMap.FileName), DelphiForm(Directory + SaveFileNameEdit.Text)) == 0)
                                     {
                                         UI.Engine.StrategicMap.ExitGame(ExitGameMode.Reload, done: ExitForLoad);
                                     }

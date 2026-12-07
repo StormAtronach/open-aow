@@ -14,8 +14,10 @@ public sealed class EngineFixtureTests
     public void StartupAndTestServicesUseTheSameIsolatedRootAndGamePack()
     {
         Assert.Equal(EngineFixture.Root, RtlHost.Files.CurrentDirectory);
-        Assert.Equal(Path.Combine(EngineFixture.Root, "AoW.exe"), LegacyApplication.Application.ExeName);
-        Assert.Equal(EngineFixture.Root, EngineFixture.Engine.StartupDirectory.TrimEnd('\\', '/'));
+        Assert.Equal(Path.Combine(EngineFixture.Root, "AoW.exe"), LegacyApplication.Application.ExeName.Replace('\\', Path.DirectorySeparatorChar));
+        // The stored executable name itself takes the Delphi form on every platform.
+        Assert.Equal(EngineFixture.Root.Replace('/', '\\') + "\\AoW.exe", LegacyApplication.Application.ExeName);
+        Assert.Equal(EngineFixture.Root, EngineFixture.Engine.StartupDirectory.Replace('\\', Path.DirectorySeparatorChar).TrimEnd('\\', '/'));
         Assert.Same(EngineFixture.GamePack, EngineFixture.GlobalPack);
         _ = Assert.Throws<TrueException>(() => RtlHost.Files.FileExists(Path.Combine(Path.GetTempPath(), "outside-fixture")));
     }

@@ -177,8 +177,8 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     {
         ImageSequences?.Dispose();
         TextControl?.Dispose();
-        AbilityControl.UnregisterAll();
-        SpellControl.UnregisterAll();
+        AbilityControl?.UnregisterAll();
+        SpellControl?.UnregisterAll();
         ItemLibraries?.Dispose();
         HeroLibraries?.Dispose();
         Status |= HexSpriteSetStatuses.Destroying;

@@ -88,7 +88,8 @@ public sealed class LeftoverConstructionTests
             // (issue 200 folded the game part into the set), so the root reads as $root.
             if (item is string text)
             {
-                return text.StartsWith(EngineFixture.Root, comparisonType: StringComparison.OrdinalIgnoreCase) ? $"$root{text[EngineFixture.Root.Length..]}" : text;
+                string root = EngineFixture.Root.Replace('/', '\\');
+                return text.StartsWith(root, comparisonType: StringComparison.OrdinalIgnoreCase) ? $"$root{text[root.Length..]}" : text;
             }
 
             if (type.IsEnum)

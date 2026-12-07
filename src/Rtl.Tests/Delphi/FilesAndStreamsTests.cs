@@ -24,6 +24,59 @@ public sealed class FilesAndStreamsTests
     }
 
     [Fact]
+    public void ExpandPathResolvesOnDiskCaseKeepsTrailingAndMissingTail()
+    {
+        using ProbeDirectory directory = new();
+        string root = directory.Root;
+        _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner"));
+        File.WriteAllText(Path.Combine(root, "MiXeD", "Inner", "File.TXT"), contents: "x");
+        IFileSystem files = new PhysicalFileSystem();
+        _ = files.SetCurrentDirectory(root);
+        string mixed = Path.Combine(root, "MiXeD", "Inner");
+        if (OperatingSystem.IsWindows())
+        {
+            // Windows keeps the given spelling in the string, and its filesystem
+            // resolves the case at open time.
+            Assert.Equal(Path.Combine(root, "mixed", "inner", "file.txt"), files.ExpandPath(@"mixed\inner\file.txt"));
+            return;
+        }
+
+        Assert.Equal(Path.Combine(mixed, "File.TXT"), files.ExpandPath(@"mixed\inner\file.txt"));
+        Assert.Equal(mixed + Path.DirectorySeparatorChar, files.ExpandPath(@"mixed\inner\"));
+        Assert.Equal(Path.Combine(mixed, "NewFile.txt"), files.ExpandPath(@"mixed\inner\NewFile.txt"));
+        {
+            // An exact spelling wins over a case twin in the same folder. The
+            // twins sit inside Inner and the asserted part is the intermediate
+            // one, with a tail that does not exist, so the exact hit in the
+            // walk decides and the result holds in any listing order. On a
+            // case-insensitive volume the two creates name one folder and the
+            // exact hit still gives that folder.
+            _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner", "Twin"));
+            _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner", "twin"));
+            Assert.Equal(Path.Combine(mixed, "twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\twin\NewFile.txt"));
+            Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\Twin\NewFile.txt"));
+            // A third spelling over the two twins takes the ordinal-first one,
+            // as the layered host does.
+            Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\TWIN\NewFile.txt"));
+
+            // A folder with no read permission keeps the given spelling and the
+            // probe returns instead of throwing.
+            string locked = Path.Combine(root, "Locked");
+            _ = Directory.CreateDirectory(locked);
+            File.SetUnixFileMode(locked, mode: UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+            try
+            {
+                Assert.Equal(Path.Combine(root, "Locked", "Inner.txt"), files.ExpandPath(@"Locked\Inner.txt"));
+                Assert.False(files.FileExists(@"Locked\Inner.txt"));
+            }
+            finally
+            {
+                File.SetUnixFileMode(locked, mode: UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+            }
+        }
+    }
+
+    [Fact]
     public void FileOperationsUseReplaceableSystemIODefault()
     {
         using ProbeDirectory directory = new();
@@ -150,6 +203,54 @@ public sealed class FilesAndStreamsTests
             Calls.Add($"enumerate {directory}");
             return new[] { new RtlFileEntry("b", Size: 3, Attribute: 128, Modified: new DateTime(2020, 1, 2)), new RtlFileEntry("A", Size: 1, Attribute: 128, Modified: new DateTime(2020, 1, 2)) };
         }
+    }
+
+    // A listing takes the defined order on every host (rtl-shim.md 3.5): by the
+    // upper-cased name and then by the name itself. A file system that lists two
+    // names that differ only in case in the other order still gives that order.
+    [Fact]
+    public void FindEntriesOrdersCaseTwinsByNameWhateverTheListingOrder()
+    {
+        IFileSystem saved = Files;
+        try
+        {
+            Files = new UnsortedFiles();
+            IReadOnlyList<RtlFileEntry> entries = Files.FindEntries(@"fake\*.txt", attributes: faAnyFile);
+            Assert.Equal(["A.TXT", "a.txt", "B.TXT", "b.txt"], [.. entries.Select(entry => entry.Name)]);
+        }
+        finally
+        {
+            Files = saved;
+        }
+    }
+
+    private sealed class UnsortedFiles : IFileSystem
+    {
+        public string CurrentDirectory => "fake";
+
+        public string ExpandPath(string path) => path;
+
+        public Stream Open(string path, FileOpenMode mode) => new MemoryStream();
+
+        public bool FileExists(string path) => true;
+
+        public bool DirectoryExists(string path) => true;
+
+        public bool DeleteFile(string path) => true;
+
+        public bool RenameFile(string source, string target) => true;
+
+        public bool CreateDirectory(string path) => true;
+
+        public DateTime? LastWriteTime(string path) => new DateTime(2020, 1, 2);
+
+        public IEnumerable<RtlFileEntry> Enumerate(string directory)
+            => [
+                new RtlFileEntry("b.txt", Size: 1, Attribute: 0, Modified: new DateTime(2020, 1, 2)),
+                new RtlFileEntry("B.TXT", Size: 1, Attribute: 0, Modified: new DateTime(2020, 1, 2)),
+                new RtlFileEntry("a.txt", Size: 1, Attribute: 0, Modified: new DateTime(2020, 1, 2)),
+                new RtlFileEntry("A.TXT", Size: 1, Attribute: 0, Modified: new DateTime(2020, 1, 2)),
+            ];
     }
 
     [Fact]

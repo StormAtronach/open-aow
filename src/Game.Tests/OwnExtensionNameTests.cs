@@ -49,7 +49,7 @@ public sealed class OwnExtensionNameTests : IDisposable
     // files behind its back.
     private void Install() => RtlHost.Files = new LayeredFileSystem(Path.Combine(_directory, "root"), userDirectory: Path.Combine(_directory, "user"));
 
-    private string Root(string relative) => Path.Combine(_directory, "root", relative);
+    private string Root(string relative) => Path.Combine(_directory, "root", relative.Replace('\\', Path.DirectorySeparatorChar));
 
     private static byte[] HeroList(string name) => Encoding.UTF8.GetBytes(
         $"{{\"$format\": \"OpenAoW\", \"$version\": {OwnFormat.CurrentVersion}, \"$kind\": \"hero-list\", \"$container\": {{\"profile\": \"hero-list\", \"compression\": \"none\"}}, \"root\": {{\"LibraryName\": \"{name}\"}}}}");
@@ -74,6 +74,25 @@ public sealed class OwnExtensionNameTests : IDisposable
         // A relative name decides by the directory it is given, not the current one.
         Assert.Equal("Duel.asg", FileBoundary.WriteName("Duel.asg", directory: Root(@"EmailIn\")));
         Assert.Equal("Duel.oasg", FileBoundary.WriteName("Duel.asg", directory: Root(@"Save\")));
+    }
+
+    // The same name rule on the physical file system, where the expanded name
+    // holds slashes on a non-Windows host. This test fails before the Delphi
+    // form conversion in IsEmailExchange on Linux and passes after it on
+    // every platform.
+    [Fact]
+    public void AnEmailGameKeepsItsNameOnAPhysicalFileSystem()
+    {
+        RtlHost.Files = new PhysicalFileSystem();
+        try
+        {
+            Assert.Equal(Root(@"EmailIn\Duel.asg"), FileBoundary.WriteName(Root(@"EmailIn\Duel.asg")));
+            Assert.Equal(Root(@"Save\Duel.oasg"), FileBoundary.WriteName(Root(@"Save\Duel.asg")));
+        }
+        finally
+        {
+            Install();
+        }
     }
 
     [Fact]

@@ -151,7 +151,7 @@ internal static class Program
             HeadlessHooks.SuppressAI = replayTokensPath is not null && replayMode == TokenReplayMode.Injected;
 
             _ = Directory.CreateDirectory(output);
-            if (Directory.EnumerateFiles(output, searchPattern: "day-*.asg").Any())
+            if (Directory.EnumerateFiles(output, searchPattern: "day-*.asg", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Any())
             {
                 throw new IOException("output already contains day saves");
             }

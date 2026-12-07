@@ -440,8 +440,9 @@ the ordinal order of the upper-cased file name. The game enumerates image librar
 scenario sets and user files with a directory search, and the order can decide resource indices.
 `IFileSystem.FindEntries` (`src/Rtl/Host/FileSearch.cs`, in place of `FindFirst` since issue 193)
 therefore sorts every enumeration by the upper-cased name in ordinal order of UTF-16 code units
-before returning it, on every platform. Probe `files` compares against a real
-NTFS listing of a prepared directory.
+before returning it, on every platform. Two names that differ only in case then order by the
+name itself in ordinal order, so the result does not depend on the order a host listed them in.
+Probe `files` compares against a real NTFS listing of a prepared directory.
 
 ### 3.6 Time
 

@@ -47,7 +47,7 @@ public sealed class IdentityHashCarrierTests
 
         Assert.NotNull(root);
         List<string> names = [];
-        foreach (string project in Directory.EnumerateFiles(Path.Combine(root.FullName, "src"), searchPattern: "*.csproj", searchOption: SearchOption.AllDirectories).Where(path => Path.GetExtension(path) == ".csproj"))
+        foreach (string project in Directory.EnumerateFiles(Path.Combine(root.FullName, "src"), searchPattern: "*.csproj", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, RecurseSubdirectories = true }).Where(path => Path.GetExtension(path) == ".csproj"))
         {
             string text = File.ReadAllText(project);
             if (Path.GetFileNameWithoutExtension(project).EndsWith(".Tests", comparisonType: StringComparison.Ordinal) || text.Contains("<IsTestProject>true</IsTestProject>", comparisonType: StringComparison.Ordinal))
