@@ -39,6 +39,26 @@ vcpkg install --triplet arm64-osx-dynamic    # Apple Silicon
 vcpkg install --triplet x64-osx-dynamic      # Intel Mac
 ```
 
+## Build output
+
+Build and publish output stays in `artifacts/` at the repository root. A build writes nothing under `src/`.
+
+| Output | Path |
+| --- | --- |
+| Assemblies | `artifacts/bin/<Project>/<configuration>/` |
+| Intermediate files | `artifacts/obj/<Project>/<configuration>/` |
+| Publish | `artifacts/publish/<Project>/<configuration>/` |
+| Package | `artifacts/package/<configuration>/` |
+
+`<Project>` is the project file name without `.csproj`. `<configuration>` is `debug` or `release`. The package folder has no project name. Every project of one configuration writes its package into that one folder.
+
+Publish the game, then run that build:
+
+```sh
+dotnet publish src/Aow -c Release
+dotnet artifacts/publish/Aow/release/Aow.dll --game-root <install directory>
+```
+
 ## Running
 
 ```sh
