@@ -1,6 +1,9 @@
-# Every text file is stored and checked out with LF. The implementer rule in docs/process.md
-# section 5 ("as the repository sets") refers to this file.
+# Text is stored with LF. Checkouts use LF, except .cmd files, which check out with CRLF.
+# The implementer rule in docs/process.md section 5 ("as the repository sets") refers to this file.
 * text=auto eol=lf
+
+# Stored as LF. A checkout rewrites these with CRLF.
+*.cmd text eol=crlf
 
 # Binary game data and fixtures
 *.asg binary

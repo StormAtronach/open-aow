@@ -15,5 +15,6 @@ TestResults/
 # Local settings and generated reports that are not part of the product
 *.local.json
 
-# vcpkg manifest output (vcpkg.json)
+# vcpkg manifest output (vcpkg.json) and the nested clone from Native libraries
 vcpkg_installed/
+vcpkg/
