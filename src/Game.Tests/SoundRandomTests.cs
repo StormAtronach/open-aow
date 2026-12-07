@@ -67,22 +67,16 @@ public sealed class SoundRandomTests
     // list only shrinks.
     private static readonly (string Site, string Reason)[] s_drawsBesideASound =
     [
+        ("BattleEffectSprite.NewFrame", "The draws set path point counts, spawn counts and Done. They do not choose a sample or the frame of a sound. The effect sounds take the constant samples 0 and 1."),
         ("AnimateHero.ExecuteTokenEvent", "The hero comes from the saved map generator. The cast sound takes the constant sample 0."),
         ("AnimateRuins.ExecuteTokenEvent", "The count and kind of the risen units come from the saved map generator. The city effects play the constant sample 0."),
-        ("BattleEffectSprite.NewFrame", "The battle effects' frame handler places and paths particles from RandSeed. The effects play constant samples on their first frame and at the end of their path. Whether a drawn particle path times a later impact sound is not ruled out here: issue 457 moves the whole handler to a presentation generator."),
-        ("CityTargetSpell.PlayDefaultCityEffects", "Random(5) starts a silent image animation on each city hex at another frame. The cast sound takes the constant sample 0 once after the loop."),
-        ("CityWall.SetHitPoints", "Random(20) places the wall's smoke effect. The breaking sounds have constant names."),
         ("CombatAbilityRangedTokenEvent.Execute", "Strike outcomes, obstacles and the pause between strikes come from the saved map generator, which also seeds RandSeed for the effects. The cast sounds take the constant samples 0 and 2."),
-        ("CombatStructure.SetHitPoints", "Random(20) places the structure's smoke effect. The breaking sounds have constant names."),
         ("Crusade.ExecuteTokenEvent", "Which armies join and their units come from the saved map generator. The cast sound takes the constant sample 0."),
         ("DisjunctionTokenEvent.Process", "The dispel chance comes from the saved map generator. The cast sound takes the constant sample 0."),
         ("DispelMagicAbilityTokenEvent.Execute", "The dispel chance comes from the saved map generator. The ability sound takes the constant sample 0."),
-        ("FireMastery.ShowAnimation", "A show callback, so only a windowed host runs it. It sets RandSeed from the hex and draws whether and when the hex shows an explosion, and the explosion sound (sample x % 2) follows that picture. Issue 457 moves the picture's draws to a presentation generator."),
         ("ResurrectHero.ExecuteTokenEvent", "The hero comes from the saved map generator. The cast sound takes the constant sample 0."),
-        ("TacticalBattleUnitHexSprite.NewFrame", "Random(5) starts the move indicator. The sounds take constant samples or the frame of the move sequences 6 to 11, which the census of issue 417 found without a random layer."),
         ("TornadoTokenEvent.Process", "A chance per army comes from the saved map generator. The cast sounds take the constant samples 0 and 1."),
         ("TownQuake.ExecuteTokenEvent", "The damage chance comes from the saved map generator. The city effects play the constant sample 0."),
-        ("WorldEffectHexSprite.NewFrame", "The world effects' frame handler places and paths particles from RandSeed (issue 457). Its one sound, Water Mastery's sample 1, plays on every fifth frame of the effect's counter."),
     ];
 
     // The methods that pick a sound from the sound generator: the two SfxSequence.Play overloads

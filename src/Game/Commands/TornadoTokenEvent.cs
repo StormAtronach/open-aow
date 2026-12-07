@@ -13,7 +13,6 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using static Aow.Rtl.DelphiFormat;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Commands;
@@ -215,10 +214,10 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
             pixelX -= pixelXSurface;
             pixelY -= pixelYSurface;
             _angle = _angle + 20 + (_animation.FrameCounter / 5);
-            RandSeed = strategicMap.InitialRandomSeed;
+            PresentationRandom.Seed = strategicMap.InitialRandomSeed;
             for (int i = 0; i <= 200; i++)
             {
-                int direction = Random(360);
+                int direction = PresentationRandom.Draw(360);
                 if (animation.FrameCounter >= i >>> 2 && animation.FrameCounter <= (i >>> 4) + 68)
                 {
                     int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 35) + 7;

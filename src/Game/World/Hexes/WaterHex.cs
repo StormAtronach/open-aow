@@ -7,7 +7,6 @@ using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Hexes;
 
@@ -16,8 +15,8 @@ public partial class WaterHex : LowerIsometricHex
 {
     public WaterHex(CustomNode owner) : base(owner)
     {
-        _animationFrame = (-1 - Random(20)).TruncateToSByte();
-        int random = Random(4);
+        _animationFrame = (-1 - PresentationRandom.Draw(20)).TruncateToSByte();
+        int random = PresentationRandom.Draw(4);
         Sides = (Sides | (random << 6)).TruncateToByte();
     }
 

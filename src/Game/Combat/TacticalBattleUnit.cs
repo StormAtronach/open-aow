@@ -15,7 +15,6 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Combat;
 
@@ -53,14 +52,14 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
             {
                 int hitPoints = HitPoints;
                 int count = damage >= hitPoints && (GetAbilityEnabled(AbilityId.Decay) || DeathMethod == TacticalBattleUnitDeathMethod.Explode)
-                    ? Random(5) + 10
-                    : Random(damage + 7) - 4;
+                    ? PresentationRandom.Draw(5) + 10
+                    : PresentationRandom.Draw(damage + 7) - 4;
 
                 int x2 = default;
                 int y2 = default;
                 while (count > 0)
                 {
-                    int direction = Random(12);
+                    int direction = PresentationRandom.Draw(12);
                     if (direction > 6)
                     {
                         direction = 0;
@@ -73,9 +72,9 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     {
                         TacticalBattleBloodHexSprite blood = new(combatMap.MapContainer.MapLevels[0].Field[x2, y2]);
                         blood.Activate();
-                        blood.OffsetX = Random(32) - 32;
-                        blood.OffsetY = Random(32) - 32;
-                        blood.Frame = Random(GetEngine().GamePack.ImageSequences.ImageSequences[4].TotalSequenceFrames);
+                        blood.OffsetX = PresentationRandom.Draw(32) - 32;
+                        blood.OffsetY = PresentationRandom.Draw(32) - 32;
+                        blood.Frame = PresentationRandom.Draw(GetEngine().GamePack.ImageSequences.ImageSequences[4].TotalSequenceFrames);
                     }
 
                     count -= 1;
@@ -110,9 +109,10 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                         for (int j = 0; j <= 10; j++)
                         {
                             // AoWTC.pas:2679,2681. AoWTCPCK.dpl 0x004206EC holds 0.1 for both speed and vertical speed.
-                            float speed = (float)((Random(50) + 50) * 0.1);
+                            // Horizontal speed does not change the arc point count. MakeArcPath stops on height.
+                            float speed = (float)((PresentationRandom.Draw(50) + 50) * 0.1);
                             float gravity = (float)1.5;
-                            float vz = (float)((Random(25) + 25) * 0.1);
+                            float vz = (float)((DelphiRandom.Random(25) + 25) * 0.1);
                             float z = 0;
                             int count = effect.Path.Count;
                             Point3D? path = effect.Path[count - 1];
@@ -121,7 +121,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                             int count2 = effect.Path.Count;
                             Point3D? pathX = effect.Path[count2 - 1];
                             Point3DList path4 = effect.Path;
-                            EffectPaths.MakeArcPath(angle: Random(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path4);
+                            EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path4);
                             effect.Path = path4;
                         }
                     }
@@ -150,7 +150,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                         ImageSequence? sequence = corpse.UnitGraphics.Sequences.ImageSequences[30];
                         if (sequence is not null)
                         {
-                            corpse.Frame = Random(sequence.TotalSequenceFrames);
+                            corpse.Frame = PresentationRandom.Draw(sequence.TotalSequenceFrames);
                         }
 
                         switch (DeathMethod)
@@ -184,8 +184,8 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                                 break;
                         }
 
-                        corpse.OffsetX = Random(10) - 5;
-                        corpse.OffsetY = Random(10) - 5;
+                        corpse.OffsetX = PresentationRandom.Draw(10) - 5;
+                        corpse.OffsetY = PresentationRandom.Draw(10) - 5;
                         if (Troop.GetUnitType() != UnitType.Machine)
                         {
                             corpse.Unit = this;
@@ -289,9 +289,9 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
         HexGeometry.HexToPixel(unitObject.UnitHexSprite.HexX, hexY, out int x, out int y);
         point.X = x;
         point.Y = y;
-        point.X = Random(10) + point.X + 11;
+        point.X = PresentationRandom.Draw(10) + point.X + 11;
         UnitSize unitSize = unitObject.Troop.UnitSize;
-        point.Y = Random(10) + point.Y + 9 - ((int)unitSize * 10);
+        point.Y = PresentationRandom.Draw(10) + point.Y + 9 - ((int)unitSize * 10);
     }
 
     internal static CombatMoveTokenEvent? CreateCombatMoveTokenEvent(TacticalBattleUnit unitObject, MovePath path)

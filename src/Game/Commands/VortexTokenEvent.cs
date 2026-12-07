@@ -13,7 +13,6 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Commands;
@@ -154,10 +153,10 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
             pixelX -= pixelXSurface;
             pixelY -= pixelYSurface;
             _angle = _angle + 20 + (_animation.FrameCounter / 5);
-            RandSeed = strategicMap.InitialRandomSeed;
+            PresentationRandom.Seed = strategicMap.InitialRandomSeed;
             for (int i = 0; i <= 200; i++)
             {
-                int direction = Random(360);
+                int direction = PresentationRandom.Draw(360);
                 if (animation.FrameCounter >= (200 - i) >>> 2 && animation.FrameCounter <= (i >>> 4) + 68)
                 {
                     // GlobalTargetSpells.pas:1965. AoWEPACK.dpl 0x557A1398 holds 25.0f (0x41C80000).

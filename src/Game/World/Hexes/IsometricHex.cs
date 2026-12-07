@@ -7,8 +7,6 @@ using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.World.Hexes;
 
 // FDynamic, FOpenSides (bit HN-1: the neighbour HN is no hexagon of this kind), FSides (bits
@@ -21,7 +19,7 @@ public partial class IsometricHex(CustomNode owner) : AbstractHexagon(owner)
 
     protected internal DynamicIsometricHex? Dynamic { get; set; }
     protected internal int OpenSides { get; private set; }
-    protected internal int Sides { get; protected set; } = (Random(4) << 6).TruncateToByte();
+    protected internal int Sides { get; protected set; } = (PresentationRandom.Draw(4) << 6).TruncateToByte();
 
     // IsoHex.pas:204
     public override void Dispose()

@@ -5,7 +5,6 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Hexes;
 
@@ -129,7 +128,7 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
                 {
                     if (neighbourTerrain is 10 or 13)
                     {
-                        int random = Random(3);
+                        int random = PresentationRandom.Draw(3);
                         Transitions[side] = (byte)((random * 3) + side + 182);
                     }
                     else
@@ -147,7 +146,7 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
                     {
                         if (ownTerrain is 10 or 13)
                         {
-                            int random = Random(3);
+                            int random = PresentationRandom.Draw(3);
                             Transitions[side] = (byte)((random * 3) + side + 182);
                         }
                         else
@@ -225,7 +224,7 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
                                                 }
                                                 else
                                                 {
-                                                    int random = Random(3);
+                                                    int random = PresentationRandom.Draw(3);
                                                     Transitions[side] = (byte)((random * 3) + (byte)(ownTerrain << 4) + side + 6);
                                                 }
                                             }

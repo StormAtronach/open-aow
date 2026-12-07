@@ -6,7 +6,6 @@ using Aow.Game.Host;
 using Aow.Game.Magic;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Hexes;
 
@@ -28,12 +27,12 @@ public partial class WaterHex
                 {
                     // { Original tests the Flood enchantment. }
                     _animationIndex = GetEngine().StrategicMap.GlobalMagicControl.ActiveEnchantments.Contains(GlobalEnchantmentTypes.Flood)
-                        ? OpenSides == 0 && Random(300) == 0 && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting)
-                            ? (byte)(Random(10) + 30)
-                            : Random(10) < 3 ? (byte)(Random(9) + 50) : (byte)(Random(10) + 20)
-                        : OpenSides == 0 && Random(700) == 0 && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting)
-                            ? (byte)(Random(10) + 30)
-                            : (byte)(Random(10) + 20);
+                        ? OpenSides == 0 && PresentationRandom.Draw(300) == 0 && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting)
+                            ? (byte)(PresentationRandom.Draw(10) + 30)
+                            : PresentationRandom.Draw(10) < 3 ? (byte)(PresentationRandom.Draw(9) + 50) : (byte)(PresentationRandom.Draw(10) + 20)
+                        : OpenSides == 0 && PresentationRandom.Draw(700) == 0 && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting)
+                            ? (byte)(PresentationRandom.Draw(10) + 30)
+                            : (byte)(PresentationRandom.Draw(10) + 20);
                 }
 
                 if (_animationIndex < ((MapObject)this).Resource.ImageSequenceList.Count)
@@ -57,7 +56,7 @@ public partial class WaterHex
 
                 if (!showing)
                 {
-                    _animationFrame = GetEngine().AnimationDetail == 1 ? (-20 - Random(25)).TruncateToSByte() : (-10 - Random(25)).TruncateToSByte();
+                    _animationFrame = GetEngine().AnimationDetail == 1 ? (-20 - PresentationRandom.Draw(25)).TruncateToSByte() : (-10 - PresentationRandom.Draw(25)).TruncateToSByte();
                 }
             }
         }

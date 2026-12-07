@@ -11,7 +11,6 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Map;
 
 using Aow.Game.World.Structures;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Magic.Spells;
@@ -63,13 +62,13 @@ public class FountainOfLife : CityEnchantmentSpell
         cx = cx + 10 - X;
         cy = cy - Y + 10;
         // { Original resets the process-wide random seed for every draw. }
-        RandSeed = 0;
+        PresentationRandom.Seed = 0;
         for (int i = 0; i <= 100; i++)
         {
-            int vx = Random(100) - 50;
-            int vy = Random(5) + 7;
+            int vx = PresentationRandom.Draw(100) - 50;
+            int vy = PresentationRandom.Draw(5) + 7;
             int offset = Round(vx * 0.1);
-            int t = Random(30);
+            int t = PresentationRandom.Draw(30);
             if (t < animation.FrameCounter && animation.FrameCounter - t < 90)
             {
                 t = (animation.FrameCounter - t) % 30;

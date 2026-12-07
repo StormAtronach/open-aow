@@ -370,20 +370,20 @@ public sealed partial class PersistEquivalenceTests
                             // list, which read each child through that table and skipped the
                             // unknown ones. It went with issue 185 PE-3-i part 4, so the tree's
                             // image of the loaded list loads back into the same image.
-                            DelphiRandom.RandSeed = seed;
+                            BeginLoadPath(seed);
                             EngineFixture.Engine.ReadObjectImage(image, objectValue: viaTree, progress: null, classTable: table);
                             byte[] treeImage = EngineFixture.Engine.WriteObjectImage(viaTree, progress: null, classTable: table);
-                            DelphiRandom.RandSeed = seed;
+                            BeginLoadPath(seed);
                             EngineFixture.Engine.ReadObjectImage(treeImage, objectValue: viaStream, progress: null, classTable: table);
                             EqualBytes(treeImage, actual: EngineFixture.Engine.WriteObjectImage(viaStream, progress: null, classTable: table), label: $"{relative} reload");
                             Assert.True(treeImage.Length > 64, userMessage: $"{relative} loads {treeImage.Length} bytes");
                             continue;
                         }
 
-                        DelphiRandom.RandSeed = seed;
+                        BeginLoadPath(seed);
                         ReadWritten(viaStream, image);
                         int streamSeed = DelphiRandom.RandSeed;
-                        DelphiRandom.RandSeed = seed;
+                        BeginLoadPath(seed);
                         EngineFixture.Engine.ReadObjectImage(image, objectValue: viaTree, progress: null, classTable: table);
                         Assert.True(streamSeed == DelphiRandom.RandSeed, userMessage: $"{relative} ends on seed {DelphiRandom.RandSeed}, the stream load on {streamSeed}");
                         byte[] written = WrittenImage(viaStream);
@@ -398,7 +398,6 @@ public sealed partial class PersistEquivalenceTests
                     }
                     finally
                     {
-                        DelphiRandom.RandSeed = seed;
                         Discard(viaTree);
                         Discard(viaStream);
                     }
@@ -452,8 +451,8 @@ public sealed partial class PersistEquivalenceTests
 
     // Copy, Assign and Compare on the tree against the stream: the copy, the assignment of source
     // into a copy of other and the comparisons with the copy and with other. Each step starts from
-    // the same random seed on both paths, as an image sequence draws on its load, and ends on the
-    // same seed.
+    // the same game seed and the same picture seed on both paths, as an image sequence draws on
+    // its load, and both paths end on the same seeds.
     private static void SameCopies(EngineObject? source, EngineObject? other)
     {
         string label = source.GetType().Name;
@@ -467,13 +466,13 @@ public sealed partial class PersistEquivalenceTests
             bool copied = AlikeOutcome(
                 () =>
                 {
-                    DelphiRandom.RandSeed = seed;
+                    BeginLoadPath(seed);
                     viaStream = StreamCopy(source);
                     streamSeed = DelphiRandom.RandSeed;
                 },
                 viaPersist: () =>
                 {
-                    DelphiRandom.RandSeed = seed;
+                    BeginLoadPath(seed);
                     viaTree = source.Copy(EngineFixture.Engine);
                     treeSeed = DelphiRandom.RandSeed;
                 },
@@ -502,13 +501,13 @@ public sealed partial class PersistEquivalenceTests
             bool assigned = AlikeOutcome(
                 () =>
                 {
-                    DelphiRandom.RandSeed = seed;
+                    BeginLoadPath(seed);
                     StreamAssign(stream, source);
                     streamSeed = DelphiRandom.RandSeed;
                 },
                 viaPersist: () =>
                 {
-                    DelphiRandom.RandSeed = seed;
+                    BeginLoadPath(seed);
                     tree.Assign(source, engine: EngineFixture.Engine);
                     treeSeed = DelphiRandom.RandSeed;
                 },
@@ -523,10 +522,16 @@ public sealed partial class PersistEquivalenceTests
         }
         finally
         {
-            DelphiRandom.RandSeed = seed;
             Discard(viaTree);
             Discard(viaStream);
         }
+    }
+
+    // One load path starts from the same game seed and the same picture seed.
+    private static void BeginLoadPath(int seed)
+    {
+        DelphiRandom.RandSeed = seed;
+        PresentationRandom.SetSeed(seed, emulate: false);
     }
 
     // The images of two objects, or the same failure of both writes (a sort node refuses to be
@@ -558,17 +563,16 @@ public sealed partial class PersistEquivalenceTests
         EngineObject viaTree = Blank(className);
         try
         {
-            DelphiRandom.RandSeed = seed;
+            BeginLoadPath(seed);
             ReadWritten(viaStream, image: expected);
             int streamSeed = DelphiRandom.RandSeed;
-            DelphiRandom.RandSeed = seed;
+            BeginLoadPath(seed);
             EngineFixture.Engine.ReadObjectImage(expected, objectValue: viaTree, progress: null, classTable: classTable);
             Assert.Equal(streamSeed, DelphiRandom.RandSeed);
             EqualBytes(Image(viaStream), actual: Image(viaTree), label: $"{className} object image load");
         }
         finally
         {
-            DelphiRandom.RandSeed = seed;
             Discard(viaTree);
             Discard(viaStream);
         }

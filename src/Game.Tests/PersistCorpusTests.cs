@@ -9,6 +9,7 @@ using Aow.Formats.Json;
 using Aow.Formats.Original;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
+using Aow.Game.Draw;
 using Aow.Game.Units;
 using Aow.Game.World;
 using Aow.Game.World.Map;
@@ -104,7 +105,6 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
         s_levelBlocks.Clear();
         // A unit's load looks its resource up in the game set, so the walk reads the installed
         // unit resources into the fixture's game set and puts the empty list back after.
-        int previousSeed = DelphiRandom.RandSeed;
         GamePack? gameSet = EngineFixture.Engine.GamePack;
         UnitResourceList emptyResources = gameSet.UnitResources;
         UnitResourceList unitResources = UnitResources();
@@ -187,7 +187,6 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
         finally
         {
             EngineFixture.Engine.UnregisterEngineClasses(enlisted);
-            DelphiRandom.RandSeed = previousSeed;
             gameSet.UnitResources = emptyResources;
             unitResources.Dispose();
             s_reaper = null;
@@ -340,15 +339,15 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
         try
         {
             byte[] image = PilotImage.Encode(objectValue, className: classValue.Name, engine);
-            // An image sequence draws Random once per frame-table layer when it loads, so every
-            // load of the instance starts from the same seed and draws the same image indices.
+            // An image sequence draws its frame index from the picture generator when it loads, so every
+            // load of the instance starts from the same game seed and the same picture seed.
             int seed = DelphiRandom.RandSeed;
             EngineObject loaded = Blank(classValue.Name);
             try
             {
                 try
                 {
-                    DelphiRandom.RandSeed = seed;
+                    BeginLoad(seed);
                     Load(loaded, image, classValue: classValue, engine: engine, factory: factory);
                 }
                 catch (Exception error) when (PortedExceptions.Is(error))
@@ -384,7 +383,7 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
                 EngineObject again = Blank(classValue.Name);
                 try
                 {
-                    DelphiRandom.RandSeed = seed;
+                    BeginLoad(seed);
                     TreeReader.Read(DocumentBackend.Read(expected, classValue, schema, engine), objectValue: again, factory, onError: Stop);
                     EqualBytes(PilotImage.Encode(expected, className: classValue.Name, engine), Image(again, engine: engine), label: $"{file} {classValue.Name} read");
                 }
@@ -405,7 +404,7 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
                         Block(classValue.Name, label: error.Diagnostic.Message);
                         return false;
                     }
-                    DelphiRandom.RandSeed = seed;
+                    BeginLoad(seed);
                     TreeReader.Read(read, objectValue: fromImage, factory, onError: Stop);
                     EqualBytes(Image(loaded, engine: engine), actual: Image(fromImage, engine: engine), label: $"{file} {classValue.Name} read");
                 }
@@ -415,12 +414,12 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
                 }
                 // PE-3-h: a copy goes through the tree and loads what the stream copy of the
                 // instance loaded (WriteEObject, then ReadEObject into a new object).
-                DelphiRandom.RandSeed = seed;
+                BeginLoad(seed);
                 EngineObject copied = loaded.Copy(EngineFixture.Engine);
                 EngineObject streamCopied = Blank(classValue.Name);
                 try
                 {
-                    DelphiRandom.RandSeed = seed;
+                    BeginLoad(seed);
                     Load(streamCopied, image: Image(loaded, engine: engine), classValue: classValue, engine: engine, factory: factory);
                     EqualBytes(Image(streamCopied, engine: engine), actual: Image(copied, engine: engine), label: $"{file} {classValue.Name} copy");
                 }
@@ -745,6 +744,12 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
     }
 
     private static string Join(string path, string name) => path.Length == 0 ? name : $"{path}.{name}";
+
+    private static void BeginLoad(int seed)
+    {
+        DelphiRandom.RandSeed = seed;
+        PresentationRandom.SetSeed(seed, emulate: false);
+    }
 
     private static void EqualBytes(byte[] expected, byte[] actual, string label)
     {

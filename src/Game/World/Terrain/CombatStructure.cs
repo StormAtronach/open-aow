@@ -174,8 +174,8 @@ public class CombatStructure : CombatFixedImageLibraryTerrain, ICombatStrikeTarg
                 HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
                 point.X = x;
                 point.Y = y;
-                point.X = Random(20) + point.X + 6;
-                point.Y = Random(20) + point.Y - 20;
+                point.X = PresentationRandom.Draw(20) + point.X + 6;
+                point.Y = PresentationRandom.Draw(20) + point.Y - 20;
             }
             else
             {

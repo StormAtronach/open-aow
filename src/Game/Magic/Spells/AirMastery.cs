@@ -10,8 +10,6 @@ using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Magic.Spells;
 
 public class AirMastery : GlobalEnchantmentSpell
@@ -64,7 +62,7 @@ public class AirMastery : GlobalEnchantmentSpell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.ViewMapLevel == 0)
         {
-            RandSeed = strategicMap.Frame - animation.FrameCounter;
+            PresentationRandom.Seed = strategicMap.Frame - animation.FrameCounter;
             int count = GetEngine().AnimationDetail switch
             {
                 0 => 5,
@@ -73,10 +71,10 @@ public class AirMastery : GlobalEnchantmentSpell
             };
             for (int i = 0; i <= count - 1; i++)
             {
-                int x = Random(animation.Tag & 0xFFFF);
-                int y = Random((int)(uint)animation.Tag >>> 16);
-                int speed = Random(15) + 5;
-                int image = Random(3);
+                int x = PresentationRandom.Draw(animation.Tag & 0xFFFF);
+                int y = PresentationRandom.Draw((int)(uint)animation.Tag >>> 16);
+                int speed = PresentationRandom.Draw(15) + 5;
+                int image = PresentationRandom.Draw(3);
                 x += (animation.FrameCounter - 45) * speed * 2;
                 y -= (animation.FrameCounter - 45) * speed;
                 _ = CastImages.Show(image, lockedSurface.ClipRectangle.Left + x, lockedSurface.ClipRectangle.Top + y, frame: 0, lockedSurface);

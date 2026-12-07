@@ -10,7 +10,6 @@ using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.PCharStrings;
 using static Aow.Rtl.RtlHost;
@@ -82,17 +81,17 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                 effect.SpellIndex = SpellIndex;
                 Point3D xyz = new();
                 effect.Path.Add(xyz);
-                j = Random(70) + 10;
+                j = PresentationRandom.Draw(70) + 10;
                 double pi = Math.PI;
                 double cos = Math.Cos((double)(j * pi) / 180);
-                int random = Random(radius);
+                int random = PresentationRandom.Draw(radius);
                 Point3D? pathX = Path[0];
                 Point3DList path12 = effect.Path;
                 path12[0].X = pathX.X + Round((double)cos * (random - (radius / 2)));
                 effect.Path = path12;
                 double mathPI = Math.PI;
                 double sin = Math.Sin((double)(j * mathPI) / 180);
-                int random2 = Random(radius);
+                int random2 = PresentationRandom.Draw(radius);
                 Point3D? pathY = Path[0];
                 Point3DList path13 = effect.Path;
                 path13[0].Y = pathY.Y + (Round((double)sin * (random2 - (radius / 2))) / 2);
@@ -379,7 +378,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     Frame = 999;
                                 }
 
-                                j = Random(5) + 5;
+                                j = DelphiRandom.Random(5) + 5;
                                 HexGeometry.HexToPixel(TargetX, TargetY, out k, out x);
                                 {
                                     i = 0;
@@ -389,16 +388,16 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        int random = Random(100);
-                                        int random2 = Random(5);
-                                        int random3 = Random(100);
+                                        int random = DelphiRandom.Random(100);
+                                        int random2 = DelphiRandom.Random(5);
+                                        int random3 = DelphiRandom.Random(100);
                                         Point3DList path18 = effect.Path;
                                         EffectPaths.MakeArcPathXY((k - 200).TruncateToInt16(), (x - 200).TruncateToInt16(), (random3 + k - 50).TruncateToInt16(), (random + x - 50).TruncateToInt16(), stepSize: (random2 + 5).TruncateToInt16(), height: 100, list: path18);
                                         effect.Path = path18;
                                     }
                                 }
 
-                                j = Random(10) + 10;
+                                j = DelphiRandom.Random(10) + 10;
                                 {
                                     i = 0;
                                     int last = j;
@@ -407,12 +406,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(50) + 20) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(50) + 20) / 10);
                                         gravity = (float)0.5;
-                                        vz = (float)((double)Random(10) / 10);
+                                        vz = (float)((double)DelphiRandom.Random(10) / 10);
                                         z = 100;
                                         Point3DList path19 = effect.Path;
-                                        EffectPaths.MakeArcPath(angle: Random(360), x: k - 200, y: x - 100, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path19);
+                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: k - 200, y: x - 100, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path19);
                                         effect.Path = path19;
                                     }
                                 }
@@ -420,7 +419,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 break;
                             case >= 1_000 and <= 1_029:
                                 HexGeometry.HexToPixel(TargetX, TargetY, out k, out x);
-                                j = Random(5) + 5;
+                                j = DelphiRandom.Random(5) + 5;
                                 {
                                     i = 0;
                                     int last = j;
@@ -429,16 +428,16 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        int random = Random(100);
-                                        int random2 = Random(5);
-                                        int random3 = Random(100);
+                                        int random = DelphiRandom.Random(100);
+                                        int random2 = DelphiRandom.Random(5);
+                                        int random3 = DelphiRandom.Random(100);
                                         Point3DList path20 = effect.Path;
                                         EffectPaths.MakeArcPathXY((k - 200).TruncateToInt16(), (x - 200).TruncateToInt16(), (random3 + k - 50).TruncateToInt16(), (random + x - 50).TruncateToInt16(), stepSize: (random2 + 5).TruncateToInt16(), height: 100, list: path20);
                                         effect.Path = path20;
                                     }
                                 }
 
-                                j = Random(10) + 10;
+                                j = DelphiRandom.Random(10) + 10;
                                 {
                                     i = 0;
                                     int last = j;
@@ -447,17 +446,17 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(50) + 20) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(50) + 20) / 10);
                                         gravity = (float)0.5;
-                                        vz = (float)((double)Random(10) / 10);
+                                        vz = (float)((double)DelphiRandom.Random(10) / 10);
                                         z = 100;
                                         Point3DList path21 = effect.Path;
-                                        EffectPaths.MakeArcPath(angle: Random(360), x: k - 200, y: x - 100, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path21);
+                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: k - 200, y: x - 100, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path21);
                                         effect.Path = path21;
                                     }
                                 }
 
-                                j = Random(5) + 5;
+                                j = DelphiRandom.Random(5) + 5;
                                 {
                                     i = 0;
                                     int last = j;
@@ -466,9 +465,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(20) + 20) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(20) + 20) / 10);
                                         gravity = (float)0.5;
-                                        vz = (float)((double)(Random(50) + 20) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(50) + 20) / 10);
                                         z = 0;
                                         int count8 = Path.Count;
                                         Point3D? path = Path[count8 - 1];
@@ -477,7 +476,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         int count10 = Path.Count;
                                         Point3D? pathX = Path[count10 - 1];
                                         Point3DList path22 = effect.Path;
-                                        EffectPaths.MakeArcPath(angle: Random(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path22);
+                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path22);
                                         effect.Path = path22;
                                     }
                                 }
@@ -494,7 +493,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     Frame = 2_999;
                                 }
 
-                                j = Random(5) + 5;
+                                j = DelphiRandom.Random(5) + 5;
                                 {
                                     i = 0;
                                     int last = j;
@@ -503,9 +502,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(20) + 20) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(20) + 20) / 10);
                                         gravity = (float)0.5;
-                                        vz = (float)((double)(Random(50) + 20) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(50) + 20) / 10);
                                         z = 0;
                                         int count8 = Path.Count;
                                         Point3D? path = Path[count8 - 1];
@@ -514,7 +513,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         int count10 = Path.Count;
                                         Point3D? pathX = Path[count10 - 1];
                                         Point3DList path23 = effect.Path;
-                                        EffectPaths.MakeArcPath(angle: Random(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path23);
+                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path23);
                                         effect.Path = path23;
                                     }
                                 }
@@ -534,19 +533,19 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(25) + 25) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(25) + 25) / 10);
                                         gravity = (float)0.5;
-                                        vz = (float)((double)(Random(50) + 40) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(50) + 40) / 10);
                                         z = 0;
                                         Point3D? pathY = Path[i];
                                         Point3D? pathZ = Path[i];
                                         Point3DList path24 = effect.Path;
-                                        EffectPaths.MakeArcPath(angle: Random(360), x: Path[i].X, y: pathY.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path24);
+                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: Path[i].X, y: pathY.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path24);
                                         effect.Path = path24;
                                     }
                                 }
 
-                                j = Random(10) + 100;
+                                j = DelphiRandom.Random(10) + 100;
                                 {
                                     i = 0;
                                     int last = j;
@@ -555,9 +554,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(50) + 50) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(50) + 50) / 10);
                                         gravity = (float)0.1;
-                                        vz = (float)((double)(Random(5) + 5) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(5) + 5) / 10);
                                         z = 0;
                                         int count8 = Path.Count;
                                         Point3D? path = Path[count8 - 1];
@@ -566,7 +565,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         int count10 = Path.Count;
                                         Point3D? pathX = Path[count10 - 1];
                                         Point3DList path25 = effect.Path;
-                                        EffectPaths.MakeArcPath(angle: Random(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path25);
+                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path25);
                                         effect.Path = path25;
                                     }
                                 }
@@ -595,13 +594,13 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        int random = Random(360);
+                                        int random = PresentationRandom.Draw(360);
                                         Point3D? pathX = Path[0];
                                         Point3D? pathY = Path[0];
-                                        int random2 = Random(2);
-                                        int random3 = Random(10);
+                                        int random2 = PresentationRandom.Draw(2);
+                                        int random3 = PresentationRandom.Draw(10);
                                         Point3DList path26 = effect.Path;
-                                        EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random3 + (Frame / 4), phase: (i % 6 * 60) + Frame, angle: random, pathX.X, pathY.Y, direction: (SwarmDirection)random2, list: path26);
+                                        EffectPaths.MakeSwarmPath(DelphiRandom.Random(10) + 10, radius: random3 + (Frame / 4), phase: (i % 6 * 60) + Frame, angle: random, pathX.X, pathY.Y, direction: (SwarmDirection)random2, list: path26);
                                         effect.Path = path26;
                                     }
                                 }
@@ -615,13 +614,13 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        int random = Random(360);
+                                        int random = PresentationRandom.Draw(360);
                                         Point3D? pathX = Path[0];
                                         Point3D? pathY = Path[0];
-                                        int random2 = Random(2);
-                                        int random3 = Random(10);
+                                        int random2 = PresentationRandom.Draw(2);
+                                        int random3 = PresentationRandom.Draw(10);
                                         Point3DList path27 = effect.Path;
-                                        EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random3 + ((60 - Frame) / 4), phase: (i % 6 * 60) + Frame, angle: random, pathX.X, pathY.Y, direction: (SwarmDirection)random2, list: path27);
+                                        EffectPaths.MakeSwarmPath(DelphiRandom.Random(10) + 10, radius: random3 + ((60 - Frame) / 4), phase: (i % 6 * 60) + Frame, angle: random, pathX.X, pathY.Y, direction: (SwarmDirection)random2, list: path27);
                                         effect.Path = path27;
                                     }
                                 }
@@ -635,13 +634,13 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        int random = Random(360);
+                                        int random = PresentationRandom.Draw(360);
                                         Point3D? pathX = Path[0];
                                         Point3D? pathY = Path[0];
-                                        int random2 = Random(2);
-                                        int random3 = Random(10);
+                                        int random2 = PresentationRandom.Draw(2);
+                                        int random3 = PresentationRandom.Draw(10);
                                         Point3DList path28 = effect.Path;
-                                        EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random3 + ((Frame - 60) / 2), phase: (i % 6 * 60) + Frame, angle: random, pathX.X, pathY.Y, direction: (SwarmDirection)random2, list: path28);
+                                        EffectPaths.MakeSwarmPath(DelphiRandom.Random(10) + 10, radius: random3 + ((Frame - 60) / 2), phase: (i % 6 * 60) + Frame, angle: random, pathX.X, pathY.Y, direction: (SwarmDirection)random2, list: path28);
                                         effect.Path = path28;
                                     }
                                 }
@@ -655,13 +654,13 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        int random = Random(360);
+                                        int random = PresentationRandom.Draw(360);
                                         Point3D? pathX = Path[0];
                                         Point3D? pathY = Path[0];
-                                        int random2 = Random(2);
-                                        int random3 = Random(10);
+                                        int random2 = PresentationRandom.Draw(2);
+                                        int random3 = PresentationRandom.Draw(10);
                                         Point3DList path29 = effect.Path;
-                                        EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random3 + ((120 - Frame) / 2), phase: (i % 6 * 60) + Frame, angle: random, pathX.X, pathY.Y, direction: (SwarmDirection)random2, list: path29);
+                                        EffectPaths.MakeSwarmPath(DelphiRandom.Random(10) + 10, radius: random3 + ((120 - Frame) / 2), phase: (i % 6 * 60) + Frame, angle: random, pathX.X, pathY.Y, direction: (SwarmDirection)random2, list: path29);
                                         effect.Path = path29;
                                     }
                                 }
@@ -675,7 +674,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                                 x = 200;
                                 y = 200;
-                                j = Random(5);
+                                j = PresentationRandom.Draw(5);
                                 {
                                     i = 0;
                                     for (; i <= 359; i += 1)
@@ -686,11 +685,11 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         x = -x;
                                         double pi = Math.PI;
                                         double sin = Math.Sin((double)((i + j) * pi) / 180);
-                                        int random = Random(10);
+                                        int random = PresentationRandom.Draw(10);
                                         Point3D? pathY = Path[0];
                                         double mathPI = Math.PI;
                                         double cos = Math.Cos((double)((i + j) * mathPI) / 180);
-                                        int random2 = Random(10);
+                                        int random2 = PresentationRandom.Draw(10);
                                         Point3D? pathX = Path[0];
                                         Point3D? path = Path[0];
                                         Point3DList path30 = effect.Path;
@@ -850,16 +849,16 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                             effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                             effect.AbilityIndex = AbilityIndex;
                                             effect.SpellIndex = SpellIndex;
-                                            int random = Random(360);
+                                            int random = PresentationRandom.Draw(360);
                                             Point3D? pathX = Path[i];
-                                            int random2 = Random(10);
+                                            int random2 = PresentationRandom.Draw(10);
                                             Point3D? pathY = Path[i];
                                             Point3D? pathZ = Path[i];
-                                            int random3 = Random(10);
-                                            int random4 = Random(2);
+                                            int random3 = PresentationRandom.Draw(10);
+                                            int random4 = PresentationRandom.Draw(2);
                                             int count8 = Path.Count;
                                             Point3DList path32 = effect.Path;
-                                            EffectPaths.MakeSwarmPath(Random(5) + 20, radius: (count8 - i) / 5, phase: 0, angle: random, pathX.X + random2 - 5, pathY.Y - pathZ.Z + random3 - 5, direction: (SwarmDirection)random4, list: path32);
+                                            EffectPaths.MakeSwarmPath(DelphiRandom.Random(5) + 20, radius: (count8 - i) / 5, phase: 0, angle: random, pathX.X + random2 - 5, pathY.Y - pathZ.Z + random3 - 5, direction: (SwarmDirection)random4, list: path32);
                                             effect.Path = path32;
                                         }
                                     }
@@ -880,7 +879,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
                                 }
 
-                                j = Random(6) + 10;
+                                j = DelphiRandom.Random(6) + 10;
                                 int hexY = Target.UnitHexSprite.HexY;
                                 HexGeometry.HexToPixel(Target.UnitHexSprite.HexX, hexY, out k, out x);
                                 {
@@ -891,9 +890,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(25) + 25) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(25) + 25) / 10);
                                         gravity = (float)0.5;
-                                        vz = (float)((double)(Random(50) + Frame) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(50) + Frame) / 10);
                                         z = 0;
                                         Point3DList path33 = effect.Path;
                                         EffectPaths.MakeArcPath(k + 16, x + 16, angle: i * 360 / j, ref z, speed, ref vz, gravity, list: path33);
@@ -918,7 +917,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                             _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                         }
 
-                                        j = Random(10) + 100;
+                                        j = DelphiRandom.Random(10) + 100;
                                         {
                                             i = 0;
                                             int last = j;
@@ -927,12 +926,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                                 effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
                                                 effect.AbilityIndex = AbilityIndex;
                                                 effect.SpellIndex = SpellIndex;
-                                                speed = (float)((double)(Random(50) + 50) / 10);
+                                                speed = (float)((double)(PresentationRandom.Draw(50) + 50) / 10);
                                                 gravity = (float)0.1;
-                                                vz = (float)((double)(Random(5) + 5) / 10);
+                                                vz = (float)((double)(DelphiRandom.Random(5) + 5) / 10);
                                                 z = 0;
                                                 Point3DList path34 = effect.Path;
-                                                EffectPaths.MakeArcPath(angle: Random(360), x: k + 16, y: x + 16, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path34);
+                                                EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: k + 16, y: x + 16, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path34);
                                                 effect.Path = path34;
                                             }
                                         }
@@ -956,12 +955,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                 }
 
-                                j = Random(6) + 10;
+                                j = DelphiRandom.Random(6) + 10;
                                 Point3D? pathX = Path[0];
-                                int random2 = Random(160);
+                                int random2 = PresentationRandom.Draw(160);
                                 k = pathX.X + random2 - 80;
                                 Point3D? pathY = Path[0];
-                                int random3 = Random(80);
+                                int random3 = PresentationRandom.Draw(80);
                                 x = pathY.Y + random3 - 40;
                                 {
                                     i = 1;
@@ -971,9 +970,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(50) + 25) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(50) + 25) / 10);
                                         gravity = (float)0.5;
-                                        vz = (float)((double)(Random(50) + 100) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(50) + 100) / 10);
                                         z = 0;
                                         Point3DList path35 = effect.Path;
                                         EffectPaths.MakeArcPath(k, x, angle: i * 360 / j, ref z, speed, ref vz, gravity, list: path35);
@@ -981,7 +980,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     }
                                 }
 
-                                j = Random(10) + 50;
+                                j = DelphiRandom.Random(10) + 50;
                                 {
                                     i = 0;
                                     int last = j;
@@ -990,12 +989,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(50) + 50) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(50) + 50) / 10);
                                         gravity = (float)0.1;
-                                        vz = (float)((double)(Random(5) + 5) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(5) + 5) / 10);
                                         z = 0;
                                         Point3DList path36 = effect.Path;
-                                        EffectPaths.MakeArcPath(angle: Random(360), x: k, y: x, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path36);
+                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: k, y: x, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path36);
                                         effect.Path = path36;
                                     }
                                 }
@@ -1026,12 +1025,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                             effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                             effect.AbilityIndex = AbilityIndex;
                                             effect.SpellIndex = SpellIndex;
-                                            int random = Random(360);
+                                            int random = PresentationRandom.Draw(360);
                                             Point3D? pathX = Path[0];
                                             Point3D? pathY = Path[0];
-                                            int random2 = Random(2);
+                                            int random2 = PresentationRandom.Draw(2);
                                             Point3DList path37 = effect.Path;
-                                            EffectPaths.MakeSwarmPath(Random(10) + 10, radius: i / 2, phase: 45, angle: random, pathX.X + 100 - i, pathY.Y - 200 - 50 + i, direction: (SwarmDirection)random2, list: path37);
+                                            EffectPaths.MakeSwarmPath(DelphiRandom.Random(10) + 10, radius: i / 2, phase: 45, angle: random, pathX.X + 100 - i, pathY.Y - 200 - 50 + i, direction: (SwarmDirection)random2, list: path37);
                                             effect.Path = path37;
                                         }
                                     }
@@ -1051,12 +1050,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                             effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                             effect.AbilityIndex = AbilityIndex;
                                             effect.SpellIndex = SpellIndex;
-                                            int random = Random(360);
+                                            int random = PresentationRandom.Draw(360);
                                             Point3D? pathX = Path[0];
                                             Point3D? pathY = Path[0];
-                                            int random2 = Random(2);
+                                            int random2 = PresentationRandom.Draw(2);
                                             Point3DList path38 = effect.Path;
-                                            EffectPaths.MakeSwarmPath(Random(10) + 10, radius: i / 2, phase: 45, angle: random, pathX.X + 100 - i, pathY.Y - 200 - 50 + i, direction: (SwarmDirection)random2, list: path38);
+                                            EffectPaths.MakeSwarmPath(DelphiRandom.Random(10) + 10, radius: i / 2, phase: 45, angle: random, pathX.X + 100 - i, pathY.Y - 200 - 50 + i, direction: (SwarmDirection)random2, list: path38);
                                             effect.Path = path38;
                                         }
                                     }
@@ -1068,23 +1067,23 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     effect.AbilityIndex = AbilityIndex;
                                     effect.SpellIndex = SpellIndex;
                                     Point3D? pathY = Path[0];
-                                    int random = Random(50);
-                                    int random2 = Random(5);
+                                    int random = DelphiRandom.Random(50);
+                                    int random2 = DelphiRandom.Random(5);
                                     Point3D? pathX = Path[0];
-                                    int random3 = Random(50);
+                                    int random3 = DelphiRandom.Random(50);
                                     Point3D? path = Path[0];
-                                    int random4 = Random(50);
+                                    int random4 = DelphiRandom.Random(50);
                                     Point3D? path2 = Path[0];
-                                    int random5 = Random(50);
+                                    int random5 = DelphiRandom.Random(50);
                                     Point3DList path39 = effect.Path;
                                     EffectPaths.MakeArcPathXY((path2.X + random5 + 25).TruncateToInt16(), (path.Y + random4 - 225).TruncateToInt16(), (pathX.X + random3 - 25).TruncateToInt16(), (pathY.Y + random - 25).TruncateToInt16(), stepSize: (random2 + 5).TruncateToInt16(), height: 100, list: path39);
                                     effect.Path = path39;
                                     i = 0;
                                     for (; i <= 10; i += 1)
                                     {
-                                        speed = (float)((double)(Random(50) + 50) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(50) + 50) / 10);
                                         gravity = (float)1.5;
-                                        vz = (float)((double)(Random(25) + 25) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(25) + 25) / 10);
                                         z = 0;
                                         int count7 = effect.Path.Count;
                                         Point3D? path3 = effect.Path[count7 - 1];
@@ -1093,7 +1092,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         int count9 = effect.Path.Count;
                                         Point3D? path4 = effect.Path[count9 - 1];
                                         Point3DList path40 = effect.Path;
-                                        EffectPaths.MakeArcPath(angle: Random(360), x: path4.X, y: path3.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path40);
+                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: path4.X, y: path3.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path40);
                                         effect.Path = path40;
                                     }
 
@@ -1107,7 +1106,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                                     if (effect.Target is not null)
                                     {
-                                        int random6 = Random(3);
+                                        int random6 = DelphiRandom.Random(3);
                                         int count7 = effect.Path.Count;
                                         Point3D? path3 = effect.Path[count7 - 1];
                                         int count8 = effect.Path.Count;
@@ -1117,7 +1116,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         EffectPaths.MakeArcPathXY(effect.Path[count9 - 1].X.TruncateToInt16(), (path3.Y - pathZ.Z).TruncateToInt16(), (x + 16).TruncateToInt16(), (y - 8).TruncateToInt16(), stepSize: (random6 + 6).TruncateToInt16(), height: 100, list: path41);
                                         effect.Path = path41;
                                         i = 0;
-                                        int last = Random(3) + 5;
+                                        int last = DelphiRandom.Random(3) + 5;
                                         for (; i <= last; i += 1)
                                         {
                                             int count10 = effect.Path.Count;
@@ -1304,14 +1303,14 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 Point3DList path44 = Path;
                                 path44[0].X = 100;
                                 Path = path44;
-                                int random = Random(50);
+                                int random = DelphiRandom.Random(50);
                                 Point3DList path45 = Path;
                                 path45[0].Y = random;
                                 Path = path45;
                             }
                             else
                             {
-                                int random = Random(50);
+                                int random = DelphiRandom.Random(50);
                                 Point3DList path46 = Path;
                                 path46[0].X = random + 50;
                                 Path = path46;
@@ -1442,23 +1441,23 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 break;
                             case >= 1 and <= 29:
                                 Point3D? pathY = Path[0];
-                                int random = Random(Frame / 3);
+                                int random = PresentationRandom.Draw(Frame / 3);
                                 Point3D? pathX = Path[0];
-                                int random2 = Random(Frame / 3);
+                                int random2 = PresentationRandom.Draw(Frame / 3);
                                 CombatMap.Current.ChangeViewTo(pathX.X + random2 - (Frame / 6), pathY.Y + random - (Frame / 6), mapLevel: CombatMap.Current.ViewMapLevel);
                                 break;
                             case >= 30 and <= 89:
                                 Point3D? path = Path[0];
-                                int random3 = Random(10);
+                                int random3 = PresentationRandom.Draw(10);
                                 Point3D? path2 = Path[0];
-                                int random4 = Random(10);
+                                int random4 = PresentationRandom.Draw(10);
                                 CombatMap.Current.ChangeViewTo(path2.X + random4 - 5, path.Y + random3 - 5, mapLevel: CombatMap.Current.ViewMapLevel);
                                 break;
                             case >= 90 and <= 119:
                                 Point3D? path3 = Path[0];
-                                int random5 = Random((119 - Frame) / 3);
+                                int random5 = PresentationRandom.Draw((119 - Frame) / 3);
                                 Point3D? path4 = Path[0];
-                                int random6 = Random((119 - Frame) / 3);
+                                int random6 = PresentationRandom.Draw((119 - Frame) / 3);
                                 CombatMap.Current.ChangeViewTo(path4.X + random6 - ((119 - Frame) / 6), path3.Y + random5 - ((119 - Frame) / 6), mapLevel: CombatMap.Current.ViewMapLevel);
                                 break;
                             case 120:
@@ -1542,8 +1541,8 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                             effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                             int hexY = CombatMap.Current.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexY;
                                             HexGeometry.HexToPixel(CombatMap.Current.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexX, hexY, out j, out k);
-                                            j = Random(20) + j + 6;
-                                            k = Random(20) + k + 6;
+                                            j = PresentationRandom.Draw(20) + j + 6;
+                                            k = PresentationRandom.Draw(20) + k + 6;
                                             Point3DList path50 = effect.Path;
                                             EffectPaths.MakeLinePath(j, k - 100, j, k, steps: 50, list: path50);
                                             effect.Path = path50;
@@ -1633,12 +1632,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                                 if (Target is not null && Target.GetEnabled())
                                 {
-                                    int random = Random(2);
+                                    int random = PresentationRandom.Draw(2);
                                     Target.UnitHexSprite.OffsetY = random + -(Frame * 3 / 2) - 1;
                                     Target.UnitHexSprite.Busy = true;
                                 }
 
-                                j = Random(6) + 20;
+                                j = DelphiRandom.Random(6) + 20;
                                 {
                                     i = 1;
                                     int last = j - 1;
@@ -1647,9 +1646,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
-                                        speed = (float)((double)(Random(10) + 10) / 10);
+                                        speed = (float)((double)(PresentationRandom.Draw(10) + 10) / 10);
                                         gravity = (float)0.5;
-                                        vz = (float)((double)(Random(50) + (Frame * 3 * 0.5)) / 10);
+                                        vz = (float)((double)(DelphiRandom.Random(50) + (Frame * 3 * 0.5)) / 10);
                                         z = 0;
                                         Point3D? path = Path[0];
                                         Point3DList path53 = effect.Path;
