@@ -2,6 +2,12 @@
   <!-- Defaults for every project under src/. Nullable is on by default (issue 256).
        A file that is not nullable-clean carries a file-level nullable disable directive. -->
   <PropertyGroup>
+    <!-- The artifacts layout (issue 480). This property is set here, in Directory.Build.props,
+         so the SDK reads it before it chooses output paths. A project writes
+         artifacts/bin/<Project>/<configuration>/, artifacts/obj/<Project>/<configuration>/
+         and artifacts/publish/<Project>/<configuration>/. <Project> is the project file name
+         without the extension. <configuration> is the MSBuild configuration in lower case. -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
