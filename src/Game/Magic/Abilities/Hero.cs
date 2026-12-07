@@ -2018,6 +2018,13 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
     // Hero.PAS:2104
     public int CastingTurns(Spell? spell)
     {
+        // The spell book entry asks for this count. A ready prepared spell is cast
+        // on this turn, so that entry reads instant.
+        if (spell is not null && spell.SpellId == CastingSpellId && CastingReady())
+        {
+            return 0;
+        }
+
         int mana = CastingMana(spell);
         int points = CastingPoints + CastingManaValue;
         if (GetCastingPointsMax() < points)
