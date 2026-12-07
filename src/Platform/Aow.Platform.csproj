@@ -16,7 +16,18 @@
   <ItemGroup>
     <ProjectReference Include="..\Rtl\Aow.Rtl.csproj" />
     <ProjectReference Include="..\Game\Aow.Game.csproj" />
+    <ProjectReference Include="..\AppIcon\Aow.AppIcon.csproj" />
   </ItemGroup>
+  <Import Project="..\IconTool\AowIcons.targets" />
+  <!-- Before AssignTargetPaths, so the PNG receives a manifest name and reaches the compiler. -->
+  <Target Name="EmbedAowIcon" BeforeTargets="AssignTargetPaths" DependsOnTargets="GenerateAowIcons">
+    <Error Condition="!Exists('$(AowIconDir)/256.png')" Text="The window icon PNG was not generated." />
+    <ItemGroup>
+      <EmbeddedResource Include="$(AowIconDir)/256.png">
+        <LogicalName>Aow.Platform.WindowIcon.png</LogicalName>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
   <!-- Native libraries built by vcpkg from the repository's vcpkg.json (README, "Native libraries").
        They are copied next to the game when present. Without them the port runs silent. -->
   <PropertyGroup>

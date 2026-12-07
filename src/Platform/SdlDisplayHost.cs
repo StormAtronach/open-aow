@@ -12,6 +12,15 @@ namespace Aow.Platform;
 public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 {
     private static int s_owned;
+
+    /// <summary>
+    /// Test seam. False is a driver that declines the window icon. Null calls SDL.
+    /// </summary>
+    internal static bool? IconAcceptedForTests { get; set; }
+
+    /// <summary>Test seam. True throws while preparing the icon, the same failure as a damaged PNG.</summary>
+    internal static bool FailIconLoadForTests { get; set; }
+
     private readonly int _thread = Environment.CurrentManagedThreadId;
     private SDL_Window* _window;
     private SDL_Renderer* _renderer;
@@ -40,6 +49,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
         try
         {
+            // The application id matches the macOS bundle identifier and the Linux desktop file name.
+            SdlApplication.Apply();
             // Real pixels on a scaled Windows desktop, instead of a bitmap the system stretches.
             _ = SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
             Check(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO));
@@ -52,6 +63,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             {
                 throw Error();
             }
+
+            // The window icon is decoration. A driver that declines it, and a damaged PNG, leave the game running.
+            ApplyWindowIcon(_window);
 
             _renderer = SDL_CreateRenderer(_window, name: (byte*)null);
             if (_renderer is null)
@@ -87,6 +101,33 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             Dispose();
             throw;
         }
+    }
+
+    private static void ApplyWindowIcon(SDL_Window* window)
+    {
+        try
+        {
+            if (FailIconLoadForTests)
+            {
+                throw new InvalidOperationException("The window icon failed to decode.");
+            }
+
+            bool accepted = IconAcceptedForTests ?? SetWindowIcon(window);
+            if (!accepted)
+            {
+                HostLog.Warning(RtlHost.Logger, text: $"SDL: window icon declined: {SDL_GetError()}");
+            }
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning(RtlHost.Logger, text: $"SDL: window icon unavailable: {exception.Message}");
+        }
+    }
+
+    private static bool SetWindowIcon(SDL_Window* window)
+    {
+        using IconSurface icon = IconSurface.Create();
+        return SDL_SetWindowIcon(window, icon: icon.Surface);
     }
 
     private static InvalidOperationException Error() => new($"SDL: {SDL_GetError()}");
@@ -838,6 +879,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         }
 
         SDL_Quit();
+        IconAcceptedForTests = null;
+        FailIconLoadForTests = false;
         _window = null;
         _renderer = null;
         _texture = null;
