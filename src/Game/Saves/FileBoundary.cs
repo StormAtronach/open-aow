@@ -432,8 +432,11 @@ public static class FileBoundary
         return RtlHost.Files.FileExists(own) ? own : fileName;
     }
 
-    /// <summary>Whether a file lies directly in an EmailIn directory.</summary>
-    public static bool IsEmailExchange(string fileName) => DelphiTextCompare.CompareText(DelphiPaths.ExtractFileName(DelphiPaths.ExtractFileDir(DelphiPaths.ExpandFileName(fileName))), "EmailIn") == 0;
+    /// <summary>Whether a file lies directly in an EmailIn directory. The expanded
+    /// name takes the Delphi form first, as the stored set names do, because the
+    /// Delphi path routines split on a backslash and a colon only and a native
+    /// expanded name on a non-Windows host holds slashes.</summary>
+    public static bool IsEmailExchange(string fileName) => DelphiTextCompare.CompareText(DelphiPaths.ExtractFileName(DelphiPaths.ExtractFileDir(DelphiPaths.ExpandFileName(fileName).Replace('/', '\\'))), "EmailIn") == 0;
 
     /// <summary>
     /// The names of the documents of a kind in a directory, for a listing that loads each one

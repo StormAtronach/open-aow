@@ -194,7 +194,7 @@ public partial class CustomImageLibrary : Component
 
         Reloading = false;
         SetCapacity(0);
-        PaletteManager.Clear();
+        PaletteManager?.Clear();
         if (_changeLock == 0)
         {
             CallOnChangeEvent();
@@ -308,8 +308,7 @@ public partial class CustomImageLibrary : Component
     {
         ImageLibraryHeader header = default;
         int startPosition = (int)stream.Position;
-        string swapName = $"{ExtractFilePath(Application.ExeName)}\\SWAP.$$$";
-        Stream swap = OpenFile(swapName, mode: FileOpenMode.Create);
+        Stream swap = new MemoryStream();
         try
         {
             Status |= ImageLibraryStatuses.Saving;
@@ -348,7 +347,6 @@ public partial class CustomImageLibrary : Component
         {
             Status &= ~ImageLibraryStatuses.Saving;
             swap?.Dispose();
-            _ = RtlHost.Files.DeleteFile(swapName);
         }
     }
 

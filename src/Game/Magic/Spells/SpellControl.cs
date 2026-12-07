@@ -133,6 +133,11 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     // Spells.PAS:651
     public void UnregisterAll()
     {
+        if (RegisteredSpells is null)
+        {
+            return;
+        }
+
         for (int i = RegisteredSpells.Count - 1; i >= 0; i--)
         {
             if (RegisteredSpells[i] is not null)

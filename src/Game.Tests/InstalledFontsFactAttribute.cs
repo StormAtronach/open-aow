@@ -20,7 +20,7 @@ public sealed class InstalledFontsFactAttribute : FactAttribute
             return;
         }
 
-        if (!Directory.Exists(Fonts) || !Directory.EnumerateFiles(Fonts, searchPattern: "*.ILB").Any())
+        if (!Directory.Exists(Fonts) || !InstalledLibraryFiles.FromFolder(Fonts).Any())
         {
             Skip = ConfiguredPaths.AbsentGameContentMessage("Installed fonts", location: Fonts);
         }

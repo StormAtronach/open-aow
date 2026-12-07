@@ -346,6 +346,7 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         }
 
         DirectoryInfo user = Directory.CreateTempSubdirectory("openaow-454-");
+        InstalledGameGuard guard = new(InstalledSave.Root);
         Dialogs dialogs = new();
         try
         {
@@ -398,6 +399,7 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
             Assert.Equal((1_000, 700), BackSurface());
             Assert.Equal(scale, host.Display.Scale);
             Assert.Empty(dialogs.Texts);
+            guard.Verify();
         }
         finally
         {

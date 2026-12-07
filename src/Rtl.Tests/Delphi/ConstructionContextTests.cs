@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging;
 
 namespace Aow.Rtl.Tests;
 
@@ -162,6 +163,9 @@ public sealed class ConstructionContextTests
         }
     }
 
+    // The recorded Delphi fact lets a destructor exception replace the construction
+    // exception. Issue 477 breaks with that row on purpose: a failed construction
+    // keeps its own exception, and the cleanup failure goes on record beside it.
     private sealed class Throwing : Base
     {
         private Throwing(ConstructionContext context, ConstructionTrace trace) : base(context, trace, failAt: 0) => throw new Construct("original");
@@ -269,7 +273,7 @@ public sealed class ConstructionContextTests
         {
             throwing = Throwing.New(trace);
         }
-        catch (Cleanup e)
+        catch (Construct e)
         {
             trace.Fact("throwing_exception_class", value: e.GetType().Name);
             trace.Fact("throwing_exception", value: e.Message);
@@ -303,6 +307,53 @@ public sealed class ConstructionContextTests
     private sealed class Counted(Action destroy) : IDisposable
     {
         public void Dispose() => destroy();
+    }
+
+    [Fact]
+    public void FailedConstructionKeepsOriginalExceptionWhenCleanupThrows()
+    {
+        int destroys = 0;
+        Construct original = new("part way");
+        Cleanup cleanup = new("cleanup");
+        using CollectingLoggerFactory logs = new();
+        using (RtlHost.IsolateLoggerFactory(logs))
+        {
+            Construct error = Assert.Throws<Construct>(() => ConstructionContext.Create<Counted>(context =>
+            {
+                Counted value = new(() =>
+                {
+                    destroys++;
+                    throw cleanup;
+                });
+                context.Capture(value);
+                throw original;
+            }));
+            Assert.Same(original, error);
+            Assert.Equal(1, destroys);
+            Assert.Same(cleanup, error.Data["Aow.ConstructionCleanupError"]);
+        }
+
+        Assert.Contains(logs.Exceptions, item => ReferenceEquals(item, cleanup));
+    }
+
+    private sealed class CollectingLoggerFactory : ILoggerFactory
+    {
+        internal List<Exception?> Exceptions { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => new Collector(Exceptions);
+
+        public void AddProvider(ILoggerProvider provider) { }
+
+        public void Dispose() { }
+
+        private sealed class Collector(List<Exception?> exceptions) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => exceptions.Add(exception);
+        }
     }
 
     [Fact]
@@ -346,14 +397,7 @@ public sealed class ConstructionContextTests
             context.Capture(value);
             throw new Construct("original");
         }));
-        if (throwInDestroy)
-        {
-            _ = Assert.IsType<Cleanup>(error);
-        }
-        else
-        {
-            _ = Assert.IsType<Construct>(error);
-        }
+        _ = Assert.IsType<Construct>(error);
 
         saved!.Fail();
         Assert.Equal(1, destroys);
@@ -464,8 +508,8 @@ base_body 10
 base_unwind done
 throwing_destroy enter
 base_destroy 10
-throwing_exception_class Cleanup
-throwing_exception replacement
+throwing_exception_class Construct
+throwing_exception original
 throwing_result_nil 1
 virtual_derived_value 0
 virtual_after 77

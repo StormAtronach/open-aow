@@ -409,6 +409,11 @@ internal class SdlSample : Sample
 
     public override void Stop()
     {
+        if (_mixer is null)
+        {
+            return;
+        }
+
         lock (_mixer.Sync)
         {
             _voice?.Playing = false;

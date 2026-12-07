@@ -265,9 +265,7 @@ public sealed class ShowInfoTests(ITestOutputHelper output)
     [InstalledLibrariesFact]
     public void EveryInstalledImageWritesItsShowInfoBackAsTheFileHoldsIt()
     {
-        string[] files = [.. InstalledLibrariesFactAttribute.Folders
-            .SelectMany(folder => Directory.EnumerateFiles(folder, searchPattern: "*.ILB", searchOption: SearchOption.AllDirectories))
-            .Order(StringComparer.OrdinalIgnoreCase)];
+        string[] files = InstalledLibraryFiles.Libraries();
         List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
         ImageLibraries.LibraryImageClasses = [];
         Tally tally = new();

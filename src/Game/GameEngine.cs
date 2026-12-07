@@ -534,11 +534,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     private static void UnregisterCoreSpells(GameEngine engine)
     {
-        SpellControl control = engine.GamePack.SpellControl;
+        SpellControl? control = engine.GamePack?.SpellControl;
         engine.UnregisterEngineClasses([EngineClass.Of<SpellTokenEvent>()]);
         engine.UnregisterEngineClasses([EngineClass.Of<SpellCastEventLog>()]);
         engine.UnregisterEngineClasses([EngineClass.Of<UnitSpellTokenEvent>(), EngineClass.Of<UnitSpellCombatAction>()]);
-        control.UnregisterAll();
+        control?.UnregisterAll();
     }
 
     private void UnregisterCoreAbilities(AbilityControl control)

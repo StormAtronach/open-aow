@@ -7,7 +7,10 @@ namespace Aow.Platform;
 public sealed class LayeredFileSystem : IFileSystem
 {
     private readonly Dictionary<string, string> _rootTree = [with(StringComparer.OrdinalIgnoreCase)];
-    private readonly Dictionary<string, string[]> _userListings = [with(StringComparer.OrdinalIgnoreCase)];
+    // The cache keys are locations built from listed entries, in on-disk case,
+    // so an ordinal key loses no hit and two folders that differ only in case
+    // never share one listing.
+    private readonly Dictionary<string, string[]> _userListings = [with(StringComparer.Ordinal)];
     private string _current = "";
     private readonly string[] _userOnly;
 
@@ -212,7 +215,8 @@ public sealed class LayeredFileSystem : IFileSystem
                 _userListings[location] = entries = [.. Directory.GetFileSystemEntries(location).Order(StringComparer.Ordinal)];
             }
 
-            string? match = entries.FirstOrDefault(e => Same(Path.GetFileName(e), part));
+            string? match = entries.FirstOrDefault(e => string.Equals(Path.GetFileName(e), part, comparisonType: StringComparison.Ordinal))
+                ?? entries.FirstOrDefault(e => Same(Path.GetFileName(e), part));
             if (match is null)
             {
                 return null;
@@ -236,7 +240,20 @@ public sealed class LayeredFileSystem : IFileSystem
                 return null;
             }
         }
-        return UserLocation(relative) ?? (Same(GameRoot, UserDirectory) ? null : _rootTree.GetValueOrDefault(relative));
+        if (UserLocation(relative) is { } user)
+        {
+            return user;
+        }
+
+        if (Same(GameRoot, UserDirectory))
+        {
+            return null;
+        }
+
+        // The snapshot registers every directory of the install as a key of
+        // the root tree, so a directory test and a current directory read the
+        // entry itself and no prefix fallback takes part.
+        return _rootTree.GetValueOrDefault(relative);
     }
 
     private string WriteLocation(string relative)
@@ -244,7 +261,9 @@ public sealed class LayeredFileSystem : IFileSystem
         string location = UserDirectory;
         foreach (string part in relative.Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
         {
-            string? match = Directory.Exists(location) ? Directory.EnumerateFileSystemEntries(location).Order(StringComparer.Ordinal).FirstOrDefault(e => Same(Path.GetFileName(e), part)) : null;
+            string[] entries = Directory.Exists(location) ? [.. Directory.EnumerateFileSystemEntries(location).Order(StringComparer.Ordinal)] : [];
+            string? match = entries.FirstOrDefault(e => string.Equals(Path.GetFileName(e), part, comparisonType: StringComparison.Ordinal))
+                ?? entries.FirstOrDefault(e => Same(Path.GetFileName(e), part));
             location = match ?? Path.Combine(location, part);
             if (match is not null)
             {

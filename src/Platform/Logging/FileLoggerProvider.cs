@@ -106,7 +106,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
     private static void RollFiles(FileLoggerSettings settings, string current)
     {
-        foreach (string path in Directory.EnumerateFiles(settings.Directory, searchPattern: "openaow.*.log"))
+        foreach (string path in Directory.EnumerateFiles(settings.Directory, searchPattern: "openaow.*.log", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }))
         {
             if (int.TryParse(Path.GetFileNameWithoutExtension(path).AsSpan("openaow.".Length), style: NumberStyles.Integer, provider: CultureInfo.InvariantCulture, result: out int index) && index > settings.RetainedFileCount)
             {

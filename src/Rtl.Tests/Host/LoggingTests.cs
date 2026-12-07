@@ -153,7 +153,7 @@ public sealed class LoggingTests
     }
 
     [Fact]
-    public void LockedCurrentLogUsesProcessFileAndDisposalDropsLateEntries()
+    public void LockedCurrentLogUsesProcessFileOnWindowsKeepsTheNameOnNonWindowsAndDisposalDropsLateEntries()
     {
         string root = TemporaryDirectory();
         try
@@ -162,9 +162,23 @@ public sealed class LoggingTests
             _ = Directory.CreateDirectory(root);
             using FileStream held = new(current, mode: FileMode.Create, access: FileAccess.Write, share: FileShare.Read);
             FileLoggerProvider provider = new(new(root, RetainedFileCount: 10));
-            Assert.NotEqual(current, provider.FilePath);
-            Assert.Equal(Path.Combine(root, $"openaow.{Environment.ProcessId}.log"), provider.FilePath);
-            Assert.False(File.Exists(Path.Combine(root, "openaow.1.log")));
+            if (OperatingSystem.IsWindows())
+            {
+                // A held log is locked on Windows, so the provider takes the process file
+                // and the held file stays in place.
+                Assert.NotEqual(current, provider.FilePath);
+                Assert.Equal(Path.Combine(root, $"openaow.{Environment.ProcessId}.log"), provider.FilePath);
+                Assert.False(File.Exists(Path.Combine(root, "openaow.1.log")));
+            }
+            else
+            {
+                // Non-Windows locks are advisory on Linux and macOS, so the held log
+                // opens, rolls to the first retained name, and the provider keeps the
+                // current name. A second provider over a held log then truncates the
+                // first log instead of taking the process file.
+                Assert.Equal(current, provider.FilePath);
+                Assert.True(File.Exists(Path.Combine(root, "openaow.1.log")));
+            }
             ILogger logger = provider.CreateLogger("Test");
             HostLog.Information(logger, text: "process");
             provider.Dispose();

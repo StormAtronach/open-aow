@@ -51,7 +51,7 @@ public sealed class OwnExtensionWriteTests
         new PlayerControl(null) { Holder = EngineFixture.Engine }.AutoSave();
         FileLogRecord write = Assert.Single(_log);
         Assert.Equal("write", write.Report.Operation);
-        Assert.Equal(Save("autosave.oasg"), write.Path, ignoreCase: true);
+        Assert.Equal(Save("autosave.oasg"), write.Path.Replace('\\', Path.DirectorySeparatorChar), ignoreCase: true);
         Assert.False(File.Exists(Save("autosave.asg")));
     });
 
@@ -64,7 +64,7 @@ public sealed class OwnExtensionWriteTests
         {
             Assert.False(RtlHost.WritesOwnExtensions);
             new PlayerControl(null) { Holder = EngineFixture.Engine }.AutoSave();
-            Assert.Equal(Save("autosave.asg"), Assert.Single(_log).Path, ignoreCase: true);
+            Assert.Equal(Save("autosave.asg"), Assert.Single(_log).Path.Replace('\\', Path.DirectorySeparatorChar), ignoreCase: true);
             Assert.Equal(Save("Foo.asg"), FileBoundary.WriteName(Save("Foo.asg")));
             Assert.Equal(".acg", FileBoundary.WriteExtension(DocumentKind.CampaignSave));
         }

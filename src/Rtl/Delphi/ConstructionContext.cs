@@ -5,10 +5,15 @@ namespace Aow.Rtl;
 // this failure boundary. Independently allocated children use their own factory and context.
 public sealed class ConstructionContext
 {
+    // The key under which Create records a cleanup failure on the construction exception.
+    public const string CleanupErrorKey = "Aow.ConstructionCleanupError";
+
     public object? State { get; set; }
 
     private object? _instance;
     private bool _finished;
+
+    internal Exception? CleanupError { get; private set; }
 
     public static T Create<T>(Func<ConstructionContext, T> construct) where T : class
     {
@@ -19,9 +24,14 @@ public sealed class ConstructionContext
             context.Complete();
             return result;
         }
-        catch
+        catch (Exception constructionError)
         {
             context.Fail();
+            if (context.CleanupError is { } cleanupError)
+            {
+                constructionError.Data[CleanupErrorKey] = cleanupError;
+            }
+
             throw;
         }
     }
@@ -35,9 +45,14 @@ public sealed class ConstructionContext
             context.Complete();
             return result;
         }
-        catch
+        catch (Exception constructionError)
         {
             context.Fail();
+            if (context.CleanupError is { } cleanupError)
+            {
+                constructionError.Data[CleanupErrorKey] = cleanupError;
+            }
+
             throw;
         }
     }
@@ -70,6 +85,16 @@ public sealed class ConstructionContext
         // Release and close before virtual dispatch, including a reentrant or throwing destructor.
         _instance = null;
         _finished = true;
-        (failed as IDisposable)?.Dispose();
+        try
+        {
+            (failed as IDisposable)?.Dispose();
+        }
+        catch (Exception cleanupError)
+        {
+            // Cleanup of a half-built object never replaces the construction exception.
+            // The failure stays on record beside it and in the host log.
+            CleanupError = cleanupError;
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: cleanupError);
+        }
     }
 }

@@ -132,25 +132,25 @@ public partial class GameMap : OwningNode, IEngineAttachment
         ScannerIconsChanged = null;
         LockTerrainChangedEvent();
         Status |= HexSpriteMapStatuses.Destroying;
-        Selection.ClearSelectedHandlers();
-        Selection.OnDeselectStore.Clear();
-        Selection.SetControlStyle(EngineServices.Shared);
-        Selection.UnselectAll();
-        DestroyEventsStore.Raise(this, e: EventArgs.Empty);
+        Selection?.ClearSelectedHandlers();
+        Selection?.OnDeselectStore.Clear();
+        Selection?.SetControlStyle(EngineServices.Shared);
+        Selection?.UnselectAll();
+        DestroyEventsStore?.Raise(this, e: EventArgs.Empty);
         HexSpriteChanged = null;
-        StaticVisibleHexSprite.QuickClear();
-        DynamicVisibleHexSprite.QuickClear();
-        StaticFixedVisibleHexSprite.QuickClear();
-        DynamicFixedVisibleHexSprite.QuickClear();
+        StaticVisibleHexSprite?.QuickClear();
+        DynamicVisibleHexSprite?.QuickClear();
+        StaticFixedVisibleHexSprite?.QuickClear();
+        DynamicFixedVisibleHexSprite?.QuickClear();
         IMapRelease.WalkReleaseMapBelow(this);
-        NewFrameEventsStore.Clear();
+        NewFrameEventsStore?.Clear();
         base.Dispose();
         HexSpriteChanged = null;
         TerrainChanged = null;
         ViewPortChanged = null;
-        NewFrameEventsStore.Clear();
+        NewFrameEventsStore?.Clear();
         Mouse?.Dispose();
-        DestroyEventsStore.Clear();
+        DestroyEventsStore?.Clear();
         UnlockTerrainChangedEvent();
         ShowingMessage = null;
         MapChanged = null;
@@ -231,12 +231,15 @@ public partial class GameMap : OwningNode, IEngineAttachment
     // HSMAP.PAS:81
     public override void Clear()
     {
-        StaticVisibleHexSprite.QuickClear();
-        DynamicVisibleHexSprite.QuickClear();
-        Selection.QuickClear();
+        StaticVisibleHexSprite?.QuickClear();
+        DynamicVisibleHexSprite?.QuickClear();
+        Selection?.QuickClear();
         base.Clear();
         MapContainer = null;
-        ClearViewPort();
+        if (StaticVisibleHexSprite is not null && DynamicVisibleHexSprite is not null)
+        {
+            ClearViewPort();
+        }
     }
 
     // HSMAP.PAS:189. The map takes its engine before the nodes below it and resets its mouse

@@ -93,7 +93,7 @@ public class Sample : IDisposable
         SampleData?.Release();
 
         SampleData = null;
-        _ = AudioHost.SampleList.Remove(this);
+        _ = AudioHost.SampleList?.Remove(this);
     }
 
     // Sound.pas:774

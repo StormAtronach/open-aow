@@ -114,7 +114,7 @@ public class CombatMap : GameMap
     // AoWTC.pas:2213 around AoWHSMap.PAS:914.
     public override void Dispose()
     {
-        while (Effects.Count > 0)
+        while (Effects is not null && Effects.Count > 0)
         {
             BattleEffectSprite effect = Effects[0];
             _ = DynamicFixedVisibleHexSprite.RemoveChild(effect);

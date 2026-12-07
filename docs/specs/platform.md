@@ -205,6 +205,11 @@ when the codec was missing.
    `IMAGES\SCENES\INTRO.AVI` against an install that has `Images\Scenes\Intro.avi`. The service
    resolves each path component against the directory's entries with an ordinal case-insensitive
    compare and caches the directory listings. The game root's own tree is read once at startup.
+   On non-Windows hosts a single name part holds no backslash and no colon. The game stores its
+   startup directory and its set name in Delphi form, where both characters read as separators,
+   and the file service reads them as separators at open time. A folder or file with such a
+   character in its name gets no support on those hosts. The shipped data holds no such names,
+   and a Windows name part bars both characters already.
 3. An emulated current directory. The game calls `SetCurrentDir` 20 times and `GetCurrentDir` 8
    times: to the startup directory, to `Scenario\Custom\`, `Scenario\Campaign\`, `Int\Scenes`,
    `EmailIn\`, `Songs`, and the file dialog (`AoWFileDialog`) browses with `SetCurrentDir('..')`,

@@ -77134,8 +77134,8 @@
     ]
   },
   "debug": {
-    "ExceptionType": "System.NullReferenceException",
-    "ExceptionMessage": "Object reference not set to an instance of an object.",
+    "ExceptionType": "System.IO.InvalidDataException",
+    "ExceptionMessage": "injected debug-mode settings failure",
     "StateAtCaller": {
       "AoWHSSet": false,
       "BaseImageLibraryPath": "",
@@ -77143,9 +77143,7 @@
       "LocalizationStartupDirectory": ""
     },
     "ObjectsAtCaller": null,
-    "DestroyExceptionFrames": [
-      "GameEngine"
-    ],
+    "DestroyExceptionFrames": [],
     "StateAfterDestruction": {
       "AoWHSSet": false,
       "BaseImageLibraryPath": "",
@@ -77167,15 +77165,15 @@
       },
       {
         "Call": "throw",
-        "Argument": "System.NullReferenceException: Object reference not set to an instance of an object.",
+        "Argument": "System.IO.InvalidDataException: injected debug-mode settings failure",
         "Set": false,
         "DestroyFrames": []
       }
     ]
   },
   "dictionary": {
-    "ExceptionType": "System.NullReferenceException",
-    "ExceptionMessage": "Object reference not set to an instance of an object.",
+    "ExceptionType": "System.IO.InvalidDataException",
+    "ExceptionMessage": "Invalid MLD header",
     "StateAtCaller": {
       "AoWHSSet": false,
       "BaseImageLibraryPath": "$root/",
@@ -77183,9 +77181,7 @@
       "LocalizationStartupDirectory": ""
     },
     "ObjectsAtCaller": null,
-    "DestroyExceptionFrames": [
-      "GameEngine"
-    ],
+    "DestroyExceptionFrames": [],
     "StateAfterDestruction": {
       "AoWHSSet": false,
       "BaseImageLibraryPath": "$root/",
@@ -77249,15 +77245,15 @@
       },
       {
         "Call": "throw",
-        "Argument": "System.NullReferenceException: Object reference not set to an instance of an object.",
+        "Argument": "System.IO.InvalidDataException: Invalid MLD header",
         "Set": false,
         "DestroyFrames": []
       }
     ]
   },
   "images": {
-    "ExceptionType": "System.NullReferenceException",
-    "ExceptionMessage": "Object reference not set to an instance of an object.",
+    "ExceptionType": "System.IO.InvalidDataException",
+    "ExceptionMessage": "injected IMAGES search failure",
     "StateAtCaller": {
       "AoWHSSet": false,
       "BaseImageLibraryPath": "$root/",
@@ -77265,9 +77261,7 @@
       "LocalizationStartupDirectory": "$root"
     },
     "ObjectsAtCaller": null,
-    "DestroyExceptionFrames": [
-      "GameEngine"
-    ],
+    "DestroyExceptionFrames": [],
     "StateAfterDestruction": {
       "AoWHSSet": false,
       "BaseImageLibraryPath": "$root/",
@@ -77355,15 +77349,13 @@
       },
       {
         "Call": "throw",
-        "Argument": "System.NullReferenceException: Object reference not set to an instance of an object.",
+        "Argument": "System.IO.InvalidDataException: injected IMAGES search failure",
         "Set": false,
-        "DestroyFrames": [
-          "GamePack"
-        ]
+        "DestroyFrames": []
       },
       {
         "Call": "throw",
-        "Argument": "System.NullReferenceException: Object reference not set to an instance of an object.",
+        "Argument": "System.IO.InvalidDataException: injected IMAGES search failure",
         "Set": false,
         "DestroyFrames": []
       }

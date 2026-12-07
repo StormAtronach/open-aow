@@ -294,6 +294,11 @@ public class PlayerCropStructure : PlayerStructure
     // Crops.pas:420
     public int GetCropCount()
     {
+        if (Resource.CropLocations is null)
+        {
+            return 0;
+        }
+
         int x = default;
         int y = default;
         int result = 0;
@@ -326,7 +331,12 @@ public class PlayerCropStructure : PlayerStructure
             MapLevel mapLevel = Owner.Owner;
             DelphiList<Crop> crops = [];
             UInt16List locations = [];
-            locations.Assign(Resource.CropLocations);
+            // A structure removed after its resource died has no crop locations
+            // left to release. The resource clears the list in its disposal.
+            if (Resource.CropLocations is { } cropLocations)
+            {
+                locations.Assign(cropLocations);
+            }
             int i = locations.Count - 1;
             int x = default;
             int y = default;
