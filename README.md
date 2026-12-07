@@ -269,3 +269,72 @@ Flags, one per line:
 - `--scale 2`
 - `--fullscreen`
 - `--mute`
+
+## Application icon
+
+The picture is `assets/icon/openaow.webp`, a red dragon at 1024 by 1024. The build turns that
+picture into PNGs. Those PNGs are build output. The repository stores the WebP and the Windows
+`openaow.ico` only.
+
+On Windows the executable keeps `assets/icon/openaow.ico`, and the running game also sets the
+window icon through SDL.
+
+On macOS an executable cannot carry an icon. Publish writes an application bundle in the publish
+directory:
+
+```sh
+dotnet publish src/Aow -c Release -r osx-arm64
+dotnet publish src/Aow -c Release -r osx-x64
+```
+
+`OpenAoW.app/Contents/MacOS` holds the published game.
+`OpenAoW.app/Contents/Resources/OpenAoW.icns` is the icon, built from the PNGs.
+`OpenAoW.app/Contents/Info.plist` sets `CFBundleName` to OpenAoW, `CFBundleIdentifier` to
+`io.github.int19h.OpenAoW`, the version, the executable `Aow`, the icon file and
+`LSMinimumSystemVersion` 15.0. `NSHighResolutionCapable` is true.
+A publish on macOS signs the bundle with an ad-hoc signature as its last step.
+A bundle built on Windows or Linux has no signature. On the Mac, before the first launch, run
+`codesign --force --deep --sign - OpenAoW.app` from the publish directory.
+`dotnet run` sets the same icon on the window through SDL, which the Dock shows for the running
+process. A driver that declines the icon leaves the game running.
+
+On Linux, publish for a Linux runtime writes a desktop entry and a hicolor icon set into the
+publish directory:
+
+```sh
+dotnet publish src/Aow -c Release -r linux-x64
+```
+
+`io.github.int19h.OpenAoW.desktop` uses that id as `StartupWMClass` and as the icon name. The game
+sets the same id with `SDL_APP_ID` before it creates the window, so X11 and Wayland match the
+running game to this entry. The PNGs are under `icons/hicolor/<size>/apps/`. `README-linux.txt`
+in the publish directory gives the install commands. From the publish directory, for the current
+user. The commands use `XDG_DATA_HOME` when it is set, and `.local/share` under the home directory
+when it is not. A path with a space or an ampersand stays one argument.
+
+```sh
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+install -d "$data/applications" "$data/icons"
+exec_path="$(pwd)/Aow"
+escaped=$(printf '%s' "$exec_path" | sed 's/[\\"$`]/\\&/g')
+dest="$data/applications/io.github.int19h.OpenAoW.desktop"
+: > "$dest"
+while IFS= read -r line
+do
+  if [ "$line" = "Exec=Aow" ]
+  then
+    printf 'Exec="%s"\n' "$escaped" >> "$dest"
+  else
+    printf '%s\n' "$line" >> "$dest"
+  fi
+done < io.github.int19h.OpenAoW.desktop
+cp -a icons/hicolor/. "$data/icons/hicolor/"
+if command -v update-desktop-database >/dev/null 2>&1
+then
+  update-desktop-database "$data/applications"
+fi
+```
+
+`Exec` then points at the `Aow` binary in that directory. After a move of the directory, run the
+commands again from the new place. X11 also reads the window icon SDL sets at run time. Wayland
+reads the icon from the installed desktop entry.

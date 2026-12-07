@@ -8,4 +8,16 @@
   <ItemGroup>
     <ProjectReference Include="../Platform/Aow.Platform.csproj" />
   </ItemGroup>
+  <Import Project="../IconTool/AowIcons.targets" />
+  <!-- After a macOS or Linux publish, write the bundle or the desktop entry. Windows keeps ApplicationIcon. -->
+  <Target Name="IntegratePublishedLaunchers"
+          AfterTargets="Publish"
+          DependsOnTargets="ResolveAowIconTool"
+          Condition="'$(RuntimeIdentifier)' != '' and !$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win'))">
+    <PropertyGroup>
+      <_AowPublishOut>$([System.IO.Path]::TrimEndingDirectorySeparator('$(PublishDir)'))</_AowPublishOut>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(AowIconDir)/done.stamp')" Text="The icon set was not generated." />
+    <Exec Command="dotnet exec &quot;$(AowIconToolDll)&quot; integrate --publish &quot;$(_AowPublishOut)&quot; --rid $(RuntimeIdentifier) --icons &quot;$(AowIconDir)&quot; --version $(Version)" />
+  </Target>
 </Project>

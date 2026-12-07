@@ -90,6 +90,12 @@ size in pixels divided by the scale when windowed, and the image size in full sc
 to the nearest edge pixel (`graphics.md` 7.4). `HasFocus` is the keyboard focus flag.
 `ShowSystemCursor` toggles `SDL_ShowCursor`.
 
+The application id is `io.github.int19h.OpenAoW`. The macOS bundle identifier, the Linux desktop
+file name, `StartupWMClass` and `SDL_APP_ID` all use that id. The host calls `SDL_SetAppMetadata`
+and sets `SDL_APP_ID` before `SDL_Init`. The window is created hidden, the host sets the icon
+from the embedded PNG, and then the host shows the window. A driver that declines the icon logs
+the fact and continues. The headless host (section 10) creates no window and is unaffected.
+
 `Present` waits for the vertical blank (`SDL_SetRenderVSync` with interval 1), so a scrolled frame
 never tears. The game's limiter (`graphics.md` 7.2) keeps its 33 ms target, which is two refreshes
 at 60 Hz. The port's own setting `Video/VSync` (section 8) turns the wait off at 0, and

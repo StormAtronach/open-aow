@@ -7,6 +7,12 @@
   <Project Path="src/Headless/Aow.Headless.csproj" />
   <Folder Name="/src/" />
   <Folder Name="/src/Game/" />
+  <Folder Name="/src/AppIcon/">
+    <Project Path="src/AppIcon/Aow.AppIcon.csproj" />
+  </Folder>
+  <Folder Name="/src/IconTool/">
+    <Project Path="src/IconTool/Aow.IconTool.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Aow.Platform.csproj" />
   </Folder>

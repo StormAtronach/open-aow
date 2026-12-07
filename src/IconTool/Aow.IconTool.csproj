@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Aow.IconTool</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AppIcon/Aow.AppIcon.csproj" />
+    <ProjectReference Include="../Rtl/Aow.Rtl.csproj" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <!-- The main package pulls Windows and macOS native assets. The Linux package without
+         fontconfig is enough, because the tool only resizes one picture. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+  </ItemGroup>
+  <!-- The game and the platform project ask for these paths with the runtime id removed.
+       IntermediateOutputPath is relative in the classic layout, and a relative path resolves
+       against the calling project. Return full paths so both projects share one icon folder. -->
+  <Target Name="GetAowIconToolPaths" DependsOnTargets="Build" Returns="@(_AowIconToolPath)">
+    <PropertyGroup>
+      <_AowIconToolDll>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(TargetPath)'))))</_AowIconToolDll>
+      <!-- The dot keeps a trailing separator from escaping the closing quote. -->
+      <_AowIconDirectory>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath).'))))</_AowIconDirectory>
+      <_AowIconDirectory>$([System.IO.Path]::Combine('$(_AowIconDirectory)', 'aow-icon'))</_AowIconDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AowIconToolPath Include="$(_AowIconToolDll)">
+        <Kind>tool</Kind>
+      </_AowIconToolPath>
+      <_AowIconToolPath Include="$(_AowIconDirectory)">
+        <Kind>icons</Kind>
+      </_AowIconToolPath>
+    </ItemGroup>
+  </Target>
+</Project>
