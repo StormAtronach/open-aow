@@ -19,7 +19,8 @@ namespace Aow.Game.Tests;
 /// window, one window at a time, and log the window's pixel density. Limit: SDL reports full screen
 /// for a hidden window on Windows without showing it, so the full screen cases prove the flag, the
 /// sizes and the window size coming back, not a real switch of the display. A machine with pixel
-/// density 1 does not exercise the points to pixels conversion.
+/// density 1 does not exercise the points to pixels conversion. A case that asks for a scale above 1
+/// runs at the largest scale the host fits to the desktop, and its output names that scale.
 /// </summary>
 [Collection("SDL window")]
 public sealed class DesktopWindowTests(ITestOutputHelper output)
@@ -28,6 +29,13 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
 
     private unsafe void LogDensity(string label)
         => _output.WriteLine($"{label}: pixel density {SDL_GetWindowPixelDensity(SdlWindow())}, display scale {SDL_GetWindowDisplayScale(SdlWindow())}");
+
+    // The host applies its fit rule at start. The case reads the scale the host took.
+    private void LogScale(string label, int requested, int scale)
+    {
+        _output.WriteLine($"{label}: requested scale {requested}, ran at scale {scale}");
+        LogDensity(label);
+    }
 
     private sealed class Sink : IDisplayEvents
     {
@@ -118,41 +126,71 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
     [Fact]
     public void AWindowResizeSetsTheBackSurfacesToTheWindowPixelsOverTheScale()
     {
-        using Window window = new(scale: 2);
-        LogDensity("scale 2");
-        Assert.Equal((1_280, 960), WindowPixels());
+        const int requested = 2;
+        using Window window = new(scale: requested);
+        int scale = window.Host.Scale;
+        LogScale("resize", requested: requested, scale: scale);
+        Assert.InRange(scale, low: 1, high: requested);
+        _output.WriteLine($"window {640 * scale} by {480 * scale} pixels, image 640 by 480");
+        Assert.Equal((640 * scale, 480 * scale), WindowPixels());
         Assert.Equal((640, 480), window.BackSurface);
 
-        ResizeWindow(1_500, 1_100);
+        // 750 by 550 game pixels. At scale 2 the window is 1500 by 1100.
+        int grownWidth = 750 * scale;
+        int grownHeight = 550 * scale;
+        ResizeWindow(grownWidth, grownHeight);
         window.Pump();
-        Assert.Equal((1_500, 1_100), WindowPixels());
+        Assert.Equal((grownWidth, grownHeight), WindowPixels());
         Assert.Equal((750, 550), window.Host.ClientSize);
         Assert.Equal((750, 550), window.BackSurface);
         Assert.Equal((750, 550), window.Sink.Resizes[^1]);
-        Assert.Equal(2, window.Host.Scale);
+        Assert.Equal(scale, window.Host.Scale);
 
-        // A size between whole game pixels keeps the window and rounds the image down.
-        ResizeWindow(1_601, 1_203);
+        // One pixel past 800 by 601 game pixels. The window keeps that size, and the image is
+        // that size divided by the scale. At scale 1 the image is 801 by 602. At scale 2 the
+        // window is 1601 by 1203 and the image is 800 by 601.
+        int pixelWidth = (800 * scale) + 1;
+        int pixelHeight = (601 * scale) + 1;
+        ResizeWindow(pixelWidth, pixelHeight);
         window.Pump();
-        Assert.Equal((1_601, 1_203), WindowPixels());
-        Assert.Equal((800, 601), window.BackSurface);
+        _output.WriteLine($"window {pixelWidth} by {pixelHeight} pixels, image {pixelWidth / scale} by {pixelHeight / scale}");
+        Assert.Equal((pixelWidth, pixelHeight), WindowPixels());
+        Assert.Equal((pixelWidth / scale, pixelHeight / scale), window.BackSurface);
         Assert.Equal(DisplayControllerError.Ok, window.Controller.BlitSurface(1));
-        Assert.Equal(2, window.Host.Scale);
+        Assert.Equal(scale, window.Host.Scale);
+        if (scale == 1)
+        {
+            _output.WriteLine("scale 1 divides every window pixel, so this size leaves no remainder");
+        }
+        else
+        {
+            Assert.True(window.BackSurface.Width * scale < pixelWidth);
+            Assert.True(window.BackSurface.Height * scale < pixelHeight);
+        }
     }
 
     [Fact]
     public unsafe void TheWindowKeepsTheMinimumImageAtTheScale()
     {
-        using Window window = new(scale: 2);
+        const int requested = 2;
+        using Window window = new(scale: requested);
+        int scale = window.Host.Scale;
+        LogScale("minimum", requested: requested, scale: scale);
+        Assert.InRange(scale, low: 1, high: requested);
         int minimumWidth, minimumHeight;
         Assert.True(SDL_GetWindowMinimumSize(SdlWindow(), w: &minimumWidth, h: &minimumHeight));
-        Assert.Equal((ToPoints(1_280), ToPoints(960)), (minimumWidth, minimumHeight));
+        Assert.Equal((ToPoints(640 * scale), ToPoints(480 * scale)), (minimumWidth, minimumHeight));
 
-        ResizeWindow(1_500, 1_100);
+        ResizeWindow(750 * scale, 550 * scale);
         window.Pump();
-        ResizeWindow(700, 500);
+        // 700 by 500 is under the scale 2 minimum and over the scale 1 minimum. A scale whose
+        // minimum is not above 700 by 500 asks for one pixel under that minimum.
+        int belowWidth = 640 * scale > 700 ? 700 : (640 * scale) - 1;
+        int belowHeight = 480 * scale > 500 ? 500 : (480 * scale) - 1;
+        _output.WriteLine($"shrink ask {belowWidth} by {belowHeight} pixels, minimum window {640 * scale} by {480 * scale}");
+        ResizeWindow(belowWidth, belowHeight);
         window.Pump();
-        Assert.Equal((1_280, 960), WindowPixels());
+        Assert.Equal((640 * scale, 480 * scale), WindowPixels());
         Assert.Equal((640, 480), window.Host.ClientSize);
         Assert.Equal((640, 480), window.BackSurface);
     }
@@ -160,25 +198,49 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
     // Issue 137, the owner's decision: a point in the margin around the image maps to the nearest
     // edge pixel and is inside. In the window the margin is the strip the division by the scale
     // leaves over, and a point there reaches the edge pixel, where MainForm.ScrollMap scrolls.
+    // Scale 1 leaves no strip. That run checks the last pixel of the image and the name says so.
     [Fact]
-    public unsafe void APointInTheWindowedMarginMapsToTheEdgePixelAndScrolls()
+    public unsafe void APointInTheWindowedMarginMapsToTheEdgePixelAndScrollsAndHasNoMeaningAtScaleOne()
     {
-        using Window window = new(scale: 2);
-        ResizeWindow(1_601, 1_203);
+        const int requested = 2;
+        using Window window = new(scale: requested);
+        int scale = window.Host.Scale;
+        LogScale("margin", requested: requested, scale: scale);
+        Assert.InRange(scale, low: 1, high: requested);
+        // One pixel past 800 by 601 game pixels. At scale 2 the window is 1601 by 1203.
+        int pixelWidth = (800 * scale) + 1;
+        int pixelHeight = (601 * scale) + 1;
+        ResizeWindow(pixelWidth, pixelHeight);
         window.Pump();
-        Assert.Equal((800, 601), window.BackSurface);
-        SDL_WindowID id = SDL_GetWindowID(SdlWindow());
+        int imageWidth = pixelWidth / scale;
+        int imageHeight = pixelHeight / scale;
+        Assert.Equal((imageWidth, imageHeight), window.BackSurface);
         float density = SDL_GetWindowPixelDensity(SdlWindow());
-        // The image fills 1600 by 1202 pixels from the top left, so the last column and row of the
-        // window are the margin.
-        (float x, float y) = (1_600.5f / density, 1_202.5f / density);
+        float pixelX, pixelY;
+        if (scale == 1)
+        {
+            _output.WriteLine("scale 1 has no windowed margin. The point is the last pixel of the image.");
+            pixelX = pixelWidth - 0.5f;
+            pixelY = pixelHeight - 0.5f;
+        }
+        else
+        {
+            // The image fills imageWidth * scale by imageHeight * scale pixels from the top left,
+            // so the last column and row of the window are the margin.
+            pixelX = (imageWidth * scale) + 0.5f;
+            pixelY = (imageHeight * scale) + 0.5f;
+        }
+
+        _output.WriteLine($"point {pixelX} , {pixelY} pixels, image {imageWidth} by {imageHeight}, edge {imageWidth - 1} , {imageHeight - 1}");
+        SDL_WindowID id = SDL_GetWindowID(SdlWindow());
+        (float x, float y) = (pixelX / density, pixelY / density);
         SDL_Event motion = new() { motion = new SDL_MouseMotionEvent { type = SDL_EventType.SDL_EVENT_MOUSE_MOTION, windowID = id, x = x, y = y } };
         Assert.True(SDL_PushEvent(&motion), userMessage: SDL_GetError());
         SDL_Event press = new() { button = new SDL_MouseButtonEvent { type = SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN, windowID = id, button = 1, down = true, x = x, y = y } };
         Assert.True(SDL_PushEvent(&press), userMessage: SDL_GetError());
         window.Pump();
-        Assert.Equal((799, 600), window.Sink.Moves[^1]);
-        Assert.Equal((799, 600), window.Sink.Presses[^1]);
+        Assert.Equal((imageWidth - 1, imageHeight - 1), window.Sink.Moves[^1]);
+        Assert.Equal((imageWidth - 1, imageHeight - 1), window.Sink.Presses[^1]);
         // MainForm.ScrollMap scrolls right and down at the screen surface's last pixel.
         Surface screen = window.Controller.GetSurface(0)!;
         Assert.True(window.Sink.Moves[^1].X >= screen.Width - 1 && window.Sink.Moves[^1].Y >= screen.Height - 1);
@@ -303,9 +365,11 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         }
     }
 
-    // The game's switches through the video dialog and Alt+Return, on the real host at scales 1 and
-    // 2. The game's startup changes process-wide state, so the cases run in a fresh test process,
-    // which takes the scale from its environment and passes the other row.
+    // The game's switches through the video dialog and Alt+Return, on the real host. The rows ask
+    // for scales 1 and 2. The host fits a request the desktop cannot hold, and the case follows
+    // the scale the host took. The game's startup changes process-wide state, so the cases run in
+    // a fresh test process, which takes the requested scale from its environment and passes the
+    // other row.
     [InstalledTheory]
     [InlineData(1)]
     [InlineData(2)]
@@ -358,12 +422,16 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
             (int Width, int Height) BackSurface() => (form.Display.BackSurfaceWidth, form.Display.BackSurfaceHeight);
             VideoDialog video = form.UI.VideoDialog;
             Frames(3);
-            LogDensity($"game at scale {scale}");
+            int ranScale = host.Display.Scale;
+            LogDensity($"game requested scale {scale}, ran at scale {ranScale}");
+            Assert.InRange(ranScale, low: 1, high: scale);
+            _output.WriteLine($"resize {1_000 * ranScale} by {700 * ranScale} pixels, image 1000 by 700");
             Assert.False(host.Display.Fullscreen);
             Assert.Equal((640, 480), BackSurface());
 
             // The window follows the user's resize, and the layout follows the back surfaces.
-            ResizeWindow(1_000 * scale, 700 * scale);
+            // At scale 2 the window is 2000 by 1400 and the image stays 1000 by 700.
+            ResizeWindow(1_000 * ranScale, 700 * ranScale);
             Frames(2);
             Assert.Equal((1_000, 700), BackSurface());
             Assert.Equal((1_000, 700), (form.UI.General.Manager.WinWidth, form.UI.General.Manager.WinHeight));
@@ -397,7 +465,7 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
             Frames(2);
             Assert.False(host.Display.Fullscreen);
             Assert.Equal((1_000, 700), BackSurface());
-            Assert.Equal(scale, host.Display.Scale);
+            Assert.Equal(ranScale, host.Display.Scale);
             Assert.Empty(dialogs.Texts);
             guard.Verify();
         }
