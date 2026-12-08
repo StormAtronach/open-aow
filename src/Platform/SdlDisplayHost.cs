@@ -21,6 +21,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     /// <summary>Test seam. True throws while preparing the icon, the same failure as a damaged PNG.</summary>
     internal static bool FailIconLoadForTests { get; set; }
 
+    // True after the first rejected locked pitch has been logged. Later rejected frames stay quiet.
+    private static bool s_reportedLockedPitch;
+
     private readonly int _thread = Environment.CurrentManagedThreadId;
     private SDL_Window* _window;
     private SDL_Renderer* _renderer;
@@ -473,8 +476,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             SDL_DestroyTexture(_texture);
         }
 
-        // XRGB8888 is a format the renderers sample directly. An XRGB1555 texture made SDL convert
-        // every pixel on each update. Present expands the rows itself (Rgb555Expansion).
+        // On Windows the Direct3D renderer samples XRGB8888 directly, so an update does not convert
+        // the texture. An XRGB1555 texture made that renderer convert every pixel on each update.
+        // Present expands the rows itself (Rgb555Expansion).
         _texture = SDL_CreateTexture(_renderer, format: SDL_PixelFormat.SDL_PIXELFORMAT_XRGB8888, access: SDL_TextureAccess.SDL_TEXTUREACCESS_STREAMING, w: _width, h: _height);
         if (_texture is null)
         {
@@ -482,6 +486,30 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         }
 
         Check(SDL_SetTextureScaleMode(_texture, scaleMode: SDL_ScaleMode.SDL_SCALEMODE_NEAREST));
+    }
+
+    /// <summary>Clears the once-only locked pitch log. A test calls this before it expects a record.</summary>
+    internal static void ResetReportedLockedPitchForTests() => s_reportedLockedPitch = false;
+
+    /// <summary>
+    /// True when <paramref name="texturePitch"/> cannot hold one XRGB8888 row of <paramref name="width"/>
+    /// pixels. The frame is skipped, and the first rejection in the process writes one log record.
+    /// </summary>
+    internal static bool RejectLockedPitch(int texturePitch, int width)
+    {
+        if (texturePitch >= checked(width * 4) && texturePitch % 4 == 0)
+        {
+            return false;
+        }
+
+        // The first rejected pitch is logged. Later rejected frames stay quiet.
+        if (!s_reportedLockedPitch)
+        {
+            s_reportedLockedPitch = true;
+            HostLog.Warning(RtlHost.Logger, text: $"SDL: locked texture pitch {texturePitch} cannot hold the XRGB8888 row, the frame is skipped");
+        }
+
+        return true;
     }
 
     public void Present(in LockedSurface backSurface)
@@ -496,18 +524,26 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         {
             ResizeImage(backSurface.Width, backSurface.Height);
         }
-        int rowBytes = checked(_width * 2);
         nint texturePixels;
         int texturePitch;
         Check(SDL_LockTexture(_texture, rect: null, pixels: &texturePixels, pitch: &texturePitch));
         try
         {
-            for (int y = 0; y < _height; y++)
+            // A pitch shorter than the row, or not a multiple of 4, skips this frame. The
+            // unlock still runs, and the skip is logged once.
+            if (RejectLockedPitch(texturePitch, width: _width))
             {
-                ReadOnlySpan<byte> sourceBytes = backSurface.Data.AsSpan(checked(backSurface.DataIndex + (y * backSurface.Pitch)), length: rowBytes);
-                Span<uint> textureRow = new((byte*)texturePixels + ((nint)y * texturePitch), length: _width);
-                Rgb555Expansion.ExpandRow(MemoryMarshal.Cast<byte, ushort>(sourceBytes), destination: textureRow);
+                return;
             }
+
+            Rgb555Expansion.ExpandFrame(
+                source: backSurface.Data,
+                sourceIndex: backSurface.DataIndex,
+                sourcePitch: backSurface.Pitch,
+                width: _width,
+                height: _height,
+                destinationPixels: (byte*)texturePixels,
+                destinationPitch: texturePitch);
         }
         finally
         {
