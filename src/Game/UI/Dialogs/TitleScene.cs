@@ -11,16 +11,12 @@ using Aow.Game.Host;
 
 using Aow.Game.Magic.Abilities;
 
-using Aow.Game.Session;
 using Aow.Game.UI.Controls;
-using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
-using Aow.Game.World.Map;
 using Aow.Graphics;
 
 using Aow.Rtl;
 using static Aow.Rtl.DelphiPaths;
-using static Aow.Rtl.DelphiTextCompare;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -571,8 +567,6 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
 
     private static readonly string s_bizzText = "Bizz";
 
-    private static readonly string s_campaignText = "Campaign";
-
     private static readonly string s_coDevelopedByText = "Co-developed by:";
 
     private static readonly string s_coPublishedByText = "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
@@ -693,129 +687,8 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         return loaded;
     }
 
-    private static void StartGame(General controller)
-    {
-        controller.WindowsHidden = false;
-        AudioHost.SongPlayer.Songs.Clear();
-        StrategicMap strategicMap = controller.UI.Engine.StrategicMap;
-        if (strategicMap.GameSongs.Songs.Count != 0)
-        {
-            AudioHost.SongPlayer.Songs.AddStrings(strategicMap.GameSongs.Songs);
-        }
-        else
-        {
-            if (controller.UI.Engine.StrategicMap.StartupSongs.Songs.Count != 0)
-            {
-                for (int i = 0, last = controller.UI.Engine.StrategicMap.StartupSongs.Songs.Count - 1; i <= last; i++)
-                {
-                    if (CompareText(b: controller.UI.Engine.TranslateResourceString(s_fileNotFoundText), a: controller.UI.Engine.StrategicMap.StartupSongs.SongNames[i]) != 0)
-                    {
-                        string song = controller.UI.Engine.StrategicMap.StartupSongs.Songs[i];
-                        _ = AudioHost.SongPlayer.Songs.Add(song);
-                    }
-                }
-            }
-            else
-            {
-                _ = AudioHost.SongPlayer.Songs.Add("Songs\\Heartwoo.it");
-            }
-        }
-
-        _ = AudioHost.SongPlayer.Play(0);
-        AudioPlayback.SetMusicVolume(controller.UI.SoundDialog.MusicVolumeSlider.Position);
-        controller.UI.TaskBar.WorldStartMenuBar.Items.Clear();
-        string background = controller.UI.Engine.TranslateResourceString(s_backgroundText);
-        _ = controller.UI.TaskBar.WorldStartMenuBar.Items.Add(background);
-        if (controller.UI.Engine.Campaign is not null)
-        {
-            string campaign = controller.UI.Engine.TranslateResourceString(s_campaignText);
-            _ = controller.UI.TaskBar.WorldStartMenuBar.Items.Add(campaign);
-        }
-
-        controller.UI.TitleScene.Window.Visible = false;
-        controller.UI.TitleWindow.MainWindow.Visible = false;
-        controller.UI.TaskBar.TaskWindow.Visible = true;
-        controller.UI.MapWindow.MainWindow.Visible = true;
-        controller.UI.ScannerWindow.MainWindow.Visible = true;
-        controller.UI.MapWindow.MapViewer.SetHexSpriteMap(controller.UI.Engine.StrategicMap);
-        StrategicMap engineStrategicMap = controller.UI.Engine.StrategicMap;
-        controller.UI.ScannerWindow.Scanner.SetMap(engineStrategicMap);
-        MapLevel mapLevel = engineStrategicMap.MapContainer.MapLevels[0];
-        controller.UI.ScannerWindow.Scanner.SetLevel(mapLevel);
-        controller.UI.TaskBar.WorldTurnButton.ButtonChecked = false;
-        controller.UI.TaskBar.ChatButton.Visible = controller.UI.SetupEvents.DirectPlay.Connected;
-        controller.Manager.Aligned = false;
-        controller.UI.ScannerWindow.Scanner.PreviousWidth = 0;
-        controller.UI.ScannerWindow.Scanner.Incremental = false;
-        controller.UI.ScannerWindow.Scanner.Sized = false;
-        controller.UI.ScannerWindow.ScannerTabs.Items.Clear();
-        string surface = controller.UI.Engine.TranslateResourceString(s_surfaceText);
-        _ = controller.UI.ScannerWindow.ScannerTabs.Items.Add(surface);
-        if (controller.UI.Engine.StrategicMap.MapContainer.LevelCount > 1)
-        {
-            string caverns = controller.UI.Engine.TranslateResourceString(s_cavernsText);
-            _ = controller.UI.ScannerWindow.ScannerTabs.Items.Add(caverns);
-        }
-
-        if (controller.UI.Engine.StrategicMap.MapContainer.LevelCount > 2)
-        {
-            string depths = controller.UI.Engine.TranslateResourceString(s_depthsText);
-            _ = controller.UI.ScannerWindow.ScannerTabs.Items.Add(depths);
-        }
-
-        controller.UI.ScannerWindow.ScannerTabs.Selected = 0;
-        controller.UI.ScannerWindow.ScannerTabs.Sized = false;
-        controller.UI.ScannerWindow.Scanner.SetTWidth(0);
-        controller.UI.ScannerWindow.Scanner.SetTHeight(0);
-        controller.UI.ScannerWindow.Scanner.SetTLeft(-1);
-        controller.UI.ScannerWindow.Scanner.SetTTop(-1);
-        controller.UI.ScannerWindow.Scanner.UpdateStep = -1;
-        StrategicMap setMapStrategicMap = controller.UI.Engine.StrategicMap;
-        controller.UI.ScannerWindow.Scanner.SetMap(setMapStrategicMap);
-        MapLevel mapLevel2 = setMapStrategicMap.MapContainer.MapLevels[0];
-        controller.UI.ScannerWindow.Scanner.SetLevel(mapLevel2);
-        controller.UI.MapWindow.MapViewer.SetHexSpriteMap(setMapStrategicMap);
-        controller.UI.MapWindow.MapViewer.SceneWidth = controller.UI.MapWindow.MainWindow.WinWidth - 24;
-        controller.UI.MapWindow.MapViewer.SceneHeight = controller.UI.MapWindow.MainWindow.WinHeight - 24;
-        controller.UI.Engine.StrategicMap.Activate();
-        controller.UI.ControlWindow.MainWindow.Visible = false;
-        controller.UI.MapEvents.TheMapArmyDeselected();
-        controller.UI.MapEvents.TheMapStructureDeselected();
-        controller.UI.TaskBar.TBWorldUpdate();
-        controller.UI.PlayerInfoWindow.UpdatePlayer();
-        StrategicMap containsStrategicMap = controller.UI.Engine.StrategicMap;
-        if (containsStrategicMap.Status.Contains(HexSpriteMapStatuses.Activated))
-        {
-            TurnButton turnButton = controller.UI.TaskBar.WorldTurnButton;
-            if (containsStrategicMap.SeatedPlayer is null)
-            {
-                turnButton.CurrentPlayer = 12;
-                turnButton.LastPlayer = 12;
-                turnButton.AnimationFrame = turnButton.CurrentPlayer * 7;
-                controller.UI.TaskBar.AutoCombatCheckBox.Visible = false;
-            }
-            else
-            {
-                StrategicMap getPlayersStrategicMap = controller.UI.Engine.StrategicMap;
-                turnButton.LastPlayer = getPlayersStrategicMap.Players.GetPlayers(getPlayersStrategicMap.SeatedPlayer).PlayerRace;
-                if (turnButton.LastPlayer == -1)
-                {
-                    turnButton.LastPlayer = 12;
-                }
-
-                turnButton.CurrentPlayer = turnButton.LastPlayer;
-                turnButton.AnimationFrame = turnButton.LastPlayer * 7;
-                controller.UI.TaskBar.AutoCombatCheckBox.Visible = getPlayersStrategicMap.PlayMode == PlayMode.Simultaneous;
-            }
-        }
-
-        controller.UI.TaskBar.WorldClockDelay = 0;
-        controller.UI.TaskBar.ChatButton.TextColor = new Color(14, 0, 0);
-        controller.UI.TaskBar.ChatFlash = 0;
-        // AoW.exe 0x4552c1 calls TVideoDialog.SetSceneSize here, not ChangeResolution as the
-        // recovered E2GameFlow.pas:591 has it. ChangeResolution switches a window to full screen.
-        controller.UI.VideoDialog.SetSceneSize(controller.UI.VideoDialog.DisplayWidth, H: controller.UI.VideoDialog.DisplayHeight);
-    }
+    // The tutorial button reaches the one game start. AoW.exe has one StartGame, at 0x454D2C.
+    private static void StartGame(General controller) => General.StartGame(controller);
 
     private static void CloseGame(General controller)
     {
@@ -834,16 +707,6 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
     }
 
     private static readonly string s_loadingText = "Loading";
-
-    private static readonly string s_fileNotFoundText = "File not found";
-
-    private static readonly string s_backgroundText = "Background";
-
-    private static readonly string s_surfaceText = "Surface";
-
-    private static readonly string s_cavernsText = "Caverns";
-
-    private static readonly string s_depthsText = "Depths";
 
     internal static void ShowTitleScene(TitleScene scene, bool music)
     {
