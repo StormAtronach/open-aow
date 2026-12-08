@@ -487,7 +487,7 @@ public sealed class CampaignTransferSettings : EngineObject
     public void AutoSelect()
     {
         ClearSelection();
-        QuadItemList candidates = [];
+        List<CampaignTransferCandidate> candidates = [];
         bool done = false;
         while (!done)
         {
@@ -500,7 +500,7 @@ public sealed class CampaignTransferSettings : EngineObject
                     points = Heroes.GetHero(i).GetCampaignTransferPoints();
                     if (points <= TransferPointsLeft)
                     {
-                        _ = candidates.AddABCD(0, i, C: points, D: 0);
+                        candidates.Add(new CampaignTransferCandidate(CampaignTransferKind.Hero, Index: i, Points: points));
                     }
                 }
             }
@@ -512,7 +512,7 @@ public sealed class CampaignTransferSettings : EngineObject
                     points = Items.GetItem(i).CampaignTransferPoints;
                     if (points <= TransferPointsLeft)
                     {
-                        _ = candidates.AddABCD(1, i, C: points, D: 0);
+                        candidates.Add(new CampaignTransferCandidate(CampaignTransferKind.Item, Index: i, Points: points));
                     }
                 }
             }
@@ -524,24 +524,24 @@ public sealed class CampaignTransferSettings : EngineObject
                     points = Units.GetUnit(i).GetCampaignTransferPoints();
                     if (points <= TransferPointsLeft)
                     {
-                        _ = candidates.AddABCD(2, i, C: points, D: 0);
+                        candidates.Add(new CampaignTransferCandidate(CampaignTransferKind.Unit, Index: i, Points: points));
                     }
                 }
             }
 
-            candidates.Sort(CompareCampaignTransfer);
+            candidates.SortDelphiDescending(key: static candidate => candidate.Points);
             if (candidates.Count != 0)
             {
-                switch (candidates[0].First)
+                switch (candidates[0].Kind)
                 {
-                    case 0:
-                        _ = AddHero(candidates[0].Second);
+                    case CampaignTransferKind.Hero:
+                        _ = AddHero(candidates[0].Index);
                         break;
-                    case 1:
-                        _ = AddItem(candidates[0].Second);
+                    case CampaignTransferKind.Item:
+                        _ = AddItem(candidates[0].Index);
                         break;
-                    case 2:
-                        _ = AddUnit(candidates[0].Second);
+                    case CampaignTransferKind.Unit:
+                        _ = AddUnit(candidates[0].Index);
                         break;
                     default:
                         break;
@@ -675,5 +675,12 @@ public sealed class CampaignTransferSettings : EngineObject
         }
     }
 
-    private static int CompareCampaignTransfer(QuadItemList.QuadInteger item1, QuadItemList.QuadInteger item2) => item2.Third - item1.Third;
+    private enum CampaignTransferKind
+    {
+        Hero = 0,
+        Item = 1,
+        Unit = 2,
+    }
+
+    private readonly record struct CampaignTransferCandidate(CampaignTransferKind Kind, int Index, int Points);
 }

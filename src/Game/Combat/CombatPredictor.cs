@@ -942,7 +942,7 @@ public sealed class CombatPredictor : IDisposable
         {
             u.UpdateWallTargets();
             result = u.WallCombatValue;
-            useful = u.WallTargets.FindLastIndex(_wall, match: static (wall, entry) => entry.Second > 0 && entry.First == wall && entry.First.HitPoints > 0) != -1;
+            useful = u.WallTargets.FindLastIndex(_wall, match: static (wall, entry) => entry.CombatValue > 0 && entry.Unit == wall && entry.Unit.HitPoints > 0) != -1;
             if (useful)
             {
                 result |= 0b1000_0000_0000_0000_0000_0000;
@@ -961,7 +961,7 @@ public sealed class CombatPredictor : IDisposable
             }
 
             (CombatPredictorUnit soughtWall, int resultCode, bool dead) state = (_wall, Result, allDead);
-            useful = u.Targets.FindLastIndex(state, match: static (sought, entry) => entry.Second > 0 && entry.First != sought.soughtWall && (entry.First.HitPoints > 0 || sought.resultCode == 3 || sought.dead)) != -1;
+            useful = u.Targets.FindLastIndex(state, match: static (sought, entry) => entry.CombatValue > 0 && entry.Unit != sought.soughtWall && (entry.Unit.HitPoints > 0 || sought.resultCode == 3 || sought.dead)) != -1;
 
             if (useful)
             {

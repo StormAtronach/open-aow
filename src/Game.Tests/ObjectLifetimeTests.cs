@@ -31,10 +31,10 @@ public sealed class ObjectLifetimeTests
     {
         CombatPredictorUnit attacker = new() { Enabled = 1, Targets = [] };
         CombatPredictorUnit target = new() { Enabled = 1, HitPoints = 10, CpuId = 7 };
-        _ = attacker.Targets.AddABCD(target, 4, C: target.CpuId, D: 0);
+        attacker.Targets.Add(new PredictorTarget(target, CombatValue: 4, CpuId: target.CpuId, Priority: 0));
         attacker.SetupRoundTargets(0);
         attacker.SortRoundTargets();
-        Assert.Same(target, attacker.RoundTargets[0].First);
+        Assert.Same(target, attacker.RoundTargets[0].Unit);
         Assert.Equal(4, target.IncomingCombatValue);
         Assert.True(attacker.ExecuteRound());
         Assert.Equal(6, target.HitPoints);
@@ -61,11 +61,11 @@ public sealed class ObjectLifetimeTests
         CombatObject attacker = new(owner);
         CombatObject target = new(owner);
         attacker.AddTarget(target, combatValue: 5, wallCombatValue: 0, damageValue: 2);
-        Assert.Equal(0, attacker.Targets.IndexOfItemA(target));
-        Assert.Equal(0, target.TargetedBy.IndexOfItemA(attacker));
+        Assert.Equal(0, attacker.Targets.FindIndex(target, match: static (sought, entry) => ReferenceEquals(entry.Target, sought)));
+        Assert.Equal(0, target.TargetedBy.FindIndex(attacker, match: static (sought, entry) => ReferenceEquals(entry.Attacker, sought)));
         Assert.Equal(5, target.IncomingCombatValue);
         attacker.RemoveTarget(target);
-        Assert.Equal(-1, target.TargetedBy.IndexOfItemA(attacker));
+        Assert.Equal(-1, target.TargetedBy.FindIndex(attacker, match: static (sought, entry) => ReferenceEquals(entry.Attacker, sought)));
         attacker.AddTarget(target, combatValue: 3, wallCombatValue: 0, damageValue: 1);
         (WeakReference, WeakReference) result = (new WeakReference(attacker), new WeakReference(target));
         attacker?.Dispose();

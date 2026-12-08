@@ -153,14 +153,14 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 if (Combat.CombatData.WallType == 0 || Combat.CombatData.WallBreached)
                 {
                     TargetPriority = 0;
-                    count = TargetedBy.Count(static entry => entry.Second == 0);
+                    count = TargetedBy.Count(static entry => entry.CombatValue == 0);
                     i = Targets.Count - 1;
                     for (; i >= 0; i -= 1)
                     {
-                        combatValue = Targets.List[i].Second;
+                        combatValue = Targets[i].CombatValue;
                         if (combatValue != 0)
                         {
-                            target = Targets.List[i].First;
+                            target = Targets[i].Target;
                             combatValue = Round((double)(combatValue * combatValue) / target.IncomingCombatValue);
                             TargetPriority += combatValue;
                         }
@@ -174,14 +174,14 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 else
                 {
                     TargetPriority = 0;
-                    count = TargetedBy.Count(static entry => entry.Third == 0);
+                    count = TargetedBy.Count(static entry => entry.WallCombatValue == 0);
                     i = Targets.Count - 1;
                     for (; i >= 0; i -= 1)
                     {
-                        combatValue = Targets.List[i].Third;
+                        combatValue = Targets[i].WallCombatValue;
                         if (combatValue != 0)
                         {
-                            target = Targets.List[i].First;
+                            target = Targets[i].Target;
                             combatValue = Round((double)(combatValue * combatValue) / target.IncomingCombatValue);
                             TargetPriority += combatValue;
                         }

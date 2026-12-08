@@ -40,7 +40,7 @@ public class CombatWall : CombatObject
     {
         if (TargetPriorityInvalid)
         {
-            int count = TargetedBy.Count(static entry => entry.Second == 0);
+            int count = TargetedBy.Count(static entry => entry.CombatValue == 0);
             TargetPriority = 0;
             TargetPriority = Combat.Sides[(int)CombatSideIndex.Defender].Sum(static item => item.IncomingCombatValue - item.IncomingWallCombatValue);
             TargetPriority = (count + 2) * TargetPriority;

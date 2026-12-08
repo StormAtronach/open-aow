@@ -9652,12 +9652,7 @@
         "AutoProduceAIPlayerAction._goldUpkeep": 0,
         "AutoProduceAIPlayerAction._manaUpkeep": 0,
         "AutoProduceAIPlayerAction._productionIndex": 0,
-        "AutoProduceAIPlayerAction._productions": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.World.Structures.ProductionControl, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": []
-        },
+        "AutoProduceAIPlayerAction._productions": [],
         "AutoProduceAIPlayerAction._state": 0,
         "EngineObject._owner": "$owner"
       }
@@ -10972,18 +10967,8 @@
         "CombatObject.TargetPriorityInvalid": false,
         "CombatObject.TargetStrength": 0,
         "CombatObject.TargetStrengthInvalid": false,
-        "CombatObject.TargetedBy": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": []
-        },
-        "CombatObject.Targets": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": "$ref:$.CombatObject.TargetedBy.RecordList\u00601._list"
-        },
+        "CombatObject.TargetedBy": [],
+        "CombatObject.Targets": [],
         "CombatObject._targetCount": 0,
         "CombatObject._wallAttackerCount": 0,
         "CombatObject._wallCombatValue": 0,
@@ -11222,12 +11207,7 @@
         "CombatPredictorUnit.HitPoints": 0,
         "CombatPredictorUnit.IncomingCombatValue": 0,
         "CombatPredictorUnit.InitialHitPoints": 0,
-        "CombatPredictorUnit.RoundTargets": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatPredictorUnit, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": []
-        },
+        "CombatPredictorUnit.RoundTargets": [],
         "CombatPredictorUnit.Side": 0,
         "CombatPredictorUnit.Status": 0,
         "CombatPredictorUnit.Targets": null,
@@ -11303,18 +11283,8 @@
         "CombatObject.TargetPriorityInvalid": false,
         "CombatObject.TargetStrength": 0,
         "CombatObject.TargetStrengthInvalid": false,
-        "CombatObject.TargetedBy": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": []
-        },
-        "CombatObject.Targets": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": "$ref:$.CombatObject.TargetedBy.RecordList\u00601._list"
-        },
+        "CombatObject.TargetedBy": [],
+        "CombatObject.Targets": [],
         "CombatObject._targetCount": 0,
         "CombatObject._wallAttackerCount": 0,
         "CombatObject._wallCombatValue": 0,
@@ -11654,18 +11624,8 @@
         "CombatObject.TargetPriorityInvalid": false,
         "CombatObject.TargetStrength": 0,
         "CombatObject.TargetStrengthInvalid": false,
-        "CombatObject.TargetedBy": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": []
-        },
-        "CombatObject.Targets": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": "$ref:$.CombatObject.TargetedBy.RecordList\u00601._list"
-        },
+        "CombatObject.TargetedBy": [],
+        "CombatObject.Targets": [],
         "CombatObject._targetCount": 0,
         "CombatObject._wallAttackerCount": 0,
         "CombatObject._wallCombatValue": 0,
@@ -14817,18 +14777,8 @@
         "CombatObject.TargetPriorityInvalid": false,
         "CombatObject.TargetStrength": 0,
         "CombatObject.TargetStrengthInvalid": false,
-        "CombatObject.TargetedBy": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": []
-        },
-        "CombatObject.Targets": {
-          "$type": "Aow.Engine.Collections.QuadItemList\u00601[[Aow.Game.Combat.CombatObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-          "RecordList\u00601._capacity": 0,
-          "RecordList\u00601._count": 0,
-          "RecordList\u00601._list": "$ref:$.CombatObject.TargetedBy.RecordList\u00601._list"
-        },
+        "CombatObject.TargetedBy": [],
+        "CombatObject.Targets": [],
         "CombatObject._targetCount": 0,
         "CombatObject._wallAttackerCount": 0,
         "CombatObject._wallCombatValue": 0,
