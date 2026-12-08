@@ -6,6 +6,7 @@ using Aow.Engine.Collections;
 
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Terrain;
+using Aow.Rtl;
 using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat;
@@ -32,15 +33,15 @@ public sealed partial class CombatPredictorUnit : IDisposable
 
     public int Enabled { get; set; }
     public int BehindWall { get; set; }
-    public QuadItemList<CombatPredictorUnit>? Targets { get; set; }
+    public List<PredictorTarget>? Targets { get; set; }
     public int CombatValue { get; private set; }
-    public QuadItemList<CombatPredictorUnit>? WallTargets { get; private set; }
+    public List<PredictorTarget>? WallTargets { get; private set; }
     public int WallCombatValue { get; private set; }
 
     private int _targetsInvalid;
     private int _wallTargetsInvalid;
 
-    public QuadItemList<CombatPredictorUnit> RoundTargets { get; }
+    public List<PredictorTarget> RoundTargets { get; }
     public int CombatValueTotal { get; private set; }
 
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Construction snapshots record this field, and the Delphi field is only written.")]
@@ -57,19 +58,8 @@ public sealed partial class CombatPredictorUnit : IDisposable
     // CombatPredictor.pas:4
     public void Dispose()
     {
-        object? objectValue = Targets;
-        if (objectValue is not null)
-        {
-            (objectValue as IDisposable)?.Dispose();
-            Targets = null;
-        }
-
-        objectValue = WallTargets;
-        if (objectValue is not null)
-        {
-            (objectValue as IDisposable)?.Dispose();
-            WallTargets = null;
-        }
+        Targets = null;
+        WallTargets = null;
 
         Troop? u = Troop;
         if (u is not null)
@@ -105,6 +95,10 @@ public sealed partial class CombatPredictorUnit : IDisposable
         }
     }
 
+    // Issue #493. A delete of the last row subtracts 0.
+    internal static int CombatValueAfterDelete(IReadOnlyList<PredictorTarget> targets, int index)
+        => index < targets.Count ? targets[index].CombatValue : 0;
+
     // CombatPredictor.pas:45
     public void UpdateTargets()
     {
@@ -129,12 +123,11 @@ public sealed partial class CombatPredictorUnit : IDisposable
         int j;
         for (int i = Targets.Count - 1; i >= 0; i--)
         {
-            j = _opponents.IndexOfCpuId(Targets.List[i].Third);
+            j = _opponents.IndexOfCpuId(Targets[i].CpuId);
             if (j == -1)
             {
-                Targets.Delete(i);
-                // { Original reads the shifted entry after deletion. }
-                CombatValue -= Targets.List[i].Second;
+                Targets.RemoveAt(i);
+                CombatValue -= CombatValueAfterDelete(Targets, index: i);
             }
         }
 
@@ -156,7 +149,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     continue;
                 }
 
-                j = Targets.IndexOfItemC(u.CpuId);
+                j = Targets.FindIndex(u.CpuId, match: static (cpuId, entry) => entry.CpuId == cpuId);
                 if (j == -1)
                 {
                     _predictor.Work += 1;
@@ -166,7 +159,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
                         v = 0;
                     }
 
-                    _ = Targets.AddABCD(u, v, C: u.CpuId, D: 0);
+                    Targets.Add(new PredictorTarget(u, CombatValue: v, CpuId: u.CpuId, Priority: 0));
                     CombatValue += v;
                 }
             }
@@ -195,7 +188,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     v = 0;
                 }
 
-                _ = Targets.AddABCD(u, v, C: u.CpuId, D: 0);
+                Targets.Add(new PredictorTarget(u, CombatValue: v, CpuId: u.CpuId, Priority: 0));
                 CombatValue += v;
             }
         }
@@ -233,12 +226,11 @@ public sealed partial class CombatPredictorUnit : IDisposable
         int j;
         for (int i = WallTargets.Count - 1; i >= 0; i--)
         {
-            j = _opponents.IndexOfCpuId(WallTargets.List[i].Third);
+            j = _opponents.IndexOfCpuId(WallTargets[i].CpuId);
             if (j == -1)
             {
-                WallTargets.Delete(i);
-                // { Original reads the shifted entry after deletion. }
-                WallCombatValue -= WallTargets.List[i].Second;
+                WallTargets.RemoveAt(i);
+                WallCombatValue -= CombatValueAfterDelete(WallTargets, index: i);
             }
         }
 
@@ -261,7 +253,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     continue;
                 }
 
-                j = WallTargets.IndexOfItemC(u.CpuId);
+                j = WallTargets.FindIndex(u.CpuId, match: static (cpuId, entry) => entry.CpuId == cpuId);
                 if (j == -1)
                 {
                     mode = !passing ? BehindWall != 0 ? u.BehindWall == 0 ? 1 : 0 : u.BehindWall != 0 ? 2 : 0 : 0;
@@ -273,7 +265,8 @@ public sealed partial class CombatPredictorUnit : IDisposable
                         v = 0;
                     }
 
-                    _ = WallTargets.AddABCD(u, v, C: 0, D: 0);
+                    // The wall cache stores cpu id 0.
+                    WallTargets.Add(new PredictorTarget(u, CombatValue: v, CpuId: 0, Priority: 0));
                     WallCombatValue += v;
                 }
             }
@@ -304,8 +297,8 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     v = 0;
                 }
 
-                // { Original initializes both C and D to zero in the wall cache. }
-                _ = WallTargets.AddABCD(u, v, C: 0, D: 0);
+                // The wall cache stores cpu id 0.
+                WallTargets.Add(new PredictorTarget(u, CombatValue: v, CpuId: 0, Priority: 0));
                 WallCombatValue += v;
             }
         }
@@ -349,7 +342,8 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     UpdateWallTargets();
                 }
 
-                RoundTargets.Assign(WallTargets);
+                RoundTargets.Clear();
+                RoundTargets.AddRange(WallTargets);
             }
             else
             {
@@ -358,16 +352,17 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     UpdateTargets();
                 }
 
-                RoundTargets.Assign(Targets);
+                RoundTargets.Clear();
+                RoundTargets.AddRange(Targets);
             }
 
             for (int i = RoundTargets.Count - 1; i >= 0; i--)
             {
-                // { Read the round list directly. }
-                CombatPredictorUnit u = RoundTargets.List[i].First;
+                PredictorTarget roundTarget = RoundTargets[i];
+                CombatPredictorUnit u = roundTarget.Unit;
                 if (u.Enabled != 0)
                 {
-                    int v = RoundTargets.List[i].Second;
+                    int v = roundTarget.CombatValue;
                     if (v > 0)
                     {
                         u.IncomingCombatValue += v;
@@ -376,36 +371,33 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     else
                     {
                         u._ineffectiveAttackers += 1;
-                        RoundTargets.Delete(i);
+                        RoundTargets.RemoveAt(i);
                     }
                 }
                 else
                 {
-                    RoundTargets.Delete(i);
+                    RoundTargets.RemoveAt(i);
                 }
             }
         }
     }
 
     // CombatPredictor.pas:201
-    public void UpdateRoundTargetPriority() => _targetPriority = Enabled != 0 ? RoundTargets.Sum(static entry => entry.First._ineffectiveAttackers) : 0;
-
-    // CombatPredictor.pas:213
-    private static int CompareRoundTargets(in QuadItem<CombatPredictorUnit> item1, in QuadItem<CombatPredictorUnit> item2) => item1.Fourth - item2.Fourth;
+    public void UpdateRoundTargetPriority() => _targetPriority = Enabled != 0 ? RoundTargets.Sum(static entry => entry.Unit._ineffectiveAttackers) : 0;
 
     // CombatPredictor.pas:216
     public void SortRoundTargets()
     {
         for (int i = RoundTargets.Count - 1; i >= 0; i--)
         {
-            CombatPredictorUnit u = RoundTargets.List[i].First;
-            int v = RoundTargets.List[i].Second;
+            PredictorTarget roundTarget = RoundTargets[i];
+            CombatPredictorUnit u = roundTarget.Unit;
+            int v = roundTarget.CombatValue;
             int priority = u.CombatValueTotal != 0 ? (v * 100 * 1_000 / u.IncomingCombatValue) + (u._targetPriority * 100) + v : 0;
-
-            RoundTargets.List[i].Fourth = priority;
+            RoundTargets[i] = roundTarget with { Priority = priority };
         }
 
-        RoundTargets.Sort(CompareRoundTargets);
+        RoundTargets.SortDelphiAscending(key: static target => target.Priority);
     }
 
     // CombatPredictor.pas:231
@@ -421,15 +413,16 @@ public sealed partial class CombatPredictorUnit : IDisposable
         while (i != 0 && !result)
         {
             i -= 1;
-            CombatPredictorUnit u = RoundTargets.List[i].First;
+            PredictorTarget roundTarget = RoundTargets[i];
+            CombatPredictorUnit u = roundTarget.Unit;
             if (u.HitPoints > 0)
             {
-                u.HitPoints -= RoundTargets.List[i].Second;
+                u.HitPoints -= roundTarget.CombatValue;
                 result = true;
             }
             else
             {
-                RoundTargets.Delete(i);
+                RoundTargets.RemoveAt(i);
             }
         }
 
@@ -444,4 +437,14 @@ public sealed partial class CombatPredictorUnit : IDisposable
             Status |= CombatPredictorUnitStatuses.Destroyed;
         }
     }
+}
+
+// Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+public readonly record struct PredictorTarget(CombatPredictorUnit Unit, int CombatValue, int CpuId, int Priority)
+{
+    public bool Equals(PredictorTarget other)
+        => throw new NotSupportedException("PredictorTarget does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("PredictorTarget does not support identity hashing on the game thread (issue 417).");
 }

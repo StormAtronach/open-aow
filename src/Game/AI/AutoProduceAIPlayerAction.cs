@@ -25,7 +25,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
     private int _state;
     private int _goldUpkeep;
     private int _manaUpkeep;
-    private readonly QuadItemList<ProductionControl> _productions = [];
+    private readonly List<AutoProduction> _productions = [];
 
     // AI.pas:1208
     public override void Dispose() => base.Dispose();
@@ -105,7 +105,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                     }
                     else
                     {
-                        _productions.Sort(CompareAutoProductions);
+                        _productions.SortDelphiDescending(key: static production => production.Priority);
                         if (_productions.Count != 0)
                         {
                             _state += 1;
@@ -122,16 +122,16 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                 while (_state == 2 && !Control.Player.GetBusy())
                 {
                     int i = 0;
-                    int priority = Round(_productions[0].Fourth * 0.8);
-                    while (i + 1 < _productions.Count && _productions[i + 1].Fourth >= priority)
+                    int priority = Round(_productions[0].Priority * 0.8);
+                    while (i + 1 < _productions.Count && _productions[i + 1].Priority >= priority)
                     {
                         i += 1;
                     }
 
                     i = GetEngine().StrategicMap.Random(i + 1);
-                    QuadItem<ProductionControl> item = _productions[i];
-                    _ = ExecuteProduce(_productions[i].First, index: item.Second);
-                    _productions.Delete(i);
+                    AutoProduction item = _productions[i];
+                    _ = ExecuteProduce(item.Control, index: item.ProductionIndex);
+                    _productions.RemoveAt(i);
                     if (!(_productions.Count != 0 && (_goldUpkeep > 2 || _manaUpkeep > 2) && (Control.Player.AIBudget.Gold > 25 || Control.Player.AIBudget.Mana > 25)))
                     {
                         _state = -1;
@@ -162,7 +162,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                         int priority = Control.UnitIndexToPriority(unitIndex);
                         if (priority != -1)
                         {
-                            _ = _productions.AddABCD(control, i, C: 0, D: priority + bonus);
+                            _productions.Add(new AutoProduction(control, ProductionIndex: i, Priority: priority + bonus));
                         }
                     }
                 }
@@ -255,7 +255,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
         Player player = Control.Player;
         if (budget.Gold > 50)
         {
-            QuadItemList<ProductionControl> candidates = [];
+            List<AutoProduction> candidates = [];
             int i = player.ProductionControls.Count;
             while (i != 0)
             {
@@ -290,7 +290,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                                                 : Round((double)(priority * 0.5) * structure.ProductionPriority);
                                         }
 
-                                        _ = candidates.AddABCD(control, j, C: 0, D: priority);
+                                        candidates.Add(new AutoProduction(control, ProductionIndex: j, Priority: priority));
                                     }
                                 }
                             }
@@ -301,10 +301,10 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
 
             if (candidates.Count != 0)
             {
-                candidates.Sort(CompareAutoProductions);
+                candidates.SortDelphiDescending(key: static production => production.Priority);
                 _ = player.AIBudget.ReturnExpense(budget.Gold, budget.Mana);
-                QuadItem<ProductionControl> item = candidates[0];
-                if (ExecuteResearch(candidates[0].First, index: item.Second))
+                AutoProduction item = candidates[0];
+                if (ExecuteResearch(item.Control, index: item.ProductionIndex))
                 {
                     budget.Gold = 0;
                     budget.Mana = 0;
@@ -328,7 +328,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
         Player player = Control.Player;
         if (budget.Gold > 50)
         {
-            QuadItemList<ProductionControl> candidates = [];
+            List<AutoProduction> candidates = [];
             int i = player.ProductionControls.Count;
             while (i != 0)
             {
@@ -374,7 +374,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                                                 }
                                             }
 
-                                            _ = candidates.AddABCD(control, j, C: 0, D: priority);
+                                            candidates.Add(new AutoProduction(control, ProductionIndex: j, Priority: priority));
                                         }
                                     }
                                 }
@@ -386,10 +386,10 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
 
             if (candidates.Count != 0)
             {
-                candidates.Sort(CompareAutoProductions);
+                candidates.SortDelphiDescending(key: static production => production.Priority);
                 _ = player.AIBudget.ReturnExpense(budget.Gold, budget.Mana);
-                QuadItem<ProductionControl> item = candidates[0];
-                if (ExecuteProduce(candidates[0].First, index: item.Second))
+                AutoProduction item = candidates[0];
+                if (ExecuteProduce(item.Control, index: item.ProductionIndex))
                 {
                     budget.Gold = 0;
                     budget.Mana = 0;
@@ -511,6 +511,13 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
     // AI.pas:1214
     public static new int Priority => 12;
 
-    private static int CompareAutoProductions(in QuadItem<ProductionControl> item1, in QuadItem<ProductionControl> item2) => item2.Fourth - item1.Fourth;
+    // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+    private readonly record struct AutoProduction(ProductionControl Control, int ProductionIndex, int Priority)
+    {
+        public bool Equals(AutoProduction other)
+            => throw new NotSupportedException("AutoProduction does not support value equality or identity hashing (issue 417).");
 
+        public override int GetHashCode()
+            => throw new NotSupportedException("AutoProduction does not support identity hashing on the game thread (issue 417).");
+    }
 }

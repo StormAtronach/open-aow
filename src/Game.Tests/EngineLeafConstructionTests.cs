@@ -134,7 +134,6 @@ public sealed class EngineLeafConstructionTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    [InlineData(5)]
     [InlineData(6)]
     [InlineData(7)]
     [InlineData(8)]
@@ -147,7 +146,6 @@ public sealed class EngineLeafConstructionTests
             2 => new BufferStream(),
             3 => new EngineObjectList(),
             4 => new PropertyTable(),
-            5 => new QuadItemList(),
             6 => new SByteList(),
             7 => new UInt16List(),
             8 => new EngineObjectClassList(),
@@ -170,9 +168,6 @@ public sealed class EngineLeafConstructionTests
                     Assert.Equal(0, Field<int>(table, name: "_nextIndex")); Assert.Equal(0, Field<int>(table, name: "_maxId"));
                     Assert.Equal(0, Field<int>(table, name: "_stackCount")); Assert.Equal(0, Field<int>(table, name: "_stackCapacity"));
                     Assert.Equal(0, Field<int>(table, name: "First"));
-                    break;
-                case QuadItemList list:
-                    Assert.Empty(list); Assert.Equal(0, list.Capacity); Assert.Empty(list.List);
                     break;
                 case SByteList list:
                     Assert.Empty(list); Assert.Equal(0, list.Capacity); Assert.Empty(list.List);

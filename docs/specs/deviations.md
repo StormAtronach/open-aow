@@ -378,7 +378,7 @@ sort. A save can present the overflowing pair.
 emulation switch is off. Under the switch (`AOW_EMULATE_ORIGINAL_BUGS=1`,
 `GateSwitches.EmulateOriginalBugs`) they use the same unchecked subtraction, `key(left) - key(right)`
 ascending and `key(right) - key(left)` descending. The two wrappers cover every key sort that
-replaced `DoubleItemList`, present and future. `RecordList` and `QuadItemList` keep their own
+replaced `DoubleItemList` and `QuadItemList`, present and future. `RecordList` keeps its own
 compares. The quicksort itself is unchanged.
 
 | layer | handling |
