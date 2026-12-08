@@ -1,6 +1,8 @@
 #nullable disable warnings
 // Translated from ImageLib.pas.
 using System.Globalization;
+using Aow.Game.Combat;
+using Aow.Game.World.Map;
 using Aow.Graphics;
 using Aow.Rtl;
 
@@ -173,6 +175,24 @@ public class LibraryImage : Persistent, ILibraryImageClass
 
     // ImageLib.pas:1756
     public virtual void ReleaseDiscardableImageData() => DataLoaded = false;
+
+    // Free-on-demand pixels stay loaded during play and on the title, so the next frame does not
+    // reopen the library. The editor drops them after the draw that loaded them.
+    protected void ReleaseAfterDraw()
+    {
+        if (_loadMode != LoadMode.LoadFreeOnDemand || !MapIsEditing())
+        {
+            return;
+        }
+
+        ReleaseDiscardableImageData();
+    }
+
+    private static bool MapIsEditing()
+    {
+        return (StrategicMap.Current is { } strategic && strategic.Status.Contains(HexSpriteMapStatuses.Editting))
+            || (CombatMap.Current is { } combat && combat.Status.Contains(HexSpriteMapStatuses.Editting));
+    }
 
     // ImageLib.pas:1761
     public virtual void LoadDiscardableImageData()

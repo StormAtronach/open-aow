@@ -6,6 +6,7 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 
 using Aow.Formats;
+using Aow.Formats.Tree;
 
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
@@ -1427,7 +1428,17 @@ public sealed class SetupControl : Component
     // AoWSetup.pas:1209
     public bool PickMap(string fileName)
     {
-        StrategicMap preview = _engine.CreatePreviewHsm<StrategicMap>(_engine.StartupDirectory + fileName, profile: GameProfile.WorldMap);
+        List<DroppedObject> dropped = [];
+        string fullName = _engine.StartupDirectory + fileName;
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        StrategicMap preview = _engine.CreatePreviewHsm<StrategicMap>(fullName, profile: GameProfile.WorldMap, dropped: dropped);
+        // A drop is recorded when the preview exists, or when the read stored nothing. A throw
+        // that already recorded a refusal keeps that record.
+        if (dropped.Count > 0 && (preview is not null || ReferenceEquals(FileBoundary.LastFailure, objB: previousFailure)))
+        {
+            FileBoundary.RecordDropped(fullName, profile: GameProfile.WorldMap, operation: "preview", dropped: dropped[0]);
+        }
+
         if (GetHost() && preview is not null && (!_engine.Demo || preview.ShowAllPlayers) && preview.ConnectionType != PlayerConnectionType.Email)
         {
             _engine.InitializeHexSpriteSet(_engine.StartupDirectory + preview.HssFileName, progress: null);

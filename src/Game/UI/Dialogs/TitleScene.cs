@@ -655,7 +655,7 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         }
     }
 
-    private static void LoadGame(General controller, string fileName)
+    private static bool LoadGame(General controller, string fileName)
     {
         if (controller.UI.Engine.StrategicMap is not null)
         {
@@ -677,6 +677,7 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         _ = AudioHost.SongPlayer.Stop(false);
         AudioHost.SongPlayer.Songs.Clear();
         _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
+        bool loaded = false;
         _ = DroppedObjectReport.Load(controller.UI, fileName: fileName, load: dropped =>
         {
             controller.UI.Engine.LoadHsm(fileName, edit: false, progress: (_, message, progression) => controller.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
@@ -685,9 +686,11 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
                 CloseGame(controller);
             }
 
+            loaded = controller.UI.Engine.StrategicMap is not null;
             controller.Manager.OverlayPriority = 0;
             controller.UI.ProgressDialog.Window.Visible = false;
         });
+        return loaded;
     }
 
     private static void StartGame(General controller)

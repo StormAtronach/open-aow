@@ -203,7 +203,7 @@ public sealed class PresentationRandomTests
         DelphiRandom.RandSeed = seed;
         session.Map.DefendersSeed = defenders;
         RandomBattleMapGenerator generator = new(session.Engine);
-        CombatMap preview = generator.BuildGuardedPreview(hexX: 1, hexY: 1, hexLevel: 0);
+        CombatMap? preview = generator.BuildGuardedPreview(hexX: 1, hexY: 1, hexLevel: 0);
         Assert.NotNull(preview);
         int after = DelphiRandom.Random(97);
         if (emulate)

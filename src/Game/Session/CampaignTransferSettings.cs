@@ -455,10 +455,16 @@ public sealed class CampaignTransferSettings : EngineObject
     }
 
     // Diplomacy.pas:2044
-    public void SetupSelection(string fileName)
+    // A refused preview leaves the selection clear and returns false. The caller shows the file.
+    public bool SetupSelection(string fileName)
     {
         ClearSelection();
         StrategicMap map = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
+        if (map is null)
+        {
+            return false;
+        }
+
         TransferPointsMax = map.CampaignSettings.TransferPointsMax;
         if (GetEngine().Campaign.DifficultyLevel == CampaignDifficultyLevel.Easy)
         {
@@ -473,7 +479,8 @@ public sealed class CampaignTransferSettings : EngineObject
         TransferGoldMax = map.CampaignSettings.TransferGoldMax;
         TransferManaMax = map.CampaignSettings.TransferManaMax;
         TransferPointsLeft = TransferPointsMax;
-        map?.Dispose();
+        map.Dispose();
+        return true;
     }
 
     // Diplomacy.pas:2065

@@ -72,13 +72,21 @@ public sealed partial class TitleScene
 
                     break;
                 case 2:
-                    LoadGame(UI.General, fileName: FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Custom\\TUTORIAL.HSM"));
-                    if (UI.Engine.StrategicMap is { } map)
                     {
-                        map.FixedLeaders = true;
-                        StartGame(UI.General);
-                        Window.Visible = false;
+                        string tutorial = FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Custom\\TUTORIAL.HSM");
+                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        if (LoadGame(UI.General, fileName: tutorial) && UI.Engine.StrategicMap is { } map)
+                        {
+                            map.FixedLeaders = true;
+                            StartGame(UI.General);
+                            Window.Visible = false;
+                        }
+                        else
+                        {
+                            UI.FileDialogWindow.PresentLoadFailure(tutorial, previousFailure: previousFailure);
+                        }
                     }
+
                     break;
                 case 3:
                     UI.General.PlayButtonSound(0);

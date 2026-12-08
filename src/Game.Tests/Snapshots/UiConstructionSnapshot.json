@@ -10176,9 +10176,20 @@
             "FileDialogWindow.ScenarioTownsLabel": null,
             "FileDialogWindow.TitleLabel": null,
             "FileDialogWindow.Window": null,
+            "FileDialogWindow._attemptCampaign": null,
+            "FileDialogWindow._attemptDrops": null,
+            "FileDialogWindow._attemptIsCampaign": false,
+            "FileDialogWindow._attemptLength": 0,
+            "FileDialogWindow._attemptMap": null,
+            "FileDialogWindow._attemptName": null,
+            "FileDialogWindow._attemptStampTicks": 0,
+            "FileDialogWindow._attemptStamped": false,
+            "FileDialogWindow._attemptStartedMap": null,
             "FileDialogWindow._done": null,
             "FileDialogWindow._hasLayout": false,
+            "FileDialogWindow._saveErrorRows": null,
             "FileDialogWindow._saveEvent": null,
+            "FileDialogWindow._scenarioErrorRows": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }

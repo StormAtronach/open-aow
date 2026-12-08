@@ -107,9 +107,8 @@ public sealed class PhysicalFileSystem : IFileSystem
                             break;
                         }
 
-                        // The fallback twin is the ordinal-first one, in the
-                        // order the layered host lists its entries, so two
-                        // twins resolve to the same file on every host.
+                        // No exact spelling. The fallback twin is the
+                        // ordinal-first case-insensitive name.
                         if (string.Equals(name, part, comparisonType: StringComparison.OrdinalIgnoreCase)
                             && (twin is null || CompareOrdinal(name, Path.GetFileName(twin)) < 0))
                         {

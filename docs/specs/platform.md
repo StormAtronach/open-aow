@@ -203,8 +203,17 @@ when the codec was missing.
    the run directory.
 2. Case-insensitive names, both separators. The source spells `Int\`, `INT\`, `Sfx\`, `Sfx\`,
    `IMAGES\SCENES\INTRO.AVI` against an install that has `Images\Scenes\Intro.avi`. The service
-   resolves each path component against the directory's entries with an ordinal case-insensitive
-   compare and caches the directory listings. The game root's own tree is read once at startup.
+   resolves each path component live. Two names that differ only in case have one winner, the
+   ordinal-first entry, including a lookup that spells the other name exactly. A lookup and a
+   listing pick that same name. The extra listing that finds the winner runs only for a directory
+   that can hold both spellings. A user entry still
+   shadows a shipped entry of the same case-insensitive path. The user layer's listings are not
+   cached, so a file another program creates, renames or deletes is seen on the next lookup. The
+   game root's own tree is read once at startup. The SDL host and the headless host install this
+   layered service, and player paths use it. PhysicalFileSystem is the default and the tool host.
+   On Windows it keeps the given spelling. On other hosts an exact spelling wins over a case
+   twin, and a name that matches neither exactly takes the ordinal-first twin. A listing that
+   fails keeps the given part. It does not apply the layered raced-delete guards.
    On non-Windows hosts a single name part holds no backslash and no colon. The game stores its
    startup directory and its set name in Delphi form, where both characters read as separators,
    and the file service reads them as separators at open time. A folder or file with such a
@@ -282,8 +291,9 @@ Saves, maps, campaigns, the scenario set and the user lists pass through the gam
 | `Email` | `SMTP Server`, `POP3 Server`, `POP3 UserName`, `POP3 Password`, `Local Email Address`, `Attachment Directory`, `Check Email Frequency` |
 
 The shim's `Registry` stores them in `settings.json` in the user layer as `Section/Name` with the
-value's kind (integer, boolean, string, rectangle, bytes); a missing value reads as the original's
-default, which the transpiled getters supply. `AssociateMapFiles` (file association under
+value's kind (integer, boolean, string, rectangle, bytes). A rectangle that is not four integers
+is refused with the other bad settings, so a later write does not throw. A missing value reads as
+the original's default, which the transpiled getters supply. `AssociateMapFiles` (file association under
 `\Software\Classes`), `RegisterDPlayLobbyServer` and `GetDeveloper`'s GUID key are no-ops.
 `Display Mode` 1 maps to the fullscreen flag, `Use DirectSound` is read and ignored. `Video/VSync`
 is the port's own setting, absent from the original: missing or nonzero means vsync on (section 3).

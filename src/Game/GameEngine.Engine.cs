@@ -371,8 +371,19 @@ public partial class GameEngine : OwningNode
     // three-argument form below stays the original byte path of the excluded PFS callers.
     public void WriteToFile(string fileName, EngineObject objectValue, ProgressEvent? progress, GameProfile profile) => FileBoundary.Save(fileName, profile: profile, root: objectValue, progress: progress);
 
-    // The in-scope form of ReadFromFile. A refused preflight raises before Obj is read.
-    public void ReadFromFile(string fileName, EngineObject objectValue, ProgressEvent? progress, GameProfile profile) => ReadTree(FileBoundary.OpenOrRaise(fileName, profile: profile), objectValue: objectValue, progress: progress);
+    // The in-scope form of ReadFromFile. A refused preflight raises before Obj is read. A caller
+    // that passes no list records the first dropped object. The byte-path form below stays the
+    // original image path and takes no profile.
+    public void ReadFromFile(string fileName, EngineObject objectValue, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
+    {
+        List<DroppedObject> owned = null;
+        ICollection<DroppedObject> drops = dropped ?? (owned = []);
+        ReadTree(FileBoundary.OpenOrRaise(fileName, profile: profile), objectValue: objectValue, progress: progress, dropped: drops);
+        if (owned is { Count: > 0 })
+        {
+            FileBoundary.RecordDropped(fileName, profile: profile, operation: "open", dropped: owned[0]);
+        }
+    }
 
     // Engine.pas:8997
     // The original image of the object goes to the file: the tree through the original backend,

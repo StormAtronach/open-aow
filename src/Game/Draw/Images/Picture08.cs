@@ -226,9 +226,9 @@ public sealed class Picture08(CustomImageLibrary owner) : Image08(owner), ILibra
                 PixelRemap.RemapSurface08To565(source, destination, width, height, palette: RemapPaletteValue);
             }
         }
-        if (loadedHere && LoadMode == LoadMode.LoadFreeOnDemand)
+        if (loadedHere)
         {
-            ReleaseDiscardableImageData();
+            ReleaseAfterDraw();
         }
     }
 }

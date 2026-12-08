@@ -534,11 +534,21 @@ Later rule-execution errors are distinct and never fall back to the original byt
 This contract does not claim rollback of arbitrary game execution.
 
 `LoadHsm`, `LoadHsmMap`, the previews, `LoadHss`, `AoWEngine.LoadCampaign` (Delphi `TAoWEngine`) and
-`AoWWinMan.LoadCampaign` keep the current state on a refusal. The file dialog's
-`LoadSelectedGame` closes the current campaign and map only after the preview of the chosen
-save passed its preflight, and for a campaign save it leaves closing to the campaign loaders
-and starts only a newly loaded map. The dialog change has no unit test, since the dialog needs
-the UI data module.
+`AoWWinMan.LoadCampaign` keep the current state on a refusal. The file dialog runs the attempt
+that can fail before it closes anything, and that attempt installs nothing. A refusal leaves
+the map, the campaign and the exit flag as they were. A success closes the current game and
+loads. A map or save is previewed once, and the load still reads the file again. A campaign is
+read into locals, including a started campaign's map, and both are installed only after those
+reads succeed. A stream load reads beside the installed map and installs only when that read
+returns a map. A failure of that read names the file and leaves the previous map in place.
+A refused tactical map leaves the strategic game in place. Combat setup stops with no combat
+map installed, and the file and the reason are shown. A faction start that refuses the campaign
+or the scenario preview does the same and starts nothing. A subscriber of the loaded-map event
+that throws records the file and leaves the installed map in place.
+The deferred load compares the file length and the last write time with the
+attempt, and a mismatch prepares again, which can refuse and keep the installed game.
+`FileDialogPreviewErrorTests` covers a refused open, a refused campaign, a good
+load, a vanished file and a load that fails after a good preview.
 
 ### 2.8 Diagnostics
 
@@ -1435,4 +1445,4 @@ pins the rule to exactly one occurrence in that file.
   validator. `check` and the game run them.
 - Version 1 maps no `rwData` record to named fields, annotates no reference domain in the schema
   and defines no lossy projection (2.2, 2.3, 3.2).
-- The file dialog's close order (2.7) has no unit test.
+- The file dialog's close order (2.7) is covered by `FileDialogPreviewErrorTests`.

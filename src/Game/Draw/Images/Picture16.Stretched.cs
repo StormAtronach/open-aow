@@ -112,10 +112,7 @@ public partial class Picture16
                         BlitStretched16(View, rowTable, columnTable, destination, w, h);
                     }
 
-                    if (LoadMode == LoadMode.LoadFreeOnDemand)
-                    {
-                        ReleaseDiscardableImageData();
-                    }
+                    ReleaseAfterDraw();
                 }
                 else
                 {
@@ -289,10 +286,7 @@ public partial class Picture16
                         }
                     }
 
-                    if (LoadMode == LoadMode.LoadFreeOnDemand)
-                    {
-                        ReleaseDiscardableImageData();
-                    }
+                    ReleaseAfterDraw();
                 }
                 else
                 {
