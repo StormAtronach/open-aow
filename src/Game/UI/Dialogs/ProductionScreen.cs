@@ -573,18 +573,21 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         int hexY = _place.HexY;
         int hexX = _place.HexX;
         _preview = generator.BuildGuardedPreview(hexX, hexY, hexLevel);
-        ArmyHexSprite army = _place.Owner.GetArmyHexSprite();
-        if (army is not null)
+        if (_preview is not null)
         {
-            for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
+            ArmyHexSprite army = _place.Owner.GetArmyHexSprite();
+            if (army is not null)
             {
-                CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(i), map: _preview, position: 0, index: i);
+                for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
+                {
+                    CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(i), map: _preview, position: 0, index: i);
+                }
             }
         }
 
         int baseIncome = _place.BaseIncome;
         Action5CheckBox.CaptureInput = baseIncome != 0;
-        HexSprite? center = _preview.CenterViewLocation;
+        HexSprite? center = _preview?.CenterViewLocation;
         if (center is not null)
         {
             int fCenterViewLocationHexY = _preview.CenterViewLocation.HexY;

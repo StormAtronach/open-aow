@@ -161,61 +161,70 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
                 }
                 else
                 {
-                    GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = true;
                     RandomBattleMapGenerator generator = new(this);
-                    _ = generator.RandomMap(this, CombatData.Location.X, CombatData.Location.Y, L: CombatData.Location.MapLevel);
-                    StrategicMap strategicMap = GetEngine().StrategicMap;
-                    bool condition = strategicMap.StartingGame || strategicMap.VisibleForPlayer(CombatData.Location.X, CombatData.Location.Y, CombatData.Location.MapLevel, player: strategicMap.SeatedPlayer);
-                    CombatMap combatMap = GetEngine().CombatMap;
-                    combatMap.PlaySounds = condition;
-                    if (!combatMap.PlaySounds)
+                    CombatMap combatMap = generator.RandomMap(this, CombatData.Location.X, CombatData.Location.Y, L: CombatData.Location.MapLevel);
+                    if (combatMap is null)
                     {
-                        for (int i = 0, last = CombatData.Players.GetCount() - 1; i <= last; i++)
-                        {
-                            CombatPlayer playerPlayer = CombatData.Players.GetPlayers((sbyte)i);
-                            StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                            if (engineStrategicMap.Players.GetPlayers(playerPlayer.Player).PlayerType == PlayerType.Human)
-                            {
-                                CombatPlayer player = CombatData.Players.GetPlayers((sbyte)i);
-                                if (engineStrategicMap.Players.GetPlayers(player.Player).GetLocal())
-                                {
-                                    combatMap.PlaySounds = true;
-                                }
-                            }
-                        }
+                        // The tactical file was refused. The hold stays clear and the caller tears
+                        // the battle down because the result is not Busy. The strategic game stays.
+                        CombatResult = CombatResult.Idle;
+                        result = CombatResult;
                     }
-
-                    combatMap.OnBattleStarted(this);
-                    int seated = -1;
-                    for (int i = 0, last = CombatData.Players.GetCount() - 1; i <= last; i++)
+                    else
                     {
-                        if (seated == -1)
+                        GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = true;
+                        StrategicMap strategicMap = GetEngine().StrategicMap;
+                        bool condition = strategicMap.StartingGame || strategicMap.VisibleForPlayer(CombatData.Location.X, CombatData.Location.Y, CombatData.Location.MapLevel, player: strategicMap.SeatedPlayer);
+                        combatMap.PlaySounds = condition;
+                        if (!combatMap.PlaySounds)
                         {
-                            CombatPlayer playerPlayer = CombatData.Players.GetPlayers((sbyte)i);
-                            StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
-                            if (getPlayersStrategicMap.Players.GetPlayers(playerPlayer.Player).PlayerType == PlayerType.Human)
+                            for (int i = 0, last = CombatData.Players.GetCount() - 1; i <= last; i++)
                             {
-                                CombatPlayer player = CombatData.Players.GetPlayers((sbyte)i);
-                                if (getPlayersStrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(player.Player).ConnectionMode != ConnectionMode.Remote)
+                                CombatPlayer playerPlayer = CombatData.Players.GetPlayers((sbyte)i);
+                                StrategicMap engineStrategicMap = GetEngine().StrategicMap;
+                                if (engineStrategicMap.Players.GetPlayers(playerPlayer.Player).PlayerType == PlayerType.Human)
                                 {
-                                    CombatPlayer player2 = CombatData.Players.GetPlayers((sbyte)i);
-                                    if (getPlayersStrategicMap.Players.GetPlayers(player2.Player).Status != PlayerStatus.Terminated)
+                                    CombatPlayer player = CombatData.Players.GetPlayers((sbyte)i);
+                                    if (engineStrategicMap.Players.GetPlayers(player.Player).GetLocal())
                                     {
-                                        seated = i;
+                                        combatMap.PlaySounds = true;
                                     }
                                 }
                             }
                         }
-                    }
 
-                    GetEngine().CombatMap.SetSeatedCombatPlayer((sbyte)seated);
-                    GetEngine().CombatMap.CenterViewTo(32, 29, 0);
-                    GetEngine().CombatMap.Combat.NewRound();
-                    int turnOrder = CombatData.TurnOrder[0];
-                    GetEngine().CombatMap.NewTurn((sbyte)turnOrder);
-                    result = CombatResult.Busy;
-                    SetTerminatedHandler(_ => GetEngine().CombatMap.EndCombat());
-                    SetLogCombatActions(1);
+                        combatMap.OnBattleStarted(this);
+                        int seated = -1;
+                        for (int i = 0, last = CombatData.Players.GetCount() - 1; i <= last; i++)
+                        {
+                            if (seated == -1)
+                            {
+                                CombatPlayer playerPlayer = CombatData.Players.GetPlayers((sbyte)i);
+                                StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
+                                if (getPlayersStrategicMap.Players.GetPlayers(playerPlayer.Player).PlayerType == PlayerType.Human)
+                                {
+                                    CombatPlayer player = CombatData.Players.GetPlayers((sbyte)i);
+                                    if (getPlayersStrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(player.Player).ConnectionMode != ConnectionMode.Remote)
+                                    {
+                                        CombatPlayer player2 = CombatData.Players.GetPlayers((sbyte)i);
+                                        if (getPlayersStrategicMap.Players.GetPlayers(player2.Player).Status != PlayerStatus.Terminated)
+                                        {
+                                            seated = i;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        GetEngine().CombatMap.SetSeatedCombatPlayer((sbyte)seated);
+                        GetEngine().CombatMap.CenterViewTo(32, 29, 0);
+                        GetEngine().CombatMap.Combat.NewRound();
+                        int turnOrder = CombatData.TurnOrder[0];
+                        GetEngine().CombatMap.NewTurn((sbyte)turnOrder);
+                        result = CombatResult.Busy;
+                        SetTerminatedHandler(_ => GetEngine().CombatMap.EndCombat());
+                        SetLogCombatActions(1);
+                    }
                 }
             }
         }

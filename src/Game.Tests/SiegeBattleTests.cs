@@ -5,12 +5,14 @@ using Aow.Game.Events;
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
+using Aow.Game.Saves;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Game.World.Terrain;
+using Aow.Platform;
 using Xunit.Abstractions;
 
 namespace Aow.Game.Tests;
@@ -346,7 +348,80 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
             return from;
         }
+
+        // A bad user-layer copy of the city's tactical file. The attack runs on the installed map,
+        // the load refuses, and the move ends with the city still held.
+        internal RefusedTacticalAttack AttackWhenTheTacticalFileIsRefused(Unit attacker, Unit defender)
+        {
+            (City city, MapCoordinate from) = FindQuietCity();
+            PlayerId attackingPlayer = Map.SeatedPlayer is PlayerId seated && seated != PlayerId.Independent ? seated : PlayerId.Player1;
+            Map.SeatedPlayer = attackingPlayer;
+            PlayerId defendingPlayer = attackingPlayer == PlayerId.Player1 ? PlayerId.Player2 : PlayerId.Player1;
+            Map.Players.GetPlayers(attackingPlayer)!.Status = PlayerStatus.Playing;
+            Map.Players.GetPlayers(defendingPlayer)!.Status = PlayerStatus.Playing;
+            Map.Players.SetDiplomaticRelation(attackingPlayer, otherPlayer: defendingPlayer, relation: DiplomaticRelation.War);
+            city.SetPlayer(defendingPlayer);
+            city.WallType = (int)WallType.Wood;
+            MapCoordinate location = city.MapCoordinate;
+            MapField cityField = Map.MapContainer!.GetField(location.X, location.Y, location.MapLevel);
+            int neighborX = 0;
+            int neighborY = 0;
+            CombatMapSite site = new(false, randomTerrain: true, neighborHolds: (direction, kind) =>
+            {
+                HexGeometry.CenterHexNumberToHex(location.X, location.Y, hexNumber: direction, ref neighborX, ref neighborY);
+                return Map.MapContainer!.GetField(neighborX, neighborY, location.MapLevel).FindNoneTransparentHexSprite(kind) is not null;
+            });
+            string stem = city.CombatMapName(site);
+            _ = Place(defendingPlayer, field: cityField, units: [defender]);
+            ArmyHexSprite attackingSprite = Place(attackingPlayer, field: Map.MapContainer!.GetField(from.X, from.Y, from.MapLevel), units: [attacker]);
+            DirectoryInfo user = Directory.CreateTempSubdirectory("openaow-f469-tcmap-");
+            IFileSystem savedFiles = RtlHost.Files;
+            bool turnHold = Map.TokenManager!.TokenExecutor.HoldTacticalBattle;
+            try
+            {
+                LayeredFileSystem layered = new(InstalledSave.Root, userDirectory: user.FullName);
+                _ = layered.SetCurrentDirectory(InstalledSave.Root);
+                RtlHost.Files = layered;
+                string logicalFileName = Map.GetEngine()!.StartupDirectory + @"TCMaps\" + stem + ".HSM";
+                string chosenFileName = FileBoundary.ReadName(logicalFileName);
+                string relativePath = Path.GetRelativePath(InstalledSave.Root, path: chosenFileName);
+                string userFile = Path.Combine(user.FullName, relativePath);
+                _ = Directory.CreateDirectory(Path.GetDirectoryName(userFile)!);
+                File.WriteAllBytes(userFile, bytes: [1, 2, 3, 4]);
+                MovePath path = [];
+                _ = path.AddMapCoordinate(location.X, location.Y, mapLevel: location.MapLevel);
+                _ = path.AddMapCoordinate(from.X, from.Y, mapLevel: from.MapLevel);
+                ArmyCombatMoveTokenEvent tokenEvent = new(null) { Holder = Map.GetEngine() };
+                Assert.True(tokenEvent.Setup(attackingSprite, selection: 1, path: path, mode: ArmyMoveModes.None));
+                MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.SetValue(tokenEvent, value: CombatType.Fast);
+                Map.SynchronizeBegin();
+                int executionsBefore = HeadlessHooks.TacticalExecutions;
+                // Turn setup sets the hold. Clear it before the move. A refused tactical
+                // file does not set the hold, so the fact checks that it stays clear.
+                Map.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+                Exception? error = Record.Exception(tokenEvent.ExecuteCombat);
+                string failure = FileBoundary.LastFailure is { } record ? record.Path + " " + record : "";
+                return new RefusedTacticalAttack(
+                    error,
+                    Hold: Map.TokenManager.TokenExecutor.HoldTacticalBattle,
+                    CityPlayer: city.Player ?? PlayerId.Independent,
+                    Defender: defendingPlayer,
+                    Failure: failure,
+                    Executions: HeadlessHooks.TacticalExecutions - executionsBefore,
+                    CombatMapIsOpen: Map.CombatMap is not null,
+                    Stem: stem,
+                    PlayMode: Map.PlayMode);
+            }
+            finally
+            {
+                Map.TokenManager!.TokenExecutor.HoldTacticalBattle = turnHold;
+                RtlHost.Files = savedFiles;
+                user.Delete(recursive: true);
+            }
+        }
     }
+
+    internal readonly record struct RefusedTacticalAttack(Exception? Error, bool Hold, PlayerId CityPlayer, PlayerId Defender, string Failure, int Executions, bool CombatMapIsOpen, string Stem, PlayMode PlayMode);
 
     private static bool IsShooter(Unit unit)
         => unit.GetAbilityEnabled(AbilityId.Archery) && IsWalker(unit);
@@ -526,5 +601,23 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
         Assert.Equal(CombatResult.CannotBreachWall, result);
         Assert.Equal(0, defenderHitPointsLost);
+    }
+
+    // A refused tactical file on the installed map. The move does not throw, the hold stays clear,
+    // and the city stays with the defender.
+    [InstalledFact]
+    public void ARefusedTacticalFileCancelsTheAttack()
+    {
+        using Siege siege = new();
+        Unit attacker = siege.NewUnit(IsMeleeOnly, preference: WeakestFirst);
+        Unit defender = siege.NewUnit(IsMeleeOnly, preference: WeakestFirst);
+        RefusedTacticalAttack attack = siege.AttackWhenTheTacticalFileIsRefused(attacker, defender);
+        output.WriteLine($"{attack.PlayMode} hold {attack.Hold} {attack.Failure}");
+        Assert.True(attack.Error is null, userMessage: attack.Error?.ToString() ?? "");
+        Assert.False(attack.CombatMapIsOpen);
+        Assert.False(attack.Hold);
+        Assert.Equal(attack.Defender, attack.CityPlayer);
+        Assert.Equal(1, attack.Executions);
+        Assert.Contains(attack.Stem, attack.Failure, comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -550,4 +550,42 @@ public static class FileBoundary
 
         Log?.Invoke(record);
     }
+
+    /// <summary>
+    /// A load that swallowed its failure. The dialog reads <see cref="LastFailure"/>, so the
+    /// record names the file, the operation and the located reason (own-formats.md 2.8).
+    /// </summary>
+    public static void RecordLoadFailure(string fileName, GameProfile profile, string operation, Exception error)
+    {
+        FormatDiagnostic diagnostic = error is ConversionException conversion
+            ? conversion.Diagnostic.File is { Length: > 0 } ? conversion.Diagnostic : conversion.Diagnostic with { File = fileName }
+            : new FormatDiagnostic(Codes.Corrupt, Message: $"{operation} did not read the file: {error.Message}") { File = fileName };
+        Record(RtlHost.Files, fileName: fileName, report: new GameFileReport
+        {
+            Operation = operation,
+            Profile = profile,
+            Validation = "refused",
+            Error = diagnostic,
+        });
+    }
+
+    /// <summary>
+    /// The first object a tree read went on without. The message is the class, the path and the
+    /// object's own message, so a caller that has no dropped report can show that reason once.
+    /// </summary>
+    public static void RecordDropped(string fileName, GameProfile profile, string operation, DroppedObject dropped)
+    {
+        FormatDiagnostic diagnostic = new(Codes.Corrupt, Message: $"{dropped.ClassName} at {dropped.Path}: {dropped.Message}")
+        {
+            File = fileName,
+            Path = dropped.Path,
+        };
+        Record(RtlHost.Files, fileName: fileName, report: new GameFileReport
+        {
+            Operation = operation,
+            Profile = profile,
+            Validation = "continued",
+            Error = diagnostic,
+        });
+    }
 }

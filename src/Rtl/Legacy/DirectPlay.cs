@@ -40,7 +40,7 @@ public class GDPlay(Component? owner = null) : Component(owner)
     // The offline component has no DirectPlay object to initialize the provider with.
     public int Connect(int index) => E_FAIL;
     // The original fails without a connection.
-    public int CreateSession() => E_FAIL;
+    public virtual int CreateSession() => E_FAIL;
 
     // The original sets its close flag only in a session.
     public void CloseSession() { }

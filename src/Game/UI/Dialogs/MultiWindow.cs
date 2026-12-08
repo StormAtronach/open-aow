@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AOWMultiWin.pas.
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Saves;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
@@ -147,6 +148,28 @@ public sealed partial class MultiWindow(UIContext ui) : UIModule(ui)
         }
     }
 
+    // A file failure is shown before the scenario dialog opens. A false result that is not a file
+    // failure leaves the failure record as it was.
+    private void PickPendingMap()
+    {
+        if (IsEmpty(_pendingMap))
+        {
+            return;
+        }
+
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        bool picked = false;
+        try
+        {
+            picked = UI.SetupEvents.SetupControl.PickMap(_pendingMap);
+        }
+        finally
+        {
+            // The drop is recorded before the host branch. A throw in that branch still shows it.
+            UI.FileDialogWindow.PresentIfNewFailure(_pendingMap, previousFailure: previousFailure, picked: picked);
+        }
+    }
+
     // AOWMultiWin.pas:215
     public void HostClick()
     {
@@ -159,11 +182,7 @@ public sealed partial class MultiWindow(UIContext ui) : UIModule(ui)
             {
                 MultiPanel.Visible = false;
                 _ = UI.SetupEvents.SetupControl.BeginHosting(UI.SetupEvents.DirectPlay.PlayerName, mode: 1, remoteId: UI.SetupEvents.DirectPlay.PlayerID);
-                if (!IsEmpty(_pendingMap))
-                {
-                    _ = UI.SetupEvents.SetupControl.PickMap(_pendingMap);
-                }
-
+                PickPendingMap();
                 UI.ScenarioSetup.Execute(UI.SetupEvents.SetupControl);
             }
         }
@@ -191,11 +210,7 @@ public sealed partial class MultiWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         MultiPanel.Visible = false;
         _ = UI.SetupEvents.SetupControl.BeginHosting("", mode: 0, remoteId: 0);
-        if (!IsEmpty(_pendingMap))
-        {
-            _ = UI.SetupEvents.SetupControl.PickMap(_pendingMap);
-        }
-
+        PickPendingMap();
         UI.ScenarioSetup.Execute(UI.SetupEvents.SetupControl);
     }
 
@@ -239,11 +254,7 @@ public sealed partial class MultiWindow(UIContext ui) : UIModule(ui)
         {
             MultiPanel.Visible = false;
             _ = UI.SetupEvents.SetupControl.BeginHosting("", mode: 2, remoteId: 0);
-            if (!IsEmpty(_pendingMap))
-            {
-                _ = UI.SetupEvents.SetupControl.PickMap(_pendingMap);
-            }
-
+            PickPendingMap();
             UI.ScenarioSetup.Execute(UI.SetupEvents.SetupControl);
         }
     }

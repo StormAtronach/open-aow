@@ -9,6 +9,7 @@ namespace Aow.Game.Audio;
 public sealed class SongPlayer
 {
     private NotifyEvent<SongPlayer> _songChange;
+    private string _failedSong = "";
 
     internal void SetSongChangeHandler(NotifyEvent<SongPlayer> handler) => _songChange = handler;
 
@@ -33,6 +34,14 @@ public sealed class SongPlayer
             {
                 Songs.Delete(i);
             }
+        }
+
+        // A song that failed to open is tried again once when the list changes, not on each frame.
+        if (_failedSong.Length > 0 && Songs.Count != 0 && !Status.Contains(Statuses.Paused))
+        {
+            Status |= Statuses.Playing;
+            _ = Play(0);
+            return;
         }
 
         if (Status.Contains(Statuses.Playing))
@@ -115,12 +124,12 @@ public sealed class SongPlayer
             {
                 CurrentIndex = index;
                 CurrentSong = Songs[index];
+                _failedSong = "";
                 _songChange?.Invoke(this);
             }
             else
             {
-                CurrentSong = "";
-                CurrentIndex = -1;
+                RememberFailedSong(item);
             }
         }
         else
@@ -144,12 +153,12 @@ public sealed class SongPlayer
             {
                 CurrentIndex = index;
                 CurrentSong = Songs[index];
+                _failedSong = "";
                 _songChange?.Invoke(this);
             }
             else
             {
-                CurrentSong = "";
-                CurrentIndex = -1;
+                RememberFailedSong(item);
             }
         }
         else
@@ -158,6 +167,16 @@ public sealed class SongPlayer
         }
 
         return result;
+    }
+
+    // A failed open clears Playing, so Update does not retry it on the next frame. The sound
+    // system logs that open. The next attempt waits for the song list to change.
+    private void RememberFailedSong(string name)
+    {
+        CurrentSong = "";
+        CurrentIndex = -1;
+        Status &= ~Statuses.Playing;
+        _failedSong = name;
     }
 
     // Sound.pas:970

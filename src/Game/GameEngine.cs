@@ -135,6 +135,8 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     }
 
     // Army.PAS:5973. The HSEngine body assigns the map, then the game body records an AoW map.
+    // The strategic copy follows this pointer for every value. A null or a combat map clears it,
+    // so a failed load cannot leave the copy on a map that was disposed.
     public virtual void SetHexSpriteMap(GameMap? value)
     {
         _hexSpriteMap = value;
@@ -142,6 +144,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         {
             StrategicMap = strategicMap;
             StrategicMap.Current = strategicMap;
+        }
+        else
+        {
+            StrategicMap = null;
+            StrategicMap.Current = null;
         }
     }
 
@@ -155,11 +162,10 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
                 _hexSpriteMap.SetProgressHandler(progress);
                 HexSpriteMapClosing?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
                 _hexSpriteMap?.Dispose();
-                SetHexSpriteMap(null);
             }
 
-            StrategicMap = null;
-            StrategicMap.Current = null;
+            // A parked pointer and a live one both end here, and the strategic copy follows.
+            SetHexSpriteMap(null);
         }
         catch
         {
@@ -412,27 +418,110 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     // Army.PAS:6059
     // A player-facing load passes a list for the objects the load goes on without (issue 384).
+    // The map is read beside the installed one. Close and install run only after that read returns a map.
     public void LoadCampaignMap(ProgressEvent? progress, ICollection<DroppedObject>? dropped = null)
     {
-        if (Campaign is not null && Campaign.Stream is not null)
+        if (Campaign is null || Campaign.Stream is null)
         {
-            CloseHsm(null);
-            LoadHsmFromStream(Campaign.Stream, edit: false, progress, dropped: dropped);
+            return;
         }
+
+        List<DroppedObject> owned = null;
+        ICollection<DroppedObject> drops = dropped ?? (owned = []);
+        string fileName = Campaign.FileName is { Length: > 0 } name ? name : "campaign-map";
+        GameMap? map = ReadDetachedMap(Campaign.Stream, dropped: drops, fileName: fileName, progress: progress);
+        if (map is null)
+        {
+            return;
+        }
+
+        InstallReadMap(map);
+        RecordOwnedDrop(fileName, profile: GameProfile.WorldMap, operation: "open", owned: owned);
     }
 
     // Army.PAS:6068
     // The preflight raises before the current campaign closes (own-formats.md 2.7).
     public void LoadCampaign(string fileName, ICollection<DroppedObject>? dropped = null) => LoadCampaign(fileName, tree: FileBoundary.OpenOrRaise(fileName, profile: GameProfile.Campaign), dropped: dropped);
 
-    // Loads a campaign file whose preflight has passed, from its tree.
+    // Loads a campaign file whose preflight has passed, from its tree. A null read leaves the
+    // installed campaign in place.
     public void LoadCampaign(string fileName, GameFileTree tree, ICollection<DroppedObject>? dropped = null)
     {
+        if (!TryReadCampaign(fileName, tree, dropped, out WorldMapCampaign? campaign))
+        {
+            return;
+        }
+
+        InstallReadCampaign(fileName, campaign: campaign);
+    }
+
+    // The file dialog and LoadCampaign share this read. Nothing is closed here. A null campaign
+    // records the first drop, or a generic failure when the read recorded nothing.
+    public bool TryReadCampaign(string fileName, GameFileTree tree, ICollection<DroppedObject>? dropped, [NotNullWhen(true)] out WorldMapCampaign? campaign)
+    {
+        List<DroppedObject> owned = null;
+        ICollection<DroppedObject> drops = dropped ?? (owned = []);
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        campaign = RetrieveFromTree<WorldMapCampaign>(tree, progress: null, dropped: drops);
+        if (campaign is null)
+        {
+            DroppedObject? first = FirstDropped(drops);
+            if (first is not null)
+            {
+                FileBoundary.RecordDropped(fileName, profile: GameProfile.Campaign, operation: "open", dropped: first);
+            }
+            else if (ReferenceEquals(FileBoundary.LastFailure, objB: previousFailure))
+            {
+                FileBoundary.RecordLoadFailure(fileName, profile: GameProfile.Campaign, operation: "open", error: new InvalidDataException("The campaign was not read."));
+            }
+
+            return false;
+        }
+
+        if (owned is not null)
+        {
+            DroppedObject? first = FirstDropped(owned);
+            if (first is not null)
+            {
+                FileBoundary.RecordDropped(fileName, profile: GameProfile.Campaign, operation: "open", dropped: first);
+            }
+        }
+
+        // The dictionary is applied before anything closes. A bad file refuses this campaign
+        // and leaves the installed one in place. The record names the dictionary.
+        string dictionary = $"{StartupDirectory}Dict\\Campaign.mld";
+        try
+        {
+            TranslateEngineObjectFromFile(campaign, fileName: dictionary);
+        }
+        catch (Exception error) when (error is not (OutOfMemoryException or AccessViolationException))
+        {
+            campaign.Dispose();
+            campaign = null;
+            FileBoundary.RecordLoadFailure(dictionary, profile: GameProfile.Campaign, operation: "open", error: error);
+            return false;
+        }
+
+        return true;
+    }
+
+    // Assigns a campaign that was read and translated beside the installed one. The previous
+    // campaign is closed here, after that read has succeeded.
+    public void InstallReadCampaign(string fileName, WorldMapCampaign campaign)
+    {
         CloseCampaign();
-        // The file stores a world map campaign, and the reader returns that class.
-        Campaign = RetrieveFromTree<WorldMapCampaign>(tree, progress: null, dropped: dropped);
-        TranslateEngineObjectFromFile(Campaign, fileName: $"{StartupDirectory}Dict\\Campaign.mld");
+        Campaign = campaign;
         Campaign.FileName = fileName;
+    }
+
+    private static DroppedObject? FirstDropped(ICollection<DroppedObject> dropped)
+    {
+        foreach (DroppedObject entry in dropped)
+        {
+            return entry;
+        }
+
+        return null;
     }
 
     // Army.PAS:6076

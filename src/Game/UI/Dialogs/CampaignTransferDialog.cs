@@ -751,7 +751,14 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     {
         Campaign? campaign = UI.Engine.Campaign;
         ResetSelection();
-        campaign.TransferSettings.SetupSelection(FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaign.Scenarios.GetScenario(campaign.NextScenarioId).FileName}"));
+        string scenarioFile = FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaign.Scenarios.GetScenario(campaign.NextScenarioId).FileName}");
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        if (!campaign.TransferSettings.SetupSelection(scenarioFile))
+        {
+            UI.FileDialogWindow.PresentLoadFailure(scenarioFile, previousFailure: previousFailure);
+            return;
+        }
+
         if (campaign.TransferSettings.TransferPointsMax > 0)
         {
             GoldSlider.Max = campaign.TransferSettings.TransferGoldMax;

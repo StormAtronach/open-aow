@@ -297,10 +297,7 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                         Blit.BlitRectangle(source, d: destination, w: w * 2, h: h);
                     }
 
-                    if (LoadMode == LoadMode.LoadFreeOnDemand)
-                    {
-                        ReleaseDiscardableImageData();
-                    }
+                    ReleaseAfterDraw();
                 }
                 else
                 {
@@ -440,10 +437,7 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                         }
                     }
 
-                    if (LoadMode == LoadMode.LoadFreeOnDemand)
-                    {
-                        ReleaseDiscardableImageData();
-                    }
+                    ReleaseAfterDraw();
                 }
                 else
                 {
@@ -597,10 +591,7 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                         }
                     }
 
-                    if (LoadMode == LoadMode.LoadFreeOnDemand)
-                    {
-                        ReleaseDiscardableImageData();
-                    }
+                    ReleaseAfterDraw();
                 }
                 else
                 {

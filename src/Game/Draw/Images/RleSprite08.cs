@@ -190,10 +190,7 @@ public sealed class RleSprite08(CustomImageLibrary? owner) : Image08(owner), ILi
                 }
             }
 
-            if (LoadMode == LoadMode.LoadFreeOnDemand)
-            {
-                ReleaseDiscardableImageData();
-            }
+            ReleaseAfterDraw();
         }
         else
         {

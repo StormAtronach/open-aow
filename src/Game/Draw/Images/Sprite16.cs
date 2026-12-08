@@ -257,10 +257,7 @@ public sealed class Sprite16(CustomImageLibrary owner) : Image16(owner), ILibrar
                         Blit.BlitColorKey16(source, d: destination, w: w, h: h, key: _colorKey);
                     }
 
-                    if (LoadMode == LoadMode.LoadFreeOnDemand)
-                    {
-                        ReleaseDiscardableImageData();
-                    }
+                    ReleaseAfterDraw();
                 }
                 else
                 {
@@ -388,10 +385,7 @@ public sealed class Sprite16(CustomImageLibrary owner) : Image16(owner), ILibrar
                         }
                     }
 
-                    if (LoadMode == LoadMode.LoadFreeOnDemand)
-                    {
-                        ReleaseDiscardableImageData();
-                    }
+                    ReleaseAfterDraw();
                 }
                 else
                 {

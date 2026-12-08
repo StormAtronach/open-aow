@@ -46,11 +46,22 @@ internal static class CampaignPlay
         // The screen previews the scenario from the campaign directory, then loads that file name
         // after changing to the same directory. SetupScenario applies the transfer onto the loaded map.
         string directory = $"{engine.StartupDirectory}Scenario\\Campaign\\";
-        campaign.TransferSettings.SetupSelection(FileBoundary.ReadName($"{directory}{offer.FileName}"));
+        string previewName = FileBoundary.ReadName($"{directory}{offer.FileName}");
+        if (!campaign.TransferSettings.SetupSelection(previewName))
+        {
+            throw new InvalidDataException($"scenario preview failed{(FileBoundary.LastFailure is { } refused ? $": {refused}" : "")}");
+        }
+
         campaign.TransferSettings.AutoSelect();
         campaign.StartScenario(offer.Index, progress: null);
         _ = RtlHost.Files.SetCurrentDirectory(directory);
         engine.LoadHsm(FileBoundary.ReadName(offer.FileName), edit: false, progress: null, profile: GameProfile.WorldMap, dropped: dropped);
+        // A refused load leaves no strategic map. SetupScenario reads that map, so the host stops here.
+        if (engine.HexSpriteMap is not StrategicMap)
+        {
+            throw new InvalidDataException($"engine load failed{(FileBoundary.LastFailure is { } refused ? $": {refused}" : "")}");
+        }
+
         campaign.SetupScenario();
         return offer.FileName;
     }

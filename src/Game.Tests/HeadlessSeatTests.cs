@@ -14,6 +14,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Headless;
+using Aow.Platform;
 
 namespace Aow.Game.Tests;
 
@@ -246,6 +247,87 @@ public sealed class HeadlessSeatTests
             {
                 File.Delete(finishedPath);
             }
+        }
+    }
+
+    // The shipped Keepers campaign names a real next scenario. The preview reads that file.
+    // Activation of the full load throws, and the host reports the record instead of calling SetupScenario.
+    [InstalledFact]
+    public void AScenarioThatPreviewsCleanAndRefusesTheFullLoadThrowsBeforeSetup()
+    {
+        GameEngine engine = EngineFixture.Engine;
+        EngineClass[] hostClasses =
+        [
+            EngineClass.Of<CampaignScenarioPage>(),
+            EngineClass.Of<WorldMapCampaignScenario>(),
+            EngineClass.Of<WorldMapCampaign>(),
+        ];
+        List<EngineClass> already = [];
+        foreach (EngineClass hostClass in hostClasses)
+        {
+            if (engine.ClassTable.ContainsKey(hostClass.ClassId))
+            {
+                already.Add(hostClass);
+            }
+        }
+
+        DirectoryInfo user = Directory.CreateTempSubdirectory("openaow-f469-campaign-");
+        IFileSystem recorded = RtlHost.Files;
+        string previousStartup = engine.StartupDirectory;
+        // StartNext loads the scenario set into the current engine pack. The private pack is
+        // current around this load. UsePack makes the fixture pack current again, and the
+        // test disposes the private pack after that.
+        GamePack loadedSet = GamePack.Create(null, holder: engine);
+        try
+        {
+            using (EngineFixture.UsePack(loadedSet))
+            {
+                try
+                {
+                    if (already.Count != 0)
+                    {
+                        engine.UnregisterEngineClasses([.. already]);
+                    }
+
+                    CampaignPlay.Register(engine);
+                    RtlHost.Files = new LayeredFileSystem(InstalledSave.Root, userDirectory: user.FullName);
+                    string root = InstalledSave.Root;
+                    if (!root.EndsWith('\\'))
+                    {
+                        root += "\\";
+                    }
+
+                    engine.StartupDirectory = root;
+                    engine.LoadCampaign(root + @"Scenario\Campaign\Keepers.cam");
+                    WorldMapCampaign campaign = engine.Campaign ?? throw new InvalidOperationException("Keepers did not load.");
+                    IReadOnlyList<ScenarioOffer> offers = ScenarioOffers.From(campaign);
+                    Assert.True(offers.Count > 0, userMessage: $"Keepers offered nothing. Current {campaign.CurrentScenarioId}, scenarios {campaign.Scenarios.Count}.");
+                    engine.FailMapActivation = _ => throw new IOException("missing image library");
+                    InvalidDataException error = Assert.Throws<InvalidDataException>(() => CampaignPlay.StartNext(engine, name: offers[0].FileName));
+                    Assert.Contains("engine load failed", error.Message, comparisonType: StringComparison.Ordinal);
+                    Assert.Contains("missing image library", error.Message, comparisonType: StringComparison.Ordinal);
+                    Assert.Null(engine.HexSpriteMap);
+                    Assert.Null(engine.StrategicMap);
+                    Assert.Same(campaign, engine.Campaign);
+                }
+                finally
+                {
+                    engine.FailMapActivation = null;
+                    engine.CloseCampaign();
+                    engine.StartupDirectory = previousStartup;
+                    RtlHost.Files = recorded;
+                    user.Delete(recursive: true);
+                    engine.UnregisterEngineClasses(hostClasses);
+                    if (already.Count != 0)
+                    {
+                        engine.RegisterEngineClasses([.. already]);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            loadedSet.Dispose();
         }
     }
 

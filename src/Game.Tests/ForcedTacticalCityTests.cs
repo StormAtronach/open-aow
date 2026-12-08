@@ -280,15 +280,19 @@ public sealed class ForcedTacticalCityTests
         Assert.Equal(PlayerId.Player2, board.CityField.GetPlayer());
         ArmyCombatMoveTokenEvent move = board.Attack();
 
-        // The generator's combat-map load finds no tactical map in this fixture and leaves CombatMap null.
+        // The fixture has no tactical map. Execute starts, the load refuses, and the hold stays clear.
+        // Teardown then stops in the strategic selection. The result is not CannotBreachWall, so the
+        // defended city took the tactical path far enough to ask for a map.
         Exception error = Assert.Throws<NullReferenceException>(move.ExecuteCombat);
 
-        Assert.Contains("RandomBattleMapGenerator", error.ToString());
+        Assert.DoesNotContain("RandomBattleMapGenerator", error.ToString(), comparisonType: StringComparison.Ordinal);
+        Assert.Contains("SelectedArmy", error.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.Equal(1, HeadlessHooks.TacticalSelections);
         Assert.Equal(1, HeadlessHooks.TacticalExecutions);
         Assert.Equal(PlayerId.Player2, board.City.Player);
+        Assert.True(board.Map.Combat?.CombatResult != CombatResult.CannotBreachWall, userMessage: $"{board.Map.Combat?.CombatResult} {error}");
         TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
-        Assert.True(tokens.TokenExecutor.HoldTacticalBattle);
+        Assert.False(tokens.TokenExecutor.HoldTacticalBattle);
     }
 
     [Fact]
@@ -307,8 +311,9 @@ public sealed class ForcedTacticalCityTests
     }
 
     // Issue 415: a tactical attack on a walled city runs without a unit that breaches or passes the
-    // wall. The original refused it with CannotBreachWall (AoWTC.pas:5145 and 5162-5167). Reaching
-    // the map generator is the battle starting. This board has no tactical map (see above).
+    // wall. The original refused it with CannotBreachWall (AoWTC.pas:5145 and 5162-5167). This board
+    // has no tactical map, so the load refuses after Execute has started. The result is not
+    // CannotBreachWall. Teardown stops in the strategic selection.
     private static void AssertTheSiegeBattleStarts(Func<Troop> attacker)
     {
         using Board board = Board.Open(defender: true, tactical: true, fixtureTactical: false, attacker: attacker);
@@ -316,10 +321,12 @@ public sealed class ForcedTacticalCityTests
 
         Exception error = Assert.Throws<NullReferenceException>(move.ExecuteCombat);
 
-        Assert.True(error.ToString().Contains("RandomBattleMapGenerator", comparisonType: StringComparison.Ordinal), userMessage: $"{board.Map.Combat?.CombatResult} {error}");
+        Assert.DoesNotContain("RandomBattleMapGenerator", error.ToString(), comparisonType: StringComparison.Ordinal);
+        Assert.Contains("SelectedArmy", error.ToString(), comparisonType: StringComparison.Ordinal);
+        Assert.True(board.Map.Combat?.CombatResult != CombatResult.CannotBreachWall, userMessage: $"{board.Map.Combat?.CombatResult} {error}");
         Assert.Equal(1, HeadlessHooks.TacticalExecutions);
         TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
-        Assert.True(tokens.TokenExecutor.HoldTacticalBattle);
+        Assert.False(tokens.TokenExecutor.HoldTacticalBattle);
         Assert.Equal(PlayerId.Player2, board.City.Player);
         Battle combat = board.Map.Combat ?? throw new InvalidOperationException("The battle is missing.");
         Assert.Equal((int)WallType.Wood, combat.CombatData.WallType);

@@ -68,6 +68,7 @@ internal static class PersistenceMeasurement
                 break;
             default:
                 engine.LoadCampaign(Path.GetFullPath(file), dropped: originalDropped);
+                Require(engine.Campaign is not null, step: "original campaign");
                 engine.LoadHsm(Path.GetFullPath(map ?? throw new ArgumentException("a campaign needs --map")), edit: false, progress: null, profile: GameProfile.WorldMap, dropped: originalDropped);
                 Require(engine.Campaign is not null && engine.HexSpriteMap is not null, step: "original load");
                 break;
@@ -99,7 +100,9 @@ internal static class PersistenceMeasurement
                 engine.LoadHss(saved, edit: false, progress: null, profile: GameProfile.ScenarioSet);
                 break;
             default:
+                WorldMapCampaign? installedCampaign = engine.Campaign;
                 engine.LoadCampaign(saved, dropped: ownDropped);
+                Require(engine.Campaign is { } loadedCampaign && !ReferenceEquals(loadedCampaign, installedCampaign), step: "own campaign");
                 engine.LoadCampaignMap(null, dropped: ownDropped);
                 Require(engine.Campaign is not null && engine.HexSpriteMap is not null, step: "own load");
                 break;

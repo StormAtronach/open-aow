@@ -189,10 +189,7 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
                 BlitRle16(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
             }
 
-            if (LoadMode == LoadMode.LoadFreeOnDemand)
-            {
-                ReleaseDiscardableImageData();
-            }
+            ReleaseAfterDraw();
         }
         else
         {
@@ -243,10 +240,7 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
                     break;
             }
 
-            if (LoadMode == LoadMode.LoadFreeOnDemand)
-            {
-                ReleaseDiscardableImageData();
-            }
+            ReleaseAfterDraw();
         }
         else
         {

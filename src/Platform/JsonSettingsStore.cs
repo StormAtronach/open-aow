@@ -1,10 +1,27 @@
+using System.Text;
 using System.Text.Json;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 
 namespace Aow.Platform;
 
-/// <summary>Typed values used directly by the shim's TRegistry and TAoWRegistry.</summary>
+/// <summary>
+/// Typed values used directly by the shim's TRegistry and TAoWRegistry. A read returns the
+/// session copy. Construction uses the same rule as a write. A bad or unreadable file logs one
+/// warning with the path and the reason and starts from an empty session copy. Bytes that were
+/// read and then refused are copied to settings.json.rejected by the first write that replaces
+/// the file. A clean outside replacement is adopted into the snapshot, and those refused bytes
+/// stay aside for that copy. A write reads the file first. A clean parse
+/// of bytes that differ from the snapshot is swapped in, and then the write is applied. Any
+/// failure while parsing or decoding those bytes, a missing file, or an unreadable file keeps
+/// the session copy, and the write goes on from it. A rectangle that is not four integers is
+/// refused with those bad values. One warning names the file and the reason.
+/// Creating the directory, replacing the file, and deleting the temporary file share that
+/// warning. A target that cannot be replaced logs one warning, keeps the session copy, and does
+/// not throw into the game. OutOfMemoryException and AccessViolationException are not treated as
+/// a bad edit. After a successful move the snapshot is the bytes just written. An outside write
+/// that lands between that read and the move is lost. There is no cross-process lock.
+/// </summary>
 public sealed class JsonSettingsStore : ISettingsStore
 {
     private const string Prefix = "Software/Triumph Studios/Age of Wonders/";
@@ -13,6 +30,9 @@ public sealed class JsonSettingsStore : ISettingsStore
     private static readonly string[] s_pathKeys = ["General/Root Directory", "General/Startup Directory", "Email/Attachment Directory"];
     private readonly string _path;
     private readonly Dictionary<string, object> _values = [with(StringComparer.OrdinalIgnoreCase)];
+    private byte[] _snapshot = [];
+    private bool _rejected;
+    private byte[]? _rejectedBytes;
 
     public JsonSettingsStore(string userDirectory)
     {
@@ -22,15 +42,109 @@ public sealed class JsonSettingsStore : ISettingsStore
             return;
         }
 
-        using JsonDocument json = JsonDocument.Parse(File.ReadAllText(_path));
+        byte[] bytes;
+        try
+        {
+            bytes = File.ReadAllBytes(_path);
+        }
+        catch (Exception error) when (error is not (OutOfMemoryException or AccessViolationException))
+        {
+            HostLog.Warning(RtlHost.Logger, text: $"{_path}: the file could not be read and was not adopted. {error.Message}");
+            return;
+        }
+
+        _snapshot = bytes;
+        try
+        {
+            foreach (KeyValuePair<string, object> pair in ParseValues(bytes))
+            {
+                _values[pair.Key] = pair.Value;
+            }
+        }
+        catch (Exception error) when (error is not (OutOfMemoryException or AccessViolationException))
+        {
+            _values.Clear();
+            _rejected = true;
+            HostLog.Warning(RtlHost.Logger, text: $"{_path}: the file could not be read and was not adopted. {error.Message}");
+        }
+    }
+
+    private static Dictionary<string, object> ParseValues(byte[] bytes)
+    {
+        Dictionary<string, object> values = [with(StringComparer.OrdinalIgnoreCase)];
+        using JsonDocument json = JsonDocument.Parse(bytes);
         foreach (JsonProperty property in json.RootElement.EnumerateObject())
         {
             string key = Normalize(property.Name);
             if (Allowed(key))
             {
-                _values[key] = Decode(key, item: property.Value);
+                // Encode rejects a rectangle that is not four integers, so that value is not adopted.
+                object decoded = Decode(key, item: property.Value);
+                _ = Encode(key, value: decoded);
+                values[key] = decoded;
             }
         }
+
+        return values;
+    }
+
+    // A read keeps the session copy. The next write adopts a clean outside edit and leaves a
+    // bad file untouched. The window from this read to the later move has no cross-process lock.
+    // Returns whether this call already logged a warning.
+    private bool AdoptOutsideEdit()
+    {
+        byte[] current;
+        try
+        {
+            if (!File.Exists(_path))
+            {
+                if (_snapshot.Length == 0)
+                {
+                    return false;
+                }
+
+                HostLog.Warning(RtlHost.Logger, text: $"{_path}: the file is missing and was not adopted.");
+                return true;
+            }
+
+            current = File.ReadAllBytes(_path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            HostLog.Warning(RtlHost.Logger, text: $"{_path}: the file could not be read and was not adopted. {error.Message}");
+            return true;
+        }
+
+        if (current.AsSpan().SequenceEqual(_snapshot))
+        {
+            return false;
+        }
+
+        Dictionary<string, object> parsed;
+        try
+        {
+            parsed = ParseValues(current);
+        }
+        catch (Exception error) when (error is not (OutOfMemoryException or AccessViolationException))
+        {
+            HostLog.Warning(RtlHost.Logger, text: $"{_path}: the outside edit was not adopted. {error.Message}");
+            return true;
+        }
+
+        _values.Clear();
+        foreach (KeyValuePair<string, object> pair in parsed)
+        {
+            _values[pair.Key] = pair.Value;
+        }
+
+        if (_rejected)
+        {
+            _rejectedBytes = _snapshot;
+            _rejected = false;
+        }
+
+        _snapshot = current;
+        return false;
     }
 
     private static string Normalize(string key)
@@ -54,22 +168,52 @@ public sealed class JsonSettingsStore : ISettingsStore
             return;
         }
 
+        bool warned = AdoptOutsideEdit();
         object stored = Clone(value);
         _ = Encode(key, stored);
         Dictionary<string, object> next = new(_values, comparer: StringComparer.OrdinalIgnoreCase) { [key] = stored };
-        _ = Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         string temporary = $"{_path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            File.WriteAllText(temporary, contents: $"{JsonSerializer.Serialize(next.OrderBy(p => p.Key, comparer: StringComparer.Ordinal).ToDictionary(p => p.Key, p => Encode(p.Key, p.Value)), options: new JsonSerializerOptions { WriteIndented = true })}\n");
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            string body = $"{JsonSerializer.Serialize(next.OrderBy(p => p.Key, comparer: StringComparer.Ordinal).ToDictionary(p => p.Key, p => Encode(p.Key, p.Value)), options: new JsonSerializerOptions { WriteIndented = true })}\n";
+            byte[] written = Encoding.UTF8.GetBytes(body);
+            File.WriteAllBytes(temporary, bytes: written);
+            byte[]? rejectedCopy = _rejected ? _snapshot : _rejectedBytes;
+            if (rejectedCopy is not null)
+            {
+                File.WriteAllBytes(_path + ".rejected", bytes: rejectedCopy);
+            }
+
             File.Move(temporary, destFileName: _path, overwrite: true);
             _values[key] = stored;
+            _snapshot = written;
+            _rejected = false;
+            _rejectedBytes = null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            if (!warned)
+            {
+                HostLog.Warning(RtlHost.Logger, text: $"{_path}: the file could not be replaced and the session copy was kept. {error.Message}");
+                warned = true;
+            }
         }
         finally
         {
-            if (File.Exists(temporary))
+            try
             {
-                File.Delete(temporary);
+                if (File.Exists(temporary))
+                {
+                    File.Delete(temporary);
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                if (!warned)
+                {
+                    HostLog.Warning(RtlHost.Logger, text: $"{_path}: the file could not be replaced and the session copy was kept. {error.Message}");
+                }
             }
         }
     }
