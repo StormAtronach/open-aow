@@ -986,7 +986,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         controller.UI.RealmWindow.Window.Visible = false;
         controller.UI.MapEvents.TheMapArmyDeselected();
         controller.UI.MapEvents.TheMapStructureDeselected();
-        // The original call at targets the indicator sizing routine
+        // The original call at 0x455194 targets UpdatePlayerIndicator (0x457508).
         controller.UI.TaskBar.UpdatePlayerIndicator();
         controller.UI.PlayerInfoWindow.UpdatePlayer();
         StrategicMap containsStrategicMap = controller.UI.Engine.StrategicMap;
