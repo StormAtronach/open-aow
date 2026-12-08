@@ -716,7 +716,7 @@ local for `E` and qualifies those names:
 
 | Delphi | C# | note |
 |---|---|---|
-| `+ - *` on integers | `+ - *` | 32-bit wrap. The project sets `CheckForOverflowUnderflow` false |
+| `+ - *` on integers | `+ - *` | 32-bit wrap, and a unit compiled with `{$Q+}` checks the operations the binary checks (issue 496). The project sets `CheckForOverflowUnderflow` false |
 | `/` | `(double)a / b` | always floating point in Delphi |
 | `div`, `mod` | `/`, `%` on integers | both truncate toward zero and `%` takes the dividend's sign in both languages |
 | `shl` | `<<` | both mask the count to 5 bits on 32-bit operands |
@@ -987,7 +987,7 @@ Each entry names the rule and the probe (section 11) that proves it.
    $08088405 + 1`, `Random(n) = (UInt64(Cardinal(RandSeed)) * n) shr 32`, and the floating point
    `Random` is `Cardinal(RandSeed) * 2^-32`. The algorithm is in `rtl-shim.md`. Probe `random`.
 3. `Round` rounds half to even. `Trunc` truncates toward zero. Probe `floats`.
-4. Integer arithmetic wraps at 32 bits, `div` and `mod` truncate toward zero. Probe `integers`.
+4. Integer arithmetic wraps at 32 bits, and a unit compiled with `{$Q+}` checks the operations the binary checks (issue 496). `div` and `mod` truncate toward zero. Probe `integers`.
 5. Strings compare byte-wise and a shorter prefix sorts first. `CompareText` and `UpperCase`
    handle only the ASCII letters. `AnsiCompareText` (4 uses) uses the Windows locale, which the
    shim replaces with the invariant comparison of code page 1252 and the report flags. Probe

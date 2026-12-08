@@ -500,7 +500,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
         return result;
     }
 
-    // AoWTC.pas:952
+    // AoWTC.pas:952. AoWTCPCK.dpl 0x00414418 calls @IntOver after each imul, so a product
+    // that does not fit in 32 bits enters the handler and swaps the order.
     public int ScaleDamageEvaluation(int value, int multiplier, int divider)
     {
         int result = value;
@@ -510,7 +511,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             {
                 if (multiplier != 1)
                 {
-                    result *= multiplier;
+                    result = checked(result * multiplier);
                 }
 
                 if (divider is not 1 and not 0)
@@ -529,7 +530,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                     if (multiplier != 1)
                     {
-                        result *= multiplier;
+                        result = checked(result * multiplier);
                     }
                 }
                 catch
@@ -544,7 +545,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             {
                 if (divider != 1)
                 {
-                    result *= divider;
+                    result = checked(result * divider);
                 }
 
                 if (multiplier is not 1 and not 0)
@@ -563,7 +564,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                     if (divider != 1)
                     {
-                        result *= divider;
+                        result = checked(result * divider);
                     }
                 }
                 catch
@@ -779,7 +780,17 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
         }
     }
 
-    // AoWTC.pas:1084
+    // AoWTC.pas:1084. AoWTCPCK.dpl 0x00414da8. Each checked operation is the arithmetic
+    // instruction, then jno, then call @IntOver.
+    // Obstacle try: imul 0x00414f88, jno 0x00414f8b, call 0x00414f8d.
+    // imul 0x00414f9a, jno 0x00414f9d, call 0x00414f9f.
+    // add 0x00414fae, jno 0x00414fb1, call 0x00414fb3. The add writes Total before the call.
+    // Obstacle handler: imul 0x00414fe0, jno 0x00414fe3, call 0x00414fe5.
+    // imul 0x00414ff2, jno 0x00414ff5, call 0x00414ff7.
+    // add 0x00414ffc, jno 0x00414fff, call 0x00415001.
+    // Value try: imul 0x0041505c, jno 0x0041505f, call 0x00415061.
+    // Value handler: imul 0x0041508f, jno 0x00415092, call 0x00415094.
+    // The divides by 100 are plain idiv.
     public int EvalPath(ref int value, CombatObject ignore, AbilityId ability, SpellId? spell, int x1, int y1, int x2, int y2, bool hitWalls, TacticalBattleUnit U, object? ignoreWall)
     {
         BattleEffectType effect = ability == AbilityId.SpellCasting ? TacticalTables.SpellTypes[SpellIdExtensions.ToOriginal(spell)] : TacticalTables.AbilityTypes[ability.Value];
@@ -818,11 +829,18 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         try
                         {
                             RangedObstacle? obstacle3 = obstacles[i];
-                            total += v * chance / 100 * obstacle3.Chance / 100;
+                            // 0x00414fae stores the wrapped sum in Total, then jno and @IntOver.
+                            int term = checked(v * chance / 100 * obstacle3.Chance / 100);
+                            long wideSum = (long)total + term;
+                            total = unchecked((int)wideSum);
+                            if (wideSum != total)
+                            {
+                                throw new OverflowException();
+                            }
                         }
                         catch
                         {
-                            total += obstacles[i].Chance * (v / 100 * chance / 100);
+                            total = checked(total + (obstacles[i].Chance * (v / 100 * chance / 100)));
                         }
 
                         chance = (100 - obstacles[i].Chance) * chance / 100;
@@ -831,11 +849,11 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                 try
                 {
-                    value = value * chance / 100;
+                    value = checked(value * chance / 100);
                 }
                 catch
                 {
-                    value = value / 100 * chance;
+                    value = checked(value / 100 * chance);
                 }
 
                 value += total;
