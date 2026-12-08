@@ -123,10 +123,10 @@ internal static unsafe class SdlVerification
             }
         }
 
-        int matching = expanded.AsSpan().CommonPrefixLength(converted);
-        if (matching != count)
+        int matchingCount = expanded.AsSpan().CommonPrefixLength(converted);
+        if (matchingCount != count)
         {
-            throw new InvalidOperationException($"555 expansion of 0x{source[matching]:X4} gave 0x{expanded[matching]:X8}, SDL gives 0x{converted[matching]:X8}.");
+            throw new InvalidOperationException($"555 expansion of 0x{source[matchingCount]:X4} gave 0x{expanded[matchingCount]:X8}, SDL gives 0x{converted[matchingCount]:X8}.");
         }
     }
 

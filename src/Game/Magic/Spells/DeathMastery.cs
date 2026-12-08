@@ -10,8 +10,6 @@ using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Magic.Spells;
 
 public class DeathMastery : GlobalEnchantmentSpell
@@ -62,7 +60,7 @@ public class DeathMastery : GlobalEnchantmentSpell
     // GlobalEnchantmentSpells.pas:1593
     public void ShowAnimation(Animation animation, int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
-        RandSeed = GetEngine().StrategicMap.Frame - animation.FrameCounter;
+        PresentationRandom.Seed = GetEngine().StrategicMap.Frame - animation.FrameCounter;
         int count = GetEngine().AnimationDetail switch
         {
             0 => 5,
@@ -71,10 +69,10 @@ public class DeathMastery : GlobalEnchantmentSpell
         };
         for (int i = 0; i <= count - 1; i++)
         {
-            int x = Random(animation.Tag & 0xFFFF);
-            int y = Random((int)(uint)animation.Tag >>> 16);
-            int speed = Random(15) + 5;
-            int image = Random(3);
+            int x = PresentationRandom.Draw(animation.Tag & 0xFFFF);
+            int y = PresentationRandom.Draw((int)(uint)animation.Tag >>> 16);
+            int speed = PresentationRandom.Draw(15) + 5;
+            int image = PresentationRandom.Draw(3);
             // { Preserve the original image/displacement register lifetimes. }
             int d = (animation.FrameCounter - 45) * speed;
             x -= d * 2;

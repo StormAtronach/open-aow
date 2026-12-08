@@ -13,7 +13,6 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Draw;
 
@@ -120,12 +119,12 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
                 }
 
                 // { Original resets the shared random generator for deterministic particles. }
-                RandSeed = StrategicMap.Current.InitialRandomSeed;
+                PresentationRandom.Seed = StrategicMap.Current.InitialRandomSeed;
                 for (int i = 0; i <= 300; i++)
                 {
-                    int radius = Random(VisibilityRange() << 5);
-                    int angle = Random(360);
-                    int delay = Random(80);
+                    int radius = PresentationRandom.Draw(VisibilityRange() << 5);
+                    int angle = PresentationRandom.Draw(360);
+                    int delay = PresentationRandom.Draw(80);
                     if (_animationFrame - delay >= 0)
                     {
                         AbilityRules.PolarToCartesian(angle, radius, out int deltaX, out int deltaY);

@@ -8,6 +8,7 @@ using Aow.Formats.Json;
 using Aow.Formats.Original;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
+using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -16,10 +17,12 @@ namespace Aow.Game.Tests;
 
 /// <summary>
 /// The resource payload adapters of <see cref="PersistSupport"/> load what the stream methods load.
-/// An image sequence list loaded through the tree draws <c>Random</c> once per frame-table layer, in
-/// the order and at the point of <c>TImageSequence.LoadFromStream</c>, so a load from the same seed
-/// ends on the same seed with the same image indices. The terrain list, the ILB library and the
-/// unit index list collection load the same state as their stream loads, through both backends.
+/// An image sequence list loaded through the tree draws once per frame-table layer, in the order
+/// and at the point of <c>TImageSequence.LoadFromStream</c>. Each path starts from the same picture
+/// seed, so both paths end on the same image indices. In port mode that draw leaves
+/// <c>RandSeed</c> unchanged. Under the emulation switch it advances <c>RandSeed</c>. The terrain
+/// list, the ILB library and the unit index list collection load the same state as their stream
+/// loads, through both backends.
 /// </summary>
 [Collection("Engine")]
 [EngineState]
@@ -35,55 +38,43 @@ public sealed class ResourcePayloadTests
     public void ASequenceListLoadedThroughTheTreeDrawsWhereTheStreamLoadDraws()
     {
         byte[] payload = Sequences();
-        int seed = DelphiRandom.RandSeed;
-        try
+        using ImageSequenceList viaStream = new(null, imageLibrary: null);
+        BeginLoadPath();
+        StreamLoad(viaStream, payload: payload);
+        int streamSeed = DelphiRandom.RandSeed;
+        int streamPicture = PresentationRandom.GetSeed(emulate: false);
+        AssertDrew(draws: 3, gameSeed: streamSeed, pictureSeed: streamPicture);
+        foreach (ObjectNode tree in Backends(tree: Stored("MapObjectResource", property: "ImageSequenceList", payload), className: "MapObjectResource"))
         {
-            using ImageSequenceList viaStream = new(null, imageLibrary: null);
-            DelphiRandom.RandSeed = Seed;
-            StreamLoad(viaStream, payload: payload);
-            int streamSeed = DelphiRandom.RandSeed;
-            // Three frame-table layers draw three times.
-            Assert.Equal(Advance(Seed, draws: 3), streamSeed);
-            foreach (ObjectNode tree in Backends(tree: Stored("MapObjectResource", property: "ImageSequenceList", payload), className: "MapObjectResource"))
-            {
-                Holder viaTree = new((persister, self) => GamePersistence.ImageSequences(persister, name: "ImageSequenceList", list: self.Sequences));
-                DelphiRandom.RandSeed = Seed;
-                TreeReader.Read(tree, objectValue: viaTree, factory: Factory);
-                Assert.Equal(streamSeed, DelphiRandom.RandSeed);
-                Assert.Equal(Indices(viaStream), Indices(viaTree.Sequences));
-                Assert.Equal(StreamSaved(viaStream), StreamSaved(viaTree.Sequences));
-                viaTree.Dispose();
-            }
-            // The save writes what SaveToStream writes and draws nothing.
-            DelphiRandom.RandSeed = Seed;
-            ObjectNode written = TreeWriter.Write(new Holder((persister, _) => GamePersistence.ImageSequences(persister, name: "ImageSequenceList", list: viaStream)), factory: Factory);
-            Assert.Equal(Seed, DelphiRandom.RandSeed);
-            Assert.Equal(StreamSaved(viaStream), Payload("MapObjectResource", property: "ImageSequenceList", tree: written));
+            Holder viaTree = new((persister, self) => GamePersistence.ImageSequences(persister, name: "ImageSequenceList", list: self.Sequences));
+            BeginLoadPath();
+            TreeReader.Read(tree, objectValue: viaTree, factory: Factory);
+            Assert.Equal(streamSeed, DelphiRandom.RandSeed);
+            Assert.Equal(streamPicture, PresentationRandom.GetSeed(emulate: false));
+            Assert.Equal(Indices(viaStream), Indices(viaTree.Sequences));
+            Assert.Equal(StreamSaved(viaStream), StreamSaved(viaTree.Sequences));
+            viaTree.Dispose();
         }
-        finally
-        {
-            DelphiRandom.RandSeed = seed;
-        }
+
+        // The save writes what SaveToStream writes and draws nothing.
+        BeginLoadPath();
+        ObjectNode written = TreeWriter.Write(new Holder((persister, _) => GamePersistence.ImageSequences(persister, name: "ImageSequenceList", list: viaStream)), factory: Factory);
+        Assert.Equal(Seed, DelphiRandom.RandSeed);
+        Assert.Equal(Seed, PresentationRandom.GetSeed(emulate: false));
+        Assert.Equal(StreamSaved(viaStream), Payload("MapObjectResource", property: "ImageSequenceList", tree: written));
     }
 
     [Fact]
     public void AnAbsentSequenceListLeavesTheListAndDrawsNothing()
     {
-        int seed = DelphiRandom.RandSeed;
-        try
-        {
-            Holder holder = new((persister, self) => GamePersistence.ImageSequences(persister, name: "ImageSequenceList", list: self.Sequences));
-            StreamLoad(holder.Sequences, payload: Sequences());
-            DelphiRandom.RandSeed = Seed;
-            TreeReader.Read(new ObjectNode(null, slot: null), objectValue: holder, factory: Factory);
-            Assert.Equal(Seed, DelphiRandom.RandSeed);
-            Assert.Equal(3, holder.Sequences.Count);
-            holder.Dispose();
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = seed;
-        }
+        Holder holder = new((persister, self) => GamePersistence.ImageSequences(persister, name: "ImageSequenceList", list: self.Sequences));
+        StreamLoad(holder.Sequences, payload: Sequences());
+        BeginLoadPath();
+        TreeReader.Read(new ObjectNode(null, slot: null), objectValue: holder, factory: Factory);
+        Assert.Equal(Seed, DelphiRandom.RandSeed);
+        Assert.Equal(Seed, PresentationRandom.GetSeed(emulate: false));
+        Assert.Equal(3, holder.Sequences.Count);
+        holder.Dispose();
     }
 
     // TTerrainList.SaveToStream (HSEngine.pas:1569) packs the trailing pairs of none and writes the
@@ -233,7 +224,30 @@ public sealed class ResourcePayloadTests
         return stream.ToArray();
     }
 
-    // The seed after the given number of Random calls.
+    // One load path starts from the same game seed and the same picture seed.
+    private static void BeginLoadPath()
+    {
+        DelphiRandom.RandSeed = Seed;
+        PresentationRandom.SetSeed(Seed, emulate: false);
+    }
+
+    // Port mode advances the picture seed and leaves the game seed. Emulation does the opposite.
+    private static void AssertDrew(int draws, int gameSeed, int pictureSeed)
+    {
+        int advanced = Advance(Seed, draws);
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            Assert.Equal(advanced, gameSeed);
+            Assert.Equal(Seed, pictureSeed);
+        }
+        else
+        {
+            Assert.Equal(Seed, gameSeed);
+            Assert.Equal(advanced, pictureSeed);
+        }
+    }
+
+    // The seed after the given number of picture draws.
     private static int Advance(int seed, int draws)
     {
         for (int i = 0; i < draws; i++)

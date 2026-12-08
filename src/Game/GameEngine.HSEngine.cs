@@ -225,7 +225,9 @@ public partial class GameEngine : OwningNode
     {
         GameFileTree tree = FileBoundary.OpenOrRaise(ExpandFileName(fileName), profile: profile);
         GamePack.Clear();
-        HssFileName = ExpandFileName(fileName);
+        // The name is read through the Delphi path routines, so it keeps the Delphi form
+        // on every platform, as the startup directory does.
+        HssFileName = ExpandFileName(fileName).Replace('/', '\\');
         Status |= HexSpriteEngineStatuses.LoadingHss;
         try
         {
@@ -252,7 +254,9 @@ public partial class GameEngine : OwningNode
         if (GamePack is not null)
         {
             header.Name = GamePack.Name;
-            HssFileName = ExpandFileName(fileName);
+            // The name is read through the Delphi path routines, so it keeps the Delphi form
+            // on every platform, as the startup directory does.
+            HssFileName = ExpandFileName(fileName).Replace('/', '\\');
             Status |= HexSpriteEngineStatuses.SavingHss;
             try
             {
@@ -473,7 +477,14 @@ public partial class GameEngine : OwningNode
     public void InitializeHexSpriteSet(string fileName, ProgressEvent? progress)
     {
         fileName = FileBoundary.ReadName(fileName);
-        if (GamePack is null || CompareText(fileName, HssFileName) != 0)
+        // The stored name went through ExpandFileName in LoadHss and SaveHss, in the
+        // Delphi form. The candidate takes the same form before the compare. A raw
+        // candidate names the set through the startup directory of the host root,
+        // and a file system whose expanded form differs from that root (the layered
+        // file system names its virtual drive) then misses the compare and loads
+        // the set again in the middle of a map load.
+        string candidate = ExpandFileName(fileName).Replace('/', '\\');
+        if (GamePack is null || CompareText(candidate, HssFileName) != 0)
         {
             LoadHss(fileName, edit: false, progress, profile: GameProfile.ScenarioSet);
         }

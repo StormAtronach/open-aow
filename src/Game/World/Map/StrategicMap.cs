@@ -385,6 +385,9 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         if (persister.Loading)
         {
             persister.ShowProgress(sender: this, message: AbilityRules.TranslateResourceString(GetEngine(), S: s_oneMomentPleaseText), percent: 0);
+            // The hex sprite set is read below, before the defenders-seed resync. A load starts the
+            // picture seed here so that read does not follow an earlier picture in this process.
+            PresentationRandom.Restart();
         }
 
         bool translating = persister.Translating();
@@ -503,6 +506,13 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         StartingGame = persister.Boolean("StartingGame", value: StartingGame);
         ShowAllPlayers = persister.Boolean("ShowAllPlayers", value: ShowAllPlayers);
         VictoryMode = persister.RawByte("VictoryMode", value: VictoryMode.TruncateToByte());
+        // A load starts the picture seed again beside the game-seed resync, so two loads of one
+        // save in one process build the same pictures. Emulation draws from RandSeed and ignores it.
+        if (persister.Loading)
+        {
+            PresentationRandom.Restart();
+        }
+
         RandSeed = DefendersSeed;
     }
 

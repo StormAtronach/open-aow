@@ -8,7 +8,6 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Draw;
 
@@ -68,8 +67,8 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
     public override void Activate()
     {
         base.Activate();
-        _xShift = Random(10) + 11;
-        _yShift = Random(10) + 11;
+        _xShift = PresentationRandom.Draw(10) + 11;
+        _yShift = PresentationRandom.Draw(10) + 11;
         _player = CombatMap.Current.CurrentCombatPlayer;
         _firstTurn = true;
     }

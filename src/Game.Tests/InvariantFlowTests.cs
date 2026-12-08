@@ -13,6 +13,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
+using Aow.Platform;
 using Aow.Rtl.Localize;
 
 namespace Aow.Game.Tests;
@@ -27,6 +28,16 @@ namespace Aow.Game.Tests;
 [EngineState]
 public sealed class InvariantFlowTests
 {
+    // The stored set name takes the Delphi form on every platform, as the
+    // startup directory does, and the install guard passes over the session.
+    [InstalledFact]
+    public void InstalledSessionStoresTheSetNameInDelphiForm()
+    {
+        using InstalledSession session = new();
+        Assert.Equal("release\\release.hss", session.Engine.HssFileName[^19..].ToLowerInvariant());
+        Assert.DoesNotContain(expected: '/', collection: session.Engine.HssFileName);
+    }
+
     [InstalledFact]
     public void AcceptingAHeroOfferThroughNegotiateTokenEventKeepsAllInvariants()
     {
@@ -502,6 +513,8 @@ public sealed class InvariantFlowTests
         private readonly CombatMap? _savedEngineCombatMap;
         private readonly bool _wasRandomizeSuppressed;
         private readonly int _savedRandSeed;
+        private readonly DirectoryInfo _userDirectory;
+        private readonly InstalledGameGuard _guard;
 
         public InstalledSession()
         {
@@ -520,9 +533,13 @@ public sealed class InvariantFlowTests
             _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
             _savedRandSeed = DelphiRandom.RandSeed;
 
-            PhysicalFileSystem physical = new();
-            _ = physical.SetCurrentDirectory(InstalledSave.Root);
-            RtlHost.Files = physical;
+            _guard = new InstalledGameGuard(InstalledSave.Root);
+            // The same shape as every real host: the installed root reads, and
+            // every write lands in a temporary user directory.
+            _userDirectory = Directory.CreateTempSubdirectory("openaow-installed-");
+            LayeredFileSystem layered = new(InstalledSave.Root, userDirectory: _userDirectory.FullName);
+            _ = layered.SetCurrentDirectory(InstalledSave.Root);
+            RtlHost.Files = layered;
             LegacyApplication.Application.ExeName = Path.Combine(InstalledSave.Root, "AoW.exe");
             Startup.InitializeAll();
             Engine = Startup.CreateEngine(PlayerInput.Unattended);
@@ -571,22 +588,32 @@ public sealed class InvariantFlowTests
         public void Dispose()
         {
             InvariantChecks.Violated -= OnViolation;
-            Viewer.Dispose();
-            Engine.Dispose();
-            DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
-            DelphiRandom.RandSeed = _savedRandSeed;
-            Directory.SetCurrentDirectory(_savedCurrentDirectory);
-            RtlHost.Files = _savedFiles;
-            LegacyApplication.Application.ExeName = _savedExeName;
-            ImageLibraries.BaseImageLibraryPath = _savedImagePath;
-            AudioHost.BaseSoundEnginePath = _savedSoundPath;
-            LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory;
-            EngineFixture.Engine.StrategicMap = _savedEngineMap!;
-            StrategicMap.Current = _savedGlobalMap!;
-            EngineFixture.Engine.GamePack = _savedEnginePack!;
-            GamePack.Current = _savedGlobalPack!;
-            EngineFixture.Engine.CombatMap = _savedEngineCombatMap!;
-            CombatMap.Current = _savedGlobalCombatMap!;
+            try
+            {
+                Viewer.Dispose();
+                Engine.Dispose();
+                _guard.Verify();
+            }
+            finally
+            {
+                // The restores run even when the engine disposal or the guard
+                // throws, so a failed session leaves no host state behind.
+                Directory.Delete(_userDirectory.FullName, recursive: true);
+                DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
+                DelphiRandom.RandSeed = _savedRandSeed;
+                Directory.SetCurrentDirectory(_savedCurrentDirectory);
+                RtlHost.Files = _savedFiles;
+                LegacyApplication.Application.ExeName = _savedExeName;
+                ImageLibraries.BaseImageLibraryPath = _savedImagePath;
+                AudioHost.BaseSoundEnginePath = _savedSoundPath;
+                LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory;
+                EngineFixture.Engine.StrategicMap = _savedEngineMap!;
+                StrategicMap.Current = _savedGlobalMap!;
+                EngineFixture.Engine.GamePack = _savedEnginePack!;
+                GamePack.Current = _savedGlobalPack!;
+                EngineFixture.Engine.CombatMap = _savedEngineCombatMap!;
+                CombatMap.Current = _savedGlobalCombatMap!;
+            }
         }
     }
 }

@@ -42,7 +42,7 @@ public class SampleData : IDisposable
     public virtual void AddRef() => RefCount += 1;
 
     // Sound.pas:690
-    public virtual void Dispose() => AudioHost.SampleDataList.Remove(this);
+    public virtual void Dispose() => AudioHost.SampleDataList?.Remove(this);
 
     public string Name { get; } = "";
     public int RefCount { get; private set; }

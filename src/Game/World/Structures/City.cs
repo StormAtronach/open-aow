@@ -171,8 +171,8 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
 
         if (Mode.Contains(Modes.TownQuake))
         {
-            pixelXSurface = pixelXSurface + Random(5) - 2;
-            pixelYSurface = pixelYSurface + Random(5) - 2;
+            pixelXSurface = pixelXSurface + PresentationRandom.Draw(5) - 2;
+            pixelYSurface = pixelYSurface + PresentationRandom.Draw(5) - 2;
         }
 
         if (!Mode.Contains(Modes.Razed))

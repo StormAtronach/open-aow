@@ -11,7 +11,7 @@ public sealed class GlyphIndexTests
     [InstalledFontsFact]
     public void EveryByteDrawsAndMeasuresItsOwnGlyphInEveryInstalledFont()
     {
-        string[] files = [.. Directory.EnumerateFiles(InstalledFontsFactAttribute.Fonts, searchPattern: "*.ILB").Order(StringComparer.OrdinalIgnoreCase)];
+        string[] files = InstalledLibraryFiles.FromFolder(InstalledFontsFactAttribute.Fonts);
         Assert.Equal(13, files.Length);
         List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
         string previousBase = ImageLibraries.BaseImageLibraryPath;

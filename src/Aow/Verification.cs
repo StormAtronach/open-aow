@@ -43,6 +43,7 @@ internal static class Verification
 
     public static int Run(string gameRoot, string? sourceRoot)
     {
+        // In-tree output is three directories deep: artifacts/bin, then the project, then the configuration.
         s_scratch = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "obj", "verification", Guid.NewGuid().ToString("N")));
         _ = Directory.CreateDirectory(s_scratch);
         InputTests();

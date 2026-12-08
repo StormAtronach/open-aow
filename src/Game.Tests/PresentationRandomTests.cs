@@ -1,0 +1,625 @@
+using System.Globalization;
+using System.Reflection;
+using Aow.Engine.Nodes;
+using Aow.Formats;
+using Aow.Game.Audio;
+using Aow.Game.Combat;
+using Aow.Game.Draw;
+using Aow.Game.Draw.Animations;
+using Aow.Game.Draw.Images;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
+using Aow.Game.Session;
+using Aow.Game.Units;
+using Aow.Game.World;
+using Aow.Game.World.Hexes;
+using Aow.Game.World.Map;
+using Aow.Platform;
+using Aow.Rtl.Localize;
+
+namespace Aow.Game.Tests;
+
+/// <summary>
+/// Issue 457. Picture draws use <see cref="PresentationRandom"/>. Port mode leaves the game seed
+/// where the call found it. Under the emulation switch the same calls draw from that seed.
+/// </summary>
+[Collection("Engine")]
+[EngineState]
+public sealed class PresentationRandomTests
+{
+    private static readonly Lazy<PresentationSeedScan.Model> s_model = new(() => PresentationSeedScan.Read(AppContext.BaseDirectory));
+
+    [Fact]
+    public void APortDrawLeavesRandSeedAloneAndRepeatsAfterARestart()
+    {
+        DelphiRandom.RandSeed = 12_345;
+        PresentationRandom.Restart();
+        int[] first = Draws(32);
+        Assert.Equal(12_345, DelphiRandom.RandSeed);
+        PresentationRandom.Restart();
+        Assert.Equal(first, Draws(32));
+        Assert.All(first, draw => Assert.InRange(draw, low: 0, high: 6));
+        Assert.True(first.Distinct().Count() > 1);
+    }
+
+    [Fact]
+    public void AnEmulatedDrawMatchesDelphiRandom()
+    {
+        DelphiRandom.RandSeed = 12_345;
+        int expected = DelphiRandom.Random(7);
+        int after = DelphiRandom.RandSeed;
+        DelphiRandom.RandSeed = 12_345;
+        Assert.Equal(expected, PresentationRandom.Draw(7, emulate: true));
+        Assert.Equal(after, DelphiRandom.RandSeed);
+        PresentationRandom.SetSeed(99, emulate: true);
+        Assert.Equal(99, DelphiRandom.RandSeed);
+    }
+
+    [Fact]
+    public void EveryGameSeedSiteIsOnTheRuleList()
+    {
+        PresentationSeedScan.Model model = s_model.Value;
+        HashSet<string> listed = [.. PresentationSeedRules.Sites.Select(entry => entry.Site)];
+        List<string> missing = [.. model.Sites.Where(site => !listed.Contains(site))];
+        List<string> stale = [.. listed.Where(site => !model.Sites.Contains(site))];
+        Assert.True(missing.Count == 0 && stale.Count == 0,
+            userMessage: "Missing rule sites:" + Environment.NewLine + string.Join(Environment.NewLine, values: missing)
+            + Environment.NewLine + "Stale rule entries: " + string.Join(", ", values: stale));
+    }
+
+    [Fact]
+    public void PictureRootsReachNoUnguardedRuleDraw()
+    {
+        PresentationSeedScan.Model model = s_model.Value;
+        Assert.Contains("CityScreen.ShowCity", collection: model.Roots);
+        Assert.Contains("ProductionScreen.ShowPlace", collection: model.Roots);
+        Assert.Contains("BattleEffectSprite.NewFrame", collection: model.Roots);
+        Assert.Contains("WorldEffectHexSprite.NewFrame", collection: model.Roots);
+        HashSet<string> rules = [.. PresentationSeedRules.Sites.Select(entry => entry.Site)];
+        IReadOnlyList<string> reached = model.UnguardedReaches(rules);
+        Assert.DoesNotContain("RandomBattleMapGenerator.RandomMap", collection: reached);
+        HashSet<string> allowed = [.. PresentationSeedRules.AnimationReaches.Select(entry => entry.Site)];
+        List<string> missing = [.. reached.Where(site => !allowed.Contains(site))];
+        List<string> stale = [.. allowed.Where(site => !reached.Contains(site))];
+        Assert.True(missing.Count == 0 && stale.Count == 0,
+            userMessage: "Unguarded rule draws:" + Environment.NewLine + string.Join(Environment.NewLine, values: missing)
+            + Environment.NewLine + "Stale animation reaches: " + string.Join(", ", values: stale)
+            + Environment.NewLine + "Paths: " + string.Join(Environment.NewLine, values: model.UnguardedPaths(rules)));
+    }
+
+    [Fact]
+    public void ListedMethodsKeepTheirGameOpCount()
+    {
+        PresentationSeedScan.Model model = s_model.Value;
+        Assert.True(model.FoldCollisions.Count == 0,
+            userMessage: "Folded names that are more than one method:" + Environment.NewLine + string.Join(Environment.NewLine, values: model.FoldCollisions));
+        List<string> mismatch = [];
+        foreach ((string site, _) in PresentationSeedRules.Sites)
+        {
+            int actual = model.GameOpCounts.GetValueOrDefault(site);
+            int expected = PresentationSeedRules.GameOps.GetValueOrDefault(site);
+            if (expected != actual)
+            {
+                mismatch.Add(site + " expected " + expected.ToString(CultureInfo.InvariantCulture) + " actual " + actual.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        Assert.True(mismatch.Count == 0, userMessage: string.Join(Environment.NewLine, values: mismatch));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TremorsFramesLeaveTheGameSeedToTheSwitch(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        CombatMap combat = new(null, holder: EngineFixture.Engine);
+        using IDisposable combatScope = EngineFixture.UseCombatMap(combat);
+        const int seed = 42_000;
+        int shortSeed = SeedAfterTremors(frames: 2, seed);
+        int longSeed = SeedAfterTremors(frames: 6, seed);
+        if (emulate)
+        {
+            Assert.NotEqual(seed, shortSeed);
+            Assert.NotEqual(shortSeed, longSeed);
+        }
+        else
+        {
+            Assert.Equal(seed, shortSeed);
+            Assert.Equal(seed, longSeed);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AViewSpriteWritesThePictureSeed(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using MapScope scope = new();
+        BirdsViewHexSprite sprite = new(null!) { Holder = EngineFixture.Engine };
+        int level = scope.Map.ViewMapLevel;
+        SetField(sprite, "_layer", level);
+        SetField(sprite, "_frame", -2);
+        const int seed = 9_001;
+        DelphiRandom.RandSeed = seed;
+        sprite.Show(pixelXSurface: 0, pixelYSurface: 0, lockedSurface: default);
+        if (emulate)
+        {
+            Assert.NotEqual(seed, DelphiRandom.RandSeed);
+        }
+        else
+        {
+            Assert.Equal(seed, DelphiRandom.RandSeed);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMasteryShowWritesThePictureSeed(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using MapScope scope = new();
+        scope.Map.ExplorationEnabled = false;
+        SetField(scope.Map, "ViewWidthHex", 1);
+        SetField(scope.Map, "ViewHeightHex", 1);
+        scope.Level.GetField(0, 0).SetTerrain(TerrainType.Grass);
+        FireMastery spell = new(null, holder: EngineFixture.Engine);
+        spell.CastImages?.Dispose();
+        spell.CastImages = CastImages();
+        Animation animation = new(null) { FrameCounter = 100 };
+        const int seed = 9_002;
+        DelphiRandom.RandSeed = seed;
+        try
+        {
+            spell.ShowAnimation(animation, pixelXSurface: 0, pixelYSurface: 0, surface: default);
+            if (emulate)
+            {
+                Assert.NotEqual(seed, DelphiRandom.RandSeed);
+            }
+            else
+            {
+                Assert.Equal(seed, DelphiRandom.RandSeed);
+            }
+        }
+        finally
+        {
+            spell.CastImages?.Dispose();
+        }
+    }
+
+    [InstalledTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACityPreviewLeavesTheNextRuleDrawToTheSwitch(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using SaveSession session = new();
+        const int seed = 4_321;
+        const int defenders = 9_999;
+        DelphiRandom.RandSeed = seed;
+        int bare = DelphiRandom.Random(97);
+        DelphiRandom.RandSeed = seed;
+        session.Map.DefendersSeed = defenders;
+        RandomBattleMapGenerator generator = new(session.Engine);
+        CombatMap preview = generator.BuildGuardedPreview(hexX: 1, hexY: 1, hexLevel: 0);
+        Assert.NotNull(preview);
+        int after = DelphiRandom.Random(97);
+        if (emulate)
+        {
+            Assert.NotEqual(bare, after);
+        }
+        else
+        {
+            Assert.Equal(bare, after);
+            Assert.Equal(defenders, session.Map.DefendersSeed);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DamageBloodDrawsFromThePictureGenerator(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        CombatMap combatMap = new(null, holder: EngineFixture.Engine);
+        _ = AttachLevel(combatMap, width: 8, height: 8);
+        using IDisposable combatScope = EngineFixture.UseCombatMap(combatMap);
+        Battle battle = new(null) { Holder = EngineFixture.Engine };
+        BloodlessTroop troop = new(null) { Holder = EngineFixture.Engine };
+        troop.SetHitPoints(1);
+        DecayUnit unit = new(null) { Holder = EngineFixture.Engine, Combat = battle };
+        unit.SetUnit(troop);
+        PlacedUnitHexSprite sprite = new(null, hexX: 2, hexY: 2) { Holder = EngineFixture.Engine };
+        sprite.Initialize(unit);
+        // Vertical speed sets the arc point count, so it draws RandSeed. Ten comets of eleven
+        // segments are 110 calls of Random(25). Horizontal speed, angle and blood stay on the
+        // picture seed. This troop has no blood.
+        const int seed = 77_777;
+        const int verticalDraws = 110;
+        DelphiRandom.RandSeed = seed;
+        for (int i = 0; i < verticalDraws; i++)
+        {
+            _ = DelphiRandom.Random(25);
+        }
+
+        int verticalSeed = DelphiRandom.RandSeed;
+        DelphiRandom.RandSeed = seed;
+        _ = unit.ExecuteDamage(damage: 10);
+        if (emulate)
+        {
+            Assert.NotEqual(seed, DelphiRandom.RandSeed);
+            Assert.NotEqual(verticalSeed, DelphiRandom.RandSeed);
+        }
+        else
+        {
+            Assert.Equal(verticalSeed, DelphiRandom.RandSeed);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GroupBehaviorAfterHatredFramesFollowsTheSwitch(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using MapScope scope = new();
+        Player player = new(null) { Holder = EngineFixture.Engine };
+        const int seed = 80_000;
+        Action<RandomTraceEvent>? previous = DelphiRandom.RandomTrace;
+        try
+        {
+            RandomTraceEvent one = BehaviorAfter(scope.Map, player, frames: 1, seed);
+            RandomTraceEvent four = BehaviorAfter(scope.Map, player, frames: 4, seed);
+            Assert.NotEqual(one.Before, one.After);
+            Assert.Equal("random", one.Kind);
+            Assert.Equal(10, one.Argument);
+            if (emulate)
+            {
+                Assert.NotEqual(one.Result, four.Result);
+            }
+            else
+            {
+                Assert.Equal(one.Result, four.Result);
+                Assert.Equal(one.After, four.After);
+            }
+        }
+        finally
+        {
+            DelphiRandom.RandomTrace = previous;
+        }
+    }
+
+    // Two loads of one save in one engine, with picture draws between them. The load restarts the
+    // picture seed, so the hex sides, the water frames and the frame-table image indexes match.
+    [InstalledFact]
+    public void TwoLoadsOfOneSaveBuildTheSamePictures()
+    {
+        using EmulatedOriginalBugs emulation = new(false);
+        using SaveSession session = new();
+        PictureSnapshot first = Snapshot(session.Map, pack: session.Engine.GamePack);
+        PresentationRandom.SetSeed(51_000, emulate: false);
+        for (int i = 0; i < 13; i++)
+        {
+            _ = PresentationRandom.Draw(9);
+        }
+
+        // The engine skips a scenario set it already holds. Clearing the held name makes the second
+        // load read that set again, so the image indexes are draws of this load.
+        SetField(session.Engine, name: "HssFileName", value: "");
+        session.Reload();
+        PictureSnapshot second = Snapshot(session.Map, pack: session.Engine.GamePack);
+        Assert.NotEmpty(first.Sides);
+        Assert.NotEmpty(first.WaterFrames);
+        Assert.NotEmpty(first.ImageIndexes);
+        Assert.Equal(first.Sides, second.Sides);
+        Assert.Equal(first.WaterFrames, second.WaterFrames);
+        Assert.Equal(first.ImageIndexes, second.ImageIndexes);
+    }
+
+    private static int[] Draws(int count)
+    {
+        int[] draws = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            draws[i] = PresentationRandom.Draw(7, emulate: false);
+        }
+
+        return draws;
+    }
+
+    private static int SeedAfterTremors(int frames, int seed)
+    {
+        BattleEffectSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.Tremors };
+        DelphiRandom.RandSeed = seed;
+        for (int i = 0; i < frames; i++)
+        {
+            sprite.NewFrame(sender: null, e: EventArgs.Empty);
+        }
+
+        return DelphiRandom.RandSeed;
+    }
+
+    private static RandomTraceEvent BehaviorAfter(StrategicMap map, Player player, int frames, int seed)
+    {
+        DelphiRandom.RandSeed = seed;
+        PresentationRandom.Restart();
+        WorldEffectHexSprite effect = map.AddEffect(WorldEffectType.Hatred);
+        for (int i = 0; i < frames; i++)
+        {
+            effect.NewFrame(sender: null, e: EventArgs.Empty);
+        }
+
+        List<RandomTraceEvent> events = [];
+        DelphiRandom.RandomTrace = events.Add;
+        _ = player.AIControl.GetRandomGroupBehavior();
+        DelphiRandom.RandomTrace = null;
+        return Assert.Single(events, candidate => candidate.Kind == "random");
+    }
+
+    private static ImageSequenceList CastImages()
+    {
+        RecordingImage recorder = new();
+        CustomImageLibrary library = new(null);
+        CustomImageLibrary.ImageItem[] images = new CustomImageLibrary.ImageItem[8];
+        for (int i = 0; i < images.Length; i++)
+        {
+            images[i] = new() { Image = recorder, Reference = -1 };
+        }
+
+        SetField(library, "Images", images);
+        SetField(library, "_count", images.Length);
+        ImageSequence sequence = new(null);
+        SetField(sequence, "ImageLibrary", library);
+        sequence.SequenceMode = SequenceMode.Up;
+        ImageSequenceList cast = new(null, imageLibrary: null);
+        _ = cast.Add(sequence);
+        return cast;
+    }
+
+    private static MapLevel AttachLevel(GameMap map, int width, int height)
+    {
+        MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = map };
+        MapLevel level = new(container);
+        level.CreateMapFieldList(width, height);
+        container.Width = width;
+        container.Height = height;
+        container.LevelCount = 1;
+        map.MapContainer = container;
+        return level;
+    }
+
+    private static void SetField(object target, string name, object? value)
+        => (MemberNames.Field(target.GetType(), name) ?? throw new MissingFieldException(name)).SetValue(target, value);
+
+    private static readonly FieldInfo s_waterFrame = MemberNames.Field(typeof(WaterHex), name: "_animationFrame")
+        ?? throw new MissingFieldException(className: nameof(WaterHex), fieldName: "_animationFrame");
+
+    private static PictureSnapshot Snapshot(StrategicMap map, GamePack pack)
+    {
+        List<int> sides = [];
+        List<int> waterFrames = [];
+        MapContainer container = map.MapContainer ?? throw new InvalidOperationException("The save loaded no map.");
+        for (int levelIndex = 0; levelIndex < container.LevelCount; levelIndex++)
+        {
+            foreach (MapField field in container.GetMapLevel(levelIndex).Fields)
+            {
+                for (int spriteIndex = 0; spriteIndex < field.Count; spriteIndex++)
+                {
+                    switch (field.GetChild(spriteIndex))
+                    {
+                        case WaterHex water:
+                            sides.Add(water.Sides);
+                            waterFrames.Add((int)(s_waterFrame.GetValue(water) ?? throw new InvalidOperationException("A water hex has no animation frame.")));
+                            break;
+                        case IsometricHex hex:
+                            sides.Add(hex.Sides);
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+        }
+
+        List<int> imageIndexes = [];
+        CollectResources(pack.MapObjectResourceList, indexes: imageIndexes);
+        CollectResources(pack.CombatResources, indexes: imageIndexes);
+        CollectSequences(pack.ImageSequences, indexes: imageIndexes);
+        return new PictureSnapshot(sides, WaterFrames: waterFrames, ImageIndexes: imageIndexes);
+    }
+
+    private static void CollectResources(MapObjectResourceList? resources, List<int> indexes)
+    {
+        if (resources is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < resources.Count; i++)
+        {
+            CollectSequences(resources[i].ImageSequenceList, indexes: indexes);
+        }
+    }
+
+    private static void CollectSequences(ImageSequenceList? sequences, List<int> indexes)
+    {
+        if (sequences is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < sequences.Count; i++)
+        {
+            for (ImageSequence? sequence = sequences.GetImageSequence(i); sequence is not null; sequence = sequence.Next)
+            {
+                if (sequence.SequenceMode is SequenceMode.FrameTable or SequenceMode.RandomFrameTable)
+                {
+                    indexes.Add(sequence.ImageIndex);
+                }
+            }
+        }
+    }
+
+    private readonly record struct PictureSnapshot(List<int> Sides, List<int> WaterFrames, List<int> ImageIndexes);
+
+    private sealed class MapScope : IDisposable
+    {
+        private readonly IDisposable _previous = EngineFixture.UseMap(StrategicMap.Current);
+
+        public MapScope()
+        {
+            Map = new StrategicMap(null, holder: EngineFixture.Engine);
+            EngineFixture.SetMap(Map);
+            MapContainer container = new(null) { Holder = EngineFixture.Engine };
+            Level = new MapLevel(container);
+            Level.CreateMapFieldList(7, 7);
+            container.Map = Map;
+            container.Width = 7;
+            container.Height = 7;
+            container.LevelCount = 1;
+            Map.MapContainer = container;
+        }
+
+        public StrategicMap Map { get; }
+
+        public MapLevel Level { get; }
+
+        public void Dispose() => _previous.Dispose();
+    }
+
+    private sealed class PlacedUnitHexSprite(CustomNode? owner, sbyte hexX, sbyte hexY) : TacticalBattleUnitHexSprite(owner)
+    {
+        public override sbyte HexX => hexX;
+
+        public override sbyte HexY => hexY;
+
+        public override sbyte HexLevel => 0;
+
+        public override void Deactivate()
+        {
+        }
+    }
+
+    private sealed class DecayUnit(CustomNode? owner) : TacticalBattleUnit(owner)
+    {
+        public override bool GetAbilityEnabled(AbilityId ability) => ability == AbilityId.Decay;
+
+        public override void KillUnit()
+        {
+        }
+    }
+
+    private sealed class BloodlessTroop(CustomNode? owner) : Troop(owner)
+    {
+        private int _hitPoints = 5;
+
+        public override BloodType BloodType => BloodType.None;
+
+        public override int GetHitPoints() => _hitPoints;
+
+        public override void SetHitPoints(sbyte value) => _hitPoints = value;
+    }
+
+    private sealed class RecordingImage() : LibraryImage(null!)
+    {
+        public override void Show(int x, int y, in LockedSurface surface)
+        {
+        }
+    }
+
+    // One engine, the shipped save, and the host state that load replaces.
+    private sealed class SaveSession : IDisposable
+    {
+        private readonly IFileSystem _savedFiles = RtlHost.Files;
+        private readonly string _savedCurrentDirectory = Directory.GetCurrentDirectory();
+        private readonly string _savedExeName = LegacyApplication.Application.ExeName;
+        private readonly string _savedImagePath = ImageLibraries.BaseImageLibraryPath;
+        private readonly string _savedSoundPath = AudioHost.BaseSoundEnginePath;
+        private readonly string _savedLocalizationDirectory = LocalizationRuntime.StartupDirectory;
+        private readonly StrategicMap? _savedGlobalMap = EngineFixture.GlobalMap;
+        private readonly GamePack? _savedGlobalPack = EngineFixture.GlobalPack;
+        private readonly CombatMap? _savedGlobalCombatMap = EngineFixture.GlobalCombatMap;
+        private readonly StrategicMap? _savedEngineMap = EngineFixture.Engine.StrategicMap;
+        private readonly GamePack? _savedEnginePack = EngineFixture.Engine.GamePack;
+        private readonly CombatMap? _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
+        private readonly bool _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
+        private readonly int _savedRandSeed = DelphiRandom.RandSeed;
+        private readonly GameEngine? _engine;
+        private readonly InstalledGameGuard _guard = new(InstalledSave.Root);
+        private readonly DirectoryInfo _userDirectory = Directory.CreateTempSubdirectory("openaow-presentation-");
+        private bool _disposed;
+
+        public StrategicMap Map { get; private set; }
+
+        public SaveSession()
+        {
+            try
+            {
+                // The InstalledSession shape: the installed root reads, and
+                // every write lands in a temporary user directory, with the
+                // guard over the install.
+                LayeredFileSystem layered = new(InstalledSave.Root, userDirectory: _userDirectory.FullName);
+                _ = layered.SetCurrentDirectory(InstalledSave.Root);
+                RtlHost.Files = layered;
+                LegacyApplication.Application.ExeName = Path.Combine(InstalledSave.Root, path2: "AoW.exe");
+                Startup.InitializeAll();
+                _engine = Startup.CreateEngine(PlayerInput.Unattended);
+                CombatClasses.Register(Engine);
+                Engine.Registry.SetAutoSave(false);
+                Map = ReadSave();
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        public GameEngine Engine => _engine ?? throw new InvalidOperationException("The save engine is gone.");
+
+        public void Reload() => Map = ReadSave();
+
+        private StrategicMap ReadSave()
+        {
+            Engine.LoadHsm(InstalledSave.Save, edit: false, progress: null, profile: GameProfile.WorldMap);
+            return Assert.IsType<StrategicMap>(Engine.HexSpriteMap);
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            try
+            {
+                _engine?.Dispose();
+                _guard.Verify();
+            }
+            finally
+            {
+                // The restores run even when the engine disposal or the guard
+                // throws, so a failed session leaves no host state behind.
+                Directory.Delete(_userDirectory.FullName, recursive: true);
+                DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
+                DelphiRandom.RandSeed = _savedRandSeed;
+                Directory.SetCurrentDirectory(_savedCurrentDirectory);
+                RtlHost.Files = _savedFiles;
+                LegacyApplication.Application.ExeName = _savedExeName;
+                ImageLibraries.BaseImageLibraryPath = _savedImagePath;
+                AudioHost.BaseSoundEnginePath = _savedSoundPath;
+                LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory;
+                EngineFixture.Engine.StrategicMap = _savedEngineMap!;
+                StrategicMap.Current = _savedGlobalMap!;
+                EngineFixture.Engine.GamePack = _savedEnginePack!;
+                GamePack.Current = _savedGlobalPack!;
+                EngineFixture.Engine.CombatMap = _savedEngineCombatMap!;
+                CombatMap.Current = _savedGlobalCombatMap!;
+            }
+        }
+    }
+}

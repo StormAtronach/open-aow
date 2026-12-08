@@ -84,11 +84,17 @@ The window is created at 640 by 480 game pixels times the scale the run took (`g
 title from `Application.Title`, resizable, with `SDL_WINDOW_HIGH_PIXEL_DENSITY` on so that the scale
 counts real pixels. A resize changes the game's resolution, never the scale. `IDisplayHost`
 (`graphics.md` section 8) is implemented over an `SDL_Renderer` with a streaming
-`SDL_PIXELFORMAT_XRGB1555` texture. `Present` uploads and draws. `ClientSize` reports the window's
+XRGB8888 texture, expanded from the 555 frame. `Present` uploads and draws. `ClientSize` reports the window's
 size in pixels divided by the scale when windowed, and the image size in full screen.
 `PointerPosition` maps the pointer through the scale and the margin around the image, a margin point
 to the nearest edge pixel (`graphics.md` 7.4). `HasFocus` is the keyboard focus flag.
 `ShowSystemCursor` toggles `SDL_ShowCursor`.
+
+The application id is `io.github.int19h.OpenAoW`. The macOS bundle identifier, the Linux desktop
+file name, `StartupWMClass` and `SDL_APP_ID` all use that id. The host calls `SDL_SetAppMetadata`
+and sets `SDL_APP_ID` before `SDL_Init`. The window is created hidden, the host sets the icon
+from the embedded PNG, and then the host shows the window. A driver that declines the icon logs
+the fact and continues. The headless host (section 10) creates no window and is unaffected.
 
 `Present` waits for the vertical blank (`SDL_SetRenderVSync` with interval 1), so a scrolled frame
 never tears. The game's limiter (`graphics.md` 7.2) keeps its 33 ms target, which is two refreshes
@@ -199,6 +205,11 @@ when the codec was missing.
    `IMAGES\SCENES\INTRO.AVI` against an install that has `Images\Scenes\Intro.avi`. The service
    resolves each path component against the directory's entries with an ordinal case-insensitive
    compare and caches the directory listings. The game root's own tree is read once at startup.
+   On non-Windows hosts a single name part holds no backslash and no colon. The game stores its
+   startup directory and its set name in Delphi form, where both characters read as separators,
+   and the file service reads them as separators at open time. A folder or file with such a
+   character in its name gets no support on those hosts. The shipped data holds no such names,
+   and a Windows name part bars both characters already.
 3. An emulated current directory. The game calls `SetCurrentDir` 20 times and `GetCurrentDir` 8
    times: to the startup directory, to `Scenario\Custom\`, `Scenario\Campaign\`, `Int\Scenes`,
    `EmailIn\`, `Songs`, and the file dialog (`AoWFileDialog`) browses with `SetCurrentDir('..')`,

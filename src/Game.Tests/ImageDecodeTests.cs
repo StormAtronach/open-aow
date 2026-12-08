@@ -24,9 +24,7 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
     public void EveryInstalledImageDecodesAndDrawsAsRecorded()
     {
         string root = InstalledFontsFactAttribute.Root;
-        string[] files = [.. InstalledLibrariesFactAttribute.Folders
-            .SelectMany(folder => Directory.EnumerateFiles(folder, searchPattern: "*.ILB", searchOption: SearchOption.AllDirectories))
-            .Order(StringComparer.OrdinalIgnoreCase)];
+        string[] files = InstalledLibraryFiles.Libraries();
         List<Entry> entries = [];
         SortedDictionary<string, int> classes = [with(StringComparer.Ordinal)];
         WithImageClasses(() =>
@@ -93,9 +91,7 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
     public void GrabbedImagesDecodeAndDrawAsRecorded()
     {
         string root = InstalledFontsFactAttribute.Root;
-        string[] files = [.. InstalledLibrariesFactAttribute.Folders
-            .SelectMany(folder => Directory.EnumerateFiles(folder, searchPattern: "*.ILB", searchOption: SearchOption.AllDirectories))
-            .Order(StringComparer.OrdinalIgnoreCase)];
+        string[] files = InstalledLibraryFiles.Libraries();
         List<Entry> entries = [];
         WithImageClasses(() =>
         {

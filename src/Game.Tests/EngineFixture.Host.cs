@@ -30,6 +30,7 @@ public sealed partial class EngineFixture
         private readonly string _previousExecutable = LegacyApplication.Application.ExeName;
         private readonly Action<string> _previousMessage = LegacyApplication.MessageHandler;
         private readonly string _previousLocalization = LocalizationRuntime.StartupDirectory;
+        private readonly MemorySettingsStore _settings = new();
 
         internal List<Entry> Events { get; } = [];
 
@@ -73,7 +74,7 @@ public sealed partial class EngineFixture
             LocalizationRuntime.StartupDirectory = "";
         }
 
-        internal string Relative(string value) => value.Replace(GameRoot, "$root", comparisonType: StringComparison.OrdinalIgnoreCase).Replace('\\', '/');
+        internal string Relative(string value) => value.Replace('\\', '/').Replace(GameRoot.Replace('\\', '/'), "$root", comparisonType: StringComparison.OrdinalIgnoreCase);
         internal Entry Event(string call, string argument, string[]? destroy = null) => new(call, Argument: Relative(argument), Set: GamePack.Current is not null, DestroyFrames: destroy ?? []);
         private void Record(string call, string argument) => Events.Add(Event(call, argument));
 
@@ -195,10 +196,14 @@ public sealed partial class EngineFixture
             Record("Settings.Read", argument: key);
             return _fault == "debug" && key.EndsWith("\\Debug Mode", comparisonType: StringComparison.Ordinal)
                 ? throw new InvalidDataException("injected debug-mode settings failure")
-                : null;
+                : _settings.Read(key);
         }
 
-        public void Write(string key, object value) => Record("Settings.Write", argument: $"{key}={value}");
+        public void Write(string key, object value)
+        {
+            Record("Settings.Write", argument: $"{key}={value}");
+            _settings.Write(key, value: value);
+        }
 
         public int Show(DialogRequest request)
         {

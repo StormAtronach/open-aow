@@ -1,0 +1,43 @@
+<Project>
+  <!-- One discovery of the icon tool and the generated PNGs, shared by the platform
+       project and the game. Paths come from the tool project, so the classic layout
+       and the artifacts layout both work, and a publish runtime id does not move the tool. -->
+  <PropertyGroup>
+    <AowIconToolProject>$(MSBuildThisFileDirectory)Aow.IconTool.csproj</AowIconToolProject>
+    <AowIconWebp>$(MSBuildThisFileDirectory)../../assets/icon/openaow.webp</AowIconWebp>
+  </PropertyGroup>
+  <ItemGroup>
+    <AowIconEdge Include="16;22;24;32;48;64;128;256;512;1024" />
+  </ItemGroup>
+
+  <Target Name="ResolveAowIconTool">
+    <!-- The tool is not a reference of the game, so a clean publish has not restored it yet. -->
+    <MSBuild Projects="$(AowIconToolProject)"
+             Targets="Restore"
+             RemoveProperties="RuntimeIdentifier"
+             Properties="Configuration=$(Configuration)" />
+    <MSBuild Projects="$(AowIconToolProject)"
+             Targets="GetAowIconToolPaths"
+             RemoveProperties="RuntimeIdentifier"
+             Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="_AowIconToolPath" />
+    </MSBuild>
+    <ItemGroup>
+      <_AowIconTool Include="@(_AowIconToolPath)" Condition="'%(_AowIconToolPath.Kind)' == 'tool'" />
+      <_AowIconDirectory Include="@(_AowIconToolPath)" Condition="'%(_AowIconToolPath.Kind)' == 'icons'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <AowIconToolDll>@(_AowIconTool)</AowIconToolDll>
+      <AowIconDir>$([System.IO.Path]::TrimEndingDirectorySeparator('%(_AowIconDirectory.Identity)'))</AowIconDir>
+    </PropertyGroup>
+    <Error Condition="'$(AowIconToolDll)' == '' or !Exists('$(AowIconToolDll)')" Text="The icon tool build did not return its assembly." />
+    <Error Condition="'$(AowIconDir)' == ''" Text="The icon tool build did not return the icon directory." />
+  </Target>
+
+  <Target Name="GenerateAowIcons"
+          DependsOnTargets="ResolveAowIconTool"
+          Inputs="$(AowIconWebp);$(AowIconToolDll)"
+          Outputs="$(AowIconDir)/done.stamp;@(AowIconEdge->'$(AowIconDir)/%(Identity).png')">
+    <Exec Command="dotnet exec &quot;$(AowIconToolDll)&quot; generate --webp &quot;$(AowIconWebp)&quot; --out &quot;$(AowIconDir)&quot;" />
+  </Target>
+</Project>

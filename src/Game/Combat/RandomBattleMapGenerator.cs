@@ -66,6 +66,14 @@ public sealed class RandomBattleMapGenerator : IDisposable
     // The node that created this generator. It and the nodes it creates reach the engine through it.
     public EngineObject Creator { get; }
 
+    // The city screen, the production screen and the presentation test build the preview here.
+    public CombatMap BuildGuardedPreview(int hexX, int hexY, int hexLevel)
+    {
+        CombatMap preview = null!;
+        PresentationSeedGuard.ProtectGameSeed(() => preview = RandomMap(null, X: hexX, Y: hexY, L: hexLevel));
+        return preview;
+    }
+
     // AoWTC.pas:4156
     public CombatMap RandomMap(TacticalBattle? combat, int X, int Y, int L)
     {

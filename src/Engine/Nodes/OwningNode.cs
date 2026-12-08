@@ -85,13 +85,13 @@ public class OwningNode : CustomNode
     }
 
     // Engine.pas:2879
-    public override int GetCount() => _children.Count;
+    public override int GetCount() => _children?.Count ?? 0;
 
     // Engine.pas:2819
     public override void DestroyAllChildren()
     {
         Clear();
-        if (_children.Count != 0)
+        if (Count != 0)
         {
             for (int i = _children.Count - 1; i >= 0; i--)
             {

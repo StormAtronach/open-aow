@@ -6,7 +6,6 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Hexes;
 
@@ -86,7 +85,7 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
     public override void Activate()
     {
         base.Activate();
-        _imageVariant = Random(12).TruncateToByte();
+        _imageVariant = PresentationRandom.Draw(12).TruncateToByte();
     }
 
     // CombatHex.pas:73
@@ -189,7 +188,7 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
 
             if (imageIndex != -1)
             {
-                imageIndex = (Random(2) * 3) + (imageIndex * 6) + (side - 1);
+                imageIndex = (PresentationRandom.Draw(2) * 3) + (imageIndex * 6) + (side - 1);
                 _transitions[side - 1] = GetResource<Resource>().TransitionLibrary.GetSafe(imageIndex) is not null ? (byte)imageIndex : (byte)255;
             }
             else

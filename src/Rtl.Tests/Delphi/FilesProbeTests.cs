@@ -9,6 +9,12 @@ public sealed class FilesProbeTests
     [ProbeFact("files")]
     public void FilesFixture()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            FilesFixtureOnNonWindows();
+            return;
+        }
+
         using ProbeDirectory directory = new();
         ProbeLines p = new("files");
         _ = Directory.CreateDirectory("probe-files");
@@ -86,5 +92,44 @@ public sealed class FilesProbeTests
             p.Fact($"expand_{tag}_relative", value: relative);
         }
         p.End();
+    }
+
+    // On non-Windows platforms a name that starts with a dot is hidden and the
+    // filesystem stores no hidden, system or archive bits. Linux and macOS share
+    // both rules, so this fixture states the non-Windows expectations for both.
+    // The Windows recording in files.txt holds those bits and the dot name as a
+    // plain file. This fixture checks the same meaning with the non-Windows bits:
+    // the listing is sorted by the upper-cased name, a hidden name takes the
+    // hidden mask bit, a directory takes the directory mask bit, matching
+    // ignores case, and the Delphi path routines keep their backslash rules.
+    private static void FilesFixtureOnNonWindows()
+    {
+        using ProbeDirectory directory = new();
+        _ = Directory.CreateDirectory("probe-files");
+        foreach (string name in new[] { "zeta.txt", "alpha.TXT", "Beta.txt", "a-2.txt", "a_1.TXT", ".dot", "NoExt" })
+        {
+            File.WriteAllBytes(Path.Combine("probe-files", name), bytes: [65, 0, 255]);
+        }
+
+        _ = Directory.CreateDirectory(Path.Combine("probe-files", "d00"));
+        static string[] Names(string pattern, int attribute)
+            => [.. Files.FindEntries($"probe-files\\{pattern}", attributes: attribute).Select(entry => entry.Name)];
+        Assert.Equal(
+            [".", "..", ".dot", "a-2.txt", "alpha.TXT", "a_1.TXT", "Beta.txt", "d00", "NoExt", "zeta.txt"],
+            Names("*", attribute: faAnyFile));
+        Assert.Equal(
+            ["a-2.txt", "alpha.TXT", "a_1.TXT", "Beta.txt", "NoExt", "zeta.txt"],
+            Names("*", attribute: 0));
+        Assert.Equal(
+            [".dot", "a-2.txt", "alpha.TXT", "a_1.TXT", "Beta.txt", "NoExt", "zeta.txt"],
+            Names("*", attribute: faHidden));
+        Assert.Equal(
+            ["a-2.txt", "alpha.TXT", "a_1.TXT", "Beta.txt", "zeta.txt"],
+            Names("*.txt", attribute: faAnyFile));
+        Assert.Equal([], Names("absent*", attribute: faAnyFile));
+        Assert.Equal("alpha.TXT", ExtractFileName("sub\\alpha.TXT"));
+        Assert.Equal("sub\\", ExtractFilePath("sub\\alpha.TXT"));
+        Assert.Equal("sub/name.ext", ExtractFileName("sub/name.ext"));
+        Assert.Equal(".new", ChangeFileExt("sub\\alpha.TXT", extension: ".new")[^4..]);
     }
 }

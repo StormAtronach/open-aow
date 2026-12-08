@@ -2,13 +2,9 @@
 // Translated from Animation.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
-
 using Aow.Game.Draw.Images;
-
 using Aow.Game.Magic.Abilities;
-
 using Aow.Game.World.Map;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Draw.Animations;
@@ -31,18 +27,18 @@ public sealed class TwinkleAnimation : Animation
     // Animation.pas:538
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
-        int oldSeed = RandSeed;
+        int oldSeed = PresentationRandom.Seed;
         HexGeometry.HexToPixel(Location.X, Location.Y, out int x, out int y);
         pixelXSurface = x - pixelXSurface + 16;
         pixelYSurface = y - pixelYSurface + 16;
         int hexX = HexX;
         int hexY = HexY;
-        RandSeed = hexX + StrategicMap.Current.InitialRandomSeed + (hexY * 3);
+        PresentationRandom.Seed = hexX + StrategicMap.Current.InitialRandomSeed + (hexY * 3);
         for (int i = 0, last = _count - 1; i <= last; i++)
         {
-            int radius = Random(_radius);
-            int angle = Random(360);
-            int delay = Random(_startDelay);
+            int radius = PresentationRandom.Draw(_radius);
+            int angle = PresentationRandom.Draw(360);
+            int delay = PresentationRandom.Draw(_startDelay);
             if (FrameCounter - delay >= 0)
             {
                 if (_mode.Contains(TwinkleModes.Expand))
@@ -80,7 +76,7 @@ public sealed class TwinkleAnimation : Animation
             }
         }
 
-        RandSeed = oldSeed;
+        PresentationRandom.Seed = oldSeed;
         if (FrameCounter >= _duration)
         {
             Dispose();

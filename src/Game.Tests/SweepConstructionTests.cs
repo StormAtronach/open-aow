@@ -7,6 +7,7 @@ using System.Text.Json;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 
+using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
 using Aow.Game.Magic.Spells;
@@ -37,6 +38,7 @@ public sealed class SweepConstructionTests
     private sealed class Fixture : IDisposable
     {
         private readonly int _previousSeed = DelphiRandom.RandSeed;
+        private readonly int _previousPicture = PresentationRandom.GetSeed(emulate: false);
         private readonly IDisposable _previousSetScope = EngineFixture.UsePack(GamePack.Current);
         private readonly IDisposable _previousMapScope = EngineFixture.UseMap(StrategicMap.Current);
         private readonly ImageLibraryManager _manager = new(null);
@@ -45,16 +47,19 @@ public sealed class SweepConstructionTests
         internal Fixture()
         {
             DelphiRandom.RandSeed = 123456789;
+            PresentationRandom.SetSeed(123456789, emulate: false);
             GamePack set = EngineFixture.Configure(EngineFixture.CreateGamePack(_manager), value => { value.CombatResources = _combatResources; });
             EngineFixture.SetPack(set);
             EngineFixture.SetMap(null);
             EngineFixture.Engine.GamePack.UnitGraphicsResources = null;
             DelphiRandom.RandSeed = 123456789;
+            PresentationRandom.SetSeed(123456789, emulate: false);
         }
 
         public void Dispose()
         {
             DelphiRandom.RandSeed = _previousSeed;
+            PresentationRandom.SetSeed(_previousPicture, emulate: false);
 
             _previousSetScope.Dispose();
             _previousMapScope.Dispose();

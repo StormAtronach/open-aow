@@ -47,7 +47,7 @@ public sealed class IdentityHashCarrierTests
 
         Assert.NotNull(root);
         List<string> names = [];
-        foreach (string project in Directory.EnumerateFiles(Path.Combine(root.FullName, "src"), searchPattern: "*.csproj", searchOption: SearchOption.AllDirectories).Where(path => Path.GetExtension(path) == ".csproj"))
+        foreach (string project in Directory.EnumerateFiles(Path.Combine(root.FullName, "src"), searchPattern: "*.csproj", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, RecurseSubdirectories = true }).Where(path => Path.GetExtension(path) == ".csproj"))
         {
             string text = File.ReadAllText(project);
             if (Path.GetFileNameWithoutExtension(project).EndsWith(".Tests", comparisonType: StringComparison.Ordinal) || text.Contains("<IsTestProject>true</IsTestProject>", comparisonType: StringComparison.Ordinal))
@@ -67,7 +67,7 @@ public sealed class IdentityHashCarrierTests
     public void TheWalkFindsEveryProductProject()
     {
         IReadOnlyList<string> names = ProductAssemblyNames();
-        Assert.Equal(["Aow", "Aow.Formats", "Aow.Game", "Aow.Graphics", "Aow.Headless", "Aow.Platform", "Aow.Rtl", "aowconv"], names);
+        Assert.Equal(["Aow", "Aow.AppIcon", "Aow.Formats", "Aow.Game", "Aow.Graphics", "Aow.Headless", "Aow.IconTool", "Aow.Platform", "Aow.Rtl", "aowconv"], names);
         Assert.Equal(names.Count, ProductAssemblies().Count());
     }
 

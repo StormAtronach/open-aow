@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Aow.AppIcon</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aow.Platform" />
+    <InternalsVisibleTo Include="Aow.IconTool" />
+    <InternalsVisibleTo Include="Aow.Game.Tests" />
+  </ItemGroup>
+</Project>

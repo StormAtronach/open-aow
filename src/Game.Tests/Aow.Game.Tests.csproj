@@ -18,6 +18,8 @@
     <ProjectReference Include="../Game/Aow.Game.csproj" />
     <ProjectReference Include="../Headless/Aow.Headless.csproj" />
     <ProjectReference Include="../Platform/Aow.Platform.csproj" />
+    <ProjectReference Include="../AppIcon/Aow.AppIcon.csproj" />
+    <ProjectReference Include="../IconTool/Aow.IconTool.csproj" />
     <!-- The converter and the desktop host, for the carrier walk of issue 417 over every product
          assembly. The aliases keep their namespaces out of the tests' global namespace. -->
     <ProjectReference Include="../Convert/Aow.Convert.csproj" Aliases="converter" />

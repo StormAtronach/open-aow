@@ -8,8 +8,6 @@ using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Draw;
 
 // X/Y/layer unexplored hexagons, animation frame
@@ -48,12 +46,12 @@ public sealed class BirdsViewHexSprite(CustomNode owner) : FixedVisibleHexSprite
                 GamePack.Current.GeneralImages[5].ShowBlended(hex, hy, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
             }
 
-            RandSeed = StrategicMap.Current.InitialRandomSeed;
+            PresentationRandom.Seed = StrategicMap.Current.InitialRandomSeed;
             for (int i = 0; i <= 200; i++)
             {
-                int radius = Random(448);
-                int direction = Random(360);
-                int delay = Random(30);
+                int radius = PresentationRandom.Draw(448);
+                int direction = PresentationRandom.Draw(360);
+                int delay = PresentationRandom.Draw(30);
                 if (_frame - delay >= 0)
                 {
                     AbilityRules.PolarToCartesian(direction, radius, out int x, out int y);

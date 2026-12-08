@@ -11,7 +11,6 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Commands;
@@ -153,13 +152,13 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                 DetailLevel.High => 160,
                 DetailLevel.Normal or _ => 100,
             };
-            RandSeed = strategicMap.InitialRandomSeed;
+            PresentationRandom.Seed = strategicMap.InitialRandomSeed;
             for (int i = 0; i <= count; i++)
             {
-                int x = Random(100) - 50;
-                int y = Random(100) - 50;
-                int speed = Random(5) + 5;
-                int random = Random(30);
+                int x = PresentationRandom.Draw(100) - 50;
+                int y = PresentationRandom.Draw(100) - 50;
+                int speed = PresentationRandom.Draw(5) + 5;
+                int random = PresentationRandom.Draw(30);
                 int frame = animation.FrameCounter - random;
                 if (frame is >= 0 and < 50)
                 {

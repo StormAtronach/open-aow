@@ -1,7 +1,5 @@
 #nullable disable warnings
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Draw;
 
 // FList, the owned points
@@ -58,8 +56,8 @@ public sealed class Point3DList : IDisposable
         for (int i = 1, last = list.Count - 2; i <= last; i++)
         {
             Point3D? xYZ = list[i];
-            int rx = Random(3);
-            int ry = Random(3);
+            int rx = PresentationRandom.Draw(3);
+            int ry = PresentationRandom.Draw(3);
             if (rx - deltaX > 1)
             {
                 rx = deltaX + 1;

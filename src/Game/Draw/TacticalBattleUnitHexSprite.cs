@@ -104,8 +104,8 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     {
         if (visit.HexNumber == 0)
         {
-            OffsetX = Random((amplitude * 2) + 1) - amplitude;
-            OffsetY = Random((amplitude * 2) + 1) - amplitude;
+            OffsetX = PresentationRandom.Draw((amplitude * 2) + 1) - amplitude;
+            OffsetY = PresentationRandom.Draw((amplitude * 2) + 1) - amplitude;
         }
     }
 

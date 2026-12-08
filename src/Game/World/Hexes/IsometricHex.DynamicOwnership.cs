@@ -49,7 +49,7 @@ public partial class IsometricHex
         {
             Dynamic?.Dispose();
             Dynamic = null;
-            Sides = (DelphiRandom.Random(4) << 6).TruncateToByte();
+            Sides = (PresentationRandom.Draw(4) << 6).TruncateToByte();
             Resource.Engine.HexSpriteMap.InvalidateStaticScene(field.HexX, field.HexY, field.HexLevel);
         }
     }

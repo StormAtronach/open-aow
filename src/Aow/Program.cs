@@ -56,6 +56,7 @@ internal static class Program
             if (arguments.Contains("--smoke-test"))
             {
                 return FrameFixture.Run(RequireFixtures(arguments), name: "title-60", gameRoot: RequireGameRoot(arguments),
+                    // In-tree output is three directories deep: artifacts/bin or artifacts/publish, then the project, then the configuration.
                     output: Value(arguments, name: "--out") ?? Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "obj", "smoke", Guid.NewGuid().ToString("N")),
                     frameLimit: int.Parse(Value(arguments, name: "--frames") ?? "3"));
             }

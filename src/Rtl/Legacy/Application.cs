@@ -2,7 +2,13 @@ namespace Aow.Rtl;
 
 public sealed class DelphiApplication
 {
-    public string ExeName { get; set; } = Environment.ProcessPath ?? "";
+    // The game reads ExeName through the Delphi path routines, which split on a backslash.
+    // The host process path takes the Delphi form on every platform.
+    public string ExeName
+    {
+        get => field.Replace('/', '\\');
+        set;
+    } = Environment.ProcessPath ?? "";
 }
 
 public static class LegacyApplication

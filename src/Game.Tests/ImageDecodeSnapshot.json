@@ -1126,46 +1126,6 @@
       "Hash": "C390B3D0D8EDE001"
     },
     {
-      "Library": "Images/TCombat/Struct/zs_bg.ILB",
-      "Images": 4,
-      "Hash": "76351A5ECE4DD944"
-    },
-    {
-      "Library": "Images/TCombat/Struct/zs_brdge.ILB",
-      "Images": 18,
-      "Hash": "8CC6B8B28E66B5A0"
-    },
-    {
-      "Library": "Images/TCombat/Struct/zs_fhole.ILB",
-      "Images": 2,
-      "Hash": "34B291088E458569"
-    },
-    {
-      "Library": "Images/TCombat/Struct/zs_firpit.ILB",
-      "Images": 2,
-      "Hash": "D598FADFD82120F2"
-    },
-    {
-      "Library": "Images/TCombat/Struct/zs_grove.ILB",
-      "Images": 5,
-      "Hash": "D6F357C593DF20AF"
-    },
-    {
-      "Library": "Images/TCombat/Struct/zs_inn.ILB",
-      "Images": 4,
-      "Hash": "2316AB70406B8C25"
-    },
-    {
-      "Library": "Images/TCombat/Struct/zs_mine.ILB",
-      "Images": 5,
-      "Hash": "553A82BA912D440C"
-    },
-    {
-      "Library": "Images/TCombat/Struct/zs_water.ilb",
-      "Images": 16,
-      "Hash": "E9F2C63F20F0EB27"
-    },
-    {
       "Library": "Images/TCombat/St/zst_bone.ILB",
       "Images": 7,
       "Hash": "35B44041E76B2AAB"
@@ -1214,6 +1174,46 @@
       "Library": "Images/TCombat/St/zst_tree.ILB",
       "Images": 5,
       "Hash": "7BCC18C5462FA374"
+    },
+    {
+      "Library": "Images/TCombat/Struct/zs_bg.ILB",
+      "Images": 4,
+      "Hash": "76351A5ECE4DD944"
+    },
+    {
+      "Library": "Images/TCombat/Struct/zs_brdge.ILB",
+      "Images": 18,
+      "Hash": "8CC6B8B28E66B5A0"
+    },
+    {
+      "Library": "Images/TCombat/Struct/zs_fhole.ILB",
+      "Images": 2,
+      "Hash": "34B291088E458569"
+    },
+    {
+      "Library": "Images/TCombat/Struct/zs_firpit.ILB",
+      "Images": 2,
+      "Hash": "D598FADFD82120F2"
+    },
+    {
+      "Library": "Images/TCombat/Struct/zs_grove.ILB",
+      "Images": 5,
+      "Hash": "D6F357C593DF20AF"
+    },
+    {
+      "Library": "Images/TCombat/Struct/zs_inn.ILB",
+      "Images": 4,
+      "Hash": "2316AB70406B8C25"
+    },
+    {
+      "Library": "Images/TCombat/Struct/zs_mine.ILB",
+      "Images": 5,
+      "Hash": "553A82BA912D440C"
+    },
+    {
+      "Library": "Images/TCombat/Struct/zs_water.ilb",
+      "Images": 16,
+      "Hash": "E9F2C63F20F0EB27"
     },
     {
       "Library": "Images/TCombat/TCAnim.ILB",
