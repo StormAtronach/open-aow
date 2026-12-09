@@ -49,6 +49,8 @@ dotnet build OpenAow.slnx -m:1
 dotnet test OpenAow.slnx --no-build -m:1 --blame-hang --blame-hang-timeout 90s
 ```
 
+From the repository root, `./linux-tests.sh` or `.\linux-tests.cmd` runs these assemblies on Linux in a container. The repository README section "Linux tests in a container" lists the flags.
+
 To regenerate the files under `Snapshots/`, set `AOW_CONSTRUCTION_RECORD` to an
 empty scratch directory and run the unit project with the same environment.
 The switch writes readable files there in place of snapshot comparisons. Other

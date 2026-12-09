@@ -68,28 +68,17 @@ public sealed class MapNetSoundFailureTests
         }
     }
 
-    private sealed class ObservingFiles(IFileSystem inner, string name) : IFileSystem
+    private sealed class ObservingFiles(IFileSystem inner, string name) : DelegatingFileSystem(inner)
     {
         internal SampleData? Published { get; private set; }
 
-        public Stream Open(string path, FileOpenMode mode)
+        public override Stream Open(string path, FileOpenMode mode)
         {
             Published = AudioHost.SampleDataList.Find(name);
             Assert.NotNull(Published);
             Assert.Equal(1, Published.RefCount);
-            return inner.Open(path, mode);
+            return Inner.Open(path, mode: mode);
         }
-
-        public string CurrentDirectory => inner.CurrentDirectory;
-
-        public string ExpandPath(string path) => inner.ExpandPath(path);
-        public bool FileExists(string path) => inner.FileExists(path);
-        public bool DirectoryExists(string path) => inner.DirectoryExists(path);
-        public bool DeleteFile(string path) => inner.DeleteFile(path);
-        public bool RenameFile(string source, string target) => inner.RenameFile(source, target);
-        public bool CreateDirectory(string path) => inner.CreateDirectory(path);
-        public DateTime? LastWriteTime(string path) => inner.LastWriteTime(path);
-        public IEnumerable<RtlFileEntry> Enumerate(string directory) => inner.Enumerate(directory);
     }
 
     [Fact]

@@ -384,10 +384,12 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                 RtlHost.Files = layered;
                 string logicalFileName = Map.GetEngine()!.StartupDirectory + @"TCMaps\" + stem + ".HSM";
                 string chosenFileName = FileBoundary.ReadName(logicalFileName);
-                string relativePath = Path.GetRelativePath(InstalledSave.Root, path: chosenFileName);
-                string userFile = Path.Combine(user.FullName, relativePath);
-                _ = Directory.CreateDirectory(Path.GetDirectoryName(userFile)!);
-                File.WriteAllBytes(userFile, bytes: [1, 2, 3, 4]);
+                // Plant through the layered store. A host path relative to the install root does not
+                // name the same file once the startup directory is a Delphi path.
+                using (Stream planted = layered.Open(chosenFileName, mode: FileOpenMode.Create))
+                {
+                    planted.Write([1, 2, 3, 4]);
+                }
                 MovePath path = [];
                 _ = path.AddMapCoordinate(location.X, location.Y, mapLevel: location.MapLevel);
                 _ = path.AddMapCoordinate(from.X, from.Y, mapLevel: from.MapLevel);

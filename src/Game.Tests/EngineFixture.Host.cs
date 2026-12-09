@@ -110,6 +110,25 @@ public sealed partial class EngineFixture
             return Checked(path);
         }
 
+        public string VirtualDrive => ((IFileSystem)_files).VirtualDrive;
+
+        public string ExtractRelativePath(string baseFile, string destination)
+        {
+            // The interface default expands both paths through this host. Those log lines stay,
+            // and the relative path comes from the inner store.
+            if (baseFile.Length > 0)
+            {
+                _ = ExpandPath(baseFile);
+                _ = ExpandPath(destination);
+            }
+
+            return ((IFileSystem)_files).ExtractRelativePath(baseFile, destination: destination);
+        }
+
+        public bool ReplaceFile(string source, string target) => _files.ReplaceFile(Checked(source), target: Checked(target));
+
+        public string Layer(string path) => ((IFileSystem)_files).Layer(path);
+
         private string Checked(string path)
         {
             string full = _files.ExpandPath(path);
