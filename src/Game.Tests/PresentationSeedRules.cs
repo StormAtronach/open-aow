@@ -35,7 +35,8 @@ internal static class PresentationSeedRules
     {
         ["PresentationSeedGuard.ProtectGameSeed"] = 2,
         ["FrameFixture.Run"] = 1,
-        ["Program.Main"] = 1,
+        // Main writes the host seed, then writes the requested seed again on the spell sweep path before activation.
+        ["Program.Main"] = 2,
         ["SetupControl.PickMap"] = 2,
         ["TokenRecorder.WriteTrace"] = 1,
         ["AbilityRules.ExecuteDamageRole"] = 1,
@@ -158,6 +159,8 @@ internal static class PresentationSeedRules
         ["SmokeCloud.Activate"] = 1,
         ["SmokeCloud.UpdateCloud"] = 2,
         ["SpellControl.GetRandomSpell"] = 1,
+        ["SpellSweep.DrainPlayer"] = 3,
+        ["SpellSweepPlayerInput.ChooseCombatSpellTarget"] = 4,
         ["StrategicMap.Activate"] = 1,
         ["StrategicMap.ChangeTerrain(6)"] = 2,
         ["StrategicMap.ChangeTerrain(7)"] = 2,
@@ -218,6 +221,11 @@ internal static class PresentationSeedRules
             "Program.Main",
             "SetupControl.PickMap",
             "TokenRecorder.WriteTrace",
+        ]);
+        Add(list, reason: "The spell sweep saves the game seed and the defenders seed. It writes a seed that makes the next damage roll a critical hit or the next hit check succeed, and it writes DefendersSeed for dispel, rebellion and token rolls. It writes the saved seeds back. The writes are the fixture.", sites:
+        [
+            "SpellSweep.DrainPlayer",
+            "SpellSweepPlayerInput.ChooseCombatSpellTarget",
         ]);
         Add(list, reason: "The draw or the seed write chooses a game result.", sites:
         [

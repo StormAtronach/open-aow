@@ -21,7 +21,10 @@ internal sealed record HostRequest
 
     public string Root { get; init; } = DefaultRoot ?? "";
 
-    public int Seed { get; init; } = 123_456_789;
+    // The spell sweep test and the host default both pass this seed. A manual --seed replaces it.
+    public const int ShippedSeed = 123_456_789;
+
+    public int Seed { get; init; } = ShippedSeed;
 
     public int Turns { get; init; }
 
@@ -106,6 +109,12 @@ internal sealed record HostRequest
     /// checker's cost turns it off.
     /// </summary>
     public bool ChecksInvariants { get; init; } = true;
+
+    /// <summary>Cast every registered spell once and print a line for each (issue 487). The turn loop does not run.</summary>
+    public bool SpellSweep { get; init; }
+
+    /// <summary>The first cast index of a spell sweep. A restarted child continues after a hung spell.</summary>
+    public int SpellFrom { get; init; }
 
     public static HostRequest Parse(string[] arguments)
     {
@@ -282,6 +291,18 @@ internal sealed record HostRequest
                 case "--no-invariant-checks":
                     request = request with { ChecksInvariants = false };
                     break;
+                case "--spell-sweep":
+                    request = request with { SpellSweep = true };
+                    break;
+                case "--spell-from":
+                    int spellFrom = int.Parse(Value(), provider: CultureInfo.InvariantCulture);
+                    if (spellFrom < 0)
+                    {
+                        throw new ArgumentException("--spell-from takes an index of 0 or more");
+                    }
+
+                    request = request with { SpellFrom = spellFrom };
+                    break;
                 case "--pbem-attack":
                     request = request with { PbemAttack = PbemOrder.Parse(Value()) };
                     break;
@@ -300,7 +321,7 @@ internal sealed record HostRequest
         }
 
         return request.Input.Length == 0 || request.Output.Length == 0 || request.Turns < 0
-            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--game-root <dir>] [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--record-hash-samples] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--no-invariant-checks]")
+            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--game-root <dir>] [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--record-hash-samples] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--no-invariant-checks] [--spell-sweep [--spell-from <index>]]")
             : request.Root.Length == 0
                 ? throw new ArgumentException(ConfiguredPaths.MissingGameRootOptionMessage)
                 : request;
