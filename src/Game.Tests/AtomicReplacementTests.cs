@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Aow.Formats;
 using Aow.Formats.Json;
 using Aow.Game.Saves;
@@ -135,43 +136,22 @@ public sealed class AtomicReplacementTests : IDisposable
         Assert.False(File.Exists(Temporary));
     }
 
-    private sealed class FailingFiles(IFileSystem inner, bool failWrite = false, bool failReplace = false) : IFileSystem
+    private sealed class FailingFiles(IFileSystem inner, bool failWrite = false, bool failReplace = false) : DelegatingFileSystem(inner)
     {
-        public string CurrentDirectory => inner.CurrentDirectory;
-
-        public string ExpandPath(string path) => inner.ExpandPath(path);
-
-        public Stream Open(string path, FileOpenMode mode)
+        public override Stream Open(string path, FileOpenMode mode)
         {
-            Stream stream = inner.Open(path, mode);
+            Stream stream = Inner.Open(path, mode: mode);
             return failWrite && mode == FileOpenMode.Create ? new BrokenStream(stream) : stream;
         }
 
-        public bool FileExists(string path) => inner.FileExists(path);
-        public bool DirectoryExists(string path) => inner.DirectoryExists(path);
-        public bool DeleteFile(string path) => inner.DeleteFile(path);
-        public bool RenameFile(string source, string target) => inner.RenameFile(source, target);
-        public bool ReplaceFile(string source, string target) => !failReplace && inner.ReplaceFile(source, target);
-        public string Layer(string path) => inner.Layer(path);
-        public bool CreateDirectory(string path) => inner.CreateDirectory(path);
-        public DateTime? LastWriteTime(string path) => inner.LastWriteTime(path);
-        public IEnumerable<RtlFileEntry> Enumerate(string directory) => inner.Enumerate(directory);
+        public override bool ReplaceFile(string source, string target) => !failReplace && Inner.ReplaceFile(source, target: target);
     }
 
-    // A file service written before the replacement primitive: the interface default refuses.
-    private sealed class NoReplaceFiles(IFileSystem inner) : IFileSystem
+    // A file service written before the replacement primitive. The save refuses, so the old file stays.
+    private sealed class NoReplaceFiles(IFileSystem inner) : DelegatingFileSystem(inner)
     {
-        public string CurrentDirectory => inner.CurrentDirectory;
-
-        public string ExpandPath(string path) => inner.ExpandPath(path);
-        public Stream Open(string path, FileOpenMode mode) => inner.Open(path, mode);
-        public bool FileExists(string path) => inner.FileExists(path);
-        public bool DirectoryExists(string path) => inner.DirectoryExists(path);
-        public bool DeleteFile(string path) => inner.DeleteFile(path);
-        public bool RenameFile(string source, string target) => inner.RenameFile(source, target);
-        public bool CreateDirectory(string path) => inner.CreateDirectory(path);
-        public DateTime? LastWriteTime(string path) => inner.LastWriteTime(path);
-        public IEnumerable<RtlFileEntry> Enumerate(string directory) => inner.Enumerate(directory);
+        [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The interface member keeps both parameters and this service refuses the replacement.")]
+        public override bool ReplaceFile(string source, string target) => false;
     }
 
     // The disk fills after the first byte.

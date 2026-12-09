@@ -115,14 +115,55 @@ Build and publish output stays in `artifacts/` at the repository root. A build w
 
 `<Project>` is the project file name without `.csproj`. `<configuration>` is `debug` or `release`. The package folder has no project name. Every project of one configuration writes its package into that one folder.
 
+## Tests
+
+Build the solution, then run every test assembly:
+
+```powershell
+dotnet build OpenAow.slnx -m:1
+dotnet test OpenAow.slnx --no-build -m:1
+```
+
+`src/Game.Tests/README.md` records the environment for that run. Set `AOW_GAME_ROOT` to the installed game to run the tests that read it. With the variable unset, those tests skip.
+
+### Linux tests in a container
+
+`linux-tests.sh` and `linux-tests.cmd` build the solution and run every test assembly on Linux in a container. `linux-tests.sh` is the launcher on Linux and macOS. On Windows, use `linux-tests.cmd`. Git Bash rewrites container paths such as `/nuget` before Podman sees them, and that run stops. Podman is the engine the project has run. Docker is supported by the launchers and has not been run. The script uses Docker when `docker info` succeeds, and Podman otherwise. `--engine docker` or `--engine podman` names one.
+
+From the repository root:
+
+```sh
+./linux-tests.sh
+./linux-tests.sh --engine podman --game-root <folder>
+```
+
+```bat
+.\linux-tests.cmd
+.\linux-tests.cmd --engine podman --game-root "<folder with spaces>"
+```
+
+Quote a folder whose name contains spaces. The same quoting is what a path under a folder such as Program Files needs.
+
+From another directory, pass the full path to the script, as under Running. A link used to start `linux-tests.sh` or `linux-tests.cmd` selects the link folder as the checkout, and the image build then fails. Pass the path of the script in the checkout.
+
+The checkout is mounted read-only. Build output and test results go to container volumes. The launcher creates an empty `artifacts` folder in the checkout so the volume has a mount point, and that folder stays empty on the host. The image is built from `linux-tests/Dockerfile`. The base is the .NET SDK 11.0.100 image, pinned by digest. SDL3 is the copy in the `ppy.SDL3-CS` package. libopenmpt and the codecs it links (libmpg123, libogg and libvorbis) are Ubuntu packages pinned by version in the Dockerfile.
+
+A game folder is optional. `--game-root` mounts that folder read-only and the game-root tests run. Without the flag, those tests skip.
+
+The command prints each assembly's passed, failed and skipped counts. It exits non-zero when the build fails or any assembly fails. One failing assembly does not stop the others.
+
+NuGet packages and the build output stay in named volumes, so the next run reuses them.
+
+`--dry-run` prints the resolved game folder and the mount line, then exits before any image build.
+
+## Running
+
 Publish the game, then run that build:
 
 ```sh
 dotnet publish src/Aow -c Release
 dotnet artifacts/publish/Aow/release/Aow.dll --game-root <install directory>
 ```
-
-## Running
 
 ```sh
 dotnet run -c Release --project src/Aow -- --game-root "<install directory>"

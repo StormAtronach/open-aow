@@ -127,7 +127,9 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
         if (objectValue is not null)
         {
             objectValue.RefCount -= 1;
-            if (objectValue.RefCount == 0)
+            // A face or a flag link lasts for one draw. Dropping the pixels there makes the next
+            // frame open the library again. The editor still drops them with the last link.
+            if (objectValue.RefCount == 0 && LibraryImage.MapIsEditing())
             {
                 objectValue.ImageLibrary.ReleaseDiscardableImageData();
             }

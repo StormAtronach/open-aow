@@ -145,7 +145,7 @@ public sealed class SettingsFileTests
     }
 
     [Fact]
-    public void ALockedTargetWarnsOnceAndDoesNotThrow()
+    public void ALockedTargetWarnsOnceOnWindowsAndReplacesTheFileOnNonWindows()
     {
         using ProbeDirectory probe = new();
         using ListLog log = new();
@@ -157,9 +157,24 @@ public sealed class SettingsFileTests
         Exception? error = Record.Exception(() => store.Write("Video/Width", value: 800));
         Assert.Null(error);
         Assert.Equal(2, Assert.IsType<int>(store.Read("General/Language")));
-        Assert.Null(store.Read("Video/Width"));
-        string warning = Assert.Single(log.Warnings);
-        Assert.Contains(path, warning, comparisonType: StringComparison.Ordinal);
+        if (OperatingSystem.IsWindows())
+        {
+            // A share-none handle locks the file on Windows, so the replacement fails, the session
+            // copy keeps the old value, and one warning names the path.
+            Assert.Null(store.Read("Video/Width"));
+            string warning = Assert.Single(log.Warnings);
+            Assert.Contains(path, warning, comparisonType: StringComparison.Ordinal);
+        }
+        else
+        {
+            // A share-none handle makes the pre-write read fail on Linux and macOS, so one warning
+            // says the file was not adopted. File.Move then replaces the open file and the session
+            // copy stores the new value.
+            Assert.Equal(800, Assert.IsType<int>(store.Read("Video/Width")));
+            string warning = Assert.Single(log.Warnings);
+            Assert.Contains(path, warning, comparisonType: StringComparison.Ordinal);
+            Assert.Contains("not adopted", warning, comparisonType: StringComparison.Ordinal);
+        }
     }
 
     [Fact]

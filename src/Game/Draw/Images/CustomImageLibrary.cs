@@ -25,6 +25,9 @@ public partial class CustomImageLibrary : Component
 
     private int _count;
 
+    [ThreadStatic]
+    private static bool s_loadingRemaining;
+
     internal ImageItem[]? Images { get; private set; }
 
     // ImageLib.pas:9699
@@ -496,6 +499,40 @@ public partial class CustomImageLibrary : Component
         {
             LibraryImage? image = Images[i].Image;
             image?.LoadDiscardableImageData();
+        }
+    }
+
+    // Draw runs on one thread. The guard is thread-static because an instance field
+    // changes the construction snapshots, and the static field keeps those snapshots
+    // byte-equal. A second draw thread is outside this contract. The contract covers
+    // every LoadDiscardableImageData caller. SetLoadMode and both SaveToStream paths
+    // are callers too. The call reads every image from one open.
+    internal void LoadRemainingDiscardableImageData()
+    {
+        if (s_loadingRemaining)
+        {
+            return;
+        }
+
+        s_loadingRemaining = true;
+        try
+        {
+            Stream stream = new FastLoadFileStream(LoadedFileName);
+            try
+            {
+                for (int i = 0, last = _count - 1; i <= last; i++)
+                {
+                    Images[i].Image?.ReadDiscardableFrom(stream);
+                }
+            }
+            finally
+            {
+                stream?.Dispose();
+            }
+        }
+        finally
+        {
+            s_loadingRemaining = false;
         }
     }
 

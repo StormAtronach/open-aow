@@ -78,7 +78,7 @@ public class LibraryImage : Persistent, ILibraryImageClass
     {
         if (!value && !DataLoaded)
         {
-            LoadDiscardableImageData();
+            LoadThisDiscardableImageFromFile();
         }
 
         _reloadingEnabled = value && !_reloadingEnabled ? throw new InvalidOperationException("Cannot turn on Reloading when disabled") : value;
@@ -188,7 +188,8 @@ public class LibraryImage : Persistent, ILibraryImageClass
         ReleaseDiscardableImageData();
     }
 
-    private static bool MapIsEditing()
+    // Play and the title keep pixels after the last link drops. The editor drops them.
+    internal static bool MapIsEditing()
     {
         return (StrategicMap.Current is { } strategic && strategic.Status.Contains(HexSpriteMapStatuses.Editting))
             || (CombatMap.Current is { } combat && combat.Status.Contains(HexSpriteMapStatuses.Editting));
@@ -197,20 +198,58 @@ public class LibraryImage : Persistent, ILibraryImageClass
     // ImageLib.pas:1761
     public virtual void LoadDiscardableImageData()
     {
-        if (!DataLoaded)
+        if (DataLoaded)
         {
-            Stream stream = new FastLoadFileStream(_owner.LoadedFileName);
-            try
+            return;
+        }
+
+        // One read loads every image in the library and keeps those pixels for the session.
+        // Memory holds every library touched. The first read pays for the whole file, and later
+        // frames reuse the pixels. A damaged block of an image the session never draws fails
+        // the first read of a sibling. The bulk read runs for a reloading owner, a map that is
+        // not editing, and a loaded file name. SetLoadMode takes this path only for LoadAlways.
+        // Both SaveToStream paths take it, and each releases this image again after the write
+        // when the mode is LoadFreeOnDemand. The title screen takes this path, and so does a draw.
+        if (_owner is { Reloading: true } owner && !MapIsEditing() && owner.LoadedFileName.Length > 0)
+        {
+            owner.LoadRemainingDiscardableImageData();
+            if (DataLoaded)
             {
-                _ = stream.Seek(_dataPosition + _owner.DataOffset, origin: SeekOrigin.Begin);
-                ReadDiscardableImageData(stream);
-                DataLoaded = true;
-            }
-            finally
-            {
-                stream?.Dispose();
+                return;
             }
         }
+
+        LoadThisDiscardableImageFromFile();
+    }
+
+    internal void LoadThisDiscardableImageFromFile()
+    {
+        if (DataLoaded)
+        {
+            return;
+        }
+
+        Stream stream = new FastLoadFileStream(_owner.LoadedFileName);
+        try
+        {
+            ReadDiscardableFrom(stream);
+        }
+        finally
+        {
+            stream?.Dispose();
+        }
+    }
+
+    internal virtual void ReadDiscardableFrom(Stream stream)
+    {
+        if (DataLoaded)
+        {
+            return;
+        }
+
+        _ = stream.Seek(_dataPosition + _owner.DataOffset, origin: SeekOrigin.Begin);
+        ReadDiscardableImageData(stream);
+        DataLoaded = true;
     }
 
     // ImageLib.pas:1859

@@ -252,6 +252,10 @@ public sealed class ControlStyleConstructionTests
 
         public string CurrentDirectory => _files.CurrentDirectory;
 
+        public string VirtualDrive => ((IFileSystem)_files).VirtualDrive;
+
+        public string ExtractRelativePath(string baseFile, string destination) => ((IFileSystem)_files).ExtractRelativePath(baseFile, destination: destination);
+
         public bool SetCurrentDirectory(string path) => _files.SetCurrentDirectory(Checked(path));
         public string ExpandPath(string path) => Checked(path);
 
@@ -266,6 +270,8 @@ public sealed class ControlStyleConstructionTests
         public bool DirectoryExists(string path) => _files.DirectoryExists(Checked(path));
         public bool DeleteFile(string path) => _files.DeleteFile(Checked(path));
         public bool RenameFile(string source, string target) => _files.RenameFile(Checked(source), target: Checked(target));
+        public bool ReplaceFile(string source, string target) => _files.ReplaceFile(Checked(source), target: Checked(target));
+        public string Layer(string path) => ((IFileSystem)_files).Layer(Checked(path));
         public bool CreateDirectory(string path) => _files.CreateDirectory(Checked(path));
         public bool RemoveDirectory(string path) => _files.RemoveDirectory(Checked(path));
         public int GetAttributes(string path) => _files.GetAttributes(Checked(path));
