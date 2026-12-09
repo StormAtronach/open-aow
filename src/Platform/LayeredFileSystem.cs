@@ -1,16 +1,19 @@
+using System.Runtime.InteropServices;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 
 namespace Aow.Platform;
 
-/// <summary>The install is a snapshot. All mutations target the user layer.</summary>
+/// <summary>
+/// The install is a snapshot. All mutations target the user layer. A user path is resolved
+/// live. Two names that differ only in case have one winner, the ordinal-first entry, including
+/// an exact spelling of the other name. A lookup and a listing pick that same name. The extra
+/// listing runs only for a directory that can hold both spellings. The user layer's listings
+/// are not cached.
+/// </summary>
 public sealed class LayeredFileSystem : IFileSystem
 {
     private readonly Dictionary<string, string> _rootTree = [with(StringComparer.OrdinalIgnoreCase)];
-    // The cache keys are locations built from listed entries, in on-disk case,
-    // so an ordinal key loses no hit and two folders that differ only in case
-    // never share one listing.
-    private readonly Dictionary<string, string[]> _userListings = [with(StringComparer.Ordinal)];
     private string _current = "";
     private readonly string[] _userOnly;
 
@@ -189,34 +192,32 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool SetCurrentDirectory(string path)
     {
-        string relative = Relative(path);
-        string? found = ReadLocation(relative);
-        if (found is null || !Directory.Exists(found))
+        try
+        {
+            string relative = Relative(path);
+            string? found = ReadLocation(relative);
+            if (found is null || !Directory.Exists(found))
+            {
+                return false;
+            }
+
+            _current = relative;
+            return true;
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
             return false;
         }
-
-        _current = relative;
-        return true;
     }
 
+    // Each part is the ordinal-first spelling. A case-sensitive directory is listed even after an
+    // exact hit, so the other twin cannot win by being the spelling the caller typed.
     private string? UserLocation(string relative)
     {
         string location = UserDirectory;
         foreach (string part in relative.Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
         {
-            if (!Directory.Exists(location))
-            {
-                return null;
-            }
-
-            if (!_userListings.TryGetValue(location, out string[]? entries))
-            {
-                _userListings[location] = entries = [.. Directory.GetFileSystemEntries(location).Order(StringComparer.Ordinal)];
-            }
-
-            string? match = entries.FirstOrDefault(e => string.Equals(Path.GetFileName(e), part, comparisonType: StringComparison.Ordinal))
-                ?? entries.FirstOrDefault(e => Same(Path.GetFileName(e), part));
+            string? match = ExistingPart(location, part: part);
             if (match is null)
             {
                 return null;
@@ -225,35 +226,119 @@ public sealed class LayeredFileSystem : IFileSystem
             RejectLink(match);
             location = match;
         }
+
         return location;
     }
 
-    private string? ReadLocation(string relative)
+    private static string? ExistingPart(string directory, string part)
     {
-        string ancestor = relative;
-        while (ancestor.Length > 0)
-        {
-            ancestor = Path.GetDirectoryName(ancestor) ?? "";
-            string? overlay = UserLocation(ancestor);
-            if (overlay is not null && !Directory.Exists(overlay))
-            {
-                return null;
-            }
-        }
-        if (UserLocation(relative) is { } user)
-        {
-            return user;
-        }
-
-        if (Same(GameRoot, UserDirectory))
+        if (!Directory.Exists(directory))
         {
             return null;
         }
 
-        // The snapshot registers every directory of the install as a key of
-        // the root tree, so a directory test and a current directory read the
-        // entry itself and no prefix fallback takes part.
-        return _rootTree.GetValueOrDefault(relative);
+        string exact = Path.Combine(directory, part);
+        bool exactExists = File.Exists(exact) || Directory.Exists(exact);
+        bool caseSensitive = DirectoryCanHoldCaseTwins(directory);
+        IEnumerable<string?> names = caseSensitive || !exactExists
+            ? Directory.EnumerateFileSystemEntries(directory).Select(Path.GetFileName)
+            : [];
+        string? found = ChooseExistingName(caseSensitive: caseSensitive, part: part, exactExists: exactExists, listedNames: names);
+        return found is null ? null : Path.Combine(directory, found);
+    }
+
+    // The ordinal-first name when two spellings can exist. An exact hit on a case-insensitive
+    // directory is that spelling, and the directory is not listed.
+    private static string? ChooseExistingName(bool caseSensitive, string part, bool exactExists, IEnumerable<string?> listedNames)
+        => exactExists && !caseSensitive
+            ? part
+            : OrdinalFirstMatch(listedNames, part: part) ?? (exactExists ? part : null);
+
+    // Windows reports the directory flag. A failed query is treated as able to hold twins, so the
+    // ordinal-first rule still holds. Linux is case sensitive. Other hosts are treated the same
+    // way. The answer is not cached, so a later change is seen on the next lookup.
+    private static bool DirectoryCanHoldCaseTwins(string directory)
+        => !OperatingSystem.IsWindows() || WindowsDirectoryIsCaseSensitive(directory);
+
+    private static bool WindowsDirectoryIsCaseSensitive(string directory)
+    {
+        IntPtr handle = CreateFileW(directory, dwDesiredAccess: 0x8000_0000, dwShareMode: 7, lpSecurityAttributes: 0, dwCreationDisposition: 3, dwFlagsAndAttributes: 0x0200_0000, hTemplateFile: 0);
+        if (handle == IntPtr.Zero || handle == new IntPtr(-1))
+        {
+            return true;
+        }
+
+        try
+        {
+            return !GetFileInformationByHandleEx(handle, FileInformationClass: 23, lpFileInformation: out CaseSensitiveDirectory info, dwBufferSize: (uint)Marshal.SizeOf<CaseSensitiveDirectory>())
+                || (info.Flags & 1) != 0;
+        }
+        finally
+        {
+            _ = CloseHandle(handle);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CaseSensitiveDirectory
+    {
+        public uint Flags;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "CreateFileW")]
+    private static extern IntPtr CreateFileW(string fileName, uint dwDesiredAccess, uint dwShareMode, nint lpSecurityAttributes, uint dwCreationDisposition, uint dwFlagsAndAttributes, nint hTemplateFile);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandleEx(IntPtr handle, int FileInformationClass, out CaseSensitiveDirectory lpFileInformation, uint dwBufferSize);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    // The ordinal-first of the names that match part, ignoring case. "B.txt" wins over "b.txt".
+    private static string? OrdinalFirstMatch(IEnumerable<string?> names, string part)
+        => names.Order(StringComparer.Ordinal).FirstOrDefault(name => name is not null && Same(name, part));
+
+    // One path per case-insensitive file name. The ordinal-first path wins. A later twin is skipped.
+    private static IReadOnlyList<string> OrdinalFirstEntries(IEnumerable<string> entries)
+    {
+        HashSet<string> seen = [with(StringComparer.OrdinalIgnoreCase)];
+        List<string> kept = [];
+        foreach (string entry in entries.Order(StringComparer.Ordinal))
+        {
+            if (seen.Add(Path.GetFileName(entry)))
+            {
+                kept.Add(entry);
+            }
+        }
+
+        return kept;
+    }
+
+    // One walk resolves every part. An ancestor that is a file blocks the name. A missing part
+    // falls through to the game-root snapshot. Repeating the walk for each ancestor gives the
+    // same answer and is not done here.
+    private string? ReadLocation(string relative)
+    {
+        string[] parts = relative.Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+        string location = UserDirectory;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string? match = ExistingPart(location, part: parts[i]);
+            if (match is null)
+            {
+                return Same(GameRoot, UserDirectory) ? null : _rootTree.GetValueOrDefault(relative);
+            }
+
+            RejectLink(match);
+            if (!Directory.Exists(match))
+            {
+                return i == parts.Length - 1 ? match : null;
+            }
+
+            location = match;
+        }
+
+        return location;
     }
 
     private string WriteLocation(string relative)
@@ -261,9 +346,7 @@ public sealed class LayeredFileSystem : IFileSystem
         string location = UserDirectory;
         foreach (string part in relative.Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
         {
-            string[] entries = Directory.Exists(location) ? [.. Directory.EnumerateFileSystemEntries(location).Order(StringComparer.Ordinal)] : [];
-            string? match = entries.FirstOrDefault(e => string.Equals(Path.GetFileName(e), part, comparisonType: StringComparison.Ordinal))
-                ?? entries.FirstOrDefault(e => Same(Path.GetFileName(e), part));
+            string? match = ExistingPart(location, part: part);
             location = match ?? Path.Combine(location, part);
             if (match is not null)
             {
@@ -292,14 +375,34 @@ public sealed class LayeredFileSystem : IFileSystem
                 File.Copy(ReadLocation(relative) ?? throw new FileNotFoundException(path), destFileName: target);
                 File.SetAttributes(target, fileAttributes: File.GetAttributes(target) & ~FileAttributes.ReadOnly);
             }
-            _userListings.Clear();
         }
         return new FileStream(target, mode: create ? FileMode.Create : FileMode.Open, access,
             share: ((int)mode & 0xF0) == (int)FileOpenMode.ShareDenyWrite ? FileShare.Read : FileShare.ReadWrite);
     }
 
-    public bool FileExists(string path) => ReadLocation(Relative(path)) is { } p && File.Exists(p);
-    public bool DirectoryExists(string path) => ReadLocation(Relative(path)) is { } p && Directory.Exists(p);
+    public bool FileExists(string path)
+    {
+        try
+        {
+            return ReadLocation(Relative(path)) is { } found && File.Exists(found);
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    public bool DirectoryExists(string path)
+    {
+        try
+        {
+            return ReadLocation(Relative(path)) is { } found && Directory.Exists(found);
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
 
     private bool Mutate(Action action)
     {
@@ -312,10 +415,6 @@ public sealed class LayeredFileSystem : IFileSystem
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
             return false;
-        }
-        finally
-        {
-            _userListings.Clear();
         }
     }
 
@@ -354,8 +453,15 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public string Layer(string path)
     {
-        string? found = ReadLocation(Relative(path));
-        return found is null ? "none" : Same(GameRoot, UserDirectory) ? "single" : Within(UserDirectory, child: found) || Same(UserDirectory, found) ? "user" : "root";
+        try
+        {
+            string? found = ReadLocation(Relative(path));
+            return found is null ? "none" : Same(GameRoot, UserDirectory) ? "single" : Within(UserDirectory, child: found) || Same(UserDirectory, found) ? "user" : "root";
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or ArgumentOutOfRangeException)
+        {
+            return "none";
+        }
     }
 
     public bool CreateDirectory(string path) => !DirectoryExists(path) && Mutate(() => EnsureDirectory(WriteLocation(Relative(path))));
@@ -371,9 +477,31 @@ public sealed class LayeredFileSystem : IFileSystem
         Directory.Delete(WriteLocation(relative));
     });
 
-    public int GetAttributes(string path) => ReadLocation(Relative(path)) is { } p ? (int)File.GetAttributes(p) : -1;
+    public int GetAttributes(string path)
+    {
+        try
+        {
+            return ReadLocation(Relative(path)) is { } found ? (int)File.GetAttributes(found) : -1;
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return -1;
+        }
+    }
+
     public int SetAttributes(string path, int attributes) => Mutate(() => File.SetAttributes(WriteLocation(Relative(path)), fileAttributes: (FileAttributes)attributes)) ? 0 : -1;
-    public DateTime? LastWriteTime(string path) => ReadLocation(Relative(path)) is { } p ? RtlFileTime.LastWriteTime(p) : null;
+
+    public DateTime? LastWriteTime(string path)
+    {
+        try
+        {
+            return ReadLocation(Relative(path)) is { } found ? RtlFileTime.LastWriteTime(found) : null;
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or IOException or ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+    }
 
     public IEnumerable<RtlFileEntry> Enumerate(string directory)
     {
@@ -392,20 +520,67 @@ public sealed class LayeredFileSystem : IFileSystem
             }
         }
 
-        if (UserLocation(relative) is { } overlay && Directory.Exists(overlay))
+        string? overlay = null;
+        try
         {
-            foreach (string entry in Directory.EnumerateFileSystemEntries(overlay).Order(StringComparer.Ordinal))
+            overlay = UserLocation(relative);
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            overlay = null;
+        }
+
+        if (overlay is not null && Directory.Exists(overlay))
+        {
+            // The directory can vanish after the exists check. That listing is empty.
+            IEnumerable<string> overlayEntries;
+            try
             {
-                if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
+                overlayEntries = OrdinalFirstEntries(Directory.EnumerateFileSystemEntries(overlay));
+            }
+            catch (Exception error) when (error is DirectoryNotFoundException or IOException)
+            {
+                overlayEntries = [];
+            }
+
+            foreach (string entry in overlayEntries)
+            {
+                try
+                {
+                    if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
+                    {
+                        continue;
+                    }
+
+                    merged[Path.GetFileName(entry)] = entry;
+                }
+                catch (Exception error) when (error is IOException or ArgumentOutOfRangeException)
+                {
+                    // The name vanished while it was being listed.
+                }
+            }
+        }
+
+        List<RtlFileEntry> listed = [];
+        foreach (string path in merged.Values)
+        {
+            try
+            {
+                bool isDirectory = Directory.Exists(path);
+                if (!isDirectory && !File.Exists(path))
                 {
                     continue;
                 }
 
-                merged[Path.GetFileName(entry)] = entry;
+                int size = isDirectory ? 0 : unchecked((int)new FileInfo(path).Length);
+                listed.Add(new RtlFileEntry(Path.GetFileName(path), Size: size, Attribute: (int)File.GetAttributes(path), Modified: RtlFileTime.LastWriteTime(path)));
+            }
+            catch (Exception error) when (error is IOException or ArgumentOutOfRangeException)
+            {
+                // A deleted file's stamp is not a valid file time. Skip that entry.
             }
         }
 
-        return merged.Values.Select(p => new RtlFileEntry(Path.GetFileName(p), Size: Directory.Exists(p) ? 0 : unchecked((int)new FileInfo(p).Length), Attribute: (int)File.GetAttributes(p), Modified: RtlFileTime.LastWriteTime(p)))
-            .OrderBy(e => e.Name.ToUpperInvariant(), comparer: StringComparer.Ordinal).ThenBy(e => e.Name, comparer: StringComparer.Ordinal).ToArray();
+        return listed.OrderBy(entry => entry.Name.ToUpperInvariant(), comparer: StringComparer.Ordinal).ThenBy(entry => entry.Name, comparer: StringComparer.Ordinal).ToArray();
     }
 }

@@ -8,6 +8,7 @@ using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Net;
 
+using Aow.Game.Saves;
 using Aow.Game.Session;
 
 using Aow.Game.World.Map;
@@ -173,23 +174,36 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
             _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
         }
 
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        bool loaded = false;
         _ = DroppedObjectReport.Load(UI, fileName: fileName, load: dropped =>
         {
             if (SetupControl.Stream.Length != 0)
             {
-                UI.Engine.LoadHsmFromStream(SetupControl.Stream, edit: false, progress: (_, message, progression) => UI.General.MapProgress(message, progression), dropped: dropped);
-                string fileName2 = ExtractFileName(fileName);
-                UI.Engine.StrategicMap.FileName = $"{UI.Engine.StartupDirectory}Scenario\\{fileName2}";
+                loaded = UI.Engine.LoadHsmFromStream(SetupControl.Stream, edit: false, progress: (_, message, progression) => UI.General.MapProgress(message, progression), dropped: dropped);
+                if (loaded)
+                {
+                    string fileName2 = ExtractFileName(fileName);
+                    UI.Engine.StrategicMap.FileName = $"{UI.Engine.StartupDirectory}Scenario\\{fileName2}";
+                }
             }
             else
             {
                 UI.Engine.LoadHsm(fileName, edit: false, progress: (_, message, progression) => UI.General.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
+                loaded = UI.Engine.StrategicMap is not null;
             }
 
             UI.General.Manager.OverlayPriority = 0;
             UI.ProgressDialog.Window.Visible = false;
         });
-        SetupControl.ReportMapLoaded();
+        if (loaded)
+        {
+            SetupControl.ReportMapLoaded();
+        }
+        else
+        {
+            UI.FileDialogWindow.PresentLoadFailure(fileName, previousFailure: previousFailure);
+        }
     }
 
     // aowSetupEvents.pas:225

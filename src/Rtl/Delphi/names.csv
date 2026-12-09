@@ -1520,10 +1520,6 @@ type,TProtectionAbility,Aow.Game.Magic.Abilities.Passive.ProtectionAbility
 type,TPyramid,Aow.Game.World.Structures.Pyramid
 type,TPyramidResource,Aow.Game.World.Structures.Pyramid.Resource
 type,TPyreScreen,Aow.Game.UI.Dialogs.PyreScreen
-type,TQuadInteger,Aow.Engine.Collections.QuadItemList.QuadInteger
-type,TQuadItemList,Aow.Engine.Collections.QuadItemList
-type,TQuadItemList`1,Aow.Game.Engine.Collections.QuadItemList`1
-type,TQuadItem`1,Aow.Game.Engine.Collections.QuadItem`1
 type,TRLESprite08,Aow.Game.Draw.Images.RleSprite08
 type,TRLESprite16,Aow.Game.Draw.Images.RleSprite16
 type,TROb,Aow.Game.Combat.RangedObstacle

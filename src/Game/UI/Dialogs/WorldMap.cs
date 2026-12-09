@@ -385,7 +385,9 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                 case 4:
                     WorldMapCampaign campaign27 = Campaign;
                     WorldMapCampaignScenario campaignScenario11 = WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign27.NextScenarioId);
-                    StrategicMap preview = UI.Engine.CreatePreviewHsm<StrategicMap>(FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaignScenario11.FileName}"), profile: GameProfile.WorldMap);
+                    string previewFile = FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaignScenario11.FileName}");
+                    FileLogRecord previousPreview = FileBoundary.LastFailure;
+                    StrategicMap preview = UI.Engine.CreatePreviewHsm<StrategicMap>(previewFile, profile: GameProfile.WorldMap);
                     if (preview is not null)
                     {
                         index = preview.Players.IndexOfPlayerType(PlayerType.Human);
@@ -408,6 +410,10 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
 
                         preview?.Dispose();
                     }
+                    else
+                    {
+                        UI.FileDialogWindow.PresentLoadFailure(previewFile, previousFailure: previousPreview);
+                    }
 
                     break;
                 case 7:
@@ -421,11 +427,20 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         _ = RtlHost.Files.SetCurrentDirectory($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\");
                         WorldMapCampaign campaign4 = Campaign;
                         WorldMapCampaignScenario campaignScenario = WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign4.CurrentScenarioId);
-                        General.LoadGame(UI.General, name: FileBoundary.ReadName(campaignScenario.FileName));
-                        UI.TitleWindow.TitlePanel.Visible = true;
-                        WorldPanel.Visible = false;
-                        Campaign.SetupScenario();
-                        General.StartGame(UI.General);
+                        string scenarioFile = FileBoundary.ReadName(campaignScenario.FileName);
+                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        if (General.LoadGame(UI.General, name: scenarioFile))
+                        {
+                            UI.TitleWindow.TitlePanel.Visible = true;
+                            WorldPanel.Visible = false;
+                            Campaign.SetupScenario();
+                            General.StartGame(UI.General);
+                        }
+                        else
+                        {
+                            UI.FileDialogWindow.PresentLoadFailure(scenarioFile, previousFailure: previousFailure);
+                        }
+
                         UI.WorldMap.DescriptionLabel.Text = "";
                     }
                     else

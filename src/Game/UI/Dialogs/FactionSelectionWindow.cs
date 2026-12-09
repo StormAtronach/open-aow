@@ -222,23 +222,45 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
         switch (dialog.Faction)
         {
             case 0:
-                LoadWorldCampaign(dialog.UI.WorldMap, name: "Keepers.cam");
+                if (!LoadWorldCampaign(dialog.UI.WorldMap, name: "Keepers.cam"))
+                {
+                    return;
+                }
+
                 dialog.CharacterGenerationPanel.ImageLibraryIndexTexture = 10;
                 dialog.UI.Engine.GamePack.TextControl.RetrieveText(10, text: (DelphiStringCollection)(object)value);
                 break;
             case 1:
-                LoadWorldCampaign(dialog.UI.WorldMap, name: "Storm.cam");
+                if (!LoadWorldCampaign(dialog.UI.WorldMap, name: "Storm.cam"))
+                {
+                    return;
+                }
+
                 dialog.CharacterGenerationPanel.ImageLibraryIndexTexture = 11;
                 dialog.UI.Engine.GamePack.TextControl.RetrieveText(11, text: (DelphiStringCollection)(object)value);
                 break;
             default:
                 break;
         }
+
         ParseFontText(value.Text, strings: (DelphiStringCollection)(object)dialog.ScrollText, font: dialog.UI.Fonts.Age15WhiteOnGrey, maxWidth: 300);
         WorldMapCampaign? campaign = dialog.UI.WorldMap.Campaign;
+        if (campaign is null)
+        {
+            return;
+        }
+
         int id = WorldMapCampaign.GetCampaignScenario(campaign, index: 0).Paths[0];
         WorldMapCampaignScenario campaignScenario = WorldMapCampaign.GetCampaignScenario(index: campaign.Scenarios.IndexOfId(id), campaign: dialog.UI.WorldMap.Campaign);
-        StrategicMap hexSpriteMap = dialog.UI.Engine.CreatePreviewHsm<StrategicMap>(FileBoundary.ReadName($"{dialog.UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaignScenario.FileName}"), profile: GameProfile.WorldMap);
+        string previewName = FileBoundary.ReadName($"{dialog.UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaignScenario.FileName}");
+        FileLogRecord previousPreview = FileBoundary.LastFailure;
+        StrategicMap hexSpriteMap = dialog.UI.Engine.CreatePreviewHsm<StrategicMap>(previewName, profile: GameProfile.WorldMap);
+        if (hexSpriteMap is null)
+        {
+            dialog.UI.FileDialogWindow.PresentLoadFailure(previewName, previousFailure: previousPreview);
+            return;
+        }
+
         int i;
         for (i = 0; i < hexSpriteMap.Count && hexSpriteMap.Players.GetPlayers(i).PlayerType != PlayerType.Human; i++)
         {
@@ -248,10 +270,31 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
         hexSpriteMap?.Dispose();
     }
 
-    private static void LoadWorldCampaign(WorldMap dialog, string name)
+    // A refused campaign shows the file and leaves the installed campaign in place. The caller
+    // starts nothing.
+    private static bool LoadWorldCampaign(WorldMap dialog, string name)
     {
         string fileName = FileBoundary.ReadName($"{dialog.UI.Engine.StartupDirectory}Scenario\\Campaign\\{name}");
-        _ = DroppedObjectReport.Load(dialog.UI, fileName: fileName, load: dropped => dialog.UI.Engine.LoadCampaign(fileName, dropped: dropped));
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        WorldMapCampaign before = dialog.UI.Engine.Campaign;
+        try
+        {
+            _ = DroppedObjectReport.Load(dialog.UI, fileName: fileName, load: dropped => dialog.UI.Engine.LoadCampaign(fileName, dropped: dropped));
+        }
+        catch (GameFileErrorException)
+        {
+            dialog.UI.FileDialogWindow.PresentLoadFailure(fileName, previousFailure: previousFailure);
+            return false;
+        }
+
+        WorldMapCampaign after = dialog.UI.Engine.Campaign;
+        if (after is null || ReferenceEquals(after, objB: before))
+        {
+            dialog.UI.FileDialogWindow.PresentLoadFailure(fileName, previousFailure: previousFailure);
+            return false;
+        }
+
+        return true;
     }
 
     private static void ParseFontText(string text, DelphiStringCollection strings, ImageLibraryFont font, int maxWidth)

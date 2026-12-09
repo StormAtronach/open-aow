@@ -22,6 +22,7 @@ using Aow.Game.Net;
 using Aow.Game.Saves;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
+using Aow.Game.UI.Dialogs;
 using Aow.Game.Units;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
@@ -2134,21 +2135,34 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:2870
-    public void InitializeCombatMap(Battle combat, string fileName)
+    // A refused tactical file leaves this map in place. The combat map stays null and the created
+    // event does not run. The recorded file is shown.
+    public bool InitializeCombatMap(Battle combat, string fileName)
     {
-        if (CombatMap is null)
+        if (CombatMap is not null)
         {
-            if (SeatedPlayer is not null)
-            {
-                Player? player = Players.GetPlayers(SeatedPlayer);
-                GetViewCenter(out int x, out int y, out int l);
-                player.View = new MapCoordinate(unchecked((sbyte)(byte)x), unchecked((sbyte)(byte)y), unchecked((sbyte)(byte)l));
-            }
-
-            // The tactical profile loads a combat map, and the loader returns the game map it loads.
-            CombatMap = GetEngine().LoadHsmMap<CombatMap>(FileBoundary.ReadName(GetEngine().StartupDirectory + fileName), edit: false, progress: null, profile: GameProfile.TacticalMap);
-            CombatMapCreated?.Invoke(this, e: EventArgs.Empty);
+            return true;
         }
+
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        string fullName = FileBoundary.ReadName(GetEngine().StartupDirectory + fileName);
+        CombatMap loaded = GetEngine().LoadHsmMap<CombatMap>(fullName, edit: false, progress: null, profile: GameProfile.TacticalMap);
+        if (loaded is null)
+        {
+            FileDialogWindow.PresentRecordedFailure(fullName, previousFailure: previousFailure);
+            return false;
+        }
+
+        if (SeatedPlayer is not null)
+        {
+            Player? player = Players.GetPlayers(SeatedPlayer);
+            GetViewCenter(out int x, out int y, out int l);
+            player.View = new MapCoordinate(unchecked((sbyte)(byte)x), unchecked((sbyte)(byte)y), unchecked((sbyte)(byte)l));
+        }
+
+        CombatMap = loaded;
+        CombatMapCreated?.Invoke(this, e: EventArgs.Empty);
+        return true;
     }
 
     // AoWHSMap.PAS:2891

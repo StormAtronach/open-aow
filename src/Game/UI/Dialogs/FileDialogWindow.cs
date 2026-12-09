@@ -3,10 +3,12 @@
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Formats;
+using Aow.Formats.Tree;
 
 using Aow.Game.Audio;
 
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 
 using Aow.Game.Events;
 using Aow.Game.Host;
@@ -64,6 +66,17 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private SaveGameEventLog? _saveEvent;
     private ExecuteDoneEvent? _done;
+    private StrategicMap _attemptMap;
+    private WorldMapCampaign _attemptCampaign;
+    private GameMap _attemptStartedMap;
+    private List<DroppedObject> _attemptDrops;
+    private bool _attemptIsCampaign;
+    private long _attemptLength;
+    private string _attemptName;
+    private long _attemptStampTicks;
+    private bool _attemptStamped;
+    private List<Label> _saveErrorRows;
+    private List<Label> _scenarioErrorRows;
 
     // is the data pointer of FDone
     public int Mode { get; set; }
@@ -91,57 +104,484 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     }
 
     // AoWFileDialog.pas:137
-    // The current game closes only after the file passes its preflight, so a refused file leaves
-    // it intact (own-formats.md 2.7). AoWWinMan.LoadCampaign closes the map after its preflight and
-    // TAoWEngine.LoadCampaign closes the campaign. The original closed both first.
+    // The attempt that can fail runs first and installs nothing. A refusal shows the error and
+    // leaves the map, the campaign and ExitPending as they were. The deferred load compares the
+    // file length and the last write time, and a mismatch prepares again, which can refuse and
+    // keep the installed game. A success closes the current game and loads. A map load reads the
+    // file again after that success.
     public void LoadSelectedGame(string name)
     {
         if (DocumentKind.CampaignSave.HasExtension(ExtractFileExt(name)))
         {
-            if (!UI.Engine.Demo)
+            if (UI.Engine.Demo)
             {
-                // A refused campaign keeps the current map, which is not started again.
-                StrategicMap? previous = UI.Engine.StrategicMap;
-                LoadCampaign(UI.General, name);
-                StrategicMap strategicMap = UI.Engine.StrategicMap;
-                if (strategicMap is not null && strategicMap != previous)
-                {
-                    General.StartGame(UI.General);
-                }
+                return;
             }
+
+            if (!AttemptMatches(name, campaign: true) && !TryPrepareCampaign(name))
+            {
+                return;
+            }
+
+            InstallPreparedCampaign(name);
+            return;
+        }
+
+        if (!AttemptMatches(name, campaign: false) && !TryPrepareMap(name))
+        {
+            return;
+        }
+
+        InstallPreparedMap(name);
+    }
+
+    private void PresentFileError(string text)
+    {
+        if (UI.MessageDialog is MessageDialog dialog && dialog.MessageMemo != null && dialog.Window != null && dialog.OKPanel != null)
+        {
+            MessageDialog.ResetMessageDialog(dialog);
+            foreach (string line in text.Split('\n', options: StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                _ = dialog.MessageMemo.Items.Add(line);
+            }
+
+            dialog.OKPanel.Visible = true;
+            dialog.Window.Visible = true;
         }
         else
         {
-            StrategicMap map = UI.Engine.CreatePreviewHsm<StrategicMap>(name, profile: GameProfile.WorldMap);
-            if (map is not null)
+            LegacyApplication.ShowMessage(text);
+        }
+    }
+
+    // A pick that stored a new failure is shown with the file. A drop is a notice. The refusal
+    // text is only for a false result that stored a new non-continued failure. A true pick keeps
+    // a later CRC failure off this dialog. A false result that left the failure record alone is
+    // a joining client, a demo restriction or an e-mail map.
+    internal void PresentIfNewFailure(string name, FileLogRecord previousFailure, bool picked)
+    {
+        FileLogRecord failure = FileBoundary.LastFailure;
+        if (ReferenceEquals(failure, objB: previousFailure) || failure is null || failure.Succeeded)
+        {
+            return;
+        }
+
+        if (failure.Report.Validation == "continued")
+        {
+            PresentFileError(DropNotice(name, failure: failure));
+            return;
+        }
+
+        if (!picked)
+        {
+            PresentFileError(FileErrorText(name, previousFailure: previousFailure));
+        }
+    }
+
+    // A load outside this dialog shows the same file and reason. An unchanged record shows nothing.
+    internal void PresentLoadFailure(string name, FileLogRecord previousFailure)
+    {
+        if (!HasNewFailure(previousFailure))
+        {
+            return;
+        }
+
+        PresentFileError(FileErrorText(name, previousFailure: previousFailure));
+    }
+
+    // The same text for a caller that has no dialog in hand. The host message is the fallback
+    // PresentFileError uses when the message dialog is absent.
+    internal static void PresentRecordedFailure(string name, FileLogRecord previousFailure)
+    {
+        if (!HasNewFailure(previousFailure))
+        {
+            return;
+        }
+
+        LegacyApplication.ShowMessage(FileErrorText(name, previousFailure: previousFailure));
+    }
+
+    private static bool HasNewFailure(FileLogRecord previousFailure)
+    {
+        FileLogRecord failure = FileBoundary.LastFailure;
+        return !ReferenceEquals(failure, objB: previousFailure) && failure is not null && !failure.Succeeded;
+    }
+
+    internal string[] InlineRows(bool scenario)
+    {
+        List<Label> rows = scenario ? _scenarioErrorRows : _saveErrorRows;
+        if (rows is null)
+        {
+            return [];
+        }
+
+        int count = 0;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (rows[i].Visible && rows[i].Text.Length > 0)
             {
-                UI.Engine.CloseCampaign();
-                UI.Engine.CloseHsm(null);
-                try
-                {
-                    if (map.ConnectionType != PlayerConnectionType.Network)
-                    {
-                        General.LoadGame(UI.General, name);
-                        if (UI.Engine.StrategicMap is not null)
-                        {
-                            General.StartGame(UI.General);
-                        }
-                    }
-                    else
-                    {
-                        UI.TitleScene.HideScene();
-                        UI.General.HideWindows();
-                        UI.TaskBar.TaskWindow.Visible = false;
-                        string relativePath = RtlHost.Files.ExtractRelativePath(UI.Engine.StartupDirectory, destination: name);
-                        UI.MultiWindow.Execute(relativePath);
-                    }
-                }
-                finally
-                {
-                    map?.Dispose();
-                }
+                count++;
             }
         }
+
+        string[] texts = new string[count];
+        int index = 0;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (rows[i].Visible && rows[i].Text.Length > 0)
+            {
+                texts[index] = rows[i].Text;
+                index++;
+            }
+        }
+
+        return texts;
+    }
+
+    internal string InlineText(bool scenario) => string.Join(separator: " ", values: InlineRows(scenario));
+
+    private static string FileErrorText(string fileName, FileLogRecord previousFailure)
+    {
+        FileLogRecord failure = FileBoundary.LastFailure;
+        if (!ReferenceEquals(failure, objB: previousFailure) && failure is not null)
+        {
+            string text = failure.ToString();
+            bool namesTheFile = fileName.Length > 0 && Pos(AnsiUpperCase(fileName), haystack: AnsiUpperCase(text)) > 0;
+            return namesTheFile ? text : $"{fileName}\n{text}";
+        }
+
+        return $"{fileName}\nThe open did not read the file.";
+    }
+
+    private static string DropNotice(string name, FileLogRecord failure)
+    {
+        string notice = DroppedObjectReport.DroppedObjectText;
+        string text = failure.ToString();
+        bool namesTheFile = name.Length > 0 && Pos(AnsiUpperCase(name), haystack: AnsiUpperCase(text)) > 0;
+        return namesTheFile ? $"{notice}\n{text}" : $"{name}\n{notice}\n{text}";
+    }
+
+    // The stat cells sit in a 310 by 60 strip. A refusal hides those cells and draws the error
+    // as full-width rows in the same strip: the file name fitted with an ellipsis, then the
+    // stable code and the location wrapped by words, then the message wrapped by words. A word
+    // wider than the strip is fitted with an ellipsis. The last row ends with an ellipsis when
+    // more words remain. A good preview puts the cells back. The modal on Open keeps the full text.
+    private void ShowPreviewError(string fileName, FileLogRecord previousFailure)
+    {
+        FileLogRecord failure = FileBoundary.LastFailure;
+        string codeLine = "";
+        string message = "The open did not read the file.";
+        if (!ReferenceEquals(failure, objB: previousFailure) && failure is not null && failure.Report.Error is FormatDiagnostic diagnostic)
+        {
+            codeLine = LocationLine(diagnostic);
+            message = diagnostic.Message;
+        }
+
+        ShowInline(ExtractFileName(fileName), codeLine: codeLine, message: message, scenario: Mode == 2);
+    }
+
+    private void ShowDroppedPreview(string fileName, DroppedObject dropped)
+    {
+        string location = dropped.Error is ConversionException conversion
+            ? LocationLine(conversion.Diagnostic)
+            : dropped.Path is { Length: > 0 } path ? $"{dropped.ClassName} {path}" : dropped.ClassName;
+        if (dropped.ClassName.Length > 0 && Pos(dropped.ClassName, haystack: location) == 0)
+        {
+            location = location.Length == 0 ? dropped.ClassName : $"{dropped.ClassName} {location}";
+        }
+
+        string message = dropped.Message.Length > 0 ? dropped.Message : DroppedObjectReport.DroppedObjectText;
+        ShowInline(ExtractFileName(fileName), codeLine: location, message: message, scenario: Mode == 2);
+    }
+
+    private static string LocationLine(FormatDiagnostic diagnostic)
+    {
+        string location = diagnostic.Path is { Length: > 0 } path
+            ? path
+            : diagnostic.Span.IsKnown
+                ? string.Create(CultureInfo.InvariantCulture, handler: $"{diagnostic.Span.Line}:{diagnostic.Span.Column}")
+                : diagnostic.Offset is long offset
+                    ? string.Create(CultureInfo.InvariantCulture, handler: $"0x{offset:x}")
+                    : "";
+        return location.Length == 0 ? diagnostic.Code : $"{diagnostic.Code} {location}";
+    }
+
+    private const int InlineStripWidth = 310;
+
+    private const int InlineStripHeight = 60;
+
+    // The filename edit shares the top of the strip. Rows start under it, in the band the stat
+    // cells used, so the name the player is opening stays visible.
+    private const int InlineEditBand = 16;
+
+    private void ShowInline(string fileName, string codeLine, string message, bool scenario)
+    {
+        ShowStatCells(scenario, visible: false);
+        Label source = scenario ? ScenarioPlayersLabel : SavedPlayersLabel;
+        BaseWindow strip = StripOf(source);
+        int width = strip is { WinWidth: > 0 } ? strip.WinWidth : InlineStripWidth;
+        int top = EditBand(scenario, strip: strip);
+        int height = strip is not null && strip.WinHeight > top ? strip.WinHeight - top : InlineStripHeight - top;
+        int limit = Math.Max(1, width - 4);
+        ImageLibraryFont font = source?.Font;
+        string[] lines = WrapInline(fileName, codeLine: codeLine, message: message, font: font, width: limit, height: height);
+        List<Label> rows = EnsureRows(scenario, count: lines.Length, source: source, strip: strip, width: width);
+        int rowHeight = RowHeight(font);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            Label row = rows[i];
+            bool used = i < lines.Length && lines[i].Length > 0;
+            row.Text = used ? lines[i] : "";
+            row.Visible = used;
+            row.Font = font;
+            if (source is not null)
+            {
+                row.TextColor = source.TextColor;
+            }
+
+            row.WinLeft = 2;
+            row.WinTop = top + (i * rowHeight);
+            row.WinWidth = limit;
+        }
+    }
+
+    private void RestoreStatStrips()
+    {
+        ShowStatCells(scenario: false, visible: true);
+        ShowStatCells(scenario: true, visible: true);
+        HideRows(_saveErrorRows);
+        HideRows(_scenarioErrorRows);
+    }
+
+    private static void HideRows(List<Label> rows)
+    {
+        if (rows is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            rows[i].Visible = false;
+            rows[i].Text = "";
+        }
+    }
+
+    private void ShowStatCells(bool scenario, bool visible)
+    {
+        if (scenario)
+        {
+            SetStatVisible(ScenarioPlayersLabel, visible: visible);
+            SetStatVisible(ScenarioSizeLabel, visible: visible);
+            SetStatVisible(ScenarioTownsLabel, visible: visible);
+            return;
+        }
+
+        SetStatVisible(SavedPlayersLabel, visible: visible);
+        SetStatVisible(SavedSizeLabel, visible: visible);
+        SetStatVisible(SavedTownsLabel, visible: visible);
+        SetStatVisible(SavedTurnsLabel, visible: visible);
+    }
+
+    private static void SetStatVisible(Label label, bool visible)
+    {
+        if (label is null)
+        {
+            return;
+        }
+
+        // Setting Visible again runs the panel setup. A good preview leaves an already
+        // visible cell alone, so its frame stays where the layout put it.
+        if (label.Visible != visible)
+        {
+            label.Visible = visible;
+        }
+
+        if (label.Window is { } cell && cell.Visible != visible)
+        {
+            cell.Visible = visible;
+        }
+    }
+
+    private static BaseWindow StripOf(Label stat)
+        => stat?.Window is Panel { Window: { WinWidth: > 0 } strip } ? strip : null;
+
+    private int EditBand(bool scenario, BaseWindow strip)
+    {
+        Edit edit = scenario ? FileNameEdit : SaveFileNameEdit;
+        if (strip is null || edit?.Window != strip)
+        {
+            return 0;
+        }
+
+        int band = edit.WinHeight > 0 ? edit.WinTop + edit.WinHeight : InlineEditBand;
+        return band is > 0 and < InlineStripHeight ? band : InlineEditBand;
+    }
+
+    private List<Label> EnsureRows(bool scenario, int count, Label source, BaseWindow strip, int width)
+    {
+        List<Label> rows = scenario ? _scenarioErrorRows : _saveErrorRows;
+        rows ??= [];
+        if (scenario)
+        {
+            _scenarioErrorRows = rows;
+        }
+        else
+        {
+            _saveErrorRows = rows;
+        }
+
+        while (rows.Count < count)
+        {
+            Label row = new(this)
+            {
+                Visible = false,
+                WinWidth = width,
+            };
+            if (source?.Font is not null)
+            {
+                row.Font = source.Font;
+            }
+
+            if (strip is not null)
+            {
+                row.Window = strip;
+            }
+
+            rows.Add(row);
+        }
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (strip is not null && rows[i].Window != strip)
+            {
+                rows[i].Window = strip;
+            }
+        }
+
+        return rows;
+    }
+
+    private static string[] WrapInline(string fileName, string codeLine, string message, ImageLibraryFont font, int width, int height)
+    {
+        int rowHeight = RowHeight(font);
+        int maxRows = Math.Max(1, height / rowHeight);
+        List<string> lines = [];
+        if (fileName.Length > 0)
+        {
+            lines.Add(FitWidth(font, width: width, text: fileName, ellipsis: true));
+        }
+
+        AppendWrapped(lines, text: codeLine, font: font, width: width, maxRows: maxRows);
+        AppendWrapped(lines, text: message, font: font, width: width, maxRows: maxRows);
+        return [.. lines];
+    }
+
+    private static void AppendWrapped(List<string> lines, string text, ImageLibraryFont font, int width, int maxRows)
+    {
+        if (text.Length == 0 || lines.Count >= maxRows)
+        {
+            return;
+        }
+
+        string flat = text.Replace("\r", " ").Replace("\n", " ");
+        string[] words = flat.Split(separator: ' ', options: StringSplitOptions.RemoveEmptyEntries);
+        int index = 0;
+        while (lines.Count < maxRows && index < words.Length)
+        {
+            bool last = lines.Count == maxRows - 1;
+            string taken = TakeWords(font, width: width, words: words, index: ref index, ellipsis: last);
+            if (taken.Length == 0)
+            {
+                break;
+            }
+
+            lines.Add(taken);
+        }
+    }
+
+    private static int RowHeight(ImageLibraryFont font)
+    {
+        if (font is null)
+        {
+            return 12;
+        }
+
+        int height = font.Height > 0 ? font.Height : font.GetTextHeight("Ay");
+        return height > 0 ? height : 12;
+    }
+
+    private static string TakeWords(ImageLibraryFont font, int width, string[] words, ref int index, bool ellipsis)
+    {
+        if (index >= words.Length)
+        {
+            return "";
+        }
+
+        if (font is null || width <= 0)
+        {
+            string rest = string.Join(separator: " ", values: words[index..]);
+            index = words.Length;
+            return rest;
+        }
+
+        string built = "";
+        while (index < words.Length)
+        {
+            string next = built.Length == 0 ? words[index] : $"{built} {words[index]}";
+            if (font.GetTextWidth(next) <= width)
+            {
+                built = next;
+                index++;
+                continue;
+            }
+
+            if (built.Length == 0)
+            {
+                built = FitWidth(font, width: width, text: words[index], ellipsis: true);
+                index++;
+            }
+
+            break;
+        }
+
+        if (ellipsis && index < words.Length)
+        {
+            built = FitWidth(font, width: width, text: built.Length == 0 ? "..." : $"{built} ...", ellipsis: true);
+        }
+
+        return built;
+    }
+
+    private static string FitWidth(ImageLibraryFont font, int width, string text, bool ellipsis)
+    {
+        if (font is null || width <= 0 || text.Length == 0 || font.GetTextWidth(text) <= width || !ellipsis)
+        {
+            return text;
+        }
+
+        const string mark = "...";
+        if (font.GetTextWidth(mark) > width)
+        {
+            return "";
+        }
+
+        int low = 0;
+        int high = text.Length;
+        while (low < high)
+        {
+            int mid = (low + high + 1) / 2;
+            if (font.GetTextWidth(text[..mid] + mark) <= width)
+            {
+                low = mid;
+            }
+            else
+            {
+                high = mid - 1;
+            }
+        }
+
+        return text[..low] + mark;
     }
 
     // AoWFileDialog.pas:188
@@ -196,6 +636,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         SavedSizeLabel.Text = "";
         SavedTownsLabel.Text = "";
         SavedTurnsLabel.Text = "";
+        RestoreStatStrips();
         string directory = RtlHost.Files.CurrentDirectory;
         if (Copy(directory, index: directory.Length, count: 1) == "\\")
         {
@@ -314,53 +755,65 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             switch (Mode)
             {
                 case 0:
-                    if (!IsEmpty(SaveFileNameEdit.Text) && RtlHost.Files.FileExists(SaveFileNameEdit.Text))
+                    if (IsEmpty(SaveFileNameEdit.Text))
                     {
-                        StrategicMap strategicMap = UI.Engine.StrategicMap;
-                        if (strategicMap is not null)
-                        {
-                            if (strategicMap.CombatMap is not null)
-                            {
-                                UI.General.ReturnToTitle();
-                            }
-                            else
-                            {
-                                if (UI.Engine.Campaign is not null)
-                                {
-                                    if (CompareText(DelphiForm(UI.Engine.Campaign.FileName), DelphiForm(Directory + SaveFileNameEdit.Text)) == 0)
-                                    {
-                                        UI.Engine.StrategicMap.ExitGame(ExitGameMode.Reload, done: ExitForLoad);
-                                    }
-                                    else
-                                    {
-                                        UI.Engine.StrategicMap.ExitGame(ExitGameMode.Load, done: ExitForLoad);
-                                    }
-                                }
-                                else
-                                {
-                                    if (CompareText(DelphiForm(UI.Engine.StrategicMap.FileName), DelphiForm(Directory + SaveFileNameEdit.Text)) == 0)
-                                    {
-                                        UI.Engine.StrategicMap.ExitGame(ExitGameMode.Reload, done: ExitForLoad);
-                                    }
-                                    else
-                                    {
-                                        UI.Engine.StrategicMap.ExitGame(ExitGameMode.Load, done: ExitForLoad);
-                                    }
-                                }
-                            }
-                        }
-
-                        StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
-                        if (engineStrategicMap is null || engineStrategicMap.ExitPending)
-                        {
-                            Window.Visible = false;
-                            LoadSelectedGame(path + SaveFileNameEdit.Text);
-                        }
-
-                        LastFileName = path + SaveFileNameEdit.Text;
-                        Directory = path;
+                        break;
                     }
 
+                    string chosenFileName = path + SaveFileNameEdit.Text;
+                    bool campaignName = DocumentKind.CampaignSave.HasExtension(ExtractFileExt(SaveFileNameEdit.Text));
+                    if (!RtlHost.Files.FileExists(SaveFileNameEdit.Text))
+                    {
+                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        _ = FileBoundary.Open(chosenFileName, profile: campaignName ? GameProfile.Campaign : GameProfile.WorldMap);
+                        PresentFileError(FileErrorText(chosenFileName, previousFailure: previousFailure));
+                        break;
+                    }
+
+                    if (campaignName && UI.Engine.Demo)
+                    {
+                        ReleaseAttempt();
+                        break;
+                    }
+
+                    bool prepared = campaignName ? TryPrepareCampaign(chosenFileName) : TryPrepareMap(chosenFileName);
+                    if (!prepared)
+                    {
+                        break;
+                    }
+
+                    StrategicMap strategicMap = UI.Engine.StrategicMap;
+                    if (strategicMap is not null)
+                    {
+                        if (strategicMap.CombatMap is not null)
+                        {
+                            UI.General.ReturnToTitle();
+                        }
+                        else if (UI.Engine.Campaign is not null)
+                        {
+                            ExitGameMode campaignMode = CompareText(DelphiForm(UI.Engine.Campaign.FileName), DelphiForm(Directory + SaveFileNameEdit.Text)) == 0
+                                ? ExitGameMode.Reload
+                                : ExitGameMode.Load;
+                            UI.Engine.StrategicMap.ExitGame(campaignMode, done: ExitForLoad);
+                        }
+                        else
+                        {
+                            ExitGameMode mapMode = CompareText(DelphiForm(UI.Engine.StrategicMap.FileName), DelphiForm(Directory + SaveFileNameEdit.Text)) == 0
+                                ? ExitGameMode.Reload
+                                : ExitGameMode.Load;
+                            UI.Engine.StrategicMap.ExitGame(mapMode, done: ExitForLoad);
+                        }
+                    }
+
+                    StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
+                    if (engineStrategicMap is null || engineStrategicMap.ExitPending)
+                    {
+                        Window.Visible = false;
+                        LoadSelectedGame(chosenFileName);
+                    }
+
+                    LastFileName = chosenFileName;
+                    Directory = path;
                     break;
                 case 1:
                     if (!IsEmpty(SaveFileNameEdit.Text))
@@ -400,6 +853,15 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
                     break;
                 case 2:
+                    if (!IsEmpty(FileNameEdit.Text) && !RtlHost.Files.FileExists(FileNameEdit.Text))
+                    {
+                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        string fullName = path + FileNameEdit.Text;
+                        _ = FileBoundary.Open(fullName, profile: GameProfile.WorldMap);
+                        PresentFileError(FileErrorText(fullName, previousFailure: previousFailure));
+                        break;
+                    }
+
                     if (!IsEmpty(FileNameEdit.Text) && RtlHost.Files.FileExists(FileNameEdit.Text))
                     {
                         PickScenarioMap(UI.ScenarioSetup, name: FileNameEdit.Text);
@@ -450,7 +912,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             SaveFileNameEdit.Text = item;
             if (!DocumentKind.CampaignSave.HasExtension(ExtractFileExt(SaveFileNameEdit.Text)))
             {
-                StrategicMap map = UI.Engine.CreatePreviewHsm<StrategicMap>(SaveFileNameEdit.Text, profile: GameProfile.WorldMap);
+                FileLogRecord previousFailure = FileBoundary.LastFailure;
+                List<DroppedObject> dropped = [];
+                StrategicMap map = UI.Engine.CreatePreviewHsm<StrategicMap>(SaveFileNameEdit.Text, profile: GameProfile.WorldMap, dropped: dropped);
                 if (map is not null)
                 {
                     int count = map.Players.GetCount();
@@ -481,7 +945,29 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
                     SavedTownsLabel.Text = map.StructureControl.CityCount.ToString(CultureInfo.InvariantCulture);
                     SavedTurnsLabel.Text = map.Day.ToString(CultureInfo.InvariantCulture);
+                    if (dropped.Count > 0)
+                    {
+                        ShowDroppedPreview(SaveFileNameEdit.Text, dropped: dropped[0]);
+                    }
+                    else
+                    {
+                        RestoreStatStrips();
+                    }
+
                     map?.Dispose();
+                }
+                else
+                {
+                    ShowPreviewError(SaveFileNameEdit.Text, previousFailure: previousFailure);
+                }
+            }
+            else
+            {
+                FileLogRecord previousFailure = FileBoundary.LastFailure;
+                GameFileTree tree = FileBoundary.Open(SaveFileNameEdit.Text, profile: GameProfile.Campaign);
+                if (tree is null)
+                {
+                    ShowPreviewError(SaveFileNameEdit.Text, previousFailure: previousFailure);
                 }
                 else
                 {
@@ -489,14 +975,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                     SavedSizeLabel.Text = "";
                     SavedTownsLabel.Text = "";
                     SavedTurnsLabel.Text = "";
+                    RestoreStatStrips();
                 }
-            }
-            else
-            {
-                SavedPlayersLabel.Text = "";
-                SavedSizeLabel.Text = "";
-                SavedTownsLabel.Text = "";
-                SavedTurnsLabel.Text = "";
             }
         }
         else
@@ -505,6 +985,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             SavedSizeLabel.Text = "";
             SavedTownsLabel.Text = "";
             SavedTurnsLabel.Text = "";
+            RestoreStatStrips();
         }
 
         FileNameEdit.Text = SaveFileNameEdit.Text;
@@ -768,53 +1249,303 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                     : (double)((FileTime)o2).Time > ((FileTime)o1).Time ? 1 : (double)((FileTime)o2).Time < ((FileTime)o1).Time ? -1 : 0;
     }
 
-    private static void LoadCampaign(General controller, string name)
+    private bool AttemptMatches(string name, bool campaign)
     {
-        GameFileTree? tree = FileBoundary.Open(name, profile: GameProfile.Campaign);
-        if (tree == null)
+        if (_attemptName is null || CompareText(_attemptName, name) != 0 || _attemptIsCampaign != campaign || !_attemptStamped)
+        {
+            return false;
+        }
+
+        DateTime? written;
+        try
+        {
+            written = RtlHost.Files.LastWriteTime(name);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentOutOfRangeException)
+        {
+            return false;
+        }
+
+        if (written is null || written.Value.Ticks != _attemptStampTicks)
+        {
+            return false;
+        }
+
+        try
+        {
+            using Stream stream = RtlHost.Files.Open(name, mode: FileOpenMode.Read);
+            return stream.Length == _attemptLength;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentOutOfRangeException)
+        {
+            return false;
+        }
+    }
+
+    private void RememberStamp(string name)
+    {
+        _attemptStamped = false;
+        _attemptLength = 0;
+        _attemptStampTicks = 0;
+        DateTime? written;
+        try
+        {
+            written = RtlHost.Files.LastWriteTime(name);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentOutOfRangeException)
         {
             return;
         }
 
-        if (controller.UI.Engine.StrategicMap is not null)
+        if (written is null)
         {
-            controller.UI.Engine.CloseHsm(null);
+            return;
         }
 
-        // The campaign and its map are one load, so the player sees one message for both.
-        _ = DroppedObjectReport.Load(controller.UI, fileName: name, load: dropped =>
+        try
         {
-            controller.UI.Engine.LoadCampaign(name, tree: tree, dropped: dropped);
-            if (controller.UI.Engine.Campaign is not null)
-            {
-                if (controller.UI.Engine.Campaign.ScenarioStarted)
-                {
-                    string loading = controller.UI.Engine.TranslateResourceString(LayerText.LoadingText);
-                    string fileName = ExtractFileName(name);
-                    controller.UI.ProgressDialog.TitleLabel.Text = $"{loading} {fileName}...";
-                    controller.UI.ProgressDialog.StatusLabel.Text = "";
-                    controller.UI.ProgressDialog.ProgressBar.Position = 0;
-                    controller.UI.ProgressDialog.ProgressBar.Max = 100;
-                    controller.UI.ProgressDialog.Window.Visible = true;
-                    if (!controller.UI.TitleScene.Window.Visible)
-                    {
-                        controller.UI.General.Manager.OverlayPriority = 5_000;
-                    }
+            using Stream stream = RtlHost.Files.Open(name, mode: FileOpenMode.Read);
+            _attemptLength = stream.Length;
+            _attemptStampTicks = written.Value.Ticks;
+            _attemptStamped = true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentOutOfRangeException)
+        {
+            _attemptStamped = false;
+        }
+    }
 
-                    _ = AudioHost.SongPlayer.Stop(false);
-                    AudioHost.SongPlayer.Songs.Clear();
-                    _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
-                    controller.UI.Engine.LoadCampaignMap((_, message, progression) => controller.MapProgress(message, progression), dropped: dropped);
-                    controller.UI.General.Manager.OverlayPriority = 0;
-                    controller.UI.ProgressDialog.Window.Visible = false;
+    private void ReleaseAttempt()
+    {
+        if (_attemptMap is not null && !ReferenceEquals(_attemptMap, UI.Engine.HexSpriteMap))
+        {
+            _attemptMap.Dispose();
+        }
+
+        if (_attemptStartedMap is not null && !ReferenceEquals(_attemptStartedMap, UI.Engine.HexSpriteMap))
+        {
+            _attemptStartedMap.Dispose();
+        }
+
+        if (_attemptCampaign is not null && !ReferenceEquals(_attemptCampaign, UI.Engine.Campaign))
+        {
+            _attemptCampaign.Dispose();
+        }
+
+        ClearAttempt();
+    }
+
+    private void ClearAttempt()
+    {
+        _attemptMap = null;
+        _attemptCampaign = null;
+        _attemptStartedMap = null;
+        _attemptDrops = null;
+        _attemptIsCampaign = false;
+        _attemptLength = 0;
+        _attemptName = null;
+        _attemptStampTicks = 0;
+        _attemptStamped = false;
+    }
+
+    // The engine can hold a second campaign and a second map. Neither constructor assigns the
+    // installed property, so both reads finish before anything closes.
+    private bool TryPrepareCampaign(string name)
+    {
+        ReleaseAttempt();
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        GameFileTree tree = FileBoundary.Open(name, profile: GameProfile.Campaign);
+        if (tree is null)
+        {
+            PresentFileError(FileErrorText(name, previousFailure: previousFailure));
+            return false;
+        }
+
+        List<DroppedObject> dropped = [];
+        if (!UI.Engine.TryReadCampaign(name, tree, dropped: dropped, out WorldMapCampaign? campaign))
+        {
+            PresentFileError(FileErrorText(name, previousFailure: previousFailure));
+            return false;
+        }
+
+        GameMap started = null;
+        if (campaign.ScenarioStarted)
+        {
+            bool shown = ShowCampaignProgress(name);
+            try
+            {
+                started = shown
+                    ? UI.Engine.ReadDetachedMap(campaign.Stream, dropped: dropped, fileName: name, progress: CampaignMapProgress)
+                    : UI.Engine.ReadDetachedMap(campaign.Stream, dropped: dropped, fileName: name);
+                if (started is null)
+                {
+                    campaign.Dispose();
+                    PresentFileError(FileErrorText(name, previousFailure: previousFailure));
+                    return false;
+                }
+            }
+            finally
+            {
+                HideCampaignProgress(shown);
+            }
+        }
+
+        _attemptCampaign = campaign;
+        _attemptStartedMap = started;
+        _attemptDrops = dropped;
+        _attemptIsCampaign = true;
+        _attemptName = name;
+        RememberStamp(name);
+        return true;
+    }
+
+    // The progress dialog draws over the running game when a display exists. The map stays
+    // installed until the read has returned a map. The song keeps playing until that install.
+    private bool ShowCampaignProgress(string name)
+    {
+        ProgressDialog progress = UI.ProgressDialog;
+        if (progress?.Window is null || progress.StatusLabel is null || progress.TitleLabel is null || progress.ProgressBar is null)
+        {
+            return false;
+        }
+
+        string loading = UI.Engine.TranslateResourceString(LayerText.LoadingText);
+        string fileName = ExtractFileName(name);
+        progress.TitleLabel.Text = $"{loading} {fileName}...";
+        progress.StatusLabel.Text = "";
+        progress.ProgressBar.Position = 0;
+        progress.ProgressBar.Max = 100;
+        progress.Window.Visible = true;
+        if (UI.TitleScene?.Window is { Visible: false } && UI.General?.Manager is not null)
+        {
+            UI.General.Manager.OverlayPriority = 5_000;
+        }
+
+        return true;
+    }
+
+    private void HideCampaignProgress(bool shown)
+    {
+        if (!shown)
+        {
+            return;
+        }
+
+        if (UI.General?.Manager is not null)
+        {
+            UI.General.Manager.OverlayPriority = 0;
+        }
+
+        UI.ProgressDialog.Window.Visible = false;
+    }
+
+    private void CampaignMapProgress(EngineObject sender, string message, int progression)
+    {
+        _ = sender;
+        UI.General.MapProgress(message, progression);
+    }
+
+    private bool TryPrepareMap(string name)
+    {
+        ReleaseAttempt();
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        List<DroppedObject> dropped = [];
+        StrategicMap map = UI.Engine.CreatePreviewHsm<StrategicMap>(name, profile: GameProfile.WorldMap, dropped: dropped);
+        if (map is null)
+        {
+            PresentFileError(FileErrorText(name, previousFailure: previousFailure));
+            return false;
+        }
+
+        _attemptMap = map;
+        _attemptDrops = dropped;
+        _attemptIsCampaign = false;
+        _attemptName = name;
+        RememberStamp(name);
+        return true;
+    }
+
+    private void InstallPreparedMap(string name)
+    {
+        StrategicMap map = _attemptMap;
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        ClearAttempt();
+        try
+        {
+            UI.Engine.CloseCampaign();
+            UI.Engine.CloseHsm(null);
+            if (map.ConnectionType != PlayerConnectionType.Network)
+            {
+                if (General.LoadGame(UI.General, name))
+                {
+                    General.StartGame(UI.General);
                 }
                 else
                 {
-                    controller.UI.TitleScene.HideScene();
-                    WorldMap.ShowCampaignMap(controller.UI.WorldMap);
+                    PresentFileError(FileErrorText(name, previousFailure: previousFailure));
                 }
             }
-        });
+            else
+            {
+                UI.TitleScene.HideScene();
+                UI.General.HideWindows();
+                UI.TaskBar.TaskWindow.Visible = false;
+                string relativePath = RtlHost.Files.ExtractRelativePath(UI.Engine.StartupDirectory, destination: name);
+                UI.MultiWindow.Execute(relativePath);
+            }
+        }
+        finally
+        {
+            if (map is not null && !ReferenceEquals(map, UI.Engine.HexSpriteMap))
+            {
+                map.Dispose();
+            }
+        }
+    }
+
+    private void InstallPreparedCampaign(string name)
+    {
+        WorldMapCampaign campaign = _attemptCampaign;
+        GameMap started = _attemptStartedMap;
+        List<DroppedObject> drops = _attemptDrops ?? [];
+        StrategicMap previous = UI.Engine.StrategicMap;
+        ClearAttempt();
+        if (UI.Engine.StrategicMap is not null)
+        {
+            UI.Engine.CloseHsm(null);
+        }
+
+        UI.Engine.InstallReadCampaign(name, campaign: campaign);
+        if (campaign.ScenarioStarted && started is not null)
+        {
+            _ = AudioHost.SongPlayer.Stop(false);
+            AudioHost.SongPlayer.Songs.Clear();
+            _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
+            UI.Engine.InstallReadMap(started);
+        }
+        else if (!campaign.ScenarioStarted)
+        {
+            started?.Dispose();
+            UI.TitleScene.HideScene();
+            WorldMap.ShowCampaignMap(UI.WorldMap);
+        }
+
+        if (drops.Count > 0)
+        {
+            DroppedObjectReport report = new(name);
+            foreach (DroppedObject dropped in drops)
+            {
+                report.Dropped.Add(dropped);
+            }
+
+            _ = report.Report(UI);
+        }
+
+        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        if (strategicMap is not null && !ReferenceEquals(strategicMap, objB: previous))
+        {
+            General.StartGame(UI.General);
+        }
     }
 
     private void SaveGame(string name) => UI.Engine.StrategicMap.SaveGame(name);
@@ -826,9 +1557,18 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     private static void PickScenarioMap(ScenarioSetup dialog, string name)
     {
         string currentDirectory = RtlHost.Files.CurrentDirectory;
-        name = RtlHost.Files.ExtractRelativePath(dialog.UI.Engine.StartupDirectory, destination: $"{currentDirectory}\\{name}");
+        string relative = RtlHost.Files.ExtractRelativePath(dialog.UI.Engine.StartupDirectory, destination: $"{currentDirectory}\\{name}");
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        bool picked = false;
+        try
+        {
+            picked = dialog.SetupControl.PickMap(relative);
+        }
+        finally
+        {
+            dialog.UI.FileDialogWindow.PresentIfNewFailure(relative, previousFailure: previousFailure, picked: picked);
+        }
         dialog.UI.FileDialogWindow.Window.Visible = false;
-        _ = dialog.SetupControl.PickMap(name);
     }
 
     internal static void OpenSelectedGame(FileDialogWindow dialog) => dialog.LoadSelectedGame(dialog.LastFileName);

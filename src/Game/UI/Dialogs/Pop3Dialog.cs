@@ -1,5 +1,6 @@
 #nullable disable warnings
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Saves;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
@@ -99,8 +100,16 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
         if (FoundEmailGamesList.Selected != -1)
         {
             string item = FoundEmailGamesList.Items[FoundEmailGamesList.Selected];
-            General.LoadGame(UI.General, name: $"{UI.Engine.StartupDirectory}EmailIn\\{item}");
-            General.StartGame(UI.General);
+            string name = $"{UI.Engine.StartupDirectory}EmailIn\\{item}";
+            FileLogRecord previousFailure = FileBoundary.LastFailure;
+            if (General.LoadGame(UI.General, name))
+            {
+                General.StartGame(UI.General);
+            }
+            else
+            {
+                UI.FileDialogWindow.PresentLoadFailure(name, previousFailure: previousFailure);
+            }
         }
     }
 

@@ -2,7 +2,6 @@
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat.Actions;
@@ -26,8 +25,8 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
 
     public byte Id { get; set; }
 
-    public QuadItemList<CombatObject> Targets { get; } = [];
-    public QuadItemList<CombatObject> TargetedBy { get; } = [];
+    public List<CombatTarget> Targets { get; } = [];
+    public List<CombatAttacker> TargetedBy { get; } = [];
     public int CombatValue { get; private set; }
 
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Construction snapshots record this field, and the Delphi field is only written.")]
@@ -106,13 +105,13 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         if (TargetPriorityInvalid)
         {
             TargetPriority = 0;
-            int count = TargetedBy.Count(static entry => entry.Second == 0);
+            int count = TargetedBy.Count(static entry => entry.CombatValue == 0);
             for (int i = Targets.Count - 1; i >= 0; i -= 1)
             {
-                int combatValue = Targets.List[i].Second;
+                int combatValue = Targets[i].CombatValue;
                 if (combatValue != 0)
                 {
-                    CombatObject target = Targets.List[i].First;
+                    CombatObject target = Targets[i].Target;
                     combatValue = Round((double)(combatValue * combatValue) / target.IncomingCombatValue);
                     TargetPriority += combatValue;
                 }
@@ -134,7 +133,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     {
         if (TargetStrengthInvalid)
         {
-            TargetStrength = Targets.Sum(static entry => entry.Fourth);
+            TargetStrength = Targets.Sum(static entry => entry.Damage);
 
             if (TargetStrength != 0)
             {
@@ -547,11 +546,11 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     // Combat.pas:1941
     public void AddTarget(CombatObject target, int combatValue, int wallCombatValue, int damageValue)
     {
-        Assert(Targets.IndexOfItemA(target) == -1, message: "target already exists use update target", file: "Combat.pas", line: 5473);
+        Assert(Targets.FindIndex(target, match: static (sought, entry) => ReferenceEquals(entry.Target, sought)) == -1, message: "target already exists use update target", file: "Combat.pas", line: 5473);
         CombatValue += combatValue;
         _wallCombatValue += wallCombatValue;
-        _ = Targets.AddABCD(target, combatValue, C: wallCombatValue, D: damageValue);
-        _ = target.TargetedBy.AddABCD(this, combatValue, C: wallCombatValue, D: damageValue);
+        Targets.Add(new CombatTarget(target, CombatValue: combatValue, WallCombatValue: wallCombatValue, Damage: damageValue));
+        target.TargetedBy.Add(new CombatAttacker(this, CombatValue: combatValue, WallCombatValue: wallCombatValue, Damage: damageValue));
         target.IncomingCombatValue += combatValue;
         target.IncomingWallCombatValue += wallCombatValue;
         if (combatValue > 0)
@@ -575,35 +574,35 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     {
         if (index != -1)
         {
-            CombatObject target = Targets.List[index].First;
-            int combatValue = Targets.List[index].Second;
-            int damageValue = Targets.List[index].Third;
+            CombatObject target = Targets[index].Target;
+            int combatValue = Targets[index].CombatValue;
+            int wallCombatValue = Targets[index].WallCombatValue;
             CombatValue -= combatValue;
-            _wallCombatValue -= damageValue;
-            Targets.Delete(index);
+            _wallCombatValue -= wallCombatValue;
+            Targets.RemoveAt(index);
             if (combatValue > 0)
             {
                 _targetCount -= 1;
             }
 
-            if (damageValue > 0)
+            if (wallCombatValue > 0)
             {
                 _wallTargetCount -= 1;
             }
 
             TargetsChanged();
-            index = target.TargetedBy.IndexOfItemA(this);
+            index = target.TargetedBy.FindIndex(this, match: static (sought, entry) => ReferenceEquals(entry.Attacker, sought));
             if (index != -1)
             {
-                target.IncomingCombatValue -= target.TargetedBy.List[index].Second;
+                target.IncomingCombatValue -= target.TargetedBy[index].CombatValue;
                 // { Original bug: FIncomingWallCombatValue is not decremented. }
-                target.TargetedBy.Delete(index);
+                target.TargetedBy.RemoveAt(index);
                 if (combatValue > 0)
                 {
                     target.AttackerCount -= 1;
                 }
 
-                if (damageValue > 0)
+                if (wallCombatValue > 0)
                 {
                     target._wallAttackerCount -= 1;
                 }
@@ -614,7 +613,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     }
 
     // Combat.pas:5515
-    public void RemoveTarget(CombatObject target) => DeleteTarget(Targets.IndexOfItemA(target));
+    public void RemoveTarget(CombatObject target) => DeleteTarget(Targets.FindIndex(target, match: static (sought, entry) => ReferenceEquals(entry.Target, sought)));
 
     // Combat.pas:5518
     public void ResetTargets()
@@ -785,4 +784,24 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
 
         return result;
     }
+}
+
+// Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+public readonly record struct CombatTarget(CombatObject Target, int CombatValue, int WallCombatValue, int Damage)
+{
+    public bool Equals(CombatTarget other)
+        => throw new NotSupportedException("CombatTarget does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("CombatTarget does not support identity hashing on the game thread (issue 417).");
+}
+
+// Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
+public readonly record struct CombatAttacker(CombatObject Attacker, int CombatValue, int WallCombatValue, int Damage)
+{
+    public bool Equals(CombatAttacker other)
+        => throw new NotSupportedException("CombatAttacker does not support value equality or identity hashing (issue 417).");
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("CombatAttacker does not support identity hashing on the game thread (issue 417).");
 }

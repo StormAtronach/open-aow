@@ -5,6 +5,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats;
 using Aow.Game.Draw;
 using Aow.Game.Saves;
+using Aow.Game.UI.Dialogs;
 using Aow.Game.Units;
 using Aow.Game.World;
 using Aow.Game.World.Hexes;
@@ -67,15 +68,15 @@ public sealed class RandomBattleMapGenerator : IDisposable
     public EngineObject Creator { get; }
 
     // The city screen, the production screen and the presentation test build the preview here.
-    public CombatMap BuildGuardedPreview(int hexX, int hexY, int hexLevel)
+    public CombatMap? BuildGuardedPreview(int hexX, int hexY, int hexLevel)
     {
-        CombatMap preview = null!;
+        CombatMap? preview = null;
         PresentationSeedGuard.ProtectGameSeed(() => preview = RandomMap(null, X: hexX, Y: hexY, L: hexLevel));
         return preview;
     }
 
     // AoWTC.pas:4156
-    public CombatMap RandomMap(TacticalBattle? combat, int X, int Y, int L)
+    public CombatMap? RandomMap(TacticalBattle? combat, int X, int Y, int L)
     {
         byte[]? terrainBuffer = [];
         int j = default;
@@ -201,13 +202,19 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
 
         fileName += ".HSM";
+        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        string fullName = FileBoundary.ReadName(Creator.GetEngine().StartupDirectory + fileName);
         if (combat is null)
         {
-            _ = Creator.GetEngine().LoadHsmMap(FileBoundary.ReadName(Creator.GetEngine().StartupDirectory + fileName), edit: false, progress: null, profile: GameProfile.TacticalMap);
+            if (Creator.GetEngine().LoadHsmMap(fullName, edit: false, progress: null, profile: GameProfile.TacticalMap) is null)
+            {
+                FileDialogWindow.PresentRecordedFailure(fullName, previousFailure: previousFailure);
+                return null;
+            }
         }
-        else
+        else if (!Creator.GetEngine().StrategicMap.InitializeCombatMap(combat, fileName))
         {
-            Creator.GetEngine().StrategicMap.InitializeCombatMap(combat, fileName);
+            return null;
         }
 
         CombatMap combatMap = Creator.GetEngine().CombatMap;

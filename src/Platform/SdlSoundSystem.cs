@@ -203,6 +203,7 @@ public sealed class SdlSoundSystem : SoundSystem
                 TrackerSong? song = TrackerSong.Load(data.GetBuffer().AsSpan(0, length: (int)data.Length), loop: repeat);
                 if (song is null)
                 {
+                    HostLog.Warning(RtlHost.Logger, text: $"Music is silent. The tracker file {name} was not read.");
                     return false;
                 }
 

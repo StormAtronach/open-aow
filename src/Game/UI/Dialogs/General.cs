@@ -664,15 +664,32 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
                     s = ExtractFileDir(LegacyApplication.Application.ExeName);
                     s += "\\Scenario\\Custom";
                     _ = RtlHost.Files.SetCurrentDirectory(s);
-                    LoadGame(this, name: FileBoundary.ReadName("Crap.hsm"));
-                    StartGame(this);
+                    string crap = FileBoundary.ReadName("Crap.hsm");
+                    FileLogRecord crapFailure = FileBoundary.LastFailure;
+                    if (LoadGame(this, name: crap))
+                    {
+                        StartGame(this);
+                    }
+                    else
+                    {
+                        UI.FileDialogWindow.PresentLoadFailure(crap, previousFailure: crapFailure);
+                    }
+
                     break;
                 case 123:
                     s = ExtractFileDir(LegacyApplication.Application.ExeName);
                     s += "\\Scenario\\Custom";
                     _ = RtlHost.Files.SetCurrentDirectory(s);
-                    LoadGame(this, name: FileBoundary.ReadName("demomap.hsm"));
-                    StartGame(this);
+                    string demoMap = FileBoundary.ReadName("demomap.hsm");
+                    FileLogRecord demoFailure = FileBoundary.LastFailure;
+                    if (LoadGame(this, name: demoMap))
+                    {
+                        StartGame(this);
+                    }
+                    else
+                    {
+                        UI.FileDialogWindow.PresentLoadFailure(demoMap, previousFailure: demoFailure);
+                    }
                     break;
                 default:
                     break;
@@ -851,7 +868,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
     internal static bool HasModalWindow(General controller) => controller.Manager.Children.Reverse().Any(item => item is WindowControl window &&
                                                                             window != controller.UI.MapWindow.MainWindow && window.Modal && window.Visible);
 
-    internal static void LoadGame(General controller, string name)
+    internal static bool LoadGame(General controller, string name)
     {
         if (controller.UI.Engine.StrategicMap is not null)
         {
@@ -873,6 +890,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         _ = AudioHost.SongPlayer.Stop(false);
         AudioHost.SongPlayer.Songs.Clear();
         _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
+        bool loaded = false;
         _ = DroppedObjectReport.Load(controller.UI, fileName: name, load: dropped =>
         {
             controller.UI.Engine.LoadHsm(name, edit: false, progress: (_, message, progression) => controller.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
@@ -881,9 +899,11 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
                 controller.ReturnToTitle();
             }
 
+            loaded = controller.UI.Engine.StrategicMap is not null;
             controller.UI.General.Manager.OverlayPriority = 0;
             controller.UI.ProgressDialog.Window.Visible = false;
         });
+        return loaded;
     }
 
     internal static void StartGame(General controller)
@@ -966,7 +986,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         controller.UI.RealmWindow.Window.Visible = false;
         controller.UI.MapEvents.TheMapArmyDeselected();
         controller.UI.MapEvents.TheMapStructureDeselected();
-        // The original call at targets the indicator sizing routine
+        // The original call at 0x455194 targets UpdatePlayerIndicator (0x457508).
         controller.UI.TaskBar.UpdatePlayerIndicator();
         controller.UI.PlayerInfoWindow.UpdatePlayer();
         StrategicMap containsStrategicMap = controller.UI.Engine.StrategicMap;

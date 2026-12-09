@@ -14,16 +14,6 @@ public sealed class LayoutValueTests
     [Fact]
     public void ValueListsMoveCompareAndFillTypedItems()
     {
-        using QuadItemList quads = new();
-        for (int i = 0; i < 4; i++)
-        {
-            _ = quads.AddABCD(i, i + 1, C: i + 2, D: i + 3);
-        }
-
-        quads.Insert(0, item: new QuadItemList.QuadInteger(First: 7, Second: 7, Third: 7, Fourth: 7));
-        quads.Delete(2);
-        Assert.Equal([7, 0, 2, 3], Enumerable.Range(0, quads.Count).Select(i => quads[i].First));
-
         using SByteList bytes = new() { Default = -3 };
         bytes.Count = 3;
         Assert.Equal([-3, -3, -3], bytes.List.Take(3));

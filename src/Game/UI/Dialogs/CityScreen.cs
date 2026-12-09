@@ -779,34 +779,42 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
         RandomBattleMapGenerator generator = new(UI.Engine);
         _preview = generator.BuildGuardedPreview(hexX: _city.HexX, hexY: _city.HexY, hexLevel: _city.HexLevel);
-        ArmyHSList armies = new(null) { Holder = UI.Engine };
-        _ = _city.ListArmies(armies);
-        for (int i = 0, last = armies.GetCount() - 1; i <= last; i++)
-        {
-            ArmyHexSprite army = armies[i];
-            int armyHexY = army.HexY;
-            int hexX = army.HexX;
-            int fCityHexY = _city.HexY;
-            int direction = HexGeometry.DeltaHexToHexNumber(_city.HexX, fCityHexY, hexX, armyHexY);
-            for (int j = 0, lastJ = army.Army.Units.Count - 1; j <= lastJ; j++)
-            {
-                CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(j), map: _preview, position: direction, index: j);
-            }
-        }
-
-        armies?.Dispose();
-        MapObject? mapObject = _preview.CenterViewLocation;
-        if (_preview.CenterViewLocation is not null)
-        {
-            int mapObjectHexY = mapObject.HexY;
-            HexGeometry.HexToPixel(mapObject.HexX, mapObjectHexY, out _viewX, out _viewY);
-            _viewX = _viewX + 16 - (MapView.WinWidth / 2);
-            _viewY = _viewY + 16 - (MapView.WinHeight / 2);
-        }
-        else
+        if (_preview is null)
         {
             _viewX = 800;
             _viewY = 800;
+        }
+        else
+        {
+            ArmyHSList armies = new(null) { Holder = UI.Engine };
+            _ = _city.ListArmies(armies);
+            for (int i = 0, last = armies.GetCount() - 1; i <= last; i++)
+            {
+                ArmyHexSprite army = armies[i];
+                int armyHexY = army.HexY;
+                int hexX = army.HexX;
+                int fCityHexY = _city.HexY;
+                int direction = HexGeometry.DeltaHexToHexNumber(_city.HexX, fCityHexY, hexX, armyHexY);
+                for (int j = 0, lastJ = army.Army.Units.Count - 1; j <= lastJ; j++)
+                {
+                    CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(j), map: _preview, position: direction, index: j);
+                }
+            }
+
+            armies?.Dispose();
+            MapObject? mapObject = _preview.CenterViewLocation;
+            if (_preview.CenterViewLocation is not null)
+            {
+                int mapObjectHexY = mapObject.HexY;
+                HexGeometry.HexToPixel(mapObject.HexX, mapObjectHexY, out _viewX, out _viewY);
+                _viewX = _viewX + 16 - (MapView.WinWidth / 2);
+                _viewY = _viewY + 16 - (MapView.WinHeight / 2);
+            }
+            else
+            {
+                _viewX = 800;
+                _viewY = 800;
+            }
         }
 
         UI.Engine.StrategicMap.TutorialControl.ShowMessage(56, immediate: true, onceOnly: true);

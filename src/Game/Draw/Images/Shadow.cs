@@ -40,10 +40,7 @@ public sealed class Shadow(CustomImageLibrary owner) : BitMask(owner), ILibraryI
                     throw new NotSupportedException("Surface format not supported");
             }
 
-            if (LoadMode == LoadMode.LoadFreeOnDemand)
-            {
-                ReleaseDiscardableImageData();
-            }
+            ReleaseAfterDraw();
         }
         else
         {
