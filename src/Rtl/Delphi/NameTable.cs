@@ -583,38 +583,44 @@ public static class NameTable
                 stored[row.Current] = row.Stored;
                 _ = pinned.Add(row.Current);
             }
+            // Visit each collision in the length and CP1252 order `ordered` already has.
             Dictionary<string, List<string>> groups = [];
-            foreach (KeyValuePair<string, string> pair in stored)
+            List<string> groupOrder = [];
+            foreach (string name in ordered)
             {
-                if (!groups.TryGetValue(pair.Value, out List<string>? list))
+                string storedName = stored[name];
+                if (!groups.TryGetValue(storedName, out List<string>? list))
                 {
-                    groups[pair.Value] = list = [];
+                    list = [];
+                    groups[storedName] = list;
+                    groupOrder.Add(storedName);
                 }
 
-                list.Add(pair.Key);
+                list.Add(name);
             }
-            foreach (KeyValuePair<string, List<string>> group in groups)
+            foreach (string storedName in groupOrder)
             {
-                if (group.Value.Count < 2)
+                List<string> members = groups[storedName];
+                if (members.Count < 2)
                 {
                     continue;
                 }
 
-                HashSet<string> delphis = [.. group.Value.Select(member => delphiOf[member])];
+                HashSet<string> delphis = [.. members.Select(member => delphiOf[member])];
 
                 if (delphis.Count < 2)
                 {
                     continue;
                 }
 
-                foreach (string member in group.Value)
+                foreach (string member in members)
                 {
-                    if (pinned.Contains(member) || delphiOf[member] == group.Key)
+                    if (pinned.Contains(member) || delphiOf[member] == storedName)
                     {
                         continue;
                     }
 
-                    stored[member] = Qualify(member, baseStored: group.Key, stored, names);
+                    stored[member] = Qualify(member, baseStored: storedName, stored, names);
                     _ = pinned.Add(member);
                 }
             }
@@ -645,17 +651,19 @@ public static class NameTable
                     changed = true;
                 }
             }
+            // Walk `ordered`, so the throw names the same two Delphi names on every run.
             Dictionary<string, string> seen = [];
-            foreach (KeyValuePair<string, string> pair in stored)
+            foreach (string name in ordered)
             {
-                if (!seen.TryGetValue(pair.Value, out string? first))
+                string storedName = stored[name];
+                if (!seen.TryGetValue(storedName, out string? first))
                 {
-                    seen[pair.Value] = delphiOf[pair.Key];
+                    seen[storedName] = delphiOf[name];
                     continue;
                 }
-                if (first != delphiOf[pair.Key])
+                if (first != delphiOf[name])
                 {
-                    throw new InvalidOperationException($"The stored name {pair.Value} is shared by {first} and {delphiOf[pair.Key]}.");
+                    throw new InvalidOperationException($"The stored name {storedName} is shared by {first} and {delphiOf[name]}.");
                 }
             }
             return stored;
