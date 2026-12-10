@@ -15,7 +15,7 @@ public class SummonAirElemental : SummonSpell
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Air;
-        _ = UnitIndices.Add(224);
+        UnitIndices.Items.Add(224);
         CastDuration = 40;
         AIBasePriority = 750;
     }

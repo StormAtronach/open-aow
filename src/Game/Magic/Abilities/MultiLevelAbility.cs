@@ -12,7 +12,8 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder) : Adjusta
 {
 
     public int MaxLevel { get; protected init; } = 4;
-    public Int32List LevelCosts { get; } = [];
+    /// <summary>The skill points each level costs, by level. A level without a stored cost costs 0.</summary>
+    public List<int> LevelCosts { get; } = [];
 
     // AoWAb.PAS:255
     public override void Dispose() => base.Dispose();
@@ -36,7 +37,8 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder) : Adjusta
     public override int ExpandCost(AbilityOwner? owner)
     {
         int level = GetInherentLevel(owner);
-        return level >= MaxLevel ? 0 : LevelCosts.Get(level + 1);
+        // Leadership stores the cost of level 1 only and Transport none, so a higher level reads the default 0, as TIntegerList.Get does.
+        return level >= MaxLevel ? 0 : LevelCosts.ItemOrDefault(level + 1, defaultValue: 0);
     }
 
     public override bool CanExpand(AbilityOwner? owner) => (owner.GetAbilitySelectionTypes() & SelectionTypes) != default && GetInherentLevel(owner) < MaxLevel;
@@ -47,7 +49,8 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder) : Adjusta
         // The original reads the current level cost on every iteration.
         for (int i = level; i >= 1; --i)
         {
-            sum += LevelCosts.Get(level);
+            // Leadership stores the cost of level 1 only and Transport none, so a higher level reads the default 0, as TIntegerList.Get does.
+            sum += LevelCosts.ItemOrDefault(level, defaultValue: 0);
         }
 
         return sum;

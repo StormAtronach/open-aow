@@ -34,11 +34,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "ArmyView.ConcealedForPlayers": 0,
@@ -144,11 +144,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "ArmyView.ConcealedForPlayers": 0,
@@ -283,11 +283,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "ArmyView.ConcealedForPlayers": 0,
@@ -393,11 +393,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "ArmyView.ConcealedForPlayers": 0,
@@ -520,11 +520,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "ArmyView.ConcealedForPlayers": 0,
@@ -618,11 +618,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "ArmyView.ConcealedForPlayers": 0,
@@ -745,11 +745,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "ArmyView.ConcealedForPlayers": 0,
@@ -843,11 +843,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "ArmyView.ConcealedForPlayers": 0,
@@ -2060,13 +2060,7 @@
           "EnterArenaEventLog.Arena": null,
           "EnterArenaEventLog.Selection": 0,
           "EnterArenaEventLog.Trainable": 0,
-          "EnterArenaEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "EnterArenaEventLog.UnitIds": [],
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
@@ -2098,13 +2092,7 @@
           "EnterArenaEventLog.Arena": null,
           "EnterArenaEventLog.Selection": 0,
           "EnterArenaEventLog.Trainable": 0,
-          "EnterArenaEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "EnterArenaEventLog.UnitIds": [],
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
@@ -2128,13 +2116,7 @@
                 "EnterArenaEventLog.Arena": null,
                 "EnterArenaEventLog.Selection": 0,
                 "EnterArenaEventLog.Trainable": 0,
-                "EnterArenaEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "EnterArenaEventLog.UnitIds": [],
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
@@ -2168,13 +2150,7 @@
           "EnterArenaEventLog.Arena": null,
           "EnterArenaEventLog.Selection": 0,
           "EnterArenaEventLog.Trainable": 0,
-          "EnterArenaEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "EnterArenaEventLog.UnitIds": [],
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
@@ -2206,13 +2182,7 @@
           "EnterArenaEventLog.Arena": null,
           "EnterArenaEventLog.Selection": 0,
           "EnterArenaEventLog.Trainable": 0,
-          "EnterArenaEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "EnterArenaEventLog.UnitIds": [],
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
@@ -2236,13 +2206,7 @@
                 "EnterArenaEventLog.Arena": null,
                 "EnterArenaEventLog.Selection": 0,
                 "EnterArenaEventLog.Trainable": 0,
-                "EnterArenaEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "EnterArenaEventLog.UnitIds": [],
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
@@ -3877,13 +3841,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -3934,13 +3893,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -3983,13 +3937,8 @@
                 "JoinEventLog.JoinMode": 0,
                 "JoinEventLog.Selection": 0,
                 "JoinEventLog.Text": "",
-                "JoinEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "JoinEventLog.UnitIds": [],
+                "JoinEventLog.UnitIdsDefault": 0,
                 "JoinEventLog._location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -4042,13 +3991,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4099,13 +4043,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4148,13 +4087,8 @@
                 "JoinEventLog.JoinMode": 0,
                 "JoinEventLog.Selection": 0,
                 "JoinEventLog.Text": "",
-                "JoinEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "JoinEventLog.UnitIds": [],
+                "JoinEventLog.UnitIdsDefault": 0,
                 "JoinEventLog._location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -4371,13 +4305,8 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
-          "ItemExplorationSiteEventLog.ItemIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "ItemExplorationSiteEventLog.ItemIds": [],
+          "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
           "ItemExplorationSiteEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": 0,
@@ -4423,13 +4352,8 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
-          "ItemExplorationSiteEventLog.ItemIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "ItemExplorationSiteEventLog.ItemIds": [],
+          "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
           "ItemExplorationSiteEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": 0,
@@ -4467,13 +4391,8 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
-                "ItemExplorationSiteEventLog.ItemIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "ItemExplorationSiteEventLog.ItemIds": [],
+                "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
                 "ItemExplorationSiteEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": 0,
@@ -4521,13 +4440,8 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
-          "ItemExplorationSiteEventLog.ItemIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "ItemExplorationSiteEventLog.ItemIds": [],
+          "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
           "ItemExplorationSiteEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": 0,
@@ -4573,13 +4487,8 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
-          "ItemExplorationSiteEventLog.ItemIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "ItemExplorationSiteEventLog.ItemIds": [],
+          "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
           "ItemExplorationSiteEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": 0,
@@ -4617,13 +4526,8 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
-                "ItemExplorationSiteEventLog.ItemIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "ItemExplorationSiteEventLog.ItemIds": [],
+                "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
                 "ItemExplorationSiteEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": 0,
@@ -4687,13 +4591,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4744,13 +4643,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4793,13 +4687,8 @@
                 "JoinEventLog.JoinMode": 0,
                 "JoinEventLog.Selection": 0,
                 "JoinEventLog.Text": "",
-                "JoinEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "JoinEventLog.UnitIds": [],
+                "JoinEventLog.UnitIdsDefault": 0,
                 "JoinEventLog._location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -4852,13 +4741,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4909,13 +4793,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4958,13 +4837,8 @@
                 "JoinEventLog.JoinMode": 0,
                 "JoinEventLog.Selection": 0,
                 "JoinEventLog.Text": "",
-                "JoinEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "JoinEventLog.UnitIds": [],
+                "JoinEventLog.UnitIdsDefault": 0,
                 "JoinEventLog._location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -5443,13 +5317,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -5509,13 +5378,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -5567,13 +5431,8 @@
                 "JoinEventLog.JoinMode": 0,
                 "JoinEventLog.Selection": 0,
                 "JoinEventLog.Text": "",
-                "JoinEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "JoinEventLog.UnitIds": [],
+                "JoinEventLog.UnitIdsDefault": 0,
                 "JoinEventLog._location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -5635,13 +5494,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -5701,13 +5555,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -5759,13 +5608,8 @@
                 "JoinEventLog.JoinMode": 0,
                 "JoinEventLog.Selection": 0,
                 "JoinEventLog.Text": "",
-                "JoinEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "JoinEventLog.UnitIds": [],
+                "JoinEventLog.UnitIdsDefault": 0,
                 "JoinEventLog._location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -6805,13 +6649,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -6868,13 +6707,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -6923,13 +6757,8 @@
                 "JoinEventLog.JoinMode": 0,
                 "JoinEventLog.Selection": 0,
                 "JoinEventLog.Text": "",
-                "JoinEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "JoinEventLog.UnitIds": [],
+                "JoinEventLog.UnitIdsDefault": 0,
                 "JoinEventLog._location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -6988,13 +6817,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7051,13 +6875,8 @@
           "JoinEventLog.JoinMode": 0,
           "JoinEventLog.Selection": 0,
           "JoinEventLog.Text": "",
-          "JoinEventLog.UnitIds": {
-            "$type": "Aow.Engine.Collections.Int32List",
-            "Int32List._capacity": 0,
-            "Int32List._count": 0,
-            "Int32List._default": 0,
-            "Int32List._list": []
-          },
+          "JoinEventLog.UnitIds": [],
+          "JoinEventLog.UnitIdsDefault": 0,
           "JoinEventLog._location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7106,13 +6925,8 @@
                 "JoinEventLog.JoinMode": 0,
                 "JoinEventLog.Selection": 0,
                 "JoinEventLog.Text": "",
-                "JoinEventLog.UnitIds": {
-                  "$type": "Aow.Engine.Collections.Int32List",
-                  "Int32List._capacity": 0,
-                  "Int32List._count": 0,
-                  "Int32List._default": 0,
-                  "Int32List._list": []
-                },
+                "JoinEventLog.UnitIds": [],
+                "JoinEventLog.UnitIdsDefault": 0,
                 "JoinEventLog._location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,

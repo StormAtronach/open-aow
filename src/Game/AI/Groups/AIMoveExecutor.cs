@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
@@ -31,7 +30,7 @@ public sealed class AIMoveExecutor : EngineObject
     public MapCoordinate Destination { get; private set; }
 
     public AIMoveExecutorControl? Control { get; private set; }
-    public Int32List? ControlQueue { get; private set; }
+    public List<int>? ControlQueue { get; private set; }
     public AIMoveExecutorMoveQueue? Moves { get; private set; }
     public AIMoveExecutorUnitList? Units { get; private set; }
     public AIMoveExecutorUnit? Transporter { get; private set; }
@@ -219,7 +218,7 @@ public sealed class AIMoveExecutor : EngineObject
     // AIGroup.pas:6106
     public AIMoveExecutorArmyList CreateArmies(AIMoveExecutorUnitStatuses status)
     {
-        Int32List used = [];
+        List<int> used = [];
         AIMoveExecutorArmyList armies = new(null) { Holder = CreationHolder() };
         for (int i = 0, last = Units.Count - 1; i <= last; i++)
         {
@@ -228,7 +227,7 @@ public sealed class AIMoveExecutor : EngineObject
                 AIMoveExecutorUnit unitEntry = Units.GetUnits(i);
                 if (status.Contains(unitEntry.Status.ToFlag()))
                 {
-                    _ = used.Add(i);
+                    used.Add(i);
                     AIMoveExecutorArmy army = new(null) { Holder = CreationHolder() };
                     army.Setup(unitEntry);
                     for (int j = 0, lastJ = Units.Count - 1; j <= lastJ; j++)
@@ -239,7 +238,7 @@ public sealed class AIMoveExecutor : EngineObject
                             if (status.Contains(unitEntry.Status.ToFlag()) && army.CanAdd(unitEntry))
                             {
                                 _ = army.AddChild(unitEntry);
-                                _ = used.Add(j);
+                                used.Add(j);
                             }
                         }
                     }
@@ -403,7 +402,7 @@ public sealed class AIMoveExecutor : EngineObject
                         break;
                 }
 
-                ControlQueue.Delete(ControlQueue.Count - 1);
+                ControlQueue.RemoveAt(ControlQueue.Count - 1);
             }
         }
 
@@ -466,7 +465,7 @@ public sealed class AIMoveExecutor : EngineObject
     // AIGroup.pas:6285
     public void SetupTransporter()
     {
-        _ = ControlQueue.Add(1);
+        ControlQueue.Add(1);
         int capacity = Transporter.Troop.GetTransportCapacity();
         capacity = capacity > 4 ? capacity - 4 : 1;
 
@@ -548,7 +547,7 @@ public sealed class AIMoveExecutor : EngineObject
                 if (condition)
                 {
                     Status = AIMoveExecutorStatus.Busy;
-                    _ = ControlQueue.Add(Mode.Contains(AIMoveExecutorModes.Adjacent) && aiMoveExecutorArmyList.Count > 1 ? 2 : 0);
+                    ControlQueue.Add(Mode.Contains(AIMoveExecutorModes.Adjacent) && aiMoveExecutorArmyList.Count > 1 ? 2 : 0);
 
                     if (Transporter is not null)
                     {

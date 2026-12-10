@@ -88,14 +88,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         LeaderSetup = new Leader(null) { Holder = CreationHolder() };
         Status = PlayerStatus.Idle;
         GameOverStatus = GameOverStatus.None;
-        FirstDaySeen = new Int32List
-        {
-            Default = -1
-        };
-        _lastDaySeen = new Int32List
-        {
-            Default = -1
-        };
+        FirstDaySeen = [];
+        _lastDaySeen = [];
         _victoryLocations = new PlayerStructureList(null) { Holder = CreationHolder() };
         KnownStructures = new PlayerStructureList(null) { Holder = CreationHolder() };
         _messages = [];
@@ -179,9 +173,22 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public AIBudgetManager AIBudget { get; }
     public DiplomaticActionList? DiplomaticActions { get; private set; }
     public BitList? AIValidAttackPlayers { get; private set; }
-    public Int32List FirstDaySeen { get; }
+    /// <summary>The day each player was first seen, by player index. A player not yet seen is -1.</summary>
+    public List<int> FirstDaySeen { get; }
 
-    private readonly Int32List _lastDaySeen;
+    /// <summary>
+    /// The stored default of <see cref="FirstDaySeen"/>, -1 from the constructor. A negative index
+    /// reads it, and a growing write fills the gap with it.
+    /// </summary>
+    public int FirstDaySeenDefault { get; set; } = -1;
+
+    private readonly List<int> _lastDaySeen;
+
+    /// <summary>
+    /// The stored default of the last-day list, -1 from the constructor. A negative index reads it,
+    /// and a growing write fills the gap with it.
+    /// </summary>
+    public int LastDaySeenDefault { get; set; } = -1;
 
     public PbemPlayerSettings? PbemSettings { get; private set; }
 
@@ -447,8 +454,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         }
 
         persister.Object("MagicControl", objectValue: MagicControl);
-        persister.Int32List(name: "FirstDaySeen", list: FirstDaySeen);
-        persister.Int32List(name: "LastDaySeen", list: _lastDaySeen);
+        FirstDaySeenDefault = persister.Int32List(name: "FirstDaySeen", list: FirstDaySeen, defaultValue: FirstDaySeenDefault);
+        LastDaySeenDefault = persister.Int32List(name: "LastDaySeen", list: _lastDaySeen, defaultValue: LastDaySeenDefault);
         Day = persister.Int32("Day", value: Day);
         persister.Object("Statistics", objectValue: Statistics);
         BaseHeroJoinLevel = persister.Int32("BaseHeroJoinLevel", value: BaseHeroJoinLevel);
@@ -1419,21 +1426,25 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:1108
-    public int GetFirstDaySeen(PlayerId? player) => player != PlayerIndex ? PlayerIdExtensions.ToOriginal(player) < FirstDaySeen.Count ? FirstDaySeen[PlayerIdExtensions.ToOriginal(player)] : -1 : 0;
+    // No player (index -1) passes the count test and reads the stored default. An index past the end returns -1, as this method did.
+    public int GetFirstDaySeen(PlayerId? player) => player != PlayerIndex ? PlayerIdExtensions.ToOriginal(player) < FirstDaySeen.Count ? FirstDaySeen.ItemOrDefault(PlayerIdExtensions.ToOriginal(player), defaultValue: FirstDaySeenDefault) : -1 : 0;
 
     // Player.PAS:1116
-    public int GetLastDaySeen(PlayerId player) => player != PlayerIndex ? player.Value < _lastDaySeen.Count ? _lastDaySeen[player.Value] : -1 : GetEngine().StrategicMap.Day;
+    // The none player (index -1) passes the count test and reads the stored default. An index past the end returns -1, as this method did.
+    public int GetLastDaySeen(PlayerId player) => player != PlayerIndex ? player.Value < _lastDaySeen.Count ? _lastDaySeen.ItemOrDefault(player.Value, defaultValue: LastDaySeenDefault) : -1 : GetEngine().StrategicMap.Day;
 
     // Player.PAS:1124
     public void PlayerSeen(PlayerId? player)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        if (!strategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && (PlayerIdExtensions.ToOriginal(player) >= _lastDaySeen.Count || _lastDaySeen[PlayerIdExtensions.ToOriginal(player)] != strategicMap.Day))
+        // No player (index -1) reads the stored default, and the write then throws, as TIntegerList.Put does.
+        if (!strategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && (PlayerIdExtensions.ToOriginal(player) >= _lastDaySeen.Count || _lastDaySeen.ItemOrDefault(PlayerIdExtensions.ToOriginal(player), defaultValue: LastDaySeenDefault) != strategicMap.Day))
         {
-            _lastDaySeen[PlayerIdExtensions.ToOriginal(player)] = strategicMap.Day;
+            // A player seen for the first time grows the list, and the gap takes the stored default.
+            _lastDaySeen.SetGrowing(PlayerIdExtensions.ToOriginal(player), value: strategicMap.Day, fill: LastDaySeenDefault);
             if (GetFirstDaySeen(player) == -1)
             {
-                FirstDaySeen[PlayerIdExtensions.ToOriginal(player)] = strategicMap.Day;
+                FirstDaySeen.SetGrowing(PlayerIdExtensions.ToOriginal(player), value: strategicMap.Day, fill: FirstDaySeenDefault);
             }
         }
     }

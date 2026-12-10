@@ -269,7 +269,7 @@ public static class AbilityRules
             while (result < value && tries != 0)
             {
                 tries -= 1;
-                int index = units[Random(units.Count)];
+                int index = units.Items[Random(units.Count)];
                 if (index != -1 && types.Contains(engine.GamePack.UnitResources.GetUnitResource(index).UnitType.ToFlag()) && engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() + result > value && engine.GamePack.UnitResources.GetUnitResource(index).Level <= level)
                 {
                     int bestIndex = index;
@@ -277,7 +277,7 @@ public static class AbilityRules
                     int difference = Math.Abs(engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() - (value - result));
                     do
                     {
-                        index = units[Random(units.Count)];
+                        index = units.Items[Random(units.Count)];
                         if (index != -1 && types.Contains(engine.GamePack.UnitResources.GetUnitResource(index).UnitType.ToFlag()))
                         {
                             int delta = Math.Abs(engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() - (value - result));

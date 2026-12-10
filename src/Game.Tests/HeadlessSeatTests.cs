@@ -620,7 +620,7 @@ public sealed class HeadlessSeatTests
         campaign.PlayMode = started ? PlayMode.Turn : PlayMode.Simultaneous;
         if (!started)
         {
-            _ = campaign.CompletedScenarios.Add(scenarioId);
+            campaign.CompletedScenarios.Add(scenarioId);
         }
 
         engine.SaveCampaign(path);

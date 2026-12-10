@@ -1,4 +1,5 @@
 #nullable disable warnings
+using Aow.Engine.Collections;
 using Aow.Game.Audio;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
@@ -157,7 +158,7 @@ public sealed class RelationBandTests
             player.Name = $"P{i}";
             if (i != 1)
             {
-                seated.FirstDaySeen[i] = 0;
+                seated.FirstDaySeen.SetGrowing(i, value: 0, fill: -1);
             }
         }
 
@@ -213,7 +214,7 @@ public sealed class RelationBandTests
             player.Name = $"S{i}";
             if (i != 12)
             {
-                seated.FirstDaySeen[i] = 0;
+                seated.FirstDaySeen.SetGrowing(i, value: 0, fill: -1);
             }
         }
 
@@ -262,7 +263,7 @@ public sealed class RelationBandTests
         Assert.Equal(5, window.Race12Image.CurrentImage);
 
         scope.Map.SeatedPlayer = PlayerId.Independent;
-        _ = window.Players.Add(0);
+        window.Players.Add(0);
         window.HighlightPlayer(PlayerId.Independent);
         Assert.Equal(0, window.SelectedIndex);
         Assert.True(window.Player1CheckBox.Checked);
@@ -274,7 +275,7 @@ public sealed class RelationBandTests
         window.Players.Clear();
         for (int i = 1; i <= 12; i++)
         {
-            _ = window.Players.Add(i);
+            window.Players.Add(i);
         }
 
         scope.Map.Players.SetNumberOfPlayers(1);
@@ -310,7 +311,7 @@ public sealed class RelationBandTests
         Assert.Equal(5, window.Race1Image.CurrentImage);
         Assert.Equal(5, window.Race12Image.CurrentImage);
 
-        _ = window.Races.Add(7);
+        window.Races.Add(7);
         window.HighlightRace(7);
         Assert.Equal(20, window.SelectedIndex);
         Assert.True(window.Race1CheckBox.Checked);
@@ -320,7 +321,7 @@ public sealed class RelationBandTests
         window.Races.Clear();
         for (int i = 0; i <= 11; i++)
         {
-            _ = window.Races.Add(i);
+            window.Races.Add(i);
         }
 
         window.HighlightRace(11);

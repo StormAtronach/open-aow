@@ -66,7 +66,10 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
 
     public int ResearchPercentage { get; set; }
 
-    public Int32List Spells { get; }
+    public List<int> Spells { get; }
+
+    /// <summary>The stored default of <see cref="Spells"/>, 0 from the constructor. A load keeps a different one.</summary>
+    public int SpellsDefault { get; set; }
 
     public SpellId? ResearchSpellId { get; set; } = null;
     public int ResearchPointsLeft { get; set; }
@@ -118,7 +121,7 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         base.PersistFields(persister);
         Mana = persister.Int32("Mana", value: Mana);
         ResearchPercentage = persister.Int32("ResearchPercentage", value: ResearchPercentage, fallback: 50);
-        persister.Int32List(name: "Spells", list: Spells);
+        SpellsDefault = persister.Int32List(name: "Spells", list: Spells, defaultValue: SpellsDefault);
         ResearchSpellId = persister.OptionalId("ResearchSpellId", value: ResearchSpellId, width: IdWidth.Int32, fallback: 0);
         ResearchPointsLeft = persister.Int32("ResearchPointsLeft", value: ResearchPointsLeft);
         persister.Object("Enchantments", objectValue: Enchantments);
@@ -296,7 +299,7 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     {
         if (Spells.IndexOf(spellId.Value) == -1)
         {
-            _ = Spells.Add(spellId.Value);
+            Spells.Add(spellId.Value);
         }
 
         if (spellId == ResearchSpellId)
@@ -314,7 +317,7 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.Day == 1 && Player.PlayerIndex != PlayerId.Independent && (strategicMap.GameType != GameType.Campaign || Spells.Count == 0))
         {
-            Int32List candidates = [];
+            List<int> candidates = [];
             for (int kindOrdinal = (int)SpellType.Combat; kindOrdinal <= (int)SpellType.Global; kindOrdinal++)
             {
                 SpellType kind = (SpellType)kindOrdinal;
@@ -324,7 +327,7 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
                     Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(i)];
                     if (spell is not null && Spells.IndexOf(i) == -1 && spell.SpellType == kind && (spell.MagicSphere == MagicSphere.Cosmos || Player.Leader.GetSpherePicks(spell.MagicSphere) > 0) && spell.SpellLevel == 1)
                     {
-                        _ = candidates.Add(i);
+                        candidates.Add(i);
                     }
                 }
 
@@ -332,7 +335,7 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
                 {
                     int index = GetEngine().StrategicMap.Random(candidates.Count);
                     int item = candidates[index];
-                    _ = Spells.Add(item);
+                    Spells.Add(item);
                 }
             }
         }

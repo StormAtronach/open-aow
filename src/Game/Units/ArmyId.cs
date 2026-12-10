@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Draw;
@@ -16,7 +15,10 @@ public sealed partial class ArmyId(CustomNode? owner) : EngineObject(owner)
 
     public new const int ClassId = 131_616;
 
-    public Int32List UnitIds { get; } = [];
+    public List<int> UnitIds { get; } = [];
+
+    /// <summary>The stored default of <see cref="UnitIds"/>, 0 from the constructor. A load keeps a different one.</summary>
+    public int UnitIdsDefault { get; private set; }
 
     public PlayerId? Player { get; set; } = PlayerId.Independent;
 

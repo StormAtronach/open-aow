@@ -166,7 +166,7 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     }
 
     // AoWResultsWin.pas:123
-    public void DrawGraph(LibraryImage? image, Int32List values, int turns, int maximum, in Rect R, in LockedSurface surface)
+    public void DrawGraph(LibraryImage? image, List<int> values, int turns, int maximum, in Rect R, in LockedSurface surface)
     {
         if (values.Count != 0)
         {
@@ -210,12 +210,12 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     // AoWResultsWin.pas:160
     public void DrawGold(PlayerId player, in Rect R, in LockedSurface surface)
     {
-        Int32List values = [];
+        List<int> values = [];
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         TurnInfo info = strategicMap.Players.GetPlayers(player).Statistics.TurnInfo;
         for (int i = 0, last = info.GetCount() - 1; i <= last; i++)
         {
-            _ = values.Add(info.GetTurnInfo(i).Gold);
+            values.Add(info.GetTurnInfo(i).Gold);
         }
 
         Player? playerLocal = strategicMap.Players.GetPlayers(player);
@@ -226,12 +226,12 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     // AoWResultsWin.pas:175
     public void DrawMana(PlayerId player, in Rect R, in LockedSurface surface)
     {
-        Int32List values = [];
+        List<int> values = [];
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         TurnInfo info = strategicMap.Players.GetPlayers(player).Statistics.TurnInfo;
         for (int i = 0, last = info.GetCount() - 1; i <= last; i++)
         {
-            _ = values.Add(info.GetTurnInfo(i).Mana);
+            values.Add(info.GetTurnInfo(i).Mana);
         }
 
         Player? playerLocal = strategicMap.Players.GetPlayers(player);
@@ -242,12 +242,12 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     // AoWResultsWin.pas:190
     public void DrawHeroes(PlayerId player, in Rect R, in LockedSurface surface)
     {
-        Int32List values = [];
+        List<int> values = [];
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         TurnInfo info = strategicMap.Players.GetPlayers(player).Statistics.TurnInfo;
         for (int i = 0, last = info.GetCount() - 1; i <= last; i++)
         {
-            _ = values.Add(info.GetTurnInfo(i).Heroes);
+            values.Add(info.GetTurnInfo(i).Heroes);
         }
 
         Player? playerLocal = strategicMap.Players.GetPlayers(player);
@@ -258,12 +258,12 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     // AoWResultsWin.pas:205
     public void DrawArmies(PlayerId player, in Rect R, in LockedSurface surface)
     {
-        Int32List values = [];
+        List<int> values = [];
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         TurnInfo info = strategicMap.Players.GetPlayers(player).Statistics.TurnInfo;
         for (int i = 0, last = info.GetCount() - 1; i <= last; i++)
         {
-            _ = values.Add(info.GetTurnInfo(i).ArmyStrength);
+            values.Add(info.GetTurnInfo(i).ArmyStrength);
         }
 
         Player? playerLocal = strategicMap.Players.GetPlayers(player);
@@ -274,12 +274,12 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     // AoWResultsWin.pas:220
     public void DrawStructures(PlayerId player, in Rect R, in LockedSurface surface)
     {
-        Int32List values = [];
+        List<int> values = [];
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         TurnInfo info = strategicMap.Players.GetPlayers(player).Statistics.TurnInfo;
         for (int i = 0, last = info.GetCount() - 1; i <= last; i++)
         {
-            _ = values.Add(info.GetTurnInfo(i).Structures);
+            values.Add(info.GetTurnInfo(i).Structures);
         }
 
         Player? playerLocal = strategicMap.Players.GetPlayers(player);
@@ -290,12 +290,12 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     // AoWResultsWin.pas:235
     public void DrawStrength(PlayerId player, in Rect R, in LockedSurface surface)
     {
-        Int32List values = [];
+        List<int> values = [];
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         TurnInfo info = strategicMap.Players.GetPlayers(player).Statistics.TurnInfo;
         for (int i = 0, last = info.GetCount() - 1; i <= last; i++)
         {
-            _ = values.Add(info.GetTurnInfo(i).Superiority);
+            values.Add(info.GetTurnInfo(i).Superiority);
         }
 
         Player? playerLocal = strategicMap.Players.GetPlayers(player);

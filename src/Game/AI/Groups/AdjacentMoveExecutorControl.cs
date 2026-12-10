@@ -208,7 +208,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                         }
                         else
                         {
-                            _ = Executor.ControlQueue.Add(0);
+                            Executor.ControlQueue.Add(0);
                             State = 3;
                         }
                     }

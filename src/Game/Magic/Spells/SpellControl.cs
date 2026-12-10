@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Rtl;
@@ -163,13 +162,13 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     // Spells.PAS:674
     public SpellId? GetRandomSpell(int minLevel, int maxLevel, MagicSpheres spheres)
     {
-        Int32List candidates = [];
+        List<int> candidates = [];
         for (int i = RegisteredSpells.Count - 1; i >= 0; i--)
         {
             Spell? spell = RegisteredSpells[i];
             if (spell is not null && spheres.Contains(spell.MagicSphere.ToFlag()) && spell.SpellLevel >= minLevel && spell.SpellLevel <= maxLevel)
             {
-                _ = candidates.Add(i);
+                candidates.Add(i);
             }
         }
 

@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Formats.Tree;
@@ -38,8 +37,8 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCy
                 return;
             }
 
-            Int32List ids = [];
-            persister.Int32List(name: "AbilityDataIds", list: ids);
+            List<int> ids = [];
+            _ = persister.Int32List(name: "AbilityDataIds", list: ids, defaultValue: 0);
             AbilityData? previous = null;
             for (int i = 0; i < ids.Count; i++)
             {
@@ -61,13 +60,13 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCy
             return;
         }
 
-        Int32List stored = [];
+        List<int> stored = [];
         for (AbilityData? data = AbilityData; data is not null; data = data.Next)
         {
-            _ = stored.Add(AbilityIdExtensions.ToOriginal(data.GetAbilityId()));
+            stored.Add(AbilityIdExtensions.ToOriginal(data.GetAbilityId()));
         }
 
-        persister.Int32List(name: "AbilityDataIds", list: stored);
+        _ = persister.Int32List(name: "AbilityDataIds", list: stored, defaultValue: 0);
         for (AbilityData? data = AbilityData; data is not null; data = data.Next)
         {
             _ = persister.CreatedSlot("AbilityData", slot: AbilityIdExtensions.ToOriginal(data.GetAbilityId()), objectValue: data);

@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Rtl;
 
@@ -13,7 +14,8 @@ public class LeadershipAbility : MultiLevelAbility
     {
         MaxLevel = 1;
         AbilityId = AbilityId.Leadership;
-        LevelCosts[1] = 10;
+        // Level 0 has no cost. The first write grows the list and fills level 0 with 0, as TIntegerList.Put does.
+        LevelCosts.SetGrowing(1, value: 10, fill: 0);
     }
 
     // AoWAb.PAS:1002

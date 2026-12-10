@@ -1,7 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
@@ -19,7 +18,10 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
 
     public int FirstUnitId { get; set; }
 
-    public Int32List UnitIds { get; } = [];
+    public List<int> UnitIds { get; } = [];
+
+    /// <summary>The stored default of <see cref="UnitIds"/>, 0 from the constructor. A load keeps a different one.</summary>
+    public int UnitIdsDefault { get; private set; }
 
     private MapCoordinate _location = new(-1, -1, -1);
 
@@ -44,7 +46,7 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
     {
         base.PersistFields(persister);
         FirstUnitId = persister.Int32("FirstUnitId", value: FirstUnitId);
-        persister.Int32List(name: "UnitIds", list: UnitIds);
+        UnitIdsDefault = persister.Int32List(name: "UnitIds", list: UnitIds, defaultValue: UnitIdsDefault);
         Selection = persister.Byte("Selection", value: Selection.TruncateToByte());
         persister.Lines(name: "JoinMessage", lines: JoinMessage);
         Gold = persister.Int32("Gold", value: Gold);
@@ -134,7 +136,7 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
             }
 
             Troop troop = army.Units.GetUnit(i);
-            _ = UnitIds.Add(troop.UnitId);
+            UnitIds.Add(troop.UnitId);
         }
 
         _location = new MapCoordinate(army.Location.X, army.Location.Y, army.Location.MapLevel);

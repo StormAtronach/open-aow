@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWCampaignTransferDlg.pas.
 using System.Globalization;
+using Aow.Engine.Collections;
 using Aow.Game.Audio;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
@@ -644,7 +645,8 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
         switch (_rightKind)
         {
             case 1:
-                if (s.DeleteHero(s.SelectedHeroes[_rightSelection]))
+                // Auto refills the selected heroes and leaves this index in place, so a short list reads 0.
+                if (s.DeleteHero(s.SelectedHeroes.ItemOrDefault(_rightSelection, defaultValue: 0)))
                 {
                     AvailableHeroPanel.IsDrawn = false;
                     TransferHeroPanel.IsDrawn = false;
@@ -656,7 +658,8 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
 
                 break;
             case 2:
-                if (s.DeleteItem(s.SelectedItems[_rightSelection]))
+                // Auto refills the selected items and leaves this index in place, so a short list reads 0.
+                if (s.DeleteItem(s.SelectedItems.ItemOrDefault(_rightSelection, defaultValue: 0)))
                 {
                     AvailableItemPanel.IsDrawn = false;
                     TransferItemPanel.IsDrawn = false;
@@ -668,7 +671,8 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
 
                 break;
             case 3:
-                if (s.DeleteUnit(s.SelectedUnits[_rightSelection]))
+                // Auto refills the selected units and leaves this index in place, so a short list reads 0.
+                if (s.DeleteUnit(s.SelectedUnits.ItemOrDefault(_rightSelection, defaultValue: 0)))
                 {
                     AvailableUnitPanel.IsDrawn = false;
                     TransferUnitPanel.IsDrawn = false;

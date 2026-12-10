@@ -17,7 +17,7 @@ public class SummonBlackSpider : SummonSpell
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Death;
-        _ = UnitIndices.Add(222);
+        UnitIndices.Items.Add(222);
         CastDuration = 5;
         AIBasePriority = 200;
     }

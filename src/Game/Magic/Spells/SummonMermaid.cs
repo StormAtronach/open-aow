@@ -15,7 +15,7 @@ public class SummonMermaid : SummonSpell
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Death;
-        _ = UnitIndices.Add(218);
+        UnitIndices.Items.Add(218);
         CastDuration = 5;
         AIBasePriority = -1;
     }

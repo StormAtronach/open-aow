@@ -22,7 +22,14 @@ public sealed class WorldMapCampaignScenario : CampaignScenario
     public int MapX { get; private set; }
     public int MapY { get; private set; }
 
-    public Int32List Paths { get; }
+    /// <summary>The scenario ids of the paths out of this scenario, in stored order (path 3 is the one taken after a path).</summary>
+    public List<int> Paths { get; }
+
+    /// <summary>
+    /// The stored default of <see cref="Paths"/> (Delphi <c>TIntegerList.Default</c>), -1 from the
+    /// constructor. A path past the stored ones reads it, and a write past the end fills the gap with it.
+    /// </summary>
+    public int PathsDefault { get; private set; } = -1;
     public WMCampaignScenarioPageList IntroPages { get; }
     public WMCampaignScenarioPageList OutroPages { get; }
 
@@ -54,7 +61,7 @@ public sealed class WorldMapCampaignScenario : CampaignScenario
         MapY = persister.Int32("MapY", value: MapY);
         persister.Object("IntroPages", objectValue: IntroPages);
         persister.Object("OutroPages", objectValue: OutroPages);
-        persister.Int32List(name: "Paths", list: Paths);
+        PathsDefault = persister.Int32List(name: "Paths", list: Paths, defaultValue: PathsDefault);
         MapKind = persister.RawByte("MapKind", value: MapKind.TruncateToByte());
     }
 
@@ -69,9 +76,18 @@ public sealed class WorldMapCampaignScenario : CampaignScenario
             _ = new CampaignScenarioPage(OutroPages);
         }
 
-        Paths = new Int32List
-        {
-            Default = -1
-        };
+        Paths = [];
     }
+
+    /// <summary>
+    /// The path at <paramref name="index"/>. A scenario that stores fewer paths reads
+    /// <see cref="PathsDefault"/> past them, as <c>TIntegerList.Get</c> does.
+    /// </summary>
+    public int GetPath(int index) => Paths.ItemOrDefault(index, defaultValue: PathsDefault);
+
+    /// <summary>
+    /// Sets the path at <paramref name="index"/>. A write past the stored paths grows the list and
+    /// fills the gap with <see cref="PathsDefault"/>, as <c>TIntegerList.Put</c> does.
+    /// </summary>
+    public void SetPath(int index, int value) => Paths.SetGrowing(index, value: value, fill: PathsDefault);
 }

@@ -121,7 +121,7 @@ public partial class Dungeon : ExplorationSite
             };
             foreach (Troop? troop in Prisoners.Units)
             {
-                _ = log.UnitIds.Add(troop.UnitId);
+                log.UnitIds.Add(troop.UnitId);
             }
 
             if (Prisoners.Units.Count == 1)
@@ -152,11 +152,11 @@ public partial class Dungeon : ExplorationSite
         int collection = GetResource<Resource>().PrisonerCollections.GetRandomCollection();
         if (collection != -1)
         {
-            UnitIndexList list = [];
+            UnitIndexList list = new();
             UnitIndexListCollection collections = GetResource<Resource>().PrisonerCollections;
             for (int i = collections.GetCollectionCount(collection) - 1; i >= 0; i--)
             {
-                _ = list.Add(collections.GetU(collection, index: i));
+                list.Items.Add(collections.GetU(collection, index: i));
             }
 
             _ = RandomUnits.FillWithRandomUnits(list, Prisoners.Units, level: 4, value: (int)_prisonersMode * 50, types: UnitTypes.Humanoid | UnitTypes.Creature | UnitTypes.Machine);

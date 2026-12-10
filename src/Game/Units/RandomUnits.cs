@@ -1,4 +1,3 @@
-using Aow.Engine.Collections;
 using Aow.Game.World.Map;
 
 using static Aow.Rtl.DelphiRandom;
@@ -11,10 +10,10 @@ namespace Aow.Game.Units;
 internal static class RandomUnits
 {
     // PlayerC.PAS:2263
-    internal static int FillWithRandomUnits(Int32List indexes, UnitCollection units, int level, int value, UnitTypes types) => FillWithRandomUnits(indexes, units, level, value, types, scratchEnded: null);
+    internal static int FillWithRandomUnits(UnitIndexList indexes, UnitCollection units, int level, int value, UnitTypes types) => FillWithRandomUnits(indexes, units, level, value, types, scratchEnded: null);
 
     // scratchEnded observes the roster scratch this fill creates and discards. Production passes null.
-    internal static int FillWithRandomUnits(Int32List indexes, UnitCollection units, int level, int value, UnitTypes types, Action<Unit>? scratchEnded)
+    internal static int FillWithRandomUnits(UnitIndexList indexes, UnitCollection units, int level, int value, UnitTypes types, Action<Unit>? scratchEnded)
     {
         bool CanUse(Unit unit)
         {
@@ -36,7 +35,8 @@ internal static class RandomUnits
             while (result < value && tries != 0)
             {
                 tries -= 1;
-                int index = indexes[Random(indexes.Count)];
+                // An empty list draws Random(0), which is 0, and reads the default -1 past the end.
+                int index = indexes.GetUnitIndex(Random(indexes.Count));
                 if (index != -1)
                 {
                     testUnit.SetUnitResource(gamePack.UnitResources.GetUnitResource(index));
@@ -49,7 +49,7 @@ internal static class RandomUnits
                             int difference = Math.Abs(testUnit.GetObtainValue() - (value - result));
                             do
                             {
-                                index = indexes[Random(indexes.Count)];
+                                index = indexes.Items[Random(indexes.Count)];
                                 if (index != -1 && index != bestIndex)
                                 {
                                     testUnit.SetUnitResource(gamePack.UnitResources.GetUnitResource(index));

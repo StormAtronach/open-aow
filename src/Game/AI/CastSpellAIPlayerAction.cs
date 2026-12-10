@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Magic.Abilities;
@@ -24,9 +23,9 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
     }
 
     private int _state;
-    private readonly Int32List _castingHeroes;
-    private readonly Int32List _idleHeroes;
-    private readonly Int32List _pendingHeroes;
+    private readonly List<int> _castingHeroes;
+    private readonly List<int> _idleHeroes;
+    private readonly List<int> _pendingHeroes;
     private readonly AICastSpellActionList _castSpellActions;
 
     // Spells.PAS:1551
@@ -49,7 +48,7 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                 Hero hero = player.Heroes.GetHero(i);
                 if (hero.GetAbilityEnabled(AbilityId.SpellCasting) && hero.Owner is not null)
                 {
-                    _ = (hero.CastingSpellId is null ? _idleHeroes : _castingHeroes).Add(hero.UnitId);
+                    (hero.CastingSpellId is null ? _idleHeroes : _castingHeroes).Add(hero.UnitId);
                 }
             }
         }
@@ -107,7 +106,8 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
             case 0:
                 if (_castingHeroes.Count != 0)
                 {
-                    _pendingHeroes.Assign(_castingHeroes);
+                    _pendingHeroes.Clear();
+                    _pendingHeroes.AddRange(_castingHeroes);
                     _state += 1;
                 }
                 else
@@ -131,13 +131,13 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
 
                         if (!done)
                         {
-                            _ = _idleHeroes.Add(hero.UnitId);
+                            _idleHeroes.Add(hero.UnitId);
                             _ = _castingHeroes.Remove(hero.UnitId);
                             _ = hero.ExecuteCancelCasting();
                         }
                     }
 
-                    _pendingHeroes.Delete(0);
+                    _pendingHeroes.RemoveAt(0);
                 }
                 else
                 {
@@ -149,7 +149,8 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                 int castingHeroesMax = CastingHeroesMax();
                 if (_castingHeroes.Count < castingHeroesMax && _idleHeroes.Count != 0)
                 {
-                    _pendingHeroes.Assign(_idleHeroes);
+                    _pendingHeroes.Clear();
+                    _pendingHeroes.AddRange(_idleHeroes);
                     _castSpellActions.Clear();
                     _state += 1;
                 }
@@ -169,7 +170,7 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                         PrefetchCastSpellActions(hero);
                     }
 
-                    _pendingHeroes.Delete(0);
+                    _pendingHeroes.RemoveAt(0);
                 }
                 else
                 {
@@ -211,7 +212,7 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                             AICastSpellAction castSpellActions = _castSpellActions.GetCastSpellActions(index);
                             if (GetEngine().GamePack.SpellControl[castSpellActions.SpellId].AIExecuteCastSpellAction(hero))
                             {
-                                _ = _castingHeroes.Add(hero.UnitId);
+                                _castingHeroes.Add(hero.UnitId);
                                 _ = _idleHeroes.Remove(hero.UnitId);
                                 done = true;
                             }

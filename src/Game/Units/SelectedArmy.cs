@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
@@ -24,7 +23,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
 
     private SelectedArmyMode _mode;
     private int _roadBuilderId;
-    private readonly Int32List _selectedUnitGraphics = [];
+    private readonly List<int> _selectedUnitGraphics = [];
 
     public bool IgnoreMouseDown { get; set; }
 
@@ -482,26 +481,27 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         {
             int item = _selectedUnitGraphics[i];
             _ = Creator.GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(item).Release();
-            _selectedUnitGraphics.Delete(i);
+            _selectedUnitGraphics.RemoveAt(i);
         }
     }
 
     // Army.PAS:3657
     public void UpdateSelectedUnitGraphics()
     {
-        Int32List list = [];
+        List<int> list = [];
         if (ArmyHexSprite is not null)
         {
             for (int i = 0, last = ArmyHexSprite.Army.Units.Count - 1; i <= last; i++)
             {
                 int index = ArmyHexSprite.Army.Units.GetUnit(i).UnitGraphicsResourceIndex;
-                _ = list.Add(index);
+                list.Add(index);
                 _ = Creator.GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(index).AddRef();
             }
         }
 
         ResetSelectedUnitGraphics();
-        _selectedUnitGraphics.Assign(list);
+        _selectedUnitGraphics.Clear();
+        _selectedUnitGraphics.AddRange(list);
     }
 
     // Army.PAS:3673
