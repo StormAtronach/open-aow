@@ -34,7 +34,7 @@ public class CosmagicSurgerySpellCaster(CustomNode? owner) : SpellCaster(owner)
             UnitSpellTokenEvent eventValue = new(null) { Holder = CreationHolder() };
             Spell? spell = GetEngine().GamePack.SpellControl[SpellId.CosmagicSurgery];
             eventValue.Initialize(CasterSpellId, source, targets: null, mana: spell.BaseManaCost);
-            _ = eventValue.TargetUnitIds.Add(TargetUnitId);
+            eventValue.TargetUnitIds.Add(TargetUnitId);
             eventValue.SpellData[0] = FaceIndex;
             eventValue.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(target.Player));
             strategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);

@@ -15,7 +15,7 @@ public class SummonEarthElemental : SummonSpell
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Earth;
-        _ = UnitIndices.Add(225);
+        UnitIndices.Items.Add(225);
         CastDuration = 40;
         AIBasePriority = 750;
     }

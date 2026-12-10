@@ -1,6 +1,5 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
@@ -15,7 +14,7 @@ public class StructureAIPlayerAction(CustomNode owner) : AIPlayerAction(owner)
 
     public int Phase { get; protected init; }
 
-    private readonly Int32List _structureIds = [];
+    private readonly List<int> _structureIds = [];
 
     // Structur.PAS:3324
     public override void Dispose() => base.Dispose();
@@ -30,7 +29,7 @@ public class StructureAIPlayerAction(CustomNode owner) : AIPlayerAction(owner)
             for (int i = 0, last = strategicMap.StructureControl.GetCount() - 1; i <= last; i++)
             {
                 Structure structure = strategicMap.StructureControl[i];
-                _ = _structureIds.Add(structure.StructureId);
+                _structureIds.Add(structure.StructureId);
             }
 
             return true;
@@ -56,7 +55,7 @@ public class StructureAIPlayerAction(CustomNode owner) : AIPlayerAction(owner)
 
             if (!waiting)
             {
-                _structureIds.Delete(_structureIds.Count - 1);
+                _structureIds.RemoveAt(_structureIds.Count - 1);
             }
         }
 

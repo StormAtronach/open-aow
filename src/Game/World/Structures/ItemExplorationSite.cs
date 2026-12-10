@@ -92,7 +92,7 @@ public class ItemExplorationSite : ExplorationSite
             for (int i = _items.Count - 1; i >= 0; i--)
             {
                 Item? item = _items.GetItem(i);
-                _ = log.ItemIds.Add(item.ItemId);
+                log.ItemIds.Add(item.ItemId);
                 _ = item.PlaceOnMap(level: HexLevel, y: HexY, x: HexX, map: GetEngine().StrategicMap);
             }
 

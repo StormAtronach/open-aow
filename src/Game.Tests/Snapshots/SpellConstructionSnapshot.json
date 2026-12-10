@@ -69,13 +69,8 @@
         "$type": "Aow.Game.Combat.Actions.DispelMagicSpellCombatAction",
         "CombatAction.RefCount": 1,
         "CombatAction._recordedGate": 0,
-        "DispelMagicCombatAction.EnchantmentIds": {
-          "$type": "Aow.Engine.Collections.Int32List",
-          "Int32List._capacity": 0,
-          "Int32List._count": 0,
-          "Int32List._default": 0,
-          "Int32List._list": []
-        },
+        "DispelMagicCombatAction.EnchantmentIds": [],
+        "DispelMagicCombatAction.EnchantmentIdsDefault": 0,
         "DispelMagicSpellCombatAction.ManaCost": 0,
         "DispelMagicSpellCombatAction.SpellId": 0,
         "EngineObject._owner": "$owner",
@@ -89,13 +84,8 @@
         "$type": "Aow.Game.Combat.Actions.DispelMagicSpellCombatAction",
         "CombatAction.RefCount": 1,
         "CombatAction._recordedGate": 0,
-        "DispelMagicCombatAction.EnchantmentIds": {
-          "$type": "Aow.Engine.Collections.Int32List",
-          "Int32List._capacity": 0,
-          "Int32List._count": 0,
-          "Int32List._default": 0,
-          "Int32List._list": []
-        },
+        "DispelMagicCombatAction.EnchantmentIds": [],
+        "DispelMagicCombatAction.EnchantmentIdsDefault": 0,
         "DispelMagicSpellCombatAction.ManaCost": 0,
         "DispelMagicSpellCombatAction.SpellId": 0,
         "EngineObject._owner": "$owner",
@@ -1776,19 +1766,13 @@
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
         "EngineObject._owner": "$owner",
-        "MultiLevelAbility.LevelCosts": {
-          "$type": "Aow.Engine.Collections.Int32List",
-          "Int32List._capacity": 5,
-          "Int32List._count": 5,
-          "Int32List._default": 0,
-          "Int32List._list": [
-            0,
-            5,
-            5,
-            5,
-            5
-          ]
-        },
+        "MultiLevelAbility.LevelCosts": [
+          0,
+          5,
+          5,
+          5,
+          5
+        ],
         "MultiLevelAbility.MaxLevel": 4
       }
     },
@@ -1804,13 +1788,7 @@
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
         "EngineObject._owner": "$owner",
-        "MultiLevelAbility.LevelCosts": {
-          "$type": "Aow.Engine.Collections.Int32List",
-          "Int32List._capacity": 0,
-          "Int32List._count": 0,
-          "Int32List._default": 0,
-          "Int32List._list": []
-        },
+        "MultiLevelAbility.LevelCosts": [],
         "MultiLevelAbility.MaxLevel": 4
       }
     }
@@ -2676,19 +2654,13 @@
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
         "EngineObject._owner": "$owner",
-        "MultiLevelAbility.LevelCosts": {
-          "$type": "Aow.Engine.Collections.Int32List",
-          "Int32List._capacity": 5,
-          "Int32List._count": 5,
-          "Int32List._default": 0,
-          "Int32List._list": [
-            0,
-            5,
-            5,
-            5,
-            5
-          ]
-        },
+        "MultiLevelAbility.LevelCosts": [
+          0,
+          5,
+          5,
+          5,
+          5
+        ],
         "MultiLevelAbility.MaxLevel": 4
       }
     },
@@ -2704,13 +2676,7 @@
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
         "EngineObject._owner": "$owner",
-        "MultiLevelAbility.LevelCosts": {
-          "$type": "Aow.Engine.Collections.Int32List",
-          "Int32List._capacity": 0,
-          "Int32List._count": 0,
-          "Int32List._default": 0,
-          "Int32List._list": []
-        },
+        "MultiLevelAbility.LevelCosts": [],
         "MultiLevelAbility.MaxLevel": 4
       }
     }
@@ -8894,14 +8860,9 @@
         "SummonSpell.AIBasePriority": 750,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            224,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            224
           ]
         }
       }
@@ -8973,14 +8934,9 @@
         "SummonSpell.AIBasePriority": 750,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            217,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            217
           ]
         }
       }
@@ -9052,14 +9008,9 @@
         "SummonSpell.AIBasePriority": 200,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            222,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            222
           ]
         }
       }
@@ -9131,14 +9082,9 @@
         "SummonSpell.AIBasePriority": -1,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            235,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            235
           ]
         }
       }
@@ -9210,14 +9156,9 @@
         "SummonSpell.AIBasePriority": 750,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            225,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            225
           ]
         }
       }
@@ -9289,14 +9230,9 @@
         "SummonSpell.AIBasePriority": 500,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            226,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            226
           ]
         }
       }
@@ -9368,14 +9304,9 @@
         "SummonSpell.AIBasePriority": 200,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            228,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            228
           ]
         }
       }
@@ -9447,14 +9378,9 @@
         "SummonSpell.AIBasePriority": 200,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            236,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            236
           ]
         }
       }
@@ -9526,14 +9452,9 @@
         "SummonSpell.AIBasePriority": 750,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            216,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            216
           ]
         }
       }
@@ -9605,14 +9526,9 @@
         "SummonSpell.AIBasePriority": 250,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            234,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            234
           ]
         }
       }
@@ -9684,14 +9600,9 @@
         "SummonSpell.AIBasePriority": -1,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            218,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            218
           ]
         }
       }
@@ -9763,10 +9674,8 @@
         "SummonSpell.AIBasePriority": -1,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 0,
-          "Int32List._count": 0,
-          "Int32List._default": -1,
-          "Int32List._list": []
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": []
         }
       }
     },
@@ -9837,14 +9746,9 @@
         "SummonSpell.AIBasePriority": 500,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            221,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            221
           ]
         }
       }
@@ -9916,14 +9820,9 @@
         "SummonSpell.AIBasePriority": 500,
         "SummonSpell.UnitIndices": {
           "$type": "Aow.Game.Units.UnitIndexList",
-          "Int32List._capacity": 4,
-          "Int32List._count": 1,
-          "Int32List._default": -1,
-          "Int32List._list": [
-            227,
-            0,
-            0,
-            0
+          "UnitIndexList.Default": -1,
+          "UnitIndexList.Items": [
+            227
           ]
         }
       }

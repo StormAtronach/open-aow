@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 
+using Aow.Engine.Nodes;
 using Aow.Rtl.Host;
 
 using static Aow.Rtl.DelphiRandom;
@@ -100,6 +101,39 @@ public static class DelphiListOperations
         => items.SortDelphi((left, right) => GateSwitches.EmulateOriginalBugs
             ? unchecked(key(right) - key(left))
             : key(right).CompareTo(key(left)));
+
+    /// <summary>
+    /// The item at <paramref name="index"/> when the index is inside the list, and
+    /// <paramref name="defaultValue"/> otherwise, a negative index included. This is the read of
+    /// the Delphi number lists (<c>TIntegerList.Get</c>, Engine.pas:3343), which returns the list's
+    /// default past the end. It does not draw and it does not grow the list.
+    /// </summary>
+    public static T ItemOrDefault<T>(this IReadOnlyList<T> items, int index, T defaultValue)
+        => index >= 0 && index < items.Count ? items[index] : defaultValue;
+
+    /// <summary>
+    /// Writes <paramref name="value"/> at <paramref name="index"/>. When the index is past the end
+    /// the list first grows to <c>index + 1</c> items, each new item <paramref name="fill"/>. This
+    /// is the write of the Delphi number lists (<c>TIntegerList.Put</c>, Engine.pas:3397, and
+    /// <c>SetCount</c>, Engine.pas:3428, which fills the gap with the list's default). A negative
+    /// index throws, as <c>Put</c> does. An index at or above <see cref="EngineServices.MaxListSize"/>
+    /// throws, as <c>SetCount</c> does when the new count passes that bound.
+    /// </summary>
+    public static void SetGrowing<T>(this List<T> items, int index, T value, T fill)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        if (index >= EngineServices.MaxListSize)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        while (items.Count <= index)
+        {
+            items.Add(fill);
+        }
+
+        items[index] = value;
+    }
 
     // Engine.pas QuickSortDoubleItem. A compare of 0 stops both scans, then the two positions exchange.
     private static void QuickSort<T>(Span<T> items, int left, int right, Comparison<T> compare)

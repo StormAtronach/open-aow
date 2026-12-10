@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from Arena.pas.
 using System.Globalization;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Structures;
@@ -16,7 +15,7 @@ public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) 
     public Arena Arena { get; init; }
     public int Selection { get; private set; }
     public int Trainable { get; set; }
-    public Int32List UnitIds { get; } = [];
+    public List<int> UnitIds { get; } = [];
 
     // Arena.pas:265
     public override void Dispose() => base.Dispose();
@@ -47,12 +46,12 @@ public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) 
     // Arena.pas:284
     public bool Train(out string errorText)
     {
-        Int32List units = [];
+        List<int> units = [];
         for (int i = 0, last = UnitIds.Count - 1; i <= last; i++)
         {
             if (((1 << i) & Selection) != 0)
             {
-                _ = units.Add(UnitIds[i]);
+                units.Add(UnitIds[i]);
             }
         }
 
@@ -63,12 +62,12 @@ public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) 
     // Arena.pas:294
     public bool CanTrain(ref string errorText)
     {
-        Int32List units = [];
+        List<int> units = [];
         for (int i = 0, last = UnitIds.Count - 1; i <= last; i++)
         {
             if (((1 << i) & Selection) != 0)
             {
-                _ = units.Add(UnitIds[i]);
+                units.Add(UnitIds[i]);
             }
         }
 

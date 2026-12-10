@@ -38,11 +38,11 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
 
     private int _references;
 
-    public UnitIndexList UnitIndexes { get; } = [];
+    public UnitIndexList UnitIndexes { get; } = new();
 
     private int _heroUnitIndex;
 
-    public UnitIndexList SpecialUnitIndexes { get; } = [];
+    public UnitIndexList SpecialUnitIndexes { get; } = new();
 
     private readonly DelphiStringList _heroNames = [];
 

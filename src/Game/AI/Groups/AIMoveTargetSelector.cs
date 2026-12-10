@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
@@ -214,7 +213,7 @@ public sealed class AIMoveTargetSelector : EngineObject
 
         if (_bufferedTargets.Count != 0)
         {
-            Int32List gaps = [];
+            List<int> gaps = [];
             MoveTarget target = _bufferedTargets.GetTarget(0);
             MapCoordinate coordinate106 = _transporter.GetLocation();
             int locationX = coordinate106.X;
@@ -531,7 +530,7 @@ public sealed class AIMoveTargetSelector : EngineObject
         }
     }
 
-    private static int ListMovementGaps(StrategicMap? map, MovePath path, MovePointTable table, Int32List starts, Int32List? ends)
+    private static int ListMovementGaps(StrategicMap? map, MovePath path, MovePointTable table, List<int> starts, List<int>? ends)
     {
         int number = path.Count - 1;
         int number2 = 0;
@@ -548,19 +547,19 @@ public sealed class AIMoveTargetSelector : EngineObject
                 if (!flag)
                 {
                     number2++;
-                    _ = (starts?.Add(number));
+                    starts?.Add(number);
                     flag = true;
                 }
             }
             else if (flag)
             {
-                _ = (ends?.Add(number));
+                ends?.Add(number);
                 flag = false;
             }
         }
         if (flag)
         {
-            _ = (ends?.Add(1));
+            ends?.Add(1);
         }
         return number2;
     }

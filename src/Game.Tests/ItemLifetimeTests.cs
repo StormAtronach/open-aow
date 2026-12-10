@@ -258,7 +258,7 @@ public sealed class ItemLifetimeTests
         source.LibraryId = 1_000_000;
         source.LibraryName = "no-such-library";
         source.SetOwner(transfer.Items);
-        _ = transfer.SelectedItems.Add(0);
+        transfer.SelectedItems.Add(0);
 
         EngineClass campaignClass = EngineClass.Of<WorldMapCampaign>();
         bool registeredCampaign = !EngineFixture.Engine.ClassTable.ContainsKey(campaignClass.ClassId);

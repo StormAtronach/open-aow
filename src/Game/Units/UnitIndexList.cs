@@ -9,21 +9,30 @@ using static Aow.Rtl.LegacyApplication;
 
 namespace Aow.Game.Units;
 
-// inherited List, Count, Default
-public sealed class UnitIndexList : Int32List
+/// <summary>
+/// Unit resource indexes with a stored default (Delphi <c>TUnitIndexList</c>, UnitRes.PAS). A slot
+/// past the end reads as <see cref="Default"/>, and a write past the end fills the gap with it. The
+/// constructor's default is -1, the empty slot. A load keeps a stored default that differs.
+/// </summary>
+public sealed class UnitIndexList
 {
-    // UnitRes.PAS:219
-    public UnitIndexList() => Default = -1;
+    /// <summary>The stored indexes, in stored order.</summary>
+    public List<int> Items { get; } = [];
 
-    // UnitRes.PAS:225
-    public int GetUnitIndex(int index) => index < 0 || index >= Count ? Default : List[index];
+    /// <summary>The value of a slot past the end and of the gap a growing write fills.</summary>
+    public int Default { get; set; } = -1;
+
+    public int Count => Items.Count;
+
+    // UnitRes.PAS:225. A slot past the stored items reads the list default.
+    public int GetUnitIndex(int index) => Items.ItemOrDefault(index, defaultValue: Default);
 
     // UnitRes.PAS:231
     public void VerifyUnits(bool showErrors)
     {
         for (int i = Count - 1; i >= 0; i--)
         {
-            int u = List[i];
+            int u = Items[i];
             if (u != -1 && GamePack.Current.UnitResources.GetUnitResource(u) is null)
             {
                 if (showErrors)
@@ -31,7 +40,7 @@ public sealed class UnitIndexList : Int32List
                     ShowMessage($"Used unit missing (unit index:{u.ToString(CultureInfo.InvariantCulture)})");
                 }
 
-                List[i] = Default;
+                Items[i] = Default;
             }
         }
     }
@@ -40,12 +49,8 @@ public sealed class UnitIndexList : Int32List
     public void SetUnitIndex(int index, int value)
     {
         Assert(index >= 0, message: "List index out of bounds (TUnitIndexList)", file: "UnitRes.PAS", line: 250);
-        if (index >= Count)
-        {
-            Count = index + 1;
-        }
-
-        List[index] = value;
+        // A slot past the stored items grows the list and the gap takes the list default.
+        Items.SetGrowing(index, value: value, fill: Default);
     }
 
     // UnitRes.PAS:262
@@ -53,10 +58,11 @@ public sealed class UnitIndexList : Int32List
     {
         if (GamePack.Current is not null)
         {
-            Pack();
+            // TIntegerList.Pack (Engine.pas:3410) deletes every item equal to the default.
+            _ = Items.RemoveAll(item => item == Default);
             try
             {
-                Sort(CompareUnitIndexes);
+                Items.SortDelphi(CompareUnitIndexes);
             }
             catch (Exception error)
             {

@@ -1035,7 +1035,7 @@ public sealed class FileDialogPreviewErrorTests
                 EngineFixture.Engine.LoadCampaign(root + @"Scenario\Campaign\Keepers.cam");
                 WorldMapCampaign loaded = EngineFixture.Engine.Campaign ?? throw new InvalidOperationException("Keepers did not load.");
                 Assert.True(loaded.Scenarios.Count > 0, userMessage: $"scenarios={loaded.Scenarios.Count} failure={FileBoundary.LastFailure}");
-                int id = WorldMapCampaign.GetCampaignScenario(loaded, index: 0).Paths[0];
+                int id = WorldMapCampaign.GetCampaignScenario(loaded, index: 0).GetPath(0);
                 string scenarioFile = WorldMapCampaign.GetCampaignScenario(index: loaded.Scenarios.IndexOfId(id), campaign: loaded).FileName;
                 string scenarioDirectory = Path.Combine(run.User, "Scenario", "Campaign");
                 _ = Directory.CreateDirectory(scenarioDirectory);

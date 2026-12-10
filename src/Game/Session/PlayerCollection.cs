@@ -301,15 +301,15 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     // Player.PAS:1657
     public void ValidateRaces(RaceList races)
     {
-        Int32List available = [];
-        Int32List invalid = [];
+        List<int> available = [];
+        List<int> invalid = [];
         int i = 0;
         int last = races.Count - 1;
         for (; i <= last; i += 1)
         {
             if (races.GetRace(i).Enabled)
             {
-                _ = available.Add(i);
+                available.Add(i);
             }
         }
 
@@ -320,11 +320,11 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
             int index = available.IndexOf(this[i].PlayerRace);
             if (index == -1)
             {
-                _ = invalid.Add(i);
+                invalid.Add(i);
             }
             else
             {
-                available.Delete(index);
+                available.RemoveAt(index);
             }
         }
 
@@ -356,7 +356,7 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
             {
                 int item = available[0];
                 this[invalid[i]].SetRace(item.TruncateToSByte());
-                available.Delete(0);
+                available.RemoveAt(0);
             }
         }
     }

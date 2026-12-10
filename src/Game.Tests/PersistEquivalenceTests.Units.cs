@@ -211,9 +211,9 @@ public sealed partial class PersistEquivalenceTests
     {
         Check("ArmyId", new ArmyId(null) { Holder = EngineFixture.Engine });
         ArmyId full = new(null) { Holder = EngineFixture.Engine, Player = null, Location = new MapCoordinate(sbyte.MinValue, sbyte.MaxValue, 1) };
-        _ = full.UnitIds.Add(int.MinValue);
-        _ = full.UnitIds.Add(0);
-        _ = full.UnitIds.Add(int.MaxValue);
+        full.UnitIds.Add(int.MinValue);
+        full.UnitIds.Add(0);
+        full.UnitIds.Add(int.MaxValue);
         Check("ArmyId", full);
     }
 

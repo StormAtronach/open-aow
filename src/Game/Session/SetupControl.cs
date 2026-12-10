@@ -606,7 +606,7 @@ public sealed class SetupControl : Component
                 PlayerIndex = PlayerId.FromOriginal(i)
             };
             PlayerSetupSettings? settingRace = Settings.GetSettings(i);
-            _ = cLC.Items.Add(settingRace.Race);
+            cLC.Items.Add(settingRace.Race);
             PlayerSetupSettings? settingLeader = Settings.GetSettings(i);
             cLC.Leader.Assign(settingLeader.Leader, _engine);
             PlayerSetupSettings? setting = Settings.GetSettings(i);

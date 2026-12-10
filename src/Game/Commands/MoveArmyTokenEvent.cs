@@ -2,7 +2,6 @@
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
@@ -25,7 +24,10 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
 
     public ArmyMoveModes Mode { get; protected set; }
 
-    private readonly Int32List _unitIds = [];
+    private readonly List<int> _unitIds = [];
+
+    // The stored default of _unitIds, 0 from the constructor. A load keeps a different one.
+    private int _unitIdsDefault;
 
     public int Selection { get; protected set; }
     public ArmyHexSprite? ArmyHexSprite { get; protected set; }
@@ -46,7 +48,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        persister.Int32List(name: "UnitIds", list: _unitIds);
+        _unitIdsDefault = persister.Int32List(name: "UnitIds", list: _unitIds, defaultValue: _unitIdsDefault);
         _player = persister.OptionalPlayer(name: "Player", value: _player, width: IdWidth.UnsignedByte, fallback: 0);
         Target = persister.Coordinate(name: "Target", value: Target, width: CoordinateWidth.Byte);
         TargetPlayer = persister.OptionalPlayer(name: "TargetPlayer", value: TargetPlayer, width: IdWidth.UnsignedByte, fallback: 0);
@@ -399,7 +401,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 if (((1 << i) & selection) != 0)
                 {
                     Troop? troop = armyHexSprite.Army.Units.GetUnit(i);
-                    _ = _unitIds.Add(troop.UnitId);
+                    _unitIds.Add(troop.UnitId);
                 }
             }
 

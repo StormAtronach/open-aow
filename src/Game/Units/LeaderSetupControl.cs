@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Magic.Abilities;
@@ -32,7 +31,7 @@ public class LeaderSetupControl : EngineObject
     public Leader Leader { get; }
     public LeaderSetupModes Mode { get; set; }
     public Leader OriginalLeader { get; init; }
-    public Int32List Items { get; }
+    public List<int> Items { get; }
     public LeaderSetupStatus Status { get; set; }
 
     private NotifyEvent<LeaderSetupControl>? _done;

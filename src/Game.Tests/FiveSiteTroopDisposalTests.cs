@@ -54,7 +54,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.True(caster.ExpandAbility(AbilityId.SpellCasting));
         caster.SetCastingPoints(20);
         world.Map.Players[PlayerId.Player1].MagicControl.SetMana(100);
-        _ = world.Map.Players[PlayerId.Player1].MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId.DispelMagic));
+        world.Map.Players[PlayerId.Player1].MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId.DispelMagic));
 
         Assert.True(target.ExpandAbility(AbilityId.Summoned));
         UnitEnchantment summonedEnchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment!;
@@ -415,7 +415,7 @@ public sealed class FiveSiteTroopDisposalTests
             SourceId = sourceUnit.Id,
             TargetId = targetUnit.Id,
         };
-        _ = action.EnchantmentIds.Add(enchantmentId);
+        action.EnchantmentIds.Add(enchantmentId);
 
         int experienceBefore = sourceUnit.Experience;
         int destroyedNotifications = 0;
@@ -2355,7 +2355,7 @@ public sealed class FiveSiteTroopDisposalTests
                 SourceId = capturedSource.Id,
                 TargetId = destroyedUnit.Id,
             };
-            _ = secondDispel.EnchantmentIds.Add(enchantmentId);
+            secondDispel.EnchantmentIds.Add(enchantmentId);
             secondDispel.Execute(capturedBattle!);
             _ = secondDispel.Release();
 
@@ -2395,7 +2395,7 @@ public sealed class FiveSiteTroopDisposalTests
             SourceId = sourceUnit.Id,
             TargetId = targetUnit.Id,
         };
-        _ = action.EnchantmentIds.Add(enchantmentId);
+        action.EnchantmentIds.Add(enchantmentId);
 
         action.Execute(battle);
         _ = action.Release();
@@ -4997,7 +4997,7 @@ public sealed class FiveSiteTroopDisposalTests
         world.Map.UnitDestroyed += OnUnitDestroyed;
         SummonSpellTokenEvent spell = new(null) { Holder = EngineFixture.Engine };
         spell.Initialize(SpellId.DispelMagic, playerIndex: PlayerId.Player2, sourceId: caster.UnitId, mana: 0);
-        _ = spell.UnitIndices.Add(0);
+        spell.UnitIndices.Items.Add(0);
         try
         {
             _ = spell.Process(caster, value: 0);
@@ -5053,7 +5053,7 @@ public sealed class FiveSiteTroopDisposalTests
         world.Map.UnitDestroyed += OnUnitDestroyed;
         SummonSpellTokenEvent spell = new(null) { Holder = EngineFixture.Engine };
         spell.Initialize(SpellId.DispelMagic, playerIndex: PlayerId.Player2, sourceId: caster.UnitId, mana: 0);
-        _ = spell.UnitIndices.Add(0);
+        spell.UnitIndices.Items.Add(0);
         try
         {
             _ = spell.Process(caster, value: 0);
@@ -5336,17 +5336,17 @@ public sealed class FiveSiteTroopDisposalTests
             source.SetHitPoints(5);
             source.SetMovePoints(16);
             Assert.True(transfer.Units.AddUnit(source));
-            _ = transfer.SelectedUnits.Add(0);
+            transfer.SelectedUnits.Add(0);
 
             Hero sourceHero = NewUnregisteredHero(unitId: 8_201);
             Assert.True(sourceHero.ExpandAbility(AbilityId.Walking));
             sourceHero.SetHitPoints(5);
             sourceHero.SetMovePoints(16);
             _ = transfer.Heroes.AddChild(sourceHero);
-            _ = transfer.SelectedHeroes.Add(0);
+            transfer.SelectedHeroes.Add(0);
             Item sourceItem = new(null) { Holder = EngineFixture.Engine, ItemType = ItemType.Head, Name = "Transfer helm", ItemId = sourceHero.UnitId };
             sourceItem.SetOwner(transfer.Items);
-            _ = transfer.SelectedItems.Add(0);
+            transfer.SelectedItems.Add(0);
 
             transfer.ExecuteSelection();
 

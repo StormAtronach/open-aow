@@ -47,13 +47,16 @@ public sealed class CampaignTransferSettings : EngineObject
     public UnitList Units { get; }
 
     private int _researchPercentage;
-    private readonly Int32List _spells;
+    private readonly List<int> _spells;
+
+    // The stored default of _spells, 0 from the constructor. A load keeps a different one.
+    private int _spellsDefault;
     private SpellId? _researchSpellId = null;
     private int _researchPointsLeft;
 
-    public Int32List SelectedHeroes { get; }
-    public Int32List SelectedItems { get; }
-    public Int32List SelectedUnits { get; }
+    public List<int> SelectedHeroes { get; }
+    public List<int> SelectedItems { get; }
+    public List<int> SelectedUnits { get; }
     public int SelectedTransferGold { get; private set; }
     public int SelectedTransferMana { get; private set; }
     public ByteList SelectedSpheres { get; }
@@ -80,7 +83,7 @@ public sealed class CampaignTransferSettings : EngineObject
         persister.Object("Heroes", objectValue: Heroes);
         persister.Object("Items", objectValue: Items);
         persister.Object("Units", objectValue: Units);
-        persister.Int32List(name: "Spells", list: _spells);
+        _spellsDefault = persister.Int32List(name: "Spells", list: _spells, defaultValue: _spellsDefault);
         _researchSpellId = persister.OptionalId("ResearchSpellId", value: _researchSpellId, width: IdWidth.Int32, fallback: 0);
         _researchPointsLeft = persister.Int32("ResearchPointsLeft", value: _researchPointsLeft);
         _researchPercentage = persister.Int32("ResearchPercentage", value: _researchPercentage);
@@ -304,7 +307,10 @@ public sealed class CampaignTransferSettings : EngineObject
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
             _researchPercentage = engineStrategicMap.Players.GetPlayers(player).MagicControl.ResearchPercentage;
             Player? players = engineStrategicMap.Players.GetPlayers(player);
-            _spells.Assign(players.MagicControl.Spells);
+            _spells.Clear();
+            _spells.AddRange(players.MagicControl.Spells);
+            // Assign copied the stored spell default with the items.
+            _spellsDefault = players.MagicControl.SpellsDefault;
             _researchSpellId = engineStrategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId;
             _researchPointsLeft = engineStrategicMap.Players.GetPlayers(player).MagicControl.ResearchPointsLeft;
             RandSeed = engineStrategicMap.Random(16777215);
@@ -332,7 +338,7 @@ public sealed class CampaignTransferSettings : EngineObject
         {
             int campaignTransferPoints = Items.GetItem(index).CampaignTransferPoints;
             TransferPointsLeft -= campaignTransferPoints;
-            _ = SelectedItems.Add(index);
+            SelectedItems.Add(index);
             return true;
         }
         else
@@ -344,7 +350,7 @@ public sealed class CampaignTransferSettings : EngineObject
     // Diplomacy.pas:1968
     public bool DeleteItem(int index)
     {
-        if (SelectedItems.Remove(index) != -1)
+        if (SelectedItems.Remove(index))
         {
             int campaignTransferPoints = Items.GetItem(index).CampaignTransferPoints;
             TransferPointsLeft += campaignTransferPoints;
@@ -363,7 +369,7 @@ public sealed class CampaignTransferSettings : EngineObject
         {
             int campaignTransferPoints = Heroes.GetHero(index).GetCampaignTransferPoints();
             TransferPointsLeft -= campaignTransferPoints;
-            _ = SelectedHeroes.Add(index);
+            SelectedHeroes.Add(index);
             return true;
         }
         else
@@ -375,7 +381,7 @@ public sealed class CampaignTransferSettings : EngineObject
     // Diplomacy.pas:1991
     public bool DeleteHero(int index)
     {
-        if (SelectedHeroes.Remove(index) != -1)
+        if (SelectedHeroes.Remove(index))
         {
             int campaignTransferPoints = Heroes.GetHero(index).GetCampaignTransferPoints();
             TransferPointsLeft += campaignTransferPoints;
@@ -394,7 +400,7 @@ public sealed class CampaignTransferSettings : EngineObject
         {
             int campaignTransferPoints = Units.GetUnit(index).GetCampaignTransferPoints();
             TransferPointsLeft -= campaignTransferPoints;
-            _ = SelectedUnits.Add(index);
+            SelectedUnits.Add(index);
             return true;
         }
         else
@@ -406,7 +412,7 @@ public sealed class CampaignTransferSettings : EngineObject
     // Diplomacy.pas:2014
     public bool DeleteUnit(int index)
     {
-        if (SelectedUnits.Remove(index) != -1)
+        if (SelectedUnits.Remove(index))
         {
             int campaignTransferPoints = Units.GetUnit(index).GetCampaignTransferPoints();
             TransferPointsLeft += campaignTransferPoints;
@@ -578,7 +584,11 @@ public sealed class CampaignTransferSettings : EngineObject
 
             strategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId = _researchSpellId;
             strategicMap.Players.GetPlayers(player).MagicControl.ResearchPointsLeft = _researchPointsLeft;
-            strategicMap.Players.GetPlayers(player).MagicControl.Spells.Assign(_spells);
+            List<int> spells = strategicMap.Players.GetPlayers(player).MagicControl.Spells;
+            spells.Clear();
+            spells.AddRange(_spells);
+            // Assign copied the stored spell default with the items.
+            strategicMap.Players.GetPlayers(player).MagicControl.SpellsDefault = _spellsDefault;
             Player? players = strategicMap.Players.GetPlayers(player);
             players.InitialGold += SelectedTransferGold;
             Player? fPlayersPlayers = strategicMap.Players.GetPlayers(player);
@@ -609,7 +619,7 @@ public sealed class CampaignTransferSettings : EngineObject
                         itemItem = Items.GetItem(fSelectedItemsItem).Copy<Item>(GetEngine());
                         if (leader.AutoPlaceItem(itemItem))
                         {
-                            SelectedItems.Delete(j);
+                            SelectedItems.RemoveAt(j);
                         }
 
                         itemItem.DisposeIfUnheld();
@@ -644,7 +654,7 @@ public sealed class CampaignTransferSettings : EngineObject
                         itemItem = Items.GetItem(item2).Copy<Item>(GetEngine());
                         if (hero.AutoPlaceItem(itemItem))
                         {
-                            SelectedItems.Delete(j);
+                            SelectedItems.RemoveAt(j);
                         }
 
                         itemItem.DisposeIfUnheld();

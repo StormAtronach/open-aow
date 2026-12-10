@@ -1,6 +1,5 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalSpells.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Magic.Abilities;
@@ -17,7 +16,7 @@ public sealed class ConcealAreaHexSprite(CustomNode owner) : FixedVisibleHexSpri
     private int _x;
     private int _y;
     private int _layer;
-    private readonly Int32List _hexes = [];
+    private readonly List<int> _hexes = [];
     private int _frame;
 
     // GlobalSpells.pas:205
@@ -89,7 +88,7 @@ public sealed class ConcealAreaHexSprite(CustomNode owner) : FixedVisibleHexSpri
             {
                 if (level.GetField(walk.X, walk.Y).GetExplored(StrategicMap.Current.SeatedPlayer))
                 {
-                    _ = _hexes.Add(walk.HexNumber);
+                    _hexes.Add(walk.HexNumber);
                 }
             }
 

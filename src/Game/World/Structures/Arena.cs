@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from Arena.pas.
 using System.Globalization;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
@@ -105,7 +104,7 @@ public partial class Arena(CustomNode owner) : Structure(owner)
     }
 
     // Arena.pas:159
-    public bool CanTrainUnits(PlayerId? player, Int32List units, ref string errorText)
+    public bool CanTrainUnits(PlayerId? player, List<int> units, ref string errorText)
     {
         bool result;
         if (units.Count != 0)
@@ -159,14 +158,15 @@ public partial class Arena(CustomNode owner) : Structure(owner)
     }
 
     // Arena.pas:194
-    public bool TrainUnits(PlayerId? player, Int32List units, out string errorText)
+    public bool TrainUnits(PlayerId? player, List<int> units, out string errorText)
     {
         errorText = "";
         if (CanTrainUnits(player, units, ref errorText) && !GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy())
         {
             ArenaTokenEvent tokenEvent = CreateTokenEvent();
             SetupTokenEvent(tokenEvent);
-            tokenEvent.UnitIds.Assign(units);
+            tokenEvent.UnitIds.Clear();
+            tokenEvent.UnitIds.AddRange(units);
             tokenEvent.Param = PlayerIdExtensions.ToOriginal(player);
             tokenEvent.Action = 1;
             GetEngine().StrategicMap.TokenManager.GetTokenControl(player).AddEvent(tokenEvent);
@@ -199,7 +199,7 @@ public partial class Arena(CustomNode owner) : Structure(owner)
             for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
             {
                 Troop? troop = army.Army.Units.GetUnit(i);
-                _ = log.UnitIds.Add(troop.UnitId);
+                log.UnitIds.Add(troop.UnitId);
                 if (UnitTrainCost(army.Army.Units.GetUnit(i)) != -1)
                 {
                     log.Trainable = (log.Trainable | (1 << i)).TruncateToByte();

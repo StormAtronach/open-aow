@@ -703,7 +703,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         {
             if ((selection & 1) != 0)
             {
-                _ = id.UnitIds.Add(troop.UnitId);
+                id.UnitIds.Add(troop.UnitId);
             }
 
             selection >>>= 1;

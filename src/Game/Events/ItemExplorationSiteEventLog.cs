@@ -1,6 +1,5 @@
 // Translated from ItemExpS.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Formats.Tree;
@@ -18,7 +17,11 @@ public partial class ItemExplorationSiteEventLog(CustomNode owner, EngineObject 
     // ItemExpS.pas:201
     public new const int ClassId = 132_085;
 
-    public Int32List ItemIds { get; } = [];
+    public List<int> ItemIds { get; } = [];
+
+    /// <summary>The stored default of <see cref="ItemIds"/>, 0 from the constructor. A load keeps a different one.</summary>
+    public int ItemIdsDefault { get; set; }
+
     public DelphiStringList Messages { get; } = [];
 
     public string Title { get; set; } = "";
@@ -32,7 +35,7 @@ public partial class ItemExplorationSiteEventLog(CustomNode owner, EngineObject 
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        persister.Int32List(name: "ItemIds", list: ItemIds);
+        ItemIdsDefault = persister.Int32List(name: "ItemIds", list: ItemIds, defaultValue: ItemIdsDefault);
         persister.Lines(name: "Messages", lines: Messages);
         Title = persister.String("Title", value: Title);
     }

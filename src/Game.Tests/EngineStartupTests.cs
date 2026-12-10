@@ -33,6 +33,8 @@ public sealed class EngineStartupTests
         "Aow.Game.Draw.Point3DList._list",
         "Aow.Game.GameEngine.EngineClasses",
         "Aow.Game.Magic.Abilities.AbilityControl.Abilities",
+        // An Int32List until issue 456.
+        "Aow.Game.Magic.Abilities.MultiLevelAbility.LevelCosts",
         "Aow.Game.Magic.Spells.SpellControl.RegisteredSpells",
         "Aow.Game.Net.PackageDataList._list",
         "Aow.Game.Net.TokenExecutor.TacticalBattleList",

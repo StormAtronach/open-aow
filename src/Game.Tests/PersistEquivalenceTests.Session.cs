@@ -251,7 +251,7 @@ public sealed partial class PersistEquivalenceTests
     public void ACampaignMatchesTheConverter()
     {
         Campaign campaign = new(null) { Holder = EngineFixture.Engine, CurrentScenarioId = 2, ScenarioStarted = true };
-        _ = campaign.CompletedScenarios.Add(1);
+        campaign.CompletedScenarios.Add(1);
         Check("Campaign", objectValue: campaign);
     }
 

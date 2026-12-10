@@ -120,10 +120,11 @@ public sealed class ResourcePayloadTests
     [Fact]
     public void AUnitIndexListCollectionIsItsFlatList()
     {
+        int[] items = [198, 201, 199, -1, -1, -1, -1, -1, 203, 200];
         using UnitIndexListCollection source = new();
-        source.Units.LoadFromStream(new MemoryStream(Flat(-1, items: [198, 201, 199, -1, -1, -1, -1, -1, 203, 200])));
+        source.Units.Items.AddRange(items);
         ObjectNode written = TreeWriter.Write(new Holder((persister, _) => GamePersistence.UnitIndexListCollection(persister, name: "Defenders", collection: source)), factory: Factory);
-        byte[] payload = Saved(source.Units.SaveToStream);
+        byte[] payload = Flat(-1, items);
         Assert.Equal(payload, Payload("StructureResource", property: "Defenders", tree: written));
         JsonObject document = DocumentBackend.Write(written, classValue: s_schema.Get("StructureResource"), s_schema, engine: "game");
         Assert.Equal("""{"groups": [[198, 201, 199], [203, 200]], "count": 10}""", Compact(document["Defenders"]));
@@ -131,7 +132,8 @@ public sealed class ResourcePayloadTests
         {
             using UnitIndexListCollection loaded = new();
             TreeReader.Read(tree, objectValue: new Holder((persister, _) => GamePersistence.UnitIndexListCollection(persister, name: "Defenders", collection: loaded)), factory: Factory);
-            Assert.Equal(payload, Saved(loaded.Units.SaveToStream));
+            Assert.Equal(items, loaded.Units.Items);
+            Assert.Equal(-1, loaded.Units.Default);
             Assert.Equal(3, loaded.GetCollectionCount(0));
             Assert.Equal(2, loaded.GetCollectionCount(1));
         }
@@ -271,13 +273,6 @@ public sealed class ResourcePayloadTests
         }
 
         return indices;
-    }
-
-    private static byte[] Saved(Action<Stream> save)
-    {
-        using MemoryStream memory = new();
-        save(memory);
-        return memory.ToArray();
     }
 
     // The tree of one stored payload, read by the direct path from its bytes.

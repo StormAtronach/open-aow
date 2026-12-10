@@ -703,7 +703,7 @@
         "Type": "Aow.Game.Draw.Images.ImageSequenceList"
       },
       "Engine.GamePack.AbilityControl.Abilities[46].LevelCosts": {
-        "Type": "Aow.Engine.Collections.Int32List"
+        "Type": "System.Collections.Generic.List`1[[System.Int32, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"
       },
       "Engine.GamePack.AbilityControl.Abilities[46].SfxLibrary": {
         "Type": "Aow.Game.Audio.SfxLibrary"
@@ -751,7 +751,7 @@
         "Type": "Aow.Game.Draw.Images.ImageSequenceList"
       },
       "Engine.GamePack.AbilityControl.Abilities[50].LevelCosts": {
-        "Type": "Aow.Engine.Collections.Int32List"
+        "Type": "System.Collections.Generic.List`1[[System.Int32, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"
       },
       "Engine.GamePack.AbilityControl.Abilities[50].SfxLibrary": {
         "Type": "Aow.Game.Audio.SfxLibrary"
@@ -769,7 +769,7 @@
         "Type": "Aow.Game.Draw.Images.ImageSequenceList"
       },
       "Engine.GamePack.AbilityControl.Abilities[52].LevelCosts": {
-        "Type": "Aow.Engine.Collections.Int32List"
+        "Type": "System.Collections.Generic.List`1[[System.Int32, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"
       },
       "Engine.GamePack.AbilityControl.Abilities[52].SfxLibrary": {
         "Type": "Aow.Game.Audio.SfxLibrary"
@@ -76445,7 +76445,7 @@
         "Type": "Aow.Game.Draw.Images.ImageSequenceList"
       },
       "Engine.GamePack.AbilityControl.Abilities[46].LevelCosts": {
-        "Type": "Aow.Engine.Collections.Int32List"
+        "Type": "System.Collections.Generic.List`1[[System.Int32, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"
       },
       "Engine.GamePack.AbilityControl.Abilities[46].SfxLibrary": {
         "Type": "Aow.Game.Audio.SfxLibrary"
@@ -76493,7 +76493,7 @@
         "Type": "Aow.Game.Draw.Images.ImageSequenceList"
       },
       "Engine.GamePack.AbilityControl.Abilities[50].LevelCosts": {
-        "Type": "Aow.Engine.Collections.Int32List"
+        "Type": "System.Collections.Generic.List`1[[System.Int32, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"
       },
       "Engine.GamePack.AbilityControl.Abilities[50].SfxLibrary": {
         "Type": "Aow.Game.Audio.SfxLibrary"
@@ -76511,7 +76511,7 @@
         "Type": "Aow.Game.Draw.Images.ImageSequenceList"
       },
       "Engine.GamePack.AbilityControl.Abilities[52].LevelCosts": {
-        "Type": "Aow.Engine.Collections.Int32List"
+        "Type": "System.Collections.Generic.List`1[[System.Int32, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"
       },
       "Engine.GamePack.AbilityControl.Abilities[52].SfxLibrary": {
         "Type": "Aow.Game.Audio.SfxLibrary"

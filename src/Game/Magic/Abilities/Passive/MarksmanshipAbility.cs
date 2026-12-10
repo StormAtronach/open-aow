@@ -1,4 +1,5 @@
 // Translated from PassiveAb.pas.
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 namespace Aow.Game.Magic.Abilities.Passive;
@@ -14,10 +15,11 @@ public class MarksmanshipAbility : MultiLevelAbility
         AbilityId = AbilityId.Marksmanship;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;
         MaxLevel = 4;
-        LevelCosts[1] = 5;
-        LevelCosts[2] = 5;
-        LevelCosts[3] = 5;
-        LevelCosts[4] = 5;
+        // Level 0 has no cost. The first write grows the list and fills level 0 with 0, as TIntegerList.Put does.
+        LevelCosts.SetGrowing(1, value: 5, fill: 0);
+        LevelCosts.SetGrowing(2, value: 5, fill: 0);
+        LevelCosts.SetGrowing(3, value: 5, fill: 0);
+        LevelCosts.SetGrowing(4, value: 5, fill: 0);
     }
 
     // PassiveAb.pas:1398

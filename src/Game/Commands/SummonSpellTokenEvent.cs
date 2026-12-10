@@ -20,7 +20,7 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
     // SummonSpells.pas:171
     public new const int ClassId = 135_947;
 
-    public UnitIndexList UnitIndices { get; } = [];
+    public UnitIndexList UnitIndices { get; } = new();
 
     // SummonSpells.pas:165
     public override void Dispose() => base.Dispose();
@@ -44,7 +44,7 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         for (int i = 0, last = UnitIndices.Count - 1; i <= last; i++)
         {
             Unit u = new(null) { Holder = CreationHolder() };
-            int unitIndex = UnitIndices[i];
+            int unitIndex = UnitIndices.Items[i];
             u.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex));
             using (u.PinOperation())
             {
