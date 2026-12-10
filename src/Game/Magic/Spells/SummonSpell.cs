@@ -26,7 +26,7 @@ public class SummonSpell : Spell
     // SummonSpells.pas:241
     public SummonSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        UnitIndices = [];
+        UnitIndices = new UnitIndexList();
         SpellType = SpellType.Global;
         AIBasePriority = -1;
     }
@@ -102,8 +102,9 @@ public class SummonSpell : Spell
     public virtual void SetupSummonSpellTokenEvent(SummonSpellTokenEvent eventValue)
     {
         int random = Random(UnitIndices.Count);
-        int unitIndex = UnitIndices[random];
-        _ = eventValue.UnitIndices.Add(unitIndex);
+        // A spell without units draws Random(0), which is 0, and reads the default -1 past the end.
+        int unitIndex = UnitIndices.GetUnitIndex(random);
+        eventValue.UnitIndices.Items.Add(unitIndex);
     }
 
     // SummonSpells.pas:283
@@ -111,7 +112,8 @@ public class SummonSpell : Spell
     {
         get
         {
-            int unitIndex = UnitIndices[0];
+            // A spell without units reads the default -1 past the end.
+            int unitIndex = UnitIndices.GetUnitIndex(0);
             return GetEngine().GamePack.AbilityControl.GetAbility<SummonedAbility>(AbilityId.Summoned).UnitIndexToAIUpkeepPriority(unitIndex);
         }
     }

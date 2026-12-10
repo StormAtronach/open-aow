@@ -15,7 +15,7 @@ public class SummonFireSprite : SummonSpell
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Fire;
-        _ = UnitIndices.Add(228);
+        UnitIndices.Items.Add(228);
         CastDuration = 10;
         AIBasePriority = 200;
     }

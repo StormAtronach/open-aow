@@ -361,6 +361,16 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
         DataLoaded = true;
     }
 
+    internal override void ReadDiscardableFrom(Stream stream)
+    {
+        for (int i = 0, last = Count - 1; i <= last; i++)
+        {
+            Images[i].ReadDiscardableFrom(stream);
+        }
+
+        DataLoaded = true;
+    }
+
     public int Count { get; internal set; }
 
     public LibraryImage this[int index] => GetImage(index);

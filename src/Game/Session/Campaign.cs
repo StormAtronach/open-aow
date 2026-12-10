@@ -40,7 +40,10 @@ public class Campaign : EngineObject
 
     public MemoryStream Stream { get; }
     public AoWCampaignScenarioList Scenarios { get; }
-    public Int32List CompletedScenarios { get; }
+    public List<int> CompletedScenarios { get; }
+
+    /// <summary>The stored default of <see cref="CompletedScenarios"/>, 0 from the constructor. A load keeps a different one.</summary>
+    public int CompletedScenariosDefault { get; private set; }
     public ByteList RaceHistory { get; }
 
     public bool ScenarioStarted { get; set; }
@@ -88,7 +91,7 @@ public class Campaign : EngineObject
         persister.Object("Scenarios", objectValue: Scenarios);
         _name = persister.String("Name", value: _name);
         CurrentScenarioId = persister.Int32("CurrentScenarioId", value: CurrentScenarioId);
-        persister.Int32List(name: "CompletedScenarios", list: CompletedScenarios);
+        CompletedScenariosDefault = persister.Int32List(name: "CompletedScenarios", list: CompletedScenarios, defaultValue: CompletedScenariosDefault);
         ScenarioStarted = persister.Boolean("ScenarioStarted", value: ScenarioStarted);
         persister.ByteList(name: "RaceHistory", list: RaceHistory);
         PlayMode = persister.Enum("PlayMode", value: PlayMode);
@@ -173,7 +176,7 @@ public class Campaign : EngineObject
                     {
                         if (GetEngine().StrategicMap.Players.GetPlayers(i).MagicControl.Spells.IndexOf(j) == -1)
                         {
-                            _ = GetEngine().StrategicMap.Players.GetPlayers(i).MagicControl.Spells.Add(j);
+                            GetEngine().StrategicMap.Players.GetPlayers(i).MagicControl.Spells.Add(j);
                         }
                     }
                 }
@@ -286,7 +289,7 @@ public class Campaign : EngineObject
     public virtual void FinishScenario()
     {
         ScenarioStarted = false;
-        _ = CompletedScenarios.Add(CurrentScenarioId);
+        CompletedScenarios.Add(CurrentScenarioId);
         TransferSettings.Retrieve();
         Stream.Clear();
         StrategicMap strategicMap = GetEngine().StrategicMap;

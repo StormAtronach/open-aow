@@ -2,7 +2,6 @@
 // Translated from AoWE.pas.
 using Aow.Engine;
 
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -18,7 +17,10 @@ public class HuntAIGroup(CustomNode owner) : AIGroup(owner), IAIGroupClass
     // AIGroup.pas:1442
     public new const int ClassId = 136_288;
 
-    public Int32List TargetUnitIds { get; } = [];
+    public List<int> TargetUnitIds { get; } = [];
+
+    /// <summary>The stored default of <see cref="TargetUnitIds"/>, 0 from the constructor. A load keeps a different one.</summary>
+    public int TargetUnitIdsDefault { get; private set; }
 
     // AIGroup.pas:1436
     public override void Dispose() => base.Dispose();
@@ -27,7 +29,7 @@ public class HuntAIGroup(CustomNode owner) : AIGroup(owner), IAIGroupClass
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        persister.Int32List(name: "TargetUnitIds", list: TargetUnitIds);
+        TargetUnitIdsDefault = persister.Int32List(name: "TargetUnitIds", list: TargetUnitIds, defaultValue: TargetUnitIdsDefault);
     }
 
     // AIGroup.pas:1457
@@ -38,7 +40,7 @@ public class HuntAIGroup(CustomNode owner) : AIGroup(owner), IAIGroupClass
         while (i != 0)
         {
             i -= 1;
-            Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(TargetUnitIds.List[i]);
+            Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(TargetUnitIds[i]);
             // { Original bug: each entry overwrites the result, including earlier matches. }
             result = troop is not null && player == troop.Player;
         }

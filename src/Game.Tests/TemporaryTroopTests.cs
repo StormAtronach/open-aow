@@ -1,4 +1,3 @@
-using Aow.Engine.Collections;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
@@ -215,7 +214,7 @@ public sealed class TemporaryTroopTests
         _ = list.AddUnit(kept);
         _ = kept.Release();
         Unit? scratch = null;
-        Int32List indexes = [];
+        UnitIndexList indexes = new();
         int filled = RandomUnits.FillWithRandomUnits(indexes, units: list.Units, level: 1, value: 0, types: UnitTypes.None, scratchEnded: unit => scratch = unit);
 
         Assert.Equal(0, filled);

@@ -53,7 +53,7 @@ internal static class Program
         List<DroppedObject> dropped = [];
         bool gameplay = false;
         bool writeManifest = false;
-        int turns = 0, seed = 123456789, firstDay = 0, day = 0;
+        int turns = 0, seed = HostRequest.ShippedSeed, firstDay = 0, day = 0;
         long frames = 0;
         bool tactical = false, ended = false, complete = false;
         bool exerciseItems = false;
@@ -214,7 +214,7 @@ internal static class Program
                 }
             }
             Startup.InitializeAll();
-            GameEngine engine = Startup.CreateEngine(new HeadlessPlayerInput());
+            GameEngine engine = Startup.CreateEngine(request.SpellSweep ? new SpellSweepPlayerInput() : new HeadlessPlayerInput());
             NullSoundSystem.Install();
             CombatClasses.Register(engine);
             // FormCreate loads the release set before any campaign or map load. The transfer list
@@ -504,6 +504,14 @@ internal static class Program
                 }
 
                 HostLog.Information(logger, text: "activating map");
+                if (request.SpellSweep)
+                {
+                    // NewDay on the first day copies RandSeed into InitialRandomSeed and DefendersSeed.
+                    // Randomize is suppressed, so the copy is whatever RandSeed holds at activation.
+                    // Writes between the host seed and this point move it. The requested seed is written again here.
+                    DelphiRandom.RandSeed = seed;
+                }
+
                 map.Activate();
                 if (cpuHumans && !HeadlessHooks.SuppressAI)
                 {
@@ -512,91 +520,101 @@ internal static class Program
 
                 HostLog.Information(logger, text: "map activated");
                 CheckTodos();
-                // A PBEM turn saves at its own points. The loaded state is the first one.
-                if (saves.Count == 0 && pbemTurn is null)
+                // The spell sweep casts on the loaded map and stops. It writes no day save and plays no turn.
+                if (request.SpellSweep)
                 {
-                    Save(map.PlayerControl);
+                    HeadlessHooks.SuppressAI = true;
+                    SpellSweep.Run(map, fromIndex: request.SpellFrom);
+                    complete = true;
                 }
-
-                if (pbemTurn is null)
+                else
                 {
-                    PlaceScene();
+                    // A PBEM turn saves at its own points. The loaded state is the first one.
+                    if (saves.Count == 0 && pbemTurn is null)
+                    {
+                        Save(map.PlayerControl);
+                    }
+
+                    if (pbemTurn is null)
+                    {
+                        PlaceScene();
+                    }
+
+                    TacticalInput.Install(map, viewer);
+                    Stopwatch watchdog = Stopwatch.StartNew();
+                    int previous = day;
+                    while (!ended && (injector is null || !injector.IsStalled) && (pbemTurn is null ? map.Day < firstDay + turns : !pbemTurn.IsHandedOff))
+                    {
+                        frames++;
+                        if (frames <= 3 || frames % 1000000 == 0)
+                        {
+                            Player player = map.Players.GetPlayers(map.CurrentPlayer);
+                            HostLog.Information(logger, text: $"frame {frames}, map {(ulong)map.Status:X}, player {PlayerIdExtensions.ToOriginal(map.CurrentPlayer)}, busy {player.GetBusy()}, ready {map.TokenManager.PlayerReady(map.CurrentPlayer)}, AI locks {map.AILockCount}/{map.AIExecutor.LockCount}, AI {(ulong)map.AIExecutor.Status:X}, phase {player.AIControl.Phase}, actions {player.AIControl.Actions.Count}");
+                        }
+                        if (randomTrace is not null && frames % 100000 == 0 && map.CombatMap is CombatMap tacticalMap)
+                        {
+                            HostLog.Information(logger, text: $"combat frame {tacticalMap.Frame}, status {(ulong)tacticalMap.Status:X}, player {tacticalMap.CurrentCombatPlayer}, end pending {tacticalMap.EndTurnPending}, AI {tacticalMap.AI.Status}, effects {tacticalMap.Effects.Count}, result {tacticalMap.Combat.CombatResult}");
+                        }
+
+                        // The native frame draws the scene (THSMapViewer.ShowScene), which hands the map the
+                        // viewer's size. The headless host draws nothing, so a new width goes to the map here.
+                        pbemTurn?.Layout.Observe(frames, isHumanSeated: map.SeatedPlayer is { } seated && map.Players.GetPlayers(seated)?.PlayerType == PlayerType.Human);
+                        if (pbemTurn?.Layout.Width(viewportWidth) is int width && width != viewer.SceneWidth)
+                        {
+                            viewer.SceneWidth = width;
+                            viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel);
+                        }
+
+                        pbemTurn?.BeforeFrame(frames, saveLoaded: () => SaveAs("pbem-loaded.asg", control: map.PlayerControl));
+                        injector?.Step();
+                        if (injector?.IsStalled == true)
+                        {
+                            HostLog.Information(logger, text: $"replay stalled: {injector.StallReason}");
+                            break;
+                        }
+
+                        map.NewFrame();
+                        if (injector?.IsStalled == true)
+                        {
+                            HostLog.Information(logger, text: $"replay stalled: {injector.StallReason}");
+                            break;
+                        }
+
+                        CheckTodos();
+                        if (day != previous)
+                        {
+                            previous = day;
+                            watchdog.Restart();
+                        }
+                        if (watchdog.Elapsed > TimeSpan.FromMinutes(5))
+                        {
+                            string waiting = injector is not null ? $", replay {injector.DescribeWaitingStep()}" : "";
+                            throw new TimeoutException($"no day transition for five minutes at day {map.Day}, frame {frames}{waiting}");
+                        }
+                    }
+                    if (injector is null)
+                    {
+                        directed?.AssertKnownResults(turns);
+                    }
+                    campaignVictory?.Finish();
+                    if (campaignVictory?.FinishedName is { } finishedName)
+                    {
+                        // FinishScenario saved the campaign in the run's Save folder. The native harness
+                        // copies the same file as finished-day-NN.acg.
+                        string name = $"finished-day-{campaignVictory.Day:D2}.acg";
+                        string file = Path.Combine(output, name);
+                        using (Stream source = RtlHost.Files.Open($"{engine.StartupDirectory}Save\\{finishedName}", mode: FileOpenMode.Read))
+                        using (FileStream target = File.Create(file))
+                        {
+                            source.CopyTo(target);
+                        }
+
+                        saves.Add(new { day = campaignVictory.Day, file = name, saved_as = finishedName, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) });
+                        HostLog.Information(logger, text: $"campaign seat {campaignVictory.Seat} won on day {campaignVictory.Day}: {finishedName} as {name}");
+                    }
+
+                    complete = pbemTurn is null ? ended || saves.Count >= turns + 1 : pbemTurn.IsHandedOff;
                 }
-
-                TacticalInput.Install(map, viewer);
-                Stopwatch watchdog = Stopwatch.StartNew();
-                int previous = day;
-                while (!ended && (injector is null || !injector.IsStalled) && (pbemTurn is null ? map.Day < firstDay + turns : !pbemTurn.IsHandedOff))
-                {
-                    frames++;
-                    if (frames <= 3 || frames % 1000000 == 0)
-                    {
-                        Player player = map.Players.GetPlayers(map.CurrentPlayer);
-                        HostLog.Information(logger, text: $"frame {frames}, map {(ulong)map.Status:X}, player {PlayerIdExtensions.ToOriginal(map.CurrentPlayer)}, busy {player.GetBusy()}, ready {map.TokenManager.PlayerReady(map.CurrentPlayer)}, AI locks {map.AILockCount}/{map.AIExecutor.LockCount}, AI {(ulong)map.AIExecutor.Status:X}, phase {player.AIControl.Phase}, actions {player.AIControl.Actions.Count}");
-                    }
-                    if (randomTrace is not null && frames % 100000 == 0 && map.CombatMap is CombatMap tacticalMap)
-                    {
-                        HostLog.Information(logger, text: $"combat frame {tacticalMap.Frame}, status {(ulong)tacticalMap.Status:X}, player {tacticalMap.CurrentCombatPlayer}, end pending {tacticalMap.EndTurnPending}, AI {tacticalMap.AI.Status}, effects {tacticalMap.Effects.Count}, result {tacticalMap.Combat.CombatResult}");
-                    }
-
-                    // The native frame draws the scene (THSMapViewer.ShowScene), which hands the map the
-                    // viewer's size. The headless host draws nothing, so a new width goes to the map here.
-                    pbemTurn?.Layout.Observe(frames, isHumanSeated: map.SeatedPlayer is { } seated && map.Players.GetPlayers(seated)?.PlayerType == PlayerType.Human);
-                    if (pbemTurn?.Layout.Width(viewportWidth) is int width && width != viewer.SceneWidth)
-                    {
-                        viewer.SceneWidth = width;
-                        viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel);
-                    }
-
-                    pbemTurn?.BeforeFrame(frames, saveLoaded: () => SaveAs("pbem-loaded.asg", control: map.PlayerControl));
-                    injector?.Step();
-                    if (injector?.IsStalled == true)
-                    {
-                        HostLog.Information(logger, text: $"replay stalled: {injector.StallReason}");
-                        break;
-                    }
-
-                    map.NewFrame();
-                    if (injector?.IsStalled == true)
-                    {
-                        HostLog.Information(logger, text: $"replay stalled: {injector.StallReason}");
-                        break;
-                    }
-
-                    CheckTodos();
-                    if (day != previous)
-                    {
-                        previous = day;
-                        watchdog.Restart();
-                    }
-                    if (watchdog.Elapsed > TimeSpan.FromMinutes(5))
-                    {
-                        string waiting = injector is not null ? $", replay {injector.DescribeWaitingStep()}" : "";
-                        throw new TimeoutException($"no day transition for five minutes at day {map.Day}, frame {frames}{waiting}");
-                    }
-                }
-                if (injector is null)
-                {
-                    directed?.AssertKnownResults(turns);
-                }
-                campaignVictory?.Finish();
-                if (campaignVictory?.FinishedName is { } finishedName)
-                {
-                    // FinishScenario saved the campaign in the run's Save folder. The native harness
-                    // copies the same file as finished-day-NN.acg.
-                    string name = $"finished-day-{campaignVictory.Day:D2}.acg";
-                    string file = Path.Combine(output, name);
-                    using (Stream source = RtlHost.Files.Open($"{engine.StartupDirectory}Save\\{finishedName}", mode: FileOpenMode.Read))
-                    using (FileStream target = File.Create(file))
-                    {
-                        source.CopyTo(target);
-                    }
-
-                    saves.Add(new { day = campaignVictory.Day, file = name, saved_as = finishedName, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) });
-                    HostLog.Information(logger, text: $"campaign seat {campaignVictory.Seat} won on day {campaignVictory.Day}: {finishedName} as {name}");
-                }
-
-                complete = pbemTurn is null ? ended || saves.Count >= turns + 1 : pbemTurn.IsHandedOff;
 
                 HostLog.Information(logger, text: $"complete: {complete}, day {day}, turns {day - firstDay}, frames {frames}, TODOs reached {todos.Count}, dialogs {host.DialogCount}, game ended {ended}, invariant checks {InvariantChecks.CheckCount} in {InvariantChecks.CheckTime.TotalMilliseconds:F1} ms, violations {invariantViolations.Count}");
             }

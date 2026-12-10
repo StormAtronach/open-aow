@@ -150,7 +150,7 @@ public class CheatTokenEvent(CustomNode owner) : TokenEvent(owner)
                         {
                             if (gamePack.SpellControl[SpellId.FromInt32(j)] is not null)
                             {
-                                _ = player.MagicControl.Spells.Add(j);
+                                player.MagicControl.Spells.Add(j);
                             }
                         }
                     }

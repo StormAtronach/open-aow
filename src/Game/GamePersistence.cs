@@ -67,14 +67,14 @@ public static class GamePersistence
     /// is -1. A stored default that differs from it is kept.
     /// </summary>
     public static void UnitIndexList(this IPersister persister, string name, UnitIndexList list)
-        => persister.Int32List(name, list);
+        => list.Default = persister.Int32List(name, list: list.Items, defaultValue: list.Default);
 
     /// <summary>
     /// A TUnitIndexListCollection stream: the flat TUnitIndexList of its groups. The document
     /// cuts it into groups of the schema's size.
     /// </summary>
     public static void UnitIndexListCollection(this IPersister persister, string name, UnitIndexListCollection collection)
-        => persister.Int32List(name, list: collection.Units);
+        => persister.UnitIndexList(name, list: collection.Units);
 
     /// <summary>
     /// A TImageSequenceList stream (Delphi <c>rwStreamProc</c> with <c>LoadFromStream</c> and

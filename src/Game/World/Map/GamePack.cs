@@ -412,23 +412,23 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     // Ability.PAS:109
     public int RetrieveHssCrc()
     {
-        Int32List crCs = [];
+        List<int> crCs = [];
         string path = ExtractFilePath(GetEngine().HssFileName);
         // { Original includes ABILITY.PFS twice and does not free CRCs on a read error. }
-        _ = crCs.Add(GetFileCrc($"{path}ABILITY.PFS", atEnd: false));
-        _ = crCs.Add(GetFileCrc($"{path}ABILITY.PFS", atEnd: false));
-        _ = crCs.Add(GetFileCrc($"{path}UNITRES.PFS", atEnd: false));
-        _ = crCs.Add(GetFileCrc($"{path}UNITGFX.PFS", atEnd: false));
-        _ = crCs.Add(GetFileCrc($"{path}HERORES.PFS", atEnd: false));
-        _ = crCs.Add(GetFileCrc($"{path}ITEMGFX.PFS", atEnd: false));
-        _ = crCs.Add(GetFileCrc($"{path}FACERES.PFS", atEnd: false));
-        _ = crCs.Add(GetFileCrc($"{path}COMB_RES.PFS", atEnd: false));
-        _ = crCs.Add(GetFileCrc($"{path}SPELLS.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}ABILITY.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}ABILITY.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}UNITRES.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}UNITGFX.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}HERORES.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}ITEMGFX.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}FACERES.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}COMB_RES.PFS", atEnd: false));
+        crCs.Add(GetFileCrc($"{path}SPELLS.PFS", atEnd: false));
         // The scenario set's stored CRC is the tail of its engine image, so an own document agrees
         // with its original (own-formats.md 4.1). A document with no image has no stored CRC and
         // the call refuses through the packet profile. The PFS files keep their original bytes.
-        _ = crCs.Add(FileBoundary.ImageTailInt32(FileBoundary.ReadName($"{path}RELEASE.HSS"), profile: GameProfile.ScenarioSet));
-        int result = EngineServices.GetCrc32(MemoryMarshal.AsBytes(crCs.List.AsSpan()), size: crCs.Count * 4);
+        crCs.Add(FileBoundary.ImageTailInt32(FileBoundary.ReadName($"{path}RELEASE.HSS"), profile: GameProfile.ScenarioSet));
+        int result = EngineServices.GetCrc32(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(crCs)), size: crCs.Count * 4);
         return result;
     }
 

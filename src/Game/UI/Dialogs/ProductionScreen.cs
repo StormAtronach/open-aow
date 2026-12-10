@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWProdScreen.pas.
 using System.Globalization;
-using Aow.Engine.Collections;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Events;
@@ -89,7 +88,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
     private int _queueIndex;
     private int _mode;
     private CombatMap? _preview;
-    private Int32List _images;
+    private List<int> _images;
 
     // AoWProdScreen.pas:590
     public void FreePreview()
@@ -119,7 +118,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         GamePack gamePack = UI.Engine.GamePack;
         int graphics = gamePack.UnitResources.GetUnitResource(index).UnitGraphicsResourceIndex;
         _ = gamePack.UnitGraphicsResources.GetUnitGraphicsResource(graphics).AddRef();
-        _ = _images.Add(graphics);
+        _images.Add(graphics);
     }
 
     // AoWProdScreen.pas:617
@@ -609,7 +608,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
     public void ProductionScreenCreate() => _images = [];
 
     // AoWProdScreen.pas:226
-    public void ProductionScreenDestroy() => _images?.Dispose();
+    public void ProductionScreenDestroy() => _images?.Clear();
 
     // AoWProdScreen.pas:231
     public void ActivityChange(CheckBox sender, int slot)

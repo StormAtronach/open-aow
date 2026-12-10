@@ -48,7 +48,7 @@ internal static class ScenarioOffers
         }
 
         List<ScenarioOffer> offers = [];
-        foreach (int id in OfferedIds(current.Paths.Get(0), second: current.Paths.Get(1), third: current.Paths.Get(2)))
+        foreach (int id in OfferedIds(current.GetPath(0), second: current.GetPath(1), third: current.GetPath(2)))
         {
             int index = campaign.Scenarios.IndexOfId(id);
             WorldMapCampaignScenario? next = index < 0 ? null : campaign.Scenarios.GetScenario<WorldMapCampaignScenario>(index);

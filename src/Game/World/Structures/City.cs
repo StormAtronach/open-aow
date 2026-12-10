@@ -2088,18 +2088,18 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
             RaceResource? raceResource = GetEngine().GamePack.RaceResources.GetRaceResource(Race);
             for (int i = raceResource.UnitIndexes.Count - 1; i >= 0; i--)
             {
-                if (raceResource.UnitIndexes[i] != -1)
+                if (raceResource.UnitIndexes.Items[i] != -1)
                 {
-                    int unitIndex = raceResource.UnitIndexes[i];
+                    int unitIndex = raceResource.UnitIndexes.Items[i];
                     if (Production.UnitProductions.IndexOf(unitIndex) == -1)
                     {
-                        int unitIndex2 = raceResource.UnitIndexes[i];
+                        int unitIndex2 = raceResource.UnitIndexes.Items[i];
                         UnitResource? unitResource = GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex2);
                         int unitLevel = UnitLevelToCityLevel(unitResource.Level);
                         if (unitLevel != -1 && unitLevel <= UpgradeLevel)
                         {
-                            bool researched = unitLevel == 1 && !(raceResource.SpecialUnitIndexes.Count >= 4 && raceResource.UnitIndexes[i] == raceResource.SpecialUnitIndexes[3]);
-                            int unitIndex3 = raceResource.UnitIndexes[i];
+                            bool researched = unitLevel == 1 && !(raceResource.SpecialUnitIndexes.Count >= 4 && raceResource.UnitIndexes.Items[i] == raceResource.SpecialUnitIndexes.Items[3]);
+                            int unitIndex3 = raceResource.UnitIndexes.Items[i];
                             Production.UnitProductions.Add(unitIndex3, researched);
                         }
                     }
@@ -2507,7 +2507,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         if (gamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex) is not null)
         {
             number = gamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).Level * 2;
-            if (s_sortingCity.Race != -1 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Count > 3 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes[3] == unitProduction.UnitIndex)
+            if (s_sortingCity.Race != -1 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Count > 3 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Items[3] == unitProduction.UnitIndex)
             {
                 number++;
             }
@@ -2521,7 +2521,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         if (gamePack.UnitResources.GetUnitResource(unitProduction2.UnitIndex) is not null)
         {
             number2 = gamePack.UnitResources.GetUnitResource(unitProduction2.UnitIndex).Level * 2;
-            if (s_sortingCity.Race != -1 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Count > 3 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes[3] == unitProduction2.UnitIndex)
+            if (s_sortingCity.Race != -1 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Count > 3 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Items[3] == unitProduction2.UnitIndex)
             {
                 number2++;
             }

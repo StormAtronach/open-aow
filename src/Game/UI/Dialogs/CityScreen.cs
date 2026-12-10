@@ -2,7 +2,6 @@
 // Translated from AoWCityScreen.pas.
 using System.Collections.Immutable;
 using System.Globalization;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
@@ -120,7 +119,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     private int _mode;
     private MigrationList? _migrations;
     private int _migrationSort;
-    private Int32List _images;
+    private List<int> _images;
 
     // AoWCityScreen.pas:748
     public void FreePreview()
@@ -150,7 +149,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         GamePack gamePack = UI.Engine.GamePack;
         int graphics = gamePack.UnitResources.GetUnitResource(index).UnitGraphicsResourceIndex;
         _ = gamePack.UnitGraphicsResources.GetUnitGraphicsResource(graphics).AddRef();
-        _ = _images.Add(graphics);
+        _images.Add(graphics);
     }
 
     // AoWCityScreen.pas:775
@@ -826,7 +825,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     public void CityScreenCreate() => _images = [];
 
     // AoWCityScreen.pas:297
-    public void CityScreenDestroy() => _images?.Dispose();
+    public void CityScreenDestroy() => _images?.Clear();
 
     // AoWCityScreen.pas:302
     public void ActivityChange(CheckBox sender, int slot)

@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWRelations.pas.
 using System.Globalization;
-using Aow.Engine.Collections;
 
 using Aow.Game.Draw;
 
@@ -127,8 +126,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
     public int InfoRace { get; private set; }
     public PlayerId? SelectedPlayer { get; private set; } = PlayerId.Independent;
     public int SelectedRace { get; private set; }
-    public Int32List Players { get; private set; }
-    public Int32List Races { get; private set; }
+    public List<int> Players { get; private set; }
+    public List<int> Races { get; private set; }
     public List<Image> FImages { get; private set; }
     public List<CheckBox> FChecks { get; private set; }
 
@@ -150,7 +149,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         {
             if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)i)) != -1 && strategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing)
             {
-                _ = Players.Add(i);
+                Players.Add(i);
             }
         }
 
@@ -188,7 +187,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         {
             if (strategicMap.Races.GetRace(i).Enabled)
             {
-                _ = Races.Add(i);
+                Races.Add(i);
             }
         }
 
@@ -612,8 +611,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         _actions?.Dispose();
         FImages?.Clear();
         FChecks?.Clear();
-        Players?.Dispose();
-        Races?.Dispose();
+        Players?.Clear();
+        Races?.Clear();
     }
 
     // AoWRelations.pas:604

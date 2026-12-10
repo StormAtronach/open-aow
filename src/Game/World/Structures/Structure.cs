@@ -454,7 +454,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             if (attackers.GetUnit(i).Player != PlayerId.Independent)
             {
                 Troop? troop = attackers.GetUnit(i);
-                _ = group.TargetUnitIds.Add(troop.UnitId);
+                group.TargetUnitIds.Add(troop.UnitId);
             }
         }
 
@@ -655,11 +655,11 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         int collection = Resource.Defenders.GetRandomCollection();
         if (collection != -1)
         {
-            UnitIndexList indexes = [];
+            UnitIndexList indexes = new();
             UnitIndexListCollection unitIndexListCollection = Resource.Defenders;
             for (int i = unitIndexListCollection.GetCollectionCount(collection) - 1; i >= 0; i--)
             {
-                _ = indexes.Add(unitIndexListCollection.GetU(collection, index: i));
+                indexes.Items.Add(unitIndexListCollection.GetU(collection, index: i));
             }
 
             _ = RandomUnits.FillWithRandomUnits(indexes, units.Units, level: 4, value: Resource.RazeDefenderBudget, types: UnitTypes.Humanoid | UnitTypes.Creature | UnitTypes.Machine);

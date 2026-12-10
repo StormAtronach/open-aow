@@ -82,8 +82,8 @@ public abstract record DiplomaticProposal
     // The line of the actions list (Diplomacy.pas:505).
     public virtual string Name(DiplomaticAction action) => "";
 
-    // The logbook line (Diplomacy.pas:1265).
-    public virtual string LogText(DiplomaticAction action) => "DiplomaticActionEventLog";
+    // The logbook line (Diplomacy.pas:1265). A kind past 9 assigns the literal at 0x5572f768.
+    public virtual string LogText(DiplomaticAction action) => "TDiplomaticActionEventLog";
 
     // The sample played when the proposal enters a logbook (Diplomacy.pas:1208).
     public virtual string LoggedSample => "SFX\\EVENTS\\MESSAGE.WAV";

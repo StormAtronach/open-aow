@@ -39,20 +39,20 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
         switch (Faction)
         {
             case 0:
-                _ = control.Items.Add(4);
-                _ = control.Items.Add(6);
-                _ = control.Items.Add(5);
-                _ = control.Items.Add(2);
-                _ = control.Items.Add(1);
-                _ = control.Items.Add(3);
+                control.Items.Add(4);
+                control.Items.Add(6);
+                control.Items.Add(5);
+                control.Items.Add(2);
+                control.Items.Add(1);
+                control.Items.Add(3);
                 break;
             case 1:
-                _ = control.Items.Add(8);
-                _ = control.Items.Add(9);
-                _ = control.Items.Add(10);
-                _ = control.Items.Add(2);
-                _ = control.Items.Add(1);
-                _ = control.Items.Add(3);
+                control.Items.Add(8);
+                control.Items.Add(9);
+                control.Items.Add(10);
+                control.Items.Add(2);
+                control.Items.Add(1);
+                control.Items.Add(3);
                 break;
             default:
                 break;

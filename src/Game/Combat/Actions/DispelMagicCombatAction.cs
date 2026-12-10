@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -16,7 +15,10 @@ namespace Aow.Game.Combat.Actions;
 public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
 {
 
-    public Int32List EnchantmentIds { get; } = [];
+    public List<int> EnchantmentIds { get; } = [];
+
+    /// <summary>The stored default of <see cref="EnchantmentIds"/>, 0 from the constructor. A load keeps a different one.</summary>
+    public int EnchantmentIdsDefault { get; private set; }
 
     // AoWAb.PAS:3941
     public override void Dispose() => base.Dispose();
@@ -25,7 +27,7 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        persister.Int32List(name: "EnchantmentIds", list: EnchantmentIds);
+        EnchantmentIdsDefault = persister.Int32List(name: "EnchantmentIds", list: EnchantmentIds, defaultValue: EnchantmentIdsDefault);
     }
 
     // AoWAb.PAS:3951
@@ -97,7 +99,7 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
                 if (chance > GetEngine().StrategicMap.Random(100))
                 {
                     Enchantment enchantments = enchantmentList.GetEnchantments(i);
-                    _ = EnchantmentIds.Add(enchantments.EnchantmentId);
+                    EnchantmentIds.Add(enchantments.EnchantmentId);
                 }
             }
 

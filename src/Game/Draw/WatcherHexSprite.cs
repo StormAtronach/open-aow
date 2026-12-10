@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -29,7 +28,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     public WatcherEnchantment Enchantment { get; }
 
     private int _animationFrame;
-    private readonly Int32List _unexplored;
+    private readonly List<int> _unexplored;
     private bool _visibleForSeatedPlayer;
 
     // GlobalTargetSpells.pas:1213
@@ -267,7 +266,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
                 {
                     if (!level.Field[walk.X, walk.Y].GetExplored(StrategicMap.Current.SeatedPlayer))
                     {
-                        _ = _unexplored.Add(walk.HexNumber);
+                        _unexplored.Add(walk.HexNumber);
                     }
                 }
 

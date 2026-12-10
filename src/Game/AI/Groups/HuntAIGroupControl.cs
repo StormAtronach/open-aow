@@ -61,7 +61,7 @@ public class HuntAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                         Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(item);
                         if (troop is null || troop.Player == PlayerId.Independent)
                         {
-                            group.TargetUnitIds.Delete(i);
+                            group.TargetUnitIds.RemoveAt(i);
                         }
                     }
                 }

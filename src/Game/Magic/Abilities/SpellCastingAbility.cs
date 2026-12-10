@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Combat;
@@ -19,11 +20,12 @@ public class SpellCastingAbility : MultiLevelAbility
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_spellCastingText);
         AbilityType = AbilityType.Enhancement;
         MaxLevel = 5;
-        LevelCosts[1] = 20;
-        LevelCosts[2] = 20;
-        LevelCosts[3] = 20;
-        LevelCosts[4] = 20;
-        LevelCosts[5] = 20;
+        // Level 0 has no cost. The first write grows the list and fills level 0 with 0, as TIntegerList.Put does.
+        LevelCosts.SetGrowing(1, value: 20, fill: 0);
+        LevelCosts.SetGrowing(2, value: 20, fill: 0);
+        LevelCosts.SetGrowing(3, value: 20, fill: 0);
+        LevelCosts.SetGrowing(4, value: 20, fill: 0);
+        LevelCosts.SetGrowing(5, value: 20, fill: 0);
     }
 
     // AoWAb.PAS:4463

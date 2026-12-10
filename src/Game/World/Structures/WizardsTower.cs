@@ -54,7 +54,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
             Player? player = GetEngine().StrategicMap.Players.GetPlayers(tokenEvent.Param);
             int buyCost = BuyCost();
             player.SetGems(player.Gems - buyCost);
-            _ = player.MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId));
+            player.MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId));
             if (PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == tokenEvent.Param)
             {
                 Spell? spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
@@ -103,7 +103,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 Player? playerGems = strategicMap.Players.GetPlayers(army.Player);
                 strategicMap.Players.GetPlayers(army.Player).SetGems(playerGems.Gems - cost);
-                _ = GetEngine().StrategicMap.Players.GetPlayers(army.Player).MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId));
+                GetEngine().StrategicMap.Players.GetPlayers(army.Player).MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId));
             }
         }
     }

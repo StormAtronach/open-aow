@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
@@ -18,7 +17,10 @@ public class UnitSpellTokenEvent : SpellTokenEvent
 {
     public new const int ClassId = 135_944;
 
-    public Int32List TargetUnitIds { get; }
+    public List<int> TargetUnitIds { get; }
+
+    /// <summary>The stored default of <see cref="TargetUnitIds"/>, 0 from the constructor. A load keeps a different one.</summary>
+    public int TargetUnitIdsDefault { get; private set; }
 
     private readonly UnitUserList _targetUnits;
 
@@ -37,7 +39,7 @@ public class UnitSpellTokenEvent : SpellTokenEvent
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        persister.Int32List(name: "TargetUnitIds", list: TargetUnitIds);
+        TargetUnitIdsDefault = persister.Int32List(name: "TargetUnitIds", list: TargetUnitIds, defaultValue: TargetUnitIdsDefault);
         persister.Int32Array(name: "SpellData", values: SpellData);
         TargetPlayer = persister.OptionalPlayer("TargetPlayer", TargetPlayer, width: IdWidth.Byte, fallback: 0);
     }
@@ -132,7 +134,7 @@ public class UnitSpellTokenEvent : SpellTokenEvent
             for (int i = 0, last = targets.GetCount() - 1; i <= last; i++)
             {
                 Troop? troop = targets.GetUnit(i);
-                _ = TargetUnitIds.Add(troop.UnitId);
+                TargetUnitIds.Add(troop.UnitId);
             }
         }
         else

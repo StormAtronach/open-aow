@@ -334,7 +334,7 @@ public sealed class NetworkTroopHoldTests
 
         TokenControl defenderControl = world.Map.TokenManager!.GetTokenControl(PlayerId.Player2)!;
         UnitSpellTokenEvent queuedSpell = new(null) { Holder = EngineFixture.Engine };
-        _ = queuedSpell.TargetUnitIds.Add(attackerFirst.UnitId);
+        queuedSpell.TargetUnitIds.Add(attackerFirst.UnitId);
         defenderControl.AddEvent(queuedSpell);
         _ = queuedSpell.Release();
         Assert.Equal(1, defenderControl.GetCount());
@@ -433,7 +433,7 @@ public sealed class NetworkTroopHoldTests
         // The internal UnitUserList populates only during TokenExecutor Validate.
         TokenControl control = world.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!;
         UnitSpellTokenEvent queuedSpell = new(null) { Holder = EngineFixture.Engine };
-        _ = queuedSpell.TargetUnitIds.Add(defenderUnit.UnitId);
+        queuedSpell.TargetUnitIds.Add(defenderUnit.UnitId);
         control.AddEvent(queuedSpell);
         _ = queuedSpell.Release();
         Assert.Equal(1, control.GetCount());
@@ -598,7 +598,7 @@ public sealed class NetworkTroopHoldTests
         _ = disband.Release();
 
         UnitSpellTokenEvent spell = new(null) { Holder = EngineFixture.Engine, TokenCounter = 2 };
-        _ = spell.TargetUnitIds.Add(firstUnit.UnitId);
+        spell.TargetUnitIds.Add(firstUnit.UnitId);
         outgoing.TokenEvents.Add(spell);
         _ = spell.Release();
 

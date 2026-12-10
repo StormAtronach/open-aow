@@ -2640,13 +2640,8 @@
             "$type": "Aow.Game.Combat.Actions.DispelMagicCombatAction",
             "CombatAction.RefCount": 1,
             "CombatAction._recordedGate": 0,
-            "DispelMagicCombatAction.EnchantmentIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "DispelMagicCombatAction.EnchantmentIds": [],
+            "DispelMagicCombatAction.EnchantmentIdsDefault": 0,
             "EngineObject._owner": null,
             "SingleTargetCombatAction.Mode": 0,
             "SingleTargetCombatAction.SourceId": 0,
@@ -2675,13 +2670,8 @@
             "$type": "Aow.Game.Combat.Actions.DispelMagicCombatAction",
             "CombatAction.RefCount": 1,
             "CombatAction._recordedGate": 0,
-            "DispelMagicCombatAction.EnchantmentIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "DispelMagicCombatAction.EnchantmentIds": [],
+            "DispelMagicCombatAction.EnchantmentIdsDefault": 0,
             "EngineObject._owner": "$owner",
             "SingleTargetCombatAction.Mode": 0,
             "SingleTargetCombatAction.SourceId": 0,
@@ -2697,13 +2687,8 @@
               "$type": "Aow.Game.Combat.Actions.DispelMagicCombatAction",
               "CombatAction.RefCount": 1,
               "CombatAction._recordedGate": 0,
-              "DispelMagicCombatAction.EnchantmentIds": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "DispelMagicCombatAction.EnchantmentIds": [],
+              "DispelMagicCombatAction.EnchantmentIdsDefault": 0,
               "EngineObject._owner": "$owner",
               "SingleTargetCombatAction.Mode": 0,
               "SingleTargetCombatAction.SourceId": 0,
@@ -2809,6 +2794,7 @@
               "EngineObject._owner": null
             },
             "Battle.CombatResult": 0,
+            "Battle.Executed": null,
             "Battle.ExplorationSite": 0,
             "Battle.Items": null,
             "Battle.Logbook": {
@@ -2983,8 +2969,6 @@
               "CombatLogbook._refCount": 1,
               "EngineObject._owner": null
             },
-            "Battle._executed": null,
-            "Battle._terminated": null,
             "Battle.Sides": [
               {
                 "$type": "Aow.Game.Combat.CombatSide",
@@ -3015,9 +2999,10 @@
             ],
             "Battle.Status": 0,
             "Battle.Terminated": false,
-            "Battle.Executed": null,
+            "Battle._executed": null,
             "Battle._executedLock": 0,
             "Battle._nextCombatObjectId": 1,
+            "Battle._terminated": null,
             "EngineObject._owner": null
           }
         }
@@ -3120,6 +3105,7 @@
               "EngineObject._owner": null
             },
             "Battle.CombatResult": 0,
+            "Battle.Executed": null,
             "Battle.ExplorationSite": 0,
             "Battle.Items": null,
             "Battle.Logbook": {
@@ -3294,8 +3280,6 @@
               "CombatLogbook._refCount": 1,
               "EngineObject._owner": null
             },
-            "Battle._executed": null,
-            "Battle._terminated": null,
             "Battle.Sides": [
               {
                 "$type": "Aow.Game.Combat.CombatSide",
@@ -3326,9 +3310,10 @@
             ],
             "Battle.Status": 0,
             "Battle.Terminated": false,
-            "Battle.Executed": null,
+            "Battle._executed": null,
             "Battle._executedLock": 0,
             "Battle._nextCombatObjectId": 1,
+            "Battle._terminated": null,
             "EngineObject._owner": "$owner"
           }
         }
@@ -3341,20 +3326,20 @@
               "$type": "Aow.Game.Combat.Battle",
               "Battle.CombatData": null,
               "Battle.CombatResult": 0,
+              "Battle.Executed": null,
               "Battle.ExplorationSite": 0,
               "Battle.Items": null,
               "Battle.Logbook": null,
-              "Battle._executed": null,
-              "Battle._terminated": null,
               "Battle.Sides": [
                 null,
                 null
               ],
               "Battle.Status": 0,
               "Battle.Terminated": false,
-              "Battle.Executed": null,
+              "Battle._executed": null,
               "Battle._executedLock": 0,
               "Battle._nextCombatObjectId": 0,
+              "Battle._terminated": null,
               "EngineObject._owner": "$owner"
             }
           }
@@ -3650,13 +3635,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -3721,13 +3701,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -3779,13 +3754,8 @@
               "MoveArmyTokenEvent.TargetPlayer": 0,
               "MoveArmyTokenEvent._animate": false,
               "MoveArmyTokenEvent._player": 0,
-              "MoveArmyTokenEvent._unitIds": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "MoveArmyTokenEvent._unitIds": [],
+              "MoveArmyTokenEvent._unitIdsDefault": 0,
               "MoveTokenEvent.MoveIndex": 0,
               "MoveTokenEvent.Path": {
                 "$type": "Aow.Game.World.Movement.MovePath",
@@ -3847,13 +3817,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -3915,13 +3880,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -3970,13 +3930,8 @@
               "MoveArmyTokenEvent.TargetPlayer": 0,
               "MoveArmyTokenEvent._animate": false,
               "MoveArmyTokenEvent._player": 0,
-              "MoveArmyTokenEvent._unitIds": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "MoveArmyTokenEvent._unitIds": [],
+              "MoveArmyTokenEvent._unitIdsDefault": 0,
               "MoveTokenEvent.MoveIndex": 0,
               "MoveTokenEvent.Path": {
                 "$type": "Aow.Game.World.Movement.MovePath",
@@ -4038,13 +3993,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -4106,13 +4056,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -4161,13 +4106,8 @@
               "MoveArmyTokenEvent.TargetPlayer": 0,
               "MoveArmyTokenEvent._animate": false,
               "MoveArmyTokenEvent._player": 0,
-              "MoveArmyTokenEvent._unitIds": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "MoveArmyTokenEvent._unitIds": [],
+              "MoveArmyTokenEvent._unitIdsDefault": 0,
               "MoveTokenEvent.MoveIndex": 0,
               "MoveTokenEvent.Path": {
                 "$type": "Aow.Game.World.Movement.MovePath",
@@ -4229,13 +4169,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -4297,13 +4232,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -4352,13 +4282,8 @@
               "MoveArmyTokenEvent.TargetPlayer": 0,
               "MoveArmyTokenEvent._animate": false,
               "MoveArmyTokenEvent._player": 0,
-              "MoveArmyTokenEvent._unitIds": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "MoveArmyTokenEvent._unitIds": [],
+              "MoveArmyTokenEvent._unitIdsDefault": 0,
               "MoveTokenEvent.MoveIndex": 0,
               "MoveTokenEvent.Path": {
                 "$type": "Aow.Game.World.Movement.MovePath",
@@ -6227,13 +6152,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -6295,13 +6215,8 @@
             "MoveArmyTokenEvent.TargetPlayer": 0,
             "MoveArmyTokenEvent._animate": false,
             "MoveArmyTokenEvent._player": 0,
-            "MoveArmyTokenEvent._unitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MoveArmyTokenEvent._unitIds": [],
+            "MoveArmyTokenEvent._unitIdsDefault": 0,
             "MoveTokenEvent.MoveIndex": 0,
             "MoveTokenEvent.Path": {
               "$type": "Aow.Game.World.Movement.MovePath",
@@ -6350,13 +6265,8 @@
               "MoveArmyTokenEvent.TargetPlayer": 0,
               "MoveArmyTokenEvent._animate": false,
               "MoveArmyTokenEvent._player": 0,
-              "MoveArmyTokenEvent._unitIds": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "MoveArmyTokenEvent._unitIds": [],
+              "MoveArmyTokenEvent._unitIdsDefault": 0,
               "MoveTokenEvent.MoveIndex": 0,
               "MoveTokenEvent.Path": {
                 "$type": "Aow.Game.World.Movement.MovePath",
@@ -6982,10 +6892,8 @@
             "SpellTokenEvent.EventSpellId": 0,
             "SummonSpellTokenEvent.UnitIndices": {
               "$type": "Aow.Game.Units.UnitIndexList",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": -1,
-              "Int32List._list": []
+              "UnitIndexList.Default": -1,
+              "UnitIndexList.Items": []
             },
             "TokenEvent.RefCount": 1,
             "TokenEvent.TokenCounter": -1
@@ -7018,10 +6926,8 @@
             "SpellTokenEvent.EventSpellId": 0,
             "SummonSpellTokenEvent.UnitIndices": {
               "$type": "Aow.Game.Units.UnitIndexList",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": -1,
-              "Int32List._list": []
+              "UnitIndexList.Default": -1,
+              "UnitIndexList.Items": []
             },
             "TokenEvent.RefCount": 1,
             "TokenEvent.TokenCounter": -1
@@ -7041,10 +6947,8 @@
               "SpellTokenEvent.EventSpellId": 0,
               "SummonSpellTokenEvent.UnitIndices": {
                 "$type": "Aow.Game.Units.UnitIndexList",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": -1,
-                "Int32List._list": []
+                "UnitIndexList.Default": -1,
+                "UnitIndexList.Items": []
               },
               "TokenEvent.RefCount": 1,
               "TokenEvent.TokenCounter": -1
@@ -7432,13 +7336,8 @@
               0
             ],
             "UnitSpellTokenEvent.TargetPlayer": 0,
-            "UnitSpellTokenEvent.TargetUnitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "UnitSpellTokenEvent.TargetUnitIds": [],
+            "UnitSpellTokenEvent.TargetUnitIdsDefault": 0,
             "UnitSpellTokenEvent._targetUnits": {
               "$type": "Aow.Game.Units.UnitUserList",
               "EngineObject._owner": null,
@@ -7484,13 +7383,8 @@
               0
             ],
             "UnitSpellTokenEvent.TargetPlayer": 0,
-            "UnitSpellTokenEvent.TargetUnitIds": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "UnitSpellTokenEvent.TargetUnitIds": [],
+            "UnitSpellTokenEvent.TargetUnitIdsDefault": 0,
             "UnitSpellTokenEvent._targetUnits": {
               "$type": "Aow.Game.Units.UnitUserList",
               "EngineObject._owner": null,
@@ -7524,6 +7418,7 @@
               ],
               "UnitSpellTokenEvent.TargetPlayer": 0,
               "UnitSpellTokenEvent.TargetUnitIds": null,
+              "UnitSpellTokenEvent.TargetUnitIdsDefault": 0,
               "UnitSpellTokenEvent._targetUnits": null
             }
           }
@@ -7836,13 +7731,7 @@
           "$jsonText": {
             "$type": "Aow.Game.Draw.BirdsViewHexSprite",
             "BirdsViewHexSprite._frame": 0,
-            "BirdsViewHexSprite._hexes": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "BirdsViewHexSprite._hexes": [],
             "BirdsViewHexSprite._layer": 0,
             "BirdsViewHexSprite._x": 0,
             "BirdsViewHexSprite._y": 0,
@@ -7871,13 +7760,7 @@
           "$jsonText": {
             "$type": "Aow.Game.Draw.BirdsViewHexSprite",
             "BirdsViewHexSprite._frame": 0,
-            "BirdsViewHexSprite._hexes": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "BirdsViewHexSprite._hexes": [],
             "BirdsViewHexSprite._layer": 0,
             "BirdsViewHexSprite._x": 0,
             "BirdsViewHexSprite._y": 0,
@@ -7893,13 +7776,7 @@
             "$jsonText": {
               "$type": "Aow.Game.Draw.BirdsViewHexSprite",
               "BirdsViewHexSprite._frame": 0,
-              "BirdsViewHexSprite._hexes": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "BirdsViewHexSprite._hexes": [],
               "BirdsViewHexSprite._layer": 0,
               "BirdsViewHexSprite._x": 0,
               "BirdsViewHexSprite._y": 0,
@@ -7928,13 +7805,7 @@
           "$jsonText": {
             "$type": "Aow.Game.Draw.ConcealAreaHexSprite",
             "ConcealAreaHexSprite._frame": 0,
-            "ConcealAreaHexSprite._hexes": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "ConcealAreaHexSprite._hexes": [],
             "ConcealAreaHexSprite._layer": 0,
             "ConcealAreaHexSprite._x": 0,
             "ConcealAreaHexSprite._y": 0,
@@ -7963,13 +7834,7 @@
           "$jsonText": {
             "$type": "Aow.Game.Draw.ConcealAreaHexSprite",
             "ConcealAreaHexSprite._frame": 0,
-            "ConcealAreaHexSprite._hexes": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "ConcealAreaHexSprite._hexes": [],
             "ConcealAreaHexSprite._layer": 0,
             "ConcealAreaHexSprite._x": 0,
             "ConcealAreaHexSprite._y": 0,
@@ -7985,13 +7850,7 @@
             "$jsonText": {
               "$type": "Aow.Game.Draw.ConcealAreaHexSprite",
               "ConcealAreaHexSprite._frame": 0,
-              "ConcealAreaHexSprite._hexes": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "ConcealAreaHexSprite._hexes": [],
               "ConcealAreaHexSprite._layer": 0,
               "ConcealAreaHexSprite._x": 0,
               "ConcealAreaHexSprite._y": 0,
@@ -8282,13 +8141,7 @@
             },
             "WatcherHexSprite.WatcherState": 0,
             "WatcherHexSprite._animationFrame": -1,
-            "WatcherHexSprite._unexplored": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "WatcherHexSprite._unexplored": [],
             "WatcherHexSprite._unfogRadius": 0,
             "WatcherHexSprite._visibleForSeatedPlayer": false
           }
@@ -8332,13 +8185,7 @@
             },
             "WatcherHexSprite.WatcherState": 0,
             "WatcherHexSprite._animationFrame": -1,
-            "WatcherHexSprite._unexplored": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "WatcherHexSprite._unexplored": [],
             "WatcherHexSprite._unfogRadius": 0,
             "WatcherHexSprite._visibleForSeatedPlayer": false
           }
@@ -9367,13 +9214,7 @@
             "Ability.SkillPointCost": 0,
             "AdjustableAbility.AbilityType": 0,
             "EngineObject._owner": null,
-            "MultiLevelAbility.LevelCosts": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MultiLevelAbility.LevelCosts": [],
             "MultiLevelAbility.MaxLevel": 4
           }
         }
@@ -9489,13 +9330,7 @@
             "Ability.SkillPointCost": 0,
             "AdjustableAbility.AbilityType": 0,
             "EngineObject._owner": "$owner",
-            "MultiLevelAbility.LevelCosts": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "MultiLevelAbility.LevelCosts": [],
             "MultiLevelAbility.MaxLevel": 4
           }
         }
@@ -9515,13 +9350,7 @@
               "Ability.SkillPointCost": 0,
               "AdjustableAbility.AbilityType": 0,
               "EngineObject._owner": "$owner",
-              "MultiLevelAbility.LevelCosts": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": []
-              },
+              "MultiLevelAbility.LevelCosts": [],
               "MultiLevelAbility.MaxLevel": 4
             }
           }
@@ -10743,13 +10572,8 @@
         "$value": {
           "$jsonText": {
             "$type": "Aow.Game.Session.Campaign",
-            "Campaign.CompletedScenarios": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "Campaign.CompletedScenarios": [],
+            "Campaign.CompletedScenariosDefault": 0,
             "Campaign.CurrentScenarioId": -1,
             "Campaign.DifficultyLevel": 1,
             "Campaign.FileName": "",
@@ -10813,20 +10637,8 @@
                 }
               },
               "CampaignTransferSettings.Leader": null,
-              "CampaignTransferSettings.SelectedHeroes": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
-              "CampaignTransferSettings.SelectedItems": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings.SelectedHeroes": [],
+              "CampaignTransferSettings.SelectedItems": [],
               "CampaignTransferSettings.SelectedSpheres": {
                 "$type": "Aow.Engine.Collections.ByteList",
                 "ByteList.Default": 0,
@@ -10836,13 +10648,7 @@
               },
               "CampaignTransferSettings.SelectedTransferGold": 0,
               "CampaignTransferSettings.SelectedTransferMana": 0,
-              "CampaignTransferSettings.SelectedUnits": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings.SelectedUnits": [],
               "CampaignTransferSettings.TransferGoldMax": 0,
               "CampaignTransferSettings.TransferManaMax": 0,
               "CampaignTransferSettings.TransferPointsLeft": 0,
@@ -10861,13 +10667,8 @@
               "CampaignTransferSettings._researchPercentage": 50,
               "CampaignTransferSettings._researchPointsLeft": 0,
               "CampaignTransferSettings._researchSpellId": 0,
-              "CampaignTransferSettings._spells": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings._spells": [],
+              "CampaignTransferSettings._spellsDefault": 0,
               "EngineObject._owner": null
             },
             "Campaign._name": "",
@@ -10894,13 +10695,8 @@
         "$value": {
           "$jsonText": {
             "$type": "Aow.Game.Session.Campaign",
-            "Campaign.CompletedScenarios": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "Campaign.CompletedScenarios": [],
+            "Campaign.CompletedScenariosDefault": 0,
             "Campaign.CurrentScenarioId": -1,
             "Campaign.DifficultyLevel": 1,
             "Campaign.FileName": "",
@@ -10964,20 +10760,8 @@
                 }
               },
               "CampaignTransferSettings.Leader": null,
-              "CampaignTransferSettings.SelectedHeroes": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
-              "CampaignTransferSettings.SelectedItems": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings.SelectedHeroes": [],
+              "CampaignTransferSettings.SelectedItems": [],
               "CampaignTransferSettings.SelectedSpheres": {
                 "$type": "Aow.Engine.Collections.ByteList",
                 "ByteList.Default": 0,
@@ -10987,13 +10771,7 @@
               },
               "CampaignTransferSettings.SelectedTransferGold": 0,
               "CampaignTransferSettings.SelectedTransferMana": 0,
-              "CampaignTransferSettings.SelectedUnits": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings.SelectedUnits": [],
               "CampaignTransferSettings.TransferGoldMax": 0,
               "CampaignTransferSettings.TransferManaMax": 0,
               "CampaignTransferSettings.TransferPointsLeft": 0,
@@ -11012,13 +10790,8 @@
               "CampaignTransferSettings._researchPercentage": 50,
               "CampaignTransferSettings._researchPointsLeft": 0,
               "CampaignTransferSettings._researchSpellId": 0,
-              "CampaignTransferSettings._spells": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings._spells": [],
+              "CampaignTransferSettings._spellsDefault": 0,
               "EngineObject._owner": null
             },
             "Campaign._name": "",
@@ -11033,6 +10806,7 @@
             "$jsonText": {
               "$type": "Aow.Game.Session.Campaign",
               "Campaign.CompletedScenarios": null,
+              "Campaign.CompletedScenariosDefault": 0,
               "Campaign.CurrentScenarioId": 0,
               "Campaign.DifficultyLevel": 0,
               "Campaign.FileName": "",
@@ -11134,6 +10908,7 @@
             "$type": "Aow.Game.Session.PlayerMagicControl",
             "EngineObject._owner": null,
             "PlayerMagicControl.ActiveEnchantments": 0,
+            "PlayerMagicControl.Changed": null,
             "PlayerMagicControl.CheatEnabled": false,
             "PlayerMagicControl.Enchantments": {
               "$type": "Aow.Game.Magic.EnchantmentList",
@@ -11170,14 +10945,8 @@
             "PlayerMagicControl.ResearchPercentage": 50,
             "PlayerMagicControl.ResearchPointsLeft": 0,
             "PlayerMagicControl.ResearchSpellId": 0,
-            "PlayerMagicControl.Spells": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
-            "PlayerMagicControl.Changed": null,
+            "PlayerMagicControl.Spells": [],
+            "PlayerMagicControl.SpellsDefault": 0,
             "PlayerMagicControl._externalPowerSource": "$ref:$.PlayerMagicControl.PowerSources.OwningNode._children.DelphiList\u00601.items[0]",
             "PlayerMagicControl._nextEnchantmentId": 1,
             "PlayerMagicControl._updateCount": 0
@@ -11205,6 +10974,7 @@
             "$type": "Aow.Game.Session.PlayerMagicControl",
             "EngineObject._owner": "$owner",
             "PlayerMagicControl.ActiveEnchantments": 0,
+            "PlayerMagicControl.Changed": null,
             "PlayerMagicControl.CheatEnabled": false,
             "PlayerMagicControl.Enchantments": {
               "$type": "Aow.Game.Magic.EnchantmentList",
@@ -11241,14 +11011,8 @@
             "PlayerMagicControl.ResearchPercentage": 50,
             "PlayerMagicControl.ResearchPointsLeft": 0,
             "PlayerMagicControl.ResearchSpellId": 0,
-            "PlayerMagicControl.Spells": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
-            "PlayerMagicControl.Changed": null,
+            "PlayerMagicControl.Spells": [],
+            "PlayerMagicControl.SpellsDefault": 0,
             "PlayerMagicControl._externalPowerSource": "$ref:$.PlayerMagicControl.PowerSources.OwningNode._children.DelphiList\u00601.items[0]",
             "PlayerMagicControl._nextEnchantmentId": 1,
             "PlayerMagicControl._updateCount": 0
@@ -11263,6 +11027,7 @@
               "$type": "Aow.Game.Session.PlayerMagicControl",
               "EngineObject._owner": "$owner",
               "PlayerMagicControl.ActiveEnchantments": 0,
+              "PlayerMagicControl.Changed": null,
               "PlayerMagicControl.CheatEnabled": false,
               "PlayerMagicControl.Enchantments": null,
               "PlayerMagicControl.EnemyEnchantments": 0,
@@ -11275,7 +11040,7 @@
               "PlayerMagicControl.ResearchPointsLeft": 0,
               "PlayerMagicControl.ResearchSpellId": 0,
               "PlayerMagicControl.Spells": null,
-              "PlayerMagicControl.Changed": null,
+              "PlayerMagicControl.SpellsDefault": 0,
               "PlayerMagicControl._externalPowerSource": null,
               "PlayerMagicControl._nextEnchantmentId": 0,
               "PlayerMagicControl._updateCount": 0
@@ -11317,11 +11082,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "EngineObject._owner": null,
@@ -11371,11 +11136,11 @@
             },
             "Army.Mode": 0,
             "Army.OldAIBehavior": 0,
-            "Army._update": null,
             "Army.Player": 0,
             "Army.Status": 0,
             "Army.UserMode": 0,
             "Army._unfogRange": 0,
+            "Army._update": null,
             "Army._upkeep": 0,
             "Army._visibilityRanges": 0,
             "EngineObject._owner": "$owner",
@@ -11412,11 +11177,11 @@
               },
               "Army.Mode": 0,
               "Army.OldAIBehavior": 0,
-              "Army._update": null,
               "Army.Player": 0,
               "Army.Status": 0,
               "Army.UserMode": 0,
               "Army._unfogRange": 0,
+              "Army._update": null,
               "Army._upkeep": 0,
               "Army._visibilityRanges": 0,
               "EngineObject._owner": "$owner",
@@ -11530,13 +11295,7 @@
           "$jsonText": {
             "$type": "Aow.Game.Units.LeaderSetupControl",
             "EngineObject._owner": null,
-            "LeaderSetupControl.Items": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "LeaderSetupControl.Items": [],
             "LeaderSetupControl.Leader": {
               "$type": "Aow.Game.Magic.Abilities.Leader",
               "AbilityOwner.AbilityData": null,
@@ -11620,7 +11379,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -11633,8 +11394,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -11642,7 +11401,6 @@
               "Troop._use": 0
             },
             "LeaderSetupControl.Mode": 7,
-            "LeaderSetupControl._done": null,
             "LeaderSetupControl.OriginalLeader": {
               "$type": "Aow.Game.Magic.Abilities.Leader",
               "AbilityOwner.AbilityData": null,
@@ -11726,7 +11484,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -11739,8 +11499,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -11748,6 +11506,7 @@
               "Troop._use": 0
             },
             "LeaderSetupControl.Status": 0,
+            "LeaderSetupControl._done": null,
             "LeaderSetupControl._refCount": 1
           }
         }
@@ -11772,13 +11531,7 @@
           "$jsonText": {
             "$type": "Aow.Game.Units.LeaderSetupControl",
             "EngineObject._owner": "$owner",
-            "LeaderSetupControl.Items": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "LeaderSetupControl.Items": [],
             "LeaderSetupControl.Leader": {
               "$type": "Aow.Game.Magic.Abilities.Leader",
               "AbilityOwner.AbilityData": null,
@@ -11862,7 +11615,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -11875,8 +11630,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -11884,7 +11637,6 @@
               "Troop._use": 0
             },
             "LeaderSetupControl.Mode": 7,
-            "LeaderSetupControl._done": null,
             "LeaderSetupControl.OriginalLeader": {
               "$type": "Aow.Game.Magic.Abilities.Leader",
               "AbilityOwner.AbilityData": null,
@@ -11968,7 +11720,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -11981,8 +11735,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -11990,6 +11742,7 @@
               "Troop._use": 0
             },
             "LeaderSetupControl.Status": 0,
+            "LeaderSetupControl._done": null,
             "LeaderSetupControl._refCount": 1
           }
         }
@@ -12004,9 +11757,9 @@
               "LeaderSetupControl.Items": null,
               "LeaderSetupControl.Leader": null,
               "LeaderSetupControl.Mode": 0,
-              "LeaderSetupControl._done": null,
               "LeaderSetupControl.OriginalLeader": null,
               "LeaderSetupControl.Status": 0,
+              "LeaderSetupControl._done": null,
               "LeaderSetupControl._refCount": 0
             }
           }
@@ -13773,6 +13526,7 @@
             "GameMap.FogEnabled": true,
             "GameMap.Frame": 0,
             "GameMap.HexSpriteChanged": null,
+            "GameMap.MapChanged": null,
             "GameMap.MapChangedLockCount": 0,
             "GameMap.MapContainer": null,
             "GameMap.Mouse": {
@@ -13788,21 +13542,21 @@
                 "Rect.Top": -1
               },
               "HexSpriteMapMouse.Button": 0,
+              "HexSpriteMapMouse.ButtonReleased": null,
+              "HexSpriteMapMouse.CaptureChanged": null,
               "HexSpriteMapMouse.CursorMode": 0,
               "HexSpriteMapMouse.CursorVisible": false,
+              "HexSpriteMapMouse.DoubleClicked": null,
               "HexSpriteMapMouse.HexSpriteMap": "$ref:$",
               "HexSpriteMapMouse.IgnoreDown": false,
-              "HexSpriteMapMouse.CaptureChanged": null,
-              "HexSpriteMapMouse.DoubleClicked": null,
+              "HexSpriteMapMouse.Moved": [
+                "Aow.Game.World.Map.StrategicMap.MouseMoved"
+              ],
               "HexSpriteMapMouse.OnDownStore": {
                 "$type": "Aow.Engine.EventStore",
                 "EventStore.Count": 0,
                 "EventStore._items": null
               },
-              "HexSpriteMapMouse.Moved": [
-                "Aow.Game.World.Map.StrategicMap.MouseMoved"
-              ],
-              "HexSpriteMapMouse.ButtonReleased": null,
               "HexSpriteMapMouse.Shift": 0,
               "HexSpriteMapMouse.X": -2147483648,
               "HexSpriteMapMouse.Y": -2147483648,
@@ -13815,10 +13569,7 @@
               "EventStore.Count": 0,
               "EventStore._items": null
             },
-            "GameMap._centerView": null,
-            "GameMap._changeView": null,
-            "GameMap._progress": null,
-            "GameMap._viewLevel": null,
+            "GameMap.ScannerIconsChanged": null,
             "GameMap.SeatedPlayer": 1,
             "GameMap.Selection": {
               "$type": "Aow.Game.World.Map.HexSpriteSelection",
@@ -13839,6 +13590,7 @@
               }
             },
             "GameMap.ShowGrid": false,
+            "GameMap.ShowingMessage": null,
             "GameMap.StaticFixedVisibleHexSprite": {
               "$type": "Aow.Game.World.Map.VisibilityList",
               "ControlStyleInverseSortedNode._controlStyle": 2,
@@ -13880,6 +13632,8 @@
               "EngineObject._owner": null,
               "FixedVisibleHexSprite._status": 0
             },
+            "GameMap._centerView": null,
+            "GameMap._changeView": null,
             "GameMap._frontHexSelector": {
               "$type": "Aow.Game.Draw.CustomFixedVisibleHexSprite",
               "CustomFixedVisibleHexSprite._show": [
@@ -13891,15 +13645,14 @@
             },
             "GameMap._hexSelectorVisible": false,
             "GameMap._hssFileName": "",
-            "GameMap.MapChanged": null,
             "GameMap._messageFrame": 0,
             "GameMap._messageText": "",
-            "GameMap.ScannerIconsChanged": null,
+            "GameMap._progress": null,
             "GameMap._scannerIconsChangedLockCount": 0,
             "GameMap._selectorX": 0,
             "GameMap._selectorY": 0,
-            "GameMap.ShowingMessage": null,
             "GameMap._terrainChangedLockCounter": 0,
+            "GameMap._viewLevel": null,
             "OwningNode._children": {
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 5,
@@ -14128,7 +13881,12 @@
               },
               "EngineObject._owner": null
             },
+            "StrategicMap.AbilityActivated": null,
             "StrategicMap.AlliedVictory": false,
+            "StrategicMap.ArmyChanged": null,
+            "StrategicMap.ArmyDestroyed": [
+              "Aow.Game.Units.SelectedArmy.OnDestroyArmy"
+            ],
             "StrategicMap.CampaignSettings": {
               "$type": "Aow.Game.World.Map.StrategicMap\u002BMapCampaignSettings",
               "EngineObject._owner": null,
@@ -14142,9 +13900,12 @@
             "StrategicMap.CombatMap": null,
             "StrategicMap.CombatMapCreated": null,
             "StrategicMap.CombatMapDestroyed": null,
+            "StrategicMap.CombatTriggered": null,
             "StrategicMap.ConnectionType": 0,
+            "StrategicMap.CurrentPlayerChanged": null,
             "StrategicMap.Day": 0,
             "StrategicMap.DayLimit": 0,
+            "StrategicMap.DayStarted": null,
             "StrategicMap.DebugSave": false,
             "StrategicMap.DefendersSeed": 0,
             "StrategicMap.Description": {
@@ -14160,8 +13921,11 @@
             "StrategicMap.DiplomaticRelationsChanged": null,
             "StrategicMap.EditorPlayer": 0,
             "StrategicMap.Effects": [],
+            "StrategicMap.ExecutingEventLog": null,
             "StrategicMap.ExitPending": false,
+            "StrategicMap.ExitingGame": null,
             "StrategicMap.FixedLeaders": true,
+            "StrategicMap.GameEnded": null,
             "StrategicMap.GameResult": 0,
             "StrategicMap.GameSongs": {
               "$type": "Aow.Game.Audio.SongList",
@@ -14195,6 +13959,7 @@
               "$type": "Aow.Game.Magic.GlobalMagicControl",
               "EngineObject._owner": null,
               "GlobalMagicControl.ActiveEnchantments": 0,
+              "GlobalMagicControl.Changed": null,
               "GlobalMagicControl.DoubleSphereManaCount": [
                 0,
                 0,
@@ -14216,12 +13981,13 @@
                 }
               },
               "GlobalMagicControl.NextEnchantmentId": 1,
-              "GlobalMagicControl.Changed": null,
               "GlobalMagicControl._updateCount": 0
             },
             "StrategicMap.HeroControl": {
               "$type": "Aow.Game.Units.HeroControl",
               "EngineObject._owner": null,
+              "HeroControl.Changed": null,
+              "HeroControl.HeroChanged": null,
               "HeroControl._heroes": {
                 "$type": "Aow.Game.Units.HeroList",
                 "EngineObject._owner": null,
@@ -14231,8 +13997,6 @@
                   "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                 }
               },
-              "HeroControl.Changed": null,
-              "HeroControl.HeroChanged": null,
               "HeroControl._updateCount": 0
             },
             "StrategicMap.HeroCountMax": 5,
@@ -14241,10 +14005,10 @@
             "StrategicMap.ItemControl": {
               "$type": "Aow.Game.Units.ItemControl",
               "EngineObject._owner": null,
-              "ItemControl._items": [],
-              "ItemControl._lastId": 0,
               "ItemControl.Changed": null,
               "ItemControl.ItemChanged": null,
+              "ItemControl._items": [],
+              "ItemControl._lastId": 0,
               "ItemControl._status": 0,
               "ItemControl._updateLock": 0
             },
@@ -14255,6 +14019,7 @@
               "HexSpriteMapKeyboard.Mode": 0,
               "HexSpriteMapKeyboard._cheatText": ""
             },
+            "StrategicMap.LeaderChanged": null,
             "StrategicMap.LeadersFixed": false,
             "StrategicMap.MapName": "noname",
             "StrategicMap.MoveControl": {
@@ -14584,7 +14349,6 @@
                 ]
               ],
               "MoveControl.MovePointsLimit": 0,
-              "MoveControl._movePoint": null,
               "MoveControl.Player": 0,
               "MoveControl.Selection": 0,
               "MoveControl.Settings": null,
@@ -14630,6 +14394,7 @@
                   0
                 ]
               ],
+              "MoveControl._movePoint": null,
               "MoveControl._pointOffsets": [
                 [
                   0,
@@ -14656,18 +14421,14 @@
               "MoveControl._processedMapFields": null,
               "MoveControl._status": 0
             },
-            "StrategicMap.DayStarted": null,
-            "StrategicMap.TurnStarted": null,
-            "StrategicMap.AbilityActivated": null,
-            "StrategicMap.LeaderChanged": null,
             "StrategicMap.PlayMode": 0,
+            "StrategicMap.PlayerChanged": null,
             "StrategicMap.PlayerCommunicator": {
               "$type": "Aow.Game.Net.PlayerCommunicator",
               "EngineObject._owner": null,
               "PlayerCommunicator.Engine": "$engine",
-              "PlayerCommunicator.Processed": null,
-              "PlayerCommunicator.Received": null,
               "PlayerCommunicator.PlayerCommunicationControl": null,
+              "PlayerCommunicator.Processed": null,
               "PlayerCommunicator.ReceiveStream": {
                 "$type": "System.IO.MemoryStream",
                 "MemoryStream._buffer": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list",
@@ -14685,6 +14446,7 @@
                 "MemoryStream._writable": true,
                 "Stream._asyncActiveSemaphore": null
               },
+              "PlayerCommunicator.Received": null,
               "PlayerCommunicator.ReceivedPackage": null,
               "PlayerCommunicator.SendStream": {
                 "$type": "System.IO.MemoryStream",
@@ -14705,6 +14467,7 @@
               }
             },
             "StrategicMap.PlayerControl": null,
+            "StrategicMap.PlayerTerminated": null,
             "StrategicMap.Players": {
               "$type": "Aow.Game.Session.PlayerCollection",
               "ControlStyleNode._controlStyle": 11,
@@ -14756,13 +14519,7 @@
                       "AIPlayerControl.MoveExecutor": {
                         "$type": "Aow.Game.AI.Groups.AIMoveExecutor",
                         "AIMoveExecutor.Control": null,
-                        "AIMoveExecutor.ControlQueue": {
-                          "$type": "Aow.Engine.Collections.Int32List",
-                          "Int32List._capacity": 0,
-                          "Int32List._count": 0,
-                          "Int32List._default": 0,
-                          "Int32List._list": []
-                        },
+                        "AIMoveExecutor.ControlQueue": [],
                         "AIMoveExecutor.Destination": {
                           "$type": "Aow.Game.World.Map.MapCoordinate",
                           "MapCoordinate.MapLevel": 0,
@@ -14780,7 +14537,6 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
-                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor.State": 0,
                         "AIMoveExecutor.Status": 0,
                         "AIMoveExecutor.Transporter": null,
@@ -14793,6 +14549,7 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
+                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor._player": 0,
                         "AIMoveExecutor._processCycles": 0,
                         "EngineObject._owner": null
@@ -14881,15 +14638,11 @@
                       },
                       "EventLogbook._nextId": 0
                     },
-                    "Player.FirstDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player.FirstDaySeen": [],
+                    "Player.FirstDaySeenDefault": -1,
                     "Player.GameOverStatus": 0,
                     "Player.Gems": 0,
+                    "Player.GemsChanged": null,
                     "Player.HeroEmerging": false,
                     "Player.HeroJoinDay": -1,
                     "Player.Heroes": {
@@ -14902,6 +14655,7 @@
                       }
                     },
                     "Player.Income": 0,
+                    "Player.IncomeChanged": null,
                     "Player.InitialGold": 250,
                     "Player.KnownStructures": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
@@ -15000,7 +14754,9 @@
                       "Troop.Player": 0,
                       "Troop.UnitId": -1,
                       "Troop.UnitStatus": 0,
+                      "Troop._battlePins": 0,
                       "Troop._defensiveStrength": 0,
+                      "Troop._holderPins": 0,
                       "Troop._offensiveStrength": [
                         0,
                         0,
@@ -15013,8 +14769,6 @@
                         0,
                         0
                       ],
-                      "Troop._battlePins": 0,
-                      "Troop._holderPins": 0,
                       "Troop._operationPins": 0,
                       "Troop._predictorHolds": false,
                       "Troop._productionHolds": false,
@@ -15035,10 +14789,12 @@
                       "ByteList._count": 0,
                       "ByteList._list": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
                     },
+                    "Player.LogbookChanged": null,
                     "Player.MagicControl": {
                       "$type": "Aow.Game.Session.PlayerMagicControl",
                       "EngineObject._owner": null,
                       "PlayerMagicControl.ActiveEnchantments": 0,
+                      "PlayerMagicControl.Changed": null,
                       "PlayerMagicControl.CheatEnabled": false,
                       "PlayerMagicControl.Enchantments": {
                         "$type": "Aow.Game.Magic.EnchantmentList",
@@ -15075,14 +14831,8 @@
                       "PlayerMagicControl.ResearchPercentage": 50,
                       "PlayerMagicControl.ResearchPointsLeft": 0,
                       "PlayerMagicControl.ResearchSpellId": 0,
-                      "PlayerMagicControl.Spells": {
-                        "$type": "Aow.Engine.Collections.Int32List",
-                        "Int32List._capacity": 0,
-                        "Int32List._count": 0,
-                        "Int32List._default": 0,
-                        "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                      },
-                      "PlayerMagicControl.Changed": null,
+                      "PlayerMagicControl.Spells": [],
+                      "PlayerMagicControl.SpellsDefault": 0,
                       "PlayerMagicControl._externalPowerSource": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.MagicControl.PlayerMagicControl.PowerSources.OwningNode._children.DelphiList\u00601.items[0]",
                       "PlayerMagicControl._nextEnchantmentId": 1,
                       "PlayerMagicControl._updateCount": 0
@@ -15143,6 +14893,7 @@
                       },
                       "PlayerStructureList.Player": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0]"
                     },
+                    "Player.UpkeepChanged": null,
                     "Player.View": {
                       "$type": "Aow.Game.World.Map.MapCoordinate",
                       "MapCoordinate.MapLevel": 0,
@@ -15166,9 +14917,7 @@
                     },
                     "Player._busyCount": 0,
                     "Player._description": "",
-                    "Player.GemsChanged": null,
                     "Player._highestHeroLevel": 0,
-                    "Player.IncomeChanged": null,
                     "Player._incomeSources": {
                       "$type": "Aow.Game.World.Structures.IncomeSourceList",
                       "EngineObject._owner": null,
@@ -15178,16 +14927,10 @@
                         "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "Player._lastDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player._lastDaySeen": [],
+                    "Player.LastDaySeenDefault": -1,
                     "Player._lastHeroEmergeDay": 0,
                     "Player._lastHeroJoinDay": 0,
-                    "Player.LogbookChanged": null,
                     "Player._magicUpkeep": 0,
                     "Player._messages": {
                       "$type": "Aow.Rtl.DelphiStringList",
@@ -15201,7 +14944,6 @@
                     },
                     "Player._password": "",
                     "Player._updateCount": 0,
-                    "Player.UpkeepChanged": null,
                     "Player._victoryLocations": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
                       "EngineObject._owner": null,
@@ -15259,13 +15001,7 @@
                       "AIPlayerControl.MoveExecutor": {
                         "$type": "Aow.Game.AI.Groups.AIMoveExecutor",
                         "AIMoveExecutor.Control": null,
-                        "AIMoveExecutor.ControlQueue": {
-                          "$type": "Aow.Engine.Collections.Int32List",
-                          "Int32List._capacity": 0,
-                          "Int32List._count": 0,
-                          "Int32List._default": 0,
-                          "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                        },
+                        "AIMoveExecutor.ControlQueue": [],
                         "AIMoveExecutor.Destination": {
                           "$type": "Aow.Game.World.Map.MapCoordinate",
                           "MapCoordinate.MapLevel": 0,
@@ -15283,7 +15019,6 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
-                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor.State": 0,
                         "AIMoveExecutor.Status": 0,
                         "AIMoveExecutor.Transporter": null,
@@ -15296,6 +15031,7 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
+                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor._player": 0,
                         "AIMoveExecutor._processCycles": 0,
                         "EngineObject._owner": null
@@ -15384,15 +15120,11 @@
                       },
                       "EventLogbook._nextId": 0
                     },
-                    "Player.FirstDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player.FirstDaySeen": [],
+                    "Player.FirstDaySeenDefault": -1,
                     "Player.GameOverStatus": 0,
                     "Player.Gems": 0,
+                    "Player.GemsChanged": null,
                     "Player.HeroEmerging": false,
                     "Player.HeroJoinDay": -1,
                     "Player.Heroes": {
@@ -15405,6 +15137,7 @@
                       }
                     },
                     "Player.Income": 0,
+                    "Player.IncomeChanged": null,
                     "Player.InitialGold": 250,
                     "Player.KnownStructures": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
@@ -15503,7 +15236,9 @@
                       "Troop.Player": 0,
                       "Troop.UnitId": -1,
                       "Troop.UnitStatus": 0,
+                      "Troop._battlePins": 0,
                       "Troop._defensiveStrength": 0,
+                      "Troop._holderPins": 0,
                       "Troop._offensiveStrength": [
                         0,
                         0,
@@ -15516,8 +15251,6 @@
                         0,
                         0
                       ],
-                      "Troop._battlePins": 0,
-                      "Troop._holderPins": 0,
                       "Troop._operationPins": 0,
                       "Troop._predictorHolds": false,
                       "Troop._productionHolds": false,
@@ -15538,10 +15271,12 @@
                       "ByteList._count": 0,
                       "ByteList._list": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
                     },
+                    "Player.LogbookChanged": null,
                     "Player.MagicControl": {
                       "$type": "Aow.Game.Session.PlayerMagicControl",
                       "EngineObject._owner": null,
                       "PlayerMagicControl.ActiveEnchantments": 0,
+                      "PlayerMagicControl.Changed": null,
                       "PlayerMagicControl.CheatEnabled": false,
                       "PlayerMagicControl.Enchantments": {
                         "$type": "Aow.Game.Magic.EnchantmentList",
@@ -15578,14 +15313,8 @@
                       "PlayerMagicControl.ResearchPercentage": 50,
                       "PlayerMagicControl.ResearchPointsLeft": 0,
                       "PlayerMagicControl.ResearchSpellId": 0,
-                      "PlayerMagicControl.Spells": {
-                        "$type": "Aow.Engine.Collections.Int32List",
-                        "Int32List._capacity": 0,
-                        "Int32List._count": 0,
-                        "Int32List._default": 0,
-                        "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                      },
-                      "PlayerMagicControl.Changed": null,
+                      "PlayerMagicControl.Spells": [],
+                      "PlayerMagicControl.SpellsDefault": 0,
                       "PlayerMagicControl._externalPowerSource": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[1].Player.MagicControl.PlayerMagicControl.PowerSources.OwningNode._children.DelphiList\u00601.items[0]",
                       "PlayerMagicControl._nextEnchantmentId": 1,
                       "PlayerMagicControl._updateCount": 0
@@ -15646,6 +15375,7 @@
                       },
                       "PlayerStructureList.Player": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[1]"
                     },
+                    "Player.UpkeepChanged": null,
                     "Player.View": {
                       "$type": "Aow.Game.World.Map.MapCoordinate",
                       "MapCoordinate.MapLevel": 0,
@@ -15669,9 +15399,7 @@
                     },
                     "Player._busyCount": 0,
                     "Player._description": "",
-                    "Player.GemsChanged": null,
                     "Player._highestHeroLevel": 0,
-                    "Player.IncomeChanged": null,
                     "Player._incomeSources": {
                       "$type": "Aow.Game.World.Structures.IncomeSourceList",
                       "EngineObject._owner": null,
@@ -15681,16 +15409,10 @@
                         "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "Player._lastDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player._lastDaySeen": [],
+                    "Player.LastDaySeenDefault": -1,
                     "Player._lastHeroEmergeDay": 0,
                     "Player._lastHeroJoinDay": 0,
-                    "Player.LogbookChanged": null,
                     "Player._magicUpkeep": 0,
                     "Player._messages": {
                       "$type": "Aow.Rtl.DelphiStringList",
@@ -15704,7 +15426,6 @@
                     },
                     "Player._password": "",
                     "Player._updateCount": 0,
-                    "Player.UpkeepChanged": null,
                     "Player._victoryLocations": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
                       "EngineObject._owner": null,
@@ -15762,13 +15483,7 @@
                       "AIPlayerControl.MoveExecutor": {
                         "$type": "Aow.Game.AI.Groups.AIMoveExecutor",
                         "AIMoveExecutor.Control": null,
-                        "AIMoveExecutor.ControlQueue": {
-                          "$type": "Aow.Engine.Collections.Int32List",
-                          "Int32List._capacity": 0,
-                          "Int32List._count": 0,
-                          "Int32List._default": 0,
-                          "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                        },
+                        "AIMoveExecutor.ControlQueue": [],
                         "AIMoveExecutor.Destination": {
                           "$type": "Aow.Game.World.Map.MapCoordinate",
                           "MapCoordinate.MapLevel": 0,
@@ -15786,7 +15501,6 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
-                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor.State": 0,
                         "AIMoveExecutor.Status": 0,
                         "AIMoveExecutor.Transporter": null,
@@ -15799,6 +15513,7 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
+                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor._player": 0,
                         "AIMoveExecutor._processCycles": 0,
                         "EngineObject._owner": null
@@ -15887,15 +15602,11 @@
                       },
                       "EventLogbook._nextId": 0
                     },
-                    "Player.FirstDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player.FirstDaySeen": [],
+                    "Player.FirstDaySeenDefault": -1,
                     "Player.GameOverStatus": 0,
                     "Player.Gems": 0,
+                    "Player.GemsChanged": null,
                     "Player.HeroEmerging": false,
                     "Player.HeroJoinDay": -1,
                     "Player.Heroes": {
@@ -15908,6 +15619,7 @@
                       }
                     },
                     "Player.Income": 0,
+                    "Player.IncomeChanged": null,
                     "Player.InitialGold": 250,
                     "Player.KnownStructures": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
@@ -16006,7 +15718,9 @@
                       "Troop.Player": 0,
                       "Troop.UnitId": -1,
                       "Troop.UnitStatus": 0,
+                      "Troop._battlePins": 0,
                       "Troop._defensiveStrength": 0,
+                      "Troop._holderPins": 0,
                       "Troop._offensiveStrength": [
                         0,
                         0,
@@ -16019,8 +15733,6 @@
                         0,
                         0
                       ],
-                      "Troop._battlePins": 0,
-                      "Troop._holderPins": 0,
                       "Troop._operationPins": 0,
                       "Troop._predictorHolds": false,
                       "Troop._productionHolds": false,
@@ -16041,10 +15753,12 @@
                       "ByteList._count": 0,
                       "ByteList._list": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
                     },
+                    "Player.LogbookChanged": null,
                     "Player.MagicControl": {
                       "$type": "Aow.Game.Session.PlayerMagicControl",
                       "EngineObject._owner": null,
                       "PlayerMagicControl.ActiveEnchantments": 0,
+                      "PlayerMagicControl.Changed": null,
                       "PlayerMagicControl.CheatEnabled": false,
                       "PlayerMagicControl.Enchantments": {
                         "$type": "Aow.Game.Magic.EnchantmentList",
@@ -16081,14 +15795,8 @@
                       "PlayerMagicControl.ResearchPercentage": 50,
                       "PlayerMagicControl.ResearchPointsLeft": 0,
                       "PlayerMagicControl.ResearchSpellId": 0,
-                      "PlayerMagicControl.Spells": {
-                        "$type": "Aow.Engine.Collections.Int32List",
-                        "Int32List._capacity": 0,
-                        "Int32List._count": 0,
-                        "Int32List._default": 0,
-                        "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                      },
-                      "PlayerMagicControl.Changed": null,
+                      "PlayerMagicControl.Spells": [],
+                      "PlayerMagicControl.SpellsDefault": 0,
                       "PlayerMagicControl._externalPowerSource": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[2].Player.MagicControl.PlayerMagicControl.PowerSources.OwningNode._children.DelphiList\u00601.items[0]",
                       "PlayerMagicControl._nextEnchantmentId": 1,
                       "PlayerMagicControl._updateCount": 0
@@ -16149,6 +15857,7 @@
                       },
                       "PlayerStructureList.Player": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[2]"
                     },
+                    "Player.UpkeepChanged": null,
                     "Player.View": {
                       "$type": "Aow.Game.World.Map.MapCoordinate",
                       "MapCoordinate.MapLevel": 0,
@@ -16172,9 +15881,7 @@
                     },
                     "Player._busyCount": 0,
                     "Player._description": "",
-                    "Player.GemsChanged": null,
                     "Player._highestHeroLevel": 0,
-                    "Player.IncomeChanged": null,
                     "Player._incomeSources": {
                       "$type": "Aow.Game.World.Structures.IncomeSourceList",
                       "EngineObject._owner": null,
@@ -16184,16 +15891,10 @@
                         "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "Player._lastDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player._lastDaySeen": [],
+                    "Player.LastDaySeenDefault": -1,
                     "Player._lastHeroEmergeDay": 0,
                     "Player._lastHeroJoinDay": 0,
-                    "Player.LogbookChanged": null,
                     "Player._magicUpkeep": 0,
                     "Player._messages": {
                       "$type": "Aow.Rtl.DelphiStringList",
@@ -16207,7 +15908,6 @@
                     },
                     "Player._password": "",
                     "Player._updateCount": 0,
-                    "Player.UpkeepChanged": null,
                     "Player._victoryLocations": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
                       "EngineObject._owner": null,
@@ -16266,6 +15966,7 @@
               "RaceList.RelationOffset": 0
             },
             "StrategicMap.RequestCombatType": false,
+            "StrategicMap.SeatedPlayerChanged": null,
             "StrategicMap.SelectedArmy": {
               "$type": "Aow.Game.Units.SelectedArmy",
               "MoveSelector.CurrentMove": -1,
@@ -16650,7 +16351,7 @@
                 "MoveControlSettings._levelData": [],
                 "MoveControlSettings._movePointsClear": false,
                 "MoveControlSettings._refCount": 1,
-                "MoveControlSettings._rowOffsets": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list",
+                "MoveControlSettings._rowOffsets": [],
                 "MoveControlSettings._width": 0
               },
               "MoveSelector.MoveSettingsList": {
@@ -16666,13 +16367,7 @@
               "SelectedArmy.IgnoreMouseDown": false,
               "SelectedArmy._mode": 0,
               "SelectedArmy._roadBuilderId": 0,
-              "SelectedArmy._selectedUnitGraphics": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-              }
+              "SelectedArmy._selectedUnitGraphics": []
             },
             "StrategicMap.ShowAllPlayers": false,
             "StrategicMap.ShowIndependentMoves": false,
@@ -16705,6 +16400,7 @@
                 "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
               }
             },
+            "StrategicMap.StructureChanged": null,
             "StrategicMap.StructureControl": {
               "$type": "Aow.Game.World.Structures.StructureControl",
               "EngineObject._owner": null,
@@ -16720,9 +16416,11 @@
                 }
               }
             },
+            "StrategicMap.StructureDestroyed": null,
             "StrategicMap.TargetSelection": {
               "$type": "Aow.Game.Combat.TargetSelectionControl",
               "TargetSelectionControl.CancelText": "",
+              "TargetSelectionControl.Changed": null,
               "TargetSelectionControl.HexNumbers": {
                 "$type": "Aow.Engine.Collections.SByteList",
                 "SByteList._capacity": 0,
@@ -16732,9 +16430,6 @@
               },
               "TargetSelectionControl.ImageLibrary": null,
               "TargetSelectionControl.InvalidTargetImage": null,
-              "TargetSelectionControl.Changed": null,
-              "TargetSelectionControl._show": null,
-              "TargetSelectionControl._validateTarget": null,
               "TargetSelectionControl.Range": 0,
               "TargetSelectionControl.Source": null,
               "TargetSelectionControl.SourceImage": null,
@@ -16764,7 +16459,9 @@
                 "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
               },
               "TargetSelectionControl.Title": "",
-              "TargetSelectionControl.ValidTargetImage": null
+              "TargetSelectionControl.ValidTargetImage": null,
+              "TargetSelectionControl._show": null,
+              "TargetSelectionControl._validateTarget": null
             },
             "StrategicMap.TextControl": {
               "$type": "Aow.Game.World.Map.TextControl",
@@ -16778,9 +16475,6 @@
             "StrategicMap.TokenEventLogging": false,
             "StrategicMap.TokenManager": {
               "$type": "Aow.Game.Net.TokenManager",
-              "TokenManager._message": [
-                "Aow.Game.World.Map.StrategicMap.OnTokenManagerMessage"
-              ],
               "TokenManager.Owner": "$owner",
               "TokenManager.TokenExecutor": {
                 "$type": "Aow.Game.Net.TokenExecutor",
@@ -16799,20 +16493,12 @@
                     }
                   }
                 },
-                "TokenExecutor.ExecuteCount": 0,
-                "TokenExecutor.Executing": false,
-                "TokenExecutor.HoldTacticalBattle": false,
-                "TokenExecutor.TacticalBattleActivating": [
-                  "Aow.Game.World.Map.StrategicMap.TokenControlActivatedEvent"
-                ],
                 "TokenExecutor.EventsExecuted": [
                   "Aow.Game.AI.AIExecutor.TokenControlDoneEvent"
                 ],
-                "TokenExecutor._executeTokenEvent": [
-                  "Aow.Game.World.Map.StrategicMap.OnExecuteTokenEvent"
-                ],
-                "TokenExecutor._getSyncValue": null,
-                "TokenExecutor._syncError": null,
+                "TokenExecutor.ExecuteCount": 0,
+                "TokenExecutor.Executing": false,
+                "TokenExecutor.HoldTacticalBattle": false,
                 "TokenExecutor.PrefetchTacticalBattle": null,
                 "TokenExecutor.Round": 0,
                 "TokenExecutor.State": 0,
@@ -16829,18 +16515,30 @@
                     }
                   }
                 },
+                "TokenExecutor.TacticalBattleActivating": [
+                  "Aow.Game.World.Map.StrategicMap.TokenControlActivatedEvent"
+                ],
                 "TokenExecutor.TacticalBattleList": [],
                 "TokenExecutor.TokenCounter": 0,
                 "TokenExecutor.TokenManager": "$ref:$.StrategicMap.TokenManager",
-                "TokenExecutor._lockCount": 0
+                "TokenExecutor._executeTokenEvent": [
+                  "Aow.Game.World.Map.StrategicMap.OnExecuteTokenEvent"
+                ],
+                "TokenExecutor._getSyncValue": null,
+                "TokenExecutor._lockCount": 0,
+                "TokenExecutor._syncError": null
               },
               "TokenManager.TokenPackageDistributor": {
                 "$type": "Aow.Game.Net.TokenPackageDistributor",
                 "TokenPackageDistributor.Pc": null,
                 "TokenPackageDistributor.TokenManager": "$ref:$.StrategicMap.TokenManager"
               },
+              "TokenManager._message": [
+                "Aow.Game.World.Map.StrategicMap.OnTokenManagerMessage"
+              ],
               "TokenManager._tokenControls": []
             },
+            "StrategicMap.TurnEnded": null,
             "StrategicMap.TurnOrder": {
               "$type": "Aow.Engine.Collections.ByteList",
               "ByteList.Default": 0,
@@ -16849,17 +16547,13 @@
               "ByteList._list": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
             },
             "StrategicMap.TurnOrderMode": 0,
+            "StrategicMap.TurnStarted": null,
             "StrategicMap.TurnTime": 0,
             "StrategicMap.TutorialControl": {
               "$type": "Aow.Game.UI.Controls.TutorialControl",
               "EngineObject._owner": null,
-              "TutorialControl._shownMessages": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-              }
+              "TutorialControl._shownMessages": [],
+              "TutorialControl._shownMessagesDefault": 0
             },
             "StrategicMap.UnitControl": {
               "$type": "Aow.Game.Units.UnitControl",
@@ -16880,20 +16574,15 @@
               "UnitControl.Units": [],
               "UnitControl._nextUnitId": 1
             },
+            "StrategicMap.UnitDestroyed": null,
             "StrategicMap.UnlimitedMoves": false,
             "StrategicMap.VictoryCondition": 0,
             "StrategicMap.VictoryGold": 5000,
             "StrategicMap.VictoryMana": 5000,
             "StrategicMap.VictoryMode": 0,
-            "StrategicMap.ArmyChanged": null,
-            "StrategicMap.ArmyDestroyed": [
-              "Aow.Game.Units.SelectedArmy.OnDestroyArmy"
-            ],
+            "StrategicMap.VisibilityUpdated": null,
             "StrategicMap._armyUpdateCount": 0,
             "StrategicMap._author": "",
-            "StrategicMap.CombatTriggered": null,
-            "StrategicMap.CurrentPlayerChanged": null,
-            "StrategicMap.TurnEnded": null,
             "StrategicMap._executeEventLogBuffer": {
               "$type": "Aow.Game.Events.EventLogList",
               "EngineObject._owner": null,
@@ -16910,9 +16599,6 @@
               "ExecuteEventLogCallbackList._list": []
             },
             "StrategicMap._executeEventLogDelay": 0,
-            "StrategicMap.ExecutingEventLog": null,
-            "StrategicMap.ExitingGame": null,
-            "StrategicMap.GameEnded": null,
             "StrategicMap._gameOverLockCount": 0,
             "StrategicMap._gameTerminated": null,
             "StrategicMap._independentAIMode": 2,
@@ -16926,13 +16612,8 @@
               "DelphiStringList.count": 0,
               "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
             },
-            "StrategicMap.PlayerChanged": null,
-            "StrategicMap.PlayerTerminated": null,
             "StrategicMap._relationsChangedLockCount": 0,
-            "StrategicMap.SeatedPlayerChanged": null,
             "StrategicMap._sessionName": "",
-            "StrategicMap.StructureChanged": null,
-            "StrategicMap.StructureDestroyed": null,
             "StrategicMap._structureUpdateCount": 0,
             "StrategicMap._synchronizeCount": 0,
             "StrategicMap._tokenControlActivated": null,
@@ -16952,9 +16633,7 @@
                 null
               ]
             },
-            "StrategicMap.UnitDestroyed": null,
             "StrategicMap._unitUpdateCount": 0,
-            "StrategicMap.VisibilityUpdated": null,
             "StrategicMap._updateVisibilityLockCount": 0,
             "StrategicMap._visibilityChanged": false
           }
@@ -17012,6 +16691,7 @@
             "GameMap.FogEnabled": true,
             "GameMap.Frame": 0,
             "GameMap.HexSpriteChanged": null,
+            "GameMap.MapChanged": null,
             "GameMap.MapChangedLockCount": 0,
             "GameMap.MapContainer": null,
             "GameMap.Mouse": {
@@ -17027,21 +16707,21 @@
                 "Rect.Top": -1
               },
               "HexSpriteMapMouse.Button": 0,
+              "HexSpriteMapMouse.ButtonReleased": null,
+              "HexSpriteMapMouse.CaptureChanged": null,
               "HexSpriteMapMouse.CursorMode": 0,
               "HexSpriteMapMouse.CursorVisible": false,
+              "HexSpriteMapMouse.DoubleClicked": null,
               "HexSpriteMapMouse.HexSpriteMap": "$ref:$",
               "HexSpriteMapMouse.IgnoreDown": false,
-              "HexSpriteMapMouse.CaptureChanged": null,
-              "HexSpriteMapMouse.DoubleClicked": null,
+              "HexSpriteMapMouse.Moved": [
+                "Aow.Game.World.Map.StrategicMap.MouseMoved"
+              ],
               "HexSpriteMapMouse.OnDownStore": {
                 "$type": "Aow.Engine.EventStore",
                 "EventStore.Count": 0,
                 "EventStore._items": null
               },
-              "HexSpriteMapMouse.Moved": [
-                "Aow.Game.World.Map.StrategicMap.MouseMoved"
-              ],
-              "HexSpriteMapMouse.ButtonReleased": null,
               "HexSpriteMapMouse.Shift": 0,
               "HexSpriteMapMouse.X": -2147483648,
               "HexSpriteMapMouse.Y": -2147483648,
@@ -17054,10 +16734,7 @@
               "EventStore.Count": 0,
               "EventStore._items": null
             },
-            "GameMap._centerView": null,
-            "GameMap._changeView": null,
-            "GameMap._progress": null,
-            "GameMap._viewLevel": null,
+            "GameMap.ScannerIconsChanged": null,
             "GameMap.SeatedPlayer": 1,
             "GameMap.Selection": {
               "$type": "Aow.Game.World.Map.HexSpriteSelection",
@@ -17078,6 +16755,7 @@
               }
             },
             "GameMap.ShowGrid": false,
+            "GameMap.ShowingMessage": null,
             "GameMap.StaticFixedVisibleHexSprite": {
               "$type": "Aow.Game.World.Map.VisibilityList",
               "ControlStyleInverseSortedNode._controlStyle": 2,
@@ -17119,6 +16797,8 @@
               "EngineObject._owner": null,
               "FixedVisibleHexSprite._status": 0
             },
+            "GameMap._centerView": null,
+            "GameMap._changeView": null,
             "GameMap._frontHexSelector": {
               "$type": "Aow.Game.Draw.CustomFixedVisibleHexSprite",
               "CustomFixedVisibleHexSprite._show": [
@@ -17130,15 +16810,14 @@
             },
             "GameMap._hexSelectorVisible": false,
             "GameMap._hssFileName": "",
-            "GameMap.MapChanged": null,
             "GameMap._messageFrame": 0,
             "GameMap._messageText": "",
-            "GameMap.ScannerIconsChanged": null,
+            "GameMap._progress": null,
             "GameMap._scannerIconsChangedLockCount": 0,
             "GameMap._selectorX": 0,
             "GameMap._selectorY": 0,
-            "GameMap.ShowingMessage": null,
             "GameMap._terrainChangedLockCounter": 0,
+            "GameMap._viewLevel": null,
             "OwningNode._children": {
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 5,
@@ -17367,7 +17046,12 @@
               },
               "EngineObject._owner": null
             },
+            "StrategicMap.AbilityActivated": null,
             "StrategicMap.AlliedVictory": false,
+            "StrategicMap.ArmyChanged": null,
+            "StrategicMap.ArmyDestroyed": [
+              "Aow.Game.Units.SelectedArmy.OnDestroyArmy"
+            ],
             "StrategicMap.CampaignSettings": {
               "$type": "Aow.Game.World.Map.StrategicMap\u002BMapCampaignSettings",
               "EngineObject._owner": null,
@@ -17381,9 +17065,12 @@
             "StrategicMap.CombatMap": null,
             "StrategicMap.CombatMapCreated": null,
             "StrategicMap.CombatMapDestroyed": null,
+            "StrategicMap.CombatTriggered": null,
             "StrategicMap.ConnectionType": 0,
+            "StrategicMap.CurrentPlayerChanged": null,
             "StrategicMap.Day": 0,
             "StrategicMap.DayLimit": 0,
+            "StrategicMap.DayStarted": null,
             "StrategicMap.DebugSave": false,
             "StrategicMap.DefendersSeed": 0,
             "StrategicMap.Description": {
@@ -17399,8 +17086,11 @@
             "StrategicMap.DiplomaticRelationsChanged": null,
             "StrategicMap.EditorPlayer": 0,
             "StrategicMap.Effects": [],
+            "StrategicMap.ExecutingEventLog": null,
             "StrategicMap.ExitPending": false,
+            "StrategicMap.ExitingGame": null,
             "StrategicMap.FixedLeaders": true,
+            "StrategicMap.GameEnded": null,
             "StrategicMap.GameResult": 0,
             "StrategicMap.GameSongs": {
               "$type": "Aow.Game.Audio.SongList",
@@ -17434,6 +17124,7 @@
               "$type": "Aow.Game.Magic.GlobalMagicControl",
               "EngineObject._owner": null,
               "GlobalMagicControl.ActiveEnchantments": 0,
+              "GlobalMagicControl.Changed": null,
               "GlobalMagicControl.DoubleSphereManaCount": [
                 0,
                 0,
@@ -17455,12 +17146,13 @@
                 }
               },
               "GlobalMagicControl.NextEnchantmentId": 1,
-              "GlobalMagicControl.Changed": null,
               "GlobalMagicControl._updateCount": 0
             },
             "StrategicMap.HeroControl": {
               "$type": "Aow.Game.Units.HeroControl",
               "EngineObject._owner": null,
+              "HeroControl.Changed": null,
+              "HeroControl.HeroChanged": null,
               "HeroControl._heroes": {
                 "$type": "Aow.Game.Units.HeroList",
                 "EngineObject._owner": null,
@@ -17470,8 +17162,6 @@
                   "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                 }
               },
-              "HeroControl.Changed": null,
-              "HeroControl.HeroChanged": null,
               "HeroControl._updateCount": 0
             },
             "StrategicMap.HeroCountMax": 5,
@@ -17480,10 +17170,10 @@
             "StrategicMap.ItemControl": {
               "$type": "Aow.Game.Units.ItemControl",
               "EngineObject._owner": null,
-              "ItemControl._items": [],
-              "ItemControl._lastId": 0,
               "ItemControl.Changed": null,
               "ItemControl.ItemChanged": null,
+              "ItemControl._items": [],
+              "ItemControl._lastId": 0,
               "ItemControl._status": 0,
               "ItemControl._updateLock": 0
             },
@@ -17494,6 +17184,7 @@
               "HexSpriteMapKeyboard.Mode": 0,
               "HexSpriteMapKeyboard._cheatText": ""
             },
+            "StrategicMap.LeaderChanged": null,
             "StrategicMap.LeadersFixed": false,
             "StrategicMap.MapName": "noname",
             "StrategicMap.MoveControl": {
@@ -17823,7 +17514,6 @@
                 ]
               ],
               "MoveControl.MovePointsLimit": 0,
-              "MoveControl._movePoint": null,
               "MoveControl.Player": 0,
               "MoveControl.Selection": 0,
               "MoveControl.Settings": null,
@@ -17869,6 +17559,7 @@
                   0
                 ]
               ],
+              "MoveControl._movePoint": null,
               "MoveControl._pointOffsets": [
                 [
                   0,
@@ -17895,18 +17586,14 @@
               "MoveControl._processedMapFields": null,
               "MoveControl._status": 0
             },
-            "StrategicMap.DayStarted": null,
-            "StrategicMap.TurnStarted": null,
-            "StrategicMap.AbilityActivated": null,
-            "StrategicMap.LeaderChanged": null,
             "StrategicMap.PlayMode": 0,
+            "StrategicMap.PlayerChanged": null,
             "StrategicMap.PlayerCommunicator": {
               "$type": "Aow.Game.Net.PlayerCommunicator",
               "EngineObject._owner": null,
               "PlayerCommunicator.Engine": "$engine",
-              "PlayerCommunicator.Processed": null,
-              "PlayerCommunicator.Received": null,
               "PlayerCommunicator.PlayerCommunicationControl": null,
+              "PlayerCommunicator.Processed": null,
               "PlayerCommunicator.ReceiveStream": {
                 "$type": "System.IO.MemoryStream",
                 "MemoryStream._buffer": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list",
@@ -17924,6 +17611,7 @@
                 "MemoryStream._writable": true,
                 "Stream._asyncActiveSemaphore": null
               },
+              "PlayerCommunicator.Received": null,
               "PlayerCommunicator.ReceivedPackage": null,
               "PlayerCommunicator.SendStream": {
                 "$type": "System.IO.MemoryStream",
@@ -17944,6 +17632,7 @@
               }
             },
             "StrategicMap.PlayerControl": null,
+            "StrategicMap.PlayerTerminated": null,
             "StrategicMap.Players": {
               "$type": "Aow.Game.Session.PlayerCollection",
               "ControlStyleNode._controlStyle": 11,
@@ -17995,13 +17684,7 @@
                       "AIPlayerControl.MoveExecutor": {
                         "$type": "Aow.Game.AI.Groups.AIMoveExecutor",
                         "AIMoveExecutor.Control": null,
-                        "AIMoveExecutor.ControlQueue": {
-                          "$type": "Aow.Engine.Collections.Int32List",
-                          "Int32List._capacity": 0,
-                          "Int32List._count": 0,
-                          "Int32List._default": 0,
-                          "Int32List._list": []
-                        },
+                        "AIMoveExecutor.ControlQueue": [],
                         "AIMoveExecutor.Destination": {
                           "$type": "Aow.Game.World.Map.MapCoordinate",
                           "MapCoordinate.MapLevel": 0,
@@ -18019,7 +17702,6 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
-                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor.State": 0,
                         "AIMoveExecutor.Status": 0,
                         "AIMoveExecutor.Transporter": null,
@@ -18032,6 +17714,7 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
+                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor._player": 0,
                         "AIMoveExecutor._processCycles": 0,
                         "EngineObject._owner": null
@@ -18120,15 +17803,11 @@
                       },
                       "EventLogbook._nextId": 0
                     },
-                    "Player.FirstDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player.FirstDaySeen": [],
+                    "Player.FirstDaySeenDefault": -1,
                     "Player.GameOverStatus": 0,
                     "Player.Gems": 0,
+                    "Player.GemsChanged": null,
                     "Player.HeroEmerging": false,
                     "Player.HeroJoinDay": -1,
                     "Player.Heroes": {
@@ -18141,6 +17820,7 @@
                       }
                     },
                     "Player.Income": 0,
+                    "Player.IncomeChanged": null,
                     "Player.InitialGold": 250,
                     "Player.KnownStructures": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
@@ -18239,7 +17919,9 @@
                       "Troop.Player": 0,
                       "Troop.UnitId": -1,
                       "Troop.UnitStatus": 0,
+                      "Troop._battlePins": 0,
                       "Troop._defensiveStrength": 0,
+                      "Troop._holderPins": 0,
                       "Troop._offensiveStrength": [
                         0,
                         0,
@@ -18252,8 +17934,6 @@
                         0,
                         0
                       ],
-                      "Troop._battlePins": 0,
-                      "Troop._holderPins": 0,
                       "Troop._operationPins": 0,
                       "Troop._predictorHolds": false,
                       "Troop._productionHolds": false,
@@ -18274,10 +17954,12 @@
                       "ByteList._count": 0,
                       "ByteList._list": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
                     },
+                    "Player.LogbookChanged": null,
                     "Player.MagicControl": {
                       "$type": "Aow.Game.Session.PlayerMagicControl",
                       "EngineObject._owner": null,
                       "PlayerMagicControl.ActiveEnchantments": 0,
+                      "PlayerMagicControl.Changed": null,
                       "PlayerMagicControl.CheatEnabled": false,
                       "PlayerMagicControl.Enchantments": {
                         "$type": "Aow.Game.Magic.EnchantmentList",
@@ -18314,14 +17996,8 @@
                       "PlayerMagicControl.ResearchPercentage": 50,
                       "PlayerMagicControl.ResearchPointsLeft": 0,
                       "PlayerMagicControl.ResearchSpellId": 0,
-                      "PlayerMagicControl.Spells": {
-                        "$type": "Aow.Engine.Collections.Int32List",
-                        "Int32List._capacity": 0,
-                        "Int32List._count": 0,
-                        "Int32List._default": 0,
-                        "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                      },
-                      "PlayerMagicControl.Changed": null,
+                      "PlayerMagicControl.Spells": [],
+                      "PlayerMagicControl.SpellsDefault": 0,
                       "PlayerMagicControl._externalPowerSource": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.MagicControl.PlayerMagicControl.PowerSources.OwningNode._children.DelphiList\u00601.items[0]",
                       "PlayerMagicControl._nextEnchantmentId": 1,
                       "PlayerMagicControl._updateCount": 0
@@ -18382,6 +18058,7 @@
                       },
                       "PlayerStructureList.Player": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0]"
                     },
+                    "Player.UpkeepChanged": null,
                     "Player.View": {
                       "$type": "Aow.Game.World.Map.MapCoordinate",
                       "MapCoordinate.MapLevel": 0,
@@ -18405,9 +18082,7 @@
                     },
                     "Player._busyCount": 0,
                     "Player._description": "",
-                    "Player.GemsChanged": null,
                     "Player._highestHeroLevel": 0,
-                    "Player.IncomeChanged": null,
                     "Player._incomeSources": {
                       "$type": "Aow.Game.World.Structures.IncomeSourceList",
                       "EngineObject._owner": null,
@@ -18417,16 +18092,10 @@
                         "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "Player._lastDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player._lastDaySeen": [],
+                    "Player.LastDaySeenDefault": -1,
                     "Player._lastHeroEmergeDay": 0,
                     "Player._lastHeroJoinDay": 0,
-                    "Player.LogbookChanged": null,
                     "Player._magicUpkeep": 0,
                     "Player._messages": {
                       "$type": "Aow.Rtl.DelphiStringList",
@@ -18440,7 +18109,6 @@
                     },
                     "Player._password": "",
                     "Player._updateCount": 0,
-                    "Player.UpkeepChanged": null,
                     "Player._victoryLocations": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
                       "EngineObject._owner": null,
@@ -18498,13 +18166,7 @@
                       "AIPlayerControl.MoveExecutor": {
                         "$type": "Aow.Game.AI.Groups.AIMoveExecutor",
                         "AIMoveExecutor.Control": null,
-                        "AIMoveExecutor.ControlQueue": {
-                          "$type": "Aow.Engine.Collections.Int32List",
-                          "Int32List._capacity": 0,
-                          "Int32List._count": 0,
-                          "Int32List._default": 0,
-                          "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                        },
+                        "AIMoveExecutor.ControlQueue": [],
                         "AIMoveExecutor.Destination": {
                           "$type": "Aow.Game.World.Map.MapCoordinate",
                           "MapCoordinate.MapLevel": 0,
@@ -18522,7 +18184,6 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
-                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor.State": 0,
                         "AIMoveExecutor.Status": 0,
                         "AIMoveExecutor.Transporter": null,
@@ -18535,6 +18196,7 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
+                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor._player": 0,
                         "AIMoveExecutor._processCycles": 0,
                         "EngineObject._owner": null
@@ -18623,15 +18285,11 @@
                       },
                       "EventLogbook._nextId": 0
                     },
-                    "Player.FirstDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player.FirstDaySeen": [],
+                    "Player.FirstDaySeenDefault": -1,
                     "Player.GameOverStatus": 0,
                     "Player.Gems": 0,
+                    "Player.GemsChanged": null,
                     "Player.HeroEmerging": false,
                     "Player.HeroJoinDay": -1,
                     "Player.Heroes": {
@@ -18644,6 +18302,7 @@
                       }
                     },
                     "Player.Income": 0,
+                    "Player.IncomeChanged": null,
                     "Player.InitialGold": 250,
                     "Player.KnownStructures": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
@@ -18742,7 +18401,9 @@
                       "Troop.Player": 0,
                       "Troop.UnitId": -1,
                       "Troop.UnitStatus": 0,
+                      "Troop._battlePins": 0,
                       "Troop._defensiveStrength": 0,
+                      "Troop._holderPins": 0,
                       "Troop._offensiveStrength": [
                         0,
                         0,
@@ -18755,8 +18416,6 @@
                         0,
                         0
                       ],
-                      "Troop._battlePins": 0,
-                      "Troop._holderPins": 0,
                       "Troop._operationPins": 0,
                       "Troop._predictorHolds": false,
                       "Troop._productionHolds": false,
@@ -18777,10 +18436,12 @@
                       "ByteList._count": 0,
                       "ByteList._list": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
                     },
+                    "Player.LogbookChanged": null,
                     "Player.MagicControl": {
                       "$type": "Aow.Game.Session.PlayerMagicControl",
                       "EngineObject._owner": null,
                       "PlayerMagicControl.ActiveEnchantments": 0,
+                      "PlayerMagicControl.Changed": null,
                       "PlayerMagicControl.CheatEnabled": false,
                       "PlayerMagicControl.Enchantments": {
                         "$type": "Aow.Game.Magic.EnchantmentList",
@@ -18817,14 +18478,8 @@
                       "PlayerMagicControl.ResearchPercentage": 50,
                       "PlayerMagicControl.ResearchPointsLeft": 0,
                       "PlayerMagicControl.ResearchSpellId": 0,
-                      "PlayerMagicControl.Spells": {
-                        "$type": "Aow.Engine.Collections.Int32List",
-                        "Int32List._capacity": 0,
-                        "Int32List._count": 0,
-                        "Int32List._default": 0,
-                        "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                      },
-                      "PlayerMagicControl.Changed": null,
+                      "PlayerMagicControl.Spells": [],
+                      "PlayerMagicControl.SpellsDefault": 0,
                       "PlayerMagicControl._externalPowerSource": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[1].Player.MagicControl.PlayerMagicControl.PowerSources.OwningNode._children.DelphiList\u00601.items[0]",
                       "PlayerMagicControl._nextEnchantmentId": 1,
                       "PlayerMagicControl._updateCount": 0
@@ -18885,6 +18540,7 @@
                       },
                       "PlayerStructureList.Player": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[1]"
                     },
+                    "Player.UpkeepChanged": null,
                     "Player.View": {
                       "$type": "Aow.Game.World.Map.MapCoordinate",
                       "MapCoordinate.MapLevel": 0,
@@ -18908,9 +18564,7 @@
                     },
                     "Player._busyCount": 0,
                     "Player._description": "",
-                    "Player.GemsChanged": null,
                     "Player._highestHeroLevel": 0,
-                    "Player.IncomeChanged": null,
                     "Player._incomeSources": {
                       "$type": "Aow.Game.World.Structures.IncomeSourceList",
                       "EngineObject._owner": null,
@@ -18920,16 +18574,10 @@
                         "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "Player._lastDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player._lastDaySeen": [],
+                    "Player.LastDaySeenDefault": -1,
                     "Player._lastHeroEmergeDay": 0,
                     "Player._lastHeroJoinDay": 0,
-                    "Player.LogbookChanged": null,
                     "Player._magicUpkeep": 0,
                     "Player._messages": {
                       "$type": "Aow.Rtl.DelphiStringList",
@@ -18943,7 +18591,6 @@
                     },
                     "Player._password": "",
                     "Player._updateCount": 0,
-                    "Player.UpkeepChanged": null,
                     "Player._victoryLocations": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
                       "EngineObject._owner": null,
@@ -19001,13 +18648,7 @@
                       "AIPlayerControl.MoveExecutor": {
                         "$type": "Aow.Game.AI.Groups.AIMoveExecutor",
                         "AIMoveExecutor.Control": null,
-                        "AIMoveExecutor.ControlQueue": {
-                          "$type": "Aow.Engine.Collections.Int32List",
-                          "Int32List._capacity": 0,
-                          "Int32List._count": 0,
-                          "Int32List._default": 0,
-                          "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                        },
+                        "AIMoveExecutor.ControlQueue": [],
                         "AIMoveExecutor.Destination": {
                           "$type": "Aow.Game.World.Map.MapCoordinate",
                           "MapCoordinate.MapLevel": 0,
@@ -19025,7 +18666,6 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
-                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor.State": 0,
                         "AIMoveExecutor.Status": 0,
                         "AIMoveExecutor.Transporter": null,
@@ -19038,6 +18678,7 @@
                             "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                           }
                         },
+                        "AIMoveExecutor._done": null,
                         "AIMoveExecutor._player": 0,
                         "AIMoveExecutor._processCycles": 0,
                         "EngineObject._owner": null
@@ -19126,15 +18767,11 @@
                       },
                       "EventLogbook._nextId": 0
                     },
-                    "Player.FirstDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player.FirstDaySeen": [],
+                    "Player.FirstDaySeenDefault": -1,
                     "Player.GameOverStatus": 0,
                     "Player.Gems": 0,
+                    "Player.GemsChanged": null,
                     "Player.HeroEmerging": false,
                     "Player.HeroJoinDay": -1,
                     "Player.Heroes": {
@@ -19147,6 +18784,7 @@
                       }
                     },
                     "Player.Income": 0,
+                    "Player.IncomeChanged": null,
                     "Player.InitialGold": 250,
                     "Player.KnownStructures": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
@@ -19245,7 +18883,9 @@
                       "Troop.Player": 0,
                       "Troop.UnitId": -1,
                       "Troop.UnitStatus": 0,
+                      "Troop._battlePins": 0,
                       "Troop._defensiveStrength": 0,
+                      "Troop._holderPins": 0,
                       "Troop._offensiveStrength": [
                         0,
                         0,
@@ -19258,8 +18898,6 @@
                         0,
                         0
                       ],
-                      "Troop._battlePins": 0,
-                      "Troop._holderPins": 0,
                       "Troop._operationPins": 0,
                       "Troop._predictorHolds": false,
                       "Troop._productionHolds": false,
@@ -19280,10 +18918,12 @@
                       "ByteList._count": 0,
                       "ByteList._list": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
                     },
+                    "Player.LogbookChanged": null,
                     "Player.MagicControl": {
                       "$type": "Aow.Game.Session.PlayerMagicControl",
                       "EngineObject._owner": null,
                       "PlayerMagicControl.ActiveEnchantments": 0,
+                      "PlayerMagicControl.Changed": null,
                       "PlayerMagicControl.CheatEnabled": false,
                       "PlayerMagicControl.Enchantments": {
                         "$type": "Aow.Game.Magic.EnchantmentList",
@@ -19320,14 +18960,8 @@
                       "PlayerMagicControl.ResearchPercentage": 50,
                       "PlayerMagicControl.ResearchPointsLeft": 0,
                       "PlayerMagicControl.ResearchSpellId": 0,
-                      "PlayerMagicControl.Spells": {
-                        "$type": "Aow.Engine.Collections.Int32List",
-                        "Int32List._capacity": 0,
-                        "Int32List._count": 0,
-                        "Int32List._default": 0,
-                        "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                      },
-                      "PlayerMagicControl.Changed": null,
+                      "PlayerMagicControl.Spells": [],
+                      "PlayerMagicControl.SpellsDefault": 0,
                       "PlayerMagicControl._externalPowerSource": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[2].Player.MagicControl.PlayerMagicControl.PowerSources.OwningNode._children.DelphiList\u00601.items[0]",
                       "PlayerMagicControl._nextEnchantmentId": 1,
                       "PlayerMagicControl._updateCount": 0
@@ -19388,6 +19022,7 @@
                       },
                       "PlayerStructureList.Player": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[2]"
                     },
+                    "Player.UpkeepChanged": null,
                     "Player.View": {
                       "$type": "Aow.Game.World.Map.MapCoordinate",
                       "MapCoordinate.MapLevel": 0,
@@ -19411,9 +19046,7 @@
                     },
                     "Player._busyCount": 0,
                     "Player._description": "",
-                    "Player.GemsChanged": null,
                     "Player._highestHeroLevel": 0,
-                    "Player.IncomeChanged": null,
                     "Player._incomeSources": {
                       "$type": "Aow.Game.World.Structures.IncomeSourceList",
                       "EngineObject._owner": null,
@@ -19423,16 +19056,10 @@
                         "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "Player._lastDaySeen": {
-                      "$type": "Aow.Engine.Collections.Int32List",
-                      "Int32List._capacity": 0,
-                      "Int32List._count": 0,
-                      "Int32List._default": -1,
-                      "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-                    },
+                    "Player._lastDaySeen": [],
+                    "Player.LastDaySeenDefault": -1,
                     "Player._lastHeroEmergeDay": 0,
                     "Player._lastHeroJoinDay": 0,
-                    "Player.LogbookChanged": null,
                     "Player._magicUpkeep": 0,
                     "Player._messages": {
                       "$type": "Aow.Rtl.DelphiStringList",
@@ -19446,7 +19073,6 @@
                     },
                     "Player._password": "",
                     "Player._updateCount": 0,
-                    "Player.UpkeepChanged": null,
                     "Player._victoryLocations": {
                       "$type": "Aow.Game.Session.PlayerStructureList",
                       "EngineObject._owner": null,
@@ -19505,6 +19131,7 @@
               "RaceList.RelationOffset": 0
             },
             "StrategicMap.RequestCombatType": false,
+            "StrategicMap.SeatedPlayerChanged": null,
             "StrategicMap.SelectedArmy": {
               "$type": "Aow.Game.Units.SelectedArmy",
               "MoveSelector.CurrentMove": -1,
@@ -19889,7 +19516,7 @@
                 "MoveControlSettings._levelData": [],
                 "MoveControlSettings._movePointsClear": false,
                 "MoveControlSettings._refCount": 1,
-                "MoveControlSettings._rowOffsets": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list",
+                "MoveControlSettings._rowOffsets": [],
                 "MoveControlSettings._width": 0
               },
               "MoveSelector.MoveSettingsList": {
@@ -19905,13 +19532,7 @@
               "SelectedArmy.IgnoreMouseDown": false,
               "SelectedArmy._mode": 0,
               "SelectedArmy._roadBuilderId": 0,
-              "SelectedArmy._selectedUnitGraphics": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-              }
+              "SelectedArmy._selectedUnitGraphics": []
             },
             "StrategicMap.ShowAllPlayers": false,
             "StrategicMap.ShowIndependentMoves": false,
@@ -19944,6 +19565,7 @@
                 "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
               }
             },
+            "StrategicMap.StructureChanged": null,
             "StrategicMap.StructureControl": {
               "$type": "Aow.Game.World.Structures.StructureControl",
               "EngineObject._owner": null,
@@ -19959,9 +19581,11 @@
                 }
               }
             },
+            "StrategicMap.StructureDestroyed": null,
             "StrategicMap.TargetSelection": {
               "$type": "Aow.Game.Combat.TargetSelectionControl",
               "TargetSelectionControl.CancelText": "",
+              "TargetSelectionControl.Changed": null,
               "TargetSelectionControl.HexNumbers": {
                 "$type": "Aow.Engine.Collections.SByteList",
                 "SByteList._capacity": 0,
@@ -19971,9 +19595,6 @@
               },
               "TargetSelectionControl.ImageLibrary": null,
               "TargetSelectionControl.InvalidTargetImage": null,
-              "TargetSelectionControl.Changed": null,
-              "TargetSelectionControl._show": null,
-              "TargetSelectionControl._validateTarget": null,
               "TargetSelectionControl.Range": 0,
               "TargetSelectionControl.Source": null,
               "TargetSelectionControl.SourceImage": null,
@@ -20003,7 +19624,9 @@
                 "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
               },
               "TargetSelectionControl.Title": "",
-              "TargetSelectionControl.ValidTargetImage": null
+              "TargetSelectionControl.ValidTargetImage": null,
+              "TargetSelectionControl._show": null,
+              "TargetSelectionControl._validateTarget": null
             },
             "StrategicMap.TextControl": {
               "$type": "Aow.Game.World.Map.TextControl",
@@ -20017,9 +19640,6 @@
             "StrategicMap.TokenEventLogging": false,
             "StrategicMap.TokenManager": {
               "$type": "Aow.Game.Net.TokenManager",
-              "TokenManager._message": [
-                "Aow.Game.World.Map.StrategicMap.OnTokenManagerMessage"
-              ],
               "TokenManager.Owner": "$owner",
               "TokenManager.TokenExecutor": {
                 "$type": "Aow.Game.Net.TokenExecutor",
@@ -20038,20 +19658,12 @@
                     }
                   }
                 },
-                "TokenExecutor.ExecuteCount": 0,
-                "TokenExecutor.Executing": false,
-                "TokenExecutor.HoldTacticalBattle": false,
-                "TokenExecutor.TacticalBattleActivating": [
-                  "Aow.Game.World.Map.StrategicMap.TokenControlActivatedEvent"
-                ],
                 "TokenExecutor.EventsExecuted": [
                   "Aow.Game.AI.AIExecutor.TokenControlDoneEvent"
                 ],
-                "TokenExecutor._executeTokenEvent": [
-                  "Aow.Game.World.Map.StrategicMap.OnExecuteTokenEvent"
-                ],
-                "TokenExecutor._getSyncValue": null,
-                "TokenExecutor._syncError": null,
+                "TokenExecutor.ExecuteCount": 0,
+                "TokenExecutor.Executing": false,
+                "TokenExecutor.HoldTacticalBattle": false,
                 "TokenExecutor.PrefetchTacticalBattle": null,
                 "TokenExecutor.Round": 0,
                 "TokenExecutor.State": 0,
@@ -20068,18 +19680,30 @@
                     }
                   }
                 },
+                "TokenExecutor.TacticalBattleActivating": [
+                  "Aow.Game.World.Map.StrategicMap.TokenControlActivatedEvent"
+                ],
                 "TokenExecutor.TacticalBattleList": [],
                 "TokenExecutor.TokenCounter": 0,
                 "TokenExecutor.TokenManager": "$ref:$.StrategicMap.TokenManager",
-                "TokenExecutor._lockCount": 0
+                "TokenExecutor._executeTokenEvent": [
+                  "Aow.Game.World.Map.StrategicMap.OnExecuteTokenEvent"
+                ],
+                "TokenExecutor._getSyncValue": null,
+                "TokenExecutor._lockCount": 0,
+                "TokenExecutor._syncError": null
               },
               "TokenManager.TokenPackageDistributor": {
                 "$type": "Aow.Game.Net.TokenPackageDistributor",
                 "TokenPackageDistributor.Pc": null,
                 "TokenPackageDistributor.TokenManager": "$ref:$.StrategicMap.TokenManager"
               },
+              "TokenManager._message": [
+                "Aow.Game.World.Map.StrategicMap.OnTokenManagerMessage"
+              ],
               "TokenManager._tokenControls": []
             },
+            "StrategicMap.TurnEnded": null,
             "StrategicMap.TurnOrder": {
               "$type": "Aow.Engine.Collections.ByteList",
               "ByteList.Default": 0,
@@ -20088,17 +19712,13 @@
               "ByteList._list": "$ref:$.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
             },
             "StrategicMap.TurnOrderMode": 0,
+            "StrategicMap.TurnStarted": null,
             "StrategicMap.TurnTime": 0,
             "StrategicMap.TutorialControl": {
               "$type": "Aow.Game.UI.Controls.TutorialControl",
               "EngineObject._owner": null,
-              "TutorialControl._shownMessages": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.StrategicMap.Players.OwningNode._children.DelphiList\u00601.items[0].Player.AIControl.AIPlayerControl.MoveExecutor.AIMoveExecutor.ControlQueue.Int32List._list"
-              }
+              "TutorialControl._shownMessages": [],
+              "TutorialControl._shownMessagesDefault": 0
             },
             "StrategicMap.UnitControl": {
               "$type": "Aow.Game.Units.UnitControl",
@@ -20119,20 +19739,15 @@
               "UnitControl.Units": [],
               "UnitControl._nextUnitId": 1
             },
+            "StrategicMap.UnitDestroyed": null,
             "StrategicMap.UnlimitedMoves": false,
             "StrategicMap.VictoryCondition": 0,
             "StrategicMap.VictoryGold": 5000,
             "StrategicMap.VictoryMana": 5000,
             "StrategicMap.VictoryMode": 0,
-            "StrategicMap.ArmyChanged": null,
-            "StrategicMap.ArmyDestroyed": [
-              "Aow.Game.Units.SelectedArmy.OnDestroyArmy"
-            ],
+            "StrategicMap.VisibilityUpdated": null,
             "StrategicMap._armyUpdateCount": 0,
             "StrategicMap._author": "",
-            "StrategicMap.CombatTriggered": null,
-            "StrategicMap.CurrentPlayerChanged": null,
-            "StrategicMap.TurnEnded": null,
             "StrategicMap._executeEventLogBuffer": {
               "$type": "Aow.Game.Events.EventLogList",
               "EngineObject._owner": null,
@@ -20149,9 +19764,6 @@
               "ExecuteEventLogCallbackList._list": []
             },
             "StrategicMap._executeEventLogDelay": 0,
-            "StrategicMap.ExecutingEventLog": null,
-            "StrategicMap.ExitingGame": null,
-            "StrategicMap.GameEnded": null,
             "StrategicMap._gameOverLockCount": 0,
             "StrategicMap._gameTerminated": null,
             "StrategicMap._independentAIMode": 2,
@@ -20165,13 +19777,8 @@
               "DelphiStringList.count": 0,
               "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
             },
-            "StrategicMap.PlayerChanged": null,
-            "StrategicMap.PlayerTerminated": null,
             "StrategicMap._relationsChangedLockCount": 0,
-            "StrategicMap.SeatedPlayerChanged": null,
             "StrategicMap._sessionName": "",
-            "StrategicMap.StructureChanged": null,
-            "StrategicMap.StructureDestroyed": null,
             "StrategicMap._structureUpdateCount": 0,
             "StrategicMap._synchronizeCount": 0,
             "StrategicMap._tokenControlActivated": null,
@@ -20191,9 +19798,7 @@
                 null
               ]
             },
-            "StrategicMap.UnitDestroyed": null,
             "StrategicMap._unitUpdateCount": 0,
-            "StrategicMap.VisibilityUpdated": null,
             "StrategicMap._updateVisibilityLockCount": 0,
             "StrategicMap._visibilityChanged": false
           }
@@ -20218,17 +19823,16 @@
               "GameMap.FogEnabled": false,
               "GameMap.Frame": 0,
               "GameMap.HexSpriteChanged": null,
+              "GameMap.MapChanged": null,
               "GameMap.MapChangedLockCount": 0,
               "GameMap.MapContainer": null,
               "GameMap.Mouse": null,
               "GameMap.NewFrameEventsStore": null,
-              "GameMap._centerView": null,
-              "GameMap._changeView": null,
-              "GameMap._progress": null,
-              "GameMap._viewLevel": null,
+              "GameMap.ScannerIconsChanged": null,
               "GameMap.SeatedPlayer": 0,
               "GameMap.Selection": null,
               "GameMap.ShowGrid": false,
+              "GameMap.ShowingMessage": null,
               "GameMap.StaticFixedVisibleHexSprite": null,
               "GameMap.StaticSceneInvalid": false,
               "GameMap.StaticVisibleHexSprite": null,
@@ -20246,40 +19850,50 @@
               "GameMap.ViewWidth": 0,
               "GameMap.ViewWidthHex": 0,
               "GameMap._backHexSelector": null,
+              "GameMap._centerView": null,
+              "GameMap._changeView": null,
               "GameMap._frontHexSelector": null,
               "GameMap._hexSelectorVisible": false,
               "GameMap._hssFileName": "",
-              "GameMap.MapChanged": null,
               "GameMap._messageFrame": 0,
               "GameMap._messageText": "",
-              "GameMap.ScannerIconsChanged": null,
+              "GameMap._progress": null,
               "GameMap._scannerIconsChangedLockCount": 0,
               "GameMap._selectorX": 0,
               "GameMap._selectorY": 0,
-              "GameMap.ShowingMessage": null,
               "GameMap._terrainChangedLockCounter": 0,
+              "GameMap._viewLevel": null,
               "OwningNode._children": null,
               "StrategicMap.AIExecutor": null,
               "StrategicMap.AIGroupManager": null,
               "StrategicMap.AILockCount": 0,
               "StrategicMap.AIPlayerActionManager": null,
+              "StrategicMap.AbilityActivated": null,
               "StrategicMap.AlliedVictory": false,
+              "StrategicMap.ArmyChanged": null,
+              "StrategicMap.ArmyDestroyed": null,
               "StrategicMap.CampaignSettings": null,
               "StrategicMap.Combat": null,
               "StrategicMap.CombatMap": null,
               "StrategicMap.CombatMapCreated": null,
               "StrategicMap.CombatMapDestroyed": null,
+              "StrategicMap.CombatTriggered": null,
               "StrategicMap.ConnectionType": 0,
+              "StrategicMap.CurrentPlayerChanged": null,
               "StrategicMap.Day": 0,
               "StrategicMap.DayLimit": 0,
+              "StrategicMap.DayStarted": null,
               "StrategicMap.DebugSave": false,
               "StrategicMap.DefendersSeed": 0,
               "StrategicMap.Description": null,
               "StrategicMap.DiplomaticRelationsChanged": null,
               "StrategicMap.EditorPlayer": 0,
               "StrategicMap.Effects": null,
+              "StrategicMap.ExecutingEventLog": null,
               "StrategicMap.ExitPending": false,
+              "StrategicMap.ExitingGame": null,
               "StrategicMap.FixedLeaders": false,
+              "StrategicMap.GameEnded": null,
               "StrategicMap.GameResult": 0,
               "StrategicMap.GameSongs": null,
               "StrategicMap.GameStatus": 0,
@@ -20291,19 +19905,19 @@
               "StrategicMap.InitialRandomSeed": 0,
               "StrategicMap.ItemControl": null,
               "StrategicMap.Keyboard": null,
+              "StrategicMap.LeaderChanged": null,
               "StrategicMap.LeadersFixed": false,
               "StrategicMap.MapName": "",
               "StrategicMap.MoveControl": null,
-              "StrategicMap.DayStarted": null,
-              "StrategicMap.TurnStarted": null,
-              "StrategicMap.AbilityActivated": null,
-              "StrategicMap.LeaderChanged": null,
               "StrategicMap.PlayMode": 0,
+              "StrategicMap.PlayerChanged": null,
               "StrategicMap.PlayerCommunicator": null,
               "StrategicMap.PlayerControl": null,
+              "StrategicMap.PlayerTerminated": null,
               "StrategicMap.Players": null,
               "StrategicMap.Races": null,
               "StrategicMap.RequestCombatType": false,
+              "StrategicMap.SeatedPlayerChanged": null,
               "StrategicMap.SelectedArmy": null,
               "StrategicMap.ShowAllPlayers": false,
               "StrategicMap.ShowIndependentMoves": false,
@@ -20311,45 +19925,38 @@
               "StrategicMap.SphereCount": 0,
               "StrategicMap.StartingGame": false,
               "StrategicMap.StartupSongs": null,
+              "StrategicMap.StructureChanged": null,
               "StrategicMap.StructureControl": null,
+              "StrategicMap.StructureDestroyed": null,
               "StrategicMap.TargetSelection": null,
               "StrategicMap.TextControl": null,
               "StrategicMap.TokenEventLogging": false,
               "StrategicMap.TokenManager": null,
+              "StrategicMap.TurnEnded": null,
               "StrategicMap.TurnOrder": null,
               "StrategicMap.TurnOrderMode": 0,
+              "StrategicMap.TurnStarted": null,
               "StrategicMap.TurnTime": 0,
               "StrategicMap.TutorialControl": null,
               "StrategicMap.UnitControl": null,
+              "StrategicMap.UnitDestroyed": null,
               "StrategicMap.UnlimitedMoves": false,
               "StrategicMap.VictoryCondition": 0,
               "StrategicMap.VictoryGold": 0,
               "StrategicMap.VictoryMana": 0,
               "StrategicMap.VictoryMode": 0,
-              "StrategicMap.ArmyChanged": null,
-              "StrategicMap.ArmyDestroyed": null,
+              "StrategicMap.VisibilityUpdated": null,
               "StrategicMap._armyUpdateCount": 0,
               "StrategicMap._author": "",
-              "StrategicMap.CombatTriggered": null,
-              "StrategicMap.CurrentPlayerChanged": null,
-              "StrategicMap.TurnEnded": null,
               "StrategicMap._executeEventLogBuffer": null,
               "StrategicMap._executeEventLogCallBacks": null,
               "StrategicMap._executeEventLogDelay": 0,
-              "StrategicMap.ExecutingEventLog": null,
-              "StrategicMap.ExitingGame": null,
-              "StrategicMap.GameEnded": null,
               "StrategicMap._gameOverLockCount": 0,
               "StrategicMap._gameTerminated": null,
               "StrategicMap._independentAIMode": 0,
               "StrategicMap._objectives": null,
-              "StrategicMap.PlayerChanged": null,
-              "StrategicMap.PlayerTerminated": null,
               "StrategicMap._relationsChangedLockCount": 0,
-              "StrategicMap.SeatedPlayerChanged": null,
               "StrategicMap._sessionName": "",
-              "StrategicMap.StructureChanged": null,
-              "StrategicMap.StructureDestroyed": null,
               "StrategicMap._structureUpdateCount": 0,
               "StrategicMap._synchronizeCount": 0,
               "StrategicMap._tokenControlActivated": null,
@@ -20358,9 +19965,7 @@
               "StrategicMap._turnTimeElapsed": 0,
               "StrategicMap._turnTimerStart": 0,
               "StrategicMap._unitChangedEventsStore": null,
-              "StrategicMap.UnitDestroyed": null,
               "StrategicMap._unitUpdateCount": 0,
-              "StrategicMap.VisibilityUpdated": null,
               "StrategicMap._updateVisibilityLockCount": 0,
               "StrategicMap._visibilityChanged": false
             }
@@ -20400,10 +20005,10 @@
               "Component.children": [],
               "Component.freeNotifies": null,
               "CustomImageLibrary.Capacity": 0,
+              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.DataOffset": 0,
               "CustomImageLibrary.Images": null,
               "CustomImageLibrary.LoadedFileName": "",
-              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.PaletteManager": {
                 "$type": "Aow.Game.Draw.Images.PaletteManager",
                 "PaletteManager.Palettes": []
@@ -20487,10 +20092,10 @@
               "Component.children": [],
               "Component.freeNotifies": null,
               "CustomImageLibrary.Capacity": 0,
+              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.DataOffset": 0,
               "CustomImageLibrary.Images": null,
               "CustomImageLibrary.LoadedFileName": "",
-              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.PaletteManager": {
                 "$type": "Aow.Game.Draw.Images.PaletteManager",
                 "PaletteManager.Palettes": []
@@ -21725,10 +21330,10 @@
               "Component.children": [],
               "Component.freeNotifies": null,
               "CustomImageLibrary.Capacity": 0,
+              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.DataOffset": 0,
               "CustomImageLibrary.Images": null,
               "CustomImageLibrary.LoadedFileName": "",
-              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.PaletteManager": {
                 "$type": "Aow.Game.Draw.Images.PaletteManager",
                 "PaletteManager.Palettes": []
@@ -21820,10 +21425,10 @@
               "Component.children": [],
               "Component.freeNotifies": null,
               "CustomImageLibrary.Capacity": 0,
+              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.DataOffset": 0,
               "CustomImageLibrary.Images": null,
               "CustomImageLibrary.LoadedFileName": "",
-              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.PaletteManager": {
                 "$type": "Aow.Game.Draw.Images.PaletteManager",
                 "PaletteManager.Palettes": []
@@ -21896,8 +21501,8 @@
           "$jsonText": {
             "$type": "Aow.Game.World.Structures.ProductionControl",
             "EngineObject._owner": null,
-            "ProductionControl.LoopQueue": false,
             "ProductionControl.Changed": null,
+            "ProductionControl.LoopQueue": false,
             "ProductionControl.Queue": {
               "$type": "Aow.Game.World.Structures.ProductionQueue",
               "EngineObject._owner": null,
@@ -21956,8 +21561,8 @@
           "$jsonText": {
             "$type": "Aow.Game.World.Structures.ProductionControl",
             "EngineObject._owner": "$owner",
-            "ProductionControl.LoopQueue": false,
             "ProductionControl.Changed": null,
+            "ProductionControl.LoopQueue": false,
             "ProductionControl.Queue": {
               "$type": "Aow.Game.World.Structures.ProductionQueue",
               "EngineObject._owner": null,
@@ -22003,8 +21608,8 @@
             "$jsonText": {
               "$type": "Aow.Game.World.Structures.ProductionControl",
               "EngineObject._owner": "$owner",
-              "ProductionControl.LoopQueue": false,
               "ProductionControl.Changed": null,
+              "ProductionControl.LoopQueue": false,
               "ProductionControl.Queue": null,
               "ProductionControl.Settings": null,
               "ProductionControl.Status": 0,
@@ -22047,10 +21652,10 @@
               "Component.children": [],
               "Component.freeNotifies": null,
               "CustomImageLibrary.Capacity": 0,
+              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.DataOffset": 0,
               "CustomImageLibrary.Images": null,
               "CustomImageLibrary.LoadedFileName": "",
-              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.PaletteManager": {
                 "$type": "Aow.Game.Draw.Images.PaletteManager",
                 "PaletteManager.Palettes": []
@@ -22144,10 +21749,10 @@
               "Component.children": [],
               "Component.freeNotifies": null,
               "CustomImageLibrary.Capacity": 0,
+              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.DataOffset": 0,
               "CustomImageLibrary.Images": null,
               "CustomImageLibrary.LoadedFileName": "",
-              "CustomImageLibrary.Changed": null,
               "CustomImageLibrary.PaletteManager": {
                 "$type": "Aow.Game.Draw.Images.PaletteManager",
                 "PaletteManager.Palettes": []

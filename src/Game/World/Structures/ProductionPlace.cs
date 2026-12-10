@@ -404,11 +404,11 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
                 int collection = Resource.Defenders.GetRandomCollection();
                 if (collection != -1)
                 {
-                    UnitIndexList units = [];
+                    UnitIndexList units = new();
                     UnitIndexListCollection unitIndexListCollection = Resource.Defenders;
                     for (int i = unitIndexListCollection.GetCollectionCount(collection) - 1; i >= 0; i--)
                     {
-                        _ = units.Add(unitIndexListCollection.GetU(collection, index: i));
+                        units.Items.Add(unitIndexListCollection.GetU(collection, index: i));
                     }
 
                     int hexY = HexY;
@@ -599,7 +599,7 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
             ProductionPlaceResource r = GetResource<ProductionPlaceResource>();
             for (int i = 0, last = r.Units.Count - 1; i <= last; i++)
             {
-                int unit = r.Units[i];
+                int unit = r.Units.Items[i];
                 ProductionControl.UnitProductions.Add(unit, researched: false);
             }
 

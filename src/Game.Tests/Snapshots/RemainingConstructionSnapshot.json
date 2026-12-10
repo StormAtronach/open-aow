@@ -32973,6 +32973,7 @@
               "EngineObject._owner": null
             },
             "Battle.CombatResult": 0,
+            "Battle.Executed": null,
             "Battle.ExplorationSite": 0,
             "Battle.Items": null,
             "Battle.Logbook": {
@@ -33178,7 +33179,6 @@
             "Battle.Status": 0,
             "Battle.Terminated": false,
             "Battle._executed": null,
-            "Battle.Executed": null,
             "Battle._executedLock": 0,
             "Battle._nextCombatObjectId": 1,
             "Battle._terminated": null,
@@ -33285,6 +33285,7 @@
               "EngineObject._owner": null
             },
             "Battle.CombatResult": 0,
+            "Battle.Executed": null,
             "Battle.ExplorationSite": 0,
             "Battle.Items": null,
             "Battle.Logbook": {
@@ -33490,7 +33491,6 @@
             "Battle.Status": 0,
             "Battle.Terminated": false,
             "Battle._executed": null,
-            "Battle.Executed": null,
             "Battle._executedLock": 0,
             "Battle._nextCombatObjectId": 1,
             "Battle._terminated": null,
@@ -33507,6 +33507,7 @@
               "$type": "Aow.Game.Combat.TacticalBattle",
               "Battle.CombatData": null,
               "Battle.CombatResult": 0,
+              "Battle.Executed": null,
               "Battle.ExplorationSite": 0,
               "Battle.Items": null,
               "Battle.Logbook": null,
@@ -33517,7 +33518,6 @@
               "Battle.Status": 0,
               "Battle.Terminated": false,
               "Battle._executed": null,
-              "Battle.Executed": null,
               "Battle._executedLock": 0,
               "Battle._nextCombatObjectId": 0,
               "Battle._terminated": null,
@@ -36043,13 +36043,7 @@
             "CustomizeLeaderControl.PlayerIndex": 0,
             "CustomizeLeaderControl.SetupControl": null,
             "EngineObject._owner": null,
-            "LeaderSetupControl.Items": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "LeaderSetupControl.Items": [],
             "LeaderSetupControl.Leader": {
               "$type": "Aow.Game.Magic.Abilities.Leader",
               "AbilityOwner.AbilityData": null,
@@ -36133,7 +36127,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -36146,8 +36142,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36238,7 +36232,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -36251,8 +36247,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36287,13 +36281,7 @@
             "CustomizeLeaderControl.PlayerIndex": 0,
             "CustomizeLeaderControl.SetupControl": null,
             "EngineObject._owner": "$owner",
-            "LeaderSetupControl.Items": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "LeaderSetupControl.Items": [],
             "LeaderSetupControl.Leader": {
               "$type": "Aow.Game.Magic.Abilities.Leader",
               "AbilityOwner.AbilityData": null,
@@ -36377,7 +36365,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -36390,8 +36380,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36482,7 +36470,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -36495,8 +36485,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36638,7 +36626,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -36651,8 +36641,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -36780,7 +36768,9 @@
               "Troop.Player": 0,
               "Troop.UnitId": -1,
               "Troop.UnitStatus": 0,
+              "Troop._battlePins": 0,
               "Troop._defensiveStrength": 0,
+              "Troop._holderPins": 0,
               "Troop._offensiveStrength": [
                 0,
                 0,
@@ -36793,8 +36783,6 @@
                 0,
                 0
               ],
-              "Troop._battlePins": 0,
-              "Troop._holderPins": 0,
               "Troop._operationPins": 0,
               "Troop._predictorHolds": false,
               "Troop._productionHolds": false,
@@ -37209,13 +37197,8 @@
         "$value": {
           "$jsonText": {
             "$type": "Aow.Game.Session.WorldMapCampaign",
-            "Campaign.CompletedScenarios": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "Campaign.CompletedScenarios": [],
+            "Campaign.CompletedScenariosDefault": 0,
             "Campaign.CurrentScenarioId": -1,
             "Campaign.DifficultyLevel": 1,
             "Campaign.FileName": "",
@@ -37279,20 +37262,8 @@
                 }
               },
               "CampaignTransferSettings.Leader": null,
-              "CampaignTransferSettings.SelectedHeroes": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
-              "CampaignTransferSettings.SelectedItems": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings.SelectedHeroes": [],
+              "CampaignTransferSettings.SelectedItems": [],
               "CampaignTransferSettings.SelectedSpheres": {
                 "$type": "Aow.Engine.Collections.ByteList",
                 "ByteList.Default": 0,
@@ -37302,13 +37273,7 @@
               },
               "CampaignTransferSettings.SelectedTransferGold": 0,
               "CampaignTransferSettings.SelectedTransferMana": 0,
-              "CampaignTransferSettings.SelectedUnits": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings.SelectedUnits": [],
               "CampaignTransferSettings.TransferGoldMax": 0,
               "CampaignTransferSettings.TransferManaMax": 0,
               "CampaignTransferSettings.TransferPointsLeft": 0,
@@ -37327,13 +37292,8 @@
               "CampaignTransferSettings._researchPercentage": 50,
               "CampaignTransferSettings._researchPointsLeft": 0,
               "CampaignTransferSettings._researchSpellId": 0,
-              "CampaignTransferSettings._spells": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings._spells": [],
+              "CampaignTransferSettings._spellsDefault": 0,
               "EngineObject._owner": null
             },
             "Campaign._name": "",
@@ -37363,13 +37323,8 @@
         "$value": {
           "$jsonText": {
             "$type": "Aow.Game.Session.WorldMapCampaign",
-            "Campaign.CompletedScenarios": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": 0,
-              "Int32List._list": []
-            },
+            "Campaign.CompletedScenarios": [],
+            "Campaign.CompletedScenariosDefault": 0,
             "Campaign.CurrentScenarioId": -1,
             "Campaign.DifficultyLevel": 1,
             "Campaign.FileName": "",
@@ -37433,20 +37388,8 @@
                 }
               },
               "CampaignTransferSettings.Leader": null,
-              "CampaignTransferSettings.SelectedHeroes": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
-              "CampaignTransferSettings.SelectedItems": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings.SelectedHeroes": [],
+              "CampaignTransferSettings.SelectedItems": [],
               "CampaignTransferSettings.SelectedSpheres": {
                 "$type": "Aow.Engine.Collections.ByteList",
                 "ByteList.Default": 0,
@@ -37456,13 +37399,7 @@
               },
               "CampaignTransferSettings.SelectedTransferGold": 0,
               "CampaignTransferSettings.SelectedTransferMana": 0,
-              "CampaignTransferSettings.SelectedUnits": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings.SelectedUnits": [],
               "CampaignTransferSettings.TransferGoldMax": 0,
               "CampaignTransferSettings.TransferManaMax": 0,
               "CampaignTransferSettings.TransferPointsLeft": 0,
@@ -37481,13 +37418,8 @@
               "CampaignTransferSettings._researchPercentage": 50,
               "CampaignTransferSettings._researchPointsLeft": 0,
               "CampaignTransferSettings._researchSpellId": 0,
-              "CampaignTransferSettings._spells": {
-                "$type": "Aow.Engine.Collections.Int32List",
-                "Int32List._capacity": 0,
-                "Int32List._count": 0,
-                "Int32List._default": 0,
-                "Int32List._list": "$ref:$.Campaign.CompletedScenarios.Int32List._list"
-              },
+              "CampaignTransferSettings._spells": [],
+              "CampaignTransferSettings._spellsDefault": 0,
               "EngineObject._owner": null
             },
             "Campaign._name": "",
@@ -37505,6 +37437,7 @@
             "$jsonText": {
               "$type": "Aow.Game.Session.WorldMapCampaign",
               "Campaign.CompletedScenarios": null,
+              "Campaign.CompletedScenariosDefault": 0,
               "Campaign.CurrentScenarioId": 0,
               "Campaign.DifficultyLevel": 0,
               "Campaign.FileName": "",
@@ -37916,13 +37849,8 @@
               }
             },
             "WorldMapCampaignScenario.PathDescription": "",
-            "WorldMapCampaignScenario.Paths": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": -1,
-              "Int32List._list": []
-            }
+            "WorldMapCampaignScenario.Paths": [],
+            "WorldMapCampaignScenario.PathsDefault": -1
           }
         }
       },
@@ -38319,13 +38247,8 @@
               }
             },
             "WorldMapCampaignScenario.PathDescription": "",
-            "WorldMapCampaignScenario.Paths": {
-              "$type": "Aow.Engine.Collections.Int32List",
-              "Int32List._capacity": 0,
-              "Int32List._count": 0,
-              "Int32List._default": -1,
-              "Int32List._list": []
-            }
+            "WorldMapCampaignScenario.Paths": [],
+            "WorldMapCampaignScenario.PathsDefault": -1
           }
         }
       },
@@ -38347,7 +38270,8 @@
               "WorldMapCampaignScenario.MapY": 0,
               "WorldMapCampaignScenario.OutroPages": null,
               "WorldMapCampaignScenario.PathDescription": "",
-              "WorldMapCampaignScenario.Paths": null
+              "WorldMapCampaignScenario.Paths": null,
+              "WorldMapCampaignScenario.PathsDefault": -1
             }
           }
         ]

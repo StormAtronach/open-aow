@@ -81,8 +81,8 @@ public sealed partial class PersistEquivalenceTests
     public void AUnitSpellPacketMatchesReadWrite()
     {
         UnitSpellTokenEvent spell = new(null) { Holder = EngineFixture.Engine };
-        _ = spell.TargetUnitIds.Add(3);
-        _ = spell.TargetUnitIds.Add(9);
+        spell.TargetUnitIds.Add(3);
+        spell.TargetUnitIds.Add(9);
         spell.SpellData[0] = 11;
         spell.SpellData[1] = -4;
         spell.TargetPlayer = PlayerId.Player2;

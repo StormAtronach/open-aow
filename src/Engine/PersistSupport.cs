@@ -167,34 +167,30 @@ public static class PersistSupport
 
     /// <summary>
     /// A TIntegerList stream (Delphi <c>rwStreamProc</c> with <c>LoadFromStream</c> and
-    /// <c>SaveToStream</c>). The default and the items are stored, an empty list included. A
-    /// present member replaces the list and its default, as <c>LoadFromStream</c> does. An absent
-    /// member leaves the list as it was.
+    /// <c>SaveToStream</c>). <paramref name="defaultValue"/> is the list's default. The default and
+    /// the items are stored, an empty list included. A present member replaces the items, as
+    /// <c>LoadFromStream</c> does, and returns the stored default. An absent member leaves the list
+    /// as it was, and a save or an absent member returns <paramref name="defaultValue"/>.
     /// </summary>
-    public static void Int32List(this IPersister persister, string name, Int32List list)
+    public static int Int32List(this IPersister persister, string name, List<int> list, int defaultValue)
     {
         bool present = persister.Has(name);
-        List<int> items = [with(list.Count)];
-        items.AddRange(list);
-        int stored = persister.Int32List(name, items, defaultValue: list.Default);
+        List<int> items = [.. list];
+        int stored = persister.Int32List(name, items, defaultValue: defaultValue);
         if (!persister.Loading || !present)
         {
-            return;
+            return defaultValue;
         }
 
         LoadPayload(() =>
         {
             list.Clear();
-            list.Default = stored;
-            list.SetCapacity(items.Count);
-            foreach (int item in items)
-            {
-                _ = list.Add(item);
-            }
+            list.AddRange(items);
         });
+        return stored;
     }
 
-    /// <summary>A TByteList stream, with the presence of <see cref="Int32List"/>.</summary>
+    /// <summary>A TByteList stream, with the presence of <see cref="Int32List(IPersister, string, List{int}, int)"/>.</summary>
     public static void ByteList(this IPersister persister, string name, ByteList list)
     {
         bool present = persister.Has(name);

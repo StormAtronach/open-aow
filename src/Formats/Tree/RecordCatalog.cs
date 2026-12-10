@@ -169,8 +169,12 @@ internal sealed class ReflectionRecordCatalog : IRecordCatalog
         // Describe every unique record at registration, matching ReflectionEnumCatalog, so the
         // first mid-game lookup (including one on an isolated thread, #417) never performs
         // first-sight reflection lazily on a different thread than the game thread.
-        foreach ((string stored, List<Type> list) in _types)
+        // Stored names are described in ordinal order. Dictionary order is not that order.
+        List<string> storedNames = [.. _types.Keys];
+        storedNames.Sort(StringComparer.Ordinal);
+        foreach (string stored in storedNames)
         {
+            List<Type> list = _types[stored];
             if (list.Count == 1)
             {
                 Type recordType = list[0];

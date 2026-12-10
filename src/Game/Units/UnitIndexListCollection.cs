@@ -1,4 +1,5 @@
 // Translated from AoWE.pas.
+using Aow.Engine.Collections;
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Units;
@@ -9,7 +10,7 @@ public sealed class UnitIndexListCollection : IDisposable
     // Unit.PAS:2413
     public UnitIndexListCollection()
     {
-        Units = [];
+        Units = new UnitIndexList();
         _collectionSize = 8;
     }
 
@@ -18,8 +19,8 @@ public sealed class UnitIndexListCollection : IDisposable
     /// <summary>The flat list the collection cuts into groups, which its stream stores.</summary>
     internal UnitIndexList Units { get; }
 
-    // Unit.PAS:2419
-    public void Dispose() => Units?.Dispose();
+    // Unit.PAS:2419. TIntegerList.Dispose (Engine.pas:3268) clears the list.
+    public void Dispose() => Units.Items.Clear();
 
     // Unit.PAS:2432
     public int GetCollectionCount(int index)
@@ -32,7 +33,7 @@ public sealed class UnitIndexListCollection : IDisposable
             last = Units.Count;
         }
 
-        while (i < last && Units[i] != -1)
+        while (i < last && Units.Items[i] != -1)
         {
             i += 1;
             result += 1;
@@ -45,7 +46,8 @@ public sealed class UnitIndexListCollection : IDisposable
     public int GetCount() => (Units.Count + (_collectionSize - 1)) / _collectionSize;
 
     // Unit.PAS:2450
-    public int GetU(int collection, int index) => Units[index + (collection * _collectionSize)];
+    // Every caller reads below GetCollectionCount, inside the stored items.
+    public int GetU(int collection, int index) => Units.Items[index + (collection * _collectionSize)];
 
     // Unit.PAS:2454
     public bool AddUnit(int collection, int unitIndex)
@@ -53,7 +55,8 @@ public sealed class UnitIndexListCollection : IDisposable
         int n = GetCollectionCount(collection);
         if (n < _collectionSize)
         {
-            Units[n + (collection * _collectionSize)] = unitIndex;
+            // A group past the stored items grows the list and fills the gap with the default, as TIntegerList.Put does.
+            Units.Items.SetGrowing(n + (collection * _collectionSize), value: unitIndex, fill: Units.Default);
             return true;
         }
         else
@@ -70,8 +73,8 @@ public sealed class UnitIndexListCollection : IDisposable
         {
             int offset = collection * _collectionSize;
             int unitIndex = offset + index;
-            Units.Delete(unitIndex);
-            Units.Insert(offset + n - 1, item: -1);
+            Units.Items.RemoveAt(unitIndex);
+            Units.Items.Insert(offset + n - 1, item: -1);
         }
     }
 

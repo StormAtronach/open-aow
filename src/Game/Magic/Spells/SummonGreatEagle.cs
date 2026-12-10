@@ -15,7 +15,7 @@ public class SummonGreatEagle : SummonSpell
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Air;
-        _ = UnitIndices.Add(234);
+        UnitIndices.Items.Add(234);
         CastDuration = 10;
         AIBasePriority = 250;
     }

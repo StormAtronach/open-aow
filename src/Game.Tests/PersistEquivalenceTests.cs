@@ -567,13 +567,47 @@ public sealed partial class PersistEquivalenceTests
     [Fact]
     public void IntegerRunListsMatchTheConverter()
     {
-        Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: 0));
-        Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: 0, 0, 0, 0));
-        Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: 0, 4, 0, 0, int.MinValue, int.MaxValue, 0, -1));
-        Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: -1, -1, -1, 9, -1, 0));
-        Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: int.MinValue, int.MinValue));
-        Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: 7));
+        Check("ItemExplorationSiteEventLog", ExplorationLog());
+        Check("ItemExplorationSiteEventLog", ExplorationLog(items: [0, 0, 0]));
+        Check("ItemExplorationSiteEventLog", ExplorationLog(items: [4, 0, 0, int.MinValue, int.MaxValue, 0, -1]));
+        // A unit index list keeps its stored default, so it carries the same non-zero defaults beside the plain list.
+        Check("SummonSpellTokenEvent", Summoning(defaultValue: -1, -1, -1, 9, -1, 0));
+        Check("SummonSpellTokenEvent", Summoning(defaultValue: int.MinValue, int.MinValue));
+        Check("SummonSpellTokenEvent", Summoning(defaultValue: 7));
         Check("TutorialControl", new TutorialControl(null) { Holder = EngineFixture.Engine });
+    }
+
+    [Fact]
+    public void AnItemExplorationLogStoredListDefaultRoundTripNegativeOne() => Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: -1, items: [-1, -1, 9, -1, 0]));
+
+    [Fact]
+    public void AnItemExplorationLogStoredListDefaultRoundTripMinValue() => Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: int.MinValue, items: [int.MinValue]));
+
+    [Fact]
+    public void AnItemExplorationLogStoredListDefaultRoundTripSeven() => Check("ItemExplorationSiteEventLog", ExplorationLog(defaultValue: 7));
+
+    [Fact]
+    public void APlayerDayListStoredListDefaultRoundTrip()
+    {
+        WithDestroyingMap(_ =>
+        {
+            Player player = NewPlayer(index: 1);
+            player.FirstDaySeenDefault = 7;
+            player.FirstDaySeen.AddRange([7, 7, 1]);
+            player.LastDaySeenDefault = int.MinValue;
+            byte[] image = Image(player);
+            using Player loaded = NewPlayer(index: 1);
+            Load(loaded, image);
+            Assert.Equal(7, loaded.FirstDaySeenDefault);
+            Assert.Equal([7, 7, 1], loaded.FirstDaySeen);
+            Assert.Equal(int.MinValue, loaded.LastDaySeenDefault);
+            Assert.Equal(7, loaded.GetFirstDaySeen(null));
+            Assert.Equal(-1, loaded.GetFirstDaySeen(PlayerId.Player9));
+            using Player again = NewPlayer(index: 1);
+            Load(again, image);
+            EqualBytes(Image(loaded), Image(again), label: "player day lists");
+            player.Dispose();
+        });
     }
 
     [Fact]
@@ -612,16 +646,16 @@ public sealed partial class PersistEquivalenceTests
     [Fact]
     public void AnAbsentRunListLeavesTheListAsItWas()
     {
-        SchemaClass classValue = s_schema.Get("ItemExplorationSiteEventLog");
-        byte[] image = PilotImage.Encode(new JsonObject(), className: "ItemExplorationSiteEventLog");
-        using ItemExplorationSiteEventLog viaReadWrite = ExplorationLog(defaultValue: 5, 5, 6, 5);
+        SchemaClass classValue = s_schema.Get("SummonSpellTokenEvent");
+        byte[] image = PilotImage.Encode(new JsonObject(), className: "SummonSpellTokenEvent");
+        using SummonSpellTokenEvent viaReadWrite = Summoning(defaultValue: 5, 5, 6, 5);
         Load(viaReadWrite, image);
-        using ItemExplorationSiteEventLog viaImage = ExplorationLog(defaultValue: 5, 5, 6, 5);
+        using SummonSpellTokenEvent viaImage = Summoning(defaultValue: 5, 5, 6, 5);
         TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: viaImage, Factory);
-        using ItemExplorationSiteEventLog viaDocument = ExplorationLog(defaultValue: 5, 5, 6, 5);
+        using SummonSpellTokenEvent viaDocument = Summoning(defaultValue: 5, 5, 6, 5);
         TreeReader.Read(DocumentBackend.Read(new JsonObject(), classValue, s_schema, engine: "game"), objectValue: viaDocument, Factory);
-        Assert.Equal(5, viaReadWrite.ItemIds.Default);
-        Assert.Equal(3, viaReadWrite.ItemIds.Count);
+        Assert.Equal(5, viaReadWrite.UnitIndices.Default);
+        Assert.Equal(3, viaReadWrite.UnitIndices.Count);
         EqualBytes(Image(viaReadWrite), Image(viaImage), label: "absent list original read");
         EqualBytes(Image(viaReadWrite), Image(viaDocument), label: "absent list document read");
     }
@@ -631,29 +665,29 @@ public sealed partial class PersistEquivalenceTests
     {
         SchemaClass classValue = s_schema.Get("ItemExplorationSiteEventLog");
         UnitIndexProbe source = new();
-        _ = source.Units.Add(4);
-        _ = source.Units.Add(-1);
-        _ = source.Units.Add(-1);
-        using ItemExplorationSiteEventLog expected = ExplorationLog(defaultValue: -1, 4, -1, -1);
+        source.Units.Items.AddRange([4, -1, -1]);
+        JsonObject expected = new JsonObject().Add("ItemIds", new JsonObject()
+            .Add("default", new JsonInteger(-1))
+            .Add("items", new JsonArray().Add(new JsonInteger(4)).Add(new JsonInteger(-1)).Add(new JsonInteger(-1))));
         byte[] image = OriginalBackend.Write(TreeWriter.Write(source, Factory), classValue, s_schema, engine: "game");
-        EqualBytes(Image(expected), image, label: "unit index list original");
+        EqualBytes(PilotImage.Encode(expected, className: "ItemExplorationSiteEventLog"), image, label: "unit index list original");
         UnitIndexProbe loaded = new();
         loaded.Units.Default = 0;
         TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: loaded, Factory);
         Assert.Equal(-1, loaded.Units.Default);
-        Assert.Equal([4, -1, -1], loaded.Units.List.AsSpan(0, length: loaded.Units.Count).ToArray());
+        Assert.Equal([4, -1, -1], loaded.Units.Items);
         UnitIndexProbe other = new();
         other.Units.Default = 3;
-        _ = other.Units.Add(3);
+        other.Units.Items.Add(3);
         byte[] otherImage = OriginalBackend.Write(TreeWriter.Write(other, Factory), classValue, s_schema, engine: "game");
         UnitIndexProbe reloaded = new();
         TreeReader.Read(OriginalBackend.Read(otherImage, classValue, s_schema, engine: "game"), objectValue: reloaded, Factory);
         Assert.Equal(3, reloaded.Units.Default);
         UnitIndexProbe untouched = new();
-        _ = untouched.Units.Add(8);
+        untouched.Units.Items.Add(8);
         TreeReader.Read(new ObjectNode(null, slot: null), objectValue: untouched, Factory);
         Assert.Equal(-1, untouched.Units.Default);
-        _ = Assert.Single(untouched.Units);
+        _ = Assert.Single(untouched.Units.Items);
     }
 
     [Fact]
@@ -709,16 +743,26 @@ public sealed partial class PersistEquivalenceTests
         SameLoad("ItemControl", document: nil);
     }
 
-    private static ItemExplorationSiteEventLog ExplorationLog(int defaultValue, params int[] items)
+    private static ItemExplorationSiteEventLog ExplorationLog(int[]? items = null, int defaultValue = 0)
     {
-        ItemExplorationSiteEventLog log = new(null, holder: EngineFixture.Engine);
-        log.ItemIds.Default = defaultValue;
-        foreach (int item in items)
+        ItemExplorationSiteEventLog log = new(null, holder: EngineFixture.Engine)
         {
-            _ = log.ItemIds.Add(item);
+            ItemIdsDefault = defaultValue,
+        };
+        if (items is not null)
+        {
+            log.ItemIds.AddRange(items);
         }
 
         return log;
+    }
+
+    private static SummonSpellTokenEvent Summoning(int defaultValue, params int[] items)
+    {
+        SummonSpellTokenEvent tokenEvent = new(null) { Holder = EngineFixture.Engine };
+        tokenEvent.UnitIndices.Default = defaultValue;
+        tokenEvent.UnitIndices.Items.AddRange(items);
+        return tokenEvent;
     }
 
     private static CommandAbilityData Commanding(byte defaultValue, params byte[] items)
@@ -1689,7 +1733,7 @@ public sealed partial class PersistEquivalenceTests
     // A unit index list stored under the integer list of ItemExplorationSiteEventLog.
     private sealed class UnitIndexProbe : IPersistable
     {
-        public UnitIndexList Units { get; } = [];
+        public UnitIndexList Units { get; } = new();
 
         public void Persist(IPersister persister) => GamePersistence.UnitIndexList(persister, name: "ItemIds", list: Units);
     }

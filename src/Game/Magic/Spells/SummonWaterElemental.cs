@@ -15,7 +15,7 @@ public class SummonWaterElemental : SummonSpell
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Water;
-        _ = UnitIndices.Add(227);
+        UnitIndices.Items.Add(227);
         CastDuration = 40;
         AIBasePriority = 500;
     }

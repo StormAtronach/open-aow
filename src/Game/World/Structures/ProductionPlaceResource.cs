@@ -13,7 +13,7 @@ public class ProductionPlaceResource : PlayerStructureResource
     public ProductionPlaceResource(CustomNode owner) : base(owner)
     {
         Claimed = false;
-        Units = [];
+        Units = new UnitIndexList();
         Razeable = true;
     }
 

@@ -1035,7 +1035,7 @@ public sealed class FileDialogPreviewErrorTests
                 EngineFixture.Engine.LoadCampaign(root + @"Scenario\Campaign\Keepers.cam");
                 WorldMapCampaign loaded = EngineFixture.Engine.Campaign ?? throw new InvalidOperationException("Keepers did not load.");
                 Assert.True(loaded.Scenarios.Count > 0, userMessage: $"scenarios={loaded.Scenarios.Count} failure={FileBoundary.LastFailure}");
-                int id = WorldMapCampaign.GetCampaignScenario(loaded, index: 0).Paths[0];
+                int id = WorldMapCampaign.GetCampaignScenario(loaded, index: 0).GetPath(0);
                 string scenarioFile = WorldMapCampaign.GetCampaignScenario(index: loaded.Scenarios.IndexOfId(id), campaign: loaded).FileName;
                 string scenarioDirectory = Path.Combine(run.User, "Scenario", "Campaign");
                 _ = Directory.CreateDirectory(scenarioDirectory);
@@ -1822,17 +1822,11 @@ public sealed class FileDialogPreviewErrorTests
 
     // The preview, the stamp and the match open the file. A later open throws, so the install's
     // read fails after those three.
-    private sealed class SecondOpenFails(IFileSystem inner, string name, int failAfter) : IFileSystem
+    private sealed class SecondOpenFails(IFileSystem inner, string name, int failAfter) : DelegatingFileSystem(inner)
     {
         private int _count;
 
-        public string CurrentDirectory => inner.CurrentDirectory;
-
-        public bool SetCurrentDirectory(string path) => inner.SetCurrentDirectory(path);
-
-        public string ExpandPath(string path) => inner.ExpandPath(path);
-
-        public Stream Open(string path, FileOpenMode mode)
+        public override Stream Open(string path, FileOpenMode mode)
         {
             if (path.EndsWith(name, comparisonType: StringComparison.OrdinalIgnoreCase))
             {
@@ -1843,31 +1837,7 @@ public sealed class FileDialogPreviewErrorTests
                 }
             }
 
-            return inner.Open(path, mode: mode);
+            return Inner.Open(path, mode: mode);
         }
-
-        public bool FileExists(string path) => inner.FileExists(path);
-
-        public bool DirectoryExists(string path) => inner.DirectoryExists(path);
-
-        public bool DeleteFile(string path) => inner.DeleteFile(path);
-
-        public bool RenameFile(string source, string target) => inner.RenameFile(source, target: target);
-
-        public bool ReplaceFile(string source, string target) => inner.ReplaceFile(source, target: target);
-
-        public string Layer(string path) => inner.Layer(path);
-
-        public bool CreateDirectory(string path) => inner.CreateDirectory(path);
-
-        public bool RemoveDirectory(string path) => inner.RemoveDirectory(path);
-
-        public int GetAttributes(string path) => inner.GetAttributes(path);
-
-        public int SetAttributes(string path, int attributes) => inner.SetAttributes(path, attributes: attributes);
-
-        public DateTime? LastWriteTime(string path) => inner.LastWriteTime(path);
-
-        public IEnumerable<RtlFileEntry> Enumerate(string directory) => inner.Enumerate(directory);
     }
 }

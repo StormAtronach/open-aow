@@ -74,7 +74,7 @@ public class UnitSpell : Spell
                     UnitSpellTokenEvent eventValue = new(null) { Holder = CreationHolder() };
                     eventValue.Initialize(SpellId, source, targets: null, mana: BaseManaCost);
                     eventValue.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player));
-                    _ = eventValue.TargetUnitIds.Add(target.UnitId);
+                    eventValue.TargetUnitIds.Add(target.UnitId);
                     GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
                     _ = eventValue.Release();
                     return true;

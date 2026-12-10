@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Formats.Tree;
@@ -18,7 +17,10 @@ namespace Aow.Game.UI.Controls;
 public sealed class TutorialControl(CustomNode? owner) : EngineObject(owner)
 {
 
-    private readonly Int32List _shownMessages = [];
+    private readonly List<int> _shownMessages = [];
+
+    // The stored default of _shownMessages, 0 from the constructor. A load keeps a different one.
+    private int _shownMessagesDefault;
 
     // AoWHSMap.PAS:6
     public override void Dispose() => base.Dispose();
@@ -27,7 +29,7 @@ public sealed class TutorialControl(CustomNode? owner) : EngineObject(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        persister.Int32List(name: "ShownMessages", list: _shownMessages);
+        _shownMessagesDefault = persister.Int32List(name: "ShownMessages", list: _shownMessages, defaultValue: _shownMessagesDefault);
     }
 
     // AoWHSMap.PAS:16
@@ -46,7 +48,7 @@ public sealed class TutorialControl(CustomNode? owner) : EngineObject(owner)
             log.Message.Assign(idLocal.Text);
             GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate, done: null);
             _ = log.Release();
-            _ = _shownMessages.Add(id);
+            _shownMessages.Add(id);
         }
     }
 }
