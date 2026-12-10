@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Json;
 using Aow.Game.AI.Groups;
@@ -1232,6 +1233,10 @@ public sealed class InvariantRuleTests
         }
     }
 
+    // A value-type parameter closes over int. Any other parameter closes over EngineObject.
+    // When that argument violates a constraint, the closing uses an argument that implements
+    // the constraint. The ordered-set stored entry and its probe are that case: their key is
+    // IComparable of itself.
     private static Type CloseOverEngineObject(Type type)
     {
         if (!type.IsGenericTypeDefinition)
@@ -1247,7 +1252,169 @@ public sealed class InvariantRuleTests
             arguments[i] = hasValueConstraint ? typeof(int) : typeof(EngineObject);
         }
 
-        return type.MakeGenericType(arguments);
+        try
+        {
+            return type.MakeGenericType(arguments);
+        }
+        catch (ArgumentException)
+        {
+            return type.MakeGenericType(ArgumentsThatMeetConstraints(parameters));
+        }
+    }
+
+    private static Type[] ArgumentsThatMeetConstraints(Type[] parameters)
+    {
+        Type[] arguments = new Type[parameters.Length];
+        bool[] ready = new bool[parameters.Length];
+        for (int pass = 0; pass < parameters.Length; pass++)
+        {
+            bool progress = false;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (ready[i] || ConstraintsMentionUnreadyParameter(parameters[i], parameters: parameters, ready: ready))
+                {
+                    continue;
+                }
+
+                arguments[i] = ChooseClosedArgument(parameters[i], parameters: parameters, arguments: arguments);
+                ready[i] = true;
+                progress = true;
+            }
+
+            if (!progress)
+            {
+                break;
+            }
+        }
+
+        for (int i = 0; i < ready.Length; i++)
+        {
+            if (!ready[i])
+            {
+                throw new InvalidOperationException($"No type argument meets the constraints of {parameters[i].Name}.");
+            }
+        }
+
+        return arguments;
+    }
+
+    private static bool ConstraintsMentionUnreadyParameter(Type parameter, Type[] parameters, bool[] ready)
+    {
+        foreach (Type constraint in parameter.GetGenericParameterConstraints())
+        {
+            if (MentionsUnreadyParameter(constraint, parameter: parameter, parameters: parameters, ready: ready))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool MentionsUnreadyParameter(Type constraint, Type parameter, Type[] parameters, bool[] ready)
+    {
+        if (constraint.IsGenericParameter)
+        {
+            if (constraint == parameter)
+            {
+                return false;
+            }
+
+            int index = Array.IndexOf(parameters, value: constraint);
+            return index >= 0 && !ready[index];
+        }
+
+        if (!constraint.IsGenericType)
+        {
+            return false;
+        }
+
+        foreach (Type argument in constraint.GetGenericArguments())
+        {
+            if (MentionsUnreadyParameter(argument, parameter: parameter, parameters: parameters, ready: ready))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static Type ChooseClosedArgument(Type parameter, Type[] parameters, Type[] arguments)
+    {
+        bool valueConstraint = (parameter.GenericParameterAttributes & GenericParameterAttributes.NotNullableValueTypeConstraint) != 0;
+        Type preferred = valueConstraint ? typeof(int) : typeof(EngineObject);
+        Type alternate = valueConstraint ? typeof(EngineObject) : typeof(int);
+        Type[] candidates = [preferred, alternate, typeof(StableOrderedProbe)];
+        foreach (Type candidate in candidates)
+        {
+            if (MeetsConstraints(parameter, candidate: candidate, parameters: parameters, arguments: arguments))
+            {
+                return candidate;
+            }
+        }
+
+        throw new InvalidOperationException($"No type argument meets the constraints of {parameter.Name}.");
+    }
+
+    private static bool MeetsConstraints(Type parameter, Type candidate, Type[] parameters, Type[] arguments)
+    {
+        GenericParameterAttributes attributes = parameter.GenericParameterAttributes;
+        if ((attributes & GenericParameterAttributes.NotNullableValueTypeConstraint) != 0 && !candidate.IsValueType)
+        {
+            return false;
+        }
+
+        if ((attributes & GenericParameterAttributes.ReferenceTypeConstraint) != 0 && candidate.IsValueType)
+        {
+            return false;
+        }
+
+        if ((attributes & GenericParameterAttributes.DefaultConstructorConstraint) != 0
+            && !candidate.IsValueType
+            && candidate.GetConstructor(Type.EmptyTypes) is null)
+        {
+            return false;
+        }
+
+        foreach (Type constraint in parameter.GetGenericParameterConstraints())
+        {
+            Type closed = Substitute(constraint, parameter: parameter, candidate: candidate, parameters: parameters, arguments: arguments);
+            if (closed.ContainsGenericParameters || !closed.IsAssignableFrom(candidate))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static Type Substitute(Type constraint, Type parameter, Type candidate, Type[] parameters, Type[] arguments)
+    {
+        if (constraint == parameter)
+        {
+            return candidate;
+        }
+
+        int index = Array.IndexOf(parameters, value: constraint);
+        if (index >= 0)
+        {
+            return arguments[index] ?? throw new InvalidOperationException($"The argument for {constraint.Name} is not chosen yet.");
+        }
+
+        if (!constraint.IsGenericType)
+        {
+            return constraint;
+        }
+
+        Type[] genericArguments = constraint.GetGenericArguments();
+        Type[] substituted = new Type[genericArguments.Length];
+        for (int i = 0; i < genericArguments.Length; i++)
+        {
+            substituted[i] = Substitute(genericArguments[i], parameter: parameter, candidate: candidate, parameters: parameters, arguments: arguments);
+        }
+
+        return constraint.GetGenericTypeDefinition().MakeGenericType(substituted);
     }
 
     // A ref struct cannot be boxed, so the test reads the Equals body for the issue 417 throw.
@@ -1354,6 +1521,13 @@ public sealed class InvariantRuleTests
             Trace.Listeners.Clear();
             Trace.Listeners.AddRange(saved);
         }
+    }
+
+    // The element for a carrier whose element parameter is IStableOrdered of int. No product
+    // type implements IStableOrdered yet, so the carrier walk offers this probe as a candidate.
+    private sealed class StableOrderedProbe : IStableOrdered<int>
+    {
+        public int StableKey => 0;
     }
 
     private sealed class ThrowingRule : InvariantRule
