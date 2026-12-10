@@ -1,0 +1,379 @@
+using System.Collections;
+using System.Reflection;
+using Aow.Engine.Nodes;
+using Aow.Game.Combat;
+using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.World.Map;
+using Aow.Game.World.Movement;
+using Microsoft.Extensions.Logging;
+
+namespace Aow.Game.Tests;
+
+// Issue 496 pass B. One case for each handler shape the rules procedures use.
+// Propagating sites let the exception leave. A message-only handler skips the rest of its try and
+// writes one warning. A destination stored before the raise keeps the wrapped value.
+[Collection("Engine")]
+[EngineState]
+public sealed class BattleAIOverflowShapeTests
+{
+    [Fact]
+    public void DamageEvaluationOverflowLeavesTheMethod()
+    {
+        using EngineObject creator = new(null);
+        using BattleAI battleAI = new(creator);
+        using CombatObject source = new(null);
+        using CombatObject target = new(null);
+        using CombatObject anchor = new(null);
+        target.AddTarget(anchor, combatValue: 0, wallCombatValue: 0, damageValue: 100_000_000);
+
+        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => battleAI.TacticalBattleDamageValueToDamageEvaluation(100, damageValue2: 0, source: source, target: target));
+
+        Assert.Contains("tcDVtoDEV", actualString: exception.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("mul", actualString: exception.Message, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MakeTerrainPathWarnsAndSkipsWhenDamageEvaluationOverflows()
+    {
+        using Arena arena = new();
+        TacticalBattleUnit mover = arena.PlaceMover(strength: 2_000_000, hitPoints: 100);
+        int x = 0;
+        int y = 0;
+        HexGeometry.CenterHexNumberToHex(8, 8, hexNumber: 1, ref x, ref y);
+        arena.PlaceEnemy(x, y, attack: 80, damage: 80);
+        List<string> warnings = [];
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
+        using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
+        MovePath path = arena.Path((8, 8), (8, 10));
+        int value = 5;
+
+        int result = arena.BattleAI.MakeTerrainPath(arena.Settings, path: path, value: ref value, unit: mover, ignore: null, freeStrikes: true, findWalls: false, cost: 1);
+
+        Assert.Equal(0, actual: value);
+        Assert.Equal(0, actual: result);
+        Assert.Contains(warnings, filter: warning => warning.Contains("tcDVtoDEV", comparisonType: StringComparison.Ordinal) && warning.Contains("mul", comparisonType: StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void MakeTerrainPathStoresTheWrappedSubtractionAndSkipsTheRest()
+    {
+        using Arena arena = new();
+        using ScriptedTroop probeTroop = new(attack: 80, damage: 80, hitPoints: 10) { Holder = EngineFixture.Engine };
+        using TacticalBattleUnit probe = new(null) { Holder = EngineFixture.Engine, Combat = arena.Combat };
+        probe.SetUnit(probeTroop);
+        probe.SetCombatPlayer(1);
+        TacticalBattleUnit sizing = arena.PlaceMover(strength: 1, hitPoints: 100);
+        int damageValue = CombatObject.StrikeDamageValue(probe, target: sizing);
+        Assert.InRange(damageValue, low: 1, high: 10_000);
+
+        // The largest strength whose product with the damage value fits, so every tcDVtoDEV call returns.
+        TacticalBattleUnit mover = arena.PlaceMover(strength: int.MaxValue / damageValue, hitPoints: 100);
+        int term = mover.GetTargetStrength() * damageValue / 100 * 10;
+
+        // Ten strikes fit and the eleventh overflows: the fifth enemy beside the second path point.
+        Assert.InRange((long)term * 10, low: 1, high: 2_147_483_648L);
+        Assert.True((long)term * 11 > 2_147_483_648L);
+        (int X, int Y)[] centers = [(4, 4), (4, 10), (12, 4), (12, 10)];
+        foreach ((int centerX, int centerY) in centers)
+        {
+            for (int hexNumber = 1; hexNumber <= 6; hexNumber++)
+            {
+                int neighborX = 0;
+                int neighborY = 0;
+                HexGeometry.CenterHexNumberToHex(centerX, centerY, hexNumber: hexNumber, ref neighborX, ref neighborY);
+                arena.PlaceEnemy(neighborX, neighborY, attack: 80, damage: 80);
+            }
+        }
+
+        List<string> warnings = [];
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
+        using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
+        MovePath path = arena.Path(centers);
+        int value = 0;
+
+        int result = arena.BattleAI.MakeTerrainPath(arena.Settings, path: path, value: ref value, unit: mover, ignore: null, freeStrikes: true, findWalls: false, cost: 1);
+
+        // A skip leaves the wrapped eleventh subtraction and only the first point's move cost.
+        // A continue goes on to 24 strikes and three move costs.
+        Assert.Equal(unchecked((int)(-11L * term)), actual: value);
+        Assert.Equal(3, actual: result);
+        string expected = FormattableString.Invariant($"MakeTerrainPath sub {-10 * term} {term}");
+        Assert.Contains(expected, collection: warnings);
+    }
+
+    [Fact]
+    public void DamageEvaluationSubtractionOverflowLeavesTheMethod()
+    {
+        using EngineObject creator = new(null);
+        using BattleAI battleAI = new(creator);
+        using CombatObject source = new(null);
+        using CombatObject target = new(null);
+        using CombatObject anchor = new(null);
+        target.AddTarget(anchor, combatValue: 0, wallCombatValue: 0, damageValue: 1);
+        source.AddTarget(anchor, combatValue: 0, wallCombatValue: 0, damageValue: 1);
+
+        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => battleAI.TacticalBattleDamageValueToDamageEvaluation(-2_000_000_000, damageValue2: 2_000_000_000, source: source, target: target));
+
+        Assert.Equal("tcDVtoDEV sub -2000000000 2000000000", actual: exception.Message);
+    }
+
+    [Fact]
+    public void HeroStrengthDoublingOverflowLeavesTheMethod()
+    {
+        using Arena arena = new();
+        using ScriptedHero hero = new(hitPoints: 10) { Holder = EngineFixture.Engine };
+        TacticalBattleUnit target = arena.PlaceUnit(hero, strength: 1_500_000_000);
+        using CombatObject source = new(null);
+
+        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => arena.BattleAI.TacticalBattleDamageValueToDamageEvaluation(1, damageValue2: 0, source: source, target: target));
+
+        Assert.Equal("tcDVtoDEV mul 1500000000 2", actual: exception.Message);
+    }
+
+    [Fact]
+    public void UnitSafeStrengthOverflowLeavesTheMethod()
+    {
+        using Arena arena = new();
+        using ScriptedHero hero = new(hitPoints: 10) { Holder = EngineFixture.Engine };
+        TacticalBattleUnit unit = arena.PlaceUnit(hero, strength: 200_000_000);
+
+        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => arena.BattleAI.UnitSafe(unit, x: 0, y: 0));
+
+        Assert.Equal("UnitSafe mul 200000000 20", actual: exception.Message);
+    }
+
+    // The two CheckUnit sums that feed Abs reach the minimum value without an overflow. Delphi Abs
+    // returns that value and the clamp below makes it 1.
+    [Fact]
+    public void AbsKeepsTheMinimumValueAsDelphiDoes()
+    {
+        Assert.Equal(int.MinValue, actual: TacticalArithmetic.Abs(int.MinValue));
+        Assert.Equal(int.MaxValue, actual: TacticalArithmetic.Abs(-int.MaxValue));
+        Assert.Equal(5, actual: TacticalArithmetic.Abs(-5));
+        Assert.Equal(5, actual: TacticalArithmetic.Abs(5));
+    }
+
+    // The melee increment is the first of the eight FHeroMoves sites. The counter starts at the
+    // maximum, so the add stores the wrapped value, the warning names CheckUnit, and the move is
+    // not created.
+    [Fact]
+    public void HeroMoveIncrementOverflowSkipsTheMove()
+    {
+        using Arena arena = new();
+        using StrategicMap strategicMap = new(null, holder: EngineFixture.Engine);
+        using IDisposable mapScope = EngineFixture.UseMap(strategicMap);
+        using ScriptedTroop troop = new(attack: 10, damage: 10, hitPoints: 10) { Holder = EngineFixture.Engine };
+        TacticalBattleUnit unit = arena.PlaceUnit(troop, strength: 1);
+        unit.MovePoints = 30;
+        arena.PlaceOnMap(unit, x: 8, y: 8);
+        using ScriptedTroop enemyTroop = new(attack: 1, damage: 1, hitPoints: 10) { Holder = EngineFixture.Engine };
+        TacticalBattleUnit enemy = arena.PlaceUnit(enemyTroop, strength: 1);
+        enemy.SetCombatPlayer(1);
+
+        int destinationX = 0;
+        int destinationY = 0;
+        HexGeometry.CenterHexNumberToHex(8, 8, hexNumber: 1, ref destinationX, ref destinationY);
+        CombatMoveControlSettings settings = arena.Settings;
+        settings.SetupMovePointData(width: 20, height: 20, levelCount: 1);
+        settings.SetupLevel(0);
+        settings.SetMovePoints(x: 8, y: 8, level: 0, value: 0);
+        settings.SetMovePoints(x: destinationX, y: destinationY, level: 0, value: 3);
+        settings.SetSourcePosition(x: 8, y: 8, level: 0);
+        settings.Status = MoveControlSettingsStatus.Processed;
+        SetHeroMoves(arena.BattleAI, value: int.MaxValue);
+
+        List<string> warnings = [];
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
+        using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
+        DelphiList<CombatAbilityRef> abilities = [];
+
+        arena.BattleAI.CheckUnit(destinationX, y2: destinationY, hits: 10, hitPoints: 10, settings: settings, unit: unit, target: enemy, abilities: abilities, wall: null);
+
+        Assert.Equal(int.MinValue, actual: HeroMoves(arena.BattleAI));
+        Assert.Equal(0, actual: MoveCount(arena.BattleAI));
+        Assert.Contains("CheckUnit add 2147483647 1", collection: warnings);
+    }
+
+    private static void SetHeroMoves(BattleAI battleAI, int value)
+        => typeof(BattleAI).GetField(name: "_heroMoves", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(obj: battleAI, value: value);
+
+    private static int HeroMoves(BattleAI battleAI)
+        => (int)typeof(BattleAI).GetField(name: "_heroMoves", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(battleAI)!;
+
+    private static int MoveCount(BattleAI battleAI)
+    {
+        object moves = typeof(BattleAI).GetField(name: "_moves", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(battleAI)!;
+        return ((IList)moves).Count;
+    }
+
+    private sealed class ScriptedTroop(int attack, int damage, int hitPoints) : Troop(null)
+    {
+        public override int GetAttack() => attack;
+
+        public override int GetDamage() => damage;
+
+        public override int GetDefense() => 0;
+
+        public override int GetResistance() => 0;
+
+        public override int GetHitPoints() => hitPoints;
+
+        public override int GetHits() => hitPoints > 0 ? hitPoints : 1;
+
+        public override DamageTypes GetImmunityTypes() => DamageTypes.None;
+
+        public override DamageTypes GetProtectionTypes() => DamageTypes.None;
+
+        public override bool GetAbilityEnabled(AbilityId abilityId) => abilityId == AbilityId.Strike;
+    }
+
+    private sealed class ScriptedHero(int hitPoints) : Hero(null)
+    {
+        public override int GetHitPoints() => hitPoints;
+
+        public override int GetHits() => hitPoints;
+
+        public override bool GetAbilityEnabled(AbilityId abilityId) => false;
+    }
+
+    private sealed class Arena : IDisposable
+    {
+        private readonly IDisposable _packScope;
+        private readonly IDisposable _combatScope;
+        private readonly MapContainer _container;
+
+        public Arena()
+        {
+            GamePack pack = EngineFixture.CreateGamePack(new ImageLibraryManager(null));
+            pack.AbilityControl.RegisterAbility(new StrikeAbility(null, holder: EngineFixture.Engine));
+            _packScope = EngineFixture.UsePack(pack);
+            CombatMap map = new(null, holder: EngineFixture.Engine);
+            _combatScope = EngineFixture.UseCombatMap(map);
+            _container = new MapContainer(null) { Holder = EngineFixture.Engine };
+            MapLevel level = new(_container);
+            level.CreateMapFieldList(20, 20);
+            _container.Map = map;
+            map.MapContainer = _container;
+            _container.Width = 20;
+            _container.Height = 20;
+            _container.LevelCount = 1;
+            for (int x = 0; x < 20; x++)
+            {
+                for (int y = 0; y < 20; y++)
+                {
+                    MapField field = level.Field[x, y];
+                    field.SetTerrain(TerrainType.FromOriginal((sbyte)TerrainType.Grass));
+                    field.OverlayType = null;
+                }
+            }
+
+            Combat = new TacticalBattle(null) { Holder = EngineFixture.Engine };
+            CombatPlayer attacker = new(null!) { Holder = EngineFixture.Engine, SideIndex = 0 };
+            CombatPlayer defender = new(null!) { Holder = EngineFixture.Engine, SideIndex = 1 };
+            attacker.SetOwner(Combat.CombatData.Players);
+            defender.SetOwner(Combat.CombatData.Players);
+            map.SetCombat(Combat);
+            EngineObject creator = new(null) { Holder = EngineFixture.Engine };
+            BattleAI = new BattleAI(creator);
+            MovePointTable table = default;
+            table.Fill(3);
+            Settings = new CombatMoveControlSettings(null!) { Holder = EngineFixture.Engine, MovePointTable = table };
+        }
+
+        public TacticalBattle Combat { get; }
+
+        public BattleAI BattleAI { get; }
+
+        public CombatMoveControlSettings Settings { get; }
+
+        public TacticalBattleUnit PlaceMover(int strength, int hitPoints)
+            => PlaceUnit(new ScriptedTroop(attack: 1, damage: 1, hitPoints: hitPoints) { Holder = EngineFixture.Engine }, strength);
+
+        public TacticalBattleUnit PlaceUnit(Troop troop, int strength)
+        {
+            TacticalBattleUnit unit = new(null) { Holder = EngineFixture.Engine, Combat = Combat };
+            unit.SetUnit(troop);
+            unit.SetCombatPlayer(0);
+            CombatObject anchor = new(null) { Holder = EngineFixture.Engine };
+            unit.AddTarget(anchor, combatValue: 0, wallCombatValue: 0, damageValue: strength);
+            return unit;
+        }
+
+        public void PlaceOnMap(TacticalBattleUnit unit, int x, int y)
+        {
+            TacticalBattleUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
+            sprite.Initialize(unit);
+            MapField field = _container.MapLevels[0].Field[x, y];
+            sprite.SetOwnerWithoutNotify(field);
+            _ = field.AddHexSprite(sprite, hexNumber: 0);
+        }
+
+        public void PlaceEnemy(int x, int y, int attack, int damage)
+        {
+            ScriptedTroop troop = new(attack: attack, damage: damage, hitPoints: 10) { Holder = EngineFixture.Engine };
+            TacticalBattleUnit enemy = new(null) { Holder = EngineFixture.Engine, Combat = Combat };
+            enemy.SetUnit(troop);
+            enemy.SetCombatPlayer(1);
+            TacticalBattleUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
+            sprite.Initialize(enemy);
+            MapField field = _container.MapLevels[0].Field[x, y];
+            sprite.SetOwnerWithoutNotify(field);
+            _ = field.AddHexSprite(sprite, hexNumber: 0);
+        }
+
+        public MovePath Path(params (int X, int Y)[] points)
+        {
+            MovePath path = [];
+            foreach ((int x, int y) in points)
+            {
+                _ = path.Add(new PathStep(new MapCoordinate((sbyte)x, (sbyte)y, 0), MoveCost: 0));
+            }
+
+            return path;
+        }
+
+        public void Dispose()
+        {
+            BattleAI.Dispose();
+            _combatScope.Dispose();
+            _packScope.Dispose();
+        }
+    }
+
+    private sealed class WarningList(List<string> lines) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new Logger(lines);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class Logger(List<string> lines) : ILogger
+        {
+            public IDisposable BeginScope<TState>(TState state)
+                where TState : notnull
+                => Empty.Instance;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (logLevel >= LogLevel.Warning)
+                {
+                    lines.Add(formatter(state, exception));
+                }
+            }
+
+            private sealed class Empty : IDisposable
+            {
+                public static Empty Instance { get; } = new();
+
+                public void Dispose()
+                {
+                }
+            }
+        }
+    }
+}

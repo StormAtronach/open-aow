@@ -733,13 +733,16 @@ local for `E` and qualifies those names:
 | `Round(x)` | `Rtl.Round(x)` | rounds half to even, as the x87 default. Returns `int` |
 | `Trunc(x)` | `(int)x` | |
 | `Int(x)`, `Frac(x)` | `Math.Truncate`, `x - Math.Truncate(x)` | |
-| `Abs Sqr Sqrt Sin Cos ArcTan Ln Exp` | `Math.*` | `Sqr(x)` is `x * x` |
+| `Sqr Sqrt Sin Cos ArcTan Ln Exp` | `Math.*` | `Sqr(x)` is `x * x` |
+| `Abs` | `Math.Abs` for a float. An `Integer` stays unchecked | Delphi `Abs` on an `Integer` returns the minimum value. `Math.Abs` throws on that value |
 | `Random` | `Rtl.Random()`, `Rtl.Random(n)` | the shim's Delphi generator, `rtl-shim.md` |
 | `Inc(x)`, `Dec(x)`, `Inc(x, n)` | `x++`, `x--`, `x += n` | on a pointer, section 5.8 |
 | `Ord(x)` | `(int)x` | |
 | `Chr(x)`, `#65` | `(byte)x`, `(byte)65` | |
 | `High(T)`, `Low(T)` | constants | |
 | `SizeOf(T)` | a constant from the layout model | |
+
+A unit compiled with `{$Q+}` checks each add, subtract, multiply, increment, decrement and negation that the binary checks. `Abs` on an `Integer` is not checked. It returns the minimum value unchanged, where `Math.Abs` throws. A site whose operands stay inside a range taken from the data the game loads stays an ordinary operator. The range proof traces the computation that builds each operand, not only the table that feeds it, and takes the largest value the loader accepts for each field, not the largest value in the shipped files. It also covers the wrapped values that earlier caught sites leave behind: a message-only handler ends the raise but keeps the wrapped store, and later arithmetic reads that value. Any other site is a checked operation. A propagating site lets the overflow exception leave the method. A message-only handler catches that exception at the same try, skips the rest of the try, and writes one warning through the host logger naming the procedure, the operation and the operands, in place of the original dialog. Any other exception in that try writes the dialog's caption and text. A recompute handler catches at the same try and computes the value again in another order, dividing before it multiplies. A checked operation in that second computation propagates when the handler body has no catch of its own, as EvalPath does. MultDEV keeps an inner try around that second multiply, and the inner catch writes the clamp value (AoWTC.pas:963 and AoWTC.pas:973). A destination the original stores before the raise receives the wrapped value first. A finally handler runs its cleanup and then the exception continues. An increment of an unsigned 16-bit field raises on the carry out of 65535 and not on a signed overflow, so the port checks it as an unsigned 16-bit add and never as a checked `int` add.
 
 Integer promotion. Delphi evaluates arithmetic on `Byte`, `ShortInt`, `Word` and `SmallInt`
 operands as `Integer` and C# does the same, so no cast is needed inside an expression. A result
@@ -987,7 +990,7 @@ Each entry names the rule and the probe (section 11) that proves it.
    $08088405 + 1`, `Random(n) = (UInt64(Cardinal(RandSeed)) * n) shr 32`, and the floating point
    `Random` is `Cardinal(RandSeed) * 2^-32`. The algorithm is in `rtl-shim.md`. Probe `random`.
 3. `Round` rounds half to even. `Trunc` truncates toward zero. Probe `floats`.
-4. Integer arithmetic wraps at 32 bits, and a unit compiled with `{$Q+}` checks the operations the binary checks (issue 496). `div` and `mod` truncate toward zero. Probe `integers`.
+4. Integer arithmetic wraps at 32 bits, and a unit compiled with `{$Q+}` checks the operations the binary checks (issue 496). Section 5.3 gives the rule that decides which of those checks stay ordinary operators and which become checked operations. `div` and `mod` truncate toward zero. Probe `integers`.
 5. Strings compare byte-wise and a shorter prefix sorts first. `CompareText` and `UpperCase`
    handle only the ASCII letters. `AnsiCompareText` (4 uses) uses the Windows locale, which the
    shim replaces with the invariant comparison of code page 1252 and the report flags. Probe
