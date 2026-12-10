@@ -17,9 +17,8 @@ namespace Aow.Game.Magic.Abilities;
 public class TurnUndeadAbility : TouchAbility
 {
     // AoWAb.PAS:3121
-    public TurnUndeadAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public TurnUndeadAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.TurnUndead)
     {
-        AbilityId = AbilityId.TurnUndead;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.UseItem | AbilitySelectionTypes.Editor;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TurnUndeadText);
         AbilityType = AbilityType.Combat;

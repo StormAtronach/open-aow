@@ -4,7 +4,7 @@ using Aow.Engine.Nodes;
 namespace Aow.Game.Magic.Abilities;
 
 // (ability type)
-public class AdjustableAbility(CustomNode owner, EngineObject holder) : Ability(owner, holder: holder)
+public class AdjustableAbility(CustomNode owner, EngineObject holder, AbilityId abilityId) : Ability(owner, holder: holder, abilityId: abilityId)
 {
     public AbilityType AbilityType { get; protected init; }
 

@@ -8,11 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class FuryAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1160
-    public FuryAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FuryText);
-        AbilityId = AbilityId.Fury;
-    }
+    public FuryAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Fury) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FuryText);
 
     // PassiveAb.pas:1168
     public override int GetAttack(AbilityOwner owner) => 2;

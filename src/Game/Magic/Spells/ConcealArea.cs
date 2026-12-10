@@ -21,10 +21,9 @@ namespace Aow.Game.Magic.Spells;
 public class ConcealArea : Spell
 {
     // GlobalSpells.pas:286
-    public ConcealArea(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public ConcealArea(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.ConcealArea)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_concealAreaText);
-        SpellId = SpellId.ConcealArea;
         SpellType = SpellType.Global;
         BaseManaCost = 5;
         SpellLevel = 1;

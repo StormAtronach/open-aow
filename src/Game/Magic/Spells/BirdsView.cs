@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class BirdsView : Spell
 {
     // GlobalSpells.pas:489
-    public BirdsView(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public BirdsView(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.BirdsView)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_birdsViewText);
-        SpellId = SpellId.BirdsView;
         SpellType = SpellType.Global;
         BaseManaCost = 5;
         SpellLevel = 1;

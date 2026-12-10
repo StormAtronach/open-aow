@@ -15,11 +15,10 @@ namespace Aow.Game.Magic.Spells;
 public class DeathMastery : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:1577
-    public DeathMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public DeathMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.DeathMastery)
     {
         SpellType = SpellType.Global;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DeathMasteryText);
-        SpellId = SpellId.DeathMastery;
         BaseManaCost = 1;
         SpellLevel = 4;
         // { Original assigns Cosmos to Death Mastery. }

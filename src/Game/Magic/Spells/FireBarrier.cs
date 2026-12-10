@@ -18,10 +18,9 @@ namespace Aow.Game.Magic.Spells;
 public class FireBarrier : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:882
-    public FireBarrier(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public FireBarrier(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FireBarrier)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireBarrierText);
-        SpellId = SpellId.FireBarrier;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Fire;

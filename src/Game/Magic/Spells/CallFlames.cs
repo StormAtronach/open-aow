@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class CallFlames : CombatSpell
 {
     // CombatSpells.pas:1421
-    public CallFlames(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public CallFlames(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.CallFlames)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_callFlamesText);
-        SpellId = SpellId.CallFlames;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 9;
         spellCombatInfo.Damage = 3;

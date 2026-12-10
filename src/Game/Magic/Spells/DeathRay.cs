@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class DeathRay : CombatSpell
 {
     // CombatSpells.pas:1130
-    public DeathRay(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public DeathRay(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.DeathRay)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_deathRayText);
-        SpellId = SpellId.DeathRay;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 4;

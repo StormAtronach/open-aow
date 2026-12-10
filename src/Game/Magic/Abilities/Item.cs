@@ -76,6 +76,9 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     public int LibraryId { get; set; }
     public string LibraryName { get; set; } = "";
 
+    /// <summary>The library template kind. Lookups that compare templates use this key.</summary>
+    public ItemKindKey KindKey => new(LibraryName, LibraryId: LibraryId);
+
     private int _obtainValue;
 
     public string Name { get; set; } = "";
@@ -426,7 +429,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         ThrowIfDisposed();
         if (LibraryId != -1)
         {
-            Item? item = GetEngine().GamePack.ItemLibraries.FindItem(LibraryName, LibraryId);
+            Item? item = GetEngine().GamePack.ItemLibraries.FindItem(KindKey);
             if (item is not null)
             {
                 int id = ItemId;

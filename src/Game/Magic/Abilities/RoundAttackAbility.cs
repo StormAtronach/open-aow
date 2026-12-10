@@ -14,9 +14,8 @@ namespace Aow.Game.Magic.Abilities;
 public class RoundAttackAbility : TouchAbility
 {
     // AoWAb.PAS:2262
-    public RoundAttackAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public RoundAttackAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.RoundAttack)
     {
-        AbilityId = AbilityId.RoundAttack;
         AbilityType = AbilityType.Combat;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_roundAttackText);
     }

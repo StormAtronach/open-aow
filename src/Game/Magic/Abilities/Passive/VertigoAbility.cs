@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class VertigoAbility : DurationAbility
 {
     // PassiveAb.pas:952
-    public VertigoAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public VertigoAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Vertigo)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_vertigoText);
-        AbilityId = AbilityId.Vertigo;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.Day;
         SelectionTypes = AbilitySelectionTypes.None;

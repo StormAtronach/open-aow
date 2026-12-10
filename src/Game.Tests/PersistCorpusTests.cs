@@ -412,6 +412,12 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
                 {
                     Release(fromImage);
                 }
+                // A catalog class with no id of its own refuses registry construction, so its copy refuses.
+                if (CatalogIdentityTests.CatalogClassesThatRefuse.Contains(loaded.GetType()))
+                {
+                    _ = Assert.Throws<NotSupportedException>(() => loaded.Copy(EngineFixture.Engine));
+                    return true;
+                }
                 // PE-3-h: a copy goes through the tree and loads what the stream copy of the
                 // instance loaded (WriteEObject, then ReadEObject into a new object).
                 BeginLoad(seed);
@@ -640,7 +646,9 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
         {
             if (engineClass.StorageKey == className)
             {
-                return engineClass.CreateInstance(null, holder: EngineFixture.Engine);
+                return CatalogIdentityTests.CatalogClassesThatRefuse.Contains(engineClass.Type)
+                    ? CatalogIdentityTests.CreateWithStandInId(engineClass.Type, holder: EngineFixture.Engine)
+                    : engineClass.CreateInstance(null, holder: EngineFixture.Engine);
             }
         }
 

@@ -240,7 +240,6 @@ public sealed class RemainingConstructionTests
         "Aow.Game.World.Structures.ProductionPlaceControl",
         "Aow.Game.World.Structures.ShipyardConstructionControl",
         "Aow.Game.Magic.Spells.SmokeCloudEnchantment",
-        "Aow.Game.Magic.Spells.StormSpell",
         "Aow.Game.Magic.Spells.FireStormSpell",
         "Aow.Game.Magic.Spells.DivineStormSpell",
         "Aow.Game.Magic.Spells.DeathStormSpell",

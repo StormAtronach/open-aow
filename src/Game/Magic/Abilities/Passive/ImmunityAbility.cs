@@ -12,7 +12,7 @@ public class ImmunityAbility : EnhancementAbility
     public DamageTypes ImmunityTypes { get; init; }
 
     // PassiveAb.pas:1428
-    public ImmunityAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public ImmunityAbility(CustomNode owner, EngineObject holder, AbilityId abilityId) : base(owner, holder: holder, abilityId: abilityId)
     {
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem;
         AbilityType = AbilityType.Enhancement;

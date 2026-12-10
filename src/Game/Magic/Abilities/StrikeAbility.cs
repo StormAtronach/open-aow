@@ -11,11 +11,10 @@ public class StrikeAbility : AdjustableAbility
 {
 
     // AoWAb.PAS:1210
-    public StrikeAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public StrikeAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Strike)
     {
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.AttackItem;
         AbilityType = AbilityType.Combat;
-        AbilityId = AbilityId.Strike;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_strikeText);
         MeleeRound = new MeleeRound(this);
     }

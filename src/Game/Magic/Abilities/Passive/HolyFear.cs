@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class HolyFear : DurationAbility
 {
     // PassiveAb.pas:816
-    public HolyFear(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public HolyFear(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.HolyFear)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_holyFearText);
-        AbilityId = AbilityId.HolyFear;
         AbilityType = AbilityType.Handicap;
         SelectionTypes = AbilitySelectionTypes.None;
         DurationMode = DurationMode.Day;

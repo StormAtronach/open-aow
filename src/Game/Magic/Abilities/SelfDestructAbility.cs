@@ -10,9 +10,8 @@ namespace Aow.Game.Magic.Abilities;
 public class SelfDestructAbility : TouchAbility
 {
     // AoWAb.PAS:2136
-    public SelfDestructAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public SelfDestructAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.SelfDestruct)
     {
-        AbilityId = AbilityId.SelfDestruct;
         AbilityType = AbilityType.Combat;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_selfDestructText);
         SelectionTypes = AbilitySelectionTypes.Unit;

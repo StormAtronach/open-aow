@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class NaturesBlessingAbility : DurationAbility
 {
     // PassiveAb.pas:514
-    public NaturesBlessingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public NaturesBlessingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.NaturesBlessing)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_naturesBlessingText);
-        AbilityId = AbilityId.NaturesBlessing;
         AbilityType = AbilityType.Enchantment;
         SelectionTypes = AbilitySelectionTypes.None;
         DurationMode = DurationMode.Day;

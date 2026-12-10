@@ -6,9 +6,8 @@ namespace Aow.Game.Magic.Abilities;
 public class DominateAbility : CommandAbility
 {
     // AoWAb.PAS:5321
-    public DominateAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public DominateAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Dominate)
     {
-        AbilityId = AbilityId.Dominate;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_dominateText);
         CommandedAbilityId = AbilityId.Dominated;
         SelectionTypes = AbilitySelectionTypes.Unit;

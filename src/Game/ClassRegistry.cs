@@ -62,7 +62,7 @@ internal static class ClassRegistry
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new AIPlayerActionManager(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new AIPlayerControl(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new AIRecruitmentGroup(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new Ability(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<Ability>());
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new AbilityControl(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new AbilityData(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new AbilityActivation(owner));
@@ -111,7 +111,7 @@ internal static class ClassRegistry
         _ = EngineClass.Register(ProductionItem.ClassId, static owner => new ProductionItem(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new ProductionSettings(owner));
         _ = EngineClass.Register(Race.ClassId, static owner => new Race(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new Spell(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<Spell>());
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new SpellCaster(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new SpellControl(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new StructureControl(owner));
@@ -163,7 +163,7 @@ internal static class ClassRegistry
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new AbilityOwner(owner));
         _ = EngineClass.Register(EngineResource.ClassId, static owner => new TroopResource(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new AdjacentMoveExecutorControl(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new AdjustableAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<AdjustableAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new MapObjectEditor(owner));
         _ = EngineClass.Register(ArmyEventLog.ClassId, static (owner, holder) => new ArmyEventLog(owner, holder: holder));
         _ = EngineClass.Register(ArmyInfoEventLog.ClassId, static (owner, holder) => new ArmyInfoEventLog(owner, holder: holder));
@@ -253,7 +253,7 @@ internal static class ClassRegistry
         _ = EngineClass.Register(UnitHexSprite.ClassId, static owner => new UnitHexSprite(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new UnitSelectionActivation(owner));
         _ = EngineClass.Register(HexSprite.ClassId, static owner => new UnitShadowHexSprite(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new UnitSpell(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<UnitSpell>());
         _ = EngineClass.Register(UnitSpellCombatAction.ClassId, static owner => new UnitSpellCombatAction(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new UnitSpellCaster(owner));
         _ = EngineClass.Register(UpdateHeaderCombatAction.ClassId, static owner => new UpdateHeaderCombatAction(owner));
@@ -272,11 +272,11 @@ internal static class ClassRegistry
         _ = EngineClass.Register(CityEnchantment.ClassId, static owner => new CityEnchantment(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new CityProductionControl(owner));
         _ = EngineClass.Register(CityRebellionEventLog.ClassId, static (owner, holder) => new CityRebellionEventLog(owner, holder: holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new CityTargetSpell(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<CityTargetSpell>());
         _ = EngineClass.Register(HexSprite.ClassId, static owner => new CombatImageLibraryTerrainShadow(owner));
         _ = EngineClass.Register(HexSprite.ClassId, static owner => new CombatObstacleOverlay(owner));
         _ = EngineClass.Register(HexSprite.ClassId, static owner => new CombatObstacleShadow(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new CombatSpell(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<CombatSpell>());
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new ExclusiveCombatSpellCombatAction(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new MultiTargetCombatSpellCombatAction(owner));
         _ = EngineClass.Register(TacticalBattleTerrorCombatAction.ClassId, static owner => new TacticalBattleTerrorCombatAction(owner));
@@ -304,7 +304,7 @@ internal static class ClassRegistry
         _ = EngineClass.Register(EnchantedRoadsEnchantment.ClassId, static (owner, holder) => new EnchantedRoadsEnchantment(owner, holder));
         _ = EngineClass.Register(FireMasteryEnchantment.ClassId, static (owner, holder) => new FireMasteryEnchantment(owner, holder));
         _ = EngineClass.Register(FloodEnchantment.ClassId, static (owner, holder) => new FloodEnchantment(owner, holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new GlobalEnchantmentSpell(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<GlobalEnchantmentSpell>());
         _ = EngineClass.Register(HarmonyEnchantment.ClassId, static (owner, holder) => new HarmonyEnchantment(owner, holder));
         _ = EngineClass.Register(HatredEnchantment.ClassId, static (owner, holder) => new HatredEnchantment(owner, holder));
         _ = EngineClass.Register(LifeMasteryEnchantment.ClassId, static (owner, holder) => new LifeMasteryEnchantment(owner, holder));
@@ -320,7 +320,7 @@ internal static class ClassRegistry
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new DisjunctionSpellCaster(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new ResurrectHero(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new WarpParty(owner, holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new GlobalTargetSpell(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<GlobalTargetSpell>());
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new WatcherEnchantment(owner));
         _ = EngineClass.Register(HexSprite.ClassId, static owner => new FixedVisibleHexSprite(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new HexControl(owner));
@@ -350,8 +350,8 @@ internal static class ClassRegistry
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new ProductionPlaceControl(owner));
         _ = EngineClass.Register(UpdateSignTokenEvent.ClassId, static owner => new UpdateSignTokenEvent(owner));
         _ = EngineClass.Register(SmokeCloudEnchantment.ClassId, static owner => new SmokeCloudEnchantment(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new StormSpell(owner, holder: holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new SummonSpell(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<StormSpell>());
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<SummonSpell>());
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new CosmagicSurgerySpellCaster(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new EnterWizardsTowerEventLog(owner, holder: holder));
         _ = EngineClass.Register(Animation.ClassId, static owner => new ImageSequenceAnimation(owner));
@@ -374,17 +374,17 @@ internal static class ClassRegistry
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new CombatPlayerList(owner));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new CombatSide(owner));
         _ = EngineClass.Register(CommandCombatAction.ClassId, static owner => new CommandCombatAction(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new CommandedAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<CommandedAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new ConstructAbility(owner, holder));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new ConstructionControlList(owner));
         _ = EngineClass.Register(CosmagicSurgeryEnchantment.ClassId, static owner => new CosmagicSurgeryEnchantment(owner));
         _ = EngineClass.Register(DamageCombatAction.ClassId, static owner => new DamageCombatAction(owner));
         _ = EngineClass.Register(DiplomaticRelationHistoryList.ClassId, static owner => new DiplomaticRelationHistoryList(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new DispelMagicCombatAction(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new DurationAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<DurationAbility>());
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new EmailGameList(owner));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new EnchantmentList(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new EnhancementAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<EnhancementAbility>());
         _ = EngineClass.Register(EntangleCombatAction.ClassId, static owner => new EntangleCombatAction(owner));
         _ = EngineClass.Register(FastBattleUnit.ClassId, static owner => new FastBattleUnit(owner));
         _ = EngineClass.Register(FrozenWaterHexSprite.ClassId, static owner => new FrozenWaterHexSprite(owner));
@@ -401,25 +401,25 @@ internal static class ClassRegistry
         _ = EngineClass.Register(LeadershipAbilityData.ClassId, static owner => new LeadershipAbilityData(owner));
         _ = EngineClass.Register(MoveArmyTokenEvent.ClassId, static owner => new MoveArmyTokenEvent(owner));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new MoveSettingsList(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new MultiLevelAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<MultiLevelAbility>());
         _ = EngineClass.Register(NegotiateRequestEventLog.ClassId, static (owner, holder) => new NegotiateRequestEventLog(owner, holder: holder));
         _ = EngineClass.Register(PbemPlayerControl.ClassId, static owner => new PbemPlayerControl(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new PlayerConnectionEventLog(owner, holder));
         _ = EngineClass.Register(PossessCombatAction.ClassId, static owner => new PossessCombatAction(owner));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new PowerSourceList(owner));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new ProductionQueue(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new RangedAttackAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<RangedAttackAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new RazeStructureEventLog(owner, holder));
         _ = EngineClass.Register(RestartGameEventLog.ClassId, static (owner, holder) => new RestartGameEventLog(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new StrikeAbility(owner, holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new StrikeEnhancementAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<StrikeEnhancementAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new StructurePhase1AIPlayerAction(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static owner => new StructurePhase2AIPlayerAction(owner));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new SubMoveList(owner));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new TextControl(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new TouchAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<TouchAbility>());
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new TurnInfo(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new UnitEnchantmentAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<UnitEnchantmentAbility>());
         _ = EngineClass.Register(ObservableNode.ClassId, static owner => new UnitList(owner));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new UnitProductionList(owner));
         _ = EngineClass.Register(UnitResource.ClassId, static owner => new UnitResource(owner));
@@ -453,7 +453,7 @@ internal static class ClassRegistry
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new MigrationList(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new Anarchy(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new AnimateRuins(owner, holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new CityEnchantmentSpell(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<CityEnchantmentSpell>());
         _ = EngineClass.Register(CityTargetSpellTokenEvent.ClassId, static owner => new CityTargetSpellTokenEvent(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new TownGate(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new TownQuake(owner, holder));
@@ -563,7 +563,7 @@ internal static class ClassRegistry
         _ = EngineClass.Register(UnitHexSprite.ClassId, static owner => new OverviewUnitHexSprite(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new AnimatedAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new CombatResurrectedAbility(owner, holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new MovementAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<MovementAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new PassWallAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new ResurrectedAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new WallClimbingAbility(owner, holder));
@@ -630,11 +630,11 @@ internal static class ClassRegistry
         _ = EngineClass.Register(ObservableNode.ClassId, static owner => new ArmyHSList(owner));
         _ = EngineClass.Register(ObservableNode.ClassId, static owner => new ArmyList(owner));
         _ = EngineClass.Register(ArmyNegotiateMoveTokenEvent.ClassId, static owner => new ArmyNegotiateMoveTokenEvent(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new BoltsAbility(owner, holder: holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new BreathAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<BoltsAbility>());
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<BreathAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new CharmedAbility(owner, holder));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new CombatActionList(owner));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new CommandAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<CommandAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new CosmagicSurgeryAbility(owner, holder));
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new DiplomaticActionList(owner));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new DispelMagicAbility(owner, holder));
@@ -741,13 +741,13 @@ internal static class ClassRegistry
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new HolyChampionAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new HolyChampionEnchantment(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new HolyFear(owner, holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new ImmunityAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<ImmunityAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new LiquidFormEnchantment(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new MarksmanshipAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new NaturesBlessingAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new PanickedAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new PoisonedAbility(owner, holder));
-        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new ProtectionAbility(owner, holder: holder));
+        _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => RefuseWithoutCatalogId<ProtectionAbility>());
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new SlowEnchantmentAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new StoneSkinAbility(owner, holder));
         _ = EngineClass.Register(EngineObject.ClassId, static (owner, holder) => new StunnedAbility(owner, holder));
@@ -1090,4 +1090,11 @@ internal static class ClassRegistry
         // fills FormatSchema.Current lazily on an isolated thread (#417).
         _ = FormatSchema.Current;
     }
+
+    // An ability or spell class whose objects take their catalog id from a factory or a subclass. No
+    // product path builds it through the registry. Loads and packets create by class id, these classes
+    // share the engine object class id, and no caller copies an ability or a spell. The entry stays for
+    // the class walk and the stored name, and it refuses to build an object with no catalog id.
+    private static T RefuseWithoutCatalogId<T>() where T : EngineObject
+        => throw new NotSupportedException($"{typeof(T).Name} is built with its catalog id, never from the class registry.");
 }

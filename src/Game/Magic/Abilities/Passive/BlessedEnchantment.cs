@@ -8,11 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class BlessedEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1211
-    public BlessedEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_blessedText);
-        AbilityId = AbilityId.Blessed;
-    }
+    public BlessedEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Blessed) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_blessedText);
 
     // PassiveAb.pas:1219
     public override int GetDefense(AbilityOwner owner) => 1;

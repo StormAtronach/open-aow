@@ -15,9 +15,12 @@ namespace Aow.Game.Magic.Abilities;
 public class PossessAbility : TouchAbility
 {
     // AoWAb.PAS:2627
-    public PossessAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public PossessAbility(CustomNode? owner, EngineObject holder) : this(owner, holder: holder, abilityId: AbilityId.Possess)
     {
-        AbilityId = AbilityId.Possess;
+    }
+
+    public PossessAbility(CustomNode? owner, EngineObject holder, AbilityId abilityId) : base(owner, holder: holder, abilityId: abilityId)
+    {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_possessText);
         SelectionTypes = AbilitySelectionTypes.Unit;
     }

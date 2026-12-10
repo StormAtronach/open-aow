@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class BurningAbility : DurationAbility
 {
     // PassiveAb.pas:756
-    public BurningAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public BurningAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Burning)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_burningText);
-        AbilityId = AbilityId.Burning;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.CombatTurn;
         SelectionTypes = AbilitySelectionTypes.None;

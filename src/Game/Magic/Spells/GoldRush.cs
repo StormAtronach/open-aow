@@ -10,10 +10,9 @@ namespace Aow.Game.Magic.Spells;
 public class GoldRush : CityEnchantmentSpell
 {
     // CitySpells.pas:710
-    public GoldRush(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public GoldRush(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.GoldRush)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.GoldRushText);
-        SpellId = SpellId.GoldRush;
         CityTargetMode = CityTargetModes.Own;
         BaseManaCost = 1;
         SpellLevel = 4;

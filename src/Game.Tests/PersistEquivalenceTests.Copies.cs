@@ -437,6 +437,12 @@ public sealed partial class PersistEquivalenceTests
                 Discard(source.Copy(EngineFixture.Engine));
                 return;
             }
+            // A catalog class with no id of its own refuses registry construction, so its copy refuses.
+            if (CatalogIdentityTests.CatalogClassesThatRefuse.Contains(source.GetType()))
+            {
+                _ = Assert.Throws<NotSupportedException>(() => source.Copy(EngineFixture.Engine));
+                return;
+            }
             SameCopies(source, other: target);
             SameCopies(blank, other: target);
             SameObjectImage(classTable: classValue.Engines.Count == 0 || classValue.Engines.Contains("game") ? "game" : classValue.Engines[0], source: source, className: className);

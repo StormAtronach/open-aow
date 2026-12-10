@@ -338,7 +338,7 @@ public sealed partial class SpellConstructionTests
     [Fact]
     public void SummonConstructionInitializesItsSpellState()
     {
-        SummonSpell raw = new(null, holder: EngineFixture.Engine);
+        SummonSpell raw = new(null, holder: EngineFixture.Engine, spellId: SpellId.SummonBoar);
         Assert.NotNull(raw.SpellText);
         Assert.NotNull(raw.UnitIndices);
         Assert.Equal(0, raw.GetDispelResistance(null));

@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class AntiMagicShell : CityEnchantmentSpell
 {
     // CitySpells.pas:727
-    public AntiMagicShell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public AntiMagicShell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.AntiMagicShell)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.AntiMagicShellText);
-        SpellId = SpellId.AntiMagicShell;
         CityTargetMode = CityTargetModes.Own;
         BaseManaCost = 1;
         SpellLevel = 4;

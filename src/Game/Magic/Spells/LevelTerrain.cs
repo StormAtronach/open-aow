@@ -18,10 +18,9 @@ namespace Aow.Game.Magic.Spells;
 public class LevelTerrain : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:978
-    public LevelTerrain(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public LevelTerrain(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.LevelTerrain)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_levelTerrainText);
-        SpellId = SpellId.LevelTerrain;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Earth;

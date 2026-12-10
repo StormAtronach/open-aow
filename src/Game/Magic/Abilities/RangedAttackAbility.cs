@@ -12,7 +12,7 @@ namespace Aow.Game.Magic.Abilities;
 public class RangedAttackAbility : AdjustableAbility
 {
     // AoWAb.PAS:4653
-    public RangedAttackAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public RangedAttackAbility(CustomNode? owner, EngineObject holder, AbilityId abilityId) : base(owner, holder: holder, abilityId: abilityId)
     {
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
         AbilityType = AbilityType.Combat;

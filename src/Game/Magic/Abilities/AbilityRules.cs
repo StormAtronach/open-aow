@@ -519,9 +519,8 @@ public static class AbilityRules
 
     internal static EnhancementAbility CreateEnhancementAbility(AbilityId id, string name, AbilitySelectionTypes selectionTypes, GameEngine engine)
     {
-        EnhancementAbility ability = new(null, holder: engine)
+        EnhancementAbility ability = new(null, holder: engine, abilityId: id)
         {
-            AbilityId = id,
             AbilityName = name,
             SelectionTypes = selectionTypes
         };

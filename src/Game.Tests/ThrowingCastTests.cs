@@ -405,7 +405,7 @@ public sealed class ThrowingCastTests
         Troop target = new(null) { Holder = EngineFixture.Engine, UnitId = 9, Player = PlayerId.Player1 };
         _ = units.Units.AddUnit(source);
         _ = units.Units.AddUnit(target);
-        UnitSpell spell = new(null, holder: EngineFixture.Engine);
+        UnitSpell spell = new(null, holder: EngineFixture.Engine, spellId: SpellId.Haste);
         UnitSpellCaster caster = new(null) { Holder = EngineFixture.Engine };
         Exception error = Record.Exception(() => spell.SetupUnitSelectionControl(caster, source, targets: source.OwnerUnits));
         Assert.Null(error);

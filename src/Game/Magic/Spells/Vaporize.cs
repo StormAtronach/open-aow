@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class Vaporize : CombatSpell
 {
     // CombatSpells.pas:1570
-    public Vaporize(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public Vaporize(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Vaporize)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_vaporizeText);
-        SpellId = SpellId.Vaporize;
         DamageMode = 1;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 7;

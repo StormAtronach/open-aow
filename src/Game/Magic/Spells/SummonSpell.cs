@@ -24,7 +24,7 @@ public class SummonSpell : Spell
     public override void Dispose() => base.Dispose();
 
     // SummonSpells.pas:241
-    public SummonSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public SummonSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : base(owner, holder: holder, spellId: spellId)
     {
         UnitIndices = new UnitIndexList();
         SpellType = SpellType.Global;

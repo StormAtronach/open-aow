@@ -6,7 +6,7 @@ namespace Aow.Game.Magic.Abilities;
 public class BoltsAbility : RangedAttackAbility
 {
     // AoWAb.PAS:4844
-    public BoltsAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public BoltsAbility(CustomNode owner, EngineObject holder, AbilityId abilityId) : base(owner, holder: holder, abilityId: abilityId)
     {
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
         AbilityType = AbilityType.Combat;

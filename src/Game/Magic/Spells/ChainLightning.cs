@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class ChainLightning : CombatSpell
 {
     // CombatSpells.pas:1224
-    public ChainLightning(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public ChainLightning(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.ChainLightning)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_chainLightningText);
-        SpellId = SpellId.ChainLightning;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 4;

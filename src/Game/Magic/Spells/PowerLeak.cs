@@ -15,11 +15,10 @@ namespace Aow.Game.Magic.Spells;
 public class PowerLeak : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:1036
-    public PowerLeak(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public PowerLeak(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.PowerLeak)
     {
         SpellType = SpellType.Global;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.PowerLeakText);
-        SpellId = SpellId.PowerLeak;
         BaseManaCost = 1;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Cosmos;

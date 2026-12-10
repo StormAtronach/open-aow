@@ -9,9 +9,8 @@ using Aow.Game.Session;
 namespace Aow.Game.Magic.Spells;
 
 // AIBasePriority
-public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder) : Spell(owner, holder: holder)
+public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : Spell(owner, holder: holder, spellId: spellId)
 {
-
     public int AIBasePriority { get; protected init; } = -1;
 
     // GlobalEnchantmentSpells.pas:429

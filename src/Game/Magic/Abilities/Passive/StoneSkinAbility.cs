@@ -8,11 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class StoneSkinAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1029
-    public StoneSkinAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneSkinText);
-        AbilityId = AbilityId.StoneSkin;
-    }
+    public StoneSkinAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.StoneSkin) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneSkinText);
 
     // PassiveAb.pas:1048
     public override int GetDefense(AbilityOwner owner) => 2;

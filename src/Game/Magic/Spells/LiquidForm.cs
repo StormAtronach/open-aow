@@ -13,10 +13,9 @@ namespace Aow.Game.Magic.Spells;
 public class LiquidForm : UnitSpell
 {
     // UnitSpells.pas:741
-    public LiquidForm(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public LiquidForm(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.LiquidForm)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LiquidFormText);
-        SpellId = SpellId.LiquidForm;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Water;

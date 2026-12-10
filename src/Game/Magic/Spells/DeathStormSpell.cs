@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class DeathStormSpell : StormSpell
 {
     // Storms.pas:969
-    public DeathStormSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public DeathStormSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.DeathStorm)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.DeathStormText);
-        SpellId = SpellId.DeathStorm;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Death;

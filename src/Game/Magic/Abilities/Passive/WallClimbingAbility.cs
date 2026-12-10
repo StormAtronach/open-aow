@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class WallClimbingAbility : AdjustableAbility
 {
     // PassiveAb.pas:922
-    public WallClimbingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public WallClimbingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.WallClimbing)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_wallClimbingText);
-        AbilityId = AbilityId.WallClimbing;
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;
     }
 

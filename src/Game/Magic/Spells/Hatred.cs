@@ -14,10 +14,9 @@ namespace Aow.Game.Magic.Spells;
 public class Hatred : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:889
-    public Hatred(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Hatred(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Hatred)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HatredText);
-        SpellId = SpellId.Hatred;
         SpellType = SpellType.Global;
         BaseManaCost = 20;
         SpellLevel = 4;

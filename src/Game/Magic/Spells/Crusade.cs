@@ -19,10 +19,9 @@ namespace Aow.Game.Magic.Spells;
 public class Crusade : Spell
 {
     // GlobalSpells.pas:1302
-    public Crusade(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Crusade(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Crusade)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_crusadeText);
-        SpellId = SpellId.Crusade;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 4;

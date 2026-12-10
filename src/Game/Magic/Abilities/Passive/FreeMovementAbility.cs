@@ -7,9 +7,5 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class FreeMovementAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1187
-    public FreeMovementAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FreeMovementText);
-        AbilityId = AbilityId.FreeMovement;
-    }
+    public FreeMovementAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.FreeMovement) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FreeMovementText);
 }

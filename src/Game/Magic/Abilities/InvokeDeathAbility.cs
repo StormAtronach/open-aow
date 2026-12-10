@@ -15,9 +15,8 @@ namespace Aow.Game.Magic.Abilities;
 public class InvokeDeathAbility : TouchAbility
 {
     // AoWAb.PAS:3437
-    public InvokeDeathAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public InvokeDeathAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.InvokeDeath)
     {
-        AbilityId = AbilityId.InvokeDeath;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_invokeDeathText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
     }

@@ -13,10 +13,9 @@ namespace Aow.Game.Magic.Spells;
 public class Slow : CombatSpell
 {
     // CombatSpells.pas:1284
-    public Slow(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Slow(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Slow)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SlowText);
-        SpellId = SpellId.Slow;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 9;
         spellCombatInfo.Damage = 0;

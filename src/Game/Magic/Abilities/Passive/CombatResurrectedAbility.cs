@@ -7,10 +7,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class CombatResurrectedAbility : AdjustableAbility
 {
     // PassiveAb.pas:912
-    public CombatResurrectedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public CombatResurrectedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.CombatResurrected)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ResurrectedText);
-        AbilityId = AbilityId.CombatResurrected;
         AbilityType = AbilityType.Handicap;
         SelectionTypes = AbilitySelectionTypes.None;
     }

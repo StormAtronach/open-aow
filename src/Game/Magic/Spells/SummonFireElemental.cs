@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Spells;
 public class SummonFireElemental : SummonSpell
 {
     // SummonSpells.pas:392
-    public SummonFireElemental(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public SummonFireElemental(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonFireElemental)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonFireElementalText);
-        SpellId = SpellId.SummonFireElemental;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Fire;

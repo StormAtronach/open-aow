@@ -10,10 +10,9 @@ namespace Aow.Game.Magic.Spells;
 public class Warmonger : CityEnchantmentSpell
 {
     // CitySpells.pas:751
-    public Warmonger(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public Warmonger(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Warmonger)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WarmongerText);
-        SpellId = SpellId.Warmonger;
         CityTargetMode = CityTargetModes.Own;
         EnchantmentId = CityEnchantmentId.Warmonger;
         CastDuration = 30;

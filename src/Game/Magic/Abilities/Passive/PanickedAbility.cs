@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class PanickedAbility : DurationAbility
 {
     // PassiveAb.pas:874
-    public PanickedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public PanickedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Panicked)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_panickedText);
-        AbilityId = AbilityId.Panicked;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.EntireCombat;
         SelectionTypes = AbilitySelectionTypes.None;

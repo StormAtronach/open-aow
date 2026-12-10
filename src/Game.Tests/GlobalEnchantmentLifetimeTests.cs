@@ -173,7 +173,7 @@ public sealed class GlobalEnchantmentLifetimeTests
 
     private sealed class RecordingHatredSpell : GlobalEnchantmentSpell
     {
-        public RecordingHatredSpell(CustomNode? owner, EngineObject holder, int upkeep) : base(owner, holder: holder) => ManaUpkeep = upkeep;
+        public RecordingHatredSpell(CustomNode? owner, EngineObject holder, int upkeep) : base(owner, holder: holder, spellId: SpellId.Hatred) => ManaUpkeep = upkeep;
 
         public HatredEnchantment? LastCreated { get; private set; }
 

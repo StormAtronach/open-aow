@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class DivineStormSpell : StormSpell
 {
     // Storms.pas:954
-    public DivineStormSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public DivineStormSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.DivineStorm)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.DivineStormText);
-        SpellId = SpellId.DivineStorm;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Life;

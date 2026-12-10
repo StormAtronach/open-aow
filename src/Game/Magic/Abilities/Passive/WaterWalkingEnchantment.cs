@@ -11,11 +11,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class WaterWalkingEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1315
-    public WaterWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterWalkingText);
-        AbilityId = AbilityId.WaterWalking;
-    }
+    public WaterWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.WaterWalking) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterWalkingText);
 
     // PassiveAb.pas:1322
     public override bool Remove(AbilityOwner owner)

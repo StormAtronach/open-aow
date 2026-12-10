@@ -11,11 +11,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class LiquidFormEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1357
-    public LiquidFormEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LiquidFormText);
-        AbilityId = AbilityId.LiquidForm;
-    }
+    public LiquidFormEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.LiquidForm) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LiquidFormText);
 
     // PassiveAb.pas:1364
     public override bool Remove(AbilityOwner owner)
