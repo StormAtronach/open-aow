@@ -371,7 +371,7 @@ public sealed class DiplomaticProposalTests
             6 => Translate(BreakAlliance.AllianceBrokenText),
             3 or 7 => Translate(GameText.DiplomaticMessageText),
             4 => Translate(Player.ThreatenToAttack.ThreatText),
-            _ => "DiplomaticActionEventLog",
+            _ => "TDiplomaticActionEventLog",
         };
     }
 
@@ -500,6 +500,16 @@ public sealed class DiplomaticProposalTests
     }
 
     private static readonly byte[] s_kinds = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+    // AoWEPACK.dpl GetText else, 0x5572f724, assigns the literal at 0x5572f768.
+    [Fact]
+    public void UnknownKindLogTextIsTheBinaryElseLiteral()
+    {
+        DiplomaticProposal proposal = DiplomaticProposal.FromFields(10, gold: 0, mana: 0);
+        DiplomaticAction action = new(null) { Holder = EngineFixture.Engine, Proposal = proposal };
+        DiplomaticActionEventLog log = new(null, holder: EngineFixture.Engine) { Action = action };
+        Assert.Equal("TDiplomaticActionEventLog", log.GetText());
+    }
 
     [Fact]
     public void ProposalsAnswerAsTheOldSwitches()
