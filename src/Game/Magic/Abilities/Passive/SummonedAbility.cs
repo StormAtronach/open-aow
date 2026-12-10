@@ -10,11 +10,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class SummonedAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1100
-    public SummonedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonedText);
-        AbilityId = AbilityId.Summoned;
-    }
+    public SummonedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Summoned) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonedText);
 
     // PassiveAb.pas:1122
     public override bool Remove(AbilityOwner? owner)

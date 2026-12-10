@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class Flood : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:1356
-    public Flood(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Flood(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Flood)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FloodText);
-        SpellId = SpellId.Flood;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 4;

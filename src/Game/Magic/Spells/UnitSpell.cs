@@ -20,7 +20,7 @@ public class UnitSpell : Spell
 {
 
     // Spells.PAS:1210
-    public UnitSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public UnitSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : base(owner, holder: holder, spellId: spellId)
     {
         AIValue = -1;
         SpellType = SpellType.Unit;

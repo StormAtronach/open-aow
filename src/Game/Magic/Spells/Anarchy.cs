@@ -21,10 +21,9 @@ namespace Aow.Game.Magic.Spells;
 public class Anarchy : CityTargetSpell
 {
     // CitySpells.pas:849
-    public Anarchy(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Anarchy(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Anarchy)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_anarchyText);
-        SpellId = SpellId.Anarchy;
         CityTargetMode = CityTargetModes.Enemy;
     }
 

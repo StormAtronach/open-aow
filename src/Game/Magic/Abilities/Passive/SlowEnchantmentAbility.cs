@@ -10,10 +10,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class SlowEnchantmentAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:601
-    public SlowEnchantmentAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public SlowEnchantmentAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Slow)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SlowText);
-        AbilityId = AbilityId.Slow;
         SelectionTypes = AbilitySelectionTypes.None;
     }
 

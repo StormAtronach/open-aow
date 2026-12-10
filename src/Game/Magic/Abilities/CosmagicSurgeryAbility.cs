@@ -9,11 +9,7 @@ namespace Aow.Game.Magic.Abilities;
 public class CosmagicSurgeryAbility : UnitEnchantmentAbility
 {
     // AoWAb.PAS:910
-    public CosmagicSurgeryAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CosmagicSurgeryText);
-        AbilityId = AbilityId.CosmagicSurgery;
-    }
+    public CosmagicSurgeryAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.CosmagicSurgery) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CosmagicSurgeryText);
 
     // AoWAb.PAS:917
     public override UnitEnchantment CreateEnchantment() => new CosmagicSurgeryEnchantment(null) { Holder = CreationHolder() };

@@ -20,10 +20,9 @@ namespace Aow.Game.Magic.Spells;
 public class TownQuake : CityTargetSpell
 {
     // CitySpells.pas:764
-    public TownQuake(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public TownQuake(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.TownQuake)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_townQuakeText);
-        SpellId = SpellId.TownQuake;
         CityTargetMode = CityTargetModes.Enemy;
     }
 

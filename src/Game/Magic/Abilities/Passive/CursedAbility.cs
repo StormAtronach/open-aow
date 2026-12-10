@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class CursedAbility : DurationAbility
 {
     // PassiveAb.pas:981
-    public CursedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public CursedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Cursed)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_cursedText);
-        AbilityId = AbilityId.Cursed;
         SelectionTypes = AbilitySelectionTypes.None;
         DurationMode = DurationMode.Day;
     }

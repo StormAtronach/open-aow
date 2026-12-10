@@ -9,11 +9,10 @@ namespace Aow.Game.Magic.Spells;
 public class Tremors : CombatSpell
 {
     // CombatSpells.pas:1404
-    public Tremors(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public Tremors(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Tremors)
     {
         // { Original leaves this spell name untranslated. }
         SpellName = s_tremorsText;
-        SpellId = SpellId.Tremors;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 5;

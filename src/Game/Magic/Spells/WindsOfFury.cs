@@ -14,10 +14,9 @@ namespace Aow.Game.Magic.Spells;
 public class WindsOfFury : CombatSpell
 {
     // CombatSpells.pas:1889
-    public WindsOfFury(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public WindsOfFury(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.WindsOfFury)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_windsOfFuryText);
-        SpellId = SpellId.WindsOfFury;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 5;

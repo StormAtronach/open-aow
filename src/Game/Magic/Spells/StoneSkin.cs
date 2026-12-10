@@ -10,10 +10,9 @@ namespace Aow.Game.Magic.Spells;
 public class StoneSkin : UnitSpell
 {
     // UnitSpells.pas:256
-    public StoneSkin(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public StoneSkin(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.StoneSkin)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneSkinText);
-        SpellId = SpellId.StoneSkin;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Earth;

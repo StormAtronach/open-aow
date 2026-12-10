@@ -21,10 +21,9 @@ namespace Aow.Game.Magic.Spells;
 public class ResurrectHero : Spell
 {
     // GlobalSpells.pas:980
-    public ResurrectHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public ResurrectHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.ResurrectHero)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_resurrectHeroText);
-        SpellId = SpellId.ResurrectHero;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 2;

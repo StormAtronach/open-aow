@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class WebbedAbility : DurationAbility
 {
     // PassiveAb.pas:736
-    public WebbedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public WebbedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Webbed)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_webbedText);
-        AbilityId = AbilityId.Webbed;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.CombatTurn;
         SelectionTypes = AbilitySelectionTypes.None;

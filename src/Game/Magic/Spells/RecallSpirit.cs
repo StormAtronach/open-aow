@@ -13,10 +13,9 @@ namespace Aow.Game.Magic.Spells;
 public class RecallSpirit : CombatSpell
 {
     // CombatSpells.pas:1975
-    public RecallSpirit(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public RecallSpirit(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.RecallSpirits)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_recallSpiritText);
-        SpellId = SpellId.RecallSpirits;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 0;
         spellCombatInfo.Damage = 0;

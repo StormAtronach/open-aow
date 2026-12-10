@@ -17,10 +17,9 @@ namespace Aow.Game.Magic.Spells;
 public class DispelMagic : UnitSpell
 {
     // UnitSpells.pas:1000
-    public DispelMagic(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public DispelMagic(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.DispelMagic)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DispelMagicText);
-        SpellId = SpellId.DispelMagic;
         BaseManaCost = 5;
         SpellLevel = 1;
         MagicSphere = MagicSphere.Cosmos;

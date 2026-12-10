@@ -12,10 +12,9 @@ namespace Aow.Game.Magic.Spells;
 public class Disjunction : Spell
 {
     // GlobalSpells.pas:931
-    public Disjunction(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Disjunction(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Disjunction)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_disjunctionText);
-        SpellId = SpellId.Disjunction;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 2;

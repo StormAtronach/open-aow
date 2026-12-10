@@ -11,11 +11,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class FireAuraEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1294
-    public FireAuraEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FireAuraText);
-        AbilityId = AbilityId.FireAura;
-    }
+    public FireAuraEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.FireAura) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FireAuraText);
 
     // PassiveAb.pas:1301
     public override bool Remove(AbilityOwner owner)

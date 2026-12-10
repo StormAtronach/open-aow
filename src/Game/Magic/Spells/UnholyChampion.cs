@@ -12,10 +12,9 @@ namespace Aow.Game.Magic.Spells;
 public class UnholyChampion : UnitSpell
 {
     // UnitSpells.pas:537
-    public UnholyChampion(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public UnholyChampion(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.UnholyChampion)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.UnholyChampionText);
-        SpellId = SpellId.UnholyChampion;
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Death;

@@ -11,9 +11,8 @@ namespace Aow.Game.Magic.Abilities;
 public class CharmAbility : CommandAbility
 {
     // AoWAb.PAS:5339
-    public CharmAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public CharmAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Charm)
     {
-        AbilityId = AbilityId.Charm;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_charmText);
         CommandedAbilityId = AbilityId.Charmed;
     }

@@ -9,10 +9,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class DecayAbility : DurationAbility
 {
     // PassiveAb.pas:844
-    public DecayAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public DecayAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Decay)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_decayText);
-        AbilityId = AbilityId.Decay;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.EntireCombat;
         SelectionTypes = AbilitySelectionTypes.None;

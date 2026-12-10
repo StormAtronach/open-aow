@@ -13,9 +13,8 @@ namespace Aow.Game.Magic.Abilities;
 public class PossessedAbility : PossessAbility
 {
     // AoWAb.PAS:2562
-    public PossessedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder)
+    public PossessedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Possessed)
     {
-        AbilityId = AbilityId.Possessed;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_possessedText);
         AbilityType = AbilityType.Enchantment;
         SelectionTypes = AbilitySelectionTypes.None;

@@ -16,7 +16,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
 {
 
     // AoWAb.PAS:601
-    public UnitEnchantmentAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public UnitEnchantmentAbility(CustomNode? owner, EngineObject holder, AbilityId abilityId) : base(owner, holder: holder, abilityId: abilityId)
     {
         AbilityType = AbilityType.Enchantment;
         SelectionTypes = AbilitySelectionTypes.None;

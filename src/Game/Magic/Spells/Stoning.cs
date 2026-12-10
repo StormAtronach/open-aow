@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class Stoning : CombatSpell
 {
     // CombatSpells.pas:1587
-    public Stoning(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public Stoning(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Stoning)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_stoningText);
-        SpellId = SpellId.Stoning;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 5;
         spellCombatInfo.Damage = 2;

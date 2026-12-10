@@ -16,11 +16,10 @@ namespace Aow.Game.Magic.Spells;
 public class FireMastery : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:1733
-    public FireMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public FireMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FireMastery)
     {
         SpellType = SpellType.Global;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FireMasteryText);
-        SpellId = SpellId.FireMastery;
         BaseManaCost = 1;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Fire;

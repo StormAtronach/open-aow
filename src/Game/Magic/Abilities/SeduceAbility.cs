@@ -11,9 +11,8 @@ namespace Aow.Game.Magic.Abilities;
 public class SeduceAbility : CommandAbility
 {
     // AoWAb.PAS:5372
-    public SeduceAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public SeduceAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Seduce)
     {
-        AbilityId = AbilityId.Seduce;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_seduceText);
         CommandedAbilityId = AbilityId.Seduced;
         SelectionTypes = AbilitySelectionTypes.Unit;

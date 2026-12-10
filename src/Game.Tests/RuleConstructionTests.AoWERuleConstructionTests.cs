@@ -313,7 +313,7 @@ public sealed partial class RuleConstructionTests
             : throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, handler: $"{name} matches {matches.Length} types."));
     }
 
-    public static IEnumerable<object[]> FormerlyGuardedClasses => new[] { "Ability", "AdjustableAbility", "ArmyHexSprite", "BoltsAbility", "BreathAbility", "CharmAbility", "CharmedAbility", "CommandAbility", "CommandedAbility", "ConstructAbility", "CosmagicSurgeryAbility", "DispelMagicAbility", "DominateAbility", "DominatedAbility", "DurationAbility", "EnhancementAbility", "EntangleAbility", "FlameThrowingAbility", "HealingAbility", "InvokeDeathAbility", "LeadershipAbility", "MultiLevelAbility", "PossessAbility", "PossessedAbility", "RangedAttackAbility", "RoundAttackAbility", "SeduceAbility", "SeducedAbility", "SelfDestructAbility", "Spell", "SpellCastingAbility", "StrikeAbility", "StrikeEnhancementAbility", "TouchAbility", "TransportAbility", "TurnUndeadAbility", "UnitEnchantmentAbility", "UnitSpell", "WallCrushingAbility", "WebAbility" }.Select(name => new object[] { name });
+    public static IEnumerable<object[]> FormerlyGuardedClasses => new[] { "ArmyHexSprite", "CharmAbility", "CharmedAbility", "ConstructAbility", "CosmagicSurgeryAbility", "DispelMagicAbility", "DominateAbility", "DominatedAbility", "EntangleAbility", "FlameThrowingAbility", "HealingAbility", "InvokeDeathAbility", "LeadershipAbility", "PossessAbility", "PossessedAbility", "RoundAttackAbility", "SeduceAbility", "SeducedAbility", "SelfDestructAbility", "SpellCastingAbility", "StrikeAbility", "TransportAbility", "TurnUndeadAbility", "WallCrushingAbility", "WebAbility" }.Select(name => new object[] { name });
 
     [Theory]
     [MemberData(nameof(Classes))]

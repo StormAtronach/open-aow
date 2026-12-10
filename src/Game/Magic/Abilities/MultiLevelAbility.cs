@@ -8,9 +8,8 @@ using Aow.Engine.Nodes;
 namespace Aow.Game.Magic.Abilities;
 
 // (max level, level costs)
-public class MultiLevelAbility(CustomNode? owner, EngineObject holder) : AdjustableAbility(owner, holder: holder)
+public class MultiLevelAbility(CustomNode? owner, EngineObject holder, AbilityId abilityId) : AdjustableAbility(owner, holder: holder, abilityId: abilityId)
 {
-
     public int MaxLevel { get; protected init; } = 4;
     /// <summary>The skill points each level costs, by level. A level without a stored cost costs 0.</summary>
     public List<int> LevelCosts { get; } = [];

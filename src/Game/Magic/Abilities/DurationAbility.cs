@@ -10,7 +10,7 @@ using Aow.Rtl;
 namespace Aow.Game.Magic.Abilities;
 
 // (duration mode)
-public class DurationAbility(CustomNode owner, EngineObject holder) : AdjustableAbility(owner, holder: holder)
+public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId abilityId) : AdjustableAbility(owner, holder: holder, abilityId: abilityId)
 {
     public DurationMode DurationMode { get; protected init; }
 

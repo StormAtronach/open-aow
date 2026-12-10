@@ -14,10 +14,9 @@ namespace Aow.Game.Magic.Spells;
 public class Fury : UnitSpell
 {
     // UnitSpells.pas:336
-    public Fury(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public Fury(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Fury)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FuryText);
-        SpellId = SpellId.Fury;
         AIValue = 175;
         BaseManaCost = 5;
         SpellLevel = 1;

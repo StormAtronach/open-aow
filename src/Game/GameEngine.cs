@@ -743,9 +743,8 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps enchantment and the original ignores it.")]
     private RangedAttackAbility CreateRangedAttack(AbilityId id, string name, int attack, int damage, int repeats, RangedAttackAbility.CombatRange range, DamageTypes damageTypes, int enchantment)
     {
-        RangedAttackAbility ability = new(null, holder: this)
+        RangedAttackAbility ability = new(null, holder: this, abilityId: id)
         {
-            AbilityId = id,
             AbilityName = name,
             RangeRangedAttack = range,
             DamageTypesRangedAttack = damageTypes,
@@ -760,9 +759,8 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps enchantment and the original ignores it.")]
     private BoltsAbility CreateBolts(AbilityId id, string name, int attack, int damage, DamageType damageType, int enchantment)
     {
-        BoltsAbility ability = new(null, holder: this)
+        BoltsAbility ability = new(null, holder: this, abilityId: id)
         {
-            AbilityId = id,
             AbilityName = name,
             DamageTypesRangedAttack = damageType.ToFlag(),
             DamageRangedAttack = damage,
@@ -775,9 +773,8 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps enchantment and the original ignores it.")]
     private BreathAbility CreateBreath(AbilityId id, string name, DamageType damageType, int enchantment)
     {
-        BreathAbility ability = new(null, holder: this)
+        BreathAbility ability = new(null, holder: this, abilityId: id)
         {
-            AbilityId = id,
             AbilityName = name,
             DamageTypesRangedAttack = damageType.ToFlag()
         };
@@ -787,10 +784,9 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     private StrikeEnhancementAbility CreateStrikeEnhancement(AbilityId id, string name, AbilitySelectionTypes selection)
     {
-        StrikeEnhancementAbility ability = new(null, holder: this)
+        StrikeEnhancementAbility ability = new(null, holder: this, abilityId: id)
         {
             SelectionTypes = selection,
-            AbilityId = id,
             AbilityName = name
         };
         return ability;

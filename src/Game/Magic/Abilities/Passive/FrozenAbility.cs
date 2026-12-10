@@ -9,10 +9,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class FrozenAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:649
-    public FrozenAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public FrozenAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Frozen)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_frozenText);
-        AbilityId = AbilityId.Frozen;
         AbilityType = AbilityType.Enchantment;
         SelectionTypes = AbilitySelectionTypes.None;
     }

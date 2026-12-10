@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class SacrificialFlame : CombatSpell
 {
     // CombatSpells.pas:1934
-    public SacrificialFlame(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public SacrificialFlame(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SacrificialFlame)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_sacrificialFlameText);
-        SpellId = SpellId.SacrificialFlame;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 5;

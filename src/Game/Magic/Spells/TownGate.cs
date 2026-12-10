@@ -19,10 +19,9 @@ namespace Aow.Game.Magic.Spells;
 public class TownGate : CityTargetSpell
 {
     // CitySpells.pas:421
-    public TownGate(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public TownGate(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.TownGate)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_townGateText);
-        SpellId = SpellId.TownGate;
         CityTargetMode = CityTargetModes.Own | CityTargetModes.SkipSource;
         BaseManaCost = 5;
         SpellLevel = 3;

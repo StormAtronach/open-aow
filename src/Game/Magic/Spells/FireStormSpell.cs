@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class FireStormSpell : StormSpell
 {
     // Storms.pas:939
-    public FireStormSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public FireStormSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FireStorm)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.FireStormText);
-        SpellId = SpellId.FireStorm;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Fire;

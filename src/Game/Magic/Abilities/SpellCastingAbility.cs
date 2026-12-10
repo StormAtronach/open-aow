@@ -14,9 +14,8 @@ namespace Aow.Game.Magic.Abilities;
 public class SpellCastingAbility : MultiLevelAbility
 {
     // AoWAb.PAS:4439
-    public SpellCastingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public SpellCastingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.SpellCasting)
     {
-        AbilityId = AbilityId.SpellCasting;
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_spellCastingText);
         AbilityType = AbilityType.Enhancement;
         MaxLevel = 5;

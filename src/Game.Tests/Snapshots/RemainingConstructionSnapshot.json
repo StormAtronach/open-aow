@@ -34323,7 +34323,7 @@
               "Spell.ManaUpkeep": 0,
               "Spell.ResearchCost": 0,
               "Spell.SpellControlTypes": 0,
-              "Spell.SpellId": 0,
+              "Spell.SpellId": 5,
               "Spell.SpellLevel": 0,
               "Spell.SpellName": "",
               "Spell.SpellText": null,
@@ -34590,7 +34590,7 @@
               "Spell.ManaUpkeep": 0,
               "Spell.ResearchCost": 0,
               "Spell.SpellControlTypes": 0,
-              "Spell.SpellId": 0,
+              "Spell.SpellId": 6,
               "Spell.SpellLevel": 0,
               "Spell.SpellName": "",
               "Spell.SpellText": null,
@@ -34857,7 +34857,7 @@
               "Spell.ManaUpkeep": 0,
               "Spell.ResearchCost": 0,
               "Spell.SpellControlTypes": 0,
-              "Spell.SpellId": 0,
+              "Spell.SpellId": 3,
               "Spell.SpellLevel": 0,
               "Spell.SpellName": "",
               "Spell.SpellText": null,
@@ -35124,7 +35124,7 @@
               "Spell.ManaUpkeep": 0,
               "Spell.ResearchCost": 0,
               "Spell.SpellControlTypes": 0,
-              "Spell.SpellId": 0,
+              "Spell.SpellId": 4,
               "Spell.SpellLevel": 0,
               "Spell.SpellName": "",
               "Spell.SpellText": null,
@@ -35391,7 +35391,7 @@
               "Spell.ManaUpkeep": 0,
               "Spell.ResearchCost": 0,
               "Spell.SpellControlTypes": 0,
-              "Spell.SpellId": 0,
+              "Spell.SpellId": 7,
               "Spell.SpellLevel": 0,
               "Spell.SpellName": "",
               "Spell.SpellText": null,
@@ -35658,7 +35658,7 @@
               "Spell.ManaUpkeep": 0,
               "Spell.ResearchCost": 0,
               "Spell.SpellControlTypes": 0,
-              "Spell.SpellId": 0,
+              "Spell.SpellId": 9,
               "Spell.SpellLevel": 0,
               "Spell.SpellName": "",
               "Spell.SpellText": null,
@@ -35765,273 +35765,6 @@
   },
   "Aow.Game.Magic.Spells.SmokeCloudEnchantment.owner1route3": {
     "$sameAs": "Aow.Game.Magic.Spells.SmokeCloudEnchantment.owner1route0"
-  },
-  "Aow.Game.Magic.Spells.StormSpell.owner0route0": {
-    "$lines": [
-      {
-        "$prefix": "success:",
-        "$value": {
-          "$jsonText": {
-            "$type": "Aow.Game.Magic.Spells.StormSpell",
-            "EngineObject._owner": null,
-            "Spell.BaseManaCost": 0,
-            "Spell.CastDuration": 0,
-            "Spell.CastImages": {
-              "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-              "DelphiList\u00601.count": 0,
-              "DelphiList\u00601.items": [],
-              "ImageSequenceList.ImageLibrary": null,
-              "ImageSequenceList.ImageLibraryManager": {
-                "$type": "Aow.Game.Draw.Images.ImageLibraryManager",
-                "Component.ComponentState": 0,
-                "Component.Name": "",
-                "Component.Owner": null,
-                "Component.Tag": 0,
-                "Component.children": [],
-                "Component.freeNotifies": null,
-                "ImageLibraryManager.DiskList": {
-                  "$type": "Aow.Game.Draw.Images.ImageLibraryManagerList",
-                  "DelphiStringCollection.UpdateCount": 0,
-                  "DelphiStringList.Duplicates": 0,
-                  "DelphiStringList.OnChange": null,
-                  "DelphiStringList.OnChanging": null,
-                  "DelphiStringList.Sorted": false,
-                  "DelphiStringList.count": 0,
-                  "DelphiStringList.items": [],
-                  "ImageLibraryManagerList.HashTable": {
-                    "$type": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Aow.Game.Draw.Images.ImageLibraryManagerObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-                    "Dictionary\u00602._buckets": null,
-                    "Dictionary\u00602._comparer": {
-                      "$type": "Aow.Game.Draw.Images.AnsiCompareComparer"
-                    },
-                    "Dictionary\u00602._count": 0,
-                    "Dictionary\u00602._entries": null,
-                    "Dictionary\u00602._fastModMultiplier": 0,
-                    "Dictionary\u00602._freeCount": 0,
-                    "Dictionary\u00602._freeList": 0,
-                    "Dictionary\u00602._keys": null,
-                    "Dictionary\u00602._values": null,
-                    "Dictionary\u00602._version": 0
-                  },
-                  "ImageLibraryManagerList._owner": "$owner"
-                },
-                "ImageLibraryManager.OwnedList": {
-                  "$type": "Aow.Game.Draw.Images.ImageLibraryManagerList",
-                  "DelphiStringCollection.UpdateCount": 0,
-                  "DelphiStringList.Duplicates": 0,
-                  "DelphiStringList.OnChange": null,
-                  "DelphiStringList.OnChanging": null,
-                  "DelphiStringList.Sorted": false,
-                  "DelphiStringList.count": 0,
-                  "DelphiStringList.items": "$ref:$.Spell.CastImages.ImageSequenceList.ImageLibraryManager.ImageLibraryManager.DiskList.DelphiStringList.items",
-                  "ImageLibraryManagerList.HashTable": {
-                    "$type": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Aow.Game.Draw.Images.ImageLibraryManagerObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-                    "Dictionary\u00602._buckets": null,
-                    "Dictionary\u00602._comparer": "$ref:$.Spell.CastImages.ImageSequenceList.ImageLibraryManager.ImageLibraryManager.DiskList.ImageLibraryManagerList.HashTable.Dictionary\u00602._comparer",
-                    "Dictionary\u00602._count": 0,
-                    "Dictionary\u00602._entries": null,
-                    "Dictionary\u00602._fastModMultiplier": 0,
-                    "Dictionary\u00602._freeCount": 0,
-                    "Dictionary\u00602._freeList": 0,
-                    "Dictionary\u00602._keys": null,
-                    "Dictionary\u00602._values": null,
-                    "Dictionary\u00602._version": 0
-                  },
-                  "ImageLibraryManagerList._owner": "$owner"
-                },
-                "ImageLibraryManager.SearchPath": ""
-              },
-              "ImageSequenceList.Linked": false
-            },
-            "Spell.CastSounds": {
-              "$type": "Aow.Game.Audio.SfxLibrary",
-              "EngineObject._owner": null,
-              "OwningNode._children": {
-                "$type": "Aow.Engine.Nodes.EngineObjectList",
-                "DelphiList\u00601.count": 0,
-                "DelphiList\u00601.items": []
-              }
-            },
-            "Spell.MagicSphere": 0,
-            "Spell.ManaUpkeep": 0,
-            "Spell.ResearchCost": 1,
-            "Spell.SpellControlTypes": 1,
-            "Spell.SpellId": 0,
-            "Spell.SpellLevel": 0,
-            "Spell.SpellName": "",
-            "Spell.SpellText": {
-              "$type": "Aow.Rtl.DelphiStringList",
-              "DelphiStringCollection.UpdateCount": 0,
-              "DelphiStringList.Duplicates": 0,
-              "DelphiStringList.OnChange": null,
-              "DelphiStringList.OnChanging": null,
-              "DelphiStringList.Sorted": false,
-              "DelphiStringList.count": 0,
-              "DelphiStringList.items": "$ref:$.Spell.CastImages.ImageSequenceList.ImageLibraryManager.ImageLibraryManager.DiskList.DelphiStringList.items"
-            },
-            "Spell.SpellType": 2,
-            "StormSpell._source": null,
-            "StormSpell._targetStorm": null
-          }
-        }
-      },
-      "owner:0"
-    ]
-  },
-  "Aow.Game.Magic.Spells.StormSpell.owner0route1": {
-    "$sameAs": "Aow.Game.Magic.Spells.StormSpell.owner0route0"
-  },
-  "Aow.Game.Magic.Spells.StormSpell.owner0route2": {
-    "$sameAs": "Aow.Game.Magic.Spells.StormSpell.owner0route0"
-  },
-  "Aow.Game.Magic.Spells.StormSpell.owner0route3": {
-    "$sameAs": "Aow.Game.Magic.Spells.StormSpell.owner0route0"
-  },
-  "Aow.Game.Magic.Spells.StormSpell.owner1route0": {
-    "$lines": [
-      {
-        "$prefix": "success:",
-        "$value": {
-          "$jsonText": {
-            "$type": "Aow.Game.Magic.Spells.StormSpell",
-            "EngineObject._owner": "$owner",
-            "Spell.BaseManaCost": 0,
-            "Spell.CastDuration": 0,
-            "Spell.CastImages": {
-              "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-              "DelphiList\u00601.count": 0,
-              "DelphiList\u00601.items": [],
-              "ImageSequenceList.ImageLibrary": null,
-              "ImageSequenceList.ImageLibraryManager": {
-                "$type": "Aow.Game.Draw.Images.ImageLibraryManager",
-                "Component.ComponentState": 0,
-                "Component.Name": "",
-                "Component.Owner": null,
-                "Component.Tag": 0,
-                "Component.children": [],
-                "Component.freeNotifies": null,
-                "ImageLibraryManager.DiskList": {
-                  "$type": "Aow.Game.Draw.Images.ImageLibraryManagerList",
-                  "DelphiStringCollection.UpdateCount": 0,
-                  "DelphiStringList.Duplicates": 0,
-                  "DelphiStringList.OnChange": null,
-                  "DelphiStringList.OnChanging": null,
-                  "DelphiStringList.Sorted": false,
-                  "DelphiStringList.count": 0,
-                  "DelphiStringList.items": [],
-                  "ImageLibraryManagerList.HashTable": {
-                    "$type": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Aow.Game.Draw.Images.ImageLibraryManagerObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-                    "Dictionary\u00602._buckets": null,
-                    "Dictionary\u00602._comparer": {
-                      "$type": "Aow.Game.Draw.Images.AnsiCompareComparer"
-                    },
-                    "Dictionary\u00602._count": 0,
-                    "Dictionary\u00602._entries": null,
-                    "Dictionary\u00602._fastModMultiplier": 0,
-                    "Dictionary\u00602._freeCount": 0,
-                    "Dictionary\u00602._freeList": 0,
-                    "Dictionary\u00602._keys": null,
-                    "Dictionary\u00602._values": null,
-                    "Dictionary\u00602._version": 0
-                  },
-                  "ImageLibraryManagerList._owner": "$owner"
-                },
-                "ImageLibraryManager.OwnedList": {
-                  "$type": "Aow.Game.Draw.Images.ImageLibraryManagerList",
-                  "DelphiStringCollection.UpdateCount": 0,
-                  "DelphiStringList.Duplicates": 0,
-                  "DelphiStringList.OnChange": null,
-                  "DelphiStringList.OnChanging": null,
-                  "DelphiStringList.Sorted": false,
-                  "DelphiStringList.count": 0,
-                  "DelphiStringList.items": "$ref:$.Spell.CastImages.ImageSequenceList.ImageLibraryManager.ImageLibraryManager.DiskList.DelphiStringList.items",
-                  "ImageLibraryManagerList.HashTable": {
-                    "$type": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Aow.Game.Draw.Images.ImageLibraryManagerObject, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
-                    "Dictionary\u00602._buckets": null,
-                    "Dictionary\u00602._comparer": "$ref:$.Spell.CastImages.ImageSequenceList.ImageLibraryManager.ImageLibraryManager.DiskList.ImageLibraryManagerList.HashTable.Dictionary\u00602._comparer",
-                    "Dictionary\u00602._count": 0,
-                    "Dictionary\u00602._entries": null,
-                    "Dictionary\u00602._fastModMultiplier": 0,
-                    "Dictionary\u00602._freeCount": 0,
-                    "Dictionary\u00602._freeList": 0,
-                    "Dictionary\u00602._keys": null,
-                    "Dictionary\u00602._values": null,
-                    "Dictionary\u00602._version": 0
-                  },
-                  "ImageLibraryManagerList._owner": "$owner"
-                },
-                "ImageLibraryManager.SearchPath": ""
-              },
-              "ImageSequenceList.Linked": false
-            },
-            "Spell.CastSounds": {
-              "$type": "Aow.Game.Audio.SfxLibrary",
-              "EngineObject._owner": null,
-              "OwningNode._children": {
-                "$type": "Aow.Engine.Nodes.EngineObjectList",
-                "DelphiList\u00601.count": 0,
-                "DelphiList\u00601.items": []
-              }
-            },
-            "Spell.MagicSphere": 0,
-            "Spell.ManaUpkeep": 0,
-            "Spell.ResearchCost": 1,
-            "Spell.SpellControlTypes": 1,
-            "Spell.SpellId": 0,
-            "Spell.SpellLevel": 0,
-            "Spell.SpellName": "",
-            "Spell.SpellText": {
-              "$type": "Aow.Rtl.DelphiStringList",
-              "DelphiStringCollection.UpdateCount": 0,
-              "DelphiStringList.Duplicates": 0,
-              "DelphiStringList.OnChange": null,
-              "DelphiStringList.OnChanging": null,
-              "DelphiStringList.Sorted": false,
-              "DelphiStringList.count": 0,
-              "DelphiStringList.items": "$ref:$.Spell.CastImages.ImageSequenceList.ImageLibraryManager.ImageLibraryManager.DiskList.DelphiStringList.items"
-            },
-            "Spell.SpellType": 2,
-            "StormSpell._source": null,
-            "StormSpell._targetStorm": null
-          }
-        }
-      },
-      "owner:0",
-      {
-        "$jsonText": [
-          {
-            "$jsonText": {
-              "$type": "Aow.Game.Magic.Spells.StormSpell",
-              "EngineObject._owner": "$owner",
-              "Spell.BaseManaCost": 0,
-              "Spell.CastDuration": 0,
-              "Spell.CastImages": null,
-              "Spell.CastSounds": null,
-              "Spell.MagicSphere": 0,
-              "Spell.ManaUpkeep": 0,
-              "Spell.ResearchCost": 0,
-              "Spell.SpellControlTypes": 0,
-              "Spell.SpellId": 0,
-              "Spell.SpellLevel": 0,
-              "Spell.SpellName": "",
-              "Spell.SpellText": null,
-              "Spell.SpellType": 0,
-              "StormSpell._source": null,
-              "StormSpell._targetStorm": null
-            }
-          }
-        ]
-      }
-    ]
-  },
-  "Aow.Game.Magic.Spells.StormSpell.owner1route1": {
-    "$sameAs": "Aow.Game.Magic.Spells.StormSpell.owner1route0"
-  },
-  "Aow.Game.Magic.Spells.StormSpell.owner1route2": {
-    "$sameAs": "Aow.Game.Magic.Spells.StormSpell.owner1route0"
-  },
-  "Aow.Game.Magic.Spells.StormSpell.owner1route3": {
-    "$sameAs": "Aow.Game.Magic.Spells.StormSpell.owner1route0"
   },
   "Aow.Game.Session.CustomizeLeaderControl.owner0route0": {
     "$lines": [

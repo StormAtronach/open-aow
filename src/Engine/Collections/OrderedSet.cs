@@ -6,8 +6,8 @@ namespace Aow.Engine.Collections;
 /// <summary>
 /// A mutable set ordered by the key <typeparamref name="T"/> returns from
 /// <see cref="IStableOrdered{TKey}.StableKey"/>. The key is read once at insertion and stored
-/// beside the element. A lookup reads the probe key at the call. Membership is the stored key's
-/// <see cref="IComparable{T}.CompareTo"/> equal to 0. The set does not call
+/// beside the element. A lookup reads the probe key at the call. Membership is the probe key's
+/// <see cref="IComparable{T}.CompareTo"/> of the stored key equal to 0. The set does not call
 /// <see cref="object.Equals(object)"/> and takes no comparer.
 /// Contains is a binary search, logarithmic in the count.
 /// Add and Remove are a binary search plus a shift of the array tail, linear in the count.
@@ -219,6 +219,7 @@ public sealed class OrderedSet<T, TKey> : ISet<T>, IReadOnlySet<T>
     /// <summary>
     /// The elements in stored-key order. A change to the set after this call makes the next
     /// MoveNext throw, a call past the last element included.
+    /// A call that leaves the contents unchanged keeps an enumerator valid.
     /// </summary>
     public IEnumerator<T> GetEnumerator() => new Enumerator(this);
 

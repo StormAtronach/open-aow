@@ -14,7 +14,7 @@ namespace Aow.Game.Magic.Abilities;
 public class BreathAbility : RangedAttackAbility
 {
     // AoWAb.PAS:4852
-    public BreathAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public BreathAbility(CustomNode? owner, EngineObject holder, AbilityId abilityId) : base(owner, holder: holder, abilityId: abilityId)
     {
         RangeRangedAttack = CombatRange.Short;
         AttackRepeatRangedAttack = 1;

@@ -16,10 +16,9 @@ namespace Aow.Game.Magic.Spells;
 public class SmokeCloudSpell : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:2325
-    public SmokeCloudSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public SmokeCloudSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SmokeCloud)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SmokeCloudText);
-        SpellId = SpellId.SmokeCloud;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Fire;

@@ -459,7 +459,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.AnimatedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 129,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -513,7 +513,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.BlessedEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 158,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -568,7 +568,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.BloodlustAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 168,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -624,7 +624,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.BurningAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 127,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -679,7 +679,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.CombatResurrectedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 130,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -733,7 +733,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.ConcealmentEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 162,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -788,7 +788,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.CrusaderAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 101,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -844,7 +844,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.CursedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 93,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -899,7 +899,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.DarkGiftEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 169,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -954,7 +954,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.DecayAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 131,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1009,7 +1009,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.EnchantedWeaponAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 154,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1063,7 +1063,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.EntangledAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 94,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1117,7 +1117,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.FireAuraEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 163,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1171,7 +1171,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.FireProtectionEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 167,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1225,7 +1225,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.FreeMovementAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 157,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1279,7 +1279,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.FrozenAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 95,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1333,7 +1333,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.FuryAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 156,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1387,7 +1387,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.HasteAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 152,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1442,7 +1442,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.HighPrayerBlessingAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 100,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1497,7 +1497,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.HolyChampionAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 146,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1551,7 +1551,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.HolyChampionEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 160,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1606,7 +1606,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.HolyFear",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 53,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1616,62 +1616,6 @@
         "AdjustableAbility.AbilityType": 0,
         "DurationAbility.DurationMode": 0,
         "EngineObject._owner": "$owner"
-      }
-    }
-  },
-  "Aow.Game.Magic.Abilities.Passive.ImmunityAbility": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Abilities.Passive.ImmunityAbility",
-        "Ability.AbilityId": 0,
-        "Ability.AbilityName": "",
-        "Ability.Description": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Ability.ImageSequences": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Ability.SelectionTypes": 49,
-        "Ability.SfxLibrary": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Ability.SkillPointCost": 0,
-        "AdjustableAbility.AbilityType": 0,
-        "EngineObject._owner": "$owner",
-        "ImmunityAbility.ImmunityTypes": 0
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Abilities.Passive.ImmunityAbility",
-        "Ability.AbilityId": 0,
-        "Ability.AbilityName": "",
-        "Ability.Description": null,
-        "Ability.ImageSequences": null,
-        "Ability.SelectionTypes": 0,
-        "Ability.SfxLibrary": null,
-        "Ability.SkillPointCost": 0,
-        "AdjustableAbility.AbilityType": 0,
-        "EngineObject._owner": "$owner",
-        "ImmunityAbility.ImmunityTypes": 0
       }
     }
   },
@@ -1717,7 +1661,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.LiquidFormEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 166,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1779,7 +1723,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.MarksmanshipAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 32,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1790,62 +1734,6 @@
         "EngineObject._owner": "$owner",
         "MultiLevelAbility.LevelCosts": [],
         "MultiLevelAbility.MaxLevel": 4
-      }
-    }
-  },
-  "Aow.Game.Magic.Abilities.Passive.MovementAbility": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Abilities.Passive.MovementAbility",
-        "Ability.AbilityId": 0,
-        "Ability.AbilityName": "",
-        "Ability.Description": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Ability.ImageSequences": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Ability.SelectionTypes": 33,
-        "Ability.SfxLibrary": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Ability.SkillPointCost": 0,
-        "AdjustableAbility.AbilityType": 2,
-        "EngineObject._owner": "$owner",
-        "MovementAbility.MoveTypes": 0
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Abilities.Passive.MovementAbility",
-        "Ability.AbilityId": 0,
-        "Ability.AbilityName": "",
-        "Ability.Description": null,
-        "Ability.ImageSequences": null,
-        "Ability.SelectionTypes": 0,
-        "Ability.SfxLibrary": null,
-        "Ability.SkillPointCost": 0,
-        "AdjustableAbility.AbilityType": 0,
-        "EngineObject._owner": "$owner",
-        "MovementAbility.MoveTypes": 0
       }
     }
   },
@@ -1892,7 +1780,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.NaturesBlessingAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 99,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -1948,7 +1836,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.PanickedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 108,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2003,7 +1891,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.PassWallAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 66,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2058,7 +1946,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.PoisonedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 96,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2068,62 +1956,6 @@
         "AdjustableAbility.AbilityType": 0,
         "DurationAbility.DurationMode": 0,
         "EngineObject._owner": "$owner"
-      }
-    }
-  },
-  "Aow.Game.Magic.Abilities.Passive.ProtectionAbility": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Abilities.Passive.ProtectionAbility",
-        "Ability.AbilityId": 0,
-        "Ability.AbilityName": "",
-        "Ability.Description": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Ability.ImageSequences": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Ability.SelectionTypes": 561,
-        "Ability.SfxLibrary": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Ability.SkillPointCost": 0,
-        "AdjustableAbility.AbilityType": 0,
-        "EngineObject._owner": "$owner",
-        "ProtectionAbility.ProtectionTypes": 0
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Abilities.Passive.ProtectionAbility",
-        "Ability.AbilityId": 0,
-        "Ability.AbilityName": "",
-        "Ability.Description": null,
-        "Ability.ImageSequences": null,
-        "Ability.SelectionTypes": 0,
-        "Ability.SfxLibrary": null,
-        "Ability.SkillPointCost": 0,
-        "AdjustableAbility.AbilityType": 0,
-        "EngineObject._owner": "$owner",
-        "ProtectionAbility.ProtectionTypes": 0
       }
     }
   },
@@ -2169,7 +2001,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.ResurrectedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 128,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2223,7 +2055,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.SlowEnchantmentAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 132,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2277,7 +2109,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.StoneSkinAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 153,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2332,7 +2164,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.StunnedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 92,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2387,7 +2219,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.SummonedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 155,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2441,7 +2273,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.TurnedUndeadAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 34,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2495,7 +2327,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.UnholyChampionAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 147,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2549,7 +2381,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.UnholyChampionEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 161,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2604,7 +2436,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.VertigoAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 98,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2667,7 +2499,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.VisionAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 64,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2723,7 +2555,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.WallClimbingAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 36,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2777,7 +2609,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.WaterWalkingEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 164,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2832,7 +2664,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.WebbedAbility",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 97,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2887,7 +2719,7 @@
     "Observation": {
       "$jsonText": {
         "$type": "Aow.Game.Magic.Abilities.Passive.WindWalkingEnchantment",
-        "Ability.AbilityId": 0,
+        "Ability.AbilityId": 165,
         "Ability.AbilityName": "",
         "Ability.Description": null,
         "Ability.ImageSequences": null,
@@ -2957,7 +2789,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 60,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3057,7 +2889,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 72,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3143,7 +2975,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 130,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3207,7 +3039,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 67,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3275,7 +3107,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 76,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3353,7 +3185,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 54,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3417,7 +3249,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 2,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3485,7 +3317,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 56,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3575,7 +3407,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 113,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3639,7 +3471,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 69,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3725,153 +3557,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": null,
-        "Spell.SpellType": 0
-      }
-    }
-  },
-  "Aow.Game.Magic.Spells.CityEnchantmentSpell": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.CityEnchantmentSpell",
-        "CityEnchantmentSpell.AIBudget": 0,
-        "CityEnchantmentSpell.AICastSituation": 0,
-        "CityEnchantmentSpell.AIPriority": -1,
-        "CityEnchantmentSpell.EnchantmentDispelMana": 0,
-        "CityEnchantmentSpell.EnchantmentId": 0,
-        "CityTargetSpell.CityTargetMode": 0,
-        "CityTargetSpell._sourceId": 0,
-        "EngineObject._owner": "$owner",
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Spell.CastSounds": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 1,
-        "Spell.SpellControlTypes": 1,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Spell.SpellType": 2
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.CityEnchantmentSpell",
-        "CityEnchantmentSpell.AIBudget": 0,
-        "CityEnchantmentSpell.AICastSituation": 0,
-        "CityEnchantmentSpell.AIPriority": -1,
-        "CityEnchantmentSpell.EnchantmentDispelMana": 0,
-        "CityEnchantmentSpell.EnchantmentId": 0,
-        "CityTargetSpell.CityTargetMode": 0,
-        "CityTargetSpell._sourceId": 0,
-        "EngineObject._owner": "$owner",
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": null,
-        "Spell.CastSounds": null,
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 0,
-        "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": null,
-        "Spell.SpellType": 0
-      }
-    }
-  },
-  "Aow.Game.Magic.Spells.CityTargetSpell": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.CityTargetSpell",
-        "CityTargetSpell.CityTargetMode": 0,
-        "CityTargetSpell._sourceId": 0,
-        "EngineObject._owner": "$owner",
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Spell.CastSounds": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 1,
-        "Spell.SpellControlTypes": 1,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Spell.SpellType": 2
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.CityTargetSpell",
-        "CityTargetSpell.CityTargetMode": 0,
-        "CityTargetSpell._sourceId": 0,
-        "EngineObject._owner": "$owner",
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": null,
-        "Spell.CastSounds": null,
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 0,
-        "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 107,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -3957,93 +3643,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": null,
-        "Spell.SpellType": 0
-      }
-    }
-  },
-  "Aow.Game.Magic.Spells.CombatSpell": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.CombatSpell",
-        "CombatSpell.CombatInfo": {
-          "$type": "Aow.Game.Magic.Spells.SpellCombatInfo",
-          "SpellCombatInfo.Attack": 0,
-          "SpellCombatInfo.Damage": 0,
-          "SpellCombatInfo.DamageTypes": 0,
-          "SpellCombatInfo.Radius": 1,
-          "SpellCombatInfo.Range": 0,
-          "SpellCombatInfo.RepeatCount": 0,
-          "SpellCombatInfo.TargetTypes": 2
-        },
-        "CombatSpell.DamageMode": 0,
-        "EngineObject._owner": "$owner",
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 5,
-        "Spell.CastImages": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Spell.CastSounds": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 1,
-        "Spell.SpellControlTypes": 2,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Spell.SpellType": 0
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.CombatSpell",
-        "CombatSpell.CombatInfo": {
-          "$type": "Aow.Game.Magic.Spells.SpellCombatInfo",
-          "SpellCombatInfo.Attack": 0,
-          "SpellCombatInfo.Damage": 0,
-          "SpellCombatInfo.DamageTypes": 0,
-          "SpellCombatInfo.Radius": 0,
-          "SpellCombatInfo.Range": 0,
-          "SpellCombatInfo.RepeatCount": 0,
-          "SpellCombatInfo.TargetTypes": 0
-        },
-        "CombatSpell.DamageMode": 0,
-        "EngineObject._owner": "$owner",
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": null,
-        "Spell.CastSounds": null,
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 0,
-        "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 108,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4107,7 +3707,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 1,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4175,7 +3775,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 39,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4247,7 +3847,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 59,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4339,7 +3939,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 75,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4407,7 +4007,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 77,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4477,7 +4077,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 62,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4595,7 +4195,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 103,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4681,7 +4281,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 104,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4745,7 +4345,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 51,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4837,7 +4437,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 8,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -4907,7 +4507,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 64,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5007,7 +4607,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 16,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5077,7 +4677,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 44,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5195,7 +4795,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 111,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5263,7 +4863,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 40,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5353,7 +4953,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 117,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5423,7 +5023,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 11,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5509,7 +5109,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 114,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5575,7 +5175,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 63,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5693,7 +5293,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 123,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5759,7 +5359,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 50,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5905,7 +5505,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 52,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -5973,7 +5573,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 32,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6047,7 +5647,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 10,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6133,7 +5733,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 120,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6201,7 +5801,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 33,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6291,143 +5891,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": null,
-        "Spell.SpellType": 0
-      }
-    }
-  },
-  "Aow.Game.Magic.Spells.GlobalEnchantmentSpell": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.GlobalEnchantmentSpell",
-        "EngineObject._owner": "$owner",
-        "GlobalEnchantmentSpell.AIBasePriority": -1,
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Spell.CastSounds": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 1,
-        "Spell.SpellControlTypes": 1,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Spell.SpellType": 0
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.GlobalEnchantmentSpell",
-        "EngineObject._owner": "$owner",
-        "GlobalEnchantmentSpell.AIBasePriority": -1,
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": null,
-        "Spell.CastSounds": null,
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 0,
-        "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": null,
-        "Spell.SpellType": 0
-      }
-    }
-  },
-  "Aow.Game.Magic.Spells.GlobalTargetSpell": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.GlobalTargetSpell",
-        "EngineObject._owner": "$owner",
-        "GlobalTargetSpell.AboveGroundOnly": false,
-        "GlobalTargetSpell._casterId": 0,
-        "GlobalTargetSpell._casterPlayer": 0,
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Spell.CastSounds": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 1,
-        "Spell.SpellControlTypes": 1,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Spell.SpellType": 2
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.GlobalTargetSpell",
-        "EngineObject._owner": "$owner",
-        "GlobalTargetSpell.AboveGroundOnly": false,
-        "GlobalTargetSpell._casterId": 0,
-        "GlobalTargetSpell._casterPlayer": 0,
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": null,
-        "Spell.CastSounds": null,
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 0,
-        "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 118,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6505,7 +5969,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 53,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6591,7 +6055,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 116,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6657,7 +6121,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 47,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6759,7 +6223,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 15,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6829,7 +6293,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 46,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -6933,7 +6397,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 73,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7001,7 +6465,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 55,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7091,7 +6555,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 102,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7159,7 +6623,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 36,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7249,7 +6713,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 119,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7319,7 +6783,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 18,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7385,7 +6849,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 61,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7485,7 +6949,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 49,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7575,7 +7039,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 106,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7661,7 +7125,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 124,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7727,7 +7191,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 48,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7845,7 +7309,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 129,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7915,7 +7379,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 41,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -7983,7 +7447,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 35,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8051,7 +7515,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 66,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8137,7 +7601,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 125,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8223,7 +7687,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 128,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8309,7 +7773,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 127,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8395,7 +7859,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 110,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8465,7 +7929,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 74,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8551,7 +8015,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 100,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8617,7 +8081,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 65,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8717,7 +8181,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 17,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8807,7 +8271,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 122,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8879,7 +8343,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 27,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -8953,7 +8417,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 26,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9027,7 +8491,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 20,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9101,7 +8565,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 31,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9175,7 +8639,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 28,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9249,7 +8713,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 29,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9323,7 +8787,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 21,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9397,7 +8861,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 22,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9471,7 +8935,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 25,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9545,7 +9009,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 23,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9619,79 +9083,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": null,
-        "Spell.SpellType": 0,
-        "SummonSpell.AIBasePriority": 0,
-        "SummonSpell.UnitIndices": null
-      }
-    }
-  },
-  "Aow.Game.Magic.Spells.SummonSpell": {
-    "State": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.SummonSpell",
-        "EngineObject._owner": "$owner",
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": {
-          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
-          "DelphiList\u00601.count": 0,
-          "DelphiList\u00601.items": [],
-          "ImageSequenceList.ImageLibrary": null,
-          "ImageSequenceList.ImageLibraryManager": "$image-manager",
-          "ImageSequenceList.Linked": false
-        },
-        "Spell.CastSounds": {
-          "$type": "Aow.Game.Audio.SfxLibrary",
-          "EngineObject._owner": null,
-          "OwningNode._children": {
-            "$type": "Aow.Engine.Nodes.EngineObjectList",
-            "DelphiList\u00601.count": 0,
-            "DelphiList\u00601.items": []
-          }
-        },
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 1,
-        "Spell.SpellControlTypes": 1,
-        "Spell.SpellId": 0,
-        "Spell.SpellLevel": 0,
-        "Spell.SpellName": "",
-        "Spell.SpellText": {
-          "$type": "Aow.Rtl.DelphiStringList",
-          "DelphiStringCollection.UpdateCount": 0,
-          "DelphiStringList.Duplicates": 0,
-          "DelphiStringList.OnChange": null,
-          "DelphiStringList.OnChanging": null,
-          "DelphiStringList.Sorted": false,
-          "DelphiStringList.count": 0,
-          "DelphiStringList.items": []
-        },
-        "Spell.SpellType": 2,
-        "SummonSpell.AIBasePriority": -1,
-        "SummonSpell.UnitIndices": {
-          "$type": "Aow.Game.Units.UnitIndexList",
-          "UnitIndexList.Default": -1,
-          "UnitIndexList.Items": []
-        }
-      }
-    },
-    "Observation": {
-      "$jsonText": {
-        "$type": "Aow.Game.Magic.Spells.SummonSpell",
-        "EngineObject._owner": "$owner",
-        "Spell.BaseManaCost": 0,
-        "Spell.CastDuration": 0,
-        "Spell.CastImages": null,
-        "Spell.CastSounds": null,
-        "Spell.MagicSphere": 0,
-        "Spell.ManaUpkeep": 0,
-        "Spell.ResearchCost": 0,
-        "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 78,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9765,7 +9157,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 24,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9839,7 +9231,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 30,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -9927,7 +9319,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 115,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10013,7 +9405,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 105,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10083,7 +9475,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 68,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10151,7 +9543,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 38,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10219,7 +9611,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 71,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10305,7 +9697,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 112,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10391,7 +9783,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 101,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10459,7 +9851,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 37,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10549,7 +9941,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 121,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10619,7 +10011,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 70,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10697,7 +10089,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 58,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10761,7 +10153,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 34,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10831,7 +10223,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 57,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -10931,7 +10323,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 45,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -11031,7 +10423,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 42,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -11103,7 +10495,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 43,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,
@@ -11193,7 +10585,7 @@
         "Spell.ManaUpkeep": 0,
         "Spell.ResearchCost": 0,
         "Spell.SpellControlTypes": 0,
-        "Spell.SpellId": 0,
+        "Spell.SpellId": 126,
         "Spell.SpellLevel": 0,
         "Spell.SpellName": "",
         "Spell.SpellText": null,

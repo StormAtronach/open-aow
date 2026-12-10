@@ -13,10 +13,9 @@ namespace Aow.Game.Magic.Spells;
 public class Ooze : CombatSpell
 {
     // CombatSpells.pas:1619
-    public Ooze(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public Ooze(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Ooze)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_oozeText);
-        SpellId = SpellId.Ooze;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 0;
         spellCombatInfo.Damage = 0;

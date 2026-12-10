@@ -3,21 +3,18 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using Aow.Engine;
-
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
-
 using Aow.Game.Draw;
-
 using Aow.Game.Draw.Images;
+using Aow.Game.Magic;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-
 using Aow.Rtl;
 using static Aow.Rtl.DelphiStrings;
 
@@ -25,11 +22,10 @@ namespace Aow.Game.Magic.Abilities;
 
 // name, ID, description, cost, Sfx library, image sequences, selection types. Procedure
 // return-ABI adapters preserve unmarked overrides in other packages
-public class Ability : EngineObject
+public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owner), IStableOrdered<CatalogKey>
 {
-
     // Ability.PAS:1238
-    public Ability(CustomNode? owner, EngineObject holder) : base(owner)
+    public Ability(CustomNode? owner, EngineObject holder, AbilityId abilityId) : this(abilityId, owner)
     {
         Holder = holder;
         Description = [];
@@ -41,7 +37,17 @@ public class Ability : EngineObject
     }
 
     public string AbilityName { get; init; } = "";
-    public AbilityId AbilityId { get; internal set; }
+    public AbilityId AbilityId { get; internal init; } = abilityId;
+
+    /// <summary>The catalog key. The mod half is <see cref="CatalogKey.BaseModId"/> until milestone 10.5.</summary>
+    public CatalogKey StableKey => new(CatalogKey.BaseModId, Index: AbilityId.Value);
+
+    /// <summary>Equal when the catalog ids match.</summary>
+    public override bool Equals(object obj) => obj is Ability other && AbilityId.Value == other.AbilityId.Value;
+
+    /// <summary>The catalog id. A string hash changes from run to run, so the hash is the integer.</summary>
+    public override int GetHashCode() => AbilityId.Value;
+
     public DelphiStringList Description { get; }
 
     public int SkillPointCost { get; protected set; }

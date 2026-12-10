@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class HighPrayerBlessingAbility : DurationAbility
 {
     // PassiveAb.pas:1267
-    public HighPrayerBlessingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public HighPrayerBlessingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.HighPrayerBlessing)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_highPrayerBlessingText);
-        AbilityId = AbilityId.HighPrayerBlessing;
         AbilityType = AbilityType.Enhancement;
         DurationMode = DurationMode.EntireCombat;
         SelectionTypes = AbilitySelectionTypes.None;

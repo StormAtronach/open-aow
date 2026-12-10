@@ -121,10 +121,15 @@ public sealed class ItemLibraryManager : EngineObject
     public int IndexOfLibrary(ItemLibrary itemLibrary) => Libraries.IndexOfChild(itemLibrary);
 
     // Army.PAS:5059
-    public Item? FindItem(string libraryName, int libraryId)
+    public Item? FindItem(string libraryName, int libraryId) => FindItem(new ItemKindKey(libraryName, LibraryId: libraryId));
+
+    // The name half selects the library through the case-insensitive name index. Inside that library
+    // the template is matched by LibraryId alone, because the name stored on a template is not kept
+    // equal to the name of the library that holds it.
+    public Item? FindItem(ItemKindKey kindKey)
     {
-        int index = IndexOfLibraryName(libraryName);
-        return index != -1 ? Libraries.GetChild<ItemLibrary>(index).FindLibraryId(libraryId) : null;
+        int index = IndexOfLibraryName(kindKey.LibraryName);
+        return index != -1 ? Libraries.GetChild<ItemLibrary>(index).FindLibraryId(kindKey.LibraryId) : null;
     }
 
     // Army.PAS:5068

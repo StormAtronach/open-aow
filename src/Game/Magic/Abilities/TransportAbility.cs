@@ -7,11 +7,10 @@ namespace Aow.Game.Magic.Abilities;
 public class TransportAbility : MultiLevelAbility
 {
     // AoWAb.PAS:939
-    public TransportAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public TransportAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Transport)
     {
         SelectionTypes = AbilitySelectionTypes.Unit;
         MaxLevel = 7;
-        AbilityId = AbilityId.Transport;
     }
 
     // AoWAb.PAS:947
