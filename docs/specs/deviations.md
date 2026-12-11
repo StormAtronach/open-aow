@@ -446,3 +446,32 @@ The AI does not follow drawing, frame rate or effect sprites. A resumed game sti
 | oracle, scenarios, frames | emulated. The hosts start with the switch, so a compared run draws these timing calls and the other pictures from `RandSeed` in the original order |
 | port rules in the oracle layer | not emulated. Timing draws call `Random` on `RandSeed` in port mode, the same call the original makes. A stored port-rules trace that includes those effects moves when the recorded seed changes, and a rebaseline goes through the tools' own path |
 | persistence | qualified. The game seed in a save is unchanged. `ImageSequence._imageIndex` and the city-effect `Animation.FrameCounter` are picture bytes and differ from emulation in port mode. The load tests set the picture seed per path |
+
+## 16. The predictor's stale target scan subtracts the removed row's value (issue 493)
+
+**Original.** `TCombatPredictorUnit.UpdateTargets` and `UpdateWallTargets` walk the cached target
+list from the last row down. A row whose cpu id no opponent has any more is stale. The scan deletes
+it and then subtracts the combat value it reads at the same index (`CombatPredictor.pas` 54 to 56
+and 99 to 101). `TQuadItemList.Delete` moves the tail down one slot and leaves the vacated last slot
+as it was (`Engine.pas` 5496 to 5503). When the removed row was not the last one, the read finds
+the row that slid down, and the total loses that row's value instead of the removed one. When the
+removed row was the last one, the slot still holds the removed row, and the total loses the right
+value. The shipped binary has the same reads (`UpdateTargets` at 5572a6a9 to 5572a6b8,
+`UpdateWallTargets` at 5572a7e1 to 5572a7f0).
+
+**Port.** `CombatPredictorUnit.RemoveStaleTarget` reads the removed row's own value before
+`RemoveAt` and returns it. Under the gate's emulation switch (`AOW_EMULATE_ORIGINAL_BUGS=1`,
+`GateSwitches.EmulateOriginalBugs`) it returns the value at the index after the removal when a row
+slid into it, and the removed row's value when it was the last row, as the original does.
+
+The totals `CombatValue` and `WallCombatValue` have one reader, `CombatPredictor.Usefullness`, and
+it reads them on a unit it creates for the call, whose target lists start empty. No stale scan runs
+before that read. The wall rows all store cpu id 0, so the wall scan removes every row or none, and
+an empty list resets the total and rebuilds it. Neither difference reaches a result today. The fix
+keeps the cached totals right for a later reader.
+
+| layer | handling |
+|---|---|
+| product tests | `PredictorStaleTargetTests.TheStaleScanSubtractsTheRemovedRowOrUnderEmulationTheSlotAfterTheDelete` runs `UpdateTargets` over cached rows with stale rows first, last, two first, two last, and mixed, with the switch off and on. `AStaleScanThatRemovesEveryRowRebuildsTheTotal` removes every row, and the total is reset and rebuilt under both switch states. `TheWallScanRemovesEveryRowAndRebuildsTheTotal` pins the wall scan's rebuild under both switch states |
+| oracle, scenarios, frames | emulated. The hosts start with the switch. A census of the oracle layer (`check-k69eoq_9`, 14/14 traces equal) counted 286,750 stale target removals and 408,370 stale wall removals over its 58 host processes. Every one removed the last row, where both rules subtract the same value. Twelve of the fourteen scenarios reach that case, and `campaign_victory` and `campaign_heroes` remove no stale row. No compared run removes a row that another row slides into |
+| persistence | unaffected. The predictor is not saved |
