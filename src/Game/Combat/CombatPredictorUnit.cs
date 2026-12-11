@@ -95,9 +95,17 @@ public sealed partial class CombatPredictorUnit : IDisposable
         }
     }
 
-    // Issue #493. A delete of the last row subtracts 0.
-    internal static int CombatValueAfterDelete(IReadOnlyList<PredictorTarget> targets, int index)
-        => index < targets.Count ? targets[index].CombatValue : 0;
+    // Issue 493 (docs/specs/deviations.md section 16). Removes the stale row at the index and returns
+    // the combat value the total loses, the removed row's own value. The original reads the slot at the
+    // index after the delete (CombatPredictor.pas 54 to 56 and 99 to 101): the row that slid down into
+    // it, or the removed row itself when it was the last one, because TQuadItemList.Delete leaves the
+    // vacated slot as it was. The gate's emulation keeps that read.
+    private static int RemoveStaleTarget(List<PredictorTarget> targets, int index)
+    {
+        int removedValue = targets[index].CombatValue;
+        targets.RemoveAt(index);
+        return GateSwitches.EmulateOriginalBugs && index < targets.Count ? targets[index].CombatValue : removedValue;
+    }
 
     // CombatPredictor.pas:45
     public void UpdateTargets()
@@ -126,8 +134,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
             j = _opponents.IndexOfCpuId(Targets[i].CpuId);
             if (j == -1)
             {
-                Targets.RemoveAt(i);
-                CombatValue -= CombatValueAfterDelete(Targets, index: i);
+                CombatValue -= RemoveStaleTarget(Targets, index: i);
             }
         }
 
@@ -229,8 +236,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
             j = _opponents.IndexOfCpuId(WallTargets[i].CpuId);
             if (j == -1)
             {
-                WallTargets.RemoveAt(i);
-                WallCombatValue -= CombatValueAfterDelete(WallTargets, index: i);
+                WallCombatValue -= RemoveStaleTarget(WallTargets, index: i);
             }
         }
 
