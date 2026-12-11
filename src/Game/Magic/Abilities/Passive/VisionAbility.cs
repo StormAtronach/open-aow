@@ -8,11 +8,10 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class VisionAbility : MultiLevelAbility
 {
     // PassiveAb.pas:461
-    public VisionAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public VisionAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Vision)
     {
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;
         MaxLevel = 4;
-        AbilityId = AbilityId.Vision;
         // Level 0 has no cost. The first write grows the list and fills level 0 with 0, as TIntegerList.Put does.
         LevelCosts.SetGrowing(1, value: 5, fill: 0);
         LevelCosts.SetGrowing(2, value: 5, fill: 0);

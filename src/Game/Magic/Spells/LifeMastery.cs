@@ -15,11 +15,10 @@ namespace Aow.Game.Magic.Spells;
 public class LifeMastery : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:1441
-    public LifeMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public LifeMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.LifeMastery)
     {
         SpellType = SpellType.Global;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LifeMasteryText);
-        SpellId = SpellId.LifeMastery;
         BaseManaCost = 1;
         SpellLevel = 4;
         // { Original assigns Cosmos to Life Mastery. }

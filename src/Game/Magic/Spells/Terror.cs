@@ -14,10 +14,9 @@ namespace Aow.Game.Magic.Spells;
 public class Terror : CombatSpell
 {
     // CombatSpells.pas:1759
-    public Terror(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Terror(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Terror)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_terrorText);
-        SpellId = SpellId.Terror;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 0;

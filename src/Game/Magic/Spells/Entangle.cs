@@ -14,10 +14,9 @@ namespace Aow.Game.Magic.Spells;
 public class Entangle : CombatSpell
 {
     // CombatSpells.pas:1352
-    public Entangle(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Entangle(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Entangle)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.EntangleText);
-        SpellId = SpellId.Entangle;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 7;
         spellCombatInfo.Damage = 0;

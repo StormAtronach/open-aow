@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class TurnUndead : CombatSpell
 {
     // CombatSpells.pas:888
-    public TurnUndead(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public TurnUndead(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.TurnUndead)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TurnUndeadText);
-        SpellId = SpellId.TurnUndead;
         DamageMode = 1;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;

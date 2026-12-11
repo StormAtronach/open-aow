@@ -4,6 +4,7 @@ using Aow.Game.Draw.Images;
 using Aow.Game.Host;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
+using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Draw;
@@ -16,8 +17,7 @@ public partial class ArmyHexSprite
         {
             if (Direction >= UnitGraphicsResource.Sequences.Count)
             {
-                /* TODO: Implement the inline assembly operation. */
-                throw new NotImplementedException();
+                Assert(false, message: "Invalid Unit Index", file: @"D:\AoWDev\AoWE\inc\Army.PAS", line: 67_561);
             }
 
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);

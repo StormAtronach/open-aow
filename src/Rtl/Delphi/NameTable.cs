@@ -620,7 +620,7 @@ public static class NameTable
                         continue;
                     }
 
-                    stored[member] = Qualify(member, baseStored: storedName, stored, names);
+                    stored[member] = Qualify(member, baseStored: storedName, stored: stored, names: names);
                     _ = pinned.Add(member);
                 }
             }

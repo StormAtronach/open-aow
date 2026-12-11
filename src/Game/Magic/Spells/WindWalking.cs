@@ -10,10 +10,9 @@ namespace Aow.Game.Magic.Spells;
 public class WindWalking : UnitSpell
 {
     // UnitSpells.pas:702
-    public WindWalking(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public WindWalking(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.WindWalking)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WindWalkingText);
-        SpellId = SpellId.WindWalking;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Air;

@@ -6454,9 +6454,8 @@ public sealed class FiveSiteTroopDisposalTests
     {
         private readonly Action<CombatObject> _onDestroyed;
 
-        internal ProbeDestroyedCallbackAbility(EngineObject holder, Action<CombatObject> onDestroyed) : base(null, holder: holder)
+        internal ProbeDestroyedCallbackAbility(EngineObject holder, Action<CombatObject> onDestroyed) : base(null, holder: holder, abilityId: AbilityId.CauseFear)
         {
-            AbilityId = AbilityId.CauseFear;
             SelectionTypes = AbilitySelectionTypes.None;
             _onDestroyed = onDestroyed;
         }

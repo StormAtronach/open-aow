@@ -123,6 +123,12 @@ public sealed class ClassRegistryTests
             _ = Assert.Throws<AbstractErrorException>(() => EngineClass.Of(type).CreateInstance(null, holder: EngineFixture.Engine));
             return;
         }
+        // A catalog class that takes its id from a factory or a subclass refuses registry construction.
+        if (CatalogIdentityTests.CatalogClassesThatRefuse.Contains(type))
+        {
+            _ = Assert.Throws<NotSupportedException>(() => EngineClass.Of(type).CreateInstance(null, holder: EngineFixture.Engine));
+            return;
+        }
         // These two entries require a linked owner even though the descriptor accepts null.
         if (type == typeof(DynamicIsometricHex) || type == typeof(FlagControl))
         {

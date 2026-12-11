@@ -7,9 +7,5 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class HasteAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1021
-    public HasteAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HasteText);
-        AbilityId = AbilityId.Haste;
-    }
+    public HasteAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Haste) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HasteText);
 }

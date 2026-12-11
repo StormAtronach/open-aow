@@ -17,10 +17,9 @@ namespace Aow.Game.Magic.Spells;
 
 public class RaiseTerrain : GlobalTargetSpell
 {
-    public RaiseTerrain(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public RaiseTerrain(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.RaiseTerrain)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_raiseTerrainText);
-        SpellId = SpellId.RaiseTerrain;
         BaseManaCost = 5;
         SpellLevel = 4;
         MagicSphere = MagicSphere.Earth;

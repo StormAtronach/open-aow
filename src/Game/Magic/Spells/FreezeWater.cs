@@ -17,10 +17,9 @@ namespace Aow.Game.Magic.Spells;
 public class FreezeWater : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:710
-    public FreezeWater(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public FreezeWater(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FreezeWater)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_freezeWaterText);
-        SpellId = SpellId.FreezeWater;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Water;

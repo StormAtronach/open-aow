@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class EnchantedRoads : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:571
-    public EnchantedRoads(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public EnchantedRoads(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.EnchantedRoads)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.EnchantedRoadsText);
-        SpellId = SpellId.EnchantedRoads;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;

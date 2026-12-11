@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class Watcher : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:1498
-    public Watcher(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Watcher(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Watcher)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_watcherText);
-        SpellId = SpellId.Watcher;
         AboveGroundOnly = false;
     }
 

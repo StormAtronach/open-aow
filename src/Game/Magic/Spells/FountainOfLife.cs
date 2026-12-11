@@ -18,10 +18,9 @@ namespace Aow.Game.Magic.Spells;
 public class FountainOfLife : CityEnchantmentSpell
 {
     // CitySpells.pas:649
-    public FountainOfLife(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public FountainOfLife(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FountainOfLife)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FountainOfLifeText);
-        SpellId = SpellId.FountainOfLife;
         CityTargetMode = CityTargetModes.Own;
         BaseManaCost = 1;
         SpellLevel = 4;

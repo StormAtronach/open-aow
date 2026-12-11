@@ -13,9 +13,8 @@ using Aow.Game.World.Structures;
 namespace Aow.Game.Magic.Spells;
 
 // enchantment ID, enchantment setting, AI priority, AI budget, AI cast situations
-public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder) : CityTargetSpell(owner, holder: holder)
+public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : CityTargetSpell(owner, holder: holder, spellId: spellId)
 {
-
     public CityEnchantmentId EnchantmentId { get; protected init; }
     public int EnchantmentDispelMana { get; protected init; }
     public int AIPriority { get; protected init; } = -1;

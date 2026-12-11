@@ -14,10 +14,9 @@ namespace Aow.Game.Magic.Spells;
 public class Harmony : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:969
-    public Harmony(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Harmony(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Harmony)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HarmonyText);
-        SpellId = SpellId.Harmony;
         SpellType = SpellType.Global;
         BaseManaCost = 15;
         SpellLevel = 4;

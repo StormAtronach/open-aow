@@ -11,11 +11,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class WindWalkingEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1336
-    public WindWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
-    {
-        AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WindWalkingText);
-        AbilityId = AbilityId.WindWalking;
-    }
+    public WindWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.WindWalking) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WindWalkingText);
 
     // PassiveAb.pas:1343
     public override bool Remove(AbilityOwner owner)

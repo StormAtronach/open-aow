@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class HealingShowers : GlobalTargetSpell
 {
     // GlobalTargetSpells.pas:2277
-    public HealingShowers(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public HealingShowers(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.HealingShowers)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_healingShowersText);
-        SpellId = SpellId.HealingShowers;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Water;

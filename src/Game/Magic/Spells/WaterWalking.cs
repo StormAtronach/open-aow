@@ -10,10 +10,9 @@ namespace Aow.Game.Magic.Spells;
 public class WaterWalking : UnitSpell
 {
     // UnitSpells.pas:662
-    public WaterWalking(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public WaterWalking(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.WaterWalking)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterWalkingText);
-        SpellId = SpellId.WaterWalking;
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Water;

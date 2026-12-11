@@ -14,10 +14,9 @@ namespace Aow.Game.Magic.Spells;
 public class SpellWard : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:1949
-    public SpellWard(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public SpellWard(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SpellWard)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SpellWardText);
-        SpellId = SpellId.SpellWard;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;

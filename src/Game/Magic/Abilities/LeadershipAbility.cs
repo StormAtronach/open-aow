@@ -10,10 +10,9 @@ namespace Aow.Game.Magic.Abilities;
 public class LeadershipAbility : MultiLevelAbility
 {
     // AoWAb.PAS:965
-    public LeadershipAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public LeadershipAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Leadership)
     {
         MaxLevel = 1;
-        AbilityId = AbilityId.Leadership;
         // Level 0 has no cost. The first write grows the list and fills level 0 with 0, as TIntegerList.Put does.
         LevelCosts.SetGrowing(1, value: 10, fill: 0);
     }

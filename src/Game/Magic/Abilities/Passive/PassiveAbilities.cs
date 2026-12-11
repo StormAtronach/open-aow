@@ -9,9 +9,8 @@ internal static class PassiveAbilities
 
     internal static MovementAbility CreateMovementAbility(AbilityId id, string name, MoveTypes moveTypes, GameEngine engine)
     {
-        MovementAbility ability = new(null, holder: engine)
+        MovementAbility ability = new(null, holder: engine, abilityId: id)
         {
-            AbilityId = id,
             AbilityName = name,
             MoveTypes = moveTypes
         };
@@ -25,9 +24,8 @@ internal static class PassiveAbilities
 
     internal static ImmunityAbility CreateImmunityAbility(AbilityId id, string name, DamageTypes damageTypes, GameEngine engine)
     {
-        ImmunityAbility ability = new(null, holder: engine)
+        ImmunityAbility ability = new(null, holder: engine, abilityId: id)
         {
-            AbilityId = id,
             AbilityName = name,
             ImmunityTypes = damageTypes,
             SelectionTypes = ((DamageTypes.Physical | DamageTypes.Death | DamageTypes.Holy | DamageTypes.Magic) & damageTypes) == DamageTypes.None
@@ -47,9 +45,8 @@ internal static class PassiveAbilities
 
     internal static ProtectionAbility CreateProtectionAbility(AbilityId id, string name, DamageTypes damageTypes, AbilitySelectionTypes selectionTypes, GameEngine engine)
     {
-        ProtectionAbility ability = new(null, holder: engine)
+        ProtectionAbility ability = new(null, holder: engine, abilityId: id)
         {
-            AbilityId = id,
             AbilityName = name,
             ProtectionTypes = damageTypes,
             SelectionTypes = selectionTypes

@@ -19,10 +19,9 @@ namespace Aow.Game.Magic.Spells;
 public class CallHero : Spell
 {
     // GlobalSpells.pas:1184
-    public CallHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public CallHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.CallHero)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_callHeroText);
-        SpellId = SpellId.CallHero;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 2;

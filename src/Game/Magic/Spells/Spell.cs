@@ -2,6 +2,7 @@
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
@@ -21,11 +22,10 @@ namespace Aow.Game.Magic.Spells;
 
 // (name, control types, spell ID, base mana cost, sphere, level, type, text, sounds, images.
 // remain unresolved Integers)
-public class Spell : EngineObject
+public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IStableOrdered<CatalogKey>
 {
-
     // Spells.PAS:10
-    public Spell(CustomNode? owner, EngineObject holder) : base(owner)
+    public Spell(CustomNode? owner, EngineObject holder, SpellId spellId) : this(spellId, owner)
     {
         Holder = holder;
         SpellText = [];
@@ -40,7 +40,16 @@ public class Spell : EngineObject
 
     public string SpellName { get; protected init; } = "";
     public SpellControlTypes SpellControlTypes { get; protected init; }
-    public SpellId SpellId { get; protected init; }
+    public SpellId SpellId { get; protected init; } = spellId;
+
+    /// <summary>The catalog key. The mod half is <see cref="CatalogKey.BaseModId"/> until milestone 10.5.</summary>
+    public CatalogKey StableKey => new(CatalogKey.BaseModId, Index: SpellId.Value);
+
+    /// <summary>Equal when the catalog ids match.</summary>
+    public override bool Equals(object obj) => obj is Spell other && SpellId.Value == other.SpellId.Value;
+
+    /// <summary>The catalog id. A string hash changes from run to run, so the hash is the integer.</summary>
+    public override int GetHashCode() => SpellId.Value;
 
     public int BaseManaCost { get; protected set; }
     public int ResearchCost { get; private set; }

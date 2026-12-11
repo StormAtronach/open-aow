@@ -225,6 +225,74 @@ public sealed class OrderedSetTests
         Assert.Equal([1, 2], keys);
     }
 
+    [Fact]
+    public void ADuplicateAddAndAnAbsentRemoveKeepTheEnumerator()
+    {
+        OrderedSet<Item, int> set = Mutable([1]);
+        using IEnumerator<Item> enumerator = set.GetEnumerator();
+        Assert.False(set.Add(new Item { StableKey = 1 }));
+        Assert.False(set.Remove(new Item { StableKey = 9 }));
+        Assert.True(enumerator.MoveNext());
+        Assert.Equal(1, enumerator.Current.StableKey);
+        Assert.False(enumerator.MoveNext());
+    }
+
+    [Fact]
+    public void AlgebraCopyAndRelationsDoNotCallEquals()
+    {
+        ThrowingItem first = new() { StableKey = new ThrowingKey(1), Name = "first" };
+        ThrowingItem second = new() { StableKey = new ThrowingKey(2), Name = "second" };
+        ThrowingItem probe = new() { StableKey = new ThrowingKey(1), Name = "probe" };
+        OrderedSet<ThrowingItem, ThrowingKey> set = [];
+        Assert.True(set.Add(first));
+        Assert.True(set.Add(second));
+        set.ExceptWith([probe]);
+        _ = Assert.Single(set);
+        set.IntersectWith([second]);
+        _ = Assert.Single(set);
+        set.SymmetricExceptWith([probe]);
+        Assert.Equal(2, set.Count);
+        Assert.False(set.IsSubsetOf([probe]));
+        Assert.True(set.IsSupersetOf([probe]));
+        Assert.False(set.IsProperSubsetOf([probe]));
+        Assert.True(set.IsProperSupersetOf([probe]));
+        Assert.True(set.Overlaps([probe]));
+        ThrowingItem[] copied = new ThrowingItem[set.Count];
+        set.CopyTo(copied, arrayIndex: 0);
+        Assert.Equal(2, copied.Length);
+
+        ImmutableOrderedSet<ThrowingItem, ThrowingKey> immutable = ImmutableOrderedSet<ThrowingItem, ThrowingKey>.Empty.Add(first).Add(second);
+        Assert.False(immutable.IsSubsetOf([probe]));
+        Assert.True(immutable.IsSupersetOf([probe]));
+        Assert.False(immutable.IsProperSubsetOf([probe]));
+        Assert.True(immutable.IsProperSupersetOf([probe]));
+        Assert.True(immutable.Overlaps([probe]));
+    }
+
+    [Fact]
+    public void ANullOtherThrowsOnEachSetForm()
+    {
+        OrderedSet<Item, int> set = Mutable([1]);
+        ImmutableOrderedSet<Item, int> immutable = Immutable([1]);
+        _ = Assert.Throws<ArgumentNullException>(() => set.ExceptWith(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.IntersectWith(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.SymmetricExceptWith(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.UnionWith(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.IsSubsetOf(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.IsSupersetOf(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.IsProperSubsetOf(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.IsProperSupersetOf(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.Overlaps(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.SetEquals(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => set.CopyTo(null!, arrayIndex: 0));
+        _ = Assert.Throws<ArgumentNullException>(() => immutable.IsSubsetOf(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => immutable.IsSupersetOf(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => immutable.IsProperSubsetOf(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => immutable.IsProperSupersetOf(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => immutable.Overlaps(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => immutable.SetEquals(null!));
+    }
+
     // Every relation and every mutation of both set forms against HashSet<int> over the keys, on
     // each pair of key lists. The lists cover empty against empty and full, and duplicate probe keys.
     [Fact]

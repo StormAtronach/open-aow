@@ -21,10 +21,9 @@ namespace Aow.Game.Magic.Spells;
 public class AnimateHero : Spell
 {
     // GlobalSpells.pas:1080
-    public AnimateHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public AnimateHero(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.AnimateHero)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateHeroText);
-        SpellId = SpellId.AnimateHero;
         SpellType = SpellType.Global;
         BaseManaCost = 0;
         SpellLevel = 2;

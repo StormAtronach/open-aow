@@ -15,8 +15,8 @@ public sealed class EnginelessConstructionTests
     {
         Assert.NotNull(GamePack.Current);
 
-        InvalidOperationException ability = Assert.Throws<InvalidOperationException>(() => new Ability(null, holder: null!));
-        InvalidOperationException spell = Assert.Throws<InvalidOperationException>(() => new Spell(null, holder: null!));
+        InvalidOperationException ability = Assert.Throws<InvalidOperationException>(() => new Ability(null, holder: null!, abilityId: AbilityId.Charm));
+        InvalidOperationException spell = Assert.Throws<InvalidOperationException>(() => new Spell(null, holder: null!, spellId: SpellId.Haste));
 
         Assert.Equal("Ability is built with no holder or owner that reaches an engine.", ability.Message);
         Assert.Equal("Spell is built with no holder or owner that reaches an engine.", spell.Message);

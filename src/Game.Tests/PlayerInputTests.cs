@@ -32,7 +32,7 @@ public sealed class PlayerInputTests
         public void Dispose() => _previousScope.Dispose();
     }
 
-    private sealed class TestSpell(CustomNode owner, EngineObject holder) : Spell(owner, holder: holder)
+    private sealed class TestSpell(CustomNode owner, EngineObject holder) : Spell(owner, holder: holder, spellId: SpellId.Terror)
     {
         public override bool CanActivateCombat(Troop source, ref string reason) => true;
     }
@@ -98,13 +98,13 @@ public sealed class PlayerInputTests
     {
         using MapScope scope = new();
         EngineFixture.PlayerInput.Clear();
-        UnitSpell spell = new(null, holder: EngineFixture.Engine);
+        UnitSpell spell = new(null, holder: EngineFixture.Engine, spellId: SpellId.Haste);
         Army army = new(null) { Holder = EngineFixture.Engine };
         Troop source = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player2, UnitId = 11 };
         source.SetOwner(army);
         Assert.True(spell.Activate(source));
         _ = Assert.Single(EngineFixture.PlayerInput.SpellCalls);
-        Assert.Equal("UnitSpellCaster:0:11:UnitTargets", EngineFixture.PlayerInput.SpellCalls[0]);
+        Assert.Equal("UnitSpellCaster:15:11:UnitTargets", EngineFixture.PlayerInput.SpellCalls[0]);
     }
 
     [Fact]
@@ -112,13 +112,13 @@ public sealed class PlayerInputTests
     {
         using MapScope scope = new();
         EngineFixture.PlayerInput.Clear();
-        UnitSpell spell = new(null, holder: EngineFixture.Engine);
+        UnitSpell spell = new(null, holder: EngineFixture.Engine, spellId: SpellId.Haste);
         ArmyHexSprite party = new(null) { Holder = EngineFixture.Engine };
         Troop source = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player2, UnitId = 11 };
         source.SetOwner(party.Army);
         spell.TargetPartySelected(source, party: party);
         _ = Assert.Single(EngineFixture.PlayerInput.SpellCalls);
-        Assert.Equal("UnitSpellCaster:0:11:UnitTargets", EngineFixture.PlayerInput.SpellCalls[0]);
+        Assert.Equal("UnitSpellCaster:15:11:UnitTargets", EngineFixture.PlayerInput.SpellCalls[0]);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class PlayerInputTests
         Troop source = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player2, UnitId = 11 };
         Assert.True(spell.ActivateCombat(source));
         _ = Assert.Single(EngineFixture.PlayerInput.CombatCalls);
-        Assert.Equal("CombatSpellCaster:0:11", EngineFixture.PlayerInput.CombatCalls[0]);
+        Assert.Equal("CombatSpellCaster:105:11", EngineFixture.PlayerInput.CombatCalls[0]);
         Assert.Empty(EngineFixture.PlayerInput.SpellCalls);
     }
 

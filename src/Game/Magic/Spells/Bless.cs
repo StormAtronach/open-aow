@@ -10,10 +10,9 @@ namespace Aow.Game.Magic.Spells;
 public class Bless : UnitSpell
 {
     // UnitSpells.pas:790
-    public Bless(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public Bless(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Bless)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_blessText);
-        SpellId = SpellId.Bless;
         BaseManaCost = 5;
         SpellLevel = 3;
         MagicSphere = MagicSphere.Water;

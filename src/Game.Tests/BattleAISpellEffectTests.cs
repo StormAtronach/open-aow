@@ -53,7 +53,7 @@ public sealed class BattleAISpellEffectTests
         public override sbyte HexLevel => 0;
     }
 
-    private sealed class ProbeSpell(CustomNode? owner, EngineObject holder) : Spell(owner, holder)
+    private sealed class ProbeSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : Spell(owner, holder: holder, spellId: spellId)
     {
         public bool CalledGetCombatInfo { get; private set; }
 
@@ -68,7 +68,7 @@ public sealed class BattleAISpellEffectTests
         public override void GetCombatDamageValues(CombatObject? source, CombatObject? target, ref AbilityDamageValues values) => values = default;
     }
 
-    private sealed class ProbeAbility(CustomNode? owner, EngineObject holder) : TouchAbility(owner, holder)
+    private sealed class ProbeAbility(CustomNode? owner, EngineObject holder, AbilityId abilityId) : TouchAbility(owner, holder: holder, abilityId: abilityId)
     {
         public byte RecordedBranch { get; private set; }
 
@@ -212,13 +212,13 @@ public sealed class BattleAISpellEffectTests
         GamePack pack = EngineFixture.CreateGamePack(new ImageLibraryManager(null));
         using IDisposable packScope = EngineFixture.UsePack(pack);
 
-        ProbeAbility castAbility = new(null, holder: EngineFixture.Engine) { AbilityId = AbilityId.SpellCasting };
+        ProbeAbility castAbility = new(null, holder: EngineFixture.Engine, abilityId: AbilityId.SpellCasting);
         pack.AbilityControl.RegisterAbility(castAbility);
 
         ProbeSpell[] spells = new ProbeSpell[TacticalTables.SpellTypes.Length];
         for (int spellIndex = 0; spellIndex < spells.Length; spellIndex++)
         {
-            spells[spellIndex] = new ProbeSpell(null, holder: EngineFixture.Engine);
+            spells[spellIndex] = new ProbeSpell(null, holder: EngineFixture.Engine, spellId: SpellId.FromInt32(spellIndex));
             pack.SpellControl.RegisteredSpells.Add(spells[spellIndex]);
         }
 
@@ -256,7 +256,7 @@ public sealed class BattleAISpellEffectTests
         ProbeAbility[] probeAbilities = new ProbeAbility[TacticalTables.AbilityTypes.Length];
         for (int abilityIndex = 0; abilityIndex < probeAbilities.Length; abilityIndex++)
         {
-            probeAbilities[abilityIndex] = new ProbeAbility(null, holder: EngineFixture.Engine) { AbilityId = AbilityId.FromInt32(abilityIndex) };
+            probeAbilities[abilityIndex] = new ProbeAbility(null, holder: EngineFixture.Engine, abilityId: AbilityId.FromInt32(abilityIndex));
             pack.AbilityControl.RegisterAbility(probeAbilities[abilityIndex]);
         }
 

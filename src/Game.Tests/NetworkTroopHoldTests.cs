@@ -673,7 +673,7 @@ public sealed class NetworkTroopHoldTests
 
         SpellControl spellControl = EngineFixture.GamePack.SpellControl!;
         int spellId = spellControl.RegisteredSpells.Count;
-        using RangeFreeUnitSpell unitSpell = new(null, holder: EngineFixture.Engine);
+        using RangeFreeUnitSpell unitSpell = new(null, holder: EngineFixture.Engine, spellId: SpellId.FromInt32(spellId));
         spellControl.RegisteredSpells.Add(unitSpell);
         try
         {
@@ -998,7 +998,7 @@ public sealed class NetworkTroopHoldTests
 
     private sealed class RangeFreeUnitSpell : UnitSpell
     {
-        internal RangeFreeUnitSpell(CustomNode? owner, EngineObject holder) : base(owner, holder) => TargetRange = -1;
+        internal RangeFreeUnitSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : base(owner, holder: holder, spellId: spellId) => TargetRange = -1;
     }
 
     private sealed class WalkingTestUnit(CustomNode? owner) : Unit(owner)

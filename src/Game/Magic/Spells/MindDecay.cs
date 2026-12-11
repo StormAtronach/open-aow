@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class MindDecay : CombatSpell
 {
     // CombatSpells.pas:1190
-    public MindDecay(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public MindDecay(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.MindDecay)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_mindDecayText);
-        SpellId = SpellId.MindDecay;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 5;
         spellCombatInfo.Damage = 0;

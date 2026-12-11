@@ -13,10 +13,9 @@ namespace Aow.Game.Magic.Spells;
 public class AnimateDead : CombatSpell
 {
     // CombatSpells.pas:2046
-    public AnimateDead(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public AnimateDead(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.AnimateDead)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateDeadText);
-        SpellId = SpellId.AnimateDead;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 0;
         spellCombatInfo.Damage = 0;

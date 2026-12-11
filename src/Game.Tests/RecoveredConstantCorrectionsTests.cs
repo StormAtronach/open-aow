@@ -525,7 +525,7 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.Equal(binarySelectionMask, (ushort)(AbilitySelectionTypes.Unit | AbilitySelectionTypes.Editor));
 
         using PackFixture pack = new();
-        using CommandAbility ability = new(null!, holder: EngineFixture.Engine);
+        using CommandAbility ability = new(null!, holder: EngineFixture.Engine, abilityId: AbilityId.Charm);
         Assert.Equal((AbilitySelectionTypes)binarySelectionMask, ability.SelectionTypes);
         Assert.False(ability.SelectionTypes.Contains(AbilitySelectionTypes.UseItem));
 

@@ -17,10 +17,9 @@ namespace Aow.Game.Magic.Spells;
 
 public class UnholyGroundSpell : GlobalTargetSpell
 {
-    public UnholyGroundSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public UnholyGroundSpell(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.EvilWoods)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_unholyGroundsText);
-        SpellId = SpellId.EvilWoods;
         BaseManaCost = 5;
         SpellLevel = 2;
         MagicSphere = MagicSphere.Death;

@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Spells;
 public class SolarFlare : CombatSpell
 {
     // CombatSpells.pas:845
-    public SolarFlare(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public SolarFlare(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SolarFlare)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_solarFlareText);
-        SpellId = SpellId.SolarFlare;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 8;
         spellCombatInfo.Damage = 4;

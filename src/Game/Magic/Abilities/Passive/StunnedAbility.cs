@@ -8,10 +8,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class StunnedAbility : DurationAbility
 {
     // PassiveAb.pas:793
-    public StunnedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public StunnedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Stunned)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_stunnedText);
-        AbilityId = AbilityId.Stunned;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.CombatTurn;
         SelectionTypes = AbilitySelectionTypes.None;

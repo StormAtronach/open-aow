@@ -11,10 +11,9 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class CrusaderAbility : DurationAbility
 {
     // PassiveAb.pas:703
-    public CrusaderAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public CrusaderAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Crusader)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_crusaderText);
-        AbilityId = AbilityId.Crusader;
         AbilityType = AbilityType.Handicap;
         DurationMode = DurationMode.Day;
         SelectionTypes = AbilitySelectionTypes.None;

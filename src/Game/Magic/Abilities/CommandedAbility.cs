@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Abilities;
 public class CommandedAbility : AdjustableAbility
 {
     // AoWAb.PAS:5013
-    public CommandedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public CommandedAbility(CustomNode owner, EngineObject holder, AbilityId abilityId) : base(owner, holder: holder, abilityId: abilityId)
     {
         AbilityType = AbilityType.Handicap;
         SelectionTypes = AbilitySelectionTypes.None;

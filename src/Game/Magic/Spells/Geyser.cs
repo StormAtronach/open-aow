@@ -13,10 +13,9 @@ namespace Aow.Game.Magic.Spells;
 public class Geyser : CombatSpell
 {
     // CombatSpells.pas:1505
-    public Geyser(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public Geyser(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Geyser)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_geyserText);
-        SpellId = SpellId.Geyser;
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 9;
         spellCombatInfo.Damage = 5;

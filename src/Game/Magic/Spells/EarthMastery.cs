@@ -17,10 +17,9 @@ namespace Aow.Game.Magic.Spells;
 public class EarthMastery : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:1877
-    public EarthMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public EarthMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.EarthMastery)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.EarthMasteryText);
-        SpellId = SpellId.EarthMastery;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;

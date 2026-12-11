@@ -10,7 +10,7 @@ namespace Aow.Game.Magic.Abilities;
 public class TouchAbility : AdjustableAbility
 {
     // AoWAb.PAS:1843
-    public TouchAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public TouchAbility(CustomNode? owner, EngineObject holder, AbilityId abilityId) : base(owner, holder: holder, abilityId: abilityId)
     {
         SelectionTypes |= AbilitySelectionTypes.UseItem;
         AbilityType = AbilityType.Combat;

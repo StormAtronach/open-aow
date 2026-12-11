@@ -1672,7 +1672,9 @@ public sealed partial class PersistEquivalenceTests
         {
             if (engineClass.StorageKey == className)
             {
-                return engineClass.CreateInstance(null, holder: EngineFixture.Engine);
+                return CatalogIdentityTests.CatalogClassesThatRefuse.Contains(engineClass.Type)
+                    ? CatalogIdentityTests.CreateWithStandInId(engineClass.Type, holder: EngineFixture.Engine)
+                    : engineClass.CreateInstance(null, holder: EngineFixture.Engine);
             }
         }
 
@@ -1687,10 +1689,7 @@ public sealed partial class PersistEquivalenceTests
 
     private static Ability PlaceAbility(AbilityId id)
     {
-        Ability ability = new(null, holder: EngineFixture.Engine)
-        {
-            AbilityId = id
-        };
+        Ability ability = new(null, holder: EngineFixture.Engine, abilityId: id);
         List<Ability?> list = EngineFixture.Engine.GamePack.AbilityControl.Abilities;
         while (id.Value >= list.Count)
         {

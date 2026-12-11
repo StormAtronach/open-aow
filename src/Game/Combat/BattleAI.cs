@@ -12,7 +12,6 @@ using Aow.Game.World.Movement;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
 using Aow.Rtl.Host;
-using static Aow.Rtl.PCharStrings;
 using static Aow.Rtl.RtlHost;
 
 namespace Aow.Game.Combat;
@@ -213,6 +212,12 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             : CityWall.CanCross(unit?.Troop, terrain);
     }
 
+    // A message-only handler writes one warning and skips the rest of its try. An overflow names
+    // the procedure, the operation and the operands. Any other exception keeps the original dialog
+    // caption and text. The Melee Check caption drops the original's trailing space.
+    private static void WarnOverflow(Exception exception, string dialogText, string caption)
+        => HostLog.Warning(Logger, text: exception is TacticalArithmeticOverflowException ? exception.Message : caption + ": " + dialogText);
+
     // AoWTC.pas:805
     public int TacticalBattleDamageValueToDamageEvaluation(int damageValue1, int damageValue2, CombatObject source, CombatObject? target)
     {
@@ -221,31 +226,32 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
         {
             if (targetUnit.Troop is Hero)
             {
-                strength *= 2;
+                strength = TacticalArithmetic.Multiply(strength, right: 2, procedure: "tcDVtoDEV");
             }
 
             if (targetUnit.Troop is Leader)
             {
-                strength *= 2;
+                strength = TacticalArithmetic.Multiply(strength, right: 2, procedure: "tcDVtoDEV");
             }
         }
 
-        int result = strength * damageValue1;
+        int result = TacticalArithmetic.Multiply(strength, right: damageValue1, procedure: "tcDVtoDEV");
         strength = source.GetTargetStrength();
         if (source is TacticalBattleUnit sourceUnit)
         {
             if (sourceUnit.Troop is Hero)
             {
-                strength *= 2;
+                strength = TacticalArithmetic.Multiply(strength, right: 2, procedure: "tcDVtoDEV");
             }
 
             if (sourceUnit.Troop is Leader)
             {
-                strength *= 2;
+                strength = TacticalArithmetic.Multiply(strength, right: 2, procedure: "tcDVtoDEV");
             }
         }
 
-        result -= strength * damageValue2;
+        int sourceProduct = TacticalArithmetic.Multiply(strength, right: damageValue2, procedure: "tcDVtoDEV");
+        TacticalArithmetic.SubtractFrom(ref result, amount: sourceProduct, procedure: "tcDVtoDEV");
         return result / 100;
     }
 
@@ -323,7 +329,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
         }
         else
         {
-            result = unit.GetTargetStrength() * 20 * unit.HitPoints / unit.GetHits();
+            int scaledStrength = TacticalArithmetic.Multiply(unit.GetTargetStrength(), right: 20, procedure: "UnitSafe");
+            result = TacticalArithmetic.Multiply(scaledStrength, right: unit.HitPoints, procedure: "UnitSafe") / unit.GetHits();
             if (unit.Troop is Leader)
             {
                 result /= 2;
@@ -336,7 +343,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                 distance = HexGeometry.DeltaHexToRadius(x, y, _enemies[i].UnitHexSprite.HexX, hexY);
                 if (distance < 15 && _enemies[i].GetTargetStrength() > 0)
                 {
-                    result -= _enemies[i].GetTargetStrength() * (15 - distance);
+                    int penalty = TacticalArithmetic.Multiply(_enemies[i].GetTargetStrength(), right: 15 - distance, procedure: "UnitSafe");
+                    TacticalArithmetic.SubtractFrom(ref result, amount: penalty, procedure: "UnitSafe");
                 }
             }
 
@@ -348,7 +356,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     distance = HexGeometry.DeltaHexToRadius(x, y, _units[i].UnitHexSprite.HexX, hexY);
                     if (distance < 15 && _units[i].GetTargetStrength() > 0)
                     {
-                        result += _units[i].GetTargetStrength() * (15 - distance);
+                        int bonus = TacticalArithmetic.Multiply(_units[i].GetTargetStrength(), right: 15 - distance, procedure: "UnitSafe");
+                        TacticalArithmetic.AddTo(ref result, amount: bonus, procedure: "UnitSafe");
                     }
                 }
             }
@@ -359,7 +368,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                 distance = HexGeometry.DeltaHexToRadius(x, y, _allies[i].UnitHexSprite.HexX, hexY);
                 if (distance < 15 && _allies[i].GetTargetStrength() > 0)
                 {
-                    result += _allies[i].GetTargetStrength() * (15 - distance);
+                    int bonus = TacticalArithmetic.Multiply(_allies[i].GetTargetStrength(), right: 15 - distance, procedure: "UnitSafe");
+                    TacticalArithmetic.AddTo(ref result, amount: bonus, procedure: "UnitSafe");
                 }
             }
         }
@@ -396,8 +406,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             hexSprite = combatMap.MapContainer.MapLevels[0].Field[x, y].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
                             if (hexSprite is not null && hexSprite.Unit != ignore && hexSprite.Unit.Side != unit.Side && CombatObject.MeleeDamageTypes(hexSprite.Unit) != DamageTypes.None && !hexSprite.Unit.GetLocked() && hexSprite.Unit.GetAbilityEnabled(AbilityId.Flying) == unit.GetAbilityEnabled(AbilityId.Flying))
                             {
-                                int tacticalBattleDamageValueToDamageEvaluation2 = TacticalBattleDamageValueToDamageEvaluation(CombatObject.StrikeDamageValue(hexSprite.Unit, target: unit), 0, source: hexSprite.Unit, target: unit);
-                                value -= tacticalBattleDamageValueToDamageEvaluation2 * 10;
+                                int evaluation = TacticalBattleDamageValueToDamageEvaluation(CombatObject.StrikeDamageValue(hexSprite.Unit, target: unit), 0, source: hexSprite.Unit, target: unit);
+                                int scaledEvaluation = evaluation * 10;
+                                TacticalArithmetic.SubtractFrom(ref value, amount: scaledEvaluation, procedure: "MakeTerrainPath");
                             }
                         }
                     }
@@ -492,9 +503,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                 }
             }
         }
-        catch
+        catch (Exception exception)
         {
-            _ = MessageBox(0, text: "Error during Eval Movepath", caption: NullTerminatedText($"Error - TCAI {unit.Troop.GetName()}"), flags: 0);
+            WarnOverflow(exception, dialogText: "Error during Eval Movepath", caption: $"Error - TCAI {unit.Troop.GetName()}");
         }
 
         return result;
@@ -511,7 +522,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             {
                 if (multiplier != 1)
                 {
-                    result = checked(result * multiplier);
+                    result = TacticalArithmetic.Multiply(result, right: multiplier, procedure: "MultDEV");
                 }
 
                 if (divider is not 1 and not 0)
@@ -530,7 +541,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                     if (multiplier != 1)
                     {
-                        result = checked(result * multiplier);
+                        result = TacticalArithmetic.Multiply(result, right: multiplier, procedure: "MultDEV");
                     }
                 }
                 catch
@@ -545,7 +556,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             {
                 if (divider != 1)
                 {
-                    result = checked(result * divider);
+                    result = TacticalArithmetic.Multiply(result, right: divider, procedure: "MultDEV");
                 }
 
                 if (multiplier is not 1 and not 0)
@@ -564,7 +575,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                     if (divider != 1)
                     {
-                        result = checked(result * divider);
+                        result = TacticalArithmetic.Multiply(result, right: divider, procedure: "MultDEV");
                     }
                 }
                 catch
@@ -599,13 +610,13 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         case SpellId.Values.HighPrayer:
                             if (target.Side != _side)
                             {
-                                int tacticalBattleDamageValueToDamageEvaluation2 = TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target);
-                                value -= tacticalBattleDamageValueToDamageEvaluation2;
+                                int evaluation = TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target);
+                                TacticalArithmetic.SubtractFrom(ref value, amount: evaluation, procedure: "EvalAll");
                             }
                             else
                             {
-                                int tacticalBattleDamageValueToDamageEvaluation2 = TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target);
-                                value += tacticalBattleDamageValueToDamageEvaluation2;
+                                int evaluation = TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target);
+                                TacticalArithmetic.AddTo(ref value, amount: evaluation, procedure: "EvalAll");
                             }
 
                             break;
@@ -615,14 +626,14 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 int hitPoints = target.HitPoints;
                                 int hits = target.GetHits();
                                 int multDamageEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target), multiplier: hits, divider: hitPoints);
-                                value += multDamageEvaluation;
+                                TacticalArithmetic.AddTo(ref value, amount: multDamageEvaluation, procedure: "EvalAll");
                             }
                             else
                             {
                                 int hitPoints = target.HitPoints;
                                 int hits = target.GetHits();
                                 int multDamageEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target), multiplier: hits, divider: hitPoints);
-                                value -= multDamageEvaluation;
+                                TacticalArithmetic.SubtractFrom(ref value, amount: multDamageEvaluation, procedure: "EvalAll");
                             }
 
                             break;
@@ -670,13 +681,13 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             case SpellId.Values.MindDecay:
                                 if (hexSprite.Unit.Side != U.Side)
                                 {
-                                    int tacticalBattleDamageValueToDamageEvaluation2 = TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: hexSprite.Unit);
-                                    value += tacticalBattleDamageValueToDamageEvaluation2;
+                                    int evaluation = TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: hexSprite.Unit);
+                                    TacticalArithmetic.AddTo(ref value, amount: evaluation, procedure: "EvalHex");
                                 }
                                 else
                                 {
-                                    int tacticalBattleDamageValueToDamageEvaluation2 = TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: hexSprite.Unit);
-                                    value -= tacticalBattleDamageValueToDamageEvaluation2;
+                                    int evaluation = TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: hexSprite.Unit);
+                                    TacticalArithmetic.SubtractFrom(ref value, amount: evaluation, procedure: "EvalHex");
                                 }
 
                                 break;
@@ -686,14 +697,14 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     int hitPoints = hexSprite.Unit.HitPoints;
                                     int hits = hexSprite.Unit.GetHits();
                                     int multDamageEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: hexSprite.Unit), multiplier: hits, divider: hitPoints);
-                                    value += multDamageEvaluation;
+                                    TacticalArithmetic.AddTo(ref value, amount: multDamageEvaluation, procedure: "EvalHex");
                                 }
                                 else
                                 {
                                     int hitPoints = hexSprite.Unit.HitPoints;
                                     int hits = hexSprite.Unit.GetHits();
                                     int multDamageEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: hexSprite.Unit), multiplier: hits, divider: hitPoints);
-                                    value -= multDamageEvaluation;
+                                    TacticalArithmetic.SubtractFrom(ref value, amount: multDamageEvaluation, procedure: "EvalHex");
                                 }
 
                                 break;
@@ -706,14 +717,14 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             int hitPoints = hexSprite.Unit.HitPoints;
                             int hits = hexSprite.Unit.GetHits();
                             int multDamageEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: hexSprite.Unit), multiplier: hits, divider: hitPoints);
-                            value += multDamageEvaluation;
+                            TacticalArithmetic.AddTo(ref value, amount: multDamageEvaluation, procedure: "EvalHex");
                         }
                         else
                         {
                             int hitPoints = hexSprite.Unit.HitPoints;
                             int hits = hexSprite.Unit.GetHits();
                             int multDamageEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: hexSprite.Unit), multiplier: hits, divider: hitPoints);
-                            value -= multDamageEvaluation;
+                            TacticalArithmetic.SubtractFrom(ref value, amount: multDamageEvaluation, procedure: "EvalHex");
                         }
 
                         break;
@@ -753,12 +764,12 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     if (U.Side == CombatSideIndex.Attacker)
                     {
                         int multDamageEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: Creator.GetEngine().CombatMap.Combat.CombatData.Wall), multiplier: TacticalTables.WallMaxHitPoints[wall.WallType - 1], divider: wall.HitPoints);
-                        value += multDamageEvaluation;
+                        TacticalArithmetic.AddTo(ref value, amount: multDamageEvaluation, procedure: "EvalHex");
                     }
                     else
                     {
                         int multDamageEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, 0, source: U, target: Creator.GetEngine().CombatMap.Combat.CombatData.Wall), multiplier: TacticalTables.WallMaxHitPoints[wall.WallType - 1], divider: wall.HitPoints);
-                        value -= multDamageEvaluation;
+                        TacticalArithmetic.SubtractFrom(ref value, amount: multDamageEvaluation, procedure: "EvalHex");
                     }
                 }
             }
@@ -829,18 +840,17 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         try
                         {
                             RangedObstacle? obstacle3 = obstacles[i];
+                            int weighted = TacticalArithmetic.Multiply(v, right: chance, procedure: "EvalPath") / 100;
+                            int term = TacticalArithmetic.Multiply(weighted, right: obstacle3.Chance, procedure: "EvalPath") / 100;
                             // 0x00414fae stores the wrapped sum in Total, then jno and @IntOver.
-                            int term = checked(v * chance / 100 * obstacle3.Chance / 100);
-                            long wideSum = (long)total + term;
-                            total = unchecked((int)wideSum);
-                            if (wideSum != total)
-                            {
-                                throw new OverflowException();
-                            }
+                            TacticalArithmetic.AddTo(ref total, amount: term, procedure: "EvalPath");
                         }
                         catch
                         {
-                            total = checked(total + (obstacles[i].Chance * (v / 100 * chance / 100)));
+                            int obstacleChance = obstacles[i].Chance;
+                            int weighted = TacticalArithmetic.Multiply(v / 100, right: chance, procedure: "EvalPath") / 100;
+                            int term = TacticalArithmetic.Multiply(obstacleChance, right: weighted, procedure: "EvalPath");
+                            TacticalArithmetic.AddTo(ref total, amount: term, procedure: "EvalPath");
                         }
 
                         chance = (100 - obstacles[i].Chance) * chance / 100;
@@ -849,21 +859,21 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                 try
                 {
-                    value = checked(value * chance / 100);
+                    value = TacticalArithmetic.Multiply(value, right: chance, procedure: "EvalPath") / 100;
                 }
                 catch
                 {
-                    value = checked(value / 100 * chance);
+                    value = TacticalArithmetic.Multiply(value / 100, right: chance, procedure: "EvalPath");
                 }
 
-                value += total;
+                TacticalArithmetic.AddTo(ref value, amount: total, procedure: "EvalPath");
                 {
                     for (int i = 0, last = obstacles.Count - 1; i <= last; i++)
                     {
                         (obstacles[i] as IDisposable)?.Dispose();
                     }
                 }
-                return original - value;
+                return TacticalArithmetic.Subtract(original, right: value, procedure: "EvalPath");
             case BattleEffectType.None:
             case BattleEffectType.Touch:
             case BattleEffectType.Effect:
@@ -933,8 +943,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                 _ = EvalPath(ref v, ignore, ability, spell, fUnitHexSpriteHexX, fUnitHexSpriteHexY, x, y, hitWalls: false, U, ignoreWall: null);
             }
 
-            value += v;
-            result -= v;
+            TacticalArithmetic.AddTo(ref value, amount: v, procedure: "EvalBreath");
+            TacticalArithmetic.SubtractFrom(ref result, amount: v, procedure: "EvalBreath");
         }
 
         return result;
@@ -996,10 +1006,11 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         {
                             _flee = false;
                         }
-                        value = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue2: round.GetDefenderDamageValue(), damageValue1: round.GetAttackerDamageValue(), source: unit, target: target), multiplier: hitPoints, divider: hits) + terrainValue;
+                        int scaled = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue2: round.GetDefenderDamageValue(), damageValue1: round.GetAttackerDamageValue(), source: unit, target: target), multiplier: hitPoints, divider: hits);
+                        value = TacticalArithmetic.Add(scaled, right: terrainValue, procedure: "CheckUnit");
                         if (target.GetTargetStrength() <= 0 && _enemies.Count > 1)
                         {
-                            value -= 10_000;
+                            TacticalArithmetic.SubtractFrom(ref value, amount: 10_000, procedure: "CheckUnit");
                         }
 
                         cost = (pathCost - unit.MovePoints) * 10;
@@ -1046,7 +1057,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             {
                                 if (value > 0 || _normalUnits == 0 || unit.Troop is not Hero || _units.Count <= 1)
                                 {
-                                    _heroMoves += 1;
+                                    TacticalArithmetic.AddTo(ref _heroMoves, amount: 1, procedure: "CheckUnit");
                                     i = unit.Troop is Hero ? 50 : 100;
 
                                     CreateMove(BattleAIMoveType.Melee, x2, y2, value: ScaleDamageEvaluation(value, multiplier: i, divider: 1), ability, spell, unit, target);
@@ -1058,7 +1069,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 {
                                     if (!((safeValue < 0 && _normalUnits != 0) || unit.MovePoints <= 0 || (pathStepList.List[pathStepList.Count - 2].MoveCost > unit.MovePoints && pathStepList.List[pathStepList.Count - 2].MoveCost <= 15)))
                                     {
-                                        _heroMoves += 1;
+                                        TacticalArithmetic.AddTo(ref _heroMoves, amount: 1, procedure: "CheckUnit");
                                         int multDamageEvaluation = ScaleDamageEvaluation(multiplier: unit.Moves, value: value, divider: cost);
                                         PathStep path = pathStepList[0];
                                         CreateMove(BattleAIMoveType.Move, pathStepList[0].Location.X, path.Location.Y, value: multDamageEvaluation, ability, spell, unit, target);
@@ -1073,9 +1084,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                 }
             }
-            catch
+            catch (Exception exception)
             {
-                _ = MessageBox(0, text: "Error during Melee Check", caption: "Error - TCAI ", flags: 0);
+                WarnOverflow(exception, dialogText: "Error during Melee Check", caption: "Error - TCAI");
             }
 
             int hexX = default;
@@ -1440,7 +1451,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                                     cost = d;
                                                                     if (v < pathValue)
                                                                     {
-                                                                        bestValue = bestValue + pathValue - v;
+                                                                        int summed = TacticalArithmetic.Add(bestValue, right: pathValue, procedure: "CheckUnit");
+                                                                        bestValue = TacticalArithmetic.Subtract(summed, right: v, procedure: "CheckUnit");
                                                                         pathValue = v;
                                                                         bestIndex = i;
                                                                     }
@@ -1462,7 +1474,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                                                             terrainValue = 0;
                                                             pathCost = MakeTerrainPath(settings, path: detourPathPathStepList, value: ref terrainValue, unit, ignore: target, freeStrikes: true, findWalls: false, cost: 1);
-                                                            pathValue += bestValue;
+                                                            TacticalArithmetic.AddTo(ref pathValue, amount: bestValue, procedure: "CheckUnit");
                                                             pathCost = pathStepList.PositionToMovePoints(0);
                                                         }
                                                     }
@@ -1539,21 +1551,25 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                                                 if ((pathValue == 0 || value != 0) && distance <= range && unit.Moves == unit.MovePoints)
                                                 {
-                                                    _heroMoves += 1;
-                                                    i = Math.Abs(value + pathValue);
+                                                    TacticalArithmetic.AddTo(ref _heroMoves, amount: 1, procedure: "CheckUnit");
+                                                    int summedValue = TacticalArithmetic.Add(value, right: pathValue, procedure: "CheckUnit");
+                                                    i = TacticalArithmetic.Abs(summedValue);
                                                     if (i < 1)
                                                     {
                                                         i = 1;
                                                     }
 
-                                                    CreateMove(BattleAIMoveType.Ranged, x2, y2, value: ScaleDamageEvaluation(value, multiplier: value * 100 / i, divider: 1), ability, spell, unit, target);
+                                                    int valueProduct = TacticalArithmetic.Multiply(value, right: 100, procedure: "CheckUnit");
+                                                    CreateMove(BattleAIMoveType.Ranged, x2, y2, value: ScaleDamageEvaluation(value, multiplier: valueProduct / i, divider: 1), ability, spell, unit, target);
                                                     NoteSiegeShooter(unit, target, shotValue: value, isApproach: false);
                                                     if (pathValue > 0 && unit.MovePoints > 0 && detourPathPathStepList.Count > 1)
                                                     {
                                                         if (!(detourPathPathStepList.List[detourPathPathStepList.Count - 2].MoveCost > unit.MovePoints && detourPathPathStepList.List[detourPathPathStepList.Count - 2].MoveCost <= 15))
                                                         {
-                                                            _heroMoves += 1;
-                                                            int multDamageEvaluation = ScaleDamageEvaluation(pathValue + terrainValue, multiplier: 100 * pathValue / i, divider: 1);
+                                                            TacticalArithmetic.AddTo(ref _heroMoves, amount: 1, procedure: "CheckUnit");
+                                                            int pathProduct = TacticalArithmetic.Multiply(100, right: pathValue, procedure: "CheckUnit");
+                                                            int pathAndTerrain = TacticalArithmetic.Add(pathValue, right: terrainValue, procedure: "CheckUnit");
+                                                            int multDamageEvaluation = ScaleDamageEvaluation(pathAndTerrain, multiplier: pathProduct / i, divider: 1);
                                                             PathStep detourPath = detourPathPathStepList[0];
                                                             CreateMove(BattleAIMoveType.MoveRanged, detourPathPathStepList[0].Location.X, detourPath.Location.Y, value: multDamageEvaluation, ability, spell, unit, target);
                                                         }
@@ -1565,14 +1581,19 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                     {
                                                         if (!((safeValue < 0 && _normalUnits != 0) || unit.MovePoints <= 0 || pathStepList.Count <= 1 || (pathStepList.List[pathStepList.Count - 2].MoveCost > unit.MovePoints && pathStepList.List[pathStepList.Count - 2].MoveCost <= 15)))
                                                         {
-                                                            int multDamageEvaluation = ScaleDamageEvaluation(multiplier: unit.Moves, value: pathValue + terrainValue + value, divider: cost);
+                                                            int pathAndTerrain = TacticalArithmetic.Add(pathValue, right: terrainValue, procedure: "CheckUnit");
+                                                            int pathTerrainAndValue = TacticalArithmetic.Add(pathAndTerrain, right: value, procedure: "CheckUnit");
+                                                            int multDamageEvaluation = ScaleDamageEvaluation(multiplier: unit.Moves, value: pathTerrainAndValue, divider: cost);
                                                             PathStep path = pathStepList[0];
                                                             CreateMove(BattleAIMoveType.MoveRanged, pathStepList[0].Location.X, path.Location.Y, value: multDamageEvaluation, ability, spell, unit, target);
                                                             NoteSiegeShooter(unit, target, shotValue: value, isApproach: true);
                                                         }
                                                         else
                                                         {
-                                                            CreateMove(BattleAIMoveType.Fake, x2, y2, value: ScaleDamageEvaluation(multiplier: unit.Moves, value: ScaleDamageEvaluation(pathValue, multiplier: 100, divider: 1) + terrainValue + value, divider: cost), ability, spell, unit, target);
+                                                            int scaledPath = ScaleDamageEvaluation(pathValue, multiplier: 100, divider: 1);
+                                                            int scaledAndTerrain = TacticalArithmetic.Add(scaledPath, right: terrainValue, procedure: "CheckUnit");
+                                                            int scaledTerrainAndValue = TacticalArithmetic.Add(scaledAndTerrain, right: value, procedure: "CheckUnit");
+                                                            CreateMove(BattleAIMoveType.Fake, x2, y2, value: ScaleDamageEvaluation(multiplier: unit.Moves, value: scaledTerrainAndValue, divider: cost), ability, spell, unit, target);
                                                         }
                                                     }
                                                 }
@@ -1611,9 +1632,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 }
                             }
                         }
-                        catch
+                        catch (Exception exception)
                         {
-                            _ = MessageBox(0, text: "Error during Spell Check", caption: NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"), flags: 0);
+                            WarnOverflow(exception, dialogText: "Error during Spell Check", caption: $"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}");
                         }
 
                         break;
@@ -1640,7 +1661,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                 values.TargetDamage = 0;
                                             }
 
-                                            value = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(values.SourceDamage, values.TargetDamage, source: unit, target), multiplier: hitPoints, divider: hits) + terrainValue;
+                                            int scaledTouch = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(values.SourceDamage, values.TargetDamage, source: unit, target), multiplier: hitPoints, divider: hits);
+                                            _ = TacticalArithmetic.Add(scaledTouch, right: terrainValue, procedure: "CheckUnit");
                                             value = ability.Value switch
                                             {
                                                 (>= AbilityId.Values.Web and <= AbilityId.Values.Seduce) or AbilityId.Values.Entangle or AbilityId.Values.DispelMagic or AbilityId.Values.Possess or AbilityId.Values.Possessed or AbilityId.Values.Charm => TacticalBattleDamageValueToDamageEvaluation(values.SourceDamage, 0, source: unit, target),
@@ -1713,7 +1735,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                             {
                                                 if ((safeValue >= 0 || _normalUnits == 0) && adjacent)
                                                 {
-                                                    _heroMoves += 1;
+                                                    TacticalArithmetic.AddTo(ref _heroMoves, amount: 1, procedure: "CheckUnit");
                                                     i = unit.Troop is Hero
                                                         ? 1
 : target is CombatWall && Creator.GetEngine().CombatMap.Combat.CombatData.WallBreached && Creator.GetEngine().CombatMap.Round > 1
@@ -1728,7 +1750,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                     {
                                                         if (!((safeValue < 0 && _normalUnits != 0) || unit.MovePoints <= 0 || (pathStepList.List[pathStepList.Count - 2].MoveCost > unit.MovePoints && pathStepList.List[pathStepList.Count - 2].MoveCost <= 15)))
                                                         {
-                                                            _heroMoves += 1;
+                                                            TacticalArithmetic.AddTo(ref _heroMoves, amount: 1, procedure: "CheckUnit");
                                                             int multDamageEvaluation = ScaleDamageEvaluation(multiplier: unit.Moves, value: value, divider: cost);
                                                             PathStep path = pathStepList[0];
                                                             CreateMove(BattleAIMoveType.Move, pathStepList[0].Location.X, path.Location.Y, value: multDamageEvaluation, ability, spell, unit, target);
@@ -1742,9 +1764,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                             }
                                         }
                                     }
-                                    catch
+                                    catch (Exception exception)
                                     {
-                                        _ = MessageBox(0, text: "Error during Touch Check", caption: NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"), flags: 0);
+                                        WarnOverflow(exception, dialogText: "Error during Touch Check", caption: $"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}");
                                     }
                                 }
 
@@ -1876,7 +1898,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                                 cost = d;
                                                                 if (v < pathValue)
                                                                 {
-                                                                    bestValue = bestValue + pathValue - v;
+                                                                    int summed = TacticalArithmetic.Add(bestValue, right: pathValue, procedure: "CheckUnit");
+                                                                    bestValue = TacticalArithmetic.Subtract(summed, right: v, procedure: "CheckUnit");
                                                                     pathValue = v;
                                                                     bestIndex = i;
                                                                 }
@@ -1898,7 +1921,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                                                         terrainValue = 0;
                                                         pathCost = MakeTerrainPath(settings, path: detourPathPathStepList, value: ref terrainValue, unit, ignore: target, freeStrikes: true, findWalls: false, cost: 1);
-                                                        pathValue += bestValue;
+                                                        TacticalArithmetic.AddTo(ref pathValue, amount: bestValue, procedure: "CheckUnit");
                                                         pathCost = pathStepList.PositionToMovePoints(0);
                                                     }
                                                 }
@@ -1976,25 +1999,29 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                             int hexY4 = unit.UnitHexSprite.HexY;
                                             if (!((UnitSafe(unit, unit.UnitHexSprite.HexX, hexY4) < 0 && _normalUnits != 0) || (pathValue != 0 && value == 0) || distance > range || unit.Moves != unit.MovePoints))
                                             {
-                                                _heroMoves += 1;
+                                                TacticalArithmetic.AddTo(ref _heroMoves, amount: 1, procedure: "CheckUnit");
                                                 i = target is CombatWall && Creator.GetEngine().CombatMap.Combat.CombatData.WallBreached && Creator.GetEngine().CombatMap.Round > 1
                                                     ? 10
                                                     : 100;
 
-                                                v = Math.Abs(value + pathValue);
+                                                int summedValue = TacticalArithmetic.Add(value, right: pathValue, procedure: "CheckUnit");
+                                                v = TacticalArithmetic.Abs(summedValue);
                                                 if (v < 1)
                                                 {
                                                     v = 1;
                                                 }
 
-                                                CreateMove(BattleAIMoveType.Ranged, x2, y2, value: ScaleDamageEvaluation(value, multiplier: i * value / v, divider: 1), ability, spell, unit, target);
+                                                int valueProduct = TacticalArithmetic.Multiply(i, right: value, procedure: "CheckUnit");
+                                                CreateMove(BattleAIMoveType.Ranged, x2, y2, value: ScaleDamageEvaluation(value, multiplier: valueProduct / v, divider: 1), ability, spell, unit, target);
                                                 NoteSiegeShooter(unit, target, shotValue: value, isApproach: false);
                                                 if (pathValue > 0 && unit.MovePoints > 0 && detourPathPathStepList.Count > 1)
                                                 {
                                                     if (!(detourPathPathStepList.List[detourPathPathStepList.Count - 2].MoveCost > unit.MovePoints && detourPathPathStepList.List[detourPathPathStepList.Count - 2].MoveCost <= 15))
                                                     {
-                                                        _heroMoves += 1;
-                                                        int multDamageEvaluation = ScaleDamageEvaluation(pathValue + terrainValue, multiplier: i * pathValue / v, divider: 1);
+                                                        TacticalArithmetic.AddTo(ref _heroMoves, amount: 1, procedure: "CheckUnit");
+                                                        int pathProduct = TacticalArithmetic.Multiply(i, right: pathValue, procedure: "CheckUnit");
+                                                        int pathAndTerrain = TacticalArithmetic.Add(pathValue, right: terrainValue, procedure: "CheckUnit");
+                                                        int multDamageEvaluation = ScaleDamageEvaluation(pathAndTerrain, multiplier: pathProduct / v, divider: 1);
                                                         PathStep detourPath = detourPathPathStepList[0];
                                                         CreateMove(BattleAIMoveType.MoveRanged, detourPathPathStepList[0].Location.X, detourPath.Location.Y, value: multDamageEvaluation, ability, spell, unit, target);
                                                     }
@@ -2006,23 +2033,28 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                 {
                                                     if (!((safeValue < 0 && _normalUnits != 0) || unit.MovePoints <= 0 || pathStepList.Count <= 1 || (pathStepList.List[pathStepList.Count - 2].MoveCost > unit.MovePoints && pathStepList.List[pathStepList.Count - 2].MoveCost <= 15)))
                                                     {
-                                                        int multDamageEvaluation = ScaleDamageEvaluation(multiplier: unit.Moves, value: pathValue + terrainValue + value, divider: cost);
+                                                        int pathAndTerrain = TacticalArithmetic.Add(pathValue, right: terrainValue, procedure: "CheckUnit");
+                                                        int pathTerrainAndValue = TacticalArithmetic.Add(pathAndTerrain, right: value, procedure: "CheckUnit");
+                                                        int multDamageEvaluation = ScaleDamageEvaluation(multiplier: unit.Moves, value: pathTerrainAndValue, divider: cost);
                                                         PathStep path = pathStepList[0];
                                                         CreateMove(BattleAIMoveType.MoveRanged, pathStepList[0].Location.X, path.Location.Y, value: multDamageEvaluation, ability, spell, unit, target);
                                                         NoteSiegeShooter(unit, target, shotValue: value, isApproach: true);
                                                     }
                                                     else
                                                     {
-                                                        CreateMove(BattleAIMoveType.Fake, x2, y2, value: ScaleDamageEvaluation(multiplier: unit.Moves, value: ScaleDamageEvaluation(pathValue, multiplier: 100, divider: 1) + terrainValue + value, divider: cost), ability, spell, unit, target);
+                                                        int scaledPath = ScaleDamageEvaluation(pathValue, multiplier: 100, divider: 1);
+                                                        int scaledAndTerrain = TacticalArithmetic.Add(scaledPath, right: terrainValue, procedure: "CheckUnit");
+                                                        int scaledTerrainAndValue = TacticalArithmetic.Add(scaledAndTerrain, right: value, procedure: "CheckUnit");
+                                                        CreateMove(BattleAIMoveType.Fake, x2, y2, value: ScaleDamageEvaluation(multiplier: unit.Moves, value: scaledTerrainAndValue, divider: cost), ability, spell, unit, target);
                                                     }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                                catch
+                                catch (Exception exception)
                                 {
-                                    _ = MessageBox(0, text: "Error during Ranged Check", caption: NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"), flags: 0);
+                                    WarnOverflow(exception, dialogText: "Error during Ranged Check", caption: $"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}");
                                 }
 
                                 break;
@@ -2304,9 +2336,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         _unitIndex = 0;
                         _unitLimit = 0;
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error - TCAI", caption: "Error during Create Unit List", flags: 0);
+                        WarnOverflow(exception, dialogText: "Error - TCAI", caption: "Error during Create Unit List");
                     }
 
                     break;
@@ -2377,9 +2409,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                         }
                                     }
                                 }
-                                catch
+                                catch (Exception exception)
                                 {
-                                    _ = MessageBox(0, text: "Error during Eval Enemies", caption: NullTerminatedText($"Error - TCAI {u.Troop.GetName()}"), flags: 0);
+                                    WarnOverflow(exception, dialogText: "Error during Eval Enemies", caption: $"Error - TCAI {u.Troop.GetName()}");
                                 }
 
                                 settings = new CombatMoveControlSettings(null) { Holder = Creator.CreationHolder() };
@@ -2467,9 +2499,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                         }
                                     }
                                 }
-                                catch
+                                catch (Exception exception)
                                 {
-                                    _ = MessageBox(0, text: "Error during Eval Friends", caption: NullTerminatedText($"Error - TCAI {u.Troop.GetName()}"), flags: 0);
+                                    WarnOverflow(exception, dialogText: "Error during Eval Friends", caption: $"Error - TCAI {u.Troop.GetName()}");
                                 }
 
                                 if (abilities.Count > 0)
@@ -2558,17 +2590,17 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 Creator.GetEngine().OutputDebugString($"AI calculated {(_units.Count * _enemies.Count).ToString(CultureInfo.InvariantCulture)} Attack paths.");
                                 Creator.GetEngine().OutputDebugString($"AI calculated {_moves.Count.ToString(CultureInfo.InvariantCulture)} Moves.");
                             }
-                            catch
+                            catch (Exception exception)
                             {
-                                _ = MessageBox(0, text: "Error - TCAI ", caption: "Error during Eval Ending", flags: 0);
+                                WarnOverflow(exception, dialogText: "Error - TCAI ", caption: "Error during Eval Ending");
                             }
                         }
 
                         _unitLimit = 0;
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error - TCAI", caption: "Error during Create Move List", flags: 0);
+                        WarnOverflow(exception, dialogText: "Error - TCAI", caption: "Error during Create Move List");
                     }
 
                     break;
@@ -2727,9 +2759,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                         _unitLimit = 0;
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error - TCAI", caption: "Error during Create WallCrush List", flags: 0);
+                        WarnOverflow(exception, dialogText: "Error - TCAI", caption: "Error during Create WallCrush List");
                     }
 
                     break;
@@ -2799,9 +2831,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                         _unitLimit = 0;
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error - TCAI", caption: "Error during Build Group Bonuses", flags: 0);
+                        WarnOverflow(exception, dialogText: "Error - TCAI", caption: "Error during Build Group Bonuses");
                     }
 
                     break;
@@ -2956,9 +2988,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                         _currentMove += 1;
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error - TCAI", caption: "Error during Add Group Bonuses", flags: 0);
+                        WarnOverflow(exception, dialogText: "Error - TCAI", caption: "Error during Add Group Bonuses");
                     }
 
                     break;
@@ -3190,9 +3222,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         _moves.Clear();
                         _currentMove = 0;
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error - TCAI", caption: "Error during Execute Moves", flags: 0);
+                        WarnOverflow(exception, dialogText: "Error - TCAI", caption: "Error during Execute Moves");
                     }
 
                     break;

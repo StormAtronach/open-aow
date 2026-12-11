@@ -15,10 +15,9 @@ namespace Aow.Game.Magic.Spells;
 public class AirMastery : GlobalEnchantmentSpell
 {
     // GlobalEnchantmentSpells.pas:688
-    public AirMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
+    public AirMastery(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.AirMastery)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.AirMasteryText);
-        SpellId = SpellId.AirMastery;
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;
