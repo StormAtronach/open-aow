@@ -270,27 +270,43 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     }
 
     // AI.pas:270
+    // A throw in Activate leaves no current action. The cycle catches it in ActivateActionInCycle
+    // (deviations.md section 27).
     public bool ActivateAction(int index)
     {
         DeactivateAction();
         _action = Actions.GetActions(index);
-        bool result = _action.Activate();
-        if (!result)
+        bool result = false;
+        try
         {
-            _action = null;
+            result = _action.Activate();
+        }
+        finally
+        {
+            if (!result)
+            {
+                _action = null;
+            }
         }
 
         return result;
     }
 
     // AI.pas:278
+    // A throw in Deactivate still clears the current action (deviations.md section 27).
     public void DeactivateAction()
     {
         AIPlayerAction? action = _action;
         if (action is not null)
         {
-            action.Deactivate();
-            _action = null;
+            try
+            {
+                action.Deactivate();
+            }
+            finally
+            {
+                _action = null;
+            }
         }
     }
 
