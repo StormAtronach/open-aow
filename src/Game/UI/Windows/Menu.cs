@@ -217,7 +217,7 @@ public partial class Menu : GenericWindow
             if (w is not null)
             {
                 int count = mb.Items.Count;
-                SetWinLeftWithoutInvalidate(w.WinLeft + mb.WinLeft + (mb.WinWidth / count * _ownerMenuBar.Selected));
+                SetWinLeftWithoutInvalidate(w.AbsoluteLeft + mb.WinLeft + (mb.WinWidth / count * _ownerMenuBar.Selected));
                 SetWinTopWithoutInvalidate(_ownerMenuBar.Window.AbsoluteTop + _ownerMenuBar.WinTop + _ownerMenuBar.WinHeight);
                 if (WindowManager.WinWidth < WinLeft + WinWidth)
                 {
@@ -377,7 +377,7 @@ public partial class Menu : GenericWindow
                         if (w is not null)
                         {
                             int count = mb.Items.Count;
-                            SetWinLeftWithoutInvalidate(w.WinLeft + mb.WinLeft + (mb.WinWidth / count * _ownerMenuBar.Selected));
+                            SetWinLeftWithoutInvalidate(w.AbsoluteLeft + mb.WinLeft + (mb.WinWidth / count * _ownerMenuBar.Selected));
                             SetWinTopWithoutInvalidate(_ownerMenuBar.Window.AbsoluteTop + _ownerMenuBar.WinTop + _ownerMenuBar.WinHeight);
                             if (WindowManager.WinWidth < WinLeft + WinWidth)
                             {

@@ -593,3 +593,27 @@ land on the empty field.
 | product tests | `EmptyTerrainNoticeTests.TheClearTerrainBrushWithALandUnitOnTheFieldKeepsTheFieldAndTheUnit` runs the brush with -1 over an army with one walking unit, and the brush keeps grass and the unit. `ARemovalNoticeInTheEditorWithALandUnitOnTheFieldKeepsTheUnit` removes the terrain object under the same army in the editor, the notice carries -1, and the unit stays at its hit points because the editor skips the crush. `FiveSiteTroopDisposalTests.ATerrainLossInPlayCrushesTheWalkingUnitOfTheArmy` re-reads a grass field with no terrain sprite under a play army, and the unit is killed and retired with one crushed event at icon 2. `ATerrainLossInPlayDropsTheItemOfACrushedHeroOnTheField` crushes a hero with an item, and an item sprite on the field holds the item |
 | oracle, scenarios, frames | unaffected. No compared run clears the terrain of a field that holds an army |
 | persistence | unaffected. The change adds no stored state |
+
+## 22. A panel draw marks children with the owner offset once (issue 532)
+
+**Original.** `TAOWPanel.Draw` adds `FAOWWindow.FWinLeft` and `FWinTop` before it draws children (`AoWPanel.pas` 429 to 431). While that temporary position is in force, the hit test at line 478 calls `InvalidateRect` with the child's draw rectangle. `InvalidateRect` adds `FAOWOwner.FWinLeft` and `FWinTop` again (lines 107 to 109) and tests children against that sum (lines 114 to 118). A child of a panel whose window is not at the screen origin is tested one owner left too far right and one owner top too far down. The later call (lines 486 to 492) restores the stored position first and builds an absolute rectangle, so that call adds the owner once.
+
+**Port.** `Panel.InvalidateRectangle` reads `AbsoluteLeft` and `AbsoluteTop` once and does not change `WinLeft` or `WinTop` (`Panel.cs`). `Panel.Draw` blits with the same absolute origin. Both calls add the owner once. The port does not put the double add back.
+
+| layer | handling |
+|---|---|
+| product tests | `PanelCoordinatesTests.APanelInvalidateMarksTheChildAtTheSingleAbsoluteOrigin` invalidates a rectangle in a panel whose window is not at the origin. The child under the single-add rectangle is marked for redraw, the child the double add would test there stays drawn, and the panel's stored position stays. `PanelCoordinatesStayFixedAcrossInputWheelAndDrawWhileChildrenSeeAbsoluteOrigin` checks that the child clip in `Panel.Draw` is the single absolute origin |
+| oracle, scenarios, frames | unaffected. The choice of which sibling is marked dirty changes no stored state. The frame and oracle comparisons already run against the port after this refactor, and this fix does not move those results |
+| persistence | unaffected. A panel position is layout, not a stored field |
+
+## 23. A handler write to a panel position during dispatch is kept (issue 532)
+
+**Original.** `CheckMouseDown`, `CheckMouseUp`, `CheckMouseMove` and `Draw` add the owner position, call the children, then write `FOrgLeft` and `FOrgTop` back (`AoWPanel.pas` 513 to 554, 558 to 597, 600 to 640, and 502 to 503). A child handler that assigns the panel's `WinLeft` or `WinTop` assigns the temporary field, and the restore discards it. The panel's own mouse handler runs after the restore, so a write there is kept. `Setup` and `Update` add the owner only when the owner is itself a panel (lines 314 to 318 and 342 to 346).
+
+**Port.** The panel keeps its stored `WinLeft` and `WinTop` through dispatch. A handler that assigns them assigns the stored position, and the assignment remains. The census of issue 532 found no handler that assigns a panel position from inside that child call. `MultiWinUpdate` assigns `GamePanel.WinTop` and `BottomPanel.WinTop` from the multi window's own update (`AOWMultiWin.pas` 112 to 119), outside the temporary add, and both sides keep that write.
+
+| layer | handling |
+|---|---|
+| product tests | `PanelCoordinatesTests.AChildHandlerWriteToThePanelPositionDuringDispatchIsKept` moves the panel from a child mouse handler during dispatch, and the new position stays after the call. `PanelCoordinatesStayFixedAcrossInputWheelAndDrawWhileChildrenSeeAbsoluteOrigin` reads the panel position from child mouse and draw handlers, and it stays the stored position |
+| oracle, scenarios, frames | unaffected. No handler assigns a panel position during the child call, so the kept write has no compared input |
+| persistence | unaffected. The dialog layout is not stored |
