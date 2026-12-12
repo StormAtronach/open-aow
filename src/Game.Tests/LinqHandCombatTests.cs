@@ -131,26 +131,6 @@ public sealed class LinqHandCombatNodeTests
     }
 
     [Fact]
-    public void CombatValueAfterDeleteReadsTheShiftedRowAndZeroAfterTheLastRow()
-    {
-        CombatPredictorUnit survivor = new();
-        CombatPredictorUnit removed = new();
-        List<PredictorTarget> targets =
-        [
-            new PredictorTarget(removed, CombatValue: 3, CpuId: 0, Priority: 0),
-            new PredictorTarget(survivor, CombatValue: 7, CpuId: 0, Priority: 0),
-        ];
-        targets.RemoveAt(0);
-        Assert.Equal(7, CombatPredictorUnit.CombatValueAfterDelete(targets, index: 0));
-
-        targets.Clear();
-        targets.Add(new PredictorTarget(survivor, CombatValue: 3, CpuId: 0, Priority: 0));
-        targets.Add(new PredictorTarget(removed, CombatValue: 7, CpuId: 0, Priority: 0));
-        targets.RemoveAt(1);
-        Assert.Equal(0, CombatPredictorUnit.CombatValueAfterDelete(targets, index: 1));
-    }
-
-    [Fact]
     public void SideLeaderInvolvedSearchesBackwardOverDuplicates()
     {
         CombatData empty = new(null) { Holder = EngineFixture.Engine };

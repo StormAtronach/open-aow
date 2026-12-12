@@ -33,9 +33,11 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
     private Hero _faceUnit;
 
     // AoWHeroJoinDlg.pas:68
+    // The offering hero has to be in play too. The face, the level and the name read it, and the
+    // original faults on a hero that left play while the log waited (deviations.md).
     public bool ValidateJoin()
     {
-        bool result = _joinEvent.Validate();
+        bool result = _joinEvent.Validate() && UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(_joinEvent.FirstUnitId) is not null;
         if (!result)
         {
             Window.Visible = false;
