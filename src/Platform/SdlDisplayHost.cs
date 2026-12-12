@@ -21,6 +21,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     /// <summary>Test seam. True throws while preparing the icon, the same failure as a damaged PNG.</summary>
     internal static bool FailIconLoadForTests { get; set; }
 
+    /// <summary>Test seam. A set value replaces the SDL message box. The call still leaves full screen and restores it.</summary>
+    internal static int? MessageBoxResultForTests { get; set; }
+
     // True after the first rejected locked pitch has been logged. Later rejected frames stay quiet.
     private static bool s_reportedLockedPitch;
 
@@ -357,6 +360,14 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         }
     }
 
+    /// <summary>True when this run's mode came from --fullscreen or --windowed.</summary>
+    internal bool DisplayModeForced { get; init; }
+
+    /// <summary>True after the player chooses a mode with Alt+Enter or Apply in the video options.</summary>
+    internal bool DisplayModeChosenByPlayer { get; private set; }
+
+    void IDisplayHost.NoteDisplayModeChosenByPlayer() => DisplayModeChosenByPlayer = true;
+
     public (int X, int Y, bool Inside) PointerPosition()
     {
         OnThread();
@@ -416,6 +427,21 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         if (fullscreen)
         {
             Fullscreen = false;
+        }
+
+        if (MessageBoxResultForTests is int scripted)
+        {
+            try
+            {
+                return scripted;
+            }
+            finally
+            {
+                if (fullscreen)
+                {
+                    Fullscreen = true;
+                }
+            }
         }
 
         nint[] labels = [.. buttons.Select(b => Marshal.StringToCoTaskMemUTF8(b.Label))];

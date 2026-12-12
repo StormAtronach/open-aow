@@ -57,7 +57,7 @@ the same way and pass it on. The engine objects reach it through their owners or
 | `DisplayMouseDown`, `DisplayMouseMove`, `DisplayMouseUp`, `DisplayDblClick`, `DisplayKeyDown`, `DisplayKeyPress` | forward to `General.Manager` (`CheckMouseDown` and the others) with modal checks | called by the event pump (section 3) |
 | `DisplayResizeBackSurface`, `DisplaySurfaceDataLost`, `DisplayActivateDC`, `DisplaySwapDC` | manager size and layout reset, video mode bookkeeping | transcribed against `SdlDisplayController` |
 | `FormCloseQuery` | asks the map to exit (`ExitGame(egmTerminate)`), refuses while in combat with a confirm dialog | the window close event asks the same question |
-| `FormDestroy` | releases sound, saves the layout and every setting | the same on exit |
+| `FormDestroy` | releases sound, saves the layout and every setting | the same on exit, except a run forced by `--fullscreen` or `--windowed` writes neither the mode nor the size unless the player chose a mode (section 8) |
 
 Both game hosts create their `ILoggerFactory` immediately after the process safety setup, before the
 culture check and every game startup step. `GlobalExceptionHandlers` then logs
@@ -95,6 +95,10 @@ file name, `StartupWMClass` and `SDL_APP_ID` all use that id. The host calls `SD
 and sets `SDL_APP_ID` before `SDL_Init`. The window is created hidden, the host sets the icon
 from the embedded PNG, and then the host shows the window. A driver that declines the icon logs
 the fact and continues. The headless host (section 10) creates no window and is unaffected.
+
+`--fullscreen` forces full screen for that run and `--windowed` forces a window. With neither
+flag the saved `Display Mode` decides (section 8). The two flags together are refused. The
+process prints the usage text and exits with code 1.
 
 `Present` waits for the vertical blank (`SDL_SetRenderVSync` with interval 1), so a scrolled frame
 never tears. The game's limiter (`graphics.md` 7.2) keeps its 33 ms target, which is two refreshes
@@ -295,7 +299,11 @@ value's kind (integer, boolean, string, rectangle, bytes). A rectangle that is n
 is refused with the other bad settings, so a later write does not throw. A missing value reads as
 the original's default, which the transpiled getters supply. `AssociateMapFiles` (file association under
 `\Software\Classes`), `RegisterDPlayLobbyServer` and `GetDeveloper`'s GUID key are no-ops.
-`Display Mode` 1 maps to the fullscreen flag, `Use DirectSound` is read and ignored. `Video/VSync`
+`Display Mode` 1 maps to the fullscreen flag, `Use DirectSound` is read and ignored. A mode forced
+by `--fullscreen` or `--windowed` applies to that run. A forced run that the player does not touch
+writes neither the mode nor the size at exit. Alt+Enter and Apply in the video options are the player
+choosing a mode, the mode already on screen included, and that run writes the mode and the size.
+A run with neither flag writes the mode and the size at exit. `Video/VSync`
 is the port's own setting, absent from the original: missing or nonzero means vsync on (section 3).
 
 ## 9. Message boxes, plug-ins, networking, e-mail
