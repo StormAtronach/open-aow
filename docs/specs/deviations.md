@@ -475,3 +475,93 @@ keeps the cached totals right for a later reader.
 | product tests | `PredictorStaleTargetTests.TheStaleScanSubtractsTheRemovedRowOrUnderEmulationTheSlotAfterTheDelete` runs `UpdateTargets` over cached rows with stale rows first, last, two first, two last, and mixed, with the switch off and on. `AStaleScanThatRemovesEveryRowRebuildsTheTotal` removes every row, and the total is reset and rebuilt under both switch states. `TheWallScanRemovesEveryRowAndRebuildsTheTotal` pins the wall scan's rebuild under both switch states |
 | oracle, scenarios, frames | emulated. The hosts start with the switch. A census of the oracle layer (`check-k69eoq_9`, 14/14 traces equal) counted 286,750 stale target removals and 408,370 stale wall removals over its 58 host processes. Every one removed the last row, where both rules subtract the same value. Twelve of the fourteen scenarios reach that case, and `campaign_victory` and `campaign_heroes` remove no stale row. No compared run removes a row that another row slides into |
 | persistence | unaffected. The predictor is not saved |
+
+## 17. A multi-level ability holds the cost of each level once (issue 507)
+
+**Original.** `TMultiLevelAbility.GetSkillPoints` (`AoWAb.PAS` 429) loops from the inherent level
+down to 1 and reads `FLevelCosts` at the level on every pass, not at the loop counter. The sum is
+the current level's cost times the level. `ExpandCost` charges the cost of the next level for each
+step, so a hero that paid 5, 10 and 20 for three levels holds 60 points in the original count.
+
+**Port.** `MultiLevelAbility.GetSkillPoints` adds the cost of each level from 1 to the current
+one, 35 in that example. The shipped abilities cost the same at every level: Leadership 10 at its
+one level, Spell Casting 20 at levels 1 to 5, Marksmanship and Vision 5 at levels 1 to 4, and
+Transport nothing. The costs come from the constructors only. Both sums agree on every shipped
+ability at every level, so only an ability with costs that differ by level reads a new total.
+
+| layer | handling |
+|---|---|
+| product tests | `MultiLevelSkillPointsTests.RisingCostsAddEachLevelOnce` holds level 3 of costs 5, 10, 20 and reads 35. `ALevelWithoutAStoredCostAddsZero` and `LevelZeroHoldsNoPoints` pin the default and the empty sum. `ShippedAbilitiesGiveTheOriginalSumAtEveryLevel` checks that the two sums agree on the five shipped abilities at every level |
+| oracle, scenarios, frames | unaffected. The compared runs use the shipped abilities, where both sums agree |
+| persistence | unaffected. The points are computed, not stored |
+
+## 18. A hunt group hunts a player when any target belongs to that player (issue 507)
+
+**Original.** `THuntAG.HuntingPlayer` (`AIGroup.pas` 1457 to 1471) walks its target ids from the
+last to the first and assigns the result on every pass, so the target at index 0 alone decides.
+`TAbstractUnit.CanJoin` (`Unit.PAS` 1796) asks it whether a unit of a hunt group hunts the
+player the unit asks to join. A later target of that player does not stop the join.
+
+**Port.** `HuntAIGroup.HuntingPlayer` is true when any target is in play and belongs to the
+player. Two writers fill the list. The Tornado spell (`GlobalTargetSpells.pas` 1776) creates a
+new hunt group with one target. A raze defender group (`Structur.PAS` 1755 to 1763, port
+`Structure.SetupRazeDefenderAIGroup`) adds every attacker that is not independent, from the last
+unit of the attacking army to the first, so all its targets belong to one player. The hunt
+control only deletes targets, and only when it passes through its state 0. The rules differ in
+one case: the target at index 0 is gone, dead or independent, while a later target of that
+player still lives. The original then lets a raze defender join the razing player, and the port
+refuses. No compared run reaches a `CanJoin` on such a group: the oracle run with the fix in
+(`check-2stt99k9`) keeps 14 of 14 traces and 239 of 239 saves equal, and scenarios and frames
+pass. The emulation switch stays off.
+
+| layer | handling |
+|---|---|
+| product tests | `HuntingPlayerTests.ALaterTargetOfThePlayerCounts` hunts targets of players 1 and 2 and answers true for both. `AGoneFirstTargetLeavesALaterMatch` puts a missing id at index 0. `OneTargetAnswersAsTheOriginal` pins the one-target and empty cases both rules share |
+| oracle, scenarios, frames | unaffected. No compared run reaches a `CanJoin` on a group whose first target is gone while a later one lives (`check-2stt99k9`: 14 of 14 traces, 239 of 239 saves equal) |
+| persistence | unaffected. The stored target ids are the same. A save can hold a raze defender list whose first target is gone, and it resumes under the port rule |
+
+## 19. A join dialog lists only the units still in play (issue 507)
+
+**Original.** `TJoinEventLog.ListJoinUnits` (`Diplomacy.pas` 80 to 91) passes `FindUnit` of each
+stored id to `TUnitUserList.AddUnit` with no nil test. `AddUnit` calls `CanAddUnit`, which calls
+the virtual `CanAddToList` on the unit, and a nil unit faults on its method table. `Validate`
+keeps a missing unit valid on purpose, and the hero join and prisoners join logs wait in the event
+queue (`TriggerExecuteEventLog`, `AoWHSMap.PAS` 1996) while earlier dialogs are open. A listed unit
+that leaves play in that wait reaches `AddUnit` as nil. `THeroJoinDlg` reads the level, the name
+and the face of the offering hero with no nil test (`aowMapEvents.pas` 676 to 686,
+`AoWHeroJoinDlg.pas` 175), and faults the same way on a hero that left play.
+
+**Port.** `JoinEventLog.ListJoinUnits` skips a unit that is no longer in play and drops its bit
+from the returned selection mask. The higher bits move down one place, so each listed unit keeps
+its own selected state. With every unit in play the mask is the stored selection. The hero join
+dialog's `ValidateJoin` also needs the offering hero in play. A log whose hero left play hides the
+dialog, as any invalid log does, and Accept no longer reads the gone hero's location. The show
+still makes the window visible, and the dialog closes on its first draw, as any invalid log's
+does. The differences are only where the original faults.
+
+| layer | handling |
+|---|---|
+| product tests | `JoinUnitListTests.AGoneUnitIsSkippedWithItsSelectionBit` lists ids 21 to 24 with 22 gone and selection 0b0110, and reads units 21, 23, 24 with mask 0b010. `WithEveryUnitInPlayTheSelectionIsTheStoredOne` keeps mask 0xFF. `AHeroJoinWithItsHeroGoneHidesTheDialog` updates a hero join dialog whose hero is not in play and the window hides. `AHeroJoinWithItsHeroInPlayIsValid` keeps it valid with the hero registered |
+| oracle, scenarios, frames | unaffected. A compared run that reached the difference faults in the original |
+| persistence | unaffected. The stored ids and selection are the same |
+
+## 20. Auto in the campaign transfer clears the right-hand selection (issue 507)
+
+**Original.** `TCampaignTransferDlg.AutoBtnClick` (`AoWCampaignTransferDlg.pas` 674 to 679)
+calls `AutoSelect`, which clears the selected heroes, items and units and refills them by points
+(`Diplomacy.pas` 1944 and 2065). The right-hand selection stays. `RemoveBtnClick` (line 569)
+then reads the old slot in the refilled list. `TIntegerList.Get` returns the default 0 past the
+count, so on a shorter list Remove deletes hero, item or unit 0, which the player did not choose,
+or does nothing when 0 is not selected. On a list as long or longer it removes what now sits in
+the old slot. The update handlers keep the old slot checked.
+
+**Port.** `CampaignTransferDialog.AutoBtnClick` clears the right-hand selection after the
+refill. Remove after Auto does nothing until the player selects again. The left-hand selection
+indexes the available lists, which Auto does not change, and Add refuses an entry already
+selected, so it stays.
+
+| layer | handling |
+|---|---|
+| product tests | `CampaignTransferAutoTests.RemoveAfterAutoLeavesTheRefilledSelection` selects items 0 and 1, selects item 1 on the right, refills with points for item 0 alone, and Remove keeps item 0 |
+| oracle, scenarios, frames | unaffected. The drivers and the headless host call `AutoSelect` on the transfer settings and never press the dialog's buttons |
+| persistence | unaffected. The dialog selection is not stored |

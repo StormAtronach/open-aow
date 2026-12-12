@@ -645,7 +645,6 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
         switch (_rightKind)
         {
             case 1:
-                // Auto refills the selected heroes and leaves this index in place, so a short list reads 0.
                 if (s.DeleteHero(s.SelectedHeroes.ItemOrDefault(_rightSelection, defaultValue: 0)))
                 {
                     AvailableHeroPanel.IsDrawn = false;
@@ -658,7 +657,6 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
 
                 break;
             case 2:
-                // Auto refills the selected items and leaves this index in place, so a short list reads 0.
                 if (s.DeleteItem(s.SelectedItems.ItemOrDefault(_rightSelection, defaultValue: 0)))
                 {
                     AvailableItemPanel.IsDrawn = false;
@@ -671,7 +669,6 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
 
                 break;
             case 3:
-                // Auto refills the selected units and leaves this index in place, so a short list reads 0.
                 if (s.DeleteUnit(s.SelectedUnits.ItemOrDefault(_rightSelection, defaultValue: 0)))
                 {
                     AvailableUnitPanel.IsDrawn = false;
@@ -743,9 +740,13 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     }
 
     // AoWCampaignTransferDlg.pas:674
+    // Auto clears and refills the selected heroes, items and units, so a right-hand selection
+    // made before it names a slot of the old lists. The original keeps it, and Remove then reads
+    // a slot past the shorter list as 0 and removes hero, item or unit 0 (deviations.md).
     public void AutoBtnClick()
     {
         UI.Engine.Campaign.TransferSettings.AutoSelect();
+        ClearRightSelection();
         UpdateControls();
         Book.IsDrawn = false;
     }
