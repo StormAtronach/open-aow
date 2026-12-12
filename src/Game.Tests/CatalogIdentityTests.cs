@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -19,13 +20,12 @@ public sealed class CatalogIdentityTests
     [Fact]
     public void ANameMapsBackToTheIntegerTheTableRecords()
     {
-        Assert.True(AbilityId.TryFromName("Walking", id: out AbilityId walking));
-        Assert.Equal(AbilityId.Walking.Value, walking.Value);
-        Assert.Equal(0, walking.Value);
-        Assert.True(SpellId.TryFromName("ConcealArea", id: out SpellId concealArea));
-        Assert.Equal(SpellId.ConcealArea.Value, concealArea.Value);
-        Assert.Equal(1, concealArea.Value);
-        Assert.False(AbilityId.TryFromName("NotAnAbility", id: out _));
+        Assert.Equal(AbilityId.Walking, AbilityId.FromName("Walking"));
+        Assert.Equal(0, AbilityId.FromName("Walking")?.Value);
+        Assert.Equal(SpellId.ConcealArea, SpellId.FromName("ConcealArea"));
+        Assert.Equal(1, SpellId.FromName("ConcealArea")?.Value);
+        Assert.Null(AbilityId.FromName("NotAnAbility"));
+        Assert.Null(SpellId.FromName("NotASpell"));
     }
 
     [Fact]
@@ -131,19 +131,27 @@ public sealed class CatalogIdentityTests
     /// Builds a class of <see cref="CatalogClassesThatRefuse"/> through its constructor that takes the catalog id. The
     /// id is a stand-in for scaffolding that needs a blank object of the class. No persister writes the id.
     /// </summary>
-    internal static EngineObject CreateWithStandInId(Type type, EngineObject holder)
+    internal static EngineObject CreateWithStandInId(Type type, EngineObject holder, CustomNode? owner = null)
     {
         object id = typeof(Ability).IsAssignableFrom(type) ? AbilityId.Charm : SpellId.Haste;
         ConstructorInfo constructor = type.GetConstructor([typeof(CustomNode), typeof(EngineObject), id.GetType()])
             ?? throw new InvalidOperationException($"{type.Name} has no constructor that takes its catalog id.");
-        return (EngineObject)constructor.Invoke([null, holder, id]);
+        try
+        {
+            return (EngineObject)constructor.Invoke([owner, holder, id]);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(error.InnerException).Throw();
+            throw;
+        }
     }
 
     /// <summary>
     /// The ability and spell classes whose registry entry refuses to build an object, because the class takes
     /// its catalog id from a factory or a subclass.
     /// </summary>
-    internal static readonly IReadOnlySet<Type> CatalogClassesThatRefuse = new HashSet<Type>
+    internal static IReadOnlySet<Type> CatalogClassesThatRefuse { get; } = new HashSet<Type>
     {
         typeof(Ability),
         typeof(AdjustableAbility),
@@ -179,6 +187,13 @@ public sealed class CatalogIdentityTests
         Assert.Equal(AbilityId.Charm, ability.IdAtSetOwner);
         Assert.Equal(AbilityId.Charm, ability.AbilityId);
         Assert.Null(ability.Owner);
+    }
+
+    [Fact]
+    public void TheCatalogIdsHaveNoWriterAfterConstruction()
+    {
+        Assert.Null(typeof(Ability).GetProperty(nameof(Ability.AbilityId))!.SetMethod);
+        Assert.Null(typeof(Spell).GetProperty(nameof(Spell.SpellId))!.SetMethod);
     }
 
     [Fact]
