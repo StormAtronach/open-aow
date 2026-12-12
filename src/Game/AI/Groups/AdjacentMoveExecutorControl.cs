@@ -118,10 +118,15 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                 aiMoveExecutorArmyList?.Dispose();
                 break;
             case 1:
+                // GetSlowestArmy is -1 on an empty list. The dereference of the -1 slot raises an access violation and the executor catch sets Invalidated (AIGroup.pas:6269).
                 if (_adjacentArmies.GetAdjacent())
                 {
                     AdjacentArmy? slowestArmy = _adjacentArmies.GetSlowestArmy();
-                    if (slowestArmy != null && (double)slowestArmy.GetMovementDays() <= 1.25 && Executor.Mode.Contains(AIMoveExecutorModes.Attack))
+                    if (slowestArmy is null)
+                    {
+                        Executor.Status = AIMoveExecutorStatus.Invalidated;
+                    }
+                    else if ((double)slowestArmy.GetMovementDays() <= 1.25 && Executor.Mode.Contains(AIMoveExecutorModes.Attack))
                     {
                         if (ExecuteSurroundMove())
                         {
@@ -142,7 +147,11 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                 else
                 {
                     AdjacentArmy? slowestArmy = _adjacentArmies.GetSlowestArmy();
-                    if (slowestArmy != null && (double)slowestArmy.GetMovementDays() <= 1 && Executor.Mode.Contains(AIMoveExecutorModes.Attack))
+                    if (slowestArmy is null)
+                    {
+                        Executor.Status = AIMoveExecutorStatus.Invalidated;
+                    }
+                    else if ((double)slowestArmy.GetMovementDays() <= 1 && Executor.Mode.Contains(AIMoveExecutorModes.Attack))
                     {
                         State = ExecuteSurroundMove() ? 5 : 3;
                     }

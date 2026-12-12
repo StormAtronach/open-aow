@@ -108,6 +108,20 @@ public static partial class HostLog
     /// <summary>A Debug.Fail that a host records as a run failure instead of ending the process (issue 404).</summary>
     public static void DebugFailure(ILogger logger, string text) => Safe(() => DebugFailureCore(logger, text: text));
 
+    [LoggerMessage(EventId = 35519, Level = LogLevel.Error, Message = "AI action of player {Player} failed in {Location}")]
+    private static partial void AIActionFailedCore(ILogger logger, Exception error, int player, string location);
+
+    /// <summary>The first throw of one AI action instance (issue 516).</summary>
+    public static void AIActionFailed(ILogger logger, Exception error, int player, string location)
+        => Safe(() => AIActionFailedCore(logger, error: error, player: player, location: location));
+
+    [LoggerMessage(EventId = 35520, Level = LogLevel.Debug, Message = "AI action of player {Player} failed again in {Location}")]
+    private static partial void AIActionFailedAgainCore(ILogger logger, Exception error, int player, string location);
+
+    /// <summary>A later throw of an AI action instance that already reported (issue 516).</summary>
+    public static void AIActionFailedAgain(ILogger logger, Exception error, int player, string location)
+        => Safe(() => AIActionFailedAgainCore(logger, error: error, player: player, location: location));
+
     private static void Safe(Action log)
     {
         try

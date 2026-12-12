@@ -12,7 +12,6 @@ using Aow.Game.World.Map;
 using Aow.Rtl;
 
 using static Aow.Rtl.DelphiAssert;
-using static Aow.Rtl.LegacyApplication;
 
 namespace Aow.Game.AI;
 
@@ -169,12 +168,14 @@ public sealed partial class AIExecutor(CustomNode owner) : EngineObject(owner)
     {
         if (Status.Contains(AIExecutorStatuses.Enabled) && LockCount == 0)
         {
-            Status |= AIExecutorStatuses.Executing;
             StrategicMap strategicMap = GetEngine().StrategicMap;
+            Status |= AIExecutorStatuses.Executing;
             strategicMap.SynchronizeBegin();
             _processTimeUsed = 0;
             _processStarted = _processTimeMode == AIExecutorProcessTimeMode.Dynamic ? PixelFormats.ElapsedMilliseconds : 0;
 
+            // AI.pas runs SynchroniseEnd and clears aesExecuting after its except. The finally keeps both
+            // steps when a throw of the cycle propagates (deviations.md section 27).
             try
             {
                 switch (strategicMap.PlayMode)
@@ -237,14 +238,11 @@ public sealed partial class AIExecutor(CustomNode owner) : EngineObject(owner)
                         break;
                 }
             }
-            catch
+            finally
             {
-                HostLog.CatchDialog(RtlHost.Logger, location: "AIExecutor.Process", text: "AI ERROR");
-                ShowMessage("AI ERROR");
+                GetEngine().StrategicMap.SynchronizeEnd();
+                Status &= ~AIExecutorStatuses.Executing;
             }
-
-            GetEngine().StrategicMap.SynchronizeEnd();
-            Status &= ~AIExecutorStatuses.Executing;
         }
     }
 }

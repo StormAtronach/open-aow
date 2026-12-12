@@ -247,6 +247,14 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
     {
         string reason = "";
         int level = city.Production.GetProduceUnitLevelMax();
+        // A level below 1 reads the integer in front of the array (City.pas:309, FCityCount).
+        // The comparison with the upgrade level then fails for every accepted upgrade level, so the result is false.
+        // A level above 4 reads a later field and stays the direct index (issue 516).
+        if (level < 1)
+        {
+            return false;
+        }
+
         bool result2 = city.CanUpgrade(false, ref reason);
         result2 = result2 && city.Size > city.UpgradeLevel && !(level == _maxProductionLevel && _productionLevelCounts[level - 1] == 1) && level == city.UpgradeLevel;
         bool result = result2;
@@ -475,6 +483,8 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
                     int level = city.Production.GetProduceUnitLevelMax();
                     if (level > 0)
                     {
+                        // A level above 4 writes the integer after the array (FMaxProductionLevel, then the ratio).
+                        // Two cities at level 5 leave that field at 6, so the write stays (issue 516).
                         _productionLevelCounts[level - 1] += 1;
                     }
 
