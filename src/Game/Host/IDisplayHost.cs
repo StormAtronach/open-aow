@@ -14,6 +14,9 @@ public interface IDisplayHost
 
     bool Fullscreen { get; set; }
 
+    /// <summary>Records that the player chose the display mode. A host with nothing to save does nothing.</summary>
+    void NoteDisplayModeChosenByPlayer() { }
+
     void Present(in LockedSurface backSurface);
     (int X, int Y, bool Inside) PointerPosition();
 

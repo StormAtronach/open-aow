@@ -434,6 +434,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
     {
         if (key == 13 && shift.Contains(ShiftStates.Alt))
         {
+            // Alt+Enter is the player choosing the other mode. The note is set before the switch.
+            _host.NoteDisplayModeChosenByPlayer();
             _ = Display.SwapDisplayController();
             return;
         }
@@ -501,9 +503,15 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             registry.SetMainWindowState(_windowState);
             registry.SetString(0, value: UI.MultiWindow.TcpNameEdit.Text);
             registry.SetString(1, value: UI.MultiWindow.IPAddressEdit.Text);
-            registry.SetDisplayWidth(UI.VideoDialog.DisplayWidth);
-            registry.SetDisplayHeight(UI.VideoDialog.DisplayHeight);
-            registry.SetDisplayMode(_host.Fullscreen ? 1 : 0);
+            // A mode from --fullscreen or --windowed applies to this run. The exit write keeps the
+            // saved mode and size unless the player chose a mode.
+            bool forcedAndUntouched = _host is SdlDisplayHost display && display.DisplayModeForced && !display.DisplayModeChosenByPlayer;
+            if (!forcedAndUntouched)
+            {
+                registry.SetDisplayWidth(UI.VideoDialog.DisplayWidth);
+                registry.SetDisplayHeight(UI.VideoDialog.DisplayHeight);
+                registry.SetDisplayMode(_host.Fullscreen ? 1 : 0);
+            }
             registry.SetUseDirectSound(UI.SoundDialog.Settings.UseDirectSound);
             registry.SetSfxEnabled(UI.SoundDialog.Settings.SfxEnabled);
             registry.SetMusicEnabled(UI.SoundDialog.Settings.MusicEnabled);

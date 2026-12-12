@@ -14,7 +14,10 @@ directory. Without either (unless `--single-directory PATH` is given), the host 
 
 Files and typed JSON settings go to the user data directory. `--user-data PATH`
 selects that directory. `--single-directory PATH` selects one directory for both
-layers. `--fullscreen` overrides the saved display mode.
+layers. `--fullscreen` and `--windowed` each override the saved display mode for that
+run. A forced run that the player does not touch writes neither the mode nor the
+size. Alt+Enter and Apply in the video options still save the mode and the size.
+Passing `--fullscreen` and `--windowed` together is refused.
 `--no-vsync` presents without waiting for the vertical blank, which the `Video/VSync`
 setting 0 also does. Vsync is on by default.
 
