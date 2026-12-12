@@ -83,16 +83,32 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
     }
 
     // Diplomacy.pas:80
+    /// <summary>
+    /// Adds the listed units that are still in play to <paramref name="units"/> and returns the
+    /// selection mask of the added units, one bit per added unit in list order. A unit that left
+    /// play after the log was set up is skipped with its bit. The original passes the nil from
+    /// FindUnit to AddUnit, which faults (Diplomacy.pas:80, deviations.md). With no unit gone the
+    /// mask is <see cref="Selection"/>.
+    /// </summary>
     public virtual int ListJoinUnits(UnitUserList units)
     {
-        for (int i = 0, last = UnitIds.Count - 1; i <= last; i++)
+        UnitControl unitControl = GetEngine().StrategicMap.UnitControl;
+        int selection = Selection;
+        int listedCount = 0;
+        for (int i = 0; i < UnitIds.Count; i++)
         {
-            int item = UnitIds[i];
-            Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(item);
+            if (unitControl.FindUnit(UnitIds[i]) is not { } troop)
+            {
+                // Drop the gone unit's bit and move the higher bits down one place.
+                int lowerBits = (1 << listedCount) - 1;
+                selection = (selection & lowerBits) | ((selection >>> 1) & ~lowerBits);
+                continue;
+            }
+
             _ = units.AddUnit(troop);
+            listedCount += 1;
         }
 
-        int selection = Selection;
         return selection;
     }
 

@@ -45,11 +45,13 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder, AbilityId
     public override int GetSkillPoints(AbilityOwner owner)
     {
         int level = GetInherentLevel(owner), sum = 0;
-        // The original reads the current level cost on every iteration.
+        // Each level up to the current one adds its own cost. The original adds the cost of the
+        // current level once per level (AoWAb.PAS GetSkillPoints, deviations.md). The shipped
+        // abilities cost the same at every level, so both sums agree on them.
         for (int i = level; i >= 1; --i)
         {
             // Leadership stores the cost of level 1 only and Transport none, so a higher level reads the default 0, as TIntegerList.Get does.
-            sum += LevelCosts.ItemOrDefault(level, defaultValue: 0);
+            sum += LevelCosts.ItemOrDefault(i, defaultValue: 0);
         }
 
         return sum;
