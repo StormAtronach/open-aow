@@ -37,7 +37,7 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     }
 
     public string AbilityName { get; init; } = "";
-    public AbilityId AbilityId { get; internal init; } = abilityId;
+    public AbilityId AbilityId { get; } = abilityId;
 
     /// <summary>The catalog key. The mod half is <see cref="CatalogKey.BaseModId"/> until milestone 10.5.</summary>
     public CatalogKey StableKey => new(CatalogKey.BaseModId, Index: AbilityId.Value);

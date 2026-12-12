@@ -223,6 +223,53 @@ public sealed partial class SpellConstructionTests
 
     public static IEnumerable<object[]> FormerlyGuardedClasses => Classes;
 
+    /// <summary>
+    /// The factory-built ability classes with no subclass. Their registry entries refuse, so the routes above do not
+    /// build them. This snapshot records each one through its constructor that takes the catalog id, with a stand-in id.
+    /// </summary>
+    public static IEnumerable<object[]> LeaflessFactoryClasses => ConstructionSnapshot.Keys("CatalogFactoryConstruction").Select(name => new object[] { name });
+
+    [Fact]
+    public void TheLeaflessFactorySnapshotHoldsEveryRefusedClassWithNoRegisteredSubclass()
+    {
+        IEnumerable<string> computed = CatalogIdentityTests.CatalogClassesThatRefuse
+            .Where(type => !EngineClass.All.Any(engineClass => engineClass.Type != type && type.IsAssignableFrom(engineClass.Type)))
+            .Select(type => type.FullName!)
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(computed, actual: ConstructionSnapshot.Keys("CatalogFactoryConstruction"));
+    }
+
+    [Theory]
+    [MemberData(nameof(LeaflessFactoryClasses))]
+    public void LeaflessFactoryClassesBuildThroughTheirIdConstructorWithAStandInId(string name)
+    {
+        Type type = typeof(Spell).Assembly.GetType(name)!;
+        Assert.Contains(type, set: CatalogIdentityTests.CatalogClassesThatRefuse);
+        Assert.DoesNotContain(EngineClass.All, engineClass => engineClass.Type != type && type.IsAssignableFrom(engineClass.Type));
+        using Fixture fixture = new();
+        SpellOwner owner = new();
+        foreach (bool owned in new[] { false, true })
+        {
+            EngineObject value = CatalogIdentityTests.CreateWithStandInId(type, holder: EngineFixture.Engine, owner: owned ? EngineFixture.OwnerFor(type, recorder: owner) : null);
+            try
+            {
+                Assert.IsType(type, @object: value);
+                Assert.True(owned ? EngineFixture.Forwards(value.Owner, recorder: owner) : value.Owner is null);
+                ConstructionSnapshot.Check("CatalogFactoryConstruction", key: name, actual: SuccessSnapshot(value), member: "State");
+                if (owned)
+                {
+                    ConstructionSnapshot.Check("CatalogFactoryConstruction", key: name, actual: owner.Observations[^1], member: "Observation");
+                }
+            }
+            finally
+            {
+                value.Dispose();
+            }
+        }
+
+        Assert.Empty(owner.Members);
+    }
+
     [Theory]
     [MemberData(nameof(Classes))]
     public void ConstructorsAndAllRegistryRoutesMatchTheLegacyState(string name)

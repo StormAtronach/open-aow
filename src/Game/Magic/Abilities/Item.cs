@@ -76,7 +76,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     public int LibraryId { get; set; }
     public string LibraryName { get; set; } = "";
 
-    /// <summary>The library template kind. Lookups that compare templates use this key.</summary>
+    /// <summary>The library name and id this item names, as <see cref="ItemLibraryManager.FindItem(ItemKindKey)"/> takes them.</summary>
     public ItemKindKey KindKey => new(LibraryName, LibraryId: LibraryId);
 
     private int _obtainValue;

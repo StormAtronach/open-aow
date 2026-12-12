@@ -40,7 +40,7 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
 
     public string SpellName { get; protected init; } = "";
     public SpellControlTypes SpellControlTypes { get; protected init; }
-    public SpellId SpellId { get; protected init; } = spellId;
+    public SpellId SpellId { get; } = spellId;
 
     /// <summary>The catalog key. The mod half is <see cref="CatalogKey.BaseModId"/> until milestone 10.5.</summary>
     public CatalogKey StableKey => new(CatalogKey.BaseModId, Index: SpellId.Value);

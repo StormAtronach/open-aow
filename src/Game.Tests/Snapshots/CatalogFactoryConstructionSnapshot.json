@@ -1,0 +1,303 @@
+{
+  "Aow.Game.Magic.Abilities.BoltsAbility": {
+    "State": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.BoltsAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": {
+          "$type": "Aow.Rtl.DelphiStringList",
+          "DelphiStringCollection.UpdateCount": 0,
+          "DelphiStringList.Duplicates": 0,
+          "DelphiStringList.OnChange": null,
+          "DelphiStringList.OnChanging": null,
+          "DelphiStringList.Sorted": false,
+          "DelphiStringList.count": 0,
+          "DelphiStringList.items": []
+        },
+        "Ability.ImageSequences": {
+          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
+          "DelphiList\u00601.count": 0,
+          "DelphiList\u00601.items": [],
+          "ImageSequenceList.ImageLibrary": null,
+          "ImageSequenceList.ImageLibraryManager": "$image-manager",
+          "ImageSequenceList.Linked": false
+        },
+        "Ability.SelectionTypes": 65,
+        "Ability.SfxLibrary": {
+          "$type": "Aow.Game.Audio.SfxLibrary",
+          "EngineObject.ConstructionHolder": null,
+          "EngineObject._owner": null,
+          "OwningNode._children": {
+            "$type": "Aow.Engine.Nodes.EngineObjectList",
+            "DelphiList\u00601.count": 0,
+            "DelphiList\u00601.items": []
+          }
+        },
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 3,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner",
+        "RangedAttackAbility.AttackRangedAttack": 0,
+        "RangedAttackAbility.AttackRepeatRangedAttack": 1,
+        "RangedAttackAbility.DamageRangedAttack": 0,
+        "RangedAttackAbility.DamageTypesRangedAttack": 0,
+        "RangedAttackAbility.RangeRangedAttack": 2
+      }
+    },
+    "Observation": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.BoltsAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": null,
+        "Ability.ImageSequences": null,
+        "Ability.SelectionTypes": 0,
+        "Ability.SfxLibrary": null,
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 0,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner",
+        "RangedAttackAbility.AttackRangedAttack": 0,
+        "RangedAttackAbility.AttackRepeatRangedAttack": 0,
+        "RangedAttackAbility.DamageRangedAttack": 0,
+        "RangedAttackAbility.DamageTypesRangedAttack": 0,
+        "RangedAttackAbility.RangeRangedAttack": 0
+      }
+    }
+  },
+  "Aow.Game.Magic.Abilities.Passive.ImmunityAbility": {
+    "State": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.Passive.ImmunityAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": {
+          "$type": "Aow.Rtl.DelphiStringList",
+          "DelphiStringCollection.UpdateCount": 0,
+          "DelphiStringList.Duplicates": 0,
+          "DelphiStringList.OnChange": null,
+          "DelphiStringList.OnChanging": null,
+          "DelphiStringList.Sorted": false,
+          "DelphiStringList.count": 0,
+          "DelphiStringList.items": []
+        },
+        "Ability.ImageSequences": {
+          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
+          "DelphiList\u00601.count": 0,
+          "DelphiList\u00601.items": [],
+          "ImageSequenceList.ImageLibrary": null,
+          "ImageSequenceList.ImageLibraryManager": "$image-manager",
+          "ImageSequenceList.Linked": false
+        },
+        "Ability.SelectionTypes": 49,
+        "Ability.SfxLibrary": {
+          "$type": "Aow.Game.Audio.SfxLibrary",
+          "EngineObject.ConstructionHolder": null,
+          "EngineObject._owner": null,
+          "OwningNode._children": {
+            "$type": "Aow.Engine.Nodes.EngineObjectList",
+            "DelphiList\u00601.count": 0,
+            "DelphiList\u00601.items": []
+          }
+        },
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 0,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner",
+        "ImmunityAbility.ImmunityTypes": 0
+      }
+    },
+    "Observation": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.Passive.ImmunityAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": null,
+        "Ability.ImageSequences": null,
+        "Ability.SelectionTypes": 0,
+        "Ability.SfxLibrary": null,
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 0,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner",
+        "ImmunityAbility.ImmunityTypes": 0
+      }
+    }
+  },
+  "Aow.Game.Magic.Abilities.Passive.MovementAbility": {
+    "State": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.Passive.MovementAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": {
+          "$type": "Aow.Rtl.DelphiStringList",
+          "DelphiStringCollection.UpdateCount": 0,
+          "DelphiStringList.Duplicates": 0,
+          "DelphiStringList.OnChange": null,
+          "DelphiStringList.OnChanging": null,
+          "DelphiStringList.Sorted": false,
+          "DelphiStringList.count": 0,
+          "DelphiStringList.items": []
+        },
+        "Ability.ImageSequences": {
+          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
+          "DelphiList\u00601.count": 0,
+          "DelphiList\u00601.items": [],
+          "ImageSequenceList.ImageLibrary": null,
+          "ImageSequenceList.ImageLibraryManager": "$image-manager",
+          "ImageSequenceList.Linked": false
+        },
+        "Ability.SelectionTypes": 33,
+        "Ability.SfxLibrary": {
+          "$type": "Aow.Game.Audio.SfxLibrary",
+          "EngineObject.ConstructionHolder": null,
+          "EngineObject._owner": null,
+          "OwningNode._children": {
+            "$type": "Aow.Engine.Nodes.EngineObjectList",
+            "DelphiList\u00601.count": 0,
+            "DelphiList\u00601.items": []
+          }
+        },
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 2,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner",
+        "MovementAbility.MoveTypes": 0
+      }
+    },
+    "Observation": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.Passive.MovementAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": null,
+        "Ability.ImageSequences": null,
+        "Ability.SelectionTypes": 0,
+        "Ability.SfxLibrary": null,
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 0,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner",
+        "MovementAbility.MoveTypes": 0
+      }
+    }
+  },
+  "Aow.Game.Magic.Abilities.Passive.ProtectionAbility": {
+    "State": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.Passive.ProtectionAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": {
+          "$type": "Aow.Rtl.DelphiStringList",
+          "DelphiStringCollection.UpdateCount": 0,
+          "DelphiStringList.Duplicates": 0,
+          "DelphiStringList.OnChange": null,
+          "DelphiStringList.OnChanging": null,
+          "DelphiStringList.Sorted": false,
+          "DelphiStringList.count": 0,
+          "DelphiStringList.items": []
+        },
+        "Ability.ImageSequences": {
+          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
+          "DelphiList\u00601.count": 0,
+          "DelphiList\u00601.items": [],
+          "ImageSequenceList.ImageLibrary": null,
+          "ImageSequenceList.ImageLibraryManager": "$image-manager",
+          "ImageSequenceList.Linked": false
+        },
+        "Ability.SelectionTypes": 561,
+        "Ability.SfxLibrary": {
+          "$type": "Aow.Game.Audio.SfxLibrary",
+          "EngineObject.ConstructionHolder": null,
+          "EngineObject._owner": null,
+          "OwningNode._children": {
+            "$type": "Aow.Engine.Nodes.EngineObjectList",
+            "DelphiList\u00601.count": 0,
+            "DelphiList\u00601.items": []
+          }
+        },
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 0,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner",
+        "ProtectionAbility.ProtectionTypes": 0
+      }
+    },
+    "Observation": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.Passive.ProtectionAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": null,
+        "Ability.ImageSequences": null,
+        "Ability.SelectionTypes": 0,
+        "Ability.SfxLibrary": null,
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 0,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner",
+        "ProtectionAbility.ProtectionTypes": 0
+      }
+    }
+  },
+  "Aow.Game.Magic.Abilities.StrikeEnhancementAbility": {
+    "State": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.StrikeEnhancementAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": {
+          "$type": "Aow.Rtl.DelphiStringList",
+          "DelphiStringCollection.UpdateCount": 0,
+          "DelphiStringList.Duplicates": 0,
+          "DelphiStringList.OnChange": null,
+          "DelphiStringList.OnChanging": null,
+          "DelphiStringList.Sorted": false,
+          "DelphiStringList.count": 0,
+          "DelphiStringList.items": []
+        },
+        "Ability.ImageSequences": {
+          "$type": "Aow.Game.Draw.Images.ImageSequenceList",
+          "DelphiList\u00601.count": 0,
+          "DelphiList\u00601.items": [],
+          "ImageSequenceList.ImageLibrary": null,
+          "ImageSequenceList.ImageLibraryManager": "$image-manager",
+          "ImageSequenceList.Linked": false
+        },
+        "Ability.SelectionTypes": 0,
+        "Ability.SfxLibrary": {
+          "$type": "Aow.Game.Audio.SfxLibrary",
+          "EngineObject.ConstructionHolder": null,
+          "EngineObject._owner": null,
+          "OwningNode._children": {
+            "$type": "Aow.Engine.Nodes.EngineObjectList",
+            "DelphiList\u00601.count": 0,
+            "DelphiList\u00601.items": []
+          }
+        },
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 0,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner"
+      }
+    },
+    "Observation": {
+      "$jsonText": {
+        "$type": "Aow.Game.Magic.Abilities.StrikeEnhancementAbility",
+        "Ability.AbilityId": 148,
+        "Ability.AbilityName": "",
+        "Ability.Description": null,
+        "Ability.ImageSequences": null,
+        "Ability.SelectionTypes": 0,
+        "Ability.SfxLibrary": null,
+        "Ability.SkillPointCost": 0,
+        "AdjustableAbility.AbilityType": 0,
+        "EngineObject.ConstructionHolder": null,
+        "EngineObject._owner": "$owner"
+      }
+    }
+  }
+}
