@@ -866,3 +866,24 @@ redrawn as in the original.
 | product tests | `OriginalAIBugTests.WanderResumeAcceptsColumnZero` pins columns zero and one under both switch states |
 | oracle, scenarios, frames | emulated. Redrawing a target consumes the random stream and changes independent-group movement |
 | persistence | unaffected. The change adds no stored state |
+
+## 43. A list translation drops every carriage return beside a line feed (issue 526)
+
+**Original.** `TTranslateTextStream.TranslateStrings` (`Army.PAS` 5614 to 5644) splits a translation on `<eol>` or a line feed. After it copies the line in front of a line feed it runs `if (Length(S) < LineFeed + 1) and (S[LineFeed + 1] = #13) then Inc(LineFeed)`. `Pos` never returns a line feed past `Length(S)`, so the comparison is true only when the line feed is the last character. A Delphi string is 1-based and null-terminated. With range checks off, `S[Length(S) + 1]` reads the terminating zero. That byte is not a carriage return, so the increment never runs. A carriage return before the line feed stays inside the copied line. A carriage return after the line feed is not consumed, because the comparison is false whenever another character follows and the `and` then skips the index.
+
+`IvCustomTranslator.Split` splits a form list on `<eol>` or a line feed. The copy stops at the character before the line feed, so a carriage return before it stays in the line. The next copy starts at the character after the line feed, so a carriage return there stays at the start of the next line. The `<eol>` copy does not drop a carriage return.
+
+**Port.** Both splitters use one rule. A line feed together with every carriage return directly before it and directly after it is one break. A lone carriage return that touches no line feed stays in the text. The `<eol>` branch is unchanged. The read stays inside the string.
+
+The German language-frames host loads `Release.mld` entry 313. That fixture sets registry `Language` to 2 and starts a new game, and `InitializeHexSpriteSet` loads `Release.hss`. Entry 313 in the German column holds four carriage-return line-feed pairs in the middle of the help text. No fixture opens the Help window. The map save does not hold those lines. No compared result reads the loaded text.
+
+Italian entry 778 of `Release.mld` ends with a carriage return and a line feed. On main the indexer throws there. `TreeReader.ReadObject` goes on when the load has no error handler, so `LoadHss` returns. The line in front of that line feed is already in the list, with the carriage return still on it, and the visit stops on that item.
+
+The installed dictionaries that reach the line-feed branch are `Release.mld` entry 313 (German and Spanish, carriage return in the middle), entry 763 (Spanish, carriage return in the middle) and entry 778 (Italian, carriage return at the end). `ResStr.mld` entry 239 in French is the single string `Caverne` followed by a carriage return and a line feed. Resource strings go through `TranslateString`, which does not split. No list translation in the English or French columns of the game dictionaries contains a line feed. `AoW.mld`, `Campaign.mld`, `CampMaps.mld`, `CustMaps.mld` and `AoWSetup.mld` have no carriage return or line feed in any column. `AoWEd.mld` entries 597 and 598 carry carriage-return line-feed pairs in the native memo text and empty translations, so `Split` does not run. The game does not load that dictionary.
+
+| layer | handling |
+|---|---|
+| product tests | `TranslateTextStreamTests` pins the break on both splitters, including every carriage return directly beside a line feed, a lone carriage return, and an unchanged `<eol>` branch. `InstalledDictionaryLineFeedsDropTheAdjacentCarriageReturn` pins each installed column's line count and the absence of carriage returns. `ItalianGamePackLoadSplitsEntry778WithoutATrailingCarriageReturn` loads the installed scenario set in Italian, reads entry 778, and checks that a `TextControl` item after that entry is translated. `AFailedPackLoadRestoresTheHostGlobals` checks that a thrown load restores the globals the fixture changed |
+| language-frames | unaffected. The German host loads entry 313 and no compared result reads those lines |
+| frames, oracle, scenarios | unaffected. Those fixtures leave the language at English, and no English list translation contains a line feed |
+| persistence | unaffected. The help lines are filled in at load and are not a field of the map save |

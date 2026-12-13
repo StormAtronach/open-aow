@@ -91,7 +91,9 @@ All three are transpiled code; the port only supplies the dictionary classes und
 2. Object texts. `TranslateStorageStream` (Delphi `TTranslateStorageStream`) (Engine) walks an object tree as a read-mode storage
    stream whose `rwString` and `rwStrings` translate in place instead of reading;
    `TranslateTextStream` (Delphi `TTranslateTextStream`) (AoWEPACK) binds it to a dictionary, joining string lists with `<eol>`
-   for the lookup and splitting the result on `<eol>` or line feeds. `TranslateEObjectFromFile(Obj,
+   for the lookup and splitting the result on `<eol>` or line feeds. A line feed and every carriage return directly
+   before it and directly after it are one break. A lone carriage return that touches no line feed stays in the text
+   (`deviations.md` section 43). `TranslateEObjectFromFile(Obj,
    File)` opens an `IvBinaryDictionary` on the file (Delphi `TAoWDictionary`), sets the language from `FRegistry.GetLanguage`
    (`alEnglish` is 1, `alGerman` 2, `alFrench` 3, `alItalian` 4, `alSpanish` 5), translates, and
    closes. Maps call it at the end of a day-0 read, abilities at load, the campaign at load.
@@ -99,7 +101,8 @@ All three are transpiled code; the port only supplies the dictionary classes und
    and `TargetsData`, the list of property names to translate per class (`Items`, `Text`,
    `ToolTipText` in the game's forms). After the module loads, `Translate` walks the module's
    components and, for each listed string property, replaces the value by the context lookup
-   (source, form class, component name) with the source-only fallback. The dictionary is `AoW.mld`
+   (source, form class, component name) with the source-only fallback. A list property is joined on `<eol>` for the
+   lookup and split with the same line-feed rule as path 2. The dictionary is `AoW.mld`
    opened once per process and shared by the 62 translators.
 
 In the shipped English game paths 1 and 3 are identities except `Undead(plural)`, and path 2 is an
