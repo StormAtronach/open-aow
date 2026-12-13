@@ -84,8 +84,8 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
             && (spell.StrikeReach.HasFlag(StrikeTargets.Units)
                 || (spell.StrikeReach.HasFlag(StrikeTargets.GroundUnits)
                     && !Unit.Troop.GetMoveTypes().Contains(MoveTypes.Flying)
-                    && Owner.Terrain != TerrainType.Water
-                    && Owner.Terrain != TerrainType.Lava)))
+                    && Owner.TerrainNumber != TerrainType.Water.ToOriginal()
+                    && Owner.TerrainNumber != TerrainType.Lava.ToOriginal())))
         {
             RandSeed = StrategicMap.Current.Random(16_777_215);
             DamageCombatAction spellDamage = spell.CreateCombatAction<DamageCombatAction>(strike.Attacker, target: Unit, chargeMana: false);

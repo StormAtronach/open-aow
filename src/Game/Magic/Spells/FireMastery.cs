@@ -80,7 +80,7 @@ public class FireMastery : GlobalEnchantmentSpell
             for (int y = map.ViewHexY; y <= maxY; y++, pixelY += 32)
             {
                 MapField field = level.GetField(x, y);
-                if (field.Terrain is TerrainType.Earth or TerrainType.Rock or TerrainType.Border || map.SeatedPlayer is null || (map.ExplorationEnabled && !field.GetExplored(map.SeatedPlayer)))
+                if (field.TerrainNumber is (sbyte)TerrainType.Earth or (sbyte)TerrainType.Rock or (sbyte)TerrainType.Border || map.SeatedPlayer is null || (map.ExplorationEnabled && !field.GetExplored(map.SeatedPlayer)))
                 {
                     continue;
                 }

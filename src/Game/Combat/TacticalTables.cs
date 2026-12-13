@@ -268,13 +268,13 @@ internal static class TacticalTables
             {
                 steps = 0;
                 CombatMap combatMap = engine.CombatMap;
-                if (combatMap.MapContainer.MapLevels[0].Field[x, y].Terrain == TerrainType.Border)
+                if (combatMap.MapContainer.MapLevels[0].Field[x, y].TerrainNumber == TerrainType.Border.ToOriginal())
                 {
                     steps = 3;
                 }
                 else
                 {
-                    if (combatMap.MapContainer.MapLevels[0].Field[x, y].Terrain == TerrainType.Earth)
+                    if (combatMap.MapContainer.MapLevels[0].Field[x, y].TerrainNumber == TerrainType.Earth.ToOriginal())
                     {
                         steps = 3;
                     }

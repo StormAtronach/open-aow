@@ -58,7 +58,7 @@ public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), IT
     // Structur.PAS:4494
     public void MeltIce()
     {
-        if (Owner.Terrain == TerrainType.Ice)
+        if (Owner.TerrainNumber == TerrainType.Ice.ToOriginal())
         {
             int hexY = HexY;
             int hexX = HexX;
@@ -66,7 +66,7 @@ public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), IT
         }
         else
         {
-            if (Owner.Terrain == TerrainType.UndergroundIce)
+            if (Owner.TerrainNumber == TerrainType.UndergroundIce.ToOriginal())
             {
                 int hexY = HexY;
                 int hexX = HexX;

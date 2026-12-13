@@ -62,7 +62,7 @@ public class StructureConstructionControl(CustomNode owner) : ConstructionContro
                     result = mapField.GetPlayer() is null || mapField.GetPlayer() == troop.Player;
                     result = result && mapField.FindNoneTransparentHexSprite(typeof(Structure)) is null;
                     result = result && mapField.OverlayType is not (OverlayType.Mountain or OverlayType.Hill);
-                    result = result && mapField.Terrain is (>= TerrainType.Grass and <= TerrainType.Wasteland) or TerrainType.Dirt;
+                    result = result && mapField.TerrainNumber is (>= (sbyte)TerrainType.Grass and <= (sbyte)TerrainType.Wasteland) or (sbyte)TerrainType.Dirt;
                 }
             }
             else

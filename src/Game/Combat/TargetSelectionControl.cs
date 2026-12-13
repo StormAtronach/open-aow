@@ -128,7 +128,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
             }
 
             MapField mapField = Creator.GetEngine().StrategicMap.MapContainer.GetField(X, Y, L);
-            result = result && mapField.Terrain != TerrainType.Border;
+            result = result && mapField.TerrainNumber != TerrainType.Border.ToOriginal();
             if (result && _validateTarget is not null)
             {
                 _validateTarget(this, (sbyte)X, (sbyte)Y, Lt: (sbyte)L, Valid: ref result);
