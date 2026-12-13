@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -10,7 +11,12 @@ public partial class MapLevel
     private MapField[] _fields = [];
 
     public override EngineObject GetChild(int index) => _fields[index];
-    public MapField GetField(int x, int y) => _fields[(y * Width) + x];
+
+    public MapField GetField(int x, int y)
+    {
+        Debug.Assert((uint)x < (uint)Width && (uint)y < (uint)Height, message: "MapLevel.GetField coordinates are outside the level.");
+        return _fields[(y * Width) + x];
+    }
 
     // HSEngine.pas:2960 stores adjacent instances in a raw allocation.
     // Managed instances retain the same row order and virtual construction.

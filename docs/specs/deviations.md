@@ -618,6 +618,42 @@ land on the empty field.
 | oracle, scenarios, frames | unaffected. No handler assigns a panel position during the child call, so the kept write has no compared input |
 | persistence | unaffected. The dialog layout is not stored |
 
+## 24. A queued event log callback receives its own log (issue 520)
+
+**Original.** `TAoWHSMap.ClearExecuteEventLogBuffer` (`AoWHSMap.PAS` 1926 to 1935) calls `Done(GetItem(1)^.Log)` for record 0. `GetItem` reads `FList.List[Index]` with no count test (`EventLog.pas` 300 to 303). `TList.Delete` moves the tail down and leaves the old last slot. A queue of two logs calls the first callback with the second log, then the second callback with its own log. A queue that never held two items reads an unset slot.
+
+**Port.** `ClearExecuteEventLogBuffer` calls each callback with that callback's own log, then deletes the record. A typed callback casts the log it was registered for, and the cast holds.
+
+| layer | handling |
+|---|---|
+| product tests | `UncheckedBoundTests` queues one log, two logs of one class, and two logs of different classes. Each callback receives its own log and the queue is empty. On main the one-item queue and the second round of two logs throw `IndexOutOfRangeException`, and the two classes throw `InvalidCastException` |
+| oracle, scenarios, frames | `check-n8ntt3t8` compared 14 of 14 token traces and 239 of 239 saves. Scenarios kept 92 of 92 states and 92 frames. Frames kept 102 of 102. No trace moved |
+| persistence | unaffected. The queue is not stored |
+
+## 25. An area-spell overlay and a flood skip a hex off the level (issue 518)
+
+**Original.** `TGlobalTargetSpell.ShowTargetSelection` (`GlobalTargetSpells.pas` 452 to 455) accepts `X <= Width` and `Y <= Height` and then reads `Level.Field[X, Y]`. `Y = Height`, and the last column of the last row, are past the field array. `X = Width` on an earlier row is the first field of the next row. `TFloodControl.Flood` (`GlobalEnchantmentSpells.pas` 1098 to 1158) walks the neighbours of a water field with no bounds test. From the last row that walk reads `Y = Height`.
+
+**Port.** `ShowTargetSelection` reads a field only when `X` and `Y` are inside the level. `Flood` skips a neighbour that is off the level. A bordered map keeps border on the last row, so a shipped flood does not start there. An unbordered last-row water field no longer reads past the array. The neighbours that are on the level are unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `UncheckedBoundTests` calls `HealingShowers.ShowTargetSelection` for every hex number within radius 2 of the last playable row that the inclusive test accepts and that is past the field array. A second test sends the hex numbers at `X = Width` on rows above the last, and a field read there fails the test. `Flood` runs on a level whose last row holds water next to one grass field, with border everywhere else. The grass field gets the one flood record and no border field gets one |
+| oracle, scenarios, frames | `check-n8ntt3t8` compared 14 of 14 token traces and 239 of 239 saves. Scenarios kept 92 of 92 states and 92 frames. Frames kept 102 of 102. No trace moved |
+| persistence | unaffected |
+
+## 26. Terrain number -1 is impassable at the global move table (issue 518)
+
+**Original.** `TMovePointTable` is `array[0..15, -1..14] of Shortint` (`intf_P1_01.inc` 470). The tables are contiguous. Terrain -1 of a mask above 0 is terrain 15 of the previous mask, at the same overlay. `P2InitializeMovePoints` fills every table with -1. For each entry it then writes the least template cost among the set move bits that is not -1, and it writes nothing when no such cost exists. Terrain 15 of every movement template is -1, so terrain 15 of every filled mask stays -1. `ValidTerrain` and `ExecuteStormDamage` index the global array (`Unit.PAS` 1000 and 1175). `MovePointCost` copies one table onto a local and indexes the local (`Unit.PAS` 1198 to 1203). Terrain -1 of that local is the stack in front of it, not the previous mask. `TArmy.MoveOnMovePoints` does the same with its own local (`Army.PAS` 1450 to 1466). Mask 0 has no previous table. The bytes in front of the global array are not derived.
+
+**Port.** The rule for terrain -1 at the global array lives in two places. `Troop.ValidTerrain` answers terrain -1 through the early return of section 21, for every move set, before it indexes the table. `MovementTables.Cost` returns -1 for terrain -1 when the mask is above 0, and otherwise indexes the table. `Cost` has one caller, `ExecuteStormDamage`. There a unit that keeps a move type after the flying bit is cleared gets the previous mask's border row, impassable, and single damage. A unit whose only move type is flying reaches mask 0, and `Cost` still indexes and throws `IndexOutOfRangeException`. That case is an accepted residual. The original reads the bytes in front of the global array there, and those bytes are not derived. Issue 505, in work elsewhere, lists the sites that read terrain -1 on a field with no terrain and stops on them. `MovePointCost` and `MoveOnMovePoints` still index their local copy. The terrain read that produces -1 is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `UncheckedBoundTests` pins terrain 15 of every mask at -1. A flying and walking unit on a field with no terrain takes single storm damage through `Cost`, where main throws `IndexOutOfRangeException`. A walking unit on a field with no terrain gets `CanPlace` false and no throw. `ValidTerrain_NoMoveTypesAndTerrainMinusOne_ReturnsFalse` answers false for a unit with no move types. `MovePointCost` still throws on terrain -1 |
+| oracle, scenarios, frames | The census run `check-uemteb2u` counted terrain -1 at this lookup as 0 across 207 host processes. `check-n8ntt3t8` compared 14 of 14 token traces and 239 of 239 saves. Scenarios kept 92 of 92 states and 92 frames. Frames kept 102 of 102. No trace moved |
+| persistence | unaffected. The tables are computed, not stored |
+
 ## 27. A throwing AI action is dropped and the turn still ends (issue 516)
 
 **Original.** `TAIExecuter.Process` catches every exception and shows `AI ERROR` (`AI.pas` 1006 to 1008). After the `except` it runs `SynchroniseEnd` and clears `aesExecuting`. The active action stays in place. The next cycle runs it again. A throw that repeats never reaches `EndTurnAIPlayerAction`, and the player's turn does not end.
