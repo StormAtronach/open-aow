@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
 using Aow.Game.Events;
@@ -8,6 +7,7 @@ using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiStrings;
 
@@ -126,13 +126,10 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
 
         strategicMap.Players.Update();
         strategicMap.CurrentPlayer = PlayerId.Independent;
-        // With no local human player the read past the end gives player 0, as TByteList.Get does.
-        int item = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
-        strategicMap.SetSeatedPlayer(PlayerId.FromOriginal((sbyte)item));
+        SeatFirstLocalHuman();
         GetEngine().StrategicMap.NotifySeatedPlayerChanged();
-        StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-        Assert(engineStrategicMap.SeatedPlayer != PlayerId.Independent, message: "", file: "PlayerC.PAS", line: 1584);
-        engineStrategicMap.ResetSeatedPlayerView();
+        AssertSeatedLocalHuman();
+        GetEngine().StrategicMap.ResetSeatedPlayerView();
         StrategicMap activateTacticalBattleStrategicMap = GetEngine().StrategicMap;
         activateTacticalBattleStrategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(activateTacticalBattleStrategicMap.CurrentPlayer));
         NewTurnEventLog log = new(null, holder: CreationHolder())
@@ -158,17 +155,26 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
         NewDay();
     }
 
+    // PlayerC.PAS:1584. The assert guards a seated local human. An empty list has none, so the
+    // port skips it. Under the switch the empty read seated the independent player and the assert runs.
+    internal void AssertSeatedLocalHuman()
+    {
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        if (strategicMap.Players.LocalHumanPlayers.Count > 0 || GateSwitches.EmulateOriginalBugs)
+        {
+            Assert(strategicMap.SeatedPlayer != PlayerId.Independent, message: "", file: "PlayerC.PAS", line: 1584);
+        }
+    }
+
     // PlayerC.PAS:1639
     public override void StartLoadedMap()
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        // With no local human player the read past the end gives player 0, as TByteList.Get does.
-        int item = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
-        if (!IsEmpty(strategicMap.Players.GetPlayers(item).Settings))
+        PlayerId? localHuman = strategicMap.Players.FirstLocalHuman();
+        Player? passwordPlayer = localHuman is null ? null : strategicMap.Players.GetPlayers(localHuman);
+        if (passwordPlayer is not null && !IsEmpty(passwordPlayer.Settings))
         {
-            // With no local human player the read past the end gives player 0, as TByteList.Get does.
-            byte fLocalHumanPlayersItem = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
-            ValidatePassword(strategicMap.Players.GetPlayers(fLocalHumanPlayersItem).Settings);
+            ValidatePassword(passwordPlayer.Settings);
         }
         else
         {
@@ -271,9 +277,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.ShowIndependentMoves = false;
-        // With no local human player the read past the end gives player 0, as TByteList.Get does.
-        int item = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
-        strategicMap.SetSeatedPlayer(PlayerId.FromOriginal((sbyte)item));
+        SeatFirstLocalHuman();
         GetEngine().StrategicMap.NotifySeatedPlayerChanged();
         GetEngine().StrategicMap.ResetSeatedPlayerView();
         for (int i = 0, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)

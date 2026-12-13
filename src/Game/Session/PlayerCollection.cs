@@ -4,6 +4,7 @@ using Aow.Engine.Nodes;
 
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Session;
 
@@ -59,6 +60,13 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
 
     public List<byte> LocalPlayers { get; }
     public List<byte> LocalHumanPlayers { get; init; }
+
+    // PlayerC.PAS reads LocalHumanPlayers[0] with no range test. An empty list returns 0 from
+    // TByteList.Get, and 0 is the independent player. The port treats an empty list as no local
+    // human. Under the switch the empty read returns the independent player (deviations.md section 31).
+    public PlayerId? FirstLocalHuman() => LocalHumanPlayers.Count > 0
+        ? PlayerId.FromOriginal((sbyte)LocalHumanPlayers[0])
+        : GateSwitches.EmulateOriginalBugs ? PlayerId.Independent : null;
 
     // Player.PAS:1543
     public override void Assign(EngineObject? source, GameEngine? engine)

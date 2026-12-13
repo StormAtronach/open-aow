@@ -326,6 +326,44 @@ public sealed class AIUncheckedIndexTests
         Assert.Equal(AIMoveExecutorStatus.Invalidated, executor.Status);
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void TheSimultaneousLoopWrapsToTheFirstDrivenPlayer(bool emulateOriginalBugs, int expectedPlayer)
+    {
+        // Both driven players are busy, so each cycle advances once. The second advance is the step
+        // after the last driven player. The unchanged port reads past the end and takes player 0.
+        using EmulatedOriginalBugs emulation = new(emulateOriginalBugs);
+        using StrategicMap map = new(null, holder: EngineFixture.Engine);
+        using IDisposable restore = EngineFixture.UseMap(map);
+        LocalPlayerCommunicationControl communication = new(EngineFixture.Engine);
+        communication.Setup(map.Players.Count);
+        for (int i = 0; i < map.Players.Count; i++)
+        {
+            communication.SetConnectionMode(mode: ConnectionMode.Global, index: PlayerId.FromInt32(i));
+        }
+
+        _ = map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
+        map.TokenManager!.Initialize(map.PlayerCommunicator);
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        Assert.True(map.AIExecutor.ActivatePlayer(PlayerId.Player1));
+        Assert.True(map.AIExecutor.ActivatePlayer(PlayerId.Player2));
+        Assert.Equal(PlayerId.Player1, map.AIExecutor.Player);
+        communication.SetConnectionMode(mode: ConnectionMode.Remote, index: PlayerId.Player1);
+        communication.SetConnectionMode(mode: ConnectionMode.Remote, index: PlayerId.Player2);
+        communication.Release();
+        Assert.True(map.Players.GetPlayers(PlayerId.Player1)!.GetBusy());
+        Assert.True(map.Players.GetPlayers(PlayerId.Player2)!.GetBusy());
+        map.AIExecutor.CaptureTokenCycles(5);
+
+        map.AIExecutor.Process();
+
+        Assert.Equal(expectedPlayer, PlayerIdExtensions.ToOriginal(map.AIExecutor.Player));
+        Assert.True(map.AIExecutor.Drives(PlayerId.Player1));
+        Assert.True(map.AIExecutor.Drives(PlayerId.Player2));
+        Assert.False(map.AIExecutor.Drives(PlayerId.Independent));
+    }
+
     // A Main-phase player in turn play, with an empty action list, the log and the dialog recorded.
     private sealed class TurnHarness : IDisposable
     {

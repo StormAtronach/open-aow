@@ -202,9 +202,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.RequestCombatType)
         {
-            // With no local human player the read past the end gives player 0, as TByteList.Get does.
-            int item = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
-            strategicMap.SetSeatedPlayer(PlayerId.FromOriginal((sbyte)item));
+            SeatFirstLocalHuman();
             GetEngine().StrategicMap.ResetSeatedPlayerView();
         }
 
@@ -406,10 +404,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         }
         else
         {
-            StrategicMap setSeatedPlayerStrategicMap = GetEngine().StrategicMap;
-            // With no local human player the read past the end gives player 0, as TByteList.Get does.
-            int item = setSeatedPlayerStrategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
-            setSeatedPlayerStrategicMap.SetSeatedPlayer(PlayerId.FromOriginal((sbyte)item));
+            SeatFirstLocalHuman();
             GetEngine().StrategicMap.ResetSeatedPlayerView();
             StrategicMap playersStrategicMap = GetEngine().StrategicMap;
             if (playersStrategicMap.Players.GetPlayers(playersStrategicMap.CurrentPlayer).PlayerType == PlayerType.Human && playersStrategicMap.CurrentPlayer == playersStrategicMap.SeatedPlayer)
