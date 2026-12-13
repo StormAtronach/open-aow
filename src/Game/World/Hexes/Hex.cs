@@ -39,10 +39,11 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
     }
 
     // AoWHex.pas:119. The guard compares original numbers, as AoWHex.pas:123 does: Keep and an empty notice are
-    // both -1, so the body stays idle where the original did.
+    // both -1, so the body stays idle where the original did. A notice with no terrain is not a replacement
+    // candidate (issue 548, docs/specs/deviations.md section 56), so a value cell stays as it is.
     public override void ChangeTerrain(in HexSpriteTerrainInfo message)
     {
-        if (message.HexNumber == 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
+        if (message.HexNumber == 0 && message.TerrainNumber >= 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
         {
             int classId = base.Resource.EngineClass.ClassId;
             MapObjectResource r = GetEngine().GamePack.HexControl.GetRandomResource(terrainType: message.TerrainNumber, classId);

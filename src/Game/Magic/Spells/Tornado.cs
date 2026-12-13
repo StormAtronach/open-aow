@@ -119,6 +119,13 @@ public class Tornado : GlobalTargetSpell
     // and reads 0 here (the original read whatever the stack held).
     internal static int SpellTableCost(in MovePointTable table, int terrainType, int overlayType)
     {
+        // Issue 548 (docs/specs/deviations.md section 44): terrain -1 is byte offset -16, in front of the
+        // local table. A blank field is not a warp candidate. An offset at or above the table still reads 0.
+        if (terrainType < 0)
+        {
+            return -1;
+        }
+
         int offset = 1 + (16 * terrainType) + overlayType;
         return offset < MovePointTable.EntryCount ? table.AtOffset(offset) : 0;
     }

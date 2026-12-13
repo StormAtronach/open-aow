@@ -50,7 +50,7 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
             Mode = AltarMode.Idle;
         }
 
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // Altar.pas:243

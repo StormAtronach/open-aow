@@ -917,3 +917,53 @@ The installed dictionaries that reach the line-feed branch are `Release.mld` ent
 | language-frames | unaffected. The German host loads entry 313 and no compared result reads those lines |
 | frames, oracle, scenarios | unaffected. Those fixtures leave the language at English, and no English list translation contains a line feed |
 | persistence | unaffected. The help lines are filled in at load and are not a field of the map save |
+
+## 44. A field with no terrain is not a warp destination (issue 548)
+
+**Original.** `TTornado.CalculateWarpLocation` reads `Cost[TerrainType, OverlayType]` one byte into the army move table (`GlobalTargetSpells.pas` 1823 to 1844). Terrain -1 with overlay -1 is byte offset -16, in front of that local table. `TWarpParty.CalculateWarpLocation` indexes the army table at the field terrain (`GlobalSpells.pas` 660). A blank field is also the row of a move point table in path finding (`MoveT.PAS` 299 and 1443) and in the combat and strategic callers that take a field's terrain as the row. The original reads memory in front of those tables. That byte is not derived.
+
+**Port.** `Tornado.SpellTableCost` returns -1 when the terrain is below 0, and the warp walk does not add that field. An offset at or above 256 still returns 0. `WarpParty.CalculateWarpLocation` treats a terrain below 0 as impassable and does not add the field. `MovePointTable.CostOf` returns -1 for a terrain outside 0 to 15, including the byte value 255 that a store of -1 keeps, and reads the same entry as the indexer for a terrain of 0 to 15. The field-terrain reads of a move point table use it, so a blank field is impassable. A caller that adds a penalty keeps a negative cost and does not add to it.
+
+| layer | handling |
+|---|---|
+| product tests | `BlankTerrainIndexTests.TornadoSpellTableCostRejectsABlankField` reads the spell cost of terrain -1 and overlay -1 and gets -1. On main that read throws `IndexOutOfRangeException` at `MovePointTable.AtOffset`. `TornadoWarpFindsNoLocationOnABlankMap` walks from an army whose first in-bounds hex has no terrain, and the location is none. `WarpPartyFindsNoLocationOnABlankMap` does the same for Warp Party. `MoveControlTreatsABlankFieldAsImpassable` reads the path cost of a blank field and gets -1. `CostOfRejectsByte255` returns -1 for terrain 255. `CostOfMatchesTheIndexer` reads the same entry as the indexer for every terrain 0 to 15 and every overlay. `TornadoKeepsAGrassFieldBesideBlankFields` and `WarpPartyKeepsAGrassFieldBesideBlankFields` still take a grass field that sits next to blank fields. `CombatFireOnABlankHexStaysImpassable` does not enter a blank hex that holds combat fire |
+| oracle, scenarios, frames | unaffected. No shipped map has a blank field. A terrain of 0 to 15 keeps the indexed cost |
+| persistence | unaffected. The tables are computed, not stored |
+
+## 45. A field with no terrain is not a cave destination (issue 548)
+
+**Original.** `TCave.MoveExclusive` reads the destination cost one byte into the move table (`Cave.pas` 257 to 269). `EnterMovePoints` calls `TArmy.MoveOnMovePoints` on the destination terrain (`Cave.pas` 292). `CanEnterSelection` calls `MovePointCost` and keeps a unit when that cost is within its points (`Cave.pas` 300 to 315). A destination with no terrain is terrain -1. Those reads take the bytes in front of a local table. A bridge exit indexes the far field the same way (`HxBridge.pas` 160). An idle entrance has no destination and the original dereferences it.
+
+**Port.** A destination terrain below 0 is not a candidate. `MoveExclusive` does not call `ExecuteExternalMove`. `EnterMovePoints` returns -1. `CanEnterSelection` returns 0. A bridge exit skips a far field whose terrain is below 0. An idle entrance still dereferences the missing destination. A terrain of 0 to 15 keeps the one-byte cost read and the bridge's own cost.
+
+| layer | handling |
+|---|---|
+| product tests | `BlankTerrainIndexTests.CaveMoveExclusiveSkipsABlankDestination` steps a cave whose other level is blank. The move control starts at (2, 2, 1) and stays there, so the external move does not run. `CaveEnterMovePointsRejectsABlankDestination` returns -1. `CaveCanEnterSelectionRejectsABlankDestination` returns 0. On main each read throws `IndexOutOfRangeException` |
+| oracle, scenarios, frames | unaffected. No shipped map has a blank field. A destination of terrain 0 to 15 keeps its cost |
+| persistence | unaffected. The change adds no stored state |
+
+## 46. A random battle next to a blank field uses the battle field's terrain (issue 548)
+
+**Original.** `TRndTacHsm.RandomMap` stores each neighbour terrain (`AoWTC.pas` 4192 to 4196) and replaces water, border, underground water and lava with the battle field (`AoWTC.pas` 4197 to 4201). Terrain -1 is not in that set. The weight loops then read `FTerrainWeights[TerrainType * 19 + I]` (`AoWTC.pas` 4361 and 4432). `FNeighborWeights` sits immediately before `FTerrainWeights`, so the indexes -19 to -1 read `FNeighborWeights[1]` through `FNeighborWeights[19]`. The resource placement then reads `FResources[FTerrain[I - 1] * 19 + J]` and calls `PlaceResourceUser` on that list (`AoWTC.pas` 4496 to 4506). A negative resource index takes a pointer from the bytes in front of `FResources`. That pointer is not deterministic.
+
+**Port.** In the branch that keeps a land battle field, a neighbour whose terrain is below 0 takes the battle field's terrain before the weights and the resources are read. A sample that is still below 0, which is a battle field that itself has no terrain, is skipped. The weight read, the random draw, the resource list and `SetTerrain` do not run for that cell, and the loaded map terrain stays. A terrain of 0 to 15 keeps the original replacement and the original indexes. The port does not copy the neighbour-weight bytes into the terrain weights.
+
+| layer | handling |
+|---|---|
+| product tests | `BlankTerrainIndexTests.RandomBattleNextToABlankFieldUsesTheBattleTerrain` starts a random battle on grass whose neighbours have no terrain. The seven samples are grass. On main the weight read throws `IndexOutOfRangeException` at `RandomBattleMapGenerator.RandomMap`. `RandomBattleOnABlankCentreKeepsTheLoadedMap` leaves every sample at -1 and the loaded map terrain unchanged, and it draws no weight. `RandomBattleWithEveryNeighbourBlankCopiesTheCentre` copies the grass centre onto every blank neighbour |
+| oracle, scenarios, frames | unaffected. No shipped map has a blank field. A neighbour of terrain 0 to 15 keeps the original replacement |
+| persistence | unaffected. The samples are computed for one battle and are not stored |
+
+## 56. A terrain notice with no terrain changes nothing (issue 548)
+
+**Original.** `GetRndResource` reads `FResources[TerrainType]` (`HSEngine.pas` 4541 and 4546). `FResources` is a `TList` (`HSEngine.pas` 701). Terrain -1 reaches `TList.Get` with -1, and that raises a list error. `TAbstractHexagon.ChangeTerrain` (`MAPOBJ.PAS` 709), `TAoWHexagon.ChangeTerrain` (`AoWHex.pas` 123) and `TAbstractRoad.ChangeTerrain` (`MAPOBJ.PAS` 852) enter that call when the sprite's own cell holds a terrain and the notice has none. An error out of a terrain change is a clear bug of the original, so the port does not raise. This answer replaces the behavior that issue 501's fact pinned (`AValueAnswerAgainstAnEmptyNoticeReachesTheResourceLookup`, commit `85aa3694f`).
+
+**Port.** A terrain notice with no terrain changes nothing on the field. The sprite stays, a road stays, and no resource is picked. `GetRandomResource` returns null when the terrain is below 0. `Hex.ChangeTerrain`, `AbstractHexagon.ChangeTerrain` and `AbstractRoad.ChangeTerrain` do not enter the body. A terrain-bound structure stores -1, and a recompute of that stored terrain keeps the image the structure already has. No draw path indexes an image list or a library with -1.
+
+The editor clear brush does not reach the body. Edit mode makes `GetTerrain` return Keep, and the guard stays idle. A play-mode sender does reach it. `GameMap.ChangeTerrain` with -1 stores no terrain and sends the notice to every sprite. A proc change that hands back the stored -1 does the same. Freeze Water's callback tests the stored number (`FreezeWaterTokenEvent.TerrainChanged`, `GlobalTargetSpells.pas` 661), and -1 falls outside the ice terrains. Ice Storm answers snow, the border refuses at hex 0 (`BorderHx.pas` 95), the field returns to -1, and `IceStorm.StormTerrainChanged` tests the stored number (`Storms.pas` 373). Path of Frost tests the stored number the same way (`Troop.PathOfFrostTerrainChanged`, `Unit.PAS` 1066).
+
+| layer | handling |
+|---|---|
+| product tests | `EmptyTerrainNoticeTests.AValueAnswerAgainstAnEmptyNoticeLeavesTheResource` sends the empty notice to a hexagon and a road whose own cell is grass. Both resources stay. `AProcChangeOverAClearedFieldRunsAProductTerrainChangedCallback` runs Freeze Water over a cleared field and places no ice. `AnIceStormGateFailureOverAClearedFieldEndsTheTerrainChangedCallback` ends with the field still clear and the border still in place. `BlankTerrainIndexTests` keeps the stored image through `SetRazed` on a farm, a mine, an altar, a tower, a teleport, a power node, a production place and a city, through `ExplorationSite.Update`, through `BuildingDone`, `ExecuteRebuild` and `ExecuteBuild`, and through `Activate` when no terrain validates |
+| oracle, scenarios, frames | unaffected. No shipped map has a blank field. A notice of terrain 0 to 15 keeps the original replacement |
+| persistence | unaffected. The change adds no stored state |

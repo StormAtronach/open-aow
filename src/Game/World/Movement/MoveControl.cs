@@ -182,7 +182,7 @@ public partial class MoveControl(GameMap owner) : IDisposable
     public int DefaultMoveOnMovePointProc(MapField? mapField, int moveOverCode)
     {
         int overlay = mapField.OverlayType.ToOriginal();
-        int points = MovePointTable[mapField.TerrainNumber][overlay - MovementTables.FirstOverlay];
+        int points = MovePointTable.CostOf(mapField.TerrainNumber, overlayIndex: overlay - MovementTables.FirstOverlay);
         if ((mapField.FieldFlags & MapField.MoveOnFlag) != 0)
         {
             points = mapField.CanMoveOn(this, defaultCode: points, moveOverCode);
@@ -419,7 +419,7 @@ public partial class MoveControl(GameMap owner) : IDisposable
         int points;
         if ((mapField.FieldFlags & _exploredMask) != 0)
         {
-            points = MovePointTable[mapField.TerrainNumber][mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay];
+            points = MovePointTable.CostOf(mapField.TerrainNumber, overlayIndex: mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay);
             if ((mapField.FieldFlags & MapField.MoveOnFlag) != 0)
             {
                 points = mapField.CanMoveOn(this, defaultCode: points, moveOverCode);

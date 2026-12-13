@@ -46,7 +46,7 @@ public partial class Tower(CustomNode owner) : PlayerStructure(owner)
             State &= ~States.Razed;
         }
 
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // Tower.pas:82

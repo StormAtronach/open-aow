@@ -99,7 +99,7 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
     {
         State = value ? State | States.Razed : State & ~States.Razed;
 
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // Teleport.pas:279

@@ -1170,7 +1170,9 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1100
     public virtual void MovedTo(MapField? oldField, MapField newField, int maxCost)
     {
-        int cost = MovePointCost(terrainType: newField.TerrainNumber, overlayType: newField.OverlayType.ToOriginal());
+        int cost = newField.TerrainNumber < 0
+            ? -1
+            : MovePointCost(terrainType: newField.TerrainNumber, overlayType: newField.OverlayType.ToOriginal());
         if (cost < 0)
         {
             cost = maxCost;

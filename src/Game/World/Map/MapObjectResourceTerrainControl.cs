@@ -61,6 +61,11 @@ public class MapObjectResourceTerrainControl(CustomNode owner) : EngineObject(ow
     // HSEngine.pas:4585
     public virtual MapObject? CreateMapObject(int terrainType)
     {
+        if (terrainType < 0)
+        {
+            return null;
+        }
+
         int i = terrainType;
         DelphiList<MapObjectResource> list = Resources[i];
         int count = list.Count;
@@ -79,6 +84,11 @@ public class MapObjectResourceTerrainControl(CustomNode owner) : EngineObject(ow
     // HSEngine.pas:4604
     public virtual MapObject? Place(MapContainer? container, int X, int Y, int L, int terrainType)
     {
+        if (terrainType < 0)
+        {
+            return null;
+        }
+
         MapObject? result = null;
         DelphiList<MapObjectResource> list = Resources[terrainType];
         if (list.Count != 0)
@@ -114,6 +124,11 @@ public class MapObjectResourceTerrainControl(CustomNode owner) : EngineObject(ow
     // HSEngine.pas:4637
     public virtual MapObject? PlaceClass(MapContainer container, int X, int Y, int L, int terrainType, int classId)
     {
+        if (terrainType < 0)
+        {
+            return null;
+        }
+
         MapObject? result = null;
         if (Resources[terrainType].Count != 0)
         {
@@ -147,6 +162,11 @@ public class MapObjectResourceTerrainControl(CustomNode owner) : EngineObject(ow
     // HSEngine.pas:4541
     public MapObjectResource? GetRandomResource(int terrainType, int classId)
     {
+        if (terrainType < 0)
+        {
+            return null;
+        }
+
         DelphiList<MapObjectResource> list = Resources[terrainType];
         MapObjectResource? result;
         if (list.Count != 0)

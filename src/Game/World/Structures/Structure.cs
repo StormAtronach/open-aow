@@ -140,7 +140,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             if (Resource.TerrainBound)
             {
                 TerrainType = info.TerrainNumber;
-                ImageIndex = GetTerrainTypeImage(TerrainType);
+                ApplyStoredTerrainImage();
             }
             else
             {
@@ -611,7 +611,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         _ = log.Release();
         SetRazed(false);
         BuildingPlayer = null;
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // Structur.PAS:1383
@@ -627,7 +627,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             BuildingDays = time.TruncateToByte();
             BuildingPlayer = troop.Player;
             _ = ValidateObservation(troop.Player);
-            ImageIndex = GetTerrainTypeImage(TerrainType);
+            ApplyStoredTerrainImage();
             return true;
         }
         else
@@ -641,7 +641,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     {
         BuildingDays = days.TruncateToByte();
         BuildingPlayer = troop.Player;
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
         _ = ValidateObservation(troop.Player);
         return true;
     }

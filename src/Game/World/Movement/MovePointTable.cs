@@ -53,4 +53,10 @@ public struct MovePointTable
     // offset % 16. The original reads some tables through a view that starts one byte into the table
     // (Cave.pas:269, GlobalTargetSpells.pas:1834), and this names that read.
     public readonly sbyte AtOffset(int offset) => this[offset / OverlayCount][offset % OverlayCount];
+
+    // A field with no terrain stores -1. That row sits in front of the table, and the cost is impassable.
+    // A byte copy of -1 is 255, and that index is impassable too. A terrain of 0 to 15 reads the same
+    // entry as the indexer. The overlay index is already shifted by MovementTables.FirstOverlay.
+    public readonly sbyte CostOf(int terrainType, int overlayIndex)
+        => terrainType is >= 0 and <= 15 ? this[terrainType][overlayIndex] : (sbyte)-1;
 }

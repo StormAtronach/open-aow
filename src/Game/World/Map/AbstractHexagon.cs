@@ -23,10 +23,11 @@ public class AbstractHexagon(CustomNode owner) : MapObject(owner)
     }
 
     // MAPOBJ.PAS:704. The guard compares original numbers, as MAPOBJ.PAS:709 does: Keep and an empty notice are
-    // both -1, so the body stays idle where the original did.
+    // both -1, so the body stays idle where the original did. A notice with no terrain is not a replacement
+    // candidate (issue 548, docs/specs/deviations.md section 56), so a value cell stays as it is.
     public override void ChangeTerrain(in HexSpriteTerrainInfo message)
     {
-        if (message.HexNumber == 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
+        if (message.HexNumber == 0 && message.TerrainNumber >= 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
         {
             MapObjectResourceTerrainControl? control = Resource.TerrainControl;
             if (control is not null)

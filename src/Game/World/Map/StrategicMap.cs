@@ -1506,10 +1506,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     {
         while (_executeEventLogCallBacks.GetCount() > 0)
         {
-            ExecuteEventLogInfo item = _executeEventLogCallBacks.GetItem(0);
-            if (item.Done is not null)
+            ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(0);
+            if (info.Done is not null)
             {
-                item.Done(item.Log);
+                info.Done(info.Log);
             }
 
             _executeEventLogCallBacks.Delete(0);

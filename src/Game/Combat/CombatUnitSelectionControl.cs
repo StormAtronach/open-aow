@@ -371,7 +371,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                     PathStep path = MoveControlSettings.Path[i];
                     PathStep path2 = MoveControlSettings.Path[i];
                     MapField mapField = combatMap.MapContainer.MapLevels[0].Field[path2.Location.X, path.Location.Y];
-                    moveSettings.Path.List[i] = moveSettings.Path.List[i] with { MoveCost = MoveControlSettings.MovePointTable[mapField.TerrainNumber][-1 - MovementTables.FirstOverlay] };
+                    moveSettings.Path.List[i] = moveSettings.Path.List[i] with { MoveCost = MoveControlSettings.MovePointTable.CostOf(mapField.TerrainNumber, overlayIndex: -1 - MovementTables.FirstOverlay) };
                 }
                 else
                 {
@@ -381,7 +381,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                     PathStep path3 = MoveControlSettings.Path[i];
                     PathStep path4 = MoveControlSettings.Path[i];
                     MapField fieldItem = combatMap.MapContainer.MapLevels[0].Field[path4.Location.X, path3.Location.Y];
-                    moveSettings.Path.List[i] = moveSettings.Path.List[i] with { MoveCost = MoveControlSettings.MovePointTable[fieldItem.TerrainNumber][item.OverlayType.ToOriginal() - MovementTables.FirstOverlay] };
+                    moveSettings.Path.List[i] = moveSettings.Path.List[i] with { MoveCost = MoveControlSettings.MovePointTable.CostOf(fieldItem.TerrainNumber, overlayIndex: item.OverlayType.ToOriginal() - MovementTables.FirstOverlay) };
                 }
             }
 
@@ -562,7 +562,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                 }
             }
 
-            cost = MoveControlSettings.MovePointTable[field.TerrainNumber][field.OverlayType.ToOriginal() - MovementTables.FirstOverlay];
+            cost = MoveControlSettings.MovePointTable.CostOf(field.TerrainNumber, overlayIndex: field.OverlayType.ToOriginal() - MovementTables.FirstOverlay);
             if (unitHexSprite.Unit.MovePoints == 0)
             {
                 cost = 0;

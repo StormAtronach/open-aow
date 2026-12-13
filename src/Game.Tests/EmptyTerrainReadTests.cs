@@ -49,7 +49,7 @@ public sealed class EmptyTerrainReadTests
         }
     }
 
-    // CombatRoad.pas:61. Terrain -1 is not the border and the field has no road, so placement is allowed.
+    // CombatRoad.pas:62. Terrain -1 is not the border and the field has no road, so placement is allowed.
     // The getter throws before the conversion.
     [Fact]
     public void CombatRoadCanPlaceOnABlankField()
