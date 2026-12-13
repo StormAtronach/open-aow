@@ -87,7 +87,7 @@ public partial class ExplorationSite : Structure
     // ExploreS.pas:96
     public override int GetTerrainTypeImage(int terrainType)
     {
-        if (!Explored || GetEngine().StrategicMap.Day == 0)
+        if (terrainType < 0 || !Explored || GetEngine().StrategicMap.Day == 0)
         {
             return terrainType;
         }
@@ -119,7 +119,7 @@ public partial class ExplorationSite : Structure
     public override void Update()
     {
         base.Update();
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // ExploreS.pas:93

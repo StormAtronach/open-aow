@@ -76,7 +76,7 @@ public partial class PowerNode : PlayerStructure
             State &= ~States.Razed;
         }
 
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // PowerNode.pas:73

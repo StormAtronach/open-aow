@@ -432,7 +432,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         PathStep path5 = path[i];
                         PathStep path6 = path[i];
                         MapField fieldItem = combatMap.MapContainer.MapLevels[0].Field[path6.Location.X, path5.Location.Y];
-                        path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable[fieldItem.TerrainNumber][mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay] };
+                        path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable.CostOf(fieldItem.TerrainNumber, overlayIndex: mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay) };
                         if (wall is not null)
                         {
                             // { The wall lookup uses the current path point and the no-overlay column. }
@@ -441,7 +441,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 PathStep pathY = path[i];
                                 PathStep pathX = path[i];
                                 MapField item = combatMap.MapContainer.MapLevels[0].Field[pathX.Location.X, pathY.Location.Y];
-                                path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable[item.TerrainNumber][-1 - MovementTables.FirstOverlay] };
+                                path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable.CostOf(item.TerrainNumber, overlayIndex: -1 - MovementTables.FirstOverlay) };
                             }
                             else
                             {
@@ -450,7 +450,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     PathStep pathY = path[i];
                                     PathStep pathX = path[i];
                                     MapField item2 = combatMap.MapContainer.MapLevels[0].Field[pathX.Location.X, pathY.Location.Y];
-                                    path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable[item2.TerrainNumber][-1 - MovementTables.FirstOverlay] };
+                                    path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable.CostOf(item2.TerrainNumber, overlayIndex: -1 - MovementTables.FirstOverlay) };
                                 }
                                 else
                                 {
@@ -488,7 +488,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             PathStep pathY = path[i];
                             PathStep pathX = path[i];
                             MapField item2 = combatMap.MapContainer.MapLevels[0].Field[pathX.Location.X, pathY.Location.Y];
-                            path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable[item2.TerrainNumber][-1 - MovementTables.FirstOverlay] };
+                            path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable.CostOf(item2.TerrainNumber, overlayIndex: -1 - MovementTables.FirstOverlay) };
                         }
                     }
 

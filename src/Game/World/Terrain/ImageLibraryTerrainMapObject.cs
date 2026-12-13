@@ -68,6 +68,12 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
     // ILTer.pas:170
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
+        // An image index below 0 is in front of the library (docs/specs/deviations.md section 56).
+        if (ImageIndex < 0)
+        {
+            return;
+        }
+
         HexGeometry.HexToPixel(StoredHexX, StoredHexY, out int pixelX, out int pixelY);
         if (Resource.ImageSequenceList is null)
         {
@@ -101,7 +107,7 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
     {
         base.Activate();
         TerrainType = GetValidTerrainType(Owner.Owner, StoredHexX, StoredHexY);
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // ILTer.pas:196
@@ -152,7 +158,7 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
             TerrainType = GetValidTerrainType(mapContainer.GetMapLevel(hexLevel), hexX, hexY);
             if (TerrainType >= 0)
             {
-                ImageIndex = GetTerrainTypeImage(TerrainType);
+                ApplyStoredTerrainImage();
                 if (ImageIndex != -1)
                 {
                     if (!EditMode)
@@ -185,6 +191,16 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
 
     // ILTer.pas:126
     public virtual int GetTerrainTypeImage(int terrainType) => terrainType;
+
+    // A stored terrain below 0 is not an image row (docs/specs/deviations.md section 56). The image
+    // already on the object stays.
+    protected void ApplyStoredTerrainImage()
+    {
+        if (TerrainType >= 0)
+        {
+            ImageIndex = GetTerrainTypeImage(TerrainType);
+        }
+    }
 
     // ILTer.pas:84
     public virtual int ForceTerrainType(MapLevel mapLevel, int hexX, int hexY) => -2;

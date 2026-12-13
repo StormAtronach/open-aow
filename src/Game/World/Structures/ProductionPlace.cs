@@ -151,7 +151,7 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
         }
 
         // refresh after either state change
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // PrdPlace.pas:388

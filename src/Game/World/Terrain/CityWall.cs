@@ -98,7 +98,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
         {
             if (HitPoints == 0)
             {
-                moveResult.Code = ((MoveControl)info.Sender).MovePointTable[info.MapField.TerrainNumber][6 - MovementTables.FirstOverlay];
+                moveResult.Code = ((MoveControl)info.Sender).MovePointTable.CostOf(info.MapField.TerrainNumber, overlayIndex: 6 - MovementTables.FirstOverlay);
             }
             else
             {
@@ -129,10 +129,10 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
     public static int StandingWallMoveCost(Troop? troop, in MovePointTable table, int terrain)
     {
         return troop is not null && (troop.GetAbilityEnabled(AbilityId.Flying) || troop.GetAbilityEnabled(AbilityId.PassWall) || troop.GetAbilityEnabled(AbilityId.WallClimbing))
-            ? table[terrain][-1 - MovementTables.FirstOverlay]
+            ? table.CostOf(terrain, overlayIndex: -1 - MovementTables.FirstOverlay)
             : troop is not null && troop.GetAbilityEnabled(AbilityId.Floating)
                 ? -1
-                : table[terrain][8 - MovementTables.FirstOverlay];
+                : table.CostOf(terrain, overlayIndex: 8 - MovementTables.FirstOverlay);
     }
 
     /// <summary>
@@ -160,7 +160,9 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                 ? 1
                 : ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.Floating)
                     ? 0
-                    : ((MoveControl)info.Sender).MovePointTable[info.MapField.TerrainNumber][8 - MovementTables.FirstOverlay] != 0 ? 1 : 0
+                    : info.MapField.TerrainNumber < 0
+                        ? 0
+                        : ((MoveControl)info.Sender).MovePointTable.CostOf(info.MapField.TerrainNumber, overlayIndex: 8 - MovementTables.FirstOverlay) != 0 ? 1 : 0
             : 1;
     }
 

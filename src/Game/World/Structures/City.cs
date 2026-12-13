@@ -427,7 +427,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
 
             Mode = value ? Mode | Modes.Razed : Mode & ~Modes.Razed;
 
-            ImageIndex = GetTerrainTypeImage(TerrainType);
+            ApplyStoredTerrainImage();
             ResetEnchantments();
             UpdateImages();
             UpdateCrops();

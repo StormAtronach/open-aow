@@ -89,7 +89,12 @@ public partial class Cave(CustomNode owner) : Structure(owner)
             };
 
             // { Original dereferences the destination even for an idle entrance. }
-            ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: field, movePoints: ((MoveControl)info.Sender).MovePointTable.AtOffset(1 + (16 * field.TerrainNumber) + field.OverlayType.ToOriginal()));
+            // Issue 548 (docs/specs/deviations.md section 45): a destination with no terrain is not a candidate.
+            // ExecuteExternalMove treats a cost of -1 as the source points, so the call is skipped instead.
+            if (field.TerrainNumber >= 0)
+            {
+                ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: field, movePoints: ((MoveControl)info.Sender).MovePointTable.AtOffset(1 + (16 * field.TerrainNumber) + field.OverlayType.ToOriginal()));
+            }
         }
     }
 
@@ -239,7 +244,9 @@ public partial class Cave(CustomNode owner) : Structure(owner)
         int hexY = HexY;
         int hexX = HexX;
         MapField field = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, l);
-        return army.MoveOnMovePoints(selection, terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()).TruncateToSByte();
+        return field.TerrainNumber < 0
+            ? -1
+            : army.MoveOnMovePoints(selection, terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()).TruncateToSByte();
     }
 
     // Cave.pas:300
@@ -250,6 +257,11 @@ public partial class Cave(CustomNode owner) : Structure(owner)
         int hexY = HexY;
         int hexX = HexX;
         MapField field = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, l);
+        if (field.TerrainNumber < 0)
+        {
+            return 0;
+        }
+
         int result = 0;
         for (int i = 0, last = units.Count - 1; i <= last; i++)
         {

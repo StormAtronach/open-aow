@@ -249,6 +249,12 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     // MAPOBJ.PAS:507
     public void ShowComplexImage(int X, int Y, in LockedSurface lockedSurface, int index, uint offset)
     {
+        // An index below 0 is in front of the list (docs/specs/deviations.md section 56).
+        if (index < 0)
+        {
+            return;
+        }
+
         ImageSequence? sequence = index < ImageSequenceList.Count ? ImageSequenceList.List[index] : null;
 
         while (sequence is not null)

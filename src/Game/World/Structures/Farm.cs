@@ -52,7 +52,7 @@ public partial class Farm(CustomNode owner) : PlayerCropStructure(owner)
         }
 
         UpdateCrops();
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // Farm.pas:59

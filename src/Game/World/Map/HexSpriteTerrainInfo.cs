@@ -5,9 +5,6 @@ namespace Aow.Game.World.Map;
 // { THexagonSprite.ChangeTerrain, TerrainChanged, NeighbourTerrainChanged (12 bytes) }
 public struct HexSpriteTerrainInfo
 {
-    // The terrain of the field, as the message carries it. Reading it while the field has no terrain throws.
-    public readonly TerrainType Terrain => TerrainType ?? throw new InvalidOperationException("The field has no terrain yet.");
-
     // The terrain of the field, or false while the field has no terrain yet.
     public readonly bool TryGetTerrain(out TerrainType terrain)
     {
@@ -15,8 +12,7 @@ public struct HexSpriteTerrainInfo
         return TerrainType is not null;
     }
 
-    // The original terrain number, -1 while the field has no terrain yet. A bridge for numeric callers: the
-    // boundary-parameters sub-pass of issue 331 replaces each read with a typed parameter.
+    // The original terrain number, -1 while the field has no terrain yet.
     public readonly sbyte TerrainNumber => TerrainType.ToOriginal();
 
     // The field's terrain, null while the field has no terrain yet. MapField sets it.
