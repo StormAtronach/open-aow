@@ -9,6 +9,7 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 using static Aow.Rtl.LegacyApplication;
 
@@ -338,6 +339,10 @@ public sealed class AIMoveExecutor : EngineObject
                         multiMove.Events.Add(move);
                         _ = move.Release();
                     }
+                    else if (!GateSwitches.EmulateOriginalBugs)
+                    {
+                        Moves.GetMoves(i).SetUnitStatus(AIMoveExecutorUnitStatus.Failed);
+                    }
                 }
 
                 GetEngine().StrategicMap.TokenManager.GetTokenControl(_player).AddEvent(multiMove);
@@ -358,6 +363,11 @@ public sealed class AIMoveExecutor : EngineObject
                     {
                         Moves.GetMoves(0).SetUnitStatus(AIMoveExecutorUnitStatus.Moving);
                     }
+                }
+                else if (!GateSwitches.EmulateOriginalBugs)
+                {
+                    Moves.GetMoves(0).SetUnitStatus(AIMoveExecutorUnitStatus.Failed);
+                    Status = AIMoveExecutorStatus.Failed;
                 }
 
                 Moves.GetMoves(0).Dispose();

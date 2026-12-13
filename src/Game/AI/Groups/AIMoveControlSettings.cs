@@ -7,6 +7,7 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.AI.Groups;
 
@@ -86,8 +87,9 @@ public class AIMoveControlSettings : EngineObject
         BoardingPoint = BoardingPoint with { X = -1 };
         ArrivalPoint = ArrivalPoint with { X = -1 };
         TransportSource = TransportSource with { X = -1 };
-        // { Original bug: clears the destination Y coordinate instead of X. }
-        TransportDestination = TransportDestination with { Y = -1 };
+        TransportDestination = GateSwitches.EmulateOriginalBugs
+            ? TransportDestination with { Y = -1 }
+            : TransportDestination with { X = -1 };
         MovePoints = -1;
         TransportPath.Clear();
         Destination = new MapCoordinate(-1, -1, -1);

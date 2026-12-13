@@ -13,6 +13,7 @@ using Aow.Game.World.Map;
 
 using Aow.Game.World.Structures;
 
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.AI;
@@ -206,9 +207,8 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
     {
         if (Control.Player.ProductionControls.IndexOf(control) != -1 && control.Status == ProductionControlStatus.Idle)
         {
-            // { Original behavior: affordability uses production prices for research. }
-            int gold = control.UnitProductionGold(index);
-            int mana = control.UnitProductionMana(index);
+            int gold = GateSwitches.EmulateOriginalBugs ? control.UnitProductionGold(index) : control.UnitResearchGold(index);
+            int mana = GateSwitches.EmulateOriginalBugs ? control.UnitProductionMana(index) : control.UnitResearchMana(index);
             if (Control.Player.AIBudget.RequestProductionExpense(gold, goldUpkeep: 0, mana, manaUpkeep: 0))
             {
                 if (control.ResearchUnit(index, queue: false))
