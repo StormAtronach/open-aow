@@ -10,6 +10,7 @@ using Aow.Game.Session;
 
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 using static Aow.Rtl.DelphiAssert;
 
@@ -214,14 +215,31 @@ public sealed partial class AIExecutor(CustomNode owner) : EngineObject(owner)
                                     int index = _players.IndexOf((byte)PlayerIdExtensions.ToOriginal(Player));
                                     index += 1;
                                     _playerProcessCycles = 0;
-                                    // { Original behavior: Index = Count is not wrapped here. }
-                                    if (index > _players.Count)
+                                    // AI.pas:997. After the last driven player the index equals the count.
+                                    // The original test uses > and the read returns player 0.
+                                    // The port wraps to the first driven player. An empty list keeps the player
+                                    // DeactivatePlayer already cleared. Under the switch the read returns player 0
+                                    // (deviations.md section 30).
+                                    if (_players.Count == 0)
                                     {
-                                        index = 0;
+                                        if (GateSwitches.EmulateOriginalBugs)
+                                        {
+                                            Player = PlayerId.FromOriginal((sbyte)_players.ItemOrDefault(index, defaultValue: (byte)0));
+                                        }
                                     }
+                                    else
+                                    {
+                                        bool pastLast = GateSwitches.EmulateOriginalBugs ? index > _players.Count : index >= _players.Count;
+                                        if (pastLast)
+                                        {
+                                            index = 0;
+                                        }
 
-                                    // After the last driven player the index is Count, and the read past the end gives player 0, as TByteList.Get does.
-                                    Player = PlayerId.FromOriginal((sbyte)_players.ItemOrDefault(index, defaultValue: (byte)0));
+                                        byte nextPlayer = GateSwitches.EmulateOriginalBugs
+                                            ? _players.ItemOrDefault(index, defaultValue: (byte)0)
+                                            : _players[index];
+                                        Player = PlayerId.FromOriginal((sbyte)nextPlayer);
+                                    }
                                 }
                             }
 
