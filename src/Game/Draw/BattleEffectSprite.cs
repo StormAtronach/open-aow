@@ -105,7 +105,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
             effect = null;
             Point3D? pathY = Path[Frame];
             HexGeometry.PixelToHex(Path[Frame].X, vertical: pathY.Y, out i, out j);
-            if (CombatMap.Current.MapContainer.MapLevels[0].Field[i, j].Terrain == TerrainType.Water)
+            if (CombatMap.Current.MapContainer.MapLevels[0].Field[i, j].TerrainNumber == TerrainType.Water.ToOriginal())
             {
                 effect = CombatMap.Current.AddEffect(BattleEffectType.HitWater);
             }

@@ -1635,7 +1635,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
             pixelY = pixelY - ViewPixelY - 4 + 4;
             for (int y = ViewHexY; y <= maxY; y++, pixelY += 32)
             {
-                if (level.GetField(x, y).Terrain != TerrainType.Border)
+                // AoWHSMap.PAS:659. The border test reads the stored terrain number, and -1 is not the border.
+                if (level.GetField(x, y).TerrainNumber != TerrainType.Border.ToOriginal())
                 {
                     GetEngine().GamePack.FlagControl.Flags[7].Show(pixelX, pixelY, lockedSurface: surface);
                 }

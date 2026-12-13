@@ -786,7 +786,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
 
         Obstacles.Clear();
         TacticalBattleUnitHexSprite? unitHexSprite = TacticalBattleUnitHexSprite;
-        if (Creator.GetEngine().CombatMap.MapContainer.MapLevels[0].Field[X, Y].Terrain != TerrainType.Border)
+        if (Creator.GetEngine().CombatMap.MapContainer.MapLevels[0].Field[X, Y].TerrainNumber != TerrainType.Border.ToOriginal())
         {
             int range;
             if (unitHexSprite.SelectedAbility == 52)

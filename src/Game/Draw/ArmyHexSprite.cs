@@ -538,7 +538,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
             HexGeometry.CenterHexNumberToHex(HexX, hexY, hexNumber: direction, ref x, ref y);
             if (x >= 0 && y >= 0 && x < level.Width && y < level.Height)
             {
-                if (level.GetField(x, y).Terrain == TerrainType.Earth)
+                if (level.GetField(x, y).TerrainNumber == TerrainType.Earth.ToOriginal())
                 {
                     if (GamePack.Current.AbilityControl[AbilityId.Tunneling].ImageSequences.GetImageSequence(0) is not null)
                     {

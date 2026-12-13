@@ -1196,7 +1196,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             }
         }
 
-        if (newField.Terrain == TerrainType.Earth)
+        if (newField.TerrainNumber == TerrainType.Earth.ToOriginal())
         {
             _ = strategicMap.ChangeTerrain(null, newField.HexX, newField.HexY, L: newField.HexLevel, radius: 0, terrainType: (int)TerrainType.Dirt);
         }
@@ -1888,7 +1888,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             if (walk.X >= 0 && walk.X < level.Width && walk.Y >= 0 && walk.Y < level.Height)
             {
                 MapField field = level.GetField(walk.X, walk.Y);
-                if (field.Terrain != TerrainType.Border)
+                if (field.TerrainNumber != TerrainType.Border.ToOriginal())
                 {
                     for (int player = 1, last = GetEngine().StrategicMap.Players.Count - 1; player <= last; player++)
                     {
@@ -1979,7 +1979,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         if (hexX > -1)
         {
             MapField field = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, hexLevel);
-            if (field.Terrain is TerrainType.Ice or TerrainType.UndergroundIce)
+            if (field.TerrainNumber is (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundIce)
             {
                 FrozenWaterHexSprite ice = field.FindOwnedHexSprite<FrozenWaterHexSprite>();
                 if (ice is not null)
