@@ -1,4 +1,5 @@
 using System.Globalization;
+using Aow.Rtl;
 
 namespace Aow.Game.Combat;
 
@@ -79,4 +80,19 @@ internal static class TacticalArithmetic
     // Delphi Abs on an Integer compiles to cdq, xor and sub with no overflow check, even in a
     // {$Q+} unit, so the minimum value comes back unchanged. Math.Abs throws on that value.
     public static int Abs(int value) => value == int.MinValue ? int.MinValue : Math.Abs(value);
+
+    // A message-only handler. An overflow writes one warning that names the procedure, the
+    // operation and the operands, and skips the rest of its try. Every other exception calls
+    // MessageBox with the dialog text and caption the original shows.
+    internal static void HandleMessageOnlyCatch(Exception exception, string dialogText, string caption)
+    {
+        if (exception is TacticalArithmeticOverflowException)
+        {
+            HostLog.Warning(RtlHost.Logger, text: exception.Message);
+        }
+        else
+        {
+            _ = RtlHost.MessageBox(0, text: dialogText, caption: caption, flags: 0);
+        }
+    }
 }

@@ -128,7 +128,7 @@ public sealed partial class TitleWindow(UIContext ui) : UIModule(ui)
     {
         VideoDialog.SetVideoSize(dialog.UI.VideoDialog, 640, 480);
         VideoDialog.SetVideoMode(dialog.UI.VideoDialog, fullScreen: VideoDialog.ScreenMode.Title);
-        dialog.UI.VideoDialog.ApplyBtnClick();
+        dialog.UI.VideoDialog.ApplySelectedMode();
         dialog.MainWindow.Visible = true;
         dialog.TitlePanel.Visible = false;
         dialog.SplashPanel.ImageLibraryTexture = dialog.DemoImages;

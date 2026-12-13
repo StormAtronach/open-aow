@@ -321,7 +321,7 @@ public class CombatUnit : CombatObject
         base.Initialize(combat);
         if (Troop is Leader)
         {
-            _ = combat.CombatData.InvolvedLeaders.Add(CombatPlayer.TruncateToByte());
+            combat.CombatData.InvolvedLeaders.Add(CombatPlayer.TruncateToByte());
         }
     }
 
@@ -557,7 +557,7 @@ public class CombatUnit : CombatObject
         ResetTargets();
         if (Troop is Leader)
         {
-            _ = Combat.CombatData.DefeatedLeaders.Add(CombatPlayer.TruncateToByte());
+            Combat.CombatData.DefeatedLeaders.Add(CombatPlayer.TruncateToByte());
         }
 
         Combat.ObjectDestroyed(this);
@@ -593,7 +593,7 @@ public class CombatUnit : CombatObject
             ResetTargets();
             if (Troop is Leader)
             {
-                _ = Combat.CombatData.DefeatedLeaders.Add(CombatPlayer.TruncateToByte());
+                Combat.CombatData.DefeatedLeaders.Add(CombatPlayer.TruncateToByte());
             }
 
             Combat.ObjectDestroyed(this);

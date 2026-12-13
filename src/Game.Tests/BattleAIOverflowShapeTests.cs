@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Globalization;
 using System.Reflection;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
+using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
@@ -11,9 +13,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Aow.Game.Tests;
 
-// Issue 496 pass B. One case for each handler shape the rules procedures use.
-// Propagating sites let the exception leave. A message-only handler skips the rest of its try and
-// writes one warning. A destination stored before the raise keeps the wrapped value.
+// Issue 496. Pass B has one case for each handler shape the rules procedures use.
+// Pass C adds the ranged Execute delay, the one message-only site in the move and strike commands.
+// Propagating sites let the exception leave. An overflow in a message-only handler skips the rest
+// of its try and writes one warning. Any other exception in that handler calls MessageBox.
+// A destination stored before the raise keeps the wrapped value.
 [Collection("Engine")]
 [EngineState]
 public sealed class BattleAIOverflowShapeTests
@@ -99,7 +103,7 @@ public sealed class BattleAIOverflowShapeTests
         // A continue goes on to 24 strikes and three move costs.
         Assert.Equal(unchecked((int)(-11L * term)), actual: value);
         Assert.Equal(3, actual: result);
-        string expected = FormattableString.Invariant($"MakeTerrainPath sub {-10 * term} {term}");
+        string expected = FormattableString.Invariant($"TCAI.MakeTerrainPath sub {-10 * term} {term}");
         Assert.Contains(expected, collection: warnings);
     }
 
@@ -116,7 +120,7 @@ public sealed class BattleAIOverflowShapeTests
 
         OverflowException exception = Assert.ThrowsAny<OverflowException>(() => battleAI.TacticalBattleDamageValueToDamageEvaluation(-2_000_000_000, damageValue2: 2_000_000_000, source: source, target: target));
 
-        Assert.Equal("tcDVtoDEV sub -2000000000 2000000000", actual: exception.Message);
+        Assert.Equal("TCAI.tcDVtoDEV sub -2000000000 2000000000", actual: exception.Message);
     }
 
     [Fact]
@@ -129,7 +133,7 @@ public sealed class BattleAIOverflowShapeTests
 
         OverflowException exception = Assert.ThrowsAny<OverflowException>(() => arena.BattleAI.TacticalBattleDamageValueToDamageEvaluation(1, damageValue2: 0, source: source, target: target));
 
-        Assert.Equal("tcDVtoDEV mul 1500000000 2", actual: exception.Message);
+        Assert.Equal("TCAI.tcDVtoDEV mul 1500000000 2", actual: exception.Message);
     }
 
     [Fact]
@@ -141,7 +145,7 @@ public sealed class BattleAIOverflowShapeTests
 
         OverflowException exception = Assert.ThrowsAny<OverflowException>(() => arena.BattleAI.UnitSafe(unit, x: 0, y: 0));
 
-        Assert.Equal("UnitSafe mul 200000000 20", actual: exception.Message);
+        Assert.Equal("TCAI.UnitSafe mul 200000000 20", actual: exception.Message);
     }
 
     // The two CheckUnit sums that feed Abs reach the minimum value without an overflow. Delphi Abs
@@ -193,19 +197,117 @@ public sealed class BattleAIOverflowShapeTests
 
         Assert.Equal(int.MinValue, actual: HeroMoves(arena.BattleAI));
         Assert.Equal(0, actual: MoveCount(arena.BattleAI));
-        Assert.Contains("CheckUnit add 2147483647 1", collection: warnings);
+        Assert.Contains("TCAI.CheckUnit add 2147483647 1", collection: warnings);
     }
 
+    [Fact]
+    public void RangedExecuteDelayOverflowWarnsAndStoresTheWrap()
+    {
+        using Arena arena = new();
+        TacticalBattleUnit unit = arena.PlaceMover(strength: 1, hitPoints: 10);
+        arena.PlaceOnMap(unit, x: 2, y: 2);
+        CombatAbilityRangedTokenEvent token = new(null) { Holder = EngineFixture.Engine };
+        SetField(token, name: "_state", value: 1);
+        SetField(token, name: "_delay", value: int.MinValue);
+        SetField(token, name: "_strikeCount", value: 1);
+        SetField(token, name: "_strikeIndex", value: 0);
+        SetField(token, name: "_effectType", value: BattleEffectType.Arrow);
+        SetField(token, name: "_unit", value: unit);
+        List<string> warnings = [];
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
+        using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
+
+        _ = token.Execute(null!);
+
+        Assert.Contains(warnings, filter: static warning => warning.Contains("TCAbRangedTE.Execute sub -2147483648 1", comparisonType: StringComparison.Ordinal));
+        Assert.Equal(int.MaxValue, actual: Field<int>(token, name: "_delay"));
+        Assert.Equal(0, actual: Field<int>(token, name: "_strikeIndex"));
+    }
+
+    // A null unit in state 1 throws inside the Token Execute try. That exception is not an overflow,
+    // so the dialog host still receives the original text and caption. The delay overflow in the
+    // same try writes the warning and does not open a dialog.
+    [Fact]
+    public void RangedExecuteOverflowWritesTheWarningAndANullUnitReachesTheDialog()
+    {
+        using Arena arena = new();
+        RecordingDialogs dialogs = new();
+        IDialogService? previous = RtlHost.Dialogs;
+        RtlHost.Dialogs = dialogs;
+        try
+        {
+            CombatAbilityRangedTokenEvent token = new(null) { Holder = EngineFixture.Engine, AbilityId = AbilityId.SpellCasting, SpellId = 4 };
+            SetField(token, name: "_state", value: 1);
+            SetField(token, name: "_strikeCount", value: 1);
+            SetField(token, name: "_strikeIndex", value: 0);
+            string caption = $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(token.AbilityId).ToString(CultureInfo.InvariantCulture)}/{token.SpellId.ToString(CultureInfo.InvariantCulture)}";
+            List<string> warnings = [];
+            using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
+            using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
+
+            _ = token.Execute(null!);
+
+            Assert.Contains(dialogs.Requests, filter: request => request.Text == "Error during Token Execute" && request.Caption == caption && request.Flags == 0);
+            Assert.DoesNotContain(warnings, filter: warning => warning.Contains("Error during Token Execute", comparisonType: StringComparison.Ordinal));
+
+            CombatAbilityRangedTokenEvent overflow = new(null) { Holder = EngineFixture.Engine };
+            TacticalBattleUnit unit = arena.PlaceMover(strength: 1, hitPoints: 10);
+            arena.PlaceOnMap(unit, x: 2, y: 2);
+            SetField(overflow, name: "_state", value: 1);
+            SetField(overflow, name: "_delay", value: int.MinValue);
+            SetField(overflow, name: "_strikeCount", value: 1);
+            SetField(overflow, name: "_strikeIndex", value: 0);
+            SetField(overflow, name: "_effectType", value: BattleEffectType.Arrow);
+            SetField(overflow, name: "_unit", value: unit);
+            int dialogCount = dialogs.Requests.Count;
+
+            _ = overflow.Execute(null!);
+
+            Assert.Equal(dialogCount, actual: dialogs.Requests.Count);
+            Assert.Contains(warnings, filter: static warning => warning.Contains("TCAbRangedTE.Execute sub -2147483648 1", comparisonType: StringComparison.Ordinal));
+            Assert.Equal(int.MaxValue, actual: Field<int>(overflow, name: "_delay"));
+            Assert.Equal(0, actual: Field<int>(overflow, name: "_strikeIndex"));
+        }
+        finally
+        {
+            RtlHost.Dialogs = previous;
+        }
+    }
+
+    private static FieldInfo RequireField(Type type, string name)
+    {
+        FieldInfo? field = type.GetField(name, bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.True(field is not null, userMessage: name);
+        return field;
+    }
+
+    private static void SetField(object target, string name, object value)
+        => RequireField(target.GetType(), name).SetValue(obj: target, value: value);
+
+    private static T Field<T>(object target, string name)
+        => (T)RequireField(target.GetType(), name).GetValue(target)!;
+
     private static void SetHeroMoves(BattleAI battleAI, int value)
-        => typeof(BattleAI).GetField(name: "_heroMoves", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(obj: battleAI, value: value);
+        => RequireField(typeof(BattleAI), name: "_heroMoves").SetValue(obj: battleAI, value: value);
 
     private static int HeroMoves(BattleAI battleAI)
-        => (int)typeof(BattleAI).GetField(name: "_heroMoves", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(battleAI)!;
+        => (int)RequireField(typeof(BattleAI), name: "_heroMoves").GetValue(battleAI)!;
 
     private static int MoveCount(BattleAI battleAI)
     {
-        object moves = typeof(BattleAI).GetField(name: "_moves", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(battleAI)!;
+        object moves = RequireField(typeof(BattleAI), name: "_moves").GetValue(battleAI)!;
         return ((IList)moves).Count;
+    }
+
+    private sealed class RecordingDialogs : IDialogService
+    {
+        public List<DialogRequest> Requests { get; } = [];
+
+        public int Show(DialogRequest request)
+        {
+            Requests.Add(request);
+            return request.DefaultResult;
+        }
     }
 
     private sealed class ScriptedTroop(int attack, int damage, int hitPoints) : Troop(null)

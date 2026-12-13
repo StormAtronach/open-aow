@@ -11,6 +11,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.AI.Groups;
@@ -79,6 +80,11 @@ public class AIGroupProductionControl : AIGroupTask
     {
         _control = control;
         _remainingStrength = ProduceStrength;
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            Array.Copy(_produceStrengths, destinationArray: _remainingStrengths, length: _produceStrengths.Length);
+        }
+
         UpdateCompletion();
         return true;
     }
@@ -118,8 +124,7 @@ public class AIGroupProductionControl : AIGroupTask
                                 index += 1;
                             }
 
-                            // { Original passes the last eligible index, not the candidate count. }
-                            index = GetEngine().StrategicMap.Random(index);
+                            index = GetEngine().StrategicMap.Random(ProductionCandidateDrawCount(index));
                             AddProduction(_producibleUnits.GetUnitProductions(index));
                             if (!_multiple)
                             {
@@ -213,10 +218,14 @@ public class AIGroupProductionControl : AIGroupTask
                 {
                     DamageType d = (DamageType)dOrdinal;
                     useful = _remainingStrengths[(int)d] > 0 && unit.GetStrength(d) > 0;
-                    // { Original bug: a useful per-type strength returns the initial -1 priority. }
                     if (useful)
                     {
-                        return result;
+                        if (GateSwitches.EmulateOriginalBugs)
+                        {
+                            return result;
+                        }
+
+                        break;
                     }
                 }
 
@@ -327,9 +336,8 @@ public class AIGroupProductionControl : AIGroupTask
         _ = Productions.AddChild(production);
         _gold += production.Gold;
         _mana += production.Mana;
-        // { Original bug: upkeep is based on total costs rather than accumulated upkeep. }
-        _goldUpkeep = _gold + production.GoldUpkeep;
-        _manaUpkeep = _mana + production.ManaUpkeep;
+        _goldUpkeep = GateSwitches.EmulateOriginalBugs ? _gold + production.GoldUpkeep : _goldUpkeep + production.GoldUpkeep;
+        _manaUpkeep = GateSwitches.EmulateOriginalBugs ? _mana + production.ManaUpkeep : _manaUpkeep + production.ManaUpkeep;
         for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
         {
             DamageType d = (DamageType)dOrdinal;
@@ -392,6 +400,11 @@ public class AIGroupProductionControl : AIGroupTask
         ProduceStrength = 0;
         _damageTypes = AbilityRules.AllDamageTypes & ~DamageTypes.Wall;
         Array.Clear(_produceStrengths);
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            Array.Clear(_remainingStrengths);
+        }
+
         _moveTypes = MoveTypes.Walking | MoveTypes.Flying;
         Complete = false;
         Mode = AIGroupProductionControlMode.AutoProduce;
@@ -511,6 +524,9 @@ public class AIGroupProductionControl : AIGroupTask
     }
 
     private static int CompareProducibleUnits(AIGroupUnitProduction item1, AIGroupUnitProduction item2) => item2.Priority - item1.Priority;
+
+    internal static int ProductionCandidateDrawCount(int lastEligibleIndex)
+        => GateSwitches.EmulateOriginalBugs ? lastEligibleIndex : lastEligibleIndex + 1;
 }
 
 public enum AIGroupProductionControlMode : byte

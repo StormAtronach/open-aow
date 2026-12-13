@@ -134,8 +134,19 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     private string _password = "";
     private DelphiStringList? _messages;
 
-    public DiplomaticRelationList LegacyRelations { get; }
-    public DiplomaticRelationList LegacyNewRelations { get; }
+    /// <summary>
+    /// The relations of an old save, by player index, read on load only and never saved. A player
+    /// past the items is Unknown. The stored default is not kept: nothing reads it.
+    /// </summary>
+    public List<byte> LegacyRelations { get; }
+
+    /// <summary>
+    /// The relations of an old save that <see cref="PlayerDiplomaticRelations"/> takes over after
+    /// the load, read on load only and never saved. The load resets the default to Unknown, so the
+    /// stored default is not kept.
+    /// </summary>
+    public List<byte> LegacyNewRelations { get; }
+
     public PlayerDiplomaticRelations DiplomaticRelations { get; }
 
     public GameOverStatus GameOverStatus { get; private set; }
@@ -431,7 +442,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         GameOverStatus = persister.Enum("GameOverStatus", value: GameOverStatus);
         if (persister.Loading)
         {
-            persister.ByteList(name: "LegacyNewRelations", list: LegacyNewRelations);
+            _ = persister.ByteList(name: "LegacyNewRelations", list: LegacyNewRelations, defaultValue: (byte)DiplomaticRelation.Unknown);
         }
 
         MoraleValue = persister.UnsignedByte(name: "MoraleValue", value: MoraleValue.TruncateToSByte());
@@ -466,13 +477,12 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         {
             SetRace(PlayerRace);
             EventLogbook.Player = PlayerIndex;
-            LegacyNewRelations.Default = (int)DiplomaticRelation.Unknown;
         }
 
         persister.Lines(name: "Messages", lines: _messages);
         if (persister.Loading)
         {
-            persister.ByteList(name: "LegacyRelations", list: LegacyRelations);
+            _ = persister.ByteList(name: "LegacyRelations", list: LegacyRelations, defaultValue: (byte)DiplomaticRelation.Unknown);
         }
 
         EmergingHeroId = persister.Int32("EmergingHeroId", value: EmergingHeroId);
@@ -1818,7 +1828,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
         public override void Accepted(DiplomaticAction action) => ReturnToSource(action);
 
-        public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, ByteList idealPeace, ByteList idealWar)
+        public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
         {
             string errorText = "";
             _ = relation is DiplomaticRelation.Peace or DiplomaticRelation.Alliance
@@ -1904,7 +1914,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         public override DiplomaticActionReaction RejectReaction(DiplomaticAction action)
             => Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.Alliance ? DiplomaticActionReaction.Reject : DiplomaticActionReaction.Ignore;
 
-        public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, ByteList idealPeace, ByteList idealWar)
+        public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
         {
             string errorText = "";
             _ = Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) != DiplomaticRelation.Alliance
@@ -1975,7 +1985,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         public override DiplomaticActionReaction RejectReaction(DiplomaticAction action)
             => Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) != DiplomaticRelation.War ? DiplomaticActionReaction.Reject : DiplomaticActionReaction.Ignore;
 
-        public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, ByteList idealPeace, ByteList idealWar)
+        public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
         {
             string errorText = "";
             _ = Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.War

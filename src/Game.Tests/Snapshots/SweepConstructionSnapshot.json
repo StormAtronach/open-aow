@@ -8199,20 +8199,8 @@
             "$type": "Aow.Game.World.Hexes.HexBridge",
             "EngineObject._owner": null,
             "HexBridge.Direction": -1,
-            "HexBridge._sideA": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": []
-            },
-            "HexBridge._sideB": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.HexBridge._sideA.ByteList._list"
-            },
+            "HexBridge._sideA": [],
+            "HexBridge._sideB": [],
             "HexBridge._terrain": 0,
             "MapObject.Status": 0,
             "MapObject._resource": null,
@@ -8232,20 +8220,8 @@
             "$type": "Aow.Game.World.Hexes.HexBridge",
             "EngineObject._owner": "$owner",
             "HexBridge.Direction": -1,
-            "HexBridge._sideA": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": []
-            },
-            "HexBridge._sideB": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.HexBridge._sideA.ByteList._list"
-            },
+            "HexBridge._sideA": [],
+            "HexBridge._sideB": [],
             "HexBridge._terrain": 0,
             "MapObject.Status": 0,
             "MapObject._resource": null,
@@ -8261,20 +8237,8 @@
               "$type": "Aow.Game.World.Hexes.HexBridge",
               "EngineObject._owner": "$owner",
               "HexBridge.Direction": -1,
-              "HexBridge._sideA": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": []
-              },
-              "HexBridge._sideB": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.HexBridge._sideA.ByteList._list"
-              },
+              "HexBridge._sideA": [],
+              "HexBridge._sideB": [],
               "HexBridge._terrain": 0,
               "MapObject.Status": 0,
               "MapObject._resource": null,

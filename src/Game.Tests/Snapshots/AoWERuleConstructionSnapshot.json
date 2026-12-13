@@ -100,13 +100,7 @@
         "AIExecutor.ProcessCycles": 0,
         "AIExecutor.Status": 0,
         "AIExecutor._playerProcessCycles": 0,
-        "AIExecutor._players": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "AIExecutor._players": [],
         "AIExecutor._processStarted": 0,
         "AIExecutor._processTime": 5000,
         "AIExecutor._processTimeMode": 0,
@@ -3594,8 +3588,8 @@
         "AIMoveControlSettings.TransportDestination": {
           "$type": "Aow.Game.World.Map.MapCoordinate",
           "MapCoordinate.MapLevel": 0,
-          "MapCoordinate.X": 0,
-          "MapCoordinate.Y": -1
+          "MapCoordinate.X": -1,
+          "MapCoordinate.Y": 0
         },
         "AIMoveControlSettings.TransportPath": {
           "$type": "Aow.Game.World.Movement.MovePath",
@@ -9467,23 +9461,13 @@
           },
           "CombatData.CombatResult": 0,
           "CombatData.CurrentPlayer": 0,
-          "CombatData.DefeatedLeaders": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          },
+          "CombatData.DefeatedLeaders": [],
+          "CombatData.DefeatedLeadersDefault": 0,
           "CombatData.DefenderPlayer": 0,
           "CombatData.Header": "",
           "CombatData.ImmunityTypes": 0,
-          "CombatData.InvolvedLeaders": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.InvolvedLeaders": [],
+          "CombatData.InvolvedLeadersDefault": 0,
           "CombatData.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": 0,
@@ -9513,13 +9497,8 @@
             0,
             0
           ],
-          "CombatData.TurnOrder": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.TurnOrder": [],
+          "CombatData.TurnOrderDefault": 0,
           "CombatData.Wall": null,
           "CombatData.WallBreached": false,
           "CombatData.WallType": 0,
@@ -9561,23 +9540,13 @@
             },
             "CombatData.CombatResult": 0,
             "CombatData.CurrentPlayer": 0,
-            "CombatData.DefeatedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.DefeatedLeaders": [],
+            "CombatData.DefeatedLeadersDefault": 0,
             "CombatData.DefenderPlayer": 0,
             "CombatData.Header": "",
             "CombatData.ImmunityTypes": 0,
-            "CombatData.InvolvedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.InvolvedLeaders": [],
+            "CombatData.InvolvedLeadersDefault": 0,
             "CombatData.Location": {
               "$type": "Aow.Game.World.Map.MapCoordinate",
               "MapCoordinate.MapLevel": 0,
@@ -9607,13 +9576,8 @@
               0,
               0
             ],
-            "CombatData.TurnOrder": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.TurnOrder": [],
+            "CombatData.TurnOrderDefault": 0,
             "CombatData.Wall": null,
             "CombatData.WallBreached": false,
             "CombatData.WallType": 0,
@@ -9639,23 +9603,13 @@
             },
             "CombatData.CombatResult": 0,
             "CombatData.CurrentPlayer": 0,
-            "CombatData.DefeatedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.DefeatedLeaders": [],
+            "CombatData.DefeatedLeadersDefault": 0,
             "CombatData.DefenderPlayer": 0,
             "CombatData.Header": "",
             "CombatData.ImmunityTypes": 0,
-            "CombatData.InvolvedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.InvolvedLeaders": [],
+            "CombatData.InvolvedLeadersDefault": 0,
             "CombatData.Location": {
               "$type": "Aow.Game.World.Map.MapCoordinate",
               "MapCoordinate.MapLevel": 0,
@@ -9685,13 +9639,8 @@
               0,
               0
             ],
-            "CombatData.TurnOrder": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.TurnOrder": [],
+            "CombatData.TurnOrderDefault": 0,
             "CombatData.Wall": null,
             "CombatData.WallBreached": false,
             "CombatData.WallType": 0,
@@ -9771,13 +9720,8 @@
         "Campaign.FileName": "",
         "Campaign.NextScenarioId": -1,
         "Campaign.PlayMode": 2,
-        "Campaign.RaceHistory": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "Campaign.RaceHistory": [],
+        "Campaign.RaceHistoryDefault": 0,
         "Campaign.ScenarioStarted": false,
         "Campaign.Scenarios": {
           "$type": "Aow.Game.Session.AoWCampaignScenarioList",
@@ -9790,7 +9734,7 @@
         },
         "Campaign.Stream": {
           "$type": "System.IO.MemoryStream",
-          "MemoryStream._buffer": "$ref:$.Campaign.RaceHistory.ByteList._list",
+          "MemoryStream._buffer": [],
           "MemoryStream._capacity": 0,
           "MemoryStream._expandable": true,
           "MemoryStream._exposable": true,
@@ -9831,13 +9775,7 @@
           "CampaignTransferSettings.Leader": null,
           "CampaignTransferSettings.SelectedHeroes": [],
           "CampaignTransferSettings.SelectedItems": [],
-          "CampaignTransferSettings.SelectedSpheres": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.Campaign.RaceHistory.ByteList._list"
-          },
+          "CampaignTransferSettings.SelectedSpheres": [],
           "CampaignTransferSettings.SelectedTransferGold": 0,
           "CampaignTransferSettings.SelectedTransferMana": 0,
           "CampaignTransferSettings.SelectedUnits": [],
@@ -9909,13 +9847,7 @@
         "CampaignTransferSettings.Leader": null,
         "CampaignTransferSettings.SelectedHeroes": [],
         "CampaignTransferSettings.SelectedItems": [],
-        "CampaignTransferSettings.SelectedSpheres": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "CampaignTransferSettings.SelectedSpheres": [],
         "CampaignTransferSettings.SelectedTransferGold": 0,
         "CampaignTransferSettings.SelectedTransferMana": 0,
         "CampaignTransferSettings.SelectedUnits": [],
@@ -10216,23 +10148,13 @@
         },
         "CombatData.CombatResult": 0,
         "CombatData.CurrentPlayer": 0,
-        "CombatData.DefeatedLeaders": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "CombatData.DefeatedLeaders": [],
+        "CombatData.DefeatedLeadersDefault": 0,
         "CombatData.DefenderPlayer": 0,
         "CombatData.Header": "",
         "CombatData.ImmunityTypes": 0,
-        "CombatData.InvolvedLeaders": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": "$ref:$.CombatData.DefeatedLeaders.ByteList._list"
-        },
+        "CombatData.InvolvedLeaders": [],
+        "CombatData.InvolvedLeadersDefault": 0,
         "CombatData.Location": {
           "$type": "Aow.Game.World.Map.MapCoordinate",
           "MapCoordinate.MapLevel": 0,
@@ -10262,13 +10184,8 @@
           0,
           0
         ],
-        "CombatData.TurnOrder": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": "$ref:$.CombatData.DefeatedLeaders.ByteList._list"
-        },
+        "CombatData.TurnOrder": [],
+        "CombatData.TurnOrderDefault": 0,
         "CombatData.Wall": null,
         "CombatData.WallBreached": false,
         "CombatData.WallType": 0,
@@ -10311,23 +10228,13 @@
           },
           "CombatData.CombatResult": 0,
           "CombatData.CurrentPlayer": 0,
-          "CombatData.DefeatedLeaders": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          },
+          "CombatData.DefeatedLeaders": [],
+          "CombatData.DefeatedLeadersDefault": 0,
           "CombatData.DefenderPlayer": 0,
           "CombatData.Header": "",
           "CombatData.ImmunityTypes": 0,
-          "CombatData.InvolvedLeaders": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.CombatLogbook.FinalData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.InvolvedLeaders": [],
+          "CombatData.InvolvedLeadersDefault": 0,
           "CombatData.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": 0,
@@ -10357,13 +10264,8 @@
             0,
             0
           ],
-          "CombatData.TurnOrder": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.CombatLogbook.FinalData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.TurnOrder": [],
+          "CombatData.TurnOrderDefault": 0,
           "CombatData.Wall": null,
           "CombatData.WallBreached": false,
           "CombatData.WallType": 0,
@@ -10389,23 +10291,13 @@
           },
           "CombatData.CombatResult": 0,
           "CombatData.CurrentPlayer": 0,
-          "CombatData.DefeatedLeaders": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.CombatLogbook.FinalData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.DefeatedLeaders": [],
+          "CombatData.DefeatedLeadersDefault": 0,
           "CombatData.DefenderPlayer": 0,
           "CombatData.Header": "",
           "CombatData.ImmunityTypes": 0,
-          "CombatData.InvolvedLeaders": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.CombatLogbook.FinalData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.InvolvedLeaders": [],
+          "CombatData.InvolvedLeadersDefault": 0,
           "CombatData.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": 0,
@@ -10435,13 +10327,8 @@
             0,
             0
           ],
-          "CombatData.TurnOrder": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.CombatLogbook.FinalData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.TurnOrder": [],
+          "CombatData.TurnOrderDefault": 0,
           "CombatData.Wall": null,
           "CombatData.WallBreached": false,
           "CombatData.WallType": 0,
@@ -10831,23 +10718,13 @@
             },
             "CombatData.CombatResult": 0,
             "CombatData.CurrentPlayer": 0,
-            "CombatData.DefeatedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": []
-            },
+            "CombatData.DefeatedLeaders": [],
+            "CombatData.DefeatedLeadersDefault": 0,
             "CombatData.DefenderPlayer": 0,
             "CombatData.Header": "",
             "CombatData.ImmunityTypes": 0,
-            "CombatData.InvolvedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.CombatViewer.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.InvolvedLeaders": [],
+            "CombatData.InvolvedLeadersDefault": 0,
             "CombatData.Location": {
               "$type": "Aow.Game.World.Map.MapCoordinate",
               "MapCoordinate.MapLevel": 0,
@@ -10877,13 +10754,8 @@
               0,
               0
             ],
-            "CombatData.TurnOrder": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.CombatViewer.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.TurnOrder": [],
+            "CombatData.TurnOrderDefault": 0,
             "CombatData.Wall": null,
             "CombatData.WallBreached": false,
             "CombatData.WallType": 0,
@@ -10925,23 +10797,13 @@
               },
               "CombatData.CombatResult": 0,
               "CombatData.CurrentPlayer": 0,
-              "CombatData.DefeatedLeaders": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.CombatViewer.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.DefeatedLeaders": [],
+              "CombatData.DefeatedLeadersDefault": 0,
               "CombatData.DefenderPlayer": 0,
               "CombatData.Header": "",
               "CombatData.ImmunityTypes": 0,
-              "CombatData.InvolvedLeaders": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.CombatViewer.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.InvolvedLeaders": [],
+              "CombatData.InvolvedLeadersDefault": 0,
               "CombatData.Location": {
                 "$type": "Aow.Game.World.Map.MapCoordinate",
                 "MapCoordinate.MapLevel": 0,
@@ -10971,13 +10833,8 @@
                 0,
                 0
               ],
-              "CombatData.TurnOrder": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.CombatViewer.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.TurnOrder": [],
+              "CombatData.TurnOrderDefault": 0,
               "CombatData.Wall": null,
               "CombatData.WallBreached": false,
               "CombatData.WallType": 0,
@@ -11003,23 +10860,13 @@
               },
               "CombatData.CombatResult": 0,
               "CombatData.CurrentPlayer": 0,
-              "CombatData.DefeatedLeaders": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.CombatViewer.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.DefeatedLeaders": [],
+              "CombatData.DefeatedLeadersDefault": 0,
               "CombatData.DefenderPlayer": 0,
               "CombatData.Header": "",
               "CombatData.ImmunityTypes": 0,
-              "CombatData.InvolvedLeaders": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.CombatViewer.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.InvolvedLeaders": [],
+              "CombatData.InvolvedLeadersDefault": 0,
               "CombatData.Location": {
                 "$type": "Aow.Game.World.Map.MapCoordinate",
                 "MapCoordinate.MapLevel": 0,
@@ -11049,13 +10896,8 @@
                 0,
                 0
               ],
-              "CombatData.TurnOrder": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.CombatViewer.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.TurnOrder": [],
+              "CombatData.TurnOrderDefault": 0,
               "CombatData.Wall": null,
               "CombatData.WallBreached": false,
               "CombatData.WallType": 0,
@@ -11149,13 +10991,8 @@
         "$type": "Aow.Game.Magic.Abilities.CommandAbilityData",
         "AbilityData.Next": null,
         "CommandAbilityData.AbilityId": 0,
-        "CommandAbilityData.CommandedUnits": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "CommandAbilityData.CommandedUnits": [],
+        "CommandAbilityData.CommandedUnitsDefault": 0,
         "EngineObject._owner": "$owner"
       }
     }
@@ -13228,23 +13065,13 @@
           },
           "CombatData.CombatResult": 0,
           "CombatData.CurrentPlayer": 0,
-          "CombatData.DefeatedLeaders": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          },
+          "CombatData.DefeatedLeaders": [],
+          "CombatData.DefeatedLeadersDefault": 0,
           "CombatData.DefenderPlayer": 0,
           "CombatData.Header": "",
           "CombatData.ImmunityTypes": 0,
-          "CombatData.InvolvedLeaders": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.InvolvedLeaders": [],
+          "CombatData.InvolvedLeadersDefault": 0,
           "CombatData.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": 0,
@@ -13274,13 +13101,8 @@
             0,
             0
           ],
-          "CombatData.TurnOrder": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-          },
+          "CombatData.TurnOrder": [],
+          "CombatData.TurnOrderDefault": 0,
           "CombatData.Wall": null,
           "CombatData.WallBreached": false,
           "CombatData.WallType": 0,
@@ -13322,23 +13144,13 @@
             },
             "CombatData.CombatResult": 0,
             "CombatData.CurrentPlayer": 0,
-            "CombatData.DefeatedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.DefeatedLeaders": [],
+            "CombatData.DefeatedLeadersDefault": 0,
             "CombatData.DefenderPlayer": 0,
             "CombatData.Header": "",
             "CombatData.ImmunityTypes": 0,
-            "CombatData.InvolvedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.InvolvedLeaders": [],
+            "CombatData.InvolvedLeadersDefault": 0,
             "CombatData.Location": {
               "$type": "Aow.Game.World.Map.MapCoordinate",
               "MapCoordinate.MapLevel": 0,
@@ -13368,13 +13180,8 @@
               0,
               0
             ],
-            "CombatData.TurnOrder": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.TurnOrder": [],
+            "CombatData.TurnOrderDefault": 0,
             "CombatData.Wall": null,
             "CombatData.WallBreached": false,
             "CombatData.WallType": 0,
@@ -13400,23 +13207,13 @@
             },
             "CombatData.CombatResult": 0,
             "CombatData.CurrentPlayer": 0,
-            "CombatData.DefeatedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.DefeatedLeaders": [],
+            "CombatData.DefeatedLeadersDefault": 0,
             "CombatData.DefenderPlayer": 0,
             "CombatData.Header": "",
             "CombatData.ImmunityTypes": 0,
-            "CombatData.InvolvedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.InvolvedLeaders": [],
+            "CombatData.InvolvedLeadersDefault": 0,
             "CombatData.Location": {
               "$type": "Aow.Game.World.Map.MapCoordinate",
               "MapCoordinate.MapLevel": 0,
@@ -13446,13 +13243,8 @@
               0,
               0
             ],
-            "CombatData.TurnOrder": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.TurnOrder": [],
+            "CombatData.TurnOrderDefault": 0,
             "CombatData.Wall": null,
             "CombatData.WallBreached": false,
             "CombatData.WallType": 0,
@@ -13542,23 +13334,13 @@
             },
             "CombatData.CombatResult": 0,
             "CombatData.CurrentPlayer": 0,
-            "CombatData.DefeatedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": []
-            },
+            "CombatData.DefeatedLeaders": [],
+            "CombatData.DefeatedLeadersDefault": 0,
             "CombatData.DefenderPlayer": 0,
             "CombatData.Header": "",
             "CombatData.ImmunityTypes": 0,
-            "CombatData.InvolvedLeaders": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.FastBattleCommandList.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.InvolvedLeaders": [],
+            "CombatData.InvolvedLeadersDefault": 0,
             "CombatData.Location": {
               "$type": "Aow.Game.World.Map.MapCoordinate",
               "MapCoordinate.MapLevel": 0,
@@ -13588,13 +13370,8 @@
               0,
               0
             ],
-            "CombatData.TurnOrder": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.FastBattleCommandList.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-            },
+            "CombatData.TurnOrder": [],
+            "CombatData.TurnOrderDefault": 0,
             "CombatData.Wall": null,
             "CombatData.WallBreached": false,
             "CombatData.WallType": 0,
@@ -13636,23 +13413,13 @@
               },
               "CombatData.CombatResult": 0,
               "CombatData.CurrentPlayer": 0,
-              "CombatData.DefeatedLeaders": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.FastBattleCommandList.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.DefeatedLeaders": [],
+              "CombatData.DefeatedLeadersDefault": 0,
               "CombatData.DefenderPlayer": 0,
               "CombatData.Header": "",
               "CombatData.ImmunityTypes": 0,
-              "CombatData.InvolvedLeaders": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.FastBattleCommandList.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.InvolvedLeaders": [],
+              "CombatData.InvolvedLeadersDefault": 0,
               "CombatData.Location": {
                 "$type": "Aow.Game.World.Map.MapCoordinate",
                 "MapCoordinate.MapLevel": 0,
@@ -13682,13 +13449,8 @@
                 0,
                 0
               ],
-              "CombatData.TurnOrder": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.FastBattleCommandList.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.TurnOrder": [],
+              "CombatData.TurnOrderDefault": 0,
               "CombatData.Wall": null,
               "CombatData.WallBreached": false,
               "CombatData.WallType": 0,
@@ -13714,23 +13476,13 @@
               },
               "CombatData.CombatResult": 0,
               "CombatData.CurrentPlayer": 0,
-              "CombatData.DefeatedLeaders": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.FastBattleCommandList.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.DefeatedLeaders": [],
+              "CombatData.DefeatedLeadersDefault": 0,
               "CombatData.DefenderPlayer": 0,
               "CombatData.Header": "",
               "CombatData.ImmunityTypes": 0,
-              "CombatData.InvolvedLeaders": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.FastBattleCommandList.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.InvolvedLeaders": [],
+              "CombatData.InvolvedLeadersDefault": 0,
               "CombatData.Location": {
                 "$type": "Aow.Game.World.Map.MapCoordinate",
                 "MapCoordinate.MapLevel": 0,
@@ -13760,13 +13512,8 @@
                 0,
                 0
               ],
-              "CombatData.TurnOrder": {
-                "$type": "Aow.Engine.Collections.ByteList",
-                "ByteList.Default": 0,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.FastBattleCommandList.Combat.Battle.CombatData.CombatData.DefeatedLeaders.ByteList._list"
-              },
+              "CombatData.TurnOrder": [],
+              "CombatData.TurnOrderDefault": 0,
               "CombatData.Wall": null,
               "CombatData.WallBreached": false,
               "CombatData.WallType": 0,
@@ -15361,7 +15108,7 @@
         "LeaderSetupControl.Leader": {
           "$type": "Aow.Game.Magic.Abilities.Leader",
           "AbilityOwner.AbilityData": null,
-          "CustomAbilityList.AbilityBits": "$ref:$.LeaderSetupControl.Leader.Leader._spheres.ByteList._list",
+          "CustomAbilityList.AbilityBits": [],
           "CustomAbilityList.AbilityCount": 0,
           "EngineObject._owner": null,
           "Hero.CastingManaValue": 0,
@@ -15425,13 +15172,8 @@
           "Hero._movePoints": 0,
           "Hero._usedSkillPoints": 0,
           "Leader.SpherePicksMax": 5,
-          "Leader._spheres": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          },
+          "Leader._spheres": [],
+          "Leader._spheresDefault": 0,
           "Troop.Group": null,
           "Troop.GroupId": 0,
           "Troop.IsDisposed": false,
@@ -15466,7 +15208,7 @@
         "LeaderSetupControl.OriginalLeader": {
           "$type": "Aow.Game.Magic.Abilities.Leader",
           "AbilityOwner.AbilityData": null,
-          "CustomAbilityList.AbilityBits": "$ref:$.LeaderSetupControl.Leader.Leader._spheres.ByteList._list",
+          "CustomAbilityList.AbilityBits": "$ref:$.LeaderSetupControl.Leader.CustomAbilityList.AbilityBits",
           "CustomAbilityList.AbilityCount": 0,
           "EngineObject._owner": null,
           "Hero.CastingManaValue": 0,
@@ -15530,13 +15272,8 @@
           "Hero._movePoints": 0,
           "Hero._usedSkillPoints": 0,
           "Leader.SpherePicksMax": 5,
-          "Leader._spheres": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.LeaderSetupControl.Leader.Leader._spheres.ByteList._list"
-          },
+          "Leader._spheres": [],
+          "Leader._spheresDefault": 0,
           "Troop.Group": null,
           "Troop.GroupId": 0,
           "Troop.IsDisposed": false,
@@ -15955,13 +15692,7 @@
             "AIExecutor.ProcessCycles": 0,
             "AIExecutor.Status": 0,
             "AIExecutor._playerProcessCycles": 0,
-            "AIExecutor._players": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": []
-            },
+            "AIExecutor._players": [],
             "AIExecutor._processStarted": 0,
             "AIExecutor._processTime": 5000,
             "AIExecutor._processTimeMode": 0,
@@ -16712,7 +16443,7 @@
             "PlayerCommunicator.Processed": null,
             "PlayerCommunicator.ReceiveStream": {
               "$type": "System.IO.MemoryStream",
-              "MemoryStream._buffer": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list",
+              "MemoryStream._buffer": [],
               "MemoryStream._capacity": 0,
               "MemoryStream._expandable": true,
               "MemoryStream._exposable": true,
@@ -16731,7 +16462,7 @@
             "PlayerCommunicator.ReceivedPackage": null,
             "PlayerCommunicator.SendStream": {
               "$type": "System.IO.MemoryStream",
-              "MemoryStream._buffer": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list",
+              "MemoryStream._buffer": "$ref:$.MoveControl.Map.StrategicMap.PlayerCommunicator.PlayerCommunicator.ReceiveStream.MemoryStream._buffer",
               "MemoryStream._capacity": 0,
               "MemoryStream._expandable": true,
               "MemoryStream._exposable": true,
@@ -16891,13 +16622,8 @@
                         "DelphiList\u00601.items": "$ref:$.MoveControl.Map.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "PlayerDiplomaticRelations._relations": {
-                      "$type": "Aow.Engine.Collections.ByteList",
-                      "ByteList.Default": 0,
-                      "ByteList._capacity": 0,
-                      "ByteList._count": 0,
-                      "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                    }
+                    "PlayerDiplomaticRelations._relations": [],
+                    "PlayerDiplomaticRelations._relationsDefault": 0
                   },
                   "Player.EmergingHeroId": 0,
                   "Player.EventLogbook": {
@@ -16951,11 +16677,12 @@
                     },
                     "PlayerStructureList.Player": null
                   },
+                  "Player.LastDaySeenDefault": -1,
                   "Player.Leader": null,
                   "Player.LeaderSetup": {
                     "$type": "Aow.Game.Magic.Abilities.Leader",
                     "AbilityOwner.AbilityData": null,
-                    "CustomAbilityList.AbilityBits": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list",
+                    "CustomAbilityList.AbilityBits": "$ref:$.MoveControl.Map.StrategicMap.PlayerCommunicator.PlayerCommunicator.ReceiveStream.MemoryStream._buffer",
                     "CustomAbilityList.AbilityCount": 0,
                     "EngineObject._owner": null,
                     "Hero.CastingManaValue": 0,
@@ -17019,13 +16746,8 @@
                     "Hero._movePoints": 0,
                     "Hero._usedSkillPoints": 0,
                     "Leader.SpherePicksMax": 5,
-                    "Leader._spheres": {
-                      "$type": "Aow.Engine.Collections.ByteList",
-                      "ByteList.Default": 0,
-                      "ByteList._capacity": 0,
-                      "ByteList._count": 0,
-                      "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                    },
+                    "Leader._spheres": [],
+                    "Leader._spheresDefault": 0,
                     "Troop.Group": null,
                     "Troop.GroupId": 0,
                     "Troop.IsDisposed": false,
@@ -17056,20 +16778,8 @@
                     "Troop._suspendLeavePlay": 0,
                     "Troop._use": 0
                   },
-                  "Player.LegacyNewRelations": {
-                    "$type": "Aow.Game.Session.DiplomaticRelationList",
-                    "ByteList.Default": 3,
-                    "ByteList._capacity": 0,
-                    "ByteList._count": 0,
-                    "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                  },
-                  "Player.LegacyRelations": {
-                    "$type": "Aow.Game.Session.DiplomaticRelationList",
-                    "ByteList.Default": 3,
-                    "ByteList._capacity": 0,
-                    "ByteList._count": 0,
-                    "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                  },
+                  "Player.LegacyNewRelations": [],
+                  "Player.LegacyRelations": [],
                   "Player.LogbookChanged": null,
                   "Player.MagicControl": {
                     "$type": "Aow.Game.Session.PlayerMagicControl",
@@ -17209,7 +16919,6 @@
                     }
                   },
                   "Player._lastDaySeen": [],
-                  "Player.LastDaySeenDefault": -1,
                   "Player._lastHeroEmergeDay": 0,
                   "Player._lastHeroJoinDay": 0,
                   "Player._magicUpkeep": 0,
@@ -17373,13 +17082,8 @@
                         "DelphiList\u00601.items": "$ref:$.MoveControl.Map.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "PlayerDiplomaticRelations._relations": {
-                      "$type": "Aow.Engine.Collections.ByteList",
-                      "ByteList.Default": 0,
-                      "ByteList._capacity": 0,
-                      "ByteList._count": 0,
-                      "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                    }
+                    "PlayerDiplomaticRelations._relations": [],
+                    "PlayerDiplomaticRelations._relationsDefault": 0
                   },
                   "Player.EmergingHeroId": 0,
                   "Player.EventLogbook": {
@@ -17433,11 +17137,12 @@
                     },
                     "PlayerStructureList.Player": null
                   },
+                  "Player.LastDaySeenDefault": -1,
                   "Player.Leader": null,
                   "Player.LeaderSetup": {
                     "$type": "Aow.Game.Magic.Abilities.Leader",
                     "AbilityOwner.AbilityData": null,
-                    "CustomAbilityList.AbilityBits": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list",
+                    "CustomAbilityList.AbilityBits": "$ref:$.MoveControl.Map.StrategicMap.PlayerCommunicator.PlayerCommunicator.ReceiveStream.MemoryStream._buffer",
                     "CustomAbilityList.AbilityCount": 0,
                     "EngineObject._owner": null,
                     "Hero.CastingManaValue": 0,
@@ -17501,13 +17206,8 @@
                     "Hero._movePoints": 0,
                     "Hero._usedSkillPoints": 0,
                     "Leader.SpherePicksMax": 5,
-                    "Leader._spheres": {
-                      "$type": "Aow.Engine.Collections.ByteList",
-                      "ByteList.Default": 0,
-                      "ByteList._capacity": 0,
-                      "ByteList._count": 0,
-                      "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                    },
+                    "Leader._spheres": [],
+                    "Leader._spheresDefault": 0,
                     "Troop.Group": null,
                     "Troop.GroupId": 0,
                     "Troop.IsDisposed": false,
@@ -17538,20 +17238,8 @@
                     "Troop._suspendLeavePlay": 0,
                     "Troop._use": 0
                   },
-                  "Player.LegacyNewRelations": {
-                    "$type": "Aow.Game.Session.DiplomaticRelationList",
-                    "ByteList.Default": 3,
-                    "ByteList._capacity": 0,
-                    "ByteList._count": 0,
-                    "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                  },
-                  "Player.LegacyRelations": {
-                    "$type": "Aow.Game.Session.DiplomaticRelationList",
-                    "ByteList.Default": 3,
-                    "ByteList._capacity": 0,
-                    "ByteList._count": 0,
-                    "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                  },
+                  "Player.LegacyNewRelations": [],
+                  "Player.LegacyRelations": [],
                   "Player.LogbookChanged": null,
                   "Player.MagicControl": {
                     "$type": "Aow.Game.Session.PlayerMagicControl",
@@ -17691,7 +17379,6 @@
                     }
                   },
                   "Player._lastDaySeen": [],
-                  "Player.LastDaySeenDefault": -1,
                   "Player._lastHeroEmergeDay": 0,
                   "Player._lastHeroJoinDay": 0,
                   "Player._magicUpkeep": 0,
@@ -17855,13 +17542,8 @@
                         "DelphiList\u00601.items": "$ref:$.MoveControl.Map.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
                       }
                     },
-                    "PlayerDiplomaticRelations._relations": {
-                      "$type": "Aow.Engine.Collections.ByteList",
-                      "ByteList.Default": 0,
-                      "ByteList._capacity": 0,
-                      "ByteList._count": 0,
-                      "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                    }
+                    "PlayerDiplomaticRelations._relations": [],
+                    "PlayerDiplomaticRelations._relationsDefault": 0
                   },
                   "Player.EmergingHeroId": 0,
                   "Player.EventLogbook": {
@@ -17915,11 +17597,12 @@
                     },
                     "PlayerStructureList.Player": null
                   },
+                  "Player.LastDaySeenDefault": -1,
                   "Player.Leader": null,
                   "Player.LeaderSetup": {
                     "$type": "Aow.Game.Magic.Abilities.Leader",
                     "AbilityOwner.AbilityData": null,
-                    "CustomAbilityList.AbilityBits": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list",
+                    "CustomAbilityList.AbilityBits": "$ref:$.MoveControl.Map.StrategicMap.PlayerCommunicator.PlayerCommunicator.ReceiveStream.MemoryStream._buffer",
                     "CustomAbilityList.AbilityCount": 0,
                     "EngineObject._owner": null,
                     "Hero.CastingManaValue": 0,
@@ -17983,13 +17666,8 @@
                     "Hero._movePoints": 0,
                     "Hero._usedSkillPoints": 0,
                     "Leader.SpherePicksMax": 5,
-                    "Leader._spheres": {
-                      "$type": "Aow.Engine.Collections.ByteList",
-                      "ByteList.Default": 0,
-                      "ByteList._capacity": 0,
-                      "ByteList._count": 0,
-                      "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                    },
+                    "Leader._spheres": [],
+                    "Leader._spheresDefault": 0,
                     "Troop.Group": null,
                     "Troop.GroupId": 0,
                     "Troop.IsDisposed": false,
@@ -18020,20 +17698,8 @@
                     "Troop._suspendLeavePlay": 0,
                     "Troop._use": 0
                   },
-                  "Player.LegacyNewRelations": {
-                    "$type": "Aow.Game.Session.DiplomaticRelationList",
-                    "ByteList.Default": 3,
-                    "ByteList._capacity": 0,
-                    "ByteList._count": 0,
-                    "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                  },
-                  "Player.LegacyRelations": {
-                    "$type": "Aow.Game.Session.DiplomaticRelationList",
-                    "ByteList.Default": 3,
-                    "ByteList._capacity": 0,
-                    "ByteList._count": 0,
-                    "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-                  },
+                  "Player.LegacyNewRelations": [],
+                  "Player.LegacyRelations": [],
                   "Player.LogbookChanged": null,
                   "Player.MagicControl": {
                     "$type": "Aow.Game.Session.PlayerMagicControl",
@@ -18173,7 +17839,6 @@
                     }
                   },
                   "Player._lastDaySeen": [],
-                  "Player.LastDaySeenDefault": -1,
                   "Player._lastHeroEmergeDay": 0,
                   "Player._lastHeroJoinDay": 0,
                   "Player._magicUpkeep": 0,
@@ -18206,34 +17871,10 @@
                 null
               ]
             },
-            "PlayerCollection.ActivePlayers": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-            },
-            "PlayerCollection.LocalHumanPlayers": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-            },
-            "PlayerCollection.LocalPlayers": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-            },
-            "PlayerCollection._localControlledPlayers": {
-              "$type": "Aow.Engine.Collections.ByteList",
-              "ByteList.Default": 0,
-              "ByteList._capacity": 0,
-              "ByteList._count": 0,
-              "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-            }
+            "PlayerCollection.ActivePlayers": [],
+            "PlayerCollection.LocalHumanPlayers": [],
+            "PlayerCollection.LocalPlayers": [],
+            "PlayerCollection._localControlledPlayers": []
           },
           "StrategicMap.Races": {
             "$type": "Aow.Game.Session.RaceList",
@@ -18820,13 +18461,8 @@
             "TokenManager._tokenControls": []
           },
           "StrategicMap.TurnEnded": null,
-          "StrategicMap.TurnOrder": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.MoveControl.Map.StrategicMap.AIExecutor.AIExecutor._players.ByteList._list"
-          },
+          "StrategicMap.TurnOrder": [],
+          "StrategicMap.TurnOrderDefault": 0,
           "StrategicMap.TurnOrderMode": 0,
           "StrategicMap.TurnStarted": null,
           "StrategicMap.TurnTime": 0,
@@ -20427,13 +20063,8 @@
               "DelphiList\u00601.items": "$ref:$.Player.AIBudget.AIBudgetManager.Budgets.OwningNode._children.DelphiList\u00601.items"
             }
           },
-          "PlayerDiplomaticRelations._relations": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          }
+          "PlayerDiplomaticRelations._relations": [],
+          "PlayerDiplomaticRelations._relationsDefault": 0
         },
         "Player.EmergingHeroId": 0,
         "Player.EventLogbook": {
@@ -20487,11 +20118,12 @@
           },
           "PlayerStructureList.Player": null
         },
+        "Player.LastDaySeenDefault": -1,
         "Player.Leader": null,
         "Player.LeaderSetup": {
           "$type": "Aow.Game.Magic.Abilities.Leader",
           "AbilityOwner.AbilityData": null,
-          "CustomAbilityList.AbilityBits": "$ref:$.Player.DiplomaticRelations.PlayerDiplomaticRelations._relations.ByteList._list",
+          "CustomAbilityList.AbilityBits": [],
           "CustomAbilityList.AbilityCount": 0,
           "EngineObject._owner": null,
           "Hero.CastingManaValue": 0,
@@ -20555,13 +20187,8 @@
           "Hero._movePoints": 0,
           "Hero._usedSkillPoints": 0,
           "Leader.SpherePicksMax": 5,
-          "Leader._spheres": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.Player.DiplomaticRelations.PlayerDiplomaticRelations._relations.ByteList._list"
-          },
+          "Leader._spheres": [],
+          "Leader._spheresDefault": 0,
           "Troop.Group": null,
           "Troop.GroupId": 0,
           "Troop.IsDisposed": false,
@@ -20592,20 +20219,8 @@
           "Troop._suspendLeavePlay": 0,
           "Troop._use": 0
         },
-        "Player.LegacyNewRelations": {
-          "$type": "Aow.Game.Session.DiplomaticRelationList",
-          "ByteList.Default": 3,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": "$ref:$.Player.DiplomaticRelations.PlayerDiplomaticRelations._relations.ByteList._list"
-        },
-        "Player.LegacyRelations": {
-          "$type": "Aow.Game.Session.DiplomaticRelationList",
-          "ByteList.Default": 3,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": "$ref:$.Player.DiplomaticRelations.PlayerDiplomaticRelations._relations.ByteList._list"
-        },
+        "Player.LegacyNewRelations": [],
+        "Player.LegacyRelations": [],
         "Player.LogbookChanged": null,
         "Player.MagicControl": {
           "$type": "Aow.Game.Session.PlayerMagicControl",
@@ -20745,7 +20360,6 @@
           }
         },
         "Player._lastDaySeen": [],
-        "Player.LastDaySeenDefault": -1,
         "Player._lastHeroEmergeDay": 0,
         "Player._lastHeroJoinDay": 0,
         "Player._magicUpkeep": 0,
@@ -20922,13 +20536,8 @@
                     "DelphiList\u00601.items": "$ref:$.OwningNode._children.DelphiList\u00601.items[0].Player.AIBudget.AIBudgetManager.Budgets.OwningNode._children.DelphiList\u00601.items"
                   }
                 },
-                "PlayerDiplomaticRelations._relations": {
-                  "$type": "Aow.Engine.Collections.ByteList",
-                  "ByteList.Default": 0,
-                  "ByteList._capacity": 0,
-                  "ByteList._count": 0,
-                  "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-                }
+                "PlayerDiplomaticRelations._relations": [],
+                "PlayerDiplomaticRelations._relationsDefault": 0
               },
               "Player.EmergingHeroId": 0,
               "Player.EventLogbook": {
@@ -20982,11 +20591,12 @@
                 },
                 "PlayerStructureList.Player": null
               },
+              "Player.LastDaySeenDefault": -1,
               "Player.Leader": null,
               "Player.LeaderSetup": {
                 "$type": "Aow.Game.Magic.Abilities.Leader",
                 "AbilityOwner.AbilityData": null,
-                "CustomAbilityList.AbilityBits": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list",
+                "CustomAbilityList.AbilityBits": [],
                 "CustomAbilityList.AbilityCount": 0,
                 "EngineObject._owner": null,
                 "Hero.CastingManaValue": 0,
@@ -21050,13 +20660,8 @@
                 "Hero._movePoints": 0,
                 "Hero._usedSkillPoints": 0,
                 "Leader.SpherePicksMax": 5,
-                "Leader._spheres": {
-                  "$type": "Aow.Engine.Collections.ByteList",
-                  "ByteList.Default": 0,
-                  "ByteList._capacity": 0,
-                  "ByteList._count": 0,
-                  "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-                },
+                "Leader._spheres": [],
+                "Leader._spheresDefault": 0,
                 "Troop.Group": null,
                 "Troop.GroupId": 0,
                 "Troop.IsDisposed": false,
@@ -21087,20 +20692,8 @@
                 "Troop._suspendLeavePlay": 0,
                 "Troop._use": 0
               },
-              "Player.LegacyNewRelations": {
-                "$type": "Aow.Game.Session.DiplomaticRelationList",
-                "ByteList.Default": 3,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-              },
-              "Player.LegacyRelations": {
-                "$type": "Aow.Game.Session.DiplomaticRelationList",
-                "ByteList.Default": 3,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-              },
+              "Player.LegacyNewRelations": [],
+              "Player.LegacyRelations": [],
               "Player.LogbookChanged": null,
               "Player.MagicControl": {
                 "$type": "Aow.Game.Session.PlayerMagicControl",
@@ -21240,7 +20833,6 @@
                 }
               },
               "Player._lastDaySeen": [],
-              "Player.LastDaySeenDefault": -1,
               "Player._lastHeroEmergeDay": 0,
               "Player._lastHeroJoinDay": 0,
               "Player._magicUpkeep": 0,
@@ -21404,13 +20996,8 @@
                     "DelphiList\u00601.items": "$ref:$.OwningNode._children.DelphiList\u00601.items[0].Player.AIBudget.AIBudgetManager.Budgets.OwningNode._children.DelphiList\u00601.items"
                   }
                 },
-                "PlayerDiplomaticRelations._relations": {
-                  "$type": "Aow.Engine.Collections.ByteList",
-                  "ByteList.Default": 0,
-                  "ByteList._capacity": 0,
-                  "ByteList._count": 0,
-                  "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-                }
+                "PlayerDiplomaticRelations._relations": [],
+                "PlayerDiplomaticRelations._relationsDefault": 0
               },
               "Player.EmergingHeroId": 0,
               "Player.EventLogbook": {
@@ -21464,11 +21051,12 @@
                 },
                 "PlayerStructureList.Player": null
               },
+              "Player.LastDaySeenDefault": -1,
               "Player.Leader": null,
               "Player.LeaderSetup": {
                 "$type": "Aow.Game.Magic.Abilities.Leader",
                 "AbilityOwner.AbilityData": null,
-                "CustomAbilityList.AbilityBits": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list",
+                "CustomAbilityList.AbilityBits": "$ref:$.OwningNode._children.DelphiList\u00601.items[0].Player.LeaderSetup.CustomAbilityList.AbilityBits",
                 "CustomAbilityList.AbilityCount": 0,
                 "EngineObject._owner": null,
                 "Hero.CastingManaValue": 0,
@@ -21532,13 +21120,8 @@
                 "Hero._movePoints": 0,
                 "Hero._usedSkillPoints": 0,
                 "Leader.SpherePicksMax": 5,
-                "Leader._spheres": {
-                  "$type": "Aow.Engine.Collections.ByteList",
-                  "ByteList.Default": 0,
-                  "ByteList._capacity": 0,
-                  "ByteList._count": 0,
-                  "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-                },
+                "Leader._spheres": [],
+                "Leader._spheresDefault": 0,
                 "Troop.Group": null,
                 "Troop.GroupId": 0,
                 "Troop.IsDisposed": false,
@@ -21569,20 +21152,8 @@
                 "Troop._suspendLeavePlay": 0,
                 "Troop._use": 0
               },
-              "Player.LegacyNewRelations": {
-                "$type": "Aow.Game.Session.DiplomaticRelationList",
-                "ByteList.Default": 3,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-              },
-              "Player.LegacyRelations": {
-                "$type": "Aow.Game.Session.DiplomaticRelationList",
-                "ByteList.Default": 3,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-              },
+              "Player.LegacyNewRelations": [],
+              "Player.LegacyRelations": [],
               "Player.LogbookChanged": null,
               "Player.MagicControl": {
                 "$type": "Aow.Game.Session.PlayerMagicControl",
@@ -21722,7 +21293,6 @@
                 }
               },
               "Player._lastDaySeen": [],
-              "Player.LastDaySeenDefault": -1,
               "Player._lastHeroEmergeDay": 0,
               "Player._lastHeroJoinDay": 0,
               "Player._magicUpkeep": 0,
@@ -21886,13 +21456,8 @@
                     "DelphiList\u00601.items": "$ref:$.OwningNode._children.DelphiList\u00601.items[0].Player.AIBudget.AIBudgetManager.Budgets.OwningNode._children.DelphiList\u00601.items"
                   }
                 },
-                "PlayerDiplomaticRelations._relations": {
-                  "$type": "Aow.Engine.Collections.ByteList",
-                  "ByteList.Default": 0,
-                  "ByteList._capacity": 0,
-                  "ByteList._count": 0,
-                  "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-                }
+                "PlayerDiplomaticRelations._relations": [],
+                "PlayerDiplomaticRelations._relationsDefault": 0
               },
               "Player.EmergingHeroId": 0,
               "Player.EventLogbook": {
@@ -21946,11 +21511,12 @@
                 },
                 "PlayerStructureList.Player": null
               },
+              "Player.LastDaySeenDefault": -1,
               "Player.Leader": null,
               "Player.LeaderSetup": {
                 "$type": "Aow.Game.Magic.Abilities.Leader",
                 "AbilityOwner.AbilityData": null,
-                "CustomAbilityList.AbilityBits": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list",
+                "CustomAbilityList.AbilityBits": "$ref:$.OwningNode._children.DelphiList\u00601.items[0].Player.LeaderSetup.CustomAbilityList.AbilityBits",
                 "CustomAbilityList.AbilityCount": 0,
                 "EngineObject._owner": null,
                 "Hero.CastingManaValue": 0,
@@ -22014,13 +21580,8 @@
                 "Hero._movePoints": 0,
                 "Hero._usedSkillPoints": 0,
                 "Leader.SpherePicksMax": 5,
-                "Leader._spheres": {
-                  "$type": "Aow.Engine.Collections.ByteList",
-                  "ByteList.Default": 0,
-                  "ByteList._capacity": 0,
-                  "ByteList._count": 0,
-                  "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-                },
+                "Leader._spheres": [],
+                "Leader._spheresDefault": 0,
                 "Troop.Group": null,
                 "Troop.GroupId": 0,
                 "Troop.IsDisposed": false,
@@ -22051,20 +21612,8 @@
                 "Troop._suspendLeavePlay": 0,
                 "Troop._use": 0
               },
-              "Player.LegacyNewRelations": {
-                "$type": "Aow.Game.Session.DiplomaticRelationList",
-                "ByteList.Default": 3,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-              },
-              "Player.LegacyRelations": {
-                "$type": "Aow.Game.Session.DiplomaticRelationList",
-                "ByteList.Default": 3,
-                "ByteList._capacity": 0,
-                "ByteList._count": 0,
-                "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-              },
+              "Player.LegacyNewRelations": [],
+              "Player.LegacyRelations": [],
               "Player.LogbookChanged": null,
               "Player.MagicControl": {
                 "$type": "Aow.Game.Session.PlayerMagicControl",
@@ -22204,7 +21753,6 @@
                 }
               },
               "Player._lastDaySeen": [],
-              "Player.LastDaySeenDefault": -1,
               "Player._lastHeroEmergeDay": 0,
               "Player._lastHeroJoinDay": 0,
               "Player._magicUpkeep": 0,
@@ -22237,34 +21785,10 @@
             null
           ]
         },
-        "PlayerCollection.ActivePlayers": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
-        "PlayerCollection.LocalHumanPlayers": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-        },
-        "PlayerCollection.LocalPlayers": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-        },
-        "PlayerCollection._localControlledPlayers": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": "$ref:$.PlayerCollection.ActivePlayers.ByteList._list"
-        }
+        "PlayerCollection.ActivePlayers": [],
+        "PlayerCollection.LocalHumanPlayers": [],
+        "PlayerCollection.LocalPlayers": [],
+        "PlayerCollection._localControlledPlayers": []
       }
     }
   },
@@ -22298,13 +21822,8 @@
             "DelphiList\u00601.items": []
           }
         },
-        "PlayerDiplomaticRelations._relations": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        }
+        "PlayerDiplomaticRelations._relations": [],
+        "PlayerDiplomaticRelations._relationsDefault": 0
       }
     }
   },
@@ -22811,13 +22330,8 @@
       "$jsonText": {
         "$type": "Aow.Game.Session.Race",
         "EngineObject._owner": "$owner",
-        "Race.DefaultRelations": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "Race.DefaultRelations": [],
+        "Race.DefaultRelationsDefault": 0,
         "Race.Enabled": false,
         "Race.RaceIndex": -1,
         "Race._playerRelations": [],

@@ -454,8 +454,10 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     public virtual int GetSkillPoints(AbilityOwner owner) => owner.GetAbilitySetAt(AbilityId) ? SkillPointCost : 0;
     public virtual bool GetEnabled(AbilityOwner? owner) => owner.GetAbilitySetAt(AbilityId);
 
-    private static readonly ImmutableArray<string> s_combatModeTexts = ["", "", "", "", "", ""];
-    private static readonly ImmutableArray<string> s_damageTypeTexts = ["", "", "", "", "", "", "", "", "", ""];
+    // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E8100 to 558E8114).
+    private static readonly ImmutableArray<string> s_combatModeTexts = ["None", "Melee", "Touch", "Short Range", "Medium Range", "Long Range"];
+    // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E8094 to 558E80B8).
+    private static readonly ImmutableArray<string> s_damageTypeTexts = ["Fire", "Cold", "Lightning", "Magic", "Poison", "Death", "Holy", "Physical", "Wall", "None"];
     private static readonly MoveTypes s_emptyMoveTypes = MoveTypes.None;
     private static readonly DamageTypes s_emptyDamageTypes = DamageTypes.None;
     private static readonly WallCombatFeatures s_emptyWallFeatures = WallCombatFeatures.None;

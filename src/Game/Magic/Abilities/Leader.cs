@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -22,7 +21,10 @@ public class Leader(CustomNode? owner) : Hero(owner)
 
     public int SpherePicksMax { get; private set; } = 5;
 
-    private readonly ByteList _spheres = [];
+    private readonly List<byte> _spheres = [];
+
+    // The stored default of _spheres, 0 from the constructor.
+    private byte _spheresDefault;
 
     // Hero.PAS:2766
     public override void Dispose()
@@ -48,7 +50,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     {
         base.PersistFields(persister);
         SpherePicksMax = persister.Byte("SpherePicksMax", value: SpherePicksMax.TruncateToByte(), fallback: 5);
-        persister.ByteList(name: "Spheres", list: _spheres);
+        _spheresDefault = persister.ByteList(name: "Spheres", list: _spheres, defaultValue: _spheresDefault);
     }
 
     // Hero.PAS:2845. A leader takes the sphere picks of the new map, keeps its player's race or
@@ -285,7 +287,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
             result = 0;
             for (int i = _spheres.Count - 1; i >= 0; i--)
             {
-                if (_spheres.List[i] == (byte)sphere)
+                if (_spheres[i] == (byte)sphere)
                 {
                     result = (result + 1).TruncateToByte();
                 }
@@ -300,7 +302,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     }
 
     // Hero.PAS:2812
-    public MagicSphere GetSpheres(int index) => (MagicSphere)_spheres.List[index];
+    public MagicSphere GetSpheres(int index) => (MagicSphere)_spheres[index];
 
     // Hero.PAS:2815
     public int SphereCount => _spheres.Count;
@@ -311,7 +313,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
         SpherePicksMax = value;
         while (_spheres.Count > SpherePicksMax)
         {
-            _spheres.Delete(_spheres.Count - 1);
+            _spheres.RemoveAt(_spheres.Count - 1);
         }
     }
 
@@ -324,7 +326,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
         bool result = CanAddSphere(sphere);
         if (result)
         {
-            _ = _spheres.Add((byte)sphere);
+            _spheres.Add((byte)sphere);
         }
 
         return result;
@@ -335,7 +337,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     {
         if (index >= 0 && index < _spheres.Count)
         {
-            _spheres.Delete(index);
+            _spheres.RemoveAt(index);
             return true;
         }
         else
@@ -350,7 +352,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
         int i = _spheres.FindLastIndex(sphere, match: static (sought, stored) => stored == (byte)sought);
         if (i >= 0)
         {
-            _spheres.Delete(i);
+            _spheres.RemoveAt(i);
             return true;
         }
 

@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -190,16 +189,14 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
             DiplomaticRelation relation = strategicMap.Players.GetDiplomaticRelation(Source, otherPlayer: Target);
-            ByteList idealPeace = [];
-            ByteList idealWar = [];
-            ByteList peace = [];
-            ByteList war = [];
-            ByteList unknown = [];
+            List<byte> idealPeace = [];
+            List<byte> idealWar = [];
+            List<byte> peace = [];
+            List<byte> war = [];
+            List<byte> unknown = [];
             strategicMap.Players.GetPlayers(Target).AIControl.ListPeaceWarUnknownPlayers(peace, war, unknown);
             strategicMap.Players.GetPlayers(Target).AIControl.ListIdealPeaceWarPlayers(idealPeace, war: idealWar);
             Proposal.AnswerAI(this, player, relation, idealPeace, idealWar);
-            idealPeace?.Dispose();
-            idealWar?.Dispose();
         }
         else
         {

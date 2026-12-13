@@ -73,36 +73,40 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.LockMapChangedEvent();
         MapLevel mapLevel = strategicMap.MapContainer.GetMapLevel(0);
-        // { Original includes the last row when walking neighbouring hexagons. }
+        // Issue 518 (docs/specs/deviations.md section 25): a neighbour off the level is skipped. The
+        // original read that hex with no bounds test.
         MapField mapField;
         int index;
         for (int y = 1, last = mapLevel.Height - 1; y <= last; y++)
         {
             for (int x = 1, lastX = mapLevel.Width - 2; x <= lastX; x++)
             {
-                if (mapLevel.GetField(x, y).Terrain == TerrainType.Water)
+                if (mapLevel.GetField(x, y).TerrainNumber == TerrainType.Water.ToOriginal())
                 {
                     HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 1);
                     while (walk.Radius == 1)
                     {
-                        mapField = mapLevel.GetField(walk.X, walk.Y);
-                        if ((mapField.Terrain is not (TerrainType.Water or TerrainType.Ice or TerrainType.Border) && mapField.OverlayType is not (OverlayType.Mountain or OverlayType.Hill or OverlayType.Structure)) || (mapField.Terrain == TerrainType.Water && mapField.OverlayType == OverlayType.Bridge))
+                        if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
                         {
-                            index = ((Width * walk.Y) + walk.X) * 2;
-                            if (OriginalTerrain[index] == 0 && OriginalTerrain[index + 1] == 0 && mapField.FindNoneTransparentHexSprite(typeof(Structure)) is null)
+                            mapField = mapLevel.GetField(walk.X, walk.Y);
+                            if ((mapField.TerrainNumber is not ((sbyte)TerrainType.Water or (sbyte)TerrainType.Ice or (sbyte)TerrainType.Border) && mapField.OverlayType is not (OverlayType.Mountain or OverlayType.Hill or OverlayType.Structure)) || (mapField.TerrainNumber == TerrainType.Water.ToOriginal() && mapField.OverlayType == OverlayType.Bridge))
                             {
-                                sbyte[] originalTerrain = OriginalTerrain;
-                                originalTerrain[index] = mapField.TerrainNumber;
-                                OriginalTerrain = originalTerrain;
-                                sbyte[] originalTerrain2 = OriginalTerrain;
-                                originalTerrain2[index + 1] = mapField.OverlayType.ToOriginal();
-                                OriginalTerrain = originalTerrain2;
-                            }
+                                index = ((Width * walk.Y) + walk.X) * 2;
+                                if (OriginalTerrain[index] == 0 && OriginalTerrain[index + 1] == 0 && mapField.FindNoneTransparentHexSprite(typeof(Structure)) is null)
+                                {
+                                    sbyte[] originalTerrain = OriginalTerrain;
+                                    originalTerrain[index] = mapField.TerrainNumber;
+                                    OriginalTerrain = originalTerrain;
+                                    sbyte[] originalTerrain2 = OriginalTerrain;
+                                    originalTerrain2[index + 1] = mapField.OverlayType.ToOriginal();
+                                    OriginalTerrain = originalTerrain2;
+                                }
 
-                            if (mapField.OverlayType is OverlayType.Road or OverlayType.Bridge)
-                            {
-                                HexSprite? roadHexSprite = mapField.FindOwnedHexSprite(typeof(AbstractRoad));
-                                roadHexSprite?.Dispose();
+                                if (mapField.OverlayType is OverlayType.Road or OverlayType.Bridge)
+                                {
+                                    HexSprite? roadHexSprite = mapField.FindOwnedHexSprite(typeof(AbstractRoad));
+                                    roadHexSprite?.Dispose();
+                                }
                             }
                         }
 
@@ -120,8 +124,8 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
                 if (OriginalTerrain[index] != 0)
                 {
                     mapField = mapLevel.GetField(x, y);
-                    TerrainType terrainType = mapField.Terrain;
-                    if (terrainType != TerrainType.Water)
+                    sbyte storedTerrain = mapField.TerrainNumber;
+                    if (storedTerrain != TerrainType.Water.ToOriginal())
                     {
                         mapField.SetTerrain(TerrainType.Water);
                         mapField.TerrainChanged();
@@ -153,7 +157,7 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
                 if (OriginalTerrain[index] != 0)
                 {
                     mapField = mapLevel.GetField(x, y);
-                    if (mapField.Terrain is TerrainType.Water or TerrainType.Ice)
+                    if (mapField.TerrainNumber is (sbyte)TerrainType.Water or (sbyte)TerrainType.Ice)
                     {
                         mapField.SetTerrain(TerrainType.FromOriginal(OriginalTerrain[index]));
                         mapField.TerrainChanged();
@@ -185,7 +189,7 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
                         for (int i = 0, lastI = resources.Count - 1; i <= lastI; i++)
                         {
                             MapObjectResource resource = resources[i];
-                            if (resource.EngineClass.ClassId == World.Hexes.TerrainMapObjectResource.ClassId && resource.TerrainList.UsedTerrain() == 1 && resource.TerrainList.Terrain[0] is { IsCovered: true } terrainCell && terrainCell.Value == mapField.Terrain && overlay == resource.TerrainList.Overlay[0].ToOriginal())
+                            if (resource.EngineClass.ClassId == World.Hexes.TerrainMapObjectResource.ClassId && resource.TerrainList.UsedTerrain() == 1 && resource.TerrainList.Terrain[0] is { IsCovered: true } terrainCell && terrainCell.ToOriginal() == mapField.TerrainNumber && overlay == resource.TerrainList.Overlay[0].ToOriginal())
                             {
                                 _ = candidates.Add(resource);
                             }

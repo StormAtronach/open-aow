@@ -1,6 +1,8 @@
 #nullable disable warnings
+using System.Globalization;
 using Aow.Engine.Collections;
 using Aow.Game.Audio;
+using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
@@ -170,6 +172,70 @@ public sealed class RelationBandTests
         Assert.Equal("P12", window.Player12CheckBox.ToolTipText[0]);
         Assert.Same(window.Player1CheckBox, window.FChecks[0]);
         Assert.Same(window.Player12CheckBox, window.FChecks[11]);
+    }
+
+    [Fact]
+    public void ACentredWindowStartsTheRaceRelationToolTipOnThePortrait()
+    {
+        using MapScope scope = new();
+        using DialogScope dialogs = new();
+        RelationWindow window = CreateWindow(dialogs.UI);
+        WindowManager manager = dialogs.UI.General.Manager;
+
+        Window main = window.MainWindow;
+        main.SetWinLeftWithoutInvalidate(0);
+        main.SetWinTopWithoutInvalidate(24);
+        main.SetWinWidthWithoutInvalidate(640);
+        main.SetWinHeightWithoutInvalidate(432);
+        main.SetOwner(manager);
+        main.Valid = true;
+
+        Panel panel = window.RelationPanel;
+        panel.SetWinLeftWithoutInvalidate(0);
+        panel.SetWinTopWithoutInvalidate(0);
+        panel.SetWinWidthWithoutInvalidate(640);
+        panel.SetWinHeightWithoutInvalidate(432);
+        panel.SetOwner(main);
+        panel.Valid = true;
+
+        Image portrait = window.Player1Image;
+        portrait.SetWinLeftWithoutInvalidate(14);
+        portrait.SetWinTopWithoutInvalidate(74);
+        portrait.SetWinWidthWithoutInvalidate(51);
+        portrait.SetWinHeightWithoutInvalidate(59);
+        portrait.SetOwner(panel);
+        portrait.Valid = true;
+        portrait.CaptureInput = true;
+        ToolTip tip = new(null) { ToolTipDelay = 1 };
+        tip.SetVisibleWithoutUpdate(false);
+        portrait.ToolTip = tip;
+
+        scope.Map.Players.SetNumberOfPlayers(2);
+        scope.Map.SeatedPlayer = PlayerId.Player1;
+        Player seated = scope.Map.Players.GetPlayers(1);
+        seated.FirstDaySeen.SetGrowing(2, value: 0, fill: -1);
+        Race race = scope.Map.Races.GetRace(0) ?? new Race(scope.Map.Races);
+        race.RaceIndex = 0;
+        race.SetPlayerRelationValue(PlayerId.Player2, value: 10);
+        Status relation = race.GetPlayerRelation(PlayerId.Player2);
+        int relationValue = race.GetPlayerRelationValue(PlayerId.Player2);
+        string status = dialogs.UI.Engine.TranslateResourceString(GameTables.StatusTexts[(int)relation]);
+        string expected = $"{status} ({relationValue.ToString(CultureInfo.InvariantCulture)})";
+
+        window.Races.Add(0);
+        window.Players.Add(2);
+        window.HighlightRace(0);
+        Assert.Equal(expected, portrait.ToolTipText[0]);
+
+        // The window is centred on 640 by 480, so it sits at (0, 24). The portrait is at (14, 74)
+        // in the panel. (34, 140) is inside that absolute rectangle and outside the rectangle
+        // built from the panel's stored position.
+        ShiftStates shift = default;
+        manager.CheckMouseMove(shift, 34, 140);
+        portrait.Update();
+
+        Assert.True(tip.Visible);
+        Assert.Equal(expected, tip.Items[0]);
     }
 
     [Fact]

@@ -1,9 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.World.Map;
-using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 
 namespace Aow.Game.Combat;
@@ -34,8 +32,15 @@ public sealed partial class CombatData : EngineObject
     public sbyte AttackerPlayer { get; set; }
     public sbyte DefenderPlayer { get; set; }
 
-    public ByteList InvolvedLeaders { get; internal set; }
-    public ByteList DefeatedLeaders { get; internal set; }
+    public List<byte> InvolvedLeaders { get; }
+
+    /// <summary>The stored default of <see cref="InvolvedLeaders"/>, 0 from the constructor.</summary>
+    public byte InvolvedLeadersDefault { get; private set; }
+
+    public List<byte> DefeatedLeaders { get; }
+
+    /// <summary>The stored default of <see cref="DefeatedLeaders"/>, 0 from the constructor.</summary>
+    public byte DefeatedLeadersDefault { get; private set; }
 
     public int CombatResult { get; set; }
 
@@ -43,7 +48,10 @@ public sealed partial class CombatData : EngineObject
     public OwningNode CombatObjects { get; internal set; }
     public CombatPlayerList Players { get; }
     public CombatPartyList Parties { get; }
-    public ByteList TurnOrder { get; }
+    public List<byte> TurnOrder { get; }
+
+    /// <summary>The stored default of <see cref="TurnOrder"/>, 0 from the constructor.</summary>
+    public byte TurnOrderDefault { get; private set; }
 
     public int Round { get; set; }
     public string Header { get; set; } = "";
@@ -58,8 +66,9 @@ public sealed partial class CombatData : EngineObject
         Parties?.Dispose();
         Players?.Dispose();
         CombatObjects?.Dispose();
-        DefeatedLeaders?.Dispose();
-        InvolvedLeaders?.Dispose();
+        // TByteList.Destroy cleared the two lists.
+        DefeatedLeaders.Clear();
+        InvolvedLeaders.Clear();
         base.Dispose();
     }
 

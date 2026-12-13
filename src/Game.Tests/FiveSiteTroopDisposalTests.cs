@@ -317,6 +317,74 @@ public sealed class FiveSiteTroopDisposalTests
     }
 
     [Fact]
+    public void ATerrainLossInPlayCrushesTheWalkingUnitOfTheArmy()
+    {
+        // Issue 501. The field holds grass with no terrain-giving sprite, so a re-read leaves no terrain and
+        // the notice carries -1 to the activated army (Army.PAS:3072, 3075). A walking unit reads cost -1
+        // there, so ValidateTerrainEx marks it (Army.PAS:730 to 731). In play on day 3 the original crushes
+        // it with the crushed text and icon 2 (Army.PAS:737 to 778), and Validate kills it (Army.PAS:781, 798).
+        using DisposalWorld world = new();
+        (Army army, Unit unit) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
+        Player player = world.Map.Players[PlayerId.Player1];
+        int eventCount = player.EventLogbook.GetCount();
+
+        // In play a terrain change runs inside a token, so the map is synchronized for the event log.
+        world.Map.SynchronizeBegin();
+        try
+        {
+            world.Field(2, 2).UpdateTerrain();
+        }
+        finally
+        {
+            world.Map.SynchronizeEnd();
+        }
+
+        Assert.False(world.Field(2, 2).TryGetTerrain(out _));
+        Assert.True(unit.UnitStatus.Contains(UnitStatuses.Killed));
+        Assert.True(unit.IsRetired);
+        Assert.True(army.IsDisposed);
+        Assert.Null(world.Field(2, 2).GetArmyHexSprite());
+        Assert.Equal(eventCount + 1, player.EventLogbook.GetCount());
+        ArmyEventLog log = Assert.IsType<ArmyEventLog>(player.EventLogbook[player.EventLogbook.GetCount() - 1]);
+        Assert.Equal("Units Crushed", log.ArmyText);
+        Assert.Equal(2, log.ArmyIcon);
+    }
+
+    [Fact]
+    public void ATerrainLossInPlayDropsTheItemOfACrushedHeroOnTheField()
+    {
+        // Issue 501. The same crush kills a hero, and Hero.Killed drops its items to the ground (Hero.PAS:885).
+        // TItem.PlaceOnMap tests the stored terrain number against the border (Army.PAS:4479), and -1 passes,
+        // so an item sprite on the field takes the item.
+        using DisposalWorld world = new();
+        (_, Hero hero) = world.PlaceHeroArmy(x: 2, y: 2, player: PlayerId.Player1);
+        Item item = new(null) { Holder = EngineFixture.Engine, ItemId = 9_001, ItemType = ItemType.Head, Name = "Helm", LibraryId = -1 };
+        item.SetArrayOwner(hero.Inventory, index: 0);
+        world.Map.ItemControl!.RegisterItem(item);
+
+        // In play the map is the engine's sprite map, and the item sprite reports changes to it. A terrain
+        // change runs inside a token, so the map is synchronized for the event log.
+        GameMap? previousMap = EngineFixture.Engine.HexSpriteMap;
+        EngineFixture.Engine.SetHexSpriteMapWithoutCurrentMap(world.Map);
+        world.Map.SynchronizeBegin();
+        try
+        {
+            world.Field(2, 2).UpdateTerrain();
+        }
+        finally
+        {
+            world.Map.SynchronizeEnd();
+            EngineFixture.Engine.SetHexSpriteMapWithoutCurrentMap(previousMap);
+        }
+
+        Assert.False(world.Field(2, 2).TryGetTerrain(out _));
+        Assert.True(hero.HeroStatus.Contains(HeroStatuses.Died));
+        ItemHexSprite? sprite = world.Field(2, 2).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
+        Assert.NotNull(sprite);
+        Assert.Same(sprite.Items, item.Owner);
+    }
+
+    [Fact]
     public void ArmyDesertDefersDisposalWhileTemporaryUnitUserListHoldsSummonedUnit()
     {
         // Watch list item 1 across Army.Desert: a temporary UnitUserList holding the troop keeps it
@@ -1831,12 +1899,12 @@ public sealed class FiveSiteTroopDisposalTests
         terror.Generate(liveAllyUnit);
         if (terror.TargetIds.IndexOf(liveEnemyUnit.Id) == -1)
         {
-            _ = terror.TargetIds.Add(liveEnemyUnit.Id);
+            terror.TargetIds.Add(liveEnemyUnit.Id);
         }
 
         if (terror.TargetIds.IndexOf(summonedEnemyUnit.Id) == -1)
         {
-            _ = terror.TargetIds.Add(summonedEnemyUnit.Id);
+            terror.TargetIds.Add(summonedEnemyUnit.Id);
         }
 
         // Retire both summoned targets after the multi-target actions were generated.
@@ -6691,9 +6759,9 @@ public sealed class FiveSiteTroopDisposalTests
             }
 
             Map.TurnOrder.Clear();
-            _ = Map.TurnOrder.Add(0);
-            _ = Map.TurnOrder.Add(1);
-            _ = Map.TurnOrder.Add(2);
+            Map.TurnOrder.Add(0);
+            Map.TurnOrder.Add(1);
+            Map.TurnOrder.Add(2);
             PlayerCommunicationControl localComm = new(EngineFixture.Engine);
             _ = localComm.Setup(Map.Players.Count);
             _ = Map.PlayerCommunicator!.ActivatePlayerCommunicationControl(localComm);

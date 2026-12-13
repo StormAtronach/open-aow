@@ -1,6 +1,5 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from HxBridge.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 
@@ -21,8 +20,8 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
 
     public int Direction { get; private set; } = -1;
 
-    private readonly ByteList _sideA = [];
-    private readonly ByteList _sideB = [];
+    private readonly List<byte> _sideA = [];
+    private readonly List<byte> _sideB = [];
 
     // HxBridge.pas:77
     public override void Dispose() => base.Dispose();
@@ -265,25 +264,25 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 2, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideB.Add(2);
+                        _sideB.Add(2);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 3, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideB.Add(3);
+                        _sideB.Add(3);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 5, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideA.Add(5);
+                        _sideA.Add(5);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 6, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideA.Add(6);
+                        _sideA.Add(6);
                     }
 
                     break;
@@ -291,25 +290,25 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 3, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideB.Add(3);
+                        _sideB.Add(3);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 4, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideB.Add(4);
+                        _sideB.Add(4);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 6, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideA.Add(6);
+                        _sideA.Add(6);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 1, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideA.Add(1);
+                        _sideA.Add(1);
                     }
 
                     break;
@@ -317,25 +316,25 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 1, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideB.Add(1);
+                        _sideB.Add(1);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 2, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideB.Add(2);
+                        _sideB.Add(2);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 4, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideA.Add(4);
+                        _sideA.Add(4);
                     }
 
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: 5, ref x, ref y);
                     if (!Land(level.GetField(x, y)))
                     {
-                        _ = _sideA.Add(5);
+                        _sideA.Add(5);
                     }
 
                     break;

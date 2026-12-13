@@ -44,7 +44,10 @@ public class Campaign : EngineObject
 
     /// <summary>The stored default of <see cref="CompletedScenarios"/>, 0 from the constructor. A load keeps a different one.</summary>
     public int CompletedScenariosDefault { get; private set; }
-    public ByteList RaceHistory { get; }
+    public List<byte> RaceHistory { get; }
+
+    /// <summary>The stored default of <see cref="RaceHistory"/>, 0 from the constructor.</summary>
+    public byte RaceHistoryDefault { get; private set; }
 
     public bool ScenarioStarted { get; set; }
 
@@ -93,7 +96,7 @@ public class Campaign : EngineObject
         CurrentScenarioId = persister.Int32("CurrentScenarioId", value: CurrentScenarioId);
         CompletedScenariosDefault = persister.Int32List(name: "CompletedScenarios", list: CompletedScenarios, defaultValue: CompletedScenariosDefault);
         ScenarioStarted = persister.Boolean("ScenarioStarted", value: ScenarioStarted);
-        persister.ByteList(name: "RaceHistory", list: RaceHistory);
+        RaceHistoryDefault = persister.ByteList(name: "RaceHistory", list: RaceHistory, defaultValue: RaceHistoryDefault);
         PlayMode = persister.Enum("PlayMode", value: PlayMode);
         DifficultyLevel = persister.Enum("DifficultyLevel", value: DifficultyLevel);
         if (persister.Loading)
@@ -253,7 +256,8 @@ public class Campaign : EngineObject
                     {
                         if (((RaceHistory.IndexOf((byte)i) != -1 || i == GetEngine().StrategicMap.Players.GetPlayers(player).PlayerRace) && GetEngine().StrategicMap.Players.GetPlayers(player).PlayerRace == r) || ((RaceHistory.IndexOf((byte)r) != -1 || GetEngine().StrategicMap.Players.GetPlayers(player).PlayerRace == r) && i == GetEngine().StrategicMap.Players.GetPlayers(player).PlayerRace))
                         {
-                            int relation = race.DefaultRelations[i];
+                            // A race with no relation row (race index outside 0 to 11) reads the stored default, as TByteList.Get does.
+                            int relation = race.DefaultRelations.ItemOrDefault(i, defaultValue: race.DefaultRelationsDefault);
                             switch (relation)
                             {
                                 case 0:
@@ -272,7 +276,8 @@ public class Campaign : EngineObject
                                     break;
                             }
 
-                            race.DefaultRelations[i] = (byte)relation;
+                            // The same race grows its row, and the gap takes the stored default, as TByteList.Put does.
+                            race.DefaultRelations.SetGrowing(i, value: (byte)relation, fill: race.DefaultRelationsDefault);
                         }
                     }
                 }
@@ -303,7 +308,7 @@ public class Campaign : EngineObject
         if (RaceHistory.IndexOf((byte)players.PlayerRace) == -1)
         {
             Player? fPlayersPlayers = GetEngine().StrategicMap.Players.GetPlayers(player);
-            _ = RaceHistory.Add(fPlayersPlayers.PlayerRace.TruncateToByte());
+            RaceHistory.Add(fPlayersPlayers.PlayerRace.TruncateToByte());
         }
 
         string fileName = GetAutoSaveFileName(CampaignAutoSaveType.ScenarioFinished);

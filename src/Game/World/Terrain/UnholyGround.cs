@@ -159,13 +159,13 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
                     damaged += 1;
                 }
 
-                _ = log.DamageValues.Add(damage.TruncateToByte());
-                _ = log.DamageTypes.Add((int)DamageType.Death);
+                log.DamageValues.Add(damage.TruncateToByte());
+                log.DamageTypes.Add(((int)DamageType.Death).TruncateToByte());
             }
             else
             {
-                _ = log.DamageValues.Add(0);
-                _ = log.DamageTypes.Add((int)DamageType.Death);
+                log.DamageValues.Add(0);
+                log.DamageTypes.Add(((int)DamageType.Death).TruncateToByte());
             }
         }
 

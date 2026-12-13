@@ -190,28 +190,28 @@ public static class PersistSupport
         return stored;
     }
 
-    /// <summary>A TByteList stream, with the presence of <see cref="Int32List(IPersister, string, List{int}, int)"/>.</summary>
-    public static void ByteList(this IPersister persister, string name, ByteList list)
+    /// <summary>
+    /// A TByteList stream, with the presence and the returned default of
+    /// <see cref="Int32List(IPersister, string, List{int}, int)"/>. A present member replaces the
+    /// items and returns the stored default. A save or an absent member returns
+    /// <paramref name="defaultValue"/>.
+    /// </summary>
+    public static byte ByteList(this IPersister persister, string name, List<byte> list, byte defaultValue)
     {
         bool present = persister.Has(name);
-        List<byte> items = [with(list.Count)];
-        items.AddRange(list);
-        int stored = persister.ByteList(name, items, defaultValue: list.Default);
+        List<byte> items = [.. list];
+        byte stored = persister.ByteList(name, items, defaultValue: defaultValue);
         if (!persister.Loading || !present)
         {
-            return;
+            return defaultValue;
         }
 
         LoadPayload(() =>
         {
             list.Clear();
-            list.Default = (byte)stored;
-            list.SetCapacity(items.Count);
-            foreach (int item in items)
-            {
-                _ = list.Add(item);
-            }
+            list.AddRange(items);
         });
+        return stored;
     }
 
     /// <summary>

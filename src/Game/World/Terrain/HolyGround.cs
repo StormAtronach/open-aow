@@ -161,13 +161,13 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
                     damaged += 1;
                 }
 
-                _ = log.DamageValues.Add(damage.TruncateToByte());
-                _ = log.DamageTypes.Add((int)DamageType.Holy);
+                log.DamageValues.Add(damage.TruncateToByte());
+                log.DamageTypes.Add(((int)DamageType.Holy).TruncateToByte());
             }
             else
             {
-                _ = log.DamageValues.Add(0);
-                _ = log.DamageTypes.Add((int)DamageType.NonSpecific);
+                log.DamageValues.Add(0);
+                log.DamageTypes.Add(((int)DamageType.NonSpecific).TruncateToByte());
             }
         }
 

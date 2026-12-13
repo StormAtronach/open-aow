@@ -497,8 +497,8 @@ public sealed class HeadlessSeatTests
         seats.Map.RequestCombatType = false;
         seats.PlayingHumans();
         seats.Player(2).PlayerType = PlayerType.Cpu1;
-        _ = seats.Map.TurnOrder.Add(1);
-        _ = seats.Map.TurnOrder.Add(2);
+        seats.Map.TurnOrder.Add(1);
+        seats.Map.TurnOrder.Add(2);
         seats.Map.CurrentPlayer = PlayerId.Player1;
         seats.Map.SynchronizeBegin();
         seats.Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);

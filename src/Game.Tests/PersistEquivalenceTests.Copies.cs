@@ -122,8 +122,8 @@ public sealed partial class PersistEquivalenceTests
             WithDestroyingMap(destroyingMap =>
             {
                 CombatData data = new(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(4, 5, 1), Round = 2, Header = "Fight" };
-                _ = data.TurnOrder.Add(1);
-                _ = data.TurnOrder.Add(0);
+                data.TurnOrder.Add(1);
+                data.TurnOrder.Add(0);
                 new CombatParty(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(4, 5, 0), PlayerIndex = 1 }.SetOwner(data.Parties);
                 Hero hero = new(null) { Holder = EngineFixture.Engine, HeroName = "Fighter", Player = PlayerId.Player1 };
                 CombatUnit unit = new(null) { Holder = EngineFixture.Engine, Id = 3, Position = 1 };

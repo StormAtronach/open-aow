@@ -207,7 +207,7 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         {
             if (strategicMap.Players.GetPlayers(i).PlayerType != PlayerType.Independent)
             {
-                _ = window.Players.Add(i.TruncateToByte());
+                window.Players.Add(i.TruncateToByte());
             }
         }
 

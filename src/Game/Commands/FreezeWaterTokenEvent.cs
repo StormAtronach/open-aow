@@ -74,10 +74,10 @@ public class FreezeWaterTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEv
         }
     }
 
-    // GlobalTargetSpells.pas:661
+    // GlobalTargetSpells.pas:661. The original tests the stored terrain number, and -1 falls outside the ice terrains.
     public void TerrainChanged(MapField mapField, sbyte originalTerrainType, sbyte originalOverlayType)
     {
-        if (mapField.Terrain is TerrainType.Ice or TerrainType.UndergroundIce && (byte)originalTerrainType is not (6 or 13))
+        if (mapField.TerrainNumber is (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundIce && (byte)originalTerrainType is not (6 or 13))
         {
             FrozenWaterHexSprite ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
             if (ice is null)

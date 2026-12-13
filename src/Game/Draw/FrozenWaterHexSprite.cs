@@ -32,11 +32,11 @@ public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), IT
     // Structur.PAS:4482
     public override int Level => 28;
 
-    // Structur.PAS:4503
+    // Structur.PAS:4503. A notice with no terrain reads as -1, which is outside ice, and the sprite disposes.
     public override void TerrainChanged(in HexSpriteTerrainInfo info)
     {
         base.TerrainChanged(info);
-        if (info.HexNumber == 0 && info.Terrain is not (TerrainType.Ice or TerrainType.UndergroundIce))
+        if (info.HexNumber == 0 && !(info.TryGetTerrain(out TerrainType terrain) && (terrain is TerrainType.Ice or TerrainType.UndergroundIce)))
         {
             Dispose();
         }
@@ -58,7 +58,7 @@ public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), IT
     // Structur.PAS:4494
     public void MeltIce()
     {
-        if (Owner.Terrain == TerrainType.Ice)
+        if (Owner.TerrainNumber == TerrainType.Ice.ToOriginal())
         {
             int hexY = HexY;
             int hexX = HexX;
@@ -66,7 +66,7 @@ public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), IT
         }
         else
         {
-            if (Owner.Terrain == TerrainType.UndergroundIce)
+            if (Owner.TerrainNumber == TerrainType.UndergroundIce.ToOriginal())
             {
                 int hexY = HexY;
                 int hexX = HexX;

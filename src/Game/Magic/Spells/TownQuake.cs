@@ -104,8 +104,8 @@ public class TownQuake : CityTargetSpell
                     damaged = true;
                 }
 
-                _ = log.DamageValues.Add(damage.TruncateToByte());
-                _ = log.DamageTypes.Add(7);
+                log.DamageValues.Add(damage.TruncateToByte());
+                log.DamageTypes.Add(7);
             }
 
             if (damaged)

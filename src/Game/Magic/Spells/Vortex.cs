@@ -63,7 +63,7 @@ public class Vortex : GlobalTargetSpell
         if (targetSelection.Target.X != -1)
         {
             MapField mapField = GetEngine().StrategicMap.MapContainer.MapLevels[targetSelection.Target.MapLevel].GetField(targetSelection.Target.X, targetSelection.Target.Y);
-            return mapField.Terrain is TerrainType.Water or TerrainType.UndergroundWater;
+            return mapField.TerrainNumber is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater;
         }
         else
         {
@@ -78,7 +78,7 @@ public class Vortex : GlobalTargetSpell
         {
             MapLevel mapLevel = GetEngine().StrategicMap.MapContainer.MapLevels[layer];
             MapField fieldValue = mapLevel.GetField(X, Y);
-            valid = fieldValue.Terrain is TerrainType.Water or TerrainType.UndergroundWater;
+            valid = fieldValue.TerrainNumber is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater;
         }
         else
         {

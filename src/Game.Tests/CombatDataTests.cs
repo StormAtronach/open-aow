@@ -1,5 +1,4 @@
 #nullable disable warnings
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.World.Map;
@@ -13,17 +12,6 @@ namespace Aow.Game.Tests;
 public sealed class CombatDataTests
 {
     private sealed class ObservedNode() : OwningNode(null!)
-    {
-        internal int DestroyCount { get; private set; }
-
-        public override void Dispose()
-        {
-            DestroyCount++;
-            base.Dispose();
-        }
-    }
-
-    private sealed class ObservedList : ByteList
     {
         internal int DestroyCount { get; private set; }
 
@@ -54,18 +42,14 @@ public sealed class CombatDataTests
         if (countCalls)
         {
             data.CombatObjects?.Dispose();
-            data.DefeatedLeaders?.Dispose();
-            data.InvolvedLeaders?.Dispose();
             data.CombatObjects = new ObservedNode();
-            data.DefeatedLeaders = new ObservedList();
-            data.InvolvedLeaders = new ObservedList();
         }
         OwningNode node = data.CombatObjects;
-        ByteList defeated = data.DefeatedLeaders;
-        ByteList involved = data.InvolvedLeaders;
+        List<byte> defeated = data.DefeatedLeaders;
+        List<byte> involved = data.InvolvedLeaders;
         ObservedChild child = new(node);
-        _ = defeated.Add(3);
-        _ = involved.Add(4);
+        defeated.Add(3);
+        involved.Add(4);
         Assert.Same(child, Assert.Single(((IOwner)node).Children.Cast<object>()));
         data.Dispose();
         Assert.Equal(1, child.DestroyCount);
@@ -76,8 +60,6 @@ public sealed class CombatDataTests
         if (countCalls)
         {
             Assert.Equal(1, ((ObservedNode)node).DestroyCount);
-            Assert.Equal(1, ((ObservedList)defeated).DestroyCount);
-            Assert.Equal(1, ((ObservedList)involved).DestroyCount);
         }
     }
 
@@ -98,11 +80,11 @@ public sealed class CombatDataTests
             WallType = 2,
             WallBreached = true
         };
-        _ = data.DefeatedLeaders.Add(3);
-        _ = data.DefeatedLeaders.Add(5);
-        _ = data.TurnOrder.Add(2);
-        _ = data.TurnOrder.Add(1);
-        _ = data.InvolvedLeaders.Add(4);
+        data.DefeatedLeaders.Add(3);
+        data.DefeatedLeaders.Add(5);
+        data.TurnOrder.Add(2);
+        data.TurnOrder.Add(1);
+        data.InvolvedLeaders.Add(4);
         try
         {
             byte[] before = Save(data);

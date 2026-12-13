@@ -51,7 +51,7 @@ public class PoisonPlantSpell : GlobalTargetSpell
     // PoisonP.pas:390
     public override bool ValidTargetSelectionMapField(MapField field)
     {
-        bool result = base.ValidTargetSelectionMapField(field) && field.Terrain is (>= TerrainType.Grass and <= TerrainType.Wasteland) or TerrainType.Dirt;
+        bool result = base.ValidTargetSelectionMapField(field) && field.TerrainNumber is (>= (sbyte)TerrainType.Grass and <= (sbyte)TerrainType.Wasteland) or (sbyte)TerrainType.Dirt;
         // { Original precedence also accepts these overlays without the terrain test. }
         result = (result && field.OverlayType is null) || field.OverlayType is (>= OverlayType.DenseVegetation and <= OverlayType.Road) or OverlayType.LightVegetation;
         result = result && field.FindNoneTransparentHexSprite(typeof(Structure)) is null && field.GetArmyHexSprite() is null;
@@ -70,7 +70,7 @@ public class PoisonPlantSpell : GlobalTargetSpell
     // PoisonP.pas:382
     public override bool ValidTargetMapField(MapField field)
     {
-        bool result = base.ValidTargetMapField(field) && field.Terrain is (>= TerrainType.Grass and <= TerrainType.Wasteland) or TerrainType.Dirt;
+        bool result = base.ValidTargetMapField(field) && field.TerrainNumber is (>= (sbyte)TerrainType.Grass and <= (sbyte)TerrainType.Wasteland) or (sbyte)TerrainType.Dirt;
         // { Original precedence also accepts these overlays without the terrain test. }
         result = (result && field.OverlayType is null) || field.OverlayType is (>= OverlayType.DenseVegetation and <= OverlayType.Road) or OverlayType.LightVegetation;
         return result && field.FindNoneTransparentHexSprite(typeof(Structure)) is null && field.GetArmyHexSprite() is null;

@@ -124,4 +124,141 @@ public sealed class PanelCoordinatesTests
         Assert.All(observedPanelCoords, coords => Assert.Equal((20, 30), coords));
         Assert.All(observedNestedCoords, coords => Assert.Equal((15, 25), coords));
     }
+
+    [Fact]
+    public void AChildHandlerWriteToThePanelPositionDuringDispatchIsKept()
+    {
+        WindowManager manager = new(null);
+        Place(manager, owner: null, left: 0, top: 0, width: 640, height: 480);
+
+        Window window = new(null) { DoubleBuffered = false };
+        Place(window, owner: manager, 100, 50, 400, 350, priority: 1);
+        window.Validate();
+
+        Panel panel = new(null);
+        Place(panel, owner: window, 20, 30, 220, 180);
+        panel.Validate();
+
+        UserDrawBox box = new(null);
+        Place(box, owner: panel, 7, 9, 40, 30);
+        box.MousePressed += (_, _) =>
+        {
+            panel.WinLeft = 40;
+            panel.WinTop = 60;
+        };
+
+        ShiftStates shift = default;
+        manager.CheckMouseDown(MouseButton.Left, shift, 132, 94);
+
+        Assert.Equal((40, 60), (panel.WinLeft, panel.WinTop));
+    }
+
+    [Fact]
+    public void APanelInvalidateMarksTheChildAtTheSingleAbsoluteOrigin()
+    {
+        WindowManager manager = new(null);
+        Place(manager, owner: null, left: 0, top: 0, width: 640, height: 480);
+
+        Window window = new(null) { DoubleBuffered = false };
+        Place(window, owner: manager, 100, 50, 400, 350, priority: 1);
+
+        Panel panel = new(null);
+        Place(panel, owner: window, 20, 30, 220, 180);
+
+        // The panel sits at (120, 80) on the screen. The rectangle at (225, 135) covers the far
+        // child at the single absolute origin. The original's double add of the window position
+        // tests the near child there instead.
+        UserDrawBox nearBox = new(null);
+        Place(nearBox, owner: panel, 5, 5, 10, 10);
+        UserDrawBox farBox = new(null);
+        Place(farBox, owner: panel, 105, 55, 10, 10);
+        nearBox.IsDrawn = true;
+        farBox.IsDrawn = true;
+
+        Rect rectangle = new(225, 135, 234, 144);
+        panel.InvalidateRectangle(0, ref rectangle, sender: null);
+
+        Assert.False(farBox.IsDrawn);
+        Assert.True(nearBox.IsDrawn);
+        Assert.Equal((20, 30), (panel.WinLeft, panel.WinTop));
+    }
+
+    [Fact]
+    public void AControlInAMovedPanelStartsItsToolTipFromTheAbsoluteOrigin()
+    {
+        WindowManager manager = new(null);
+        Place(manager, owner: null, left: 0, top: 0, width: 640, height: 480);
+
+        Window window = new(null);
+        Place(window, owner: manager, 100, 50, 400, 350);
+
+        Panel panel = new(null);
+        Place(panel, owner: window, 20, 30, 220, 180);
+
+        Control control = new(null);
+        Place(control, owner: panel, 5, 5, 40, 20);
+        ToolTip tip = new(null) { ToolTipDelay = 5 };
+        control.ToolTip = tip;
+
+        ShiftStates shift = default;
+        control.CheckMouseMove(shift, 130, 90);
+        Assert.Equal(1, control.ToolTipCount);
+        Assert.Equal(10, control.ToolTipLeft);
+
+        control.CheckMouseMove(shift, 30, 40);
+        Assert.Equal(0, control.ToolTipCount);
+    }
+
+    [Fact]
+    public void AMenuUnderABarInAMovedPanelUsesTheAbsoluteLeft()
+    {
+        WindowManager manager = new(null);
+        Place(manager, owner: null, left: 0, top: 0, width: 640, height: 480);
+
+        Window window = new(null);
+        Place(window, owner: manager, 100, 50, 400, 350);
+
+        Panel panel = new(null);
+        Place(panel, owner: window, 20, 30, 220, 180);
+
+        MenuBar bar = new(null);
+        Place(bar, owner: panel, 4, 7, 40, 20);
+        _ = bar.Items.Add("Start");
+        bar.Selected = 0;
+
+        Menu menu = new(null);
+        Place(menu, owner: manager, 0, 0, 80, 40);
+        menu.OwnerMenuBar = bar;
+        menu.SetVisibleWithoutUpdate(false);
+        menu.Visible = true;
+
+        Assert.Equal(120 + bar.WinLeft, menu.WinLeft);
+    }
+
+    [Fact]
+    public void ATaskBarButtonInTheBottomPanelStartsItsToolTip()
+    {
+        WindowManager manager = new(null);
+        Place(manager, owner: null, left: 0, top: 0, width: 640, height: 480);
+
+        Window taskWindow = new(null);
+        Place(taskWindow, owner: manager, 0, 432, 640, 48);
+
+        Panel worldPanel = new(null);
+        Place(worldPanel, owner: taskWindow, 0, 0, 640, 48);
+
+        Button nextButton = new(null);
+        Place(nextButton, owner: worldPanel, 568, 7, 26, 26);
+        ToolTip tip = new(null) { ToolTipDelay = 1 };
+        tip.SetVisibleWithoutUpdate(false);
+        nextButton.ToolTip = tip;
+        _ = nextButton.ToolTipText.Add("Selects the next available Unit");
+
+        ShiftStates shift = default;
+        manager.CheckMouseMove(shift, 576, 439);
+        nextButton.Update();
+
+        Assert.True(tip.Visible);
+        Assert.Equal("Selects the next available Unit", tip.Items[0]);
+    }
 }

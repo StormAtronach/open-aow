@@ -595,7 +595,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
             for (int i = Campaign.TransferSettings.Leader.SphereCount, last = leader.SphereCount - 1; i <= last; i++)
             {
                 MagicSphere sphere = leader.GetSpheres(i);
-                _ = Campaign.TransferSettings.SelectedSpheres.Add(((int)sphere).TruncateToByte());
+                Campaign.TransferSettings.SelectedSpheres.Add(((int)sphere).TruncateToByte());
             }
 
             WorldPanel.Visible = true;

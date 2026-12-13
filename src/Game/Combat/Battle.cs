@@ -248,24 +248,24 @@ public class Battle : EngineObject
             CombatData.WallType = party.Wall;
         }
 
-        _ = CombatData.TurnOrder.Add(CombatData.DefenderPlayer.TruncateToByte());
+        CombatData.TurnOrder.Add(CombatData.DefenderPlayer.TruncateToByte());
         byte player;
         for (int i = 0, last = CombatData.Players.Count - 1; i <= last; i++)
         {
             player = (byte)i;
             if (CombatData.TurnOrder.IndexOf(player) == -1 && CombatData.Players.GetPlayers((sbyte)player).SideIndex == 1)
             {
-                _ = CombatData.TurnOrder.Add(player);
+                CombatData.TurnOrder.Add(player);
             }
         }
 
-        _ = CombatData.TurnOrder.Add(CombatData.AttackerPlayer.TruncateToByte());
+        CombatData.TurnOrder.Add(CombatData.AttackerPlayer.TruncateToByte());
         for (int i = 0, last = CombatData.Players.Count - 1; i <= last; i++)
         {
             player = (byte)i;
             if (CombatData.TurnOrder.IndexOf(player) == -1 && CombatData.Players.GetPlayers((sbyte)player).SideIndex == 0)
             {
-                _ = CombatData.TurnOrder.Add(player);
+                CombatData.TurnOrder.Add(player);
             }
         }
 

@@ -565,3 +565,257 @@ selected, so it stays.
 | product tests | `CampaignTransferAutoTests.RemoveAfterAutoLeavesTheRefilledSelection` selects items 0 and 1, selects item 1 on the right, refills with points for item 0 alone, and Remove keeps item 0 |
 | oracle, scenarios, frames | unaffected. The drivers and the headless host call `AutoSelect` on the transfer settings and never press the dialog's buttons |
 | persistence | unaffected. The dialog selection is not stored |
+
+## 21. A unit answers invalid for a field with no terrain (issue 501)
+
+**Original.** `TAbstractUnit.ValidTerrain` (`Unit.PAS` 993 to 1003) reads
+`MovePointTables[mask][TerrainType, OverlayType]` with no range check. A field with no terrain
+stores -1, and the read then takes the byte one row before the selected movement table. The
+movement init fills every table with -1 and writes a cost only where a template has one, and the
+last terrain row of every template is -1. For every non-empty move set the byte is therefore the
+last row of the table before it, -1, and the unit is invalid. For the empty move set the byte lies
+before the table array, in unrelated memory, and its answer depends on that memory. The callers that
+this change reaches are the army gate of a terrain change (`Army.PAS` 3065) and the army's terrain
+notice (`Army.PAS` 730). A crushed hero drops its items, and `TItem.PlaceOnMap` compares the stored
+terrain number with the border number (`Army.PAS` 4479), so -1 passes and the field takes the items.
+
+**Port.** `Troop.ValidTerrain` answers invalid for terrain -1 before the table read, for every move
+set. A non-empty move set gets the original's answer. The empty move set gets the same answer in
+place of the read of unrelated memory. The clear-terrain brush over an army with a walking unit
+fails the army gate and keeps the field's terrain. A removal that leaves no terrain under an
+activated army marks its units, as the original does for a non-empty move set. The game
+crushes them (`Army.PAS` 737 to 781), and the editor keeps them. `Item.PlaceOnMap` compares the
+stored terrain number with the border number as the original does, so the items of a crushed hero
+land on the empty field.
+
+| layer | handling |
+|---|---|
+| product tests | `EmptyTerrainNoticeTests.TheClearTerrainBrushWithALandUnitOnTheFieldKeepsTheFieldAndTheUnit` runs the brush with -1 over an army with one walking unit, and the brush keeps grass and the unit. `ARemovalNoticeInTheEditorWithALandUnitOnTheFieldKeepsTheUnit` removes the terrain object under the same army in the editor, the notice carries -1, and the unit stays at its hit points because the editor skips the crush. `FiveSiteTroopDisposalTests.ATerrainLossInPlayCrushesTheWalkingUnitOfTheArmy` re-reads a grass field with no terrain sprite under a play army, and the unit is killed and retired with one crushed event at icon 2. `ATerrainLossInPlayDropsTheItemOfACrushedHeroOnTheField` crushes a hero with an item, and an item sprite on the field holds the item |
+| oracle, scenarios, frames | unaffected. No compared run clears the terrain of a field that holds an army |
+| persistence | unaffected. The change adds no stored state |
+
+## 22. A panel draw marks children with the owner offset once (issue 532)
+
+**Original.** `TAOWPanel.Draw` adds `FAOWWindow.FWinLeft` and `FWinTop` before it draws children (`AoWPanel.pas` 429 to 431). While that temporary position is in force, the hit test at line 478 calls `InvalidateRect` with the child's draw rectangle. `InvalidateRect` adds `FAOWOwner.FWinLeft` and `FWinTop` again (lines 107 to 109) and tests children against that sum (lines 114 to 118). A child of a panel whose window is not at the screen origin is tested one owner left too far right and one owner top too far down. The later call (lines 486 to 492) restores the stored position first and builds an absolute rectangle, so that call adds the owner once.
+
+**Port.** `Panel.InvalidateRectangle` reads `AbsoluteLeft` and `AbsoluteTop` once and does not change `WinLeft` or `WinTop` (`Panel.cs`). `Panel.Draw` blits with the same absolute origin. Both calls add the owner once. The port does not put the double add back.
+
+| layer | handling |
+|---|---|
+| product tests | `PanelCoordinatesTests.APanelInvalidateMarksTheChildAtTheSingleAbsoluteOrigin` invalidates a rectangle in a panel whose window is not at the origin. The child under the single-add rectangle is marked for redraw, the child the double add would test there stays drawn, and the panel's stored position stays. `PanelCoordinatesStayFixedAcrossInputWheelAndDrawWhileChildrenSeeAbsoluteOrigin` checks that the child clip in `Panel.Draw` is the single absolute origin |
+| oracle, scenarios, frames | unaffected. The choice of which sibling is marked dirty changes no stored state. The frame and oracle comparisons already run against the port after this refactor, and this fix does not move those results |
+| persistence | unaffected. A panel position is layout, not a stored field |
+
+## 23. A handler write to a panel position during dispatch is kept (issue 532)
+
+**Original.** `CheckMouseDown`, `CheckMouseUp`, `CheckMouseMove` and `Draw` add the owner position, call the children, then write `FOrgLeft` and `FOrgTop` back (`AoWPanel.pas` 513 to 554, 558 to 597, 600 to 640, and 502 to 503). A child handler that assigns the panel's `WinLeft` or `WinTop` assigns the temporary field, and the restore discards it. The panel's own mouse handler runs after the restore, so a write there is kept. `Setup` and `Update` add the owner only when the owner is itself a panel (lines 314 to 318 and 342 to 346).
+
+**Port.** The panel keeps its stored `WinLeft` and `WinTop` through dispatch. A handler that assigns them assigns the stored position, and the assignment remains. The census of issue 532 found no handler that assigns a panel position from inside that child call. `MultiWinUpdate` assigns `GamePanel.WinTop` and `BottomPanel.WinTop` from the multi window's own update (`AOWMultiWin.pas` 112 to 119), outside the temporary add, and both sides keep that write.
+
+| layer | handling |
+|---|---|
+| product tests | `PanelCoordinatesTests.AChildHandlerWriteToThePanelPositionDuringDispatchIsKept` moves the panel from a child mouse handler during dispatch, and the new position stays after the call. `PanelCoordinatesStayFixedAcrossInputWheelAndDrawWhileChildrenSeeAbsoluteOrigin` reads the panel position from child mouse and draw handlers, and it stays the stored position |
+| oracle, scenarios, frames | unaffected. No handler assigns a panel position during the child call, so the kept write has no compared input |
+| persistence | unaffected. The dialog layout is not stored |
+
+## 24. A queued event log callback receives its own log (issue 520)
+
+**Original.** `TAoWHSMap.ClearExecuteEventLogBuffer` (`AoWHSMap.PAS` 1926 to 1935) calls `Done(GetItem(1)^.Log)` for record 0. `GetItem` reads `FList.List[Index]` with no count test (`EventLog.pas` 300 to 303). `TList.Delete` moves the tail down and leaves the old last slot. A queue of two logs calls the first callback with the second log, then the second callback with its own log. A queue that never held two items reads an unset slot.
+
+**Port.** `ClearExecuteEventLogBuffer` calls each callback with that callback's own log, then deletes the record. A typed callback casts the log it was registered for, and the cast holds.
+
+| layer | handling |
+|---|---|
+| product tests | `UncheckedBoundTests` queues one log, two logs of one class, and two logs of different classes. Each callback receives its own log and the queue is empty. On main the one-item queue and the second round of two logs throw `IndexOutOfRangeException`, and the two classes throw `InvalidCastException` |
+| oracle, scenarios, frames | `check-n8ntt3t8` compared 14 of 14 token traces and 239 of 239 saves. Scenarios kept 92 of 92 states and 92 frames. Frames kept 102 of 102. No trace moved |
+| persistence | unaffected. The queue is not stored |
+
+## 25. An area-spell overlay and a flood skip a hex off the level (issue 518)
+
+**Original.** `TGlobalTargetSpell.ShowTargetSelection` (`GlobalTargetSpells.pas` 452 to 455) accepts `X <= Width` and `Y <= Height` and then reads `Level.Field[X, Y]`. `Y = Height`, and the last column of the last row, are past the field array. `X = Width` on an earlier row is the first field of the next row. `TFloodControl.Flood` (`GlobalEnchantmentSpells.pas` 1098 to 1158) walks the neighbours of a water field with no bounds test. From the last row that walk reads `Y = Height`.
+
+**Port.** `ShowTargetSelection` reads a field only when `X` and `Y` are inside the level. `Flood` skips a neighbour that is off the level. A bordered map keeps border on the last row, so a shipped flood does not start there. An unbordered last-row water field no longer reads past the array. The neighbours that are on the level are unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `UncheckedBoundTests` calls `HealingShowers.ShowTargetSelection` for every hex number within radius 2 of the last playable row that the inclusive test accepts and that is past the field array. A second test sends the hex numbers at `X = Width` on rows above the last, and a field read there fails the test. `Flood` runs on a level whose last row holds water next to one grass field, with border everywhere else. The grass field gets the one flood record and no border field gets one |
+| oracle, scenarios, frames | `check-n8ntt3t8` compared 14 of 14 token traces and 239 of 239 saves. Scenarios kept 92 of 92 states and 92 frames. Frames kept 102 of 102. No trace moved |
+| persistence | unaffected |
+
+## 26. Terrain number -1 is impassable at the global move table (issue 518)
+
+**Original.** `TMovePointTable` is `array[0..15, -1..14] of Shortint` (`intf_P1_01.inc` 470). The tables are contiguous. Terrain -1 of a mask above 0 is terrain 15 of the previous mask, at the same overlay. `P2InitializeMovePoints` fills every table with -1. For each entry it then writes the least template cost among the set move bits that is not -1, and it writes nothing when no such cost exists. Terrain 15 of every movement template is -1, so terrain 15 of every filled mask stays -1. `ValidTerrain` and `ExecuteStormDamage` index the global array (`Unit.PAS` 1000 and 1175). `MovePointCost` copies one table onto a local and indexes the local (`Unit.PAS` 1198 to 1203). Terrain -1 of that local is the stack in front of it, not the previous mask. `TArmy.MoveOnMovePoints` does the same with its own local (`Army.PAS` 1450 to 1466). Mask 0 has no previous table. The bytes in front of the global array are not derived.
+
+**Port.** The rule for terrain -1 at the global array lives in two places. `Troop.ValidTerrain` answers terrain -1 through the early return of section 21, for every move set, before it indexes the table. `MovementTables.Cost` returns -1 for terrain -1 when the mask is above 0, and otherwise indexes the table. `Cost` has one caller, `ExecuteStormDamage`. There a unit that keeps a move type after the flying bit is cleared gets the previous mask's border row, impassable, and single damage. A unit whose only move type is flying reaches mask 0, and `Cost` still indexes and throws `IndexOutOfRangeException`. That case is an accepted residual. The original reads the bytes in front of the global array there, and those bytes are not derived. Issue 505, in work elsewhere, lists the sites that read terrain -1 on a field with no terrain and stops on them. `MovePointCost` and `MoveOnMovePoints` still index their local copy. The terrain read that produces -1 is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `UncheckedBoundTests` pins terrain 15 of every mask at -1. A flying and walking unit on a field with no terrain takes single storm damage through `Cost`, where main throws `IndexOutOfRangeException`. A walking unit on a field with no terrain gets `CanPlace` false and no throw. `ValidTerrain_NoMoveTypesAndTerrainMinusOne_ReturnsFalse` answers false for a unit with no move types. `MovePointCost` still throws on terrain -1 |
+| oracle, scenarios, frames | The census run `check-uemteb2u` counted terrain -1 at this lookup as 0 across 207 host processes. `check-n8ntt3t8` compared 14 of 14 token traces and 239 of 239 saves. Scenarios kept 92 of 92 states and 92 frames. Frames kept 102 of 102. No trace moved |
+| persistence | unaffected. The tables are computed, not stored |
+
+## 27. A throwing AI action is dropped and the turn still ends (issue 516)
+
+**Original.** `TAIExecuter.Process` catches every exception and shows `AI ERROR` (`AI.pas` 1006 to 1008). After the `except` it runs `SynchroniseEnd` and clears `aesExecuting`. The active action stays in place. The next cycle runs it again. A throw that repeats never reaches `EndTurnAIPlayerAction`, and the player's turn does not end.
+
+**Port.** One cycle splits into action code and executor code. Action code is every call from the cycle into an action: `Activate`, `Process`, `Deactivate` and `Dispose` in the Main phase and the Loop phase, and `Process` and `Dispose` of the fallback end turn action below. `AIPlayerControl` catches a throw from each of these calls, and the throw counts as a false return of that call. The current action is cleared in a `finally` wherever an action leaves the control, so a throw never leaves a stale current action.
+
+Everything else in the cycle is executor code, and a throw there propagates. That covers the headless hooks, `GetBusy`, `TokenManager.PlayerReady`, `MoveExecutor.Process` outside its own catches, `SetupProcessPhase` with the action calls inside it (`CreateInstance`, `Setup`, and the `Dispose` of an action that `Setup` refuses), and the executor bookkeeping. Two bookkeeping throws are real. In the simultaneous loop, `GetPlayers(Player).AIControl` raises a null reference when the cycle deactivated the last AI player and the player's `Process` still returned true, because `DeactivatePlayer` then sets `Player` to null. `TokenCyclesCaptured` asserts that the executor still holds the token lock, and an action of that cycle that calls the public `TokenCyclesCaptured` itself makes the executor's own call raise the assertion failure. The executor makes that call only when the cycle drove every player or reached its token cycle count. A cycle that ends on process time makes no second call, and the next capture passes its own assertion. The player-list read after the last driven player does not throw. It returns player 0, as `TByteList.Get` does. A propagating throw does not end the turn. `AIExecutor.Process` still runs `SynchronizeEnd` and clears `Executing` in a `finally`, as the original does after its `except`, so the map's synchronize count and the token recorder's origin stay in step. A throw that propagates out of the simultaneous branch skips that cycle's `TokenCyclesCaptured`, so `TokenLocked` and the token executor lock stay held after the frame. The original's `except` skips the same call. The next cycle enters the branch on the held lock and can release it.
+
+A throw in a Main-phase action is a false return. The action is deactivated and disposed on the path `Process` uses when an action returns false (`AI.pas` 505 to 511). Later actions of that phase still run. AutoProduce still runs. EndTurn still runs. The turn ends through `EndTurnAIPlayerAction` when that action runs. A throw in `Activate` drops the action the same way, and a throw in `Deactivate` or `Dispose` still takes the action out of the list. The direct end-turn fallback runs only after a throw in one of these calls, and only when the dropped action was the EndTurn action, or when the action list is empty after the drop. The fallback queues one `EndTurnTokenEvent` the way `EndTurnAIPlayerAction.Process` does. Outside a single process cycle that queues the event. Inside a single process cycle it queues nothing.
+
+A throw in a Loop-phase action is deactivated and left in the list, the path a false return takes (`AI.pas` 538). A throw in its `Activate` leaves it inactive and in the list, and a throw in its `Deactivate` leaves it in the list with no current action. Later loop actions of that cycle still run. The same instance runs again on a later cycle.
+
+The first throw of an action instance shows `AI ERROR` and writes an error log entry. The entry names the player and the location, and it carries the exception object. A later throw of that same instance logs at debug level and shows no dialog. Turn mode builds a new action list at the player's next activation, so the next turn has a new instance and reports again. Simultaneous mode keeps the instances until the day ends. A Loop-phase action that throws on every frame of that day reports once, and the later frames log at debug level and show no dialog. A fault while the report is built or while the dialog shows is caught and logged at error level with both exceptions, and the cycle goes on. The instance counts as reported once the report is attempted.
+
+In Turn mode the later Main-phase actions run in the same activation, and the disposed action does not run again. In simultaneous mode the same drop applies. The other players keep their day, and the dropped Main-phase action does not run on later frames.
+
+The level-0 read in `ValidUpgradeCity` returns false and does not throw. This rule covers any later throw, including the production-level write above 4 that still uses the direct index.
+
+| layer | handling |
+|---|---|
+| product tests | `AIUncheckedIndexTests`. `AThrowingActionLogsTheExceptionAndEndsTheTurn` pins a Main-phase throw: the action leaves the list, a later action still runs, the turn ends through EndTurn, one error entry carries the exception and one dialog is shown. `AThrowingEndTurnActionAloneEndsTheTurnThroughTheFallback` and `AThrowingActionAloneEndsTheTurnThroughTheFallback` each read one end turn token from the fallback. `ALoopActionThrowLogsOnceAndStaysInTheList` is the pin of the once-per-instance report: the same instance throws on two cycles, stays in the list, and logs one error and one debug entry with one dialog. `ALaterLoopActionRunsAfterAThrowingOne` runs the next Loop action in the same cycle. `AnActionWhoseActivateThrowsIsDroppedAndTheCycleCleansUp` and `AnActionWhoseDeactivateThrowsIsDroppedAndTheCycleCleansUp` drop the action, run the later actions, end the turn, and read `Executing` clear and the synchronize count back. `AFaultingDialogStaysInTheCycle` logs the dialog fault with both exceptions and ends the turn. `AMainActionWhoseDisposeThrowsAloneEndsTheTurnThroughTheFallback` takes an action out of the list after its `Dispose` throws and reads the fallback token. `ALoopActionWhoseActivateThrowsStaysAndALaterActionRuns` and `ALoopActionWhoseDeactivateThrowsStaysAndALaterActionRuns` keep the throwing Loop action in the list and run the next one |
+| oracle, scenarios, frames | unaffected. The compared starts do not throw from an AI action |
+| persistence | unaffected. The catches write no save field |
+
+## 33. AI research checks research prices and mana returns use mana weights (issue 517)
+
+**Original.** `TAutoProduceAIPA.ExecuteResearch` checks the production gold and mana prices before
+starting research, then charges the research prices (`AI.pas:1278-1284`). A research whose production
+price exceeds the pool is refused even when its research price fits. `TAIBudgetManager.ReturnFromBudgets`
+weights each budget's mana return by its reserved gold and divides by total reserved mana
+(`AI.pas:1906-1911`). A budget with mana but no gold can retain its mana while gold in another budget
+drives the distribution.
+
+**Port.** `AutoProduceAIPlayerAction.ExecuteResearch` checks and charges the research prices.
+`AIBudgetManager.ReturnFromBudgets` weights the mana return by reserved mana. Under the gate's emulation
+switch (`AOW_EMULATE_ORIGINAL_BUGS=1`, `GateSwitches.EmulateOriginalBugs`) both original rules remain.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.ResearchAffordabilityUsesResearchPrices` refuses the original's production-price check and accepts the research-price check under the two switch states. `ManaReturnsAreWeightedByReservedMana` pins a mana-only budget beside a gold-only budget under both states |
+| oracle, scenarios, frames | emulated. Transporter research and reservation validation are live AI paths whose expenses affect later choices and the random stream |
+| persistence | unaffected. The change adds no stored state |
+
+## 34. Transport continuation uses the next gap and a discarded move fails its units (issue 517)
+
+**Original.** After the fast transport-path search succeeds, `TAIMoveControl.ProcessTransporterCanMove`
+sets the next destination to `FTransportSource`, repeating the first gap. The exact-path branch uses
+`FTransportDestination` (`AIGroup.pas:4092-4097` and 4115 to 4119).
+`TAIMoveControlSettings.Clear` clears Y of `FTransportDestination` while the other transport locations
+clear X (`AIGroup.pas:3860-3864`). `TAIMoveExecuter.ProcessExecuteMoves` skips the unit-status update
+when `RetrieveArmy` finds no source army, then discards the move in both the single-move and
+simultaneous-move branches (`AIGroup.pas:6198-6227`). Its units stay Queued.
+
+**Port.** The fast continuation selects `TransportDestination`, and reset clears its X. A missing source
+army marks the queued unit entries Failed. The single-move branch also sets the executor status to
+Failed, matching a move-start failure. Under the gate's emulation switch the first source is repeated,
+reset clears Y, and discarded entries stay Queued.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.TheNextTransportGapUsesItsOwnDestination` pins the fast continuation under both switch states. `MoveSettingsClearTheTransportDestinationX` pins reset under both states. `AMissingSourceArmyFailsItsQueuedUnits` covers one move and a simultaneous pair under both states |
+| oracle, scenarios, frames | emulated. Transport path costs, stale move settings and discarded queued moves can change later AI state |
+| persistence | unaffected. These move controls are runtime state and add no stored state |
+
+## 35. Production priority, upkeep and candidate draw count their own values (issue 517)
+
+**Original.** `TAIGroupProductionControl.UnitProductionPriority` exits with its initial -1 when a unit
+covers a needed damage type (`AIGroup.pas:2494-2499`). `AddProduction` first adds the production's gold
+and mana prices to their totals, then assigns upkeep as that total price plus the new upkeep
+(`AIGroup.pas:2586-2590`). `Process` passes the last eligible zero-based candidate index to `Random`,
+excluding the last candidate (`AIGroup.pas:2791-2798`).
+
+**Port.** A per-type match continues to the roster priority. Upkeep accumulates only upkeep. The random
+draw receives the eligible candidate count, the last index plus one. Under the gate's emulation switch
+the original early return, price-based upkeep and excluded last candidate remain.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.AUsefulPerTypeProductionCandidateGetsItsPriority` pins a Fire-strength candidate under both switch states. `ProductionUpkeepAccumulatesOnlyUpkeep` adds two productions and pins both upkeep totals under both states. `ProductionRandomDrawIncludesTheLastCandidate` pins the draw count under both states |
+| oracle, scenarios, frames | emulated. Candidate priority, upkeep reservations and the random draw change production and later game state |
+| persistence | unaffected. The change adds no stored state |
+
+## 36. Cooperation includes the first group and compares both advantages (issue 517)
+
+**Original.** `TAIGroupCooperationControl.GetCooperateMoveDays` starts its loop at slot 1 and skips the
+first group (`AIGroup.pas:2856-2864`). `ValidCooperationGroup` compares `Advantage1` with itself and
+therefore always selects `Advantage2` (`AIGroup.pas:2981-2984`).
+
+**Port.** Move days include every cooperating group. The validity test takes the greater of the two
+advantages. Under the gate's emulation switch the first group is skipped and the second advantage is
+selected.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.CooperationMoveDaysIncludeTheFirstGroup` pins one group's move days under both switch states. `CooperationUsesTheStrongerAdvantage` covers either advantage being greater under both states |
+| oracle, scenarios, frames | emulated. Cooperation time and acceptance change target priority, group membership and later state |
+| persistence | unaffected. The change adds no stored state |
+
+## 37. Per-type strength requirements reach all three AI controls (issue 517)
+
+**Original.** Recruitment, production and cooperation each copy only their scalar strength request to
+the remaining scalar on activation (`AIGroup.pas:2268-2274`, 2654 to 2660 and 2932 to 2938). Their
+per-type remaining arrays never receive the requested values. Recruitment reset clears its scalar a
+second time instead of the requested array (`AIGroup.pas:2254-2255`). Production and cooperation clear
+the requested array, but all three leave the remaining array untouched across reset.
+
+**Port.** Each reset clears the requested and remaining arrays. Each activation copies the requested
+array to the remaining array. This covers recruitment, production and cooperation, the complete sibling
+family. Under the gate's emulation switch the original reset and activation state remains.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.PerTypeRecruitmentRequirementsResetAndReachActivation`, `PerTypeProductionRequirementsReachActivation` and `PerTypeCooperationRequirementsReachActivation` pin reset carryover, activation and completion under both switch states |
+| oracle, scenarios, frames | emulated. Per-type requirements change recruitment, production, cooperation and target readiness |
+| persistence | unaffected. These controls are runtime state and add no stored state |
+
+## 38. Zero-move groups no longer fault target evaluation (issue 517)
+
+**Original.** `TAIGroupTargetSelector.ValidateTargetOverlap` divides by the other group's and the
+current group's `GetMovesMin` without a zero guard (`AIGroup.pas:3107-3117`).
+`GetTargetSetupPriority` also divides by `GetMovesMin` without a guard (`AIGroup.pas:3195-3197`). A
+group whose every unit has zero moves faults the original.
+
+**Port.** A positive remaining distance at zero moves produces an unreachable day count. A non-positive
+distance produces zero. Overlap uses `days < otherDays`, equivalent to the original `days + 1 <= otherDays`
+without overflowing the unreachable count. A zero-move other group does not block a target, and a
+zero-move current group does not claim a distant overlapping target. Target priority skips the day
+penalty at zero moves. For every nonzero move count, priority uses the original truncating division
+with no ceiling adjustment. The emulation switch stays off because the original faults where the behavior
+differs.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.TargetPriorityWithZeroMovesSkipsTheDayPenalty` covers priority. `TargetPriorityTruncatesDaysWithoutRoundingThemUp` pins negative moves and points. `TargetOverlapTreatsAZeroMoveGroupAsUnreachable` covers a zero-move other group, a zero-move current group and the original result for non-positive current points |
+| oracle, scenarios, frames | unaffected. The port differs only where the original faults on a zero-move group |
+| persistence | unaffected. The change adds no stored state |
+
+## 39. Target trimming keeps exactly the configured limit (issue 517)
+
+**Original.** `TAIGroupTargetSelector.Activate` deletes targets down to index `FTargetLimit + 1`
+(`AIGroup.pas:3257-3259`). Indices zero through `FTargetLimit` remain, so the list holds limit plus one
+targets.
+
+**Port.** `TrimTargetsToLimit` deletes from the last index down to the limit index, leaving exactly the
+configured number. Under the gate's emulation switch it leaves limit plus one.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.TargetTrimmingKeepsExactlyTheLimit` starts with four targets and a limit of two under both switch states |
+| oracle, scenarios, frames | emulated. The extra target can change later target selection |
+| persistence | unaffected. The change adds no stored state |
+
+## 40. Wander resume accepts a target in column zero (issue 517)
+
+**Original.** `TAIGroupWanderControl.Process` resumes a mode-1 target only when its X is above zero
+(`AGCPlugins.pas:358-364`). A reachable target in column zero is redrawn every turn.
+
+**Port.** The resume test accepts X equal to zero. Under the gate's emulation switch column zero is
+redrawn as in the original.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.WanderResumeAcceptsColumnZero` pins columns zero and one under both switch states |
+| oracle, scenarios, frames | emulated. Redrawing a target consumes the random stream and changes independent-group movement |
+| persistence | unaffected. The change adds no stored state |

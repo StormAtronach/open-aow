@@ -1,6 +1,4 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-using Aow.Engine.Collections;
-
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
@@ -42,7 +40,7 @@ public sealed record DeclareWar : DiplomaticProposal
         Broadcast(action, exclude: -1, viewer: action.Target);
     }
 
-    public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, ByteList idealPeace, ByteList idealWar)
+    public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
         => action.UpdateAIDiplomaticActionsLog(player);
 
     public override int RelationModifier(DiplomaticAction action, PlayerId? player, int race)

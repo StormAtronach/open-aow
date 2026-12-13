@@ -22,7 +22,12 @@ public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
 
     public Player Player { get; init; }
 
-    private readonly ByteList _relations;
+    private readonly List<byte> _relations;
+
+    // The default of _relations: 0 from the constructor, the stored default during a load, and
+    // Unknown after a load. A growing write fills the gap with it.
+    private byte _relationsDefault;
+
     private readonly OwningNode _history;
 
     // Player.PAS:85
@@ -37,12 +42,12 @@ public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        persister.ByteList(name: "Relations", list: _relations);
+        _relationsDefault = persister.ByteList(name: "Relations", list: _relations, defaultValue: _relationsDefault);
         persister.Object("History", _history);
         // The translate stream's mode holds read, so the original ReadWrite resets it there too.
         if (persister.Loading || persister.Translating())
         {
-            _relations.Default = (byte)DiplomaticRelation.Unknown;
+            _relationsDefault = (byte)DiplomaticRelation.Unknown;
         }
     }
 
@@ -52,7 +57,10 @@ public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
         ValidateHistory();
         if (Player.LegacyNewRelations.Count != 0)
         {
-            _relations.Assign(Player.LegacyNewRelations);
+            // TByteList.Assign copied the items and the legacy default, which the load reset to Unknown.
+            _relations.Clear();
+            _relations.AddRange(Player.LegacyNewRelations);
+            _relationsDefault = (byte)DiplomaticRelation.Unknown;
             Player.LegacyNewRelations.Clear();
         }
 
@@ -72,7 +80,7 @@ public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
             {
                 for (int i = 1, last = strategicMap.Players.Count - 1; i <= last; i++)
                 {
-                    DiplomaticRelation diplomaticRelation = Player.LegacyRelations.GetDiplomaticRelation(i);
+                    DiplomaticRelation diplomaticRelation = GetLegacyRelation(i);
                     GetHistory(PlayerId.FromOriginal((sbyte)i)).Add(diplomaticRelation, day: 0);
                 }
 
@@ -81,13 +89,18 @@ public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
         }
     }
 
+    // Player.PAS:17, TDiplomaticRelationList.GetDiplomaticRelation on the legacy list. A player past
+    // the legacy items is Unknown.
+    private DiplomaticRelation GetLegacyRelation(int index) => index < Player.LegacyRelations.Count ? (DiplomaticRelation)Player.LegacyRelations[index] : DiplomaticRelation.Unknown;
+
     // Player.PAS:100
-    public DiplomaticRelation GetDiplomaticRelation(PlayerId? player) => PlayerIdExtensions.ToOriginal(player) < _relations.Count ? (DiplomaticRelation)_relations.List[PlayerIdExtensions.ToOriginal(player)] : DiplomaticRelation.Unknown;
+    public DiplomaticRelation GetDiplomaticRelation(PlayerId? player) => PlayerIdExtensions.ToOriginal(player) < _relations.Count ? (DiplomaticRelation)_relations[PlayerIdExtensions.ToOriginal(player)] : DiplomaticRelation.Unknown;
 
     // Player.PAS:107
     public void SetDiplomaticRelation(PlayerId? player, DiplomaticRelation value)
     {
-        _relations[PlayerIdExtensions.ToOriginal(player)] = (byte)value;
+        // The first relation set for a player grows the list, and the gap takes the list default, as TByteList.Put does.
+        _relations.SetGrowing(PlayerIdExtensions.ToOriginal(player), value: (byte)value, fill: _relationsDefault);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && strategicMap.Day > 0)
         {

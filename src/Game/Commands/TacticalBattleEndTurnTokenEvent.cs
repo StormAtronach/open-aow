@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatTE.pas.
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Combat;
@@ -42,7 +43,8 @@ public class TacticalBattleEndTurnTokenEvent(CustomNode owner) : TokenEvent(owne
                 if (condition)
                 {
                     CombatObject combatObject = getCountCombatMap.Combat.CombatData.GetObjects(i);
-                    int turnOrder = getCountCombatMap.Combat.CombatData.TurnOrder[turnIndex];
+                    // An empty combat turn order wraps to index 0 and reads the stored default, as TByteList.Get does.
+                    int turnOrder = getCountCombatMap.Combat.CombatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: getCountCombatMap.Combat.CombatData.TurnOrderDefault);
                     condition = combatObject.CombatPlayer == turnOrder;
                 }
 
@@ -54,7 +56,8 @@ public class TacticalBattleEndTurnTokenEvent(CustomNode owner) : TokenEvent(owne
         }
 
         CombatMap newTurnCombatMap = GetEngine().CombatMap;
-        int turnOrder2 = newTurnCombatMap.Combat.CombatData.TurnOrder[turnIndex];
+        // The same empty turn order reads the stored default again for NewTurn, as TByteList.Get does.
+        int turnOrder2 = newTurnCombatMap.Combat.CombatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: newTurnCombatMap.Combat.CombatData.TurnOrderDefault);
         newTurnCombatMap.NewTurn((sbyte)turnOrder2);
         return ExecuteResult.Done;
     }

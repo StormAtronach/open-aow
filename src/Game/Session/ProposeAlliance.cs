@@ -1,6 +1,4 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-using Aow.Engine.Collections;
-
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
@@ -46,7 +44,7 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
     public override DiplomaticActionReaction RejectReaction(DiplomaticAction action)
         => Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.Alliance ? DiplomaticActionReaction.Reject : DiplomaticActionReaction.Ignore;
 
-    public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, ByteList idealPeace, ByteList idealWar)
+    public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
     {
         string errorText = "";
         if (action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).AIControl.CanProposeAlliance(action.Source))

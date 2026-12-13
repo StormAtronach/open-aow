@@ -610,6 +610,41 @@ public sealed partial class PersistEquivalenceTests
         });
     }
 
+    // A byte list keeps its stored default beside it, so a nonzero default comes back on load and
+    // the next save writes the same runs (issue 456).
+    [Fact]
+    public void ACommandListStoredByteDefaultRoundTrip()
+    {
+        using CommandAbilityData source = Commanding(defaultValue: 7, items: [7, 7, 1]);
+        byte[] image = Image(source);
+        using CommandAbilityData loaded = new(null) { Holder = EngineFixture.Engine, AbilityId = AbilityId.Entangle };
+        Load(loaded, image);
+        Assert.Equal(7, actual: loaded.CommandedUnitsDefault);
+        Assert.Equal([7, 7, 1], loaded.CommandedUnits);
+        EqualBytes(image, Image(loaded), label: "command list stored default");
+    }
+
+    // The relation list of a fresh object grows with 0 (Peace), as TByteList.Create leaves the
+    // default. A load stores the default and then resets it to Unknown, and the growing write of
+    // the loaded object fills with Unknown.
+    [Fact]
+    public void ARelationListGrowsWithItsDefaultBeforeAndAfterALoad()
+    {
+        WithDestroyingMap(_ =>
+        {
+            using PlayerDiplomaticRelations fresh = new(null) { Holder = EngineFixture.Engine };
+            fresh.SetDiplomaticRelation(PlayerId.Player3, value: DiplomaticRelation.War);
+            Assert.Equal(DiplomaticRelation.Peace, actual: fresh.GetDiplomaticRelation(PlayerId.Player1));
+            Assert.Equal(DiplomaticRelation.Unknown, actual: fresh.GetDiplomaticRelation(PlayerId.Player5));
+            using PlayerDiplomaticRelations loaded = new(null) { Holder = EngineFixture.Engine };
+            Load(loaded, image: Image(fresh));
+            loaded.SetDiplomaticRelation(PlayerId.Player5, value: DiplomaticRelation.Alliance);
+            Assert.Equal(DiplomaticRelation.Peace, actual: loaded.GetDiplomaticRelation(PlayerId.Player1));
+            Assert.Equal(DiplomaticRelation.Unknown, actual: loaded.GetDiplomaticRelation(PlayerId.Player4));
+            Assert.Equal(DiplomaticRelation.Alliance, actual: loaded.GetDiplomaticRelation(PlayerId.Player5));
+        });
+    }
+
     [Fact]
     public void ByteRunListsMatchTheConverter()
     {
@@ -767,12 +802,8 @@ public sealed partial class PersistEquivalenceTests
 
     private static CommandAbilityData Commanding(byte defaultValue, params byte[] items)
     {
-        CommandAbilityData data = new(null) { Holder = EngineFixture.Engine, AbilityId = AbilityId.Entangle };
-        data.CommandedUnits.Default = defaultValue;
-        foreach (byte item in items)
-        {
-            _ = data.CommandedUnits.Add(item);
-        }
+        CommandAbilityData data = new(null) { Holder = EngineFixture.Engine, AbilityId = AbilityId.Entangle, CommandedUnitsDefault = defaultValue };
+        data.CommandedUnits.AddRange(items);
 
         return data;
     }

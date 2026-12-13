@@ -14,7 +14,6 @@ using Aow.Game.World.Movement;
 
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
-using static Aow.Rtl.RtlHost;
 
 namespace Aow.Game.Commands;
 
@@ -140,9 +139,9 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                             _freeStrikeUnit.UnitHexSprite.SetDirection(meleeDirIndex.TruncateToByte());
                             Step = TokenStep.InitializeStrike;
                         }
-                        catch
+                        catch (Exception exception)
                         {
-                            _ = MessageBox(0, text: "Error during Token Start", caption: "Error - TCMoveToken", flags: 0);
+                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Start", caption: "Error - TCMoveToken");
                         }
 
                         break;
@@ -166,9 +165,9 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                                 Step = TokenStep.ExecuteStrike;
                             }
                         }
-                        catch
+                        catch (Exception exception)
                         {
-                            _ = MessageBox(0, text: "Error during Token InitStrike", caption: "Error - TCMoveToken", flags: 0);
+                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token InitStrike", caption: "Error - TCMoveToken");
                         }
 
                         break;
@@ -202,9 +201,9 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                                 Step = TokenStep.EndStrike;
                             }
                         }
-                        catch
+                        catch (Exception exception)
                         {
-                            _ = MessageBox(0, text: "Error during Token ExeStrike", caption: "Error - TCMoveToken", flags: 0);
+                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token ExeStrike", caption: "Error - TCMoveToken");
                         }
 
                         break;
@@ -222,9 +221,9 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                                 _freeStrikeUnit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.StepBack);
                             }
                         }
-                        catch
+                        catch (Exception exception)
                         {
-                            _ = MessageBox(0, text: "Error during Token EndStrike", caption: "Error - TCMoveToken", flags: 0);
+                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token EndStrike", caption: "Error - TCMoveToken");
                         }
 
                         break;
@@ -259,9 +258,9 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                                 CheckFreeStrike();
                             }
                         }
-                        catch
+                        catch (Exception exception)
                         {
-                            _ = MessageBox(0, text: "Error during Token End", caption: "Error - TCMoveToken", flags: 0);
+                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token End", caption: "Error - TCMoveToken");
                         }
 
                         break;
@@ -355,9 +354,9 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 }
             }
         }
-        catch
+        catch (Exception exception)
         {
-            _ = MessageBox(0, text: "Error during Token", caption: "Error - TCMoveToken", flags: 0);
+            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token", caption: "Error - TCMoveToken");
         }
 
         return result;

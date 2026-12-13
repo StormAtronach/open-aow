@@ -1,5 +1,6 @@
 #nullable disable warnings
 using System.Globalization;
+using Aow.Engine.Collections;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
@@ -55,7 +56,8 @@ public sealed partial class StrategicMap
                 HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             }
             WriteTokenLog($"Map Session: {MapName}");
-            int player = GetEngine().StrategicMap.Players.LocalHumanPlayers[0];
+            // With no local human player the read past the end gives player 0, as TByteList.Get does.
+            int player = GetEngine().StrategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
             WriteTokenLog($"Local Player: {player.ToString(CultureInfo.InvariantCulture)}");
             WriteTokenLog($"Local Race: {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[GetEngine().StrategicMap.Players.GetPlayers((sbyte)player).PlayerRace])}");
             TokenEventLogging = true;

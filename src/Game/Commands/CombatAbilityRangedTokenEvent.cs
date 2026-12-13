@@ -15,7 +15,6 @@ using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
-using static Aow.Rtl.RtlHost;
 
 namespace Aow.Game.Commands;
 
@@ -262,9 +261,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             _state += 1;
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token Start", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Start", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}");
                     }
 
                     break;
@@ -728,7 +727,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                                                         GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(greatHailSpell, strike: greatHailStrike, visit: visit));
                                                                                                         break;
                                                                                                     case Magic.Spells.SpellId.Values.Ooze:
-                                                                                                        if (GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.Water && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.UndergroundWater && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Hill && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Ooze && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Obstacle && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.Lava && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.Border && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).Terrain != TerrainType.Earth)
+                                                                                                        if (GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).TerrainNumber != TerrainType.Water.ToOriginal() && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).TerrainNumber != TerrainType.UndergroundWater.ToOriginal() && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Hill && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Ooze && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).OverlayType != OverlayType.Obstacle && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).TerrainNumber != TerrainType.Lava.ToOriginal() && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).TerrainNumber != TerrainType.Border.ToOriginal() && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(endX, endY).TerrainNumber != TerrainType.Earth.ToOriginal())
                                                                                                         {
                                                                                                             TacticalBattleOozeHexSprite ooze = new(null) { Holder = CreationHolder() };
                                                                                                             _ = GetEngine().CombatMap.PlaceHex(ooze, endX, endY, L: 0);
@@ -849,7 +848,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                     _delay = GetEngine().StrategicMap.Random(3) + 4;
                                 }
 
-                                _delay -= 1;
+                                TacticalArithmetic.SubtractFrom(ref _delay, amount: 1, procedure: "TCAbRangedTE.Execute");
                                 if (_delay == 0)
                                 {
                                     NextStrike();
@@ -857,9 +856,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             }
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token Execute", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Execute", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}");
                     }
 
                     break;
@@ -887,9 +886,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 }
             }
         }
-        catch
+        catch (Exception exception)
         {
-            _ = MessageBox(0, text: "Error during Token", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}", flags: 0);
+            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}");
         }
 
         return result;
@@ -1185,16 +1184,16 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                         condition = test;
                     }
 
-                    bool passed = condition && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).Terrain != TerrainType.Border && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).Terrain != TerrainType.Earth;
+                    bool passed = condition && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber != TerrainType.Border.ToOriginal() && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber != TerrainType.Earth.ToOriginal();
                     if (passed)
                     {
                         CombatMap mapContainerCombatMap = GetEngine().CombatMap;
-                        bool test = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(j, k).Terrain is not TerrainType.Water and not TerrainType.UndergroundWater and not TerrainType.Lava;
+                        bool test = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber is not (sbyte)TerrainType.Water and not (sbyte)TerrainType.UndergroundWater and not (sbyte)TerrainType.Lava;
                         if (!test)
                         {
                             MapField fieldValue = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(j, k);
                             MapField fieldValue2 = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(TargetX, TargetY);
-                            test = fieldValue.Terrain == fieldValue2.Terrain;
+                            test = fieldValue.TerrainNumber == fieldValue2.TerrainNumber;
                         }
 
                         passed = test;
@@ -1206,7 +1205,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     }
                     else
                     {
-                        i += 1;
+                        TacticalArithmetic.AddTo(ref i, amount: 1, procedure: "TCAbRangedTE.NextStrike");
                     }
                 }
 
@@ -1613,7 +1612,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
 
                         hitObject ??= GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).FindOwnedChild<HexSprite>(2_229_510);
 
-                        if (hitObject is not null || GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).Terrain == TerrainType.Border || GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).Terrain == TerrainType.Earth || GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).OverlayType == OverlayType.Obstacle)
+                        if (hitObject is not null || GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber == TerrainType.Border.ToOriginal() || GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber == TerrainType.Earth.ToOriginal() || GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).OverlayType == OverlayType.Obstacle)
                         {
                             j = obstacle.PathIndex + 1;
                             int last = effect.Path.Count - 1;

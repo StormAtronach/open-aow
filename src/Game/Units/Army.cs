@@ -970,14 +970,14 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                         if (((selection >>> i) & 1) != 0)
                         {
                             int hitPoints = troop.GetHitPoints();
-                            _ = log.DamageValues.Add(hitPoints.TruncateToByte());
-                            _ = log.DamageTypes.Add(9);
+                            log.DamageValues.Add(hitPoints.TruncateToByte());
+                            log.DamageTypes.Add(9);
                             troop.SetHitPoints(0);
                         }
                         else
                         {
-                            _ = log.DamageValues.Add(0);
-                            _ = log.DamageTypes.Add(9);
+                            log.DamageValues.Add(0);
+                            log.DamageTypes.Add(9);
                         }
                     }
 
@@ -2872,13 +2872,13 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                         troop.SetHitPoints((sbyte)(troop.GetHitPoints() - (sbyte)damage));
                     }
 
-                    _ = log.DamageValues.Add(damage.TruncateToByte());
-                    _ = log.DamageTypes.Add((int)DamageType.Fire);
+                    log.DamageValues.Add(damage.TruncateToByte());
+                    log.DamageTypes.Add(((int)DamageType.Fire).TruncateToByte());
                 }
                 else
                 {
-                    _ = log.DamageValues.Add(0);
-                    _ = log.DamageTypes.Add((int)DamageType.NonSpecific);
+                    log.DamageValues.Add(0);
+                    log.DamageTypes.Add(((int)DamageType.NonSpecific).TruncateToByte());
                 }
             }
 
@@ -2982,8 +2982,8 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                     damaged = true;
                 }
 
-                _ = log.DamageValues.Add(damage.TruncateToByte());
-                _ = log.DamageTypes.Add(((int)StormDamageType[(int)storm]).TruncateToByte());
+                log.DamageValues.Add(damage.TruncateToByte());
+                log.DamageTypes.Add(((int)StormDamageType[(int)storm]).TruncateToByte());
             }
 
             if (damaged)

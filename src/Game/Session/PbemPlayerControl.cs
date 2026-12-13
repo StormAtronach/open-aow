@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Formats;
@@ -96,7 +97,8 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
             i += 1;
         }
 
-        int player = strategicMap.TurnOrder[i];
+        // With no human in the turn order the scan stops at the count, and the read past the end gives the stored default, as TByteList.Get does.
+        int player = strategicMap.TurnOrder.ItemOrDefault(i, defaultValue: strategicMap.TurnOrderDefault);
         Player? players = strategicMap.Players.GetPlayers(player);
         bool test = GetEngine().EmailGames.FindEmailGame(players.PbemSettings.EmailGame) is not null;
         if (test)
@@ -116,7 +118,9 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
             GetEngine().StrategicMap.SetSeatedPlayer(null);
         }
 
-        NewTurn(PlayerId.FromOriginal((sbyte)GetEngine().StrategicMap.TurnOrder[1]));
+        // A turn order that holds only the independent slot reads the stored default here, as TByteList.Get does.
+        StrategicMap turnOrderStrategicMap = GetEngine().StrategicMap;
+        NewTurn(PlayerId.FromOriginal((sbyte)turnOrderStrategicMap.TurnOrder.ItemOrDefault(1, defaultValue: turnOrderStrategicMap.TurnOrderDefault)));
     }
 
     // PlayerC.PAS:1187

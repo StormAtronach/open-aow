@@ -16,12 +16,12 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
     private int _imageVariant;
     private readonly byte[] _transitions = new byte[3];
 
-    // CombatHex.pas:174
+    // CombatHex.pas:174. The test at CombatHex.pas:176 is `in [0, 6, 14]`, and an empty notice (-1) falls outside it.
     public override void TerrainChanged(in HexSpriteTerrainInfo message)
     {
-        if (message.Terrain is TerrainType.Water or TerrainType.Ice or TerrainType.Coast)
+        if (message.TryGetTerrain(out TerrainType terrain) && (terrain is TerrainType.Water or TerrainType.Ice or TerrainType.Coast))
         {
-            if (message.Terrain != TerrainType.Coast)
+            if (terrain != TerrainType.Coast)
             {
                 int hexLevel = HexLevel;
                 int hexY = HexY;

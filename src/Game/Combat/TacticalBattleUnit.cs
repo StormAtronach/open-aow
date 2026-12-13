@@ -68,7 +68,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     int hexY = UnitHexSprite.HexY;
                     HexGeometry.CenterHexNumberToHex(UnitHexSprite.HexX, hexY, hexNumber: direction, ref x2, ref y2);
                     CombatMap combatMap = GetEngine().CombatMap;
-                    if (combatMap.MapContainer.MapLevels[0].Field[x2, y2].Terrain is not TerrainType.Water and not TerrainType.Lava)
+                    if (combatMap.MapContainer.MapLevels[0].Field[x2, y2].TerrainNumber is not (sbyte)TerrainType.Water and not (sbyte)TerrainType.Lava)
                     {
                         TacticalBattleBloodHexSprite blood = new(combatMap.MapContainer.MapLevels[0].Field[x2, y2]);
                         blood.Activate();
@@ -131,12 +131,12 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     int hexY = UnitHexSprite.HexY;
                     int hexX = UnitHexSprite.HexX;
                     CombatMap engineCombatMap = GetEngine().CombatMap;
-                    bool condition = engineCombatMap.MapContainer.MapLevels[0].Field[hexX, hexY].Terrain != TerrainType.Water;
+                    bool condition = engineCombatMap.MapContainer.MapLevels[0].Field[hexX, hexY].TerrainNumber != TerrainType.Water.ToOriginal();
                     if (condition)
                     {
                         int fUnitHexSpriteHexY = UnitHexSprite.HexY;
                         int fUnitHexSpriteHexX = UnitHexSprite.HexX;
-                        condition = engineCombatMap.MapContainer.MapLevels[0].Field[fUnitHexSpriteHexX, fUnitHexSpriteHexY].Terrain != TerrainType.Lava;
+                        condition = engineCombatMap.MapContainer.MapLevels[0].Field[fUnitHexSpriteHexX, fUnitHexSpriteHexY].TerrainNumber != TerrainType.Lava.ToOriginal();
                     }
 
                     if (condition)

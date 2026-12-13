@@ -434,7 +434,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
                 mapField = mapLevel.GetField(walk.X, walk.Y);
-                list[walk.HexNumber] = mapField.Terrain.ToOriginal();
+                // HSMAP.PAS:304 keeps the stored number, -1 on a field with no terrain.
+                list[walk.HexNumber] = mapField.TerrainNumber;
                 mapField.SetTerrain(TerrainType.FromOriginal((sbyte)terrainType));
             }
 
@@ -524,7 +525,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
                 if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
                 {
                     mapField = mapLevel.GetField(walk.X, walk.Y);
-                    sbyte terrainType = mapField.Terrain.ToOriginal();
+                    // HSMAP.PAS:384 keeps the stored number, -1 on a field with no terrain.
+                    sbyte terrainType = mapField.TerrainNumber;
                     sbyte overlayType = mapField.OverlayType.ToOriginal();
                     orgList[walk.HexNumber * 2] = terrainType;
                     orgList[(walk.HexNumber * 2) + 1] = overlayType;
@@ -1633,7 +1635,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
             pixelY = pixelY - ViewPixelY - 4 + 4;
             for (int y = ViewHexY; y <= maxY; y++, pixelY += 32)
             {
-                if (level.GetField(x, y).Terrain != TerrainType.Border)
+                // AoWHSMap.PAS:659. The border test reads the stored terrain number, and -1 is not the border.
+                if (level.GetField(x, y).TerrainNumber != TerrainType.Border.ToOriginal())
                 {
                     GetEngine().GamePack.FlagControl.Flags[7].Show(pixelX, pixelY, lockedSurface: surface);
                 }

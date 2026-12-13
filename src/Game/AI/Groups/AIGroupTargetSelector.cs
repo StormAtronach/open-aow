@@ -12,6 +12,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.AI.Groups;
@@ -191,10 +192,7 @@ public class AIGroupTargetSelector : AIGroupTask
         }
 
         GroupControl.Targets.SortChildren<AIGroupControlTarget>(CompareTargetSetupPriority);
-        for (int i = GroupControl.Targets.Count - 1, last = _targetLimit + 1; i >= last; i--)
-        {
-            GroupControl.Targets.Delete(i);
-        }
+        TrimTargetsToLimit();
 
         _target = null;
         TargetStatus = AIGroupTargetingStatus.Busy;
@@ -732,30 +730,14 @@ public class AIGroupTargetSelector : AIGroupTask
                     points -= other.GetMovePointsMin();
                 }
 
-                int otherDays = points / moves;
-                if (points % moves != 0)
-                {
-                    otherDays += 1;
-                }
+                int otherDays = GetMoveDays(points, moves: moves);
 
                 moves = group.GetMovesMin();
                 int movePointsMin = group.GetMovePointsMin();
                 points = target.MovePoints - movePointsMin;
-                int days;
-                if (points > 0)
-                {
-                    days = points / moves;
-                    if (points % moves != 0)
-                    {
-                        days += 1;
-                    }
-                }
-                else
-                {
-                    days = 0;
-                }
+                int days = points > 0 ? GetMoveDays(points, moves: moves) : 0;
 
-                result = days + 1 <= otherDays;
+                result = days < otherDays;
             }
         }
 
@@ -836,7 +818,7 @@ public class AIGroupTargetSelector : AIGroupTask
     {
         int priority = Round((double)target.Data.Priority * Priorities.TargetFactor);
         int movesMin = GroupControl.Group.GetMovesMin();
-        int days = (target.MovePoints - 1) / movesMin;
+        int days = movesMin == 0 ? 0 : (target.MovePoints - 1) / movesMin;
         if (days > 0)
         {
             priority += Round(Priorities.MoveDayPenalty * days);
@@ -1182,6 +1164,25 @@ public class AIGroupTargetSelector : AIGroupTask
     }
 
     private static int CompareTargetSetupPriority(AIGroupControlTarget item1, AIGroupControlTarget item2) => item2.DataA - item1.DataA;
+
+    private static int GetMoveDays(int points, int moves)
+    {
+        if (moves == 0)
+        {
+            return points > 0 ? int.MaxValue : 0;
+        }
+
+        int days = points / moves;
+        return points % moves == 0 ? days : days + 1;
+    }
+
+    internal void TrimTargetsToLimit()
+    {
+        for (int i = GroupControl.Targets.Count - 1, last = GateSwitches.EmulateOriginalBugs ? _targetLimit + 1 : _targetLimit; i >= last; i--)
+        {
+            GroupControl.Targets.Delete(i);
+        }
+    }
 
     // target factor, immediate bonus, transport penalty, overlap penalties, existing-target
     // bonuses, cooperation penalties, recruitment penalties, move-day penalty, production penalties

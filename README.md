@@ -192,7 +192,10 @@ Flags, one per line:
 
 - `--scale 2`
 - `--fullscreen`
+- `--windowed`
 - `--mute`
+
+Passing `--fullscreen` and `--windowed` together is refused.
 
 `dotnet run` builds the Debug configuration by default, with optimizations off. Debug is for
 development.
@@ -242,7 +245,10 @@ Flags, one per line:
 
 - `--scale 2`
 - `--fullscreen`
+- `--windowed`
 - `--mute`
+
+Passing `--fullscreen` and `--windowed` together is refused.
 
 Under WSL with WSLg and systemd, `/run/user/1000` has no `wayland-0` socket and `/tmp/.X11-unix`
 is empty, so SDL finds no display. X11 works after linking WSLg's socket:
@@ -260,8 +266,6 @@ does not appear yet (#54).
 The game ships as the same Windows installer. On GOG, the game page has "Download offline backup
 game installers", which gives `setup_age_of_wonders_1.36.0053_(22161).exe` (version 1.36.0053,
 185 MB).
-
-This macOS route has not been tested end to end yet.
 
 Homebrew is a prerequisite. Install it with the command from <https://brew.sh>:
 
@@ -309,7 +313,10 @@ Flags, one per line:
 
 - `--scale 2`
 - `--fullscreen`
+- `--windowed`
 - `--mute`
+
+Passing `--fullscreen` and `--windowed` together is refused.
 
 ## Application icon
 

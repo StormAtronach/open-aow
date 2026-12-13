@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from SmokeCloud.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw;
@@ -247,12 +246,12 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPl
             if (Drifting)
             {
                 int direction = 0;
-                ByteList directions = [];
+                List<byte> directions = [];
                 bool valid = false;
-                _ = directions.Add(_direction.TruncateToByte());
-                _ = directions.Add(_direction != 1 ? (_direction - 1).TruncateToByte() : 6);
+                directions.Add(_direction.TruncateToByte());
+                directions.Add(_direction != 1 ? (_direction - 1).TruncateToByte() : (byte)6);
 
-                _ = directions.Add(_direction != 6 ? (_direction + 1).TruncateToByte() : 1);
+                directions.Add(_direction != 6 ? (_direction + 1).TruncateToByte() : (byte)1);
 
                 while (directions.Count != 0 && !valid)
                 {

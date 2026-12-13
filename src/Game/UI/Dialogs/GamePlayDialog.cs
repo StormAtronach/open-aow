@@ -284,5 +284,6 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
     private static readonly string s_enterNewPasswordText = "Enter new password:";
     private static readonly string s_passwordConfirmationText = "Password confirmation";
     private static readonly string s_reenterNewPasswordText = "Confirm new password:";
-    private static readonly ImmutableArray<string> s_combatResolveModeTexts = ["", "", ""];
+    // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E81DC to 558E81E4).
+    private static readonly ImmutableArray<string> s_combatResolveModeTexts = ["Choose", "Always fast combat", "Always tactical combat"];
 }

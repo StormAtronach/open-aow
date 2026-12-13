@@ -71,20 +71,10 @@
               "DelphiList\u00601.items": []
             }
           },
-          "ArmyEventLog.DamageTypes": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          },
-          "ArmyEventLog.DamageValues": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.ArmyEventLog.DamageTypes.ByteList._list"
-          },
+          "ArmyEventLog.DamageTypes": [],
+          "ArmyEventLog.DamageTypesDefault": 0,
+          "ArmyEventLog.DamageValues": [],
+          "ArmyEventLog.DamageValuesDefault": 0,
           "ArmyEventLog._gameOver": false,
           "EngineObject._owner": null,
           "EventLog.Day": 0,
@@ -181,20 +171,10 @@
               "DelphiList\u00601.items": []
             }
           },
-          "ArmyEventLog.DamageTypes": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          },
-          "ArmyEventLog.DamageValues": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.ArmyEventLog.DamageTypes.ByteList._list"
-          },
+          "ArmyEventLog.DamageTypes": [],
+          "ArmyEventLog.DamageTypesDefault": 0,
+          "ArmyEventLog.DamageValues": [],
+          "ArmyEventLog.DamageValuesDefault": 0,
           "ArmyEventLog._gameOver": false,
           "EngineObject._owner": "$owner",
           "EventLog.Day": 0,
@@ -221,7 +201,9 @@
                 "ArmyEventLog.ArmyText": "",
                 "ArmyEventLog.ArmyView": null,
                 "ArmyEventLog.DamageTypes": null,
+                "ArmyEventLog.DamageTypesDefault": 0,
                 "ArmyEventLog.DamageValues": null,
+                "ArmyEventLog.DamageValuesDefault": 0,
                 "ArmyEventLog._gameOver": false,
                 "EngineObject._owner": "$owner",
                 "EventLog.Day": 0,
@@ -320,20 +302,10 @@
               "DelphiList\u00601.items": []
             }
           },
-          "ArmyEventLog.DamageTypes": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          },
-          "ArmyEventLog.DamageValues": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.ArmyEventLog.DamageTypes.ByteList._list"
-          },
+          "ArmyEventLog.DamageTypes": [],
+          "ArmyEventLog.DamageTypesDefault": 0,
+          "ArmyEventLog.DamageValues": [],
+          "ArmyEventLog.DamageValuesDefault": 0,
           "ArmyEventLog._gameOver": false,
           "EngineObject._owner": null,
           "EventLog.Day": 7,
@@ -430,20 +402,10 @@
               "DelphiList\u00601.items": []
             }
           },
-          "ArmyEventLog.DamageTypes": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": []
-          },
-          "ArmyEventLog.DamageValues": {
-            "$type": "Aow.Engine.Collections.ByteList",
-            "ByteList.Default": 0,
-            "ByteList._capacity": 0,
-            "ByteList._count": 0,
-            "ByteList._list": "$ref:$.ArmyEventLog.DamageTypes.ByteList._list"
-          },
+          "ArmyEventLog.DamageTypes": [],
+          "ArmyEventLog.DamageTypesDefault": 0,
+          "ArmyEventLog.DamageValues": [],
+          "ArmyEventLog.DamageValuesDefault": 0,
           "ArmyEventLog._gameOver": false,
           "EngineObject._owner": "$owner",
           "EventLog.Day": 7,
@@ -470,7 +432,9 @@
                 "ArmyEventLog.ArmyText": "",
                 "ArmyEventLog.ArmyView": null,
                 "ArmyEventLog.DamageTypes": null,
+                "ArmyEventLog.DamageTypesDefault": 0,
                 "ArmyEventLog.DamageValues": null,
+                "ArmyEventLog.DamageValuesDefault": 0,
                 "ArmyEventLog._gameOver": false,
                 "EngineObject._owner": "$owner",
                 "EventLog.Day": 7,

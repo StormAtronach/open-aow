@@ -38,10 +38,10 @@ public sealed partial class CombatData
         persister.Object("Parties", objectValue: Parties);
         Header = persister.String("Header", value: Header);
         AttackerLocation = persister.Coordinate(name: "AttackerLocation", value: AttackerLocation, width: CoordinateWidth.Int32);
-        persister.ByteList(name: "DefeatedLeaders", list: DefeatedLeaders);
-        persister.ByteList(name: "TurnOrder", list: TurnOrder);
+        DefeatedLeadersDefault = persister.ByteList(name: "DefeatedLeaders", list: DefeatedLeaders, defaultValue: DefeatedLeadersDefault);
+        TurnOrderDefault = persister.ByteList(name: "TurnOrder", list: TurnOrder, defaultValue: TurnOrderDefault);
         WallType = persister.RawByte("WallType", value: WallType.TruncateToByte());
         WallBreached = persister.Boolean("WallBreached", value: WallBreached);
-        persister.ByteList(name: "InvolvedLeaders", list: InvolvedLeaders);
+        InvolvedLeadersDefault = persister.ByteList(name: "InvolvedLeaders", list: InvolvedLeaders, defaultValue: InvolvedLeadersDefault);
     }
 }

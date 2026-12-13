@@ -1182,9 +1182,9 @@ public sealed class NetworkTroopHoldTests
             }
 
             Map.TurnOrder.Clear();
-            _ = Map.TurnOrder.Add(0);
-            _ = Map.TurnOrder.Add(1);
-            _ = Map.TurnOrder.Add(2);
+            Map.TurnOrder.Add(0);
+            Map.TurnOrder.Add(1);
+            Map.TurnOrder.Add(2);
 
             Remote = new RemotePlayerCommunicationControl(EngineFixture.Engine, sendData: (_, _) => true);
             Remote.Setup(Map.Players.Count, localSystemId: LocalSystemId);

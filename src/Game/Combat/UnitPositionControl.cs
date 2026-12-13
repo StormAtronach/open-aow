@@ -9,13 +9,13 @@ namespace Aow.Game.Combat;
 // Positions: the unit positions, eight per army position, each with the direction the unit faces
 public sealed class UnitPositionControl : EngineObject, IEditorDropTarget
 {
-    // AoWTC.pas:4990
+    // AoWTC.pas:4990. The border test reads the stored terrain number, and -1 is not the border.
     public void EditDropAfterChildren(EditorDrop drop)
     {
         int l = drop.Level;
         HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int x, out int y);
         CombatMap combatMap = GetEngine().CombatMap;
-        if (combatMap.MapContainer.GetField(x, y, l).Terrain != TerrainType.Border)
+        if (combatMap.MapContainer.GetField(x, y, l).TerrainNumber != TerrainType.Border.ToOriginal())
         {
             UnitPositionHexSprite? hexSprite = combatMap.MapContainer.GetField(x, y, l).FindOwnedChild<UnitPositionHexSprite>(UnitPositionHexSprite.ClassId);
             if (hexSprite is null)

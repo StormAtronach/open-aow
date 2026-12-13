@@ -37,8 +37,22 @@ public partial class ArmyEventLog : EventLog
 
     public int ArmyIcon { get; set; }
 
-    public ByteList DamageValues { get; }
-    public ByteList DamageTypes { get; }
+    /// <summary>The damage of each unit of <see cref="ArmyView"/>, by unit index. A log with no damage holds none.</summary>
+    public List<byte> DamageValues { get; }
+
+    /// <summary>
+    /// The stored default of <see cref="DamageValues"/>, 0 from the constructor. A read past the
+    /// end returns it.
+    /// </summary>
+    public byte DamageValuesDefault { get; private set; }
+
+    public List<byte> DamageTypes { get; }
+
+    /// <summary>
+    /// The stored default of <see cref="DamageTypes"/>, 0 from the constructor. A read past the end
+    /// returns it.
+    /// </summary>
+    public byte DamageTypesDefault { get; private set; }
 
     private bool _gameOver;
 
@@ -57,8 +71,8 @@ public partial class ArmyEventLog : EventLog
         ArmyText = persister.String("ArmyText", value: ArmyText);
         persister.Lines(name: "ArmyMessages", lines: ArmyMessages);
         ArmyIcon = persister.Int32("ArmyIcon", value: ArmyIcon);
-        persister.ByteList(name: "DamageValues", list: DamageValues);
-        persister.ByteList(name: "DamageTypes", list: DamageTypes);
+        DamageValuesDefault = persister.ByteList(name: "DamageValues", list: DamageValues, defaultValue: DamageValuesDefault);
+        DamageTypesDefault = persister.ByteList(name: "DamageTypes", list: DamageTypes, defaultValue: DamageTypesDefault);
         _gameOver = persister.Boolean("GameOver", value: _gameOver);
     }
 
@@ -121,7 +135,8 @@ public partial class ArmyEventLog : EventLog
         while (!result && i != 0)
         {
             i -= 1;
-            result = ArmyView.Units.GetUnit(i) is Leader && ArmyView.Units.GetUnit(i).GetHitPoints() <= DamageValues[i];
+            // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
+            result = ArmyView.Units.GetUnit(i) is Leader && ArmyView.Units.GetUnit(i).GetHitPoints() <= DamageValues.ItemOrDefault(i, defaultValue: DamageValuesDefault);
         }
 
         return result;
@@ -135,7 +150,8 @@ public partial class ArmyEventLog : EventLog
         while (result && i != 0)
         {
             i -= 1;
-            result = result && ArmyView.Units.GetUnit(i).GetHitPoints() <= DamageValues[i];
+            // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
+            result = result && ArmyView.Units.GetUnit(i).GetHitPoints() <= DamageValues.ItemOrDefault(i, defaultValue: DamageValuesDefault);
         }
 
         return result;

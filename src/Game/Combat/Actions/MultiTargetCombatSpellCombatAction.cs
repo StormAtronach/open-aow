@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -16,7 +15,10 @@ public class MultiTargetCombatSpellCombatAction(CustomNode owner) : CombatAction
 
     public byte SourceId { get; protected set; }
 
-    public ByteList TargetIds { get; } = [];
+    public List<byte> TargetIds { get; } = [];
+
+    /// <summary>The stored default of <see cref="TargetIds"/>, 0 from the constructor.</summary>
+    public byte TargetIdsDefault { get; private set; }
 
     public int ManaCost { get; set; }
 
@@ -32,7 +34,7 @@ public class MultiTargetCombatSpellCombatAction(CustomNode owner) : CombatAction
     {
         base.PersistFields(persister);
         SourceId = persister.Byte("SourceId", value: SourceId);
-        persister.ByteList(name: "TargetIds", list: TargetIds);
+        TargetIdsDefault = persister.ByteList(name: "TargetIds", list: TargetIds, defaultValue: TargetIdsDefault);
         ManaCost = persister.Int32("ManaCost", value: ManaCost);
         _succeeded = persister.Boolean("Succeeded", value: _succeeded);
         SpellId = persister.OptionalId("SpellId", value: SpellId, width: IdWidth.Int32, fallback: 0);
@@ -50,7 +52,7 @@ public class MultiTargetCombatSpellCombatAction(CustomNode owner) : CombatAction
         {
             if (IsRetiredCombatObject(combat.CombatData.FindId(TargetIds[i])))
             {
-                TargetIds.Delete(i);
+                TargetIds.RemoveAt(i);
             }
         }
 

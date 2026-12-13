@@ -118,8 +118,8 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                             damage = 0;
                         }
 
-                        _ = log.DamageValues.Add(damage.TruncateToByte());
-                        _ = log.DamageTypes.Add(7);
+                        log.DamageValues.Add(damage.TruncateToByte());
+                        log.DamageTypes.Add(7);
                     }
 
                     if (damaged)

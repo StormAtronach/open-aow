@@ -133,13 +133,8 @@
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
         "MultiTargetCombatSpellCombatAction.SpellId": 0,
-        "MultiTargetCombatSpellCombatAction.TargetIds": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "MultiTargetCombatSpellCombatAction.TargetIds": [],
+        "MultiTargetCombatSpellCombatAction.TargetIdsDefault": 0,
         "MultiTargetCombatSpellCombatAction._succeeded": false
       }
     },
@@ -152,13 +147,8 @@
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
         "MultiTargetCombatSpellCombatAction.SpellId": 0,
-        "MultiTargetCombatSpellCombatAction.TargetIds": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "MultiTargetCombatSpellCombatAction.TargetIds": [],
+        "MultiTargetCombatSpellCombatAction.TargetIdsDefault": 0,
         "MultiTargetCombatSpellCombatAction._succeeded": false
       }
     }
@@ -173,13 +163,8 @@
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
         "MultiTargetCombatSpellCombatAction.SpellId": 0,
-        "MultiTargetCombatSpellCombatAction.TargetIds": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "MultiTargetCombatSpellCombatAction.TargetIds": [],
+        "MultiTargetCombatSpellCombatAction.TargetIdsDefault": 0,
         "MultiTargetCombatSpellCombatAction._succeeded": false
       }
     },
@@ -192,13 +177,8 @@
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
         "MultiTargetCombatSpellCombatAction.SpellId": 0,
-        "MultiTargetCombatSpellCombatAction.TargetIds": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "MultiTargetCombatSpellCombatAction.TargetIds": [],
+        "MultiTargetCombatSpellCombatAction.TargetIdsDefault": 0,
         "MultiTargetCombatSpellCombatAction._succeeded": false
       }
     }
@@ -241,13 +221,8 @@
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
         "MultiTargetCombatSpellCombatAction.SpellId": 0,
-        "MultiTargetCombatSpellCombatAction.TargetIds": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "MultiTargetCombatSpellCombatAction.TargetIds": [],
+        "MultiTargetCombatSpellCombatAction.TargetIdsDefault": 0,
         "MultiTargetCombatSpellCombatAction._succeeded": false
       }
     },
@@ -260,13 +235,8 @@
         "MultiTargetCombatSpellCombatAction.ManaCost": 0,
         "MultiTargetCombatSpellCombatAction.SourceId": 0,
         "MultiTargetCombatSpellCombatAction.SpellId": 0,
-        "MultiTargetCombatSpellCombatAction.TargetIds": {
-          "$type": "Aow.Engine.Collections.ByteList",
-          "ByteList.Default": 0,
-          "ByteList._capacity": 0,
-          "ByteList._count": 0,
-          "ByteList._list": []
-        },
+        "MultiTargetCombatSpellCombatAction.TargetIds": [],
+        "MultiTargetCombatSpellCombatAction.TargetIdsDefault": 0,
         "MultiTargetCombatSpellCombatAction._succeeded": false
       }
     }

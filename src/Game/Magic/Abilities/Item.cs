@@ -475,11 +475,12 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
     // Army.PAS:4443
     public int ObtainValue => _obtainValue > 10 ? _obtainValue : 10;
 
-    // Army.PAS:4474
+    // Army.PAS:4474. The border test reads the stored terrain number, as Army.PAS:4479 does, so a field
+    // with no terrain (-1) takes the item.
     public bool PlaceOnMap(GameMap? map, sbyte x, sbyte y, sbyte level)
     {
         ThrowIfDisposed();
-        if (x >= 0 && y >= 0 && level >= 0 && x < map.MapContainer.Width && y < map.MapContainer.Height && level < map.MapContainer.LevelCount && map.MapContainer.GetField(x, y, level).Terrain != TerrainType.Border)
+        if (x >= 0 && y >= 0 && level >= 0 && x < map.MapContainer.Width && y < map.MapContainer.Height && level < map.MapContainer.LevelCount && map.MapContainer.GetField(x, y, level).TerrainNumber != TerrainType.Border.ToOriginal())
         {
             ItemHexSprite? hexSprite = map.MapContainer.GetField(x, y, level).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
             if (hexSprite is null)

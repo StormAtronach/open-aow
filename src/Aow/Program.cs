@@ -11,6 +11,13 @@ internal static class Program
     public static int Main(string[] arguments)
     {
         ProcessSafety.Initialize();
+        DisplayModeRequest requestedMode = DisplayModeRequest.Read(arguments);
+        if (requestedMode.Conflict)
+        {
+            WriteUsage(Console.Error);
+            return 1;
+        }
+
         using ILoggerFactory loggerFactory = HostLogging.Create(LogDirectory(arguments), honorEnvironmentOverrides: !IsToolRun(arguments));
         GlobalExceptionHandlers.Install(loggerFactory);
         RtlHost.LoggerFactory = loggerFactory;
@@ -69,12 +76,7 @@ internal static class Program
 
             if (arguments.Contains("--help"))
             {
-                Console.WriteLine("OpenAoW [--game-root PATH] [--user-data PATH | --single-directory PATH] [--scale N] [--fullscreen] [--no-vsync] [--mute] [--smoke-test --fixtures PATH] [--frames N] [--file-log PATH]");
-                Console.WriteLine("OpenAoW --verify [--game-root PATH] [--source-root RECOVERED_DELPHI_DIRECTORY]");
-                Console.WriteLine("OpenAoW --verify-sdl");
-                Console.WriteLine("OpenAoW --fixture NAME --fixtures PATH --out PATH [--game-root PATH]");
-                Console.WriteLine("OpenAoW --verify-frame-inputs [--game-root PATH]");
-                Console.WriteLine($"Set {ConfiguredPaths.GameRootVariable} when omitting --game-root, and {ConfiguredPaths.FrameFixturesVariable} when omitting --fixtures.");
+                WriteUsage(Console.Out);
                 return 0;
             }
             string? single = Value(arguments, name: "--single-directory");
@@ -92,7 +94,8 @@ internal static class Program
                 throw new ArgumentOutOfRangeException(nameof(frames));
             }
 
-            using SdlHost host = new(root, userDirectory: single ?? Value(arguments, name: "--user-data"), scale, fullscreen: arguments.Contains("--fullscreen") ? true : null, vsync: arguments.Contains("--no-vsync") ? false : null, loggerFactory: loggerFactory);
+            bool displayModeForced = arguments.Contains("--fullscreen") || arguments.Contains("--windowed");
+            using SdlHost host = new(root, userDirectory: single ?? Value(arguments, name: "--user-data"), scale, fullscreen: requestedMode.Fullscreen, vsync: arguments.Contains("--no-vsync") ? false : null, loggerFactory: loggerFactory, displayModeForced: displayModeForced);
             RtlHost.InstallHost(host);
             using MainForm form = MainForm.Create(host.Display, argument: arguments.FirstOrDefault(MainForm.IsSaveName) ?? "", mute: arguments.Contains("--mute"), audioOutput: true);
             form.Run(frames);
@@ -148,5 +151,16 @@ internal static class Program
     {
         int index = Array.IndexOf(arguments, value: name);
         return index >= 0 && index + 1 < arguments.Length ? arguments[index + 1] : null;
+    }
+
+    private static void WriteUsage(TextWriter writer)
+    {
+        writer.WriteLine("OpenAoW [--game-root PATH] [--user-data PATH | --single-directory PATH] [--scale N] [--fullscreen] [--windowed] [--no-vsync] [--mute] [--smoke-test --fixtures PATH] [--frames N] [--file-log PATH]");
+        writer.WriteLine("Passing --fullscreen and --windowed together is refused.");
+        writer.WriteLine("OpenAoW --verify [--game-root PATH] [--source-root RECOVERED_DELPHI_DIRECTORY]");
+        writer.WriteLine("OpenAoW --verify-sdl");
+        writer.WriteLine("OpenAoW --fixture NAME --fixtures PATH --out PATH [--game-root PATH]");
+        writer.WriteLine("OpenAoW --verify-frame-inputs [--game-root PATH]");
+        writer.WriteLine($"Set {ConfiguredPaths.GameRootVariable} when omitting --game-root, and {ConfiguredPaths.FrameFixturesVariable} when omitting --fixtures.");
     }
 }

@@ -211,7 +211,7 @@ public class CommandAbility : TouchAbility
             source.Troop.AddAbilityData(sourceData);
         }
 
-        _ = sourceData.CommandedUnits.Add(target.Id);
+        sourceData.CommandedUnits.Add(target.Id);
     }
 
     // AoWAb.PAS:5259. Draws the random value the touch event used to draw, then builds the action.
@@ -240,7 +240,7 @@ public class CommandAbility : TouchAbility
             {
                 for (int i = data.CommandedUnits.Count - 1; i >= 0; i--)
                 {
-                    CombatUnit target = source.Combat.CombatData.FindId<CombatUnit>(data.CommandedUnits.List[i]);
+                    CombatUnit target = source.Combat.CombatData.FindId<CombatUnit>(data.CommandedUnits[i]);
                     if (target is not null)
                     {
                         Uncommand(target);

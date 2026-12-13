@@ -312,9 +312,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         return TerrainType is not null;
     }
 
-    // The original terrain number, -1 while the field has no terrain yet, as the original reads it. A bridge
-    // for the numeric callers (move tables, ValidTerrain, MovePointCost and the rest): the boundary-parameters
-    // sub-pass of issue 331 replaces each read with a typed parameter that chooses Terrain or TryGetTerrain.
+    // The original terrain number, -1 while the field has no terrain yet, as the original reads it.
     public sbyte TerrainNumber => TerrainType.ToOriginal();
 
     // Sets the terrain, or clears it with null as the original -1.
@@ -322,8 +320,8 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
 
     // The terrain storage: null while no sprite of the field gives a terrain yet, the original -1
     // (HSEngine.pas:1901 sets it at creation, 2468 clears it before the re-read, 2477 floors the read at
-    // -1). Only the field reads it. Game code reads Terrain, code that can see a field before it is set up
-    // reads TryGetTerrain, and numeric code reads TerrainNumber.
+    // -1). Only the field reads it. Game code that requires a terrain reads Terrain. Code that can see a
+    // field with no terrain reads TryGetTerrain or TerrainNumber, and a numeric compare reads TerrainNumber.
     private TerrainType? TerrainType { get; set; }
     public OverlayType? OverlayType { get; set; }
 

@@ -13,7 +13,6 @@ using Aow.Game.World.Movement;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
-using static Aow.Rtl.RtlHost;
 
 namespace Aow.Game.Commands;
 
@@ -136,9 +135,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             }
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token Start", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Start", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
                     }
 
                     break;
@@ -151,9 +150,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             Step = TokenStep.InitializeStrike;
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token StepUp", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token StepUp", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
                     }
 
                     break;
@@ -213,9 +212,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             }
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token InitStrike", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token InitStrike", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
                     }
 
                     break;
@@ -382,9 +381,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             }
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token ExeStrike", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token ExeStrike", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
                     }
 
                     break;
@@ -414,9 +413,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             Step = TokenStep.ExecuteEndStrike;
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token StrikeBack", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token StrikeBack", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
                     }
 
                     break;
@@ -441,9 +440,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             }
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token ExeStrikeBack", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token ExeStrikeBack", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
                     }
 
                     break;
@@ -479,9 +478,9 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                 }
             }
         }
-        catch
+        catch (Exception exception)
         {
-            _ = MessageBox(0, text: "Error during Token", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
         }
 
         return result;

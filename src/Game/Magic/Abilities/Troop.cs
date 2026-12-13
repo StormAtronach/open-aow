@@ -1196,7 +1196,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             }
         }
 
-        if (newField.Terrain == TerrainType.Earth)
+        if (newField.TerrainNumber == TerrainType.Earth.ToOriginal())
         {
             _ = strategicMap.ChangeTerrain(null, newField.HexX, newField.HexY, L: newField.HexLevel, radius: 0, terrainType: (int)TerrainType.Dirt);
         }
@@ -1867,6 +1867,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         // { Original retrieves the movement set twice and retains the first dead store. }
         _ = GetMoveTypes();
         int moveTypesToInt32 = (byte)GetMoveTypes();
+        // Issue 501 (docs/specs/deviations.md section 21): terrain -1 is invalid. Unit.PAS:1000 reads one row
+        // before the table there, an original bug.
+        if (terrainType == -1)
+        {
+            return false;
+        }
+
         int cost = MovementTables.MovePointTables[moveTypesToInt32][terrainType][overlayType - MovementTables.FirstOverlay];
         return cost != -1 && cost <= Moves;
     }
@@ -1881,7 +1888,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             if (walk.X >= 0 && walk.X < level.Width && walk.Y >= 0 && walk.Y < level.Height)
             {
                 MapField field = level.GetField(walk.X, walk.Y);
-                if (field.Terrain != TerrainType.Border)
+                if (field.TerrainNumber != TerrainType.Border.ToOriginal())
                 {
                     for (int player = 1, last = GetEngine().StrategicMap.Players.Count - 1; player <= last; player++)
                     {
@@ -1945,10 +1952,10 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
     }
 
-    // Unit.PAS:1066
+    // Unit.PAS:1066. The original tests the stored terrain number, and -1 falls outside 6 and 13.
     public void PathOfFrostTerrainChanged(MapField mapField, sbyte originalTerrainType, sbyte originalOverlayType)
     {
-        if (mapField.Terrain is TerrainType.Ice or TerrainType.UndergroundIce && (byte)originalTerrainType is not (6 or 13))
+        if (mapField.TerrainNumber is (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundIce && (byte)originalTerrainType is not (6 or 13))
         {
             FrozenWaterHexSprite ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
             if (ice is null)
@@ -1972,7 +1979,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         if (hexX > -1)
         {
             MapField field = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, hexLevel);
-            if (field.Terrain is TerrainType.Ice or TerrainType.UndergroundIce)
+            if (field.TerrainNumber is (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundIce)
             {
                 FrozenWaterHexSprite ice = field.FindOwnedHexSprite<FrozenWaterHexSprite>();
                 if (ice is not null)
@@ -2044,7 +2051,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 int overlay = field.OverlayType.ToOriginal();
                 moves &= ~MoveTypes.Flying;
                 int moveTypesToInt32 = (byte)moves;
-                doubleDamage = MovementTables.MovePointTables[moveTypesToInt32][terrain][overlay - MovementTables.FirstOverlay] == 0;
+                doubleDamage = MovementTables.Cost(moveTypesToInt32, terrain: terrain, overlay: overlay) == 0;
             }
         }
 

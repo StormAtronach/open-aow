@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 
 using Aow.Engine.Nodes;
@@ -116,15 +117,22 @@ public static class DelphiListOperations
     /// the list first grows to <c>index + 1</c> items, each new item <paramref name="fill"/>. This
     /// is the write of the Delphi number lists (<c>TIntegerList.Put</c>, Engine.pas:3397, and
     /// <c>SetCount</c>, Engine.pas:3428, which fills the gap with the list's default). A negative
-    /// index throws, as <c>Put</c> does. An index at or above <see cref="EngineServices.MaxListSize"/>
-    /// throws, as <c>SetCount</c> does when the new count passes that bound.
+    /// index throws "List index out of bounds (N)", as <c>Put</c> does. An index at or above
+    /// <see cref="EngineServices.MaxListSize"/> throws "List count out of bounds (N)" with the new
+    /// count, as <c>SetCount</c> does when the new count passes that bound. Both throw before the
+    /// list changes, with no parameter name, as the Delphi <c>Error</c> does.
     /// </summary>
     public static void SetGrowing<T>(this List<T> items, int index, T value, T fill)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        if (index < 0)
+        {
+            throw new ArgumentOutOfRangeException(paramName: null, message: $"List index out of bounds ({index.ToString(CultureInfo.InvariantCulture)})");
+        }
+
         if (index >= EngineServices.MaxListSize)
         {
-            throw new ArgumentOutOfRangeException(nameof(index));
+            int count = unchecked(index + 1);
+            throw new ArgumentOutOfRangeException(paramName: null, message: $"List count out of bounds ({count.ToString(CultureInfo.InvariantCulture)})");
         }
 
         while (items.Count <= index)

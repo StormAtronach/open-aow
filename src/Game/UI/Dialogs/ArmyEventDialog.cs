@@ -27,14 +27,14 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
     private ExecuteDoneEvent? _close;
     private ArmyEventLog? _event;
     private int _frame;
-    private ByteList _units;
+    private List<byte> _units;
 
     // AoWArmyEventDlg.pas:113
     public void DrawUnits(int X, int Y, in LockedSurface lockedSurface)
     {
-        ByteList byteList = _units;
-        int offset = X - (byteList.Count * 16);
-        for (int i = 0, last = byteList.Count - 1; i <= last; i++)
+        List<byte> units = _units;
+        int offset = X - (units.Count * 16);
+        for (int i = 0, last = units.Count - 1; i <= last; i++)
         {
             DrawUnit(i, (i * 32) + offset, Y, lockedSurface);
         }
@@ -46,7 +46,8 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
         UnitShowInfo info;
         ArmyEventLog? eventValue = _event;
         byte unit = _units[index];
-        if (eventValue.DamageValues[unit] != 0)
+        // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
+        if (eventValue.DamageValues.ItemOrDefault(unit, defaultValue: eventValue.DamageValuesDefault) != 0)
         {
             // { The original staggers animation by bits of the unit object's address. }
             byte unit2 = _units[index];
@@ -80,14 +81,17 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
             if (frame > 5)
             {
                 byte unit4 = _units[index];
-                int damageValue = eventValue.DamageValues[unit4];
+                // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
+                int damageValue = eventValue.DamageValues.ItemOrDefault(unit4, defaultValue: eventValue.DamageValuesDefault);
                 byte unit5 = _units[index];
-                int damageType = eventValue.DamageTypes[unit5];
+                // A log with fewer damage types than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
+                int damageType = eventValue.DamageTypes.ItemOrDefault(unit5, defaultValue: eventValue.DamageTypesDefault);
                 AbilityRules.ShowDamageIcon(UI.Engine, X, Y + 8, surface: lockedSurface, damage: damageValue, damageType: (DamageType)damageType);
                 byte unit6 = _units[index];
                 int hitPoints = eventValue.ArmyView.Units.GetUnit(unit6).GetHitPoints();
                 byte unit7 = _units[index];
-                int damageValue2 = eventValue.DamageValues[unit7];
+                // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
+                int damageValue2 = eventValue.DamageValues.ItemOrDefault(unit7, defaultValue: eventValue.DamageValuesDefault);
                 byte unit8 = _units[index];
                 HitChance.ShowHitPercent(percent: HitChance.HitPointsToHitPercent((hitPoints - damageValue2).TruncateToSByte(), hits: eventValue.ArmyView.Units.GetUnit(unit8).GetHits()), x: X, y: Y, surface: lockedSurface, engine: UI.Engine);
             }
@@ -133,7 +137,8 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
     public void ArmyEventDialogCreate() => _units = [];
 
     // AoWArmyEventDlg.pas:176
-    public void ArmyEventDialogDestroy() => _units?.Dispose();
+    // TByteList.Destroy cleared the list.
+    public void ArmyEventDialogDestroy() => _units?.Clear();
 
     // AoWArmyEventDlg.pas:181
     public void CloseClick()
@@ -186,9 +191,10 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
         dialog._units.Clear();
         for (int i = 0, last = army.Units.Count - 1; i <= last; i++)
         {
-            if (!army.GetUnitConcealedForPlayer(i, player: dialog.UI.Engine.StrategicMap.SeatedPlayer) || log.DamageValues[i] != 0)
+            // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
+            if (!army.GetUnitConcealedForPlayer(i, player: dialog.UI.Engine.StrategicMap.SeatedPlayer) || log.DamageValues.ItemOrDefault(i, defaultValue: log.DamageValuesDefault) != 0)
             {
-                _ = dialog._units.Add(i.TruncateToByte());
+                dialog._units.Add(i.TruncateToByte());
                 int image = log.ArmyView.Units.GetUnit(i).UnitGraphicsResourceIndex;
                 if (image != -1)
                 {

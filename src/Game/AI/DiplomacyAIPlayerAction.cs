@@ -88,11 +88,11 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
         // { Original bug: the result remains False even when an action is sent. }
         DiplomaticAction? action = null;
         int source = PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex);
-        ByteList idealPeace = [];
-        ByteList idealWar = [];
-        ByteList peace = [];
-        ByteList war = [];
-        ByteList unknown = [];
+        List<byte> idealPeace = [];
+        List<byte> idealWar = [];
+        List<byte> peace = [];
+        List<byte> war = [];
+        List<byte> unknown = [];
         Control.ListPeaceWarUnknownPlayers(peace, war, unknown);
         Control.ListIdealPeaceWarPlayers(idealPeace, war: idealWar);
         int index;
@@ -226,8 +226,8 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
     // Diplomacy.pas:1670
     public void ListDebugInfo()
     {
-        ByteList idealPeace = [];
-        ByteList idealWar = [];
+        List<byte> idealPeace = [];
+        List<byte> idealWar = [];
         Control.ListIdealPeaceWarPlayers(idealPeace, war: idealWar);
         int player = PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex);
         Player? players = GetEngine().StrategicMap.Players.GetPlayers(player);

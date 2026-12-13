@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.World.Map;
@@ -54,12 +53,12 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
         LocalPlayers = [];
     }
 
-    public ByteList ActivePlayers { get; }
+    public List<byte> ActivePlayers { get; }
 
-    private readonly ByteList _localControlledPlayers;
+    private readonly List<byte> _localControlledPlayers;
 
-    public ByteList LocalPlayers { get; }
-    public ByteList LocalHumanPlayers { get; init; }
+    public List<byte> LocalPlayers { get; }
+    public List<byte> LocalHumanPlayers { get; init; }
 
     // Player.PAS:1543
     public override void Assign(EngineObject? source, GameEngine? engine)
@@ -416,20 +415,20 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
 
             if (player.GameOverStatus != GameOverStatus.Lost && i != 0)
             {
-                _ = ActivePlayers.Add(i.TruncateToByte());
+                ActivePlayers.Add(i.TruncateToByte());
             }
 
             if (player.GetLocal())
             {
-                _ = _localControlledPlayers.Add(i.TruncateToByte());
+                _localControlledPlayers.Add(i.TruncateToByte());
                 if (player.PlayerType == PlayerType.Human)
                 {
-                    _ = LocalHumanPlayers.Add(i.TruncateToByte());
+                    LocalHumanPlayers.Add(i.TruncateToByte());
                 }
             }
             if (player.PlayerType == PlayerType.Human)
             {
-                _ = LocalPlayers.Add(i.TruncateToByte());
+                LocalPlayers.Add(i.TruncateToByte());
             }
         }
     }

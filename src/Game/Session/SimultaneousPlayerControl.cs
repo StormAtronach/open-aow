@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
 using Aow.Game.Events;
@@ -125,7 +126,8 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
 
         strategicMap.Players.Update();
         strategicMap.CurrentPlayer = PlayerId.Independent;
-        int item = strategicMap.Players.LocalHumanPlayers[0];
+        // With no local human player the read past the end gives player 0, as TByteList.Get does.
+        int item = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
         strategicMap.SetSeatedPlayer(PlayerId.FromOriginal((sbyte)item));
         GetEngine().StrategicMap.NotifySeatedPlayerChanged();
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
@@ -160,10 +162,12 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
     public override void StartLoadedMap()
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        int item = strategicMap.Players.LocalHumanPlayers[0];
+        // With no local human player the read past the end gives player 0, as TByteList.Get does.
+        int item = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
         if (!IsEmpty(strategicMap.Players.GetPlayers(item).Settings))
         {
-            byte fLocalHumanPlayersItem = strategicMap.Players.LocalHumanPlayers[0];
+            // With no local human player the read past the end gives player 0, as TByteList.Get does.
+            byte fLocalHumanPlayersItem = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
             ValidatePassword(strategicMap.Players.GetPlayers(fLocalHumanPlayersItem).Settings);
         }
         else
@@ -267,7 +271,8 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.ShowIndependentMoves = false;
-        int item = strategicMap.Players.LocalHumanPlayers[0];
+        // With no local human player the read past the end gives player 0, as TByteList.Get does.
+        int item = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
         strategicMap.SetSeatedPlayer(PlayerId.FromOriginal((sbyte)item));
         GetEngine().StrategicMap.NotifySeatedPlayerChanged();
         GetEngine().StrategicMap.ResetSeatedPlayerView();

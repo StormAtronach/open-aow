@@ -1,6 +1,4 @@
 #nullable disable warnings
-using Aow.Engine.Collections;
-
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 
@@ -119,7 +117,7 @@ public abstract record DiplomaticProposal
 
     // The AI target's answer (Diplomacy.pas:722). Relation is the relation of the source to the
     // target, IdealPeace and IdealWar the target's ideal partners.
-    public virtual void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, ByteList idealPeace, ByteList idealWar)
+    public virtual void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
     {
     }
 

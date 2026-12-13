@@ -90,6 +90,7 @@ M:Aow.Game.Session.DiplomaticRelationConversions.<G>$E372B9065A69B496E6AFC62858B
 M:Aow.Game.Session.DiplomaticRelationConversions.<G>$EA07F528299B22008E090833FF0BC159.ToDiplomaticRelation~Aow.Game.Session.DiplomaticRelation
 M:Aow.Game.Session.DiplomaticRelationList.GetDiplomaticRelation(System.Int32)~Aow.Game.Session.DiplomaticRelation
 M:Aow.Game.Session.PlayerDiplomaticRelations.GetDiplomaticRelation(System.Nullable{Aow.Game.Session.PlayerId})~Aow.Game.Session.DiplomaticRelation
+M:Aow.Game.Session.PlayerDiplomaticRelations.GetLegacyRelation(System.Int32)~Aow.Game.Session.DiplomaticRelation
 M:Aow.Game.Session.PlayerMagicControl.NewTurn
 M:Aow.Game.Session.PlayerTypeConversions.<G>$E5AE731E0AE6459CAFFD1CF6D3EF1B9F.ToPlayerType~Aow.Game.Session.PlayerType
 M:Aow.Game.Session.PlayerTypeConversions.<G>$EFC5F7D7B1A241222613978B31029DEB.ToFlag~Aow.Game.Session.PlayerTypes

@@ -39,7 +39,7 @@ public class FastBattleTerrorCombatAction(CustomNode owner) : MultiTargetCombatS
             CombatObject target = side.GetObjects(i);
             if (!target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(AbilityId.Panicked) && !target.GetAbilityEnabled(AbilityId.Fearless) && target is CombatUnit { Troop.IsRetired: false } targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine && HitChance.HitRole(6 - target.GetResistance()))
             {
-                _ = TargetIds.Add(target.Id);
+                TargetIds.Add(target.Id);
             }
         }
     }

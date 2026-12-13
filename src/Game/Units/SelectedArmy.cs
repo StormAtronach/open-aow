@@ -856,7 +856,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         }
     }
 
-    private static readonly ImmutableArray<string> s_groupBehaviorTexts = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+    // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E8154 to 558E819C).
+    private static readonly ImmutableArray<string> s_groupBehaviorTexts = ["None", "Patrol", "Guard", "Guard Area", "Scout", "Refuge", "Raid", "Aggressive", "Defensive", "Fortify", "Suicidal", "Passive", "Undefined", "Hunt", "Expand", "Scorch", "Normal", "Skirmish", "Transport"];
     private static readonly string s_selectRoadConstructionPathText = "Select road construction path";
     private static readonly string s_armyNotEnoughMovePointsText = "Not enough move points";
     private static readonly string s_armyRoadConstructionCostFormat = "Constructing road will cost %s gold";

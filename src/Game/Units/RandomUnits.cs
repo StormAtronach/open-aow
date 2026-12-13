@@ -35,7 +35,7 @@ internal static class RandomUnits
             while (result < value && tries != 0)
             {
                 tries -= 1;
-                // An empty list draws Random(0), which is 0, and reads the default -1 past the end.
+                // An empty list draws Random(0), which is 0, and reads the list default past the end, -1 unless a load stored another.
                 int index = indexes.GetUnitIndex(Random(indexes.Count));
                 if (index != -1)
                 {
@@ -49,7 +49,8 @@ internal static class RandomUnits
                             int difference = Math.Abs(testUnit.GetObtainValue() - (value - result));
                             do
                             {
-                                index = indexes.Items[Random(indexes.Count)];
+                                // The original reads both draws through TIntegerList.Get, so an empty list reads the stored default here too.
+                                index = indexes.GetUnitIndex(Random(indexes.Count));
                                 if (index != -1 && index != bestIndex)
                                 {
                                     testUnit.SetUnitResource(gamePack.UnitResources.GetUnitResource(index));

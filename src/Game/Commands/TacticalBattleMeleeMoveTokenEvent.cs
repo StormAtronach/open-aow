@@ -7,7 +7,6 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
-using static Aow.Rtl.RtlHost;
 
 namespace Aow.Game.Commands;
 
@@ -84,9 +83,9 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
 
                         Step = TokenStep.FirstStrike;
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token Start", caption: "Error - TCMelMoveToken", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Start", caption: "Error - TCMelMoveToken");
                     }
 
                     break;
@@ -169,9 +168,9 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                             }
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token InitStrike", caption: "Error - TCMelMoveToken", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token InitStrike", caption: "Error - TCMelMoveToken");
                     }
 
                     break;
@@ -215,9 +214,9 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                             }
                         }
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        _ = MessageBox(0, text: "Error during Token ExeStrike", caption: "Error - TCMelMoveToken", flags: 0);
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token ExeStrike", caption: "Error - TCMelMoveToken");
                     }
 
                     break;
@@ -253,9 +252,9 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                 }
             }
         }
-        catch
+        catch (Exception exception)
         {
-            _ = MessageBox(0, text: "Error during Token", caption: "Error - TCMelMoveToken", flags: 0);
+            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token", caption: "Error - TCMelMoveToken");
         }
 
         return result;

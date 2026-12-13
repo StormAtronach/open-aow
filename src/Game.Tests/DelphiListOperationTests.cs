@@ -199,8 +199,8 @@ public sealed class DelphiListOperationTests
             };
 
             control = new AIPlayerControl(null) { Holder = EngineFixture.Engine, Player = seated };
-            ByteList peace = [];
-            ByteList war = [];
+            List<byte> peace = [];
+            List<byte> war = [];
             control.ListIdealPeaceWarPlayers(peace, war: war);
             byte[] expectedPeace = emulateOriginalBugs ? [3] : [2, 1];
             byte[] expectedWar = emulateOriginalBugs ? [1, 2] : [3];

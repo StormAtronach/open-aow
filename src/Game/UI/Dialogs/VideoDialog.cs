@@ -2,6 +2,7 @@
 // Translated from AoWVideoDlg.pas.
 using System.Globalization;
 using Aow.Game.Draw;
+using Aow.Game.Host;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
@@ -89,8 +90,19 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         Window.Visible = false;
     }
 
-    // AoWVideoDlg.pas:212
+    // AoWVideoDlg.pas:212. A click or a double click chooses the selected entry, the live mode included.
     public void ApplyBtnClick()
+    {
+        if (DisplayModesList.Selected != -1 && GameHost.MainForm is { } form)
+        {
+            form.Display.Host.NoteDisplayModeChosenByPlayer();
+        }
+
+        ApplySelectedMode();
+    }
+
+    // Applies the selected list entry. The splash calls this, and that call is not a player choice.
+    internal void ApplySelectedMode()
     {
         UI.General.PlayButtonSound(0);
         if (DisplayModesList.Selected != -1)

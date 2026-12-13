@@ -6,6 +6,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.AI.Groups;
@@ -51,6 +52,11 @@ public class AIGroupCooperationControl : AIGroupTask
     {
         _control = control;
         _remainingStrength = CooperateStrength;
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            Array.Copy(_cooperateStrengths, destinationArray: _remainingStrengths, length: _cooperateStrengths.Length);
+        }
+
         UpdateCompletion();
         return true;
     }
@@ -97,13 +103,16 @@ public class AIGroupCooperationControl : AIGroupTask
     }
 
     // AIGroup.pas:2851
-    // The first group is skipped, as the original loop starts at slot 1. GetMovesMin and MovePoints
-    // only read. A non-positive day stays at the seed, which is -1.
-    public int GetCooperateMoveDays() => Math.Max(Groups.Skip(1).Select(static recruit =>
+    // GetMovesMin and MovePoints only read. A non-positive day stays at the seed, which is -1.
+    public int GetCooperateMoveDays()
     {
-        int moves = recruit.Group.GetMovesMin();
-        return moves > 0 ? (recruit.MovePoints - 1) / moves : -1;
-    }).DefaultIfEmpty(-1).Max(), val2: -1);
+        IEnumerable<AIRecruitmentGroup> groups = GateSwitches.EmulateOriginalBugs ? Groups.Skip(1) : Groups;
+        return Math.Max(groups.Select(static recruit =>
+        {
+            int moves = recruit.Group.GetMovesMin();
+            return moves > 0 ? (recruit.MovePoints - 1) / moves : -1;
+        }).DefaultIfEmpty(-1).Max(), val2: -1);
+    }
 
     // AIGroup.pas:2868
     public int CooperatedStrength => CooperateStrength - _remainingStrength;
@@ -151,6 +160,11 @@ public class AIGroupCooperationControl : AIGroupTask
         CooperateStrength = 0;
         _damageTypes = AbilityRules.AllDamageTypes & ~DamageTypes.Wall;
         Array.Clear(_cooperateStrengths);
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            Array.Clear(_remainingStrengths);
+        }
+
         Superiority = 120;
         _pathStrengthFactor = (float)0.8;
         State = 0;
@@ -202,14 +216,7 @@ public class AIGroupCooperationControl : AIGroupTask
 
                 int strength = strength1 < strength2 ? strength1 : strength2;
 
-                // { Original bug: compares the first advantage with itself. }
-                if (advantage1 > advantage1 + 0)
-                {
-                }
-                else
-                {
-                    advantage1 = advantage2;
-                }
+                advantage1 = SelectCooperationAdvantage(advantage1, advantage2);
 
                 int threshold = Round((double)group.PathStrength * _pathStrengthFactor);
                 if (strength < threshold && strength >= advantage1)
@@ -258,6 +265,9 @@ public class AIGroupCooperationControl : AIGroupTask
             _control.Group.SetLeader(leader);
         }
     }
+
+    internal static int SelectCooperationAdvantage(int advantage1, int advantage2)
+        => GateSwitches.EmulateOriginalBugs ? advantage2 : Math.Max(advantage1, advantage2);
 
     private static int GetBattleFieldStrengthAdvantage(MapCoordinate location, PlayerId? player, int relation, UnitCollection units, int friendlyRadius, int enemyRadius, DamageTypes damageTypes)
     {

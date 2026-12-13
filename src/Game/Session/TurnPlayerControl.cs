@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
+using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
 using Aow.Game.Events;
@@ -201,12 +202,15 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.RequestCombatType)
         {
-            int item = strategicMap.Players.LocalHumanPlayers[0];
+            // With no local human player the read past the end gives player 0, as TByteList.Get does.
+            int item = strategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
             strategicMap.SetSeatedPlayer(PlayerId.FromOriginal((sbyte)item));
             GetEngine().StrategicMap.ResetSeatedPlayerView();
         }
 
-        NewTurn(PlayerId.FromOriginal((sbyte)GetEngine().StrategicMap.TurnOrder[1]));
+        // A turn order that holds only the independent slot reads the stored default here, as TByteList.Get does.
+        StrategicMap turnOrderStrategicMap = GetEngine().StrategicMap;
+        NewTurn(PlayerId.FromOriginal((sbyte)turnOrderStrategicMap.TurnOrder.ItemOrDefault(1, defaultValue: turnOrderStrategicMap.TurnOrderDefault)));
     }
 
     // PlayerC.PAS:835
@@ -320,7 +324,8 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
                 }
 
                 StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
-                sbyte nextPlayer = (sbyte)getPlayersStrategicMap.TurnOrder[index];
+                // An empty turn order wraps to index 0 and reads the stored default, as TByteList.Get does. The count test below covers the same case.
+                sbyte nextPlayer = (sbyte)getPlayersStrategicMap.TurnOrder.ItemOrDefault(index, defaultValue: getPlayersStrategicMap.TurnOrderDefault);
                 found = getPlayersStrategicMap.Players.GetPlayers(nextPlayer).Status == PlayerStatus.Playing;
                 if (!found)
                 {
@@ -402,7 +407,8 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         else
         {
             StrategicMap setSeatedPlayerStrategicMap = GetEngine().StrategicMap;
-            int item = setSeatedPlayerStrategicMap.Players.LocalHumanPlayers[0];
+            // With no local human player the read past the end gives player 0, as TByteList.Get does.
+            int item = setSeatedPlayerStrategicMap.Players.LocalHumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
             setSeatedPlayerStrategicMap.SetSeatedPlayer(PlayerId.FromOriginal((sbyte)item));
             GetEngine().StrategicMap.ResetSeatedPlayerView();
             StrategicMap playersStrategicMap = GetEngine().StrategicMap;

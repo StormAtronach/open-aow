@@ -22,10 +22,11 @@ public class AbstractRoad(CustomNode owner) : MapObject(owner)
         return pixelX + (pixelY << 13) + 671_088_640;
     }
 
-    // MAPOBJ.PAS:848
+    // MAPOBJ.PAS:848. The guard compares original numbers, as MAPOBJ.PAS:852 does: Keep and an empty notice are
+    // both -1, so the body stays idle where the original did.
     public override void ChangeTerrain(in HexSpriteTerrainInfo message)
     {
-        if (message.HexNumber == 0 && (GetTerrain(0) is not { IsCovered: true } terrainCell || terrainCell.Value != message.Terrain))
+        if (message.HexNumber == 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
         {
             int classId = Resource.EngineClass.ClassId;
             MapObjectResource r = Resource.TerrainControl.GetRandomResource(terrainType: message.TerrainNumber, classId);
@@ -63,9 +64,10 @@ public class AbstractRoad(CustomNode owner) : MapObject(owner)
         bool condition = hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < mapContainer.Width && hexY < mapContainer.Height && hexLevel < mapContainer.LevelCount;
         if (condition)
         {
+            // MAPOBJ.PAS:834 compares the field's number with the stored one, so a field with no terrain (-1)
+            // takes a road whose cell stores -1.
             MapField fieldValue = mapContainer.GetField(hexX, hexY, hexLevel);
-            FootprintCell<TerrainType> terrain = Resource.TerrainList.GetTerrain(0);
-            condition = terrain is { IsCovered: true } terrainCell && terrainCell.Value == fieldValue.Terrain;
+            condition = Resource.TerrainList.GetTerrain(0).ToOriginal() == fieldValue.TerrainNumber;
         }
         if (condition)
         {

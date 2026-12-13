@@ -59,7 +59,7 @@ public sealed class CampaignTransferSettings : EngineObject
     public List<int> SelectedUnits { get; }
     public int SelectedTransferGold { get; private set; }
     public int SelectedTransferMana { get; private set; }
-    public ByteList SelectedSpheres { get; }
+    public List<byte> SelectedSpheres { get; }
     public int TransferPointsMax { get; private set; }
     public int TransferGoldMax { get; private set; }
     public int TransferManaMax { get; private set; }
@@ -219,7 +219,8 @@ public sealed class CampaignTransferSettings : EngineObject
         if (strategicMap is not null)
         {
             UnitUserList units = new(null) { Holder = CreationHolder() };
-            sbyte player = (sbyte)strategicMap.Players.LocalPlayers[0];
+            // With no human player the read past the end gives player 0, as TByteList.Get does.
+            sbyte player = (sbyte)strategicMap.Players.LocalPlayers.ItemOrDefault(0, defaultValue: (byte)0);
             Leader = strategicMap.Players.GetPlayers(player).Leader.Copy<Leader>(GetEngine());
             Leader.MarkScopeTemporary();
             Leader.RemoveEnchantments();

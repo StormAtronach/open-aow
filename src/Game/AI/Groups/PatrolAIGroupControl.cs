@@ -284,14 +284,14 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
             : 0;
 
         int previousHeading = group.PreviousHeading;
-        ByteList choices = [];
+        List<byte> choices = [];
         for (int i = 0; i < HexDirectionSlotCount; i++)
         {
             if (lists[i].Count != 0 && lastHeading != i && i != previousHeading)
             {
                 if (previousHeading == 0 || PatrolHeadingDistance(i, lastHeading) > 1 || PatrolHeadingDistance(i, previousHeading) > 1)
                 {
-                    _ = choices.Add(i.TruncateToByte());
+                    choices.Add(i.TruncateToByte());
                 }
             }
         }
@@ -302,7 +302,7 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
             {
                 if (lists[i].Count != 0 && lastHeading != i)
                 {
-                    _ = choices.Add(i.TruncateToByte());
+                    choices.Add(i.TruncateToByte());
                 }
             }
         }

@@ -1,7 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Formats.Tree;
@@ -18,7 +17,10 @@ public class CommandAbilityData(CustomNode owner) : AbilityData(owner)
 
     public AbilityId AbilityId { get; set; }
 
-    public ByteList CommandedUnits { get; } = [];
+    public List<byte> CommandedUnits { get; } = [];
+
+    /// <summary>The stored default of <see cref="CommandedUnits"/>, 0 from the constructor.</summary>
+    public byte CommandedUnitsDefault { get; set; }
 
     // AoWAb.PAS:4954
     public override void Dispose() => base.Dispose();
@@ -28,7 +30,7 @@ public class CommandAbilityData(CustomNode owner) : AbilityData(owner)
     {
         base.PersistFields(persister);
         AbilityId = persister.Id("AbilityId", value: AbilityId, width: IdWidth.Int32, fallback: 0);
-        persister.ByteList(name: "CommandedUnits", list: CommandedUnits);
+        CommandedUnitsDefault = persister.ByteList(name: "CommandedUnits", list: CommandedUnits, defaultValue: CommandedUnitsDefault);
     }
 
     // AoWAb.PAS:4963
@@ -40,7 +42,7 @@ public class CommandAbilityData(CustomNode owner) : AbilityData(owner)
         int result = 0;
         for (int i = CommandedUnits.Count - 1; i >= 0; i--)
         {
-            CombatObject target = combat.CombatData.FindId(CommandedUnits.List[i]);
+            CombatObject target = combat.CombatData.FindId(CommandedUnits[i]);
             if (target is not null)
             {
                 result += target.GetTargetPriority();
@@ -56,7 +58,7 @@ public class CommandAbilityData(CustomNode owner) : AbilityData(owner)
         int result = 0;
         for (int i = CommandedUnits.Count - 1; i >= 0; i--)
         {
-            CombatObject target = combat.CombatData.FindId(CommandedUnits.List[i]);
+            CombatObject target = combat.CombatData.FindId(CommandedUnits[i]);
             if (target is not null)
             {
                 result += target.GetTargetStrength();

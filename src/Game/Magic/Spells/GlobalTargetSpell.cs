@@ -78,8 +78,9 @@ public class GlobalTargetSpell : Spell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         MapLevel level = strategicMap.MapContainer.MapLevels[target.Target.MapLevel];
         HexGeometry.CenterHexNumberToHex(target.Target.X, target.Target.Y, hexNumber, ref x, ref y);
-        // { Original accepts Width/Height themselves (strict > bounds test). }
-        if (x >= 0 && y >= 0 && x <= level.Width && y <= level.Height)
+        // Issue 518 (docs/specs/deviations.md section 25): Width and Height are off the level. The
+        // original test used <= and then read that field.
+        if (x >= 0 && y >= 0 && x < level.Width && y < level.Height)
         {
             MapField mapField = level.Field[x, y];
             if (ValidTargetSelectionMapField(mapField))

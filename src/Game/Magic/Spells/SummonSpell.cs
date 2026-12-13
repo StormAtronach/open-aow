@@ -102,7 +102,7 @@ public class SummonSpell : Spell
     public virtual void SetupSummonSpellTokenEvent(SummonSpellTokenEvent eventValue)
     {
         int random = Random(UnitIndices.Count);
-        // A spell without units draws Random(0), which is 0, and reads the default -1 past the end.
+        // A spell without units draws Random(0), which is 0, and reads the list default past the end, -1 unless a load stored another.
         int unitIndex = UnitIndices.GetUnitIndex(random);
         eventValue.UnitIndices.Items.Add(unitIndex);
     }
@@ -112,7 +112,7 @@ public class SummonSpell : Spell
     {
         get
         {
-            // A spell without units reads the default -1 past the end.
+            // A spell without units reads the list default past the end, -1 unless a load stored another.
             int unitIndex = UnitIndices.GetUnitIndex(0);
             return GetEngine().GamePack.AbilityControl.GetAbility<SummonedAbility>(AbilityId.Summoned).UnitIndexToAIUpkeepPriority(unitIndex);
         }

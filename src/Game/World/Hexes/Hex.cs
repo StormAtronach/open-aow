@@ -38,10 +38,11 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
         }
     }
 
-    // AoWHex.pas:119
+    // AoWHex.pas:119. The guard compares original numbers, as AoWHex.pas:123 does: Keep and an empty notice are
+    // both -1, so the body stays idle where the original did.
     public override void ChangeTerrain(in HexSpriteTerrainInfo message)
     {
-        if (message.HexNumber == 0 && (GetTerrain(0) is not { IsCovered: true } terrainCell || terrainCell.Value != message.Terrain))
+        if (message.HexNumber == 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
         {
             int classId = base.Resource.EngineClass.ClassId;
             MapObjectResource r = GetEngine().GamePack.HexControl.GetRandomResource(terrainType: message.TerrainNumber, classId);
@@ -61,12 +62,12 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
         }
     }
 
-    // AoWHex.pas:139
+    // AoWHex.pas:139. The test at AoWHex.pas:141 is `in [0, 6, 14]`, and an empty notice (-1) falls outside it.
     public override void TerrainChanged(in HexSpriteTerrainInfo message)
     {
-        if (message.Terrain is TerrainType.Water or TerrainType.Ice or TerrainType.Coast)
+        if (message.TryGetTerrain(out TerrainType terrain) && (terrain is TerrainType.Water or TerrainType.Ice or TerrainType.Coast))
         {
-            if (message.Terrain != TerrainType.Coast)
+            if (terrain != TerrainType.Coast)
             {
                 int hexLevel = HexLevel;
                 int hexY = HexY;

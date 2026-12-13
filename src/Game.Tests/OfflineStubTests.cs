@@ -305,6 +305,7 @@ public sealed class OfflineStubTests
         SetField(library, "_count", 128);
         MapLevel level = new(null) { Holder = EngineFixture.Engine };
         SetField(level, "Width", 2);
+        SetField(level, "Height", 3);
         int[] overlaid = [0, 4, 3];
         MapField[] fields = [.. Enumerable.Range(0, count: 6).Select(i => new MapField(null)
         { Holder = EngineFixture.Engine, HexX = i % 2, HexY = (i / 2).TruncateToSByte(), OverlayType = OverlayType.FromOriginal((sbyte)(overlaid.Contains(i) ? 4 : 0)) })];

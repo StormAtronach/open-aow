@@ -22,10 +22,11 @@ public class AbstractHexagon(CustomNode owner) : MapObject(owner)
         return pixelX + (pixelY << 13);
     }
 
-    // MAPOBJ.PAS:704
+    // MAPOBJ.PAS:704. The guard compares original numbers, as MAPOBJ.PAS:709 does: Keep and an empty notice are
+    // both -1, so the body stays idle where the original did.
     public override void ChangeTerrain(in HexSpriteTerrainInfo message)
     {
-        if (message.HexNumber == 0 && (GetTerrain(0) is not { IsCovered: true } terrainCell || terrainCell.Value != message.Terrain))
+        if (message.HexNumber == 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
         {
             MapObjectResourceTerrainControl? control = Resource.TerrainControl;
             if (control is not null)

@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWResultsWin.pas.
 using System.Globalization;
-using Aow.Engine.Collections;
 using Aow.Game.Audio;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -56,7 +55,7 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     private int _maxStructures;
     private int _maxStrength;
 
-    public ByteList Players { get; private set; }
+    public List<byte> Players { get; private set; }
     public List<CheckBox> Controls { get; private set; }
 
     // AoWResultsWin.pas:93
@@ -328,7 +327,8 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     // AoWResultsWin.pas:288
     public void ResultsWinDestroy()
     {
-        Players?.Dispose();
+        // TByteList.Destroy cleared the list.
+        Players?.Clear();
         Controls?.Clear();
     }
 

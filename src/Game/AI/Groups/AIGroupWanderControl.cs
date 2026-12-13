@@ -5,6 +5,7 @@ using Aow.Engine.Nodes;
 
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.AI.Groups;
@@ -73,7 +74,7 @@ public class AIGroupWanderControl : AIGroupTask
                     AIGroup group = control.Group;
                     // { Original reloads the current control. }
                     MapCoordinate aimed = _control.Group.TargetLocation ?? MapCoordinate.None;
-                    State = group.TargetMode == 1 && aimed.X > 0 && _moveSettings.GetMovePoints(aimed.X, aimed.Y, aimed.MapLevel) != 16777215 && _control.Group.TargetLocation != control.Location
+                    State = group.TargetMode == 1 && WanderTargetColumnIsValid(aimed) && _moveSettings.GetMovePoints(aimed.X, aimed.Y, aimed.MapLevel) != 16777215 && _control.Group.TargetLocation != control.Location
                         ? 2
                         : 1;
                 }
@@ -179,6 +180,9 @@ public class AIGroupWanderControl : AIGroupTask
         Reset();
         return true;
     }
+
+    internal static bool WanderTargetColumnIsValid(MapCoordinate target)
+        => GateSwitches.EmulateOriginalBugs ? target.X > 0 : target.X >= 0;
 
     public enum ModeElement : byte
     {
