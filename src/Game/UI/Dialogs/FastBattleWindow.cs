@@ -380,9 +380,11 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
                 _ = surface.Unlock();
             }
         }
-        catch
+        catch (Exception error)
         {
-            throw new InvalidOperationException("Exception during FastCombatWin.DrawSurface");
+            const string text = "Exception during FastCombatWin.DrawSurface";
+            HostLog.CaughtFailure(RtlHost.Logger, error: error, text: text);
+            throw new InvalidOperationException(text);
         }
     }
 
@@ -480,9 +482,11 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
             MainWindow.SurfaceValid = false;
             _phaseFrame += 1;
         }
-        catch
+        catch (Exception error)
         {
-            throw new InvalidOperationException("Exception during FastCombatWin.Update");
+            const string text = "Exception during FastCombatWin.Update";
+            HostLog.CaughtFailure(RtlHost.Logger, error: error, text: text);
+            throw new InvalidOperationException(text);
         }
     }
 

@@ -2,6 +2,7 @@
 // Translated from CombatTE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
+using Aow.Game.Combat.Actions;
 using Aow.Game.Draw;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
@@ -10,9 +11,11 @@ using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Commands;
 
-public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTokenEvent(owner)
+public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTokenEvent(owner), IMeleeStrikeHolder
 {
     public new const int ClassId = 2_236_417;
+
+    void IMeleeStrikeHolder.HoldStrike(StrikeCombatAction action) => Strike = action;
 
     private MeleeRound _meleeRound;
     private int _strikeIndex;
@@ -21,6 +24,11 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
     public override MoveStatus LastMove()
     {
         MoveStatus result = MoveStatus.Moving;
+        bool reported = false;
+        bool roundDisposed = false;
+        bool strikeReleased = false;
+        bool activationSpent = false;
+        bool selectionCleared = false;
         try
         {
             MeleeRound.Strike strike;
@@ -85,7 +93,7 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Start", caption: "Error - TCMelMoveToken");
+                        Fail(exception, stage: "Start");
                     }
 
                     break;
@@ -170,7 +178,7 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token InitStrike", caption: "Error - TCMelMoveToken");
+                        Fail(exception, stage: "InitStrike");
                     }
 
                     break;
@@ -216,7 +224,7 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token ExeStrike", caption: "Error - TCMelMoveToken");
+                        Fail(exception, stage: "ExeStrike");
                     }
 
                     break;
@@ -231,13 +239,59 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                     break;
             }
 
-            if (result == MoveStatus.Done)
+            if (result == MoveStatus.Done && !reported)
             {
-                _meleeRound?.Dispose();
+                FinishDone(failureEnd: false);
+            }
+        }
+        catch (Exception exception)
+        {
+            Fail(exception, stage: "");
+        }
 
-                _ = (Strike?.Release());
+        return result;
 
-                if (Unit.GetEnabled())
+        // A step flag is set before the body. The normal end lets a throw leave. The failure end
+        // logs that throw at debug and runs the later steps. FinishDone owns the strike release.
+        void RunStep(bool failureEnd, ref bool done, Action body)
+        {
+            if (done)
+            {
+                return;
+            }
+
+            done = true;
+            if (!failureEnd)
+            {
+                body();
+                return;
+            }
+
+            try
+            {
+                body();
+            }
+            catch (Exception cleanupError)
+            {
+                HostLog.CaughtFailureAgain(RtlHost.Logger, error: cleanupError, text: "Error during Token");
+            }
+        }
+
+        void FinishDone(bool failureEnd)
+        {
+            RunStep(failureEnd, done: ref roundDisposed, body: () => _meleeRound?.Dispose());
+            RunStep(failureEnd, done: ref strikeReleased, body: () =>
+            {
+                StrikeCombatAction? held = Strike;
+                Strike = null;
+                if (held is not null)
+                {
+                    _ = held.Release();
+                }
+            });
+            RunStep(failureEnd, done: ref selectionCleared, body: () =>
+            {
+                if (Unit is not null && Unit.GetEnabled())
                 {
                     Unit.MovePoints = 0;
                     Unit.UnitHexSprite.Unselect();
@@ -250,14 +304,32 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                         engineCombatMap.Players.GetPlayers(engineCombatMap.CurrentCombatPlayer).LastY = hexY;
                     }
                 }
-            }
-        }
-        catch (Exception exception)
-        {
-            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token", caption: "Error - TCMelMoveToken");
+            });
         }
 
-        return result;
+        void SpendActivation() => RunStep(failureEnd: true, done: ref activationSpent, body: () => Unit?.MovePoints = 0);
+
+        void Fail(Exception exception, string stage)
+        {
+            string DialogText() => stage.Length == 0 ? "Error during Token" : "Error during Token " + stage;
+            string Caption() => "Error - TCMelMoveToken";
+            if (exception is TacticalArithmeticOverflowException)
+            {
+                _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
+                return;
+            }
+
+            result = MoveStatus.Done;
+            bool first = !reported;
+            _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
+            if (!first)
+            {
+                return;
+            }
+
+            SpendActivation();
+            FinishDone(failureEnd: true);
+        }
     }
 
     // CombatTE.pas:577
@@ -290,7 +362,13 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
     // CombatTE.pas:602
     public void ExecuteStrike()
     {
-        _ = (Strike?.Release());
+        // Replacing the held strike releases the previous one. This call does not mark the new strike released.
+        StrikeCombatAction? previousStrike = Strike;
+        Strike = null;
+        if (previousStrike is not null)
+        {
+            _ = previousStrike.Release();
+        }
 
         RandSeed = GetEngine().StrategicMap.Random(16777215);
         Strike = _meleeRound.CreateStrikeCombatAction(_strikeIndex);

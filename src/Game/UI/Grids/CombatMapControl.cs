@@ -1,5 +1,7 @@
 #nullable disable warnings
 // Translated from CMapCtrl.pas.
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Events;
@@ -21,9 +23,17 @@ public sealed class CombatMapControl : Component
     private StrategicMap? _linkedWorld;
     private List<Player> _linkedPlayers = [];
 
-    private static void ShowMessageLogged(string text)
+    private static void ShowMessageLogged(string text, Exception? error = null, [CallerFilePath] string path = "", [CallerLineNumber] int line = 0)
     {
-        HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: text);
+        if (error is null)
+        {
+            HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: text);
+        }
+        else
+        {
+            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: text, site: path + ":" + line.ToString(CultureInfo.InvariantCulture));
+        }
+
         LegacyApplication.ShowMessage(text);
     }
 
@@ -202,9 +212,9 @@ public sealed class CombatMapControl : Component
         {
             Selected?.Invoke(_engine.CombatMap.Selection.EventHexSprite);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnSelect event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during OnSelect event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -215,9 +225,9 @@ public sealed class CombatMapControl : Component
         {
             Deselected?.Invoke(_engine.CombatMap.Selection.EventHexSprite);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnDeselect event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during OnDeselect event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -228,9 +238,9 @@ public sealed class CombatMapControl : Component
         {
             MouseOverTargetChanged?.Invoke(_engine.CombatMap.UnitSelection.MouseOverTarget);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnMouseOverTarget event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during OnMouseOverTarget event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -245,9 +255,9 @@ public sealed class CombatMapControl : Component
                 UnitChanged(tacticalBattleUnitHexSprite);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during UnitChanged event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during UnitChanged event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -258,9 +268,9 @@ public sealed class CombatMapControl : Component
         {
             PlayerChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(_engine.CombatMap.CurrentPlayer)));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during PlayerChanged event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during PlayerChanged event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -271,9 +281,9 @@ public sealed class CombatMapControl : Component
         {
             SeatedPlayerChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(_engine.CombatMap.SeatedPlayer));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during PlayerChanged event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during PlayerChanged event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -284,9 +294,9 @@ public sealed class CombatMapControl : Component
         {
             GemsChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(((Player)sender!).PlayerIndex)));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during Gems Changed event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during Gems Changed event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -297,9 +307,9 @@ public sealed class CombatMapControl : Component
         {
             IncomeChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(((Player)sender!).PlayerIndex)));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during Income Changed event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during Income Changed event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -310,9 +320,9 @@ public sealed class CombatMapControl : Component
         {
             UpkeepChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(((Player)sender!).PlayerIndex)));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during Upkeep Changed event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during Upkeep Changed event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -324,9 +334,9 @@ public sealed class CombatMapControl : Component
             // { The original passes the seated player as the turn number. }
             TurnChanged?.Invoke(PlayerIdExtensions.ToOriginal(_engine.CombatMap.SeatedPlayer));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during ChangeTurn event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during ChangeTurn event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -337,9 +347,9 @@ public sealed class CombatMapControl : Component
         {
             LogbookChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(((Player)sender!).PlayerIndex)));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during LogbookChanged event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during LogbookChanged event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -350,9 +360,9 @@ public sealed class CombatMapControl : Component
         {
             BattleStarted?.Invoke(this);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnActivateMap event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during OnActivateMap event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -363,9 +373,9 @@ public sealed class CombatMapControl : Component
         {
             BattleEnding?.Invoke(this);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnDeactivateMap event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during OnDeactivateMap event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -376,9 +386,9 @@ public sealed class CombatMapControl : Component
         {
             AbilityActivated?.Invoke(e.Activation);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnActivateAbility event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during OnActivateAbility event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -394,9 +404,9 @@ public sealed class CombatMapControl : Component
             ExecuteEventLogInfo info = e.Info;
             ExecutingEventLog(this, e: new ExecutingEventLogEventArgs(info.Log, done: info.Done));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnExecuteEventLog event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during OnExecuteEventLog event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -410,9 +420,9 @@ public sealed class CombatMapControl : Component
                 MapChanged(e.Info);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during MapChanged event (TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during MapChanged event (TAoWCombatMapControl)", error: error);
         }
     }
 
@@ -422,9 +432,9 @@ public sealed class CombatMapControl : Component
         {
             ShowingMessage?.Invoke(e.Info);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during ShowMessage event(TAoWCombatMapControl)");
+            ShowMessageLogged("Exception occurred during ShowMessage event(TAoWCombatMapControl)", error: error);
         }
     }
 

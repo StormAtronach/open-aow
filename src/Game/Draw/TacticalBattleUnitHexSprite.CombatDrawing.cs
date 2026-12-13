@@ -288,8 +288,9 @@ public partial class TacticalBattleUnitHexSprite
                 GamePack.Current.CombatImages[1].ShowClipped(pixelXSurface - 4, pixelYSurface - 4, lockedSurface: lockedSurfaceLocal);
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Error during ShowUnit");
             _ = MessageBox(0, text: "Error during ShowUnit", caption: NullTerminatedText($"Error - {Unit.Troop.GetName()}"), flags: 0);
         }
     }

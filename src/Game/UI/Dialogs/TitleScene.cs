@@ -401,9 +401,11 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
 
             drawn = true;
         }
-        catch
+        catch (Exception error)
         {
-            throw new InvalidOperationException("Failure during TitleScene DrawSurface");
+            const string text = "Failure during TitleScene DrawSurface";
+            HostLog.CaughtFailure(RtlHost.Logger, error: error, text: text);
+            throw new InvalidOperationException(text);
         }
     }
 

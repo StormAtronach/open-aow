@@ -57,6 +57,13 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
     {
         _ = base.Execute(tokenEvent);
         ExecuteResult result = ExecuteResult.Retry;
+        bool reported = false;
+        bool soundDisposed = false;
+        bool selectionCleared = false;
+        bool activationSpent = false;
+        List<BattleEffectSprite> createdEffects = [];
+        List<BattleEffectSprite> ranEffects = [];
+        List<CombatAction> pendingActions = [];
         try
         {
             int i;
@@ -190,7 +197,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             {
                                 case BattleEffectType.Tremors:
                                     _sound = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CastSounds.Play(0, volume: 64, looped: true, delay: 0, panning: SamplePanning.Center, callback: null);
-                                    NextStrike();
+                                    NextStrike(createdEffects);
                                     break;
                                 case BattleEffectType.ScreenSwarm:
                                     _sound = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CastSounds.Play(2, volume: 64, looped: true, delay: 0, panning: SamplePanning.Center, callback: null);
@@ -199,7 +206,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                         int last = _strikeCount - 1;
                                         for (; i <= last; i += 1)
                                         {
-                                            NextStrike();
+                                            NextStrike(createdEffects);
                                         }
                                     }
 
@@ -253,7 +260,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                 case BattleEffectType.SacFire:
                                 case BattleEffectType.BreathDam:
                                 default:
-                                    NextStrike();
+                                    NextStrike(createdEffects);
                                     break;
                             }
 
@@ -263,7 +270,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Start", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}");
+                        Fail(exception, stage: "Start");
                     }
 
                     break;
@@ -332,6 +339,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                             // Spell 107 builds a damage action. Another action class fails in the typed create.
                                             DamageCombatAction damage = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex)].CreateCombatAction<DamageCombatAction>(_unit, target: hexSprite.Unit, chargeMana: false);
                                             effect.CombatAction = damage;
+                                            pendingActions.Add(damage);
                                             int hexY = hexSprite.HexY;
                                             HexGeometry.HexToPixel(hexSprite.HexX, hexY, out i, out x);
                                             if ((damage.DamageTypes & ~damage.Effects) != DamageTypes.None)
@@ -344,9 +352,12 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                 CombatEvents.MakeDamageEffectHexSpriteList(i, x, damageTypes: damage.Effects, resisted: true, engine: GetEngine()!);
                                             }
 
+                                            ranEffects.Add(effect);
                                             GetEngine().CombatMap.Combat.ExecuteCombatAction(effect.CombatAction);
-                                            _ = effect.CombatAction.Release();
+                                            CombatAction chainAction = effect.CombatAction;
                                             effect.CombatAction = null;
+                                            _ = pendingActions.Remove(chainAction);
+                                            _ = chainAction.Release();
                                         }
                                     }
                                 }
@@ -531,12 +542,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                     CombatObject combatObject = GetEngine().CombatMap.Combat.CombatData.GetObjects(i);
                                                                     ExclusiveCombatSpellCombatAction exclusive = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CreateCombatAction<ExclusiveCombatSpellCombatAction>(_unit, target: combatObject, chargeMana: false);
                                                                     CombatAction action = exclusive;
+                                                                    pendingActions.Add(action);
                                                                     if (exclusive.Succeeded)
                                                                     {
                                                                         GetEngine().CombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.Hit);
                                                                     }
 
                                                                     GetEngine().CombatMap.Combat.ExecuteCombatAction(action);
+                                                                    _ = pendingActions.Remove(action);
                                                                     _ = action.Release();
                                                                 }
                                                             }
@@ -585,6 +598,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                                         if (hexSprite is not null)
                                                                                         {
                                                                                             BattleEffectSprite extraEffect = getCountCombatMap.AddEffect(BattleEffectType.SWComet);
+                                                                                            createdEffects.Add(extraEffect);
                                                                                             extraEffect.AbilityIndex = Magic.Abilities.AbilityId.FromInt32(AbilityIdExtensions.ToOriginal(AbilityId));
                                                                                             extraEffect.SpellIndex = SpellId;
                                                                                             extraEffect.Target = hexSprite.Unit;
@@ -607,6 +621,10 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                         effect.CombatAction = AbilityId == Magic.Abilities.AbilityId.SpellCasting
                                                                             ? GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CreateCombatAction(_unit, effect.Target, chargeMana: false)
                                                                             : GetEngine().GamePack.AbilityControl[Magic.Abilities.AbilityId.FromInt32(AbilityIdExtensions.ToOriginal(AbilityId))].CreateRangedCombatAction(_unit, target: effect.Target);
+                                                                        if (effect.CombatAction is not null)
+                                                                        {
+                                                                            pendingActions.Add(effect.CombatAction);
+                                                                        }
 
                                                                         if (effect.CombatAction is DamageCombatAction damage)
                                                                         {
@@ -654,9 +672,12 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                         HexGeometry.PixelToHex(effect.Path[fPathCount - 1].X, vertical: path.Y, out endX, out endY);
                                                                         if (effect.CombatAction is not null && effect.Target is not null)
                                                                         {
+                                                                            ranEffects.Add(effect);
                                                                             GetEngine().CombatMap.Combat.ExecuteCombatAction(effect.CombatAction);
-                                                                            _ = effect.CombatAction.Release();
+                                                                            CombatAction executed = effect.CombatAction;
                                                                             effect.CombatAction = null;
+                                                                            _ = pendingActions.Remove(executed);
+                                                                            _ = executed.Release();
                                                                             if (!effect.Target.GetEnabled())
                                                                             {
                                                                                 i = 0;
@@ -839,7 +860,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                         {
                             if (_effectType == BattleEffectType.Breath)
                             {
-                                NextStrike();
+                                NextStrike(createdEffects);
                             }
                             else
                             {
@@ -851,14 +872,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                 TacticalArithmetic.SubtractFrom(ref _delay, amount: 1, procedure: "TCAbRangedTE.Execute");
                                 if (_delay == 0)
                                 {
-                                    NextStrike();
+                                    NextStrike(createdEffects);
                                 }
                             }
                         }
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Execute", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}");
+                        Fail(exception, stage: "Execute");
                     }
 
                     break;
@@ -866,10 +887,61 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     break;
             }
 
-            if (result == ExecuteResult.Done)
+            if (result == ExecuteResult.Done && !reported)
             {
-                (_sound as IDisposable)?.Dispose();
+                FinishDone(failureEnd: false);
+            }
+        }
+        catch (Exception exception)
+        {
+            Fail(exception, stage: "");
+        }
 
+        return result;
+
+        // A step flag is set before the body. The normal end lets a throw leave. The failure end
+        // logs that throw at debug and runs the later steps. GetEnabled stays in the selection step.
+        void RunStep(bool failureEnd, ref bool done, Action body)
+        {
+            if (done)
+            {
+                return;
+            }
+
+            done = true;
+            if (!failureEnd)
+            {
+                body();
+                return;
+            }
+
+            try
+            {
+                body();
+            }
+            catch (Exception cleanupError)
+            {
+                HostLog.CaughtFailureAgain(RtlHost.Logger, error: cleanupError, text: "Error during Token");
+            }
+        }
+
+        void Guard(Action body)
+        {
+            try
+            {
+                body();
+            }
+            catch (Exception cleanupError)
+            {
+                HostLog.CaughtFailureAgain(RtlHost.Logger, error: cleanupError, text: "Error during Token");
+            }
+        }
+
+        void FinishDone(bool failureEnd)
+        {
+            RunStep(failureEnd, done: ref soundDisposed, body: () => (_sound as IDisposable)?.Dispose());
+            RunStep(failureEnd, done: ref selectionCleared, body: () =>
+            {
                 if (_unit is not null && _unit.GetEnabled())
                 {
                     _unit.UnitHexSprite.SelectedAbility = -1;
@@ -884,18 +956,102 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                         getPlayersCombatMap.Players.GetPlayers(getPlayersCombatMap.CurrentCombatPlayer).LastY = hexY;
                     }
                 }
-            }
-        }
-        catch (Exception exception)
-        {
-            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token", caption: $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}/{SpellId.ToString(CultureInfo.InvariantCulture)}");
+            });
         }
 
-        return result;
+        void Fail(Exception exception, string stage)
+        {
+            string DialogText() => stage.Length == 0 ? "Error during Token" : "Error during Token " + stage;
+            string Caption() => "Error - TCRangedToken " + AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture) + "/" + SpellId.ToString(CultureInfo.InvariantCulture);
+            if (exception is TacticalArithmeticOverflowException)
+            {
+                _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
+                return;
+            }
+
+            result = ExecuteResult.Done;
+            bool first = !reported;
+            _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
+            if (!first)
+            {
+                return;
+            }
+
+            RunStep(failureEnd: true, done: ref activationSpent, body: () => _unit?.MovePoints = 0);
+            ReleaseCreated();
+            FinishDone(failureEnd: true);
+        }
+
+        // An action can sit in the pending list and on an effect. Both holds are cleared, then that
+        // action is released once. Effects created in this call that have not run are removed.
+        void ReleaseCreated()
+        {
+            List<CombatAction> held = [];
+            for (int index = 0; index < pendingActions.Count; index++)
+            {
+                CombatAction action = pendingActions[index];
+                if (!Held(action))
+                {
+                    held.Add(action);
+                }
+            }
+
+            for (int index = 0; index < createdEffects.Count; index++)
+            {
+                CombatAction action = createdEffects[index].CombatAction;
+                if (action is not null && !Held(action))
+                {
+                    held.Add(action);
+                }
+
+                createdEffects[index].CombatAction = null;
+            }
+
+            pendingActions.Clear();
+            for (int index = 0; index < held.Count; index++)
+            {
+                CombatAction action = held[index];
+                Guard(body: () =>
+                {
+                    _ = action.Release();
+                });
+            }
+
+            for (int index = 0; index < createdEffects.Count; index++)
+            {
+                BattleEffectSprite effect = createdEffects[index];
+                if (ranEffects.Contains(effect))
+                {
+                    continue;
+                }
+
+                Guard(body: () =>
+                {
+                    CombatMap combatMap = GetEngine().CombatMap;
+                    _ = combatMap.DynamicFixedVisibleHexSprite.RemoveChild(effect);
+                    _ = combatMap.DynamicVisibleHexSprite.RemoveChild(effect);
+                    effect.Dispose();
+                    _ = combatMap.Effects.Remove(effect);
+                });
+            }
+
+            bool Held(CombatAction action)
+            {
+                for (int index = 0; index < held.Count; index++)
+                {
+                    if (ReferenceEquals(held[index], action))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
     }
 
     // CombatTE.pas:1373
-    public void NextStrike()
+    public void NextStrike(List<BattleEffectSprite>? created = null)
     {
         DelphiList<TacticalBattleUnit> used;
         int deltaX = default;
@@ -990,6 +1146,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         }
 
         BattleEffectSprite effect = GetEngine().CombatMap.AddEffect(BattleEffectType.None);
+        created?.Add(effect);
         DelphiList<RangedObstacle> obstacles = [];
         int x1;
         int y1;
@@ -1728,6 +1885,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             break;
                         case Magic.Spells.SpellId.Values.SolarFlare:
                             BattleEffectSprite extraEffect = GetEngine().CombatMap.AddEffect(BattleEffectType.SFOverlay);
+                            created?.Add(extraEffect);
                             int hexY = _unit.UnitHexSprite.HexY;
                             HexGeometry.HexToPixel(_unit.UnitHexSprite.HexX, hexY, out x1, out y1);
                             while (extraEffect.Path.Count < effect.Path.Count)

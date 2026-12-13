@@ -678,6 +678,53 @@ The level-0 read in `ValidUpgradeCity` returns false and does not throw. This ru
 | oracle, scenarios, frames | unaffected. The compared starts do not throw from an AI action |
 | persistence | unaffected. The catches write no save field |
 
+## 29. A throwing combat token ends instead of retrying (issue 534)
+
+**Original.** The ranged token `TCAbRangedTE.Execute` starts at `Result := erRetry`
+(`CombatTE.pas` 943). The three move tokens start at `Result := msMoving`
+(`TCombatMoveTE.DefaultMove` line 338, `TCMeleeMoveTE.LastMove` line 460,
+`TCAbTouchMoveTE.LastMove` line 640). The move executor maps `msMoving` to a retry. The states
+from line 351 to 1369 catch every exception, call `MessageBox` with "Error during Token ...",
+and leave that starting result in place. The executor keeps the event and runs it again. A
+throw before the state increment repeats the same state, and each pass opens the dialog again.
+
+**Port.** Each of the four tokens has one failure end. Every failing path takes it, the inner
+catches and the outer catch alike, and that end runs exactly once. An arithmetic overflow
+keeps the pass C warning and the caller retries, and that path skips the failure end. The
+failure end logs the original exception at error, shows the original dialog once for that
+call, and sets `Done`. The three move tokens set `MoveStatus.Done`, and the move executor
+maps that to `ExecuteResult.Done`. The caption and the dialog text are built inside the
+failure end, so a throw while formatting them leaves the original exception on the error log.
+A later catch in the same call logs at debug and shows no second dialog.
+
+The failure end runs the same cleanup the normal `Done` end runs, through one shared local
+function. The result is set to `Done` before the log, the dialog and the cleanup, so a throw
+in the failure end still ends the token. Each cleanup step runs on its own. A throw in one
+step is logged at debug and the later steps still run. A failed token spends the unit's
+activation in all four files before that cleanup. Move points go to 0, as a strike that
+finished does. The combat move failure end also cancels the sprite move, so `Moving()` is
+false afterwards.
+
+The failure end releases what the token created in this call and has not executed. Each held
+combat action and each held strike is released once, by the code that owns that hold, and the
+hold is cleared at the release. The owner is the only release of that hold. Effects the ranged
+token created in this call that have not run are removed. A state 1 failure leaves effects
+from earlier calls to finish their flight. Damage and mana that already applied stay applied.
+A ranged state 1 throw in the middle of the walk keeps the strikes already applied and loses
+the rest. A touch round attack keeps a neighbour strike that already applied. A combat move
+free strike keeps the visuals already shown, and damage that `EndStrike` left unapplied is lost.
+
+Two residuals stay. A touch possess that succeeds and then throws on a bad graphics index
+leaves the possessed unit's sprite on the hex. A step that ends after `StepUp`, when
+`StepBack` never runs, leaves the step offset on the sprite, and the logical hex stays
+right. The emulation switch stays off. The endless dialog is the bug this change fixes.
+
+| layer | handling |
+|---|---|
+| product tests | `TokenEventFailureTests.ASpellPastTheTableLeavesTheQueueAfterOneDialog` builds a ranged token with spell id 10000, runs the executor at most four times, and reads an empty queue, one dialog "Error during Token Start", one error log 35521 whose exception is `IndexOutOfRangeException`, move points 0, and an empty effect list. `AMeleeOuterCatchSpendsTheActivationAndReleasesTheStrike` throws from `ExecuteStrike` through the outer catch and reads move points 0, a released strike, and a disposed melee round. `ACombatMoveThrowMidStepClearsMoving` throws on the second step and reads `Moving()` false and move points 0. `ACleanupThrowLogsOnceAndSpendsTheActivation` throws again inside the cleanup and reads one dialog, one error 35521, one debug 35522, and move points 0. `ARepeatedDialogSiteLogsTheFirstErrorAndTheRepeatAtDebug` enters one dialog site twice and reads error 35521 then debug 35522. `AnExecutedMeleeStrikeStaysInTheLogbookWhenALaterCallThrows` and `AnExecutedMeleeStrikeStaysInTheLogbookWhenUnselectThrows` read refcount 1 on a logged strike. `ATouchFailureAfterTheActionIsCreatedReleasesIt` reads a released touch action. `ABreathOnTheSourceHexRemovesTheCreatedEffect` reads an empty effect list. `TwoFailedTokensEachLogAtError` reads two error logs. `AReplacedMapLogsTheFirstFailureOfASiteAtErrorAgain` reads error, debug, then error after the map is replaced. `BattleAIOverflowShapeTests.RangedExecuteOverflowWritesTheWarningAndANullUnitReachesTheDialog` reads `Done` for the null unit, an error log for that dialog, and `Retry` for the overflow |
+| oracle, scenarios, frames | unaffected. A compared run does not throw inside a combat token. A throw in the original repeats the dialog, so a compared run that threw does not finish |
+| persistence | unaffected. The change adds no stored state. The live queue drops an event only when that event throws |
+
 ## 33. AI research checks research prices and mana returns use mana weights (issue 517)
 
 **Original.** `TAutoProduceAIPA.ExecuteResearch` checks the production gold and mana prices before

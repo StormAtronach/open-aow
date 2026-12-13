@@ -462,9 +462,9 @@ public sealed class AIMoveExecutor : EngineObject
             {
                 _done?.Invoke(this);
             }
-            catch
+            catch (Exception error)
             {
-                HostLog.CatchDialog(RtlHost.Logger, location: "AIMoveExecutor.Process.OnDone", text: "MoveExecute.OnDone failed");
+                HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: "MoveExecute.OnDone failed");
                 ShowMessage("MoveExecute.OnDone failed");
             }
         }

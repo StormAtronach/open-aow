@@ -7,6 +7,7 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Microsoft.Extensions.Logging;
@@ -47,7 +48,7 @@ public sealed class BattleAIOverflowShapeTests
         int y = 0;
         HexGeometry.CenterHexNumberToHex(8, 8, hexNumber: 1, ref x, ref y);
         arena.PlaceEnemy(x, y, attack: 80, damage: 80);
-        List<string> warnings = [];
+        List<LoggedLine> warnings = [];
         using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         MovePath path = arena.Path((8, 8), (8, 10));
@@ -57,7 +58,7 @@ public sealed class BattleAIOverflowShapeTests
 
         Assert.Equal(0, actual: value);
         Assert.Equal(0, actual: result);
-        Assert.Contains(warnings, filter: warning => warning.Contains("tcDVtoDEV", comparisonType: StringComparison.Ordinal) && warning.Contains("mul", comparisonType: StringComparison.Ordinal));
+        Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text.Contains("tcDVtoDEV", comparisonType: StringComparison.Ordinal) && line.Text.Contains("mul", comparisonType: StringComparison.Ordinal));
     }
 
     [Fact]
@@ -91,7 +92,7 @@ public sealed class BattleAIOverflowShapeTests
             }
         }
 
-        List<string> warnings = [];
+        List<LoggedLine> warnings = [];
         using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         MovePath path = arena.Path(centers);
@@ -104,7 +105,7 @@ public sealed class BattleAIOverflowShapeTests
         Assert.Equal(unchecked((int)(-11L * term)), actual: value);
         Assert.Equal(3, actual: result);
         string expected = FormattableString.Invariant($"TCAI.MakeTerrainPath sub {-10 * term} {term}");
-        Assert.Contains(expected, collection: warnings);
+        Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == expected);
     }
 
     [Fact]
@@ -188,7 +189,7 @@ public sealed class BattleAIOverflowShapeTests
         settings.Status = MoveControlSettingsStatus.Processed;
         SetHeroMoves(arena.BattleAI, value: int.MaxValue);
 
-        List<string> warnings = [];
+        List<LoggedLine> warnings = [];
         using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         DelphiList<CombatAbilityRef> abilities = [];
@@ -197,7 +198,7 @@ public sealed class BattleAIOverflowShapeTests
 
         Assert.Equal(int.MinValue, actual: HeroMoves(arena.BattleAI));
         Assert.Equal(0, actual: MoveCount(arena.BattleAI));
-        Assert.Contains("TCAI.CheckUnit add 2147483647 1", collection: warnings);
+        Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "TCAI.CheckUnit add 2147483647 1");
     }
 
     [Fact]
@@ -213,13 +214,13 @@ public sealed class BattleAIOverflowShapeTests
         SetField(token, name: "_strikeIndex", value: 0);
         SetField(token, name: "_effectType", value: BattleEffectType.Arrow);
         SetField(token, name: "_unit", value: unit);
-        List<string> warnings = [];
+        List<LoggedLine> warnings = [];
         using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
 
         _ = token.Execute(null!);
 
-        Assert.Contains(warnings, filter: static warning => warning.Contains("TCAbRangedTE.Execute sub -2147483648 1", comparisonType: StringComparison.Ordinal));
+        Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text.Contains("TCAbRangedTE.Execute sub -2147483648 1", comparisonType: StringComparison.Ordinal));
         Assert.Equal(int.MaxValue, actual: Field<int>(token, name: "_delay"));
         Assert.Equal(0, actual: Field<int>(token, name: "_strikeIndex"));
     }
@@ -241,14 +242,15 @@ public sealed class BattleAIOverflowShapeTests
             SetField(token, name: "_strikeCount", value: 1);
             SetField(token, name: "_strikeIndex", value: 0);
             string caption = $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(token.AbilityId).ToString(CultureInfo.InvariantCulture)}/{token.SpellId.ToString(CultureInfo.InvariantCulture)}";
-            List<string> warnings = [];
+            List<LoggedLine> warnings = [];
             using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
             using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
 
-            _ = token.Execute(null!);
+            Assert.Equal(ExecuteResult.Done, token.Execute(null!));
 
             Assert.Contains(dialogs.Requests, filter: request => request.Text == "Error during Token Execute" && request.Caption == caption && request.Flags == 0);
-            Assert.DoesNotContain(warnings, filter: warning => warning.Contains("Error during Token Execute", comparisonType: StringComparison.Ordinal));
+            Assert.DoesNotContain(warnings, filter: line => line.Level == LogLevel.Warning && line.Text.Contains("Error during Token Execute", comparisonType: StringComparison.Ordinal));
+            Assert.Contains(warnings, filter: line => line.Level == LogLevel.Error && line.Text.Contains("Error during Token Execute", comparisonType: StringComparison.Ordinal));
 
             CombatAbilityRangedTokenEvent overflow = new(null) { Holder = EngineFixture.Engine };
             TacticalBattleUnit unit = arena.PlaceMover(strength: 1, hitPoints: 10);
@@ -261,10 +263,10 @@ public sealed class BattleAIOverflowShapeTests
             SetField(overflow, name: "_unit", value: unit);
             int dialogCount = dialogs.Requests.Count;
 
-            _ = overflow.Execute(null!);
+            Assert.Equal(ExecuteResult.Retry, overflow.Execute(null!));
 
             Assert.Equal(dialogCount, actual: dialogs.Requests.Count);
-            Assert.Contains(warnings, filter: static warning => warning.Contains("TCAbRangedTE.Execute sub -2147483648 1", comparisonType: StringComparison.Ordinal));
+            Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text.Contains("TCAbRangedTE.Execute sub -2147483648 1", comparisonType: StringComparison.Ordinal));
             Assert.Equal(int.MaxValue, actual: Field<int>(overflow, name: "_delay"));
             Assert.Equal(0, actual: Field<int>(overflow, name: "_strikeIndex"));
         }
@@ -444,7 +446,9 @@ public sealed class BattleAIOverflowShapeTests
         }
     }
 
-    private sealed class WarningList(List<string> lines) : ILoggerProvider
+    private sealed record LoggedLine(LogLevel Level, string Text);
+
+    private sealed class WarningList(List<LoggedLine> lines) : ILoggerProvider
     {
         public ILogger CreateLogger(string categoryName) => new Logger(lines);
 
@@ -452,19 +456,19 @@ public sealed class BattleAIOverflowShapeTests
         {
         }
 
-        private sealed class Logger(List<string> lines) : ILogger
+        private sealed class Logger(List<LoggedLine> lines) : ILogger
         {
             public IDisposable BeginScope<TState>(TState state)
                 where TState : notnull
                 => Empty.Instance;
 
-            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+            public bool IsEnabled(LogLevel logLevel) => logLevel is LogLevel.Warning or LogLevel.Error or LogLevel.Debug;
 
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
             {
-                if (logLevel >= LogLevel.Warning)
+                if (logLevel is LogLevel.Warning or LogLevel.Error or LogLevel.Debug)
                 {
-                    lines.Add(formatter(state, exception));
+                    lines.Add(new LoggedLine(logLevel, Text: formatter(state, exception)));
                 }
             }
 

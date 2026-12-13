@@ -85,8 +85,9 @@ public sealed partial class WindowManager : UIComponent
                 }
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Update");
             _ = MessageBox(0, text: "Exception during Update", caption: $"Error - {Name}", flags: 0);
         }
     }
@@ -418,8 +419,9 @@ public sealed partial class WindowManager : UIComponent
             ClearDrawList();
             ClearBlitList();
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during DrawSurface");
             _ = MessageBox(0, text: "Exception during DrawSurface", caption: $"Error - {Name}", flags: 0);
         }
     }

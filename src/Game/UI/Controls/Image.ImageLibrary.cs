@@ -57,8 +57,9 @@ public sealed partial class Image
             _imageLibrary.DrawTiled(_currentImage, area: rectangle, lockedSurface: ref surface);
             RaiseDraw(surfDesc: surface);
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: "Exception during Draw");
             _ = RtlHost.MessageBox(0, text: "Exception during Draw", caption: $"Error - {Name}", flags: 0);
         }
     }
