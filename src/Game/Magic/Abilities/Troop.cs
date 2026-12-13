@@ -2051,7 +2051,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 int overlay = field.OverlayType.ToOriginal();
                 moves &= ~MoveTypes.Flying;
                 int moveTypesToInt32 = (byte)moves;
-                doubleDamage = MovementTables.MovePointTables[moveTypesToInt32][terrain][overlay - MovementTables.FirstOverlay] == 0;
+                doubleDamage = MovementTables.Cost(moveTypesToInt32, terrain: terrain, overlay: overlay) == 0;
             }
         }
 

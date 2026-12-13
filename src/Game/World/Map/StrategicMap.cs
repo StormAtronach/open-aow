@@ -1022,8 +1022,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         ExecuteDoneEvent? callback = null;
         if (done is not null)
         {
-            // ClearExecuteEventLogBuffer passes the next queued log to the first callback
-            // (AoWHSMap.PAS:1931). A log of another kind throws on this cast, the same way the old cast did.
+            // Issue 520 (docs/specs/deviations.md section 24): ClearExecuteEventLogBuffer passes this log
+            // to its own callback, so the cast holds.
             callback = stored => done((TLog)stored);
         }
 
@@ -1500,17 +1500,18 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:1926
+    // Issue 520 (docs/specs/deviations.md section 24): each callback receives its own log. The original
+    // passed the next record's log, and a one-item queue read the slot past Count.
     public void ClearExecuteEventLogBuffer()
     {
         while (_executeEventLogCallBacks.GetCount() > 0)
         {
-            if (_executeEventLogCallBacks.GetItem(0).Done is not null)
+            ExecuteEventLogInfo item = _executeEventLogCallBacks.GetItem(0);
+            if (item.Done is not null)
             {
-                ExecuteEventLogInfo item = _executeEventLogCallBacks.GetItem(1);
-                _executeEventLogCallBacks.GetItem(0).Done(item.Log);
+                item.Done(item.Log);
             }
 
-            // { Original passes the second record's log to the first callback, even for a one-item list. }
             _executeEventLogCallBacks.Delete(0);
         }
     }

@@ -73,7 +73,8 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.LockMapChangedEvent();
         MapLevel mapLevel = strategicMap.MapContainer.GetMapLevel(0);
-        // { Original includes the last row when walking neighbouring hexagons. }
+        // Issue 518 (docs/specs/deviations.md section 25): a neighbour off the level is skipped. The
+        // original read that hex with no bounds test.
         MapField mapField;
         int index;
         for (int y = 1, last = mapLevel.Height - 1; y <= last; y++)
@@ -85,24 +86,27 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
                     HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 1);
                     while (walk.Radius == 1)
                     {
-                        mapField = mapLevel.GetField(walk.X, walk.Y);
-                        if ((mapField.Terrain is not (TerrainType.Water or TerrainType.Ice or TerrainType.Border) && mapField.OverlayType is not (OverlayType.Mountain or OverlayType.Hill or OverlayType.Structure)) || (mapField.Terrain == TerrainType.Water && mapField.OverlayType == OverlayType.Bridge))
+                        if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
                         {
-                            index = ((Width * walk.Y) + walk.X) * 2;
-                            if (OriginalTerrain[index] == 0 && OriginalTerrain[index + 1] == 0 && mapField.FindNoneTransparentHexSprite(typeof(Structure)) is null)
+                            mapField = mapLevel.GetField(walk.X, walk.Y);
+                            if ((mapField.Terrain is not (TerrainType.Water or TerrainType.Ice or TerrainType.Border) && mapField.OverlayType is not (OverlayType.Mountain or OverlayType.Hill or OverlayType.Structure)) || (mapField.Terrain == TerrainType.Water && mapField.OverlayType == OverlayType.Bridge))
                             {
-                                sbyte[] originalTerrain = OriginalTerrain;
-                                originalTerrain[index] = mapField.TerrainNumber;
-                                OriginalTerrain = originalTerrain;
-                                sbyte[] originalTerrain2 = OriginalTerrain;
-                                originalTerrain2[index + 1] = mapField.OverlayType.ToOriginal();
-                                OriginalTerrain = originalTerrain2;
-                            }
+                                index = ((Width * walk.Y) + walk.X) * 2;
+                                if (OriginalTerrain[index] == 0 && OriginalTerrain[index + 1] == 0 && mapField.FindNoneTransparentHexSprite(typeof(Structure)) is null)
+                                {
+                                    sbyte[] originalTerrain = OriginalTerrain;
+                                    originalTerrain[index] = mapField.TerrainNumber;
+                                    OriginalTerrain = originalTerrain;
+                                    sbyte[] originalTerrain2 = OriginalTerrain;
+                                    originalTerrain2[index + 1] = mapField.OverlayType.ToOriginal();
+                                    OriginalTerrain = originalTerrain2;
+                                }
 
-                            if (mapField.OverlayType is OverlayType.Road or OverlayType.Bridge)
-                            {
-                                HexSprite? roadHexSprite = mapField.FindOwnedHexSprite(typeof(AbstractRoad));
-                                roadHexSprite?.Dispose();
+                                if (mapField.OverlayType is OverlayType.Road or OverlayType.Bridge)
+                                {
+                                    HexSprite? roadHexSprite = mapField.FindOwnedHexSprite(typeof(AbstractRoad));
+                                    roadHexSprite?.Dispose();
+                                }
                             }
                         }
 
