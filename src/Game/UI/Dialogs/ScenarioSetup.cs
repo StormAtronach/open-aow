@@ -561,7 +561,8 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static ImmutableArray<string> TacticalCombatAvailabilityTexts { get; } = ["", "", ""];
+    // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E8234 to 558E823C).
+    internal static ImmutableArray<string> TacticalCombatAvailabilityTexts { get; } = ["Never", "Between Humans", "Always"];
 
     private static readonly string s_classicText = "Classic";
 
