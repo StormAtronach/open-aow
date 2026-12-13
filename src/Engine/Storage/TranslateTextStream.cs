@@ -35,14 +35,12 @@ public sealed class TranslateTextStream(GameEngine engine) : TranslateVisit(engi
                 {
                     if ((lineFeed < endOfLine || endOfLine == 0) && lineFeed != 0)
                     {
-                        _ = lines.Add(Copy(text, index: 1, count: lineFeed - 1));
-                        // { Original reverses the length comparison before reading the following CR. }
-                        if (text.Length < lineFeed + 1 && text[lineFeed] == 13)
-                        {
-                            lineFeed += 1;
-                        }
-
-                        text = Copy(text, index: lineFeed + 1, count: text.Length - lineFeed);
+                        // Army.PAS:5638. A line feed and every carriage return directly beside it are
+                        // one break. A lone carriage return stays. The read stays inside the string
+                        // (deviations.md section 43).
+                        LineFeedSplit.Cut cut = LineFeedSplit.BreakAt(text, lineFeed: lineFeed);
+                        _ = lines.Add(Copy(text, index: 1, count: cut.LineLength));
+                        text = Copy(text, index: cut.Next, count: text.Length - cut.Next + 1);
                     }
                     else
                     {
@@ -57,4 +55,5 @@ public sealed class TranslateTextStream(GameEngine engine) : TranslateVisit(engi
 
     // Army.PAS:5609
     public override void TranslateString(ref string value) => value = FDictionary.Translate(value);
+
 }
