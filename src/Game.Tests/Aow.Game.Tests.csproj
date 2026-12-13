@@ -2,6 +2,10 @@
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <RootNamespace>Aow.Game.Tests</RootNamespace>
+    <!-- Window tests start this assembly as a process. Main runs their SDL video work on the
+         process main thread. dotnet test loads the assembly through the VSTest host. -->
+    <OutputType>Exe</OutputType>
+    <StartupObject>Aow.Game.Tests.SdlWindowTestHost</StartupObject>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
