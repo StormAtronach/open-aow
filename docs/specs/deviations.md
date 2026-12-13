@@ -677,3 +677,145 @@ The level-0 read in `ValidUpgradeCity` returns false and does not throw. This ru
 | product tests | `AIUncheckedIndexTests`. `AThrowingActionLogsTheExceptionAndEndsTheTurn` pins a Main-phase throw: the action leaves the list, a later action still runs, the turn ends through EndTurn, one error entry carries the exception and one dialog is shown. `AThrowingEndTurnActionAloneEndsTheTurnThroughTheFallback` and `AThrowingActionAloneEndsTheTurnThroughTheFallback` each read one end turn token from the fallback. `ALoopActionThrowLogsOnceAndStaysInTheList` is the pin of the once-per-instance report: the same instance throws on two cycles, stays in the list, and logs one error and one debug entry with one dialog. `ALaterLoopActionRunsAfterAThrowingOne` runs the next Loop action in the same cycle. `AnActionWhoseActivateThrowsIsDroppedAndTheCycleCleansUp` and `AnActionWhoseDeactivateThrowsIsDroppedAndTheCycleCleansUp` drop the action, run the later actions, end the turn, and read `Executing` clear and the synchronize count back. `AFaultingDialogStaysInTheCycle` logs the dialog fault with both exceptions and ends the turn. `AMainActionWhoseDisposeThrowsAloneEndsTheTurnThroughTheFallback` takes an action out of the list after its `Dispose` throws and reads the fallback token. `ALoopActionWhoseActivateThrowsStaysAndALaterActionRuns` and `ALoopActionWhoseDeactivateThrowsStaysAndALaterActionRuns` keep the throwing Loop action in the list and run the next one |
 | oracle, scenarios, frames | unaffected. The compared starts do not throw from an AI action |
 | persistence | unaffected. The catches write no save field |
+
+## 33. AI research checks research prices and mana returns use mana weights (issue 517)
+
+**Original.** `TAutoProduceAIPA.ExecuteResearch` checks the production gold and mana prices before
+starting research, then charges the research prices (`AI.pas:1278-1284`). A research whose production
+price exceeds the pool is refused even when its research price fits. `TAIBudgetManager.ReturnFromBudgets`
+weights each budget's mana return by its reserved gold and divides by total reserved mana
+(`AI.pas:1906-1911`). A budget with mana but no gold can retain its mana while gold in another budget
+drives the distribution.
+
+**Port.** `AutoProduceAIPlayerAction.ExecuteResearch` checks and charges the research prices.
+`AIBudgetManager.ReturnFromBudgets` weights the mana return by reserved mana. Under the gate's emulation
+switch (`AOW_EMULATE_ORIGINAL_BUGS=1`, `GateSwitches.EmulateOriginalBugs`) both original rules remain.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.ResearchAffordabilityUsesResearchPrices` refuses the original's production-price check and accepts the research-price check under the two switch states. `ManaReturnsAreWeightedByReservedMana` pins a mana-only budget beside a gold-only budget under both states |
+| oracle, scenarios, frames | emulated. Transporter research and reservation validation are live AI paths whose expenses affect later choices and the random stream |
+| persistence | unaffected. The change adds no stored state |
+
+## 34. Transport continuation uses the next gap and a discarded move fails its units (issue 517)
+
+**Original.** After the fast transport-path search succeeds, `TAIMoveControl.ProcessTransporterCanMove`
+sets the next destination to `FTransportSource`, repeating the first gap. The exact-path branch uses
+`FTransportDestination` (`AIGroup.pas:4092-4097` and 4115 to 4119).
+`TAIMoveControlSettings.Clear` clears Y of `FTransportDestination` while the other transport locations
+clear X (`AIGroup.pas:3860-3864`). `TAIMoveExecuter.ProcessExecuteMoves` skips the unit-status update
+when `RetrieveArmy` finds no source army, then discards the move in both the single-move and
+simultaneous-move branches (`AIGroup.pas:6198-6227`). Its units stay Queued.
+
+**Port.** The fast continuation selects `TransportDestination`, and reset clears its X. A missing source
+army marks the queued unit entries Failed. The single-move branch also sets the executor status to
+Failed, matching a move-start failure. Under the gate's emulation switch the first source is repeated,
+reset clears Y, and discarded entries stay Queued.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.TheNextTransportGapUsesItsOwnDestination` pins the fast continuation under both switch states. `MoveSettingsClearTheTransportDestinationX` pins reset under both states. `AMissingSourceArmyFailsItsQueuedUnits` covers one move and a simultaneous pair under both states |
+| oracle, scenarios, frames | emulated. Transport path costs, stale move settings and discarded queued moves can change later AI state |
+| persistence | unaffected. These move controls are runtime state and add no stored state |
+
+## 35. Production priority, upkeep and candidate draw count their own values (issue 517)
+
+**Original.** `TAIGroupProductionControl.UnitProductionPriority` exits with its initial -1 when a unit
+covers a needed damage type (`AIGroup.pas:2494-2499`). `AddProduction` first adds the production's gold
+and mana prices to their totals, then assigns upkeep as that total price plus the new upkeep
+(`AIGroup.pas:2586-2590`). `Process` passes the last eligible zero-based candidate index to `Random`,
+excluding the last candidate (`AIGroup.pas:2791-2798`).
+
+**Port.** A per-type match continues to the roster priority. Upkeep accumulates only upkeep. The random
+draw receives the eligible candidate count, the last index plus one. Under the gate's emulation switch
+the original early return, price-based upkeep and excluded last candidate remain.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.AUsefulPerTypeProductionCandidateGetsItsPriority` pins a Fire-strength candidate under both switch states. `ProductionUpkeepAccumulatesOnlyUpkeep` adds two productions and pins both upkeep totals under both states. `ProductionRandomDrawIncludesTheLastCandidate` pins the draw count under both states |
+| oracle, scenarios, frames | emulated. Candidate priority, upkeep reservations and the random draw change production and later game state |
+| persistence | unaffected. The change adds no stored state |
+
+## 36. Cooperation includes the first group and compares both advantages (issue 517)
+
+**Original.** `TAIGroupCooperationControl.GetCooperateMoveDays` starts its loop at slot 1 and skips the
+first group (`AIGroup.pas:2856-2864`). `ValidCooperationGroup` compares `Advantage1` with itself and
+therefore always selects `Advantage2` (`AIGroup.pas:2981-2984`).
+
+**Port.** Move days include every cooperating group. The validity test takes the greater of the two
+advantages. Under the gate's emulation switch the first group is skipped and the second advantage is
+selected.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.CooperationMoveDaysIncludeTheFirstGroup` pins one group's move days under both switch states. `CooperationUsesTheStrongerAdvantage` covers either advantage being greater under both states |
+| oracle, scenarios, frames | emulated. Cooperation time and acceptance change target priority, group membership and later state |
+| persistence | unaffected. The change adds no stored state |
+
+## 37. Per-type strength requirements reach all three AI controls (issue 517)
+
+**Original.** Recruitment, production and cooperation each copy only their scalar strength request to
+the remaining scalar on activation (`AIGroup.pas:2268-2274`, 2654 to 2660 and 2932 to 2938). Their
+per-type remaining arrays never receive the requested values. Recruitment reset clears its scalar a
+second time instead of the requested array (`AIGroup.pas:2254-2255`). Production and cooperation clear
+the requested array, but all three leave the remaining array untouched across reset.
+
+**Port.** Each reset clears the requested and remaining arrays. Each activation copies the requested
+array to the remaining array. This covers recruitment, production and cooperation, the complete sibling
+family. Under the gate's emulation switch the original reset and activation state remains.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.PerTypeRecruitmentRequirementsResetAndReachActivation`, `PerTypeProductionRequirementsReachActivation` and `PerTypeCooperationRequirementsReachActivation` pin reset carryover, activation and completion under both switch states |
+| oracle, scenarios, frames | emulated. Per-type requirements change recruitment, production, cooperation and target readiness |
+| persistence | unaffected. These controls are runtime state and add no stored state |
+
+## 38. Zero-move groups no longer fault target evaluation (issue 517)
+
+**Original.** `TAIGroupTargetSelector.ValidateTargetOverlap` divides by the other group's and the
+current group's `GetMovesMin` without a zero guard (`AIGroup.pas:3107-3117`).
+`GetTargetSetupPriority` also divides by `GetMovesMin` without a guard (`AIGroup.pas:3195-3197`). A
+group whose every unit has zero moves faults the original.
+
+**Port.** A positive remaining distance at zero moves produces an unreachable day count. A non-positive
+distance produces zero. Overlap uses `days < otherDays`, equivalent to the original `days + 1 <= otherDays`
+without overflowing the unreachable count. A zero-move other group does not block a target, and a
+zero-move current group does not claim a distant overlapping target. Target priority skips the day
+penalty at zero moves. For every nonzero move count, priority uses the original truncating division
+with no ceiling adjustment. The emulation switch stays off because the original faults where the behavior
+differs.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.TargetPriorityWithZeroMovesSkipsTheDayPenalty` covers priority. `TargetPriorityTruncatesDaysWithoutRoundingThemUp` pins negative moves and points. `TargetOverlapTreatsAZeroMoveGroupAsUnreachable` covers a zero-move other group, a zero-move current group and the original result for non-positive current points |
+| oracle, scenarios, frames | unaffected. The port differs only where the original faults on a zero-move group |
+| persistence | unaffected. The change adds no stored state |
+
+## 39. Target trimming keeps exactly the configured limit (issue 517)
+
+**Original.** `TAIGroupTargetSelector.Activate` deletes targets down to index `FTargetLimit + 1`
+(`AIGroup.pas:3257-3259`). Indices zero through `FTargetLimit` remain, so the list holds limit plus one
+targets.
+
+**Port.** `TrimTargetsToLimit` deletes from the last index down to the limit index, leaving exactly the
+configured number. Under the gate's emulation switch it leaves limit plus one.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.TargetTrimmingKeepsExactlyTheLimit` starts with four targets and a limit of two under both switch states |
+| oracle, scenarios, frames | emulated. The extra target can change later target selection |
+| persistence | unaffected. The change adds no stored state |
+
+## 40. Wander resume accepts a target in column zero (issue 517)
+
+**Original.** `TAIGroupWanderControl.Process` resumes a mode-1 target only when its X is above zero
+(`AGCPlugins.pas:358-364`). A reachable target in column zero is redrawn every turn.
+
+**Port.** The resume test accepts X equal to zero. Under the gate's emulation switch column zero is
+redrawn as in the original.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.WanderResumeAcceptsColumnZero` pins columns zero and one under both switch states |
+| oracle, scenarios, frames | emulated. Redrawing a target consumes the random stream and changes independent-group movement |
+| persistence | unaffected. The change adds no stored state |

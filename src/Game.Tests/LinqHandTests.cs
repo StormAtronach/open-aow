@@ -196,7 +196,7 @@ public sealed class LinqHandNodeTests
     }
 
     [Fact]
-    public void CooperateMoveDaysSkipTheFirstGroup()
+    public void CooperateMoveDaysIncludeTheFirstGroup()
     {
         AIGroupCooperationControl control = new(null) { Holder = EngineFixture.Engine };
         AIRecruitmentGroup first = new(null) { Holder = EngineFixture.Engine };
@@ -206,9 +206,9 @@ public sealed class LinqHandNodeTests
         second.SetGroup(new AIGroup(null) { Holder = EngineFixture.Engine });
         second.MovePoints = 101;
         _ = control.Groups.AddChild(first);
-        Assert.Equal(-1, control.GetCooperateMoveDays());
+        Assert.Equal(200, control.GetCooperateMoveDays());
         _ = control.Groups.AddChild(second);
-        Assert.Equal(2, control.GetCooperateMoveDays());
+        Assert.Equal(200, control.GetCooperateMoveDays());
     }
 
     [Fact]

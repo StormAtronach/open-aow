@@ -3588,8 +3588,8 @@
         "AIMoveControlSettings.TransportDestination": {
           "$type": "Aow.Game.World.Map.MapCoordinate",
           "MapCoordinate.MapLevel": 0,
-          "MapCoordinate.X": 0,
-          "MapCoordinate.Y": -1
+          "MapCoordinate.X": -1,
+          "MapCoordinate.Y": 0
         },
         "AIMoveControlSettings.TransportPath": {
           "$type": "Aow.Game.World.Movement.MovePath",

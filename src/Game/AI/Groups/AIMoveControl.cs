@@ -8,6 +8,7 @@ using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.AI.Groups;
 
@@ -273,8 +274,7 @@ public sealed class AIMoveControl : EngineObject
                     Settings.MovePoints += points;
                     if (_multipleTransportGaps)
                     {
-                        // { Original repeats the first gap source before continuing. }
-                        MapCoordinate location = Settings.TransportSource;
+                        MapCoordinate location = GetNextTransportDestination(Settings);
                         _pathSettings.SetDestinationPosition(location);
 
                         _multipleTransportGaps = false;
@@ -445,6 +445,9 @@ public sealed class AIMoveControl : EngineObject
 
         return Status == AIMoveControlStatus.Processing;
     }
+
+    internal static MapCoordinate GetNextTransportDestination(AIMoveControlSettings settings)
+        => GateSwitches.EmulateOriginalBugs ? settings.TransportSource : settings.TransportDestination;
 }
 
 public enum AIMoveControlMode : byte

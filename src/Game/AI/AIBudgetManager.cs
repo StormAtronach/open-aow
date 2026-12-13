@@ -6,6 +6,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Session;
 using Aow.Game.World.Structures;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.AI;
@@ -217,8 +218,8 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
             int m;
             if (totalMana != 0 && manaLeft > 0)
             {
-                // { Original bug: mana returns are weighted by reserved gold. }
-                m = Round((double)(Budgets.GetBudgets(i).Gold * mana) / totalMana) + 1;
+                int reserved = GateSwitches.EmulateOriginalBugs ? Budgets.GetBudgets(i).Gold : Budgets.GetBudgets(i).Mana;
+                m = Round((double)(reserved * mana) / totalMana) + 1;
                 if (m > Budgets.GetBudgets(i).Mana)
                 {
                     m = Budgets.GetBudgets(i).Mana;

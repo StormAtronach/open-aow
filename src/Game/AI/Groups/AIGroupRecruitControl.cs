@@ -10,6 +10,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Units;
 using Aow.Game.World.Movement;
 
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.AI.Groups;
@@ -57,6 +58,11 @@ public class AIGroupRecruitControl : AIGroupTask
     {
         _control = control;
         _remainingStrength = RecruitStrength;
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            Array.Copy(_recruitStrengths, destinationArray: _remainingStrengths, length: _recruitStrengths.Length);
+        }
+
         UpdateCompletion();
         return true;
     }
@@ -295,8 +301,12 @@ public class AIGroupRecruitControl : AIGroupTask
         Superiority = -1;
         RecruitStrength = 0;
         _damageTypes = AbilityRules.AllDamageTypes & ~DamageTypes.Wall;
-        // { Original bug: a second FillChar clears only the maximum strength again, not the per-type
-        //   array. }
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            Array.Clear(_recruitStrengths);
+            Array.Clear(_remainingStrengths);
+        }
+
         _moveTypes = MoveTypes.Walking | MoveTypes.Flying;
         _pathStrengthFactor = (float)0.8;
         Complete = false;
