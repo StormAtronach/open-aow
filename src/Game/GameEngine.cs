@@ -136,9 +136,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     // Army.PAS:5973. The HSEngine body assigns the map, then the game body records an AoW map.
     // The strategic copy follows this pointer for every value. A null or a combat map clears it,
-    // so a failed load cannot leave the copy on a map that was disposed.
+    // so a failed load cannot leave the copy on a map that was disposed. Replacing the map starts
+    // a game or ends one, and the per-game failure log resets with it.
     public virtual void SetHexSpriteMap(GameMap? value)
     {
+        HostLog.ResetCaughtFailureSites();
         _hexSpriteMap = value;
         if (value is StrategicMap strategicMap)
         {
@@ -167,9 +169,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             // A parked pointer and a live one both end here, and the strategic copy follows.
             SetHexSpriteMap(null);
         }
-        catch
+        catch (Exception error)
         {
-            throw new InvalidOperationException("exception occurred during CloseHSM");
+            const string text = "exception occurred during CloseHSM";
+            HostLog.CaughtFailure(RtlHost.Logger, error: error, text: text);
+            throw new InvalidOperationException(text);
         }
     }
 

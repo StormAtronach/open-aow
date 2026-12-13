@@ -226,9 +226,9 @@ public partial class CustomDisplay : Component
                 }
             }
         }
-        catch
+        catch (Exception error)
         {
-            HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: "Exception occured during ExecuteBltSurface event");
+            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: "Exception occured during ExecuteBltSurface event");
             ShowMessage("Exception occured during ExecuteBltSurface event");
             throw;
         }

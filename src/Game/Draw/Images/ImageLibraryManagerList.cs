@@ -105,9 +105,11 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
                 {
                     objectValue.ImageLibrary.LoadFromFile(_owner.SearchPath + fileName);
                 }
-                catch
+                catch (Exception error)
                 {
-                    throw new IOException($"Error loading: {_owner.SearchPath}{fileName}");
+                    string text = $"Error loading: {_owner.SearchPath}{fileName}";
+                    HostLog.CaughtFailure(RtlHost.Logger, error: error, text: text);
+                    throw new IOException(text);
                 }
             }
 

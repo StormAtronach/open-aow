@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Aow.Rtl;
 
 namespace Aow.Game.Combat;
@@ -82,17 +83,102 @@ internal static class TacticalArithmetic
     public static int Abs(int value) => value == int.MinValue ? int.MinValue : Math.Abs(value);
 
     // A message-only handler. An overflow writes one warning that names the procedure, the
-    // operation and the operands, and skips the rest of its try. Every other exception calls
-    // MessageBox with the dialog text and caption the original shows.
-    internal static void HandleMessageOnlyCatch(Exception exception, string dialogText, string caption)
+    // operation and the operands, and skips the rest of its try. It does not build the dialog.
+    // Every other exception logs the first failure of this call site at error and a repeat of the
+    // same exception type at debug, and still calls MessageBox with the dialog text and caption
+    // the original shows. The text is built here, so a throw while formatting it cannot replace
+    // the exception already in hand.
+    internal static void HandleMessageOnlyCatch(Exception exception, Func<string> dialogText, Func<string> caption, [CallerFilePath] string path = "", [CallerLineNumber] int line = 0)
     {
         if (exception is TacticalArithmeticOverflowException)
         {
             HostLog.Warning(RtlHost.Logger, text: exception.Message);
+            return;
         }
-        else
+
+        string site = path + ":" + line.ToString(CultureInfo.InvariantCulture);
+        string text;
+        string captionText;
+        try
         {
-            _ = RtlHost.MessageBox(0, text: dialogText, caption: caption, flags: 0);
+            text = dialogText();
+            captionText = caption();
+        }
+        catch (Exception formatError)
+        {
+            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: exception, text: "Error - TCAI", site: site);
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: "Error - TCAI");
+            return;
+        }
+
+        HostLog.CaughtFailureAtSite(RtlHost.Logger, error: exception, text: text, site: site);
+        try
+        {
+            _ = RtlHost.MessageBox(0, text: text, caption: captionText, flags: 0);
+        }
+        catch (Exception dialogError)
+        {
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: dialogError, text: text);
+        }
+    }
+
+    // A token state that throws. An overflow keeps the pass C warning and the caller retries.
+    // Every other exception is logged at error and the original dialog is shown once for this
+    // call. The text is built here, so a throw while formatting it cannot replace the exception
+    // already in hand. A later catch in the same call logs at debug and shows no second dialog.
+    // Token failures are not site-guarded. The token ends, so the same call does not re-enter.
+    internal static bool EndTokenOnFailure(Exception exception, Func<string> dialogText, Func<string> caption, ref bool reported)
+    {
+        if (exception is TacticalArithmeticOverflowException)
+        {
+            HostLog.Warning(RtlHost.Logger, text: exception.Message);
+            return false;
+        }
+
+        if (reported)
+        {
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: exception, text: SafeTokenText(dialogText));
+            return true;
+        }
+
+        reported = true;
+        string text;
+        string captionText;
+        try
+        {
+            text = dialogText();
+            captionText = caption();
+        }
+        catch (Exception formatError)
+        {
+            HostLog.CaughtFailure(RtlHost.Logger, error: exception, text: "Error during Token");
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: "Error during Token");
+            return true;
+        }
+
+        HostLog.CaughtFailure(RtlHost.Logger, error: exception, text: text);
+        try
+        {
+            _ = RtlHost.MessageBox(0, text: text, caption: captionText, flags: 0);
+        }
+        catch (Exception dialogError)
+        {
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: dialogError, text: text);
+        }
+
+        return true;
+    }
+
+    private static string SafeTokenText(Func<string> dialogText)
+    {
+        try
+        {
+            return dialogText();
+        }
+        catch (Exception formatError)
+        {
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: "Error during Token");
+            return "Error during Token";
         }
     }
 }

@@ -420,8 +420,9 @@ public sealed class StructCopyGuardTests
     // One ruled site from the issue 478 census, matched exactly. BattleAI.MakeTerrainPath
     // takes a fresh MapCoordinate copy of a path element on each use and the element
     // coordinate never changes while a copy lives. Only the MoveCost of a step changes,
-    // through a with expression that stores a whole new step back.
-    private const string RuledBattleAiFinding = "Aow.Game.Combat.BattleAI.MakeTerrainPath: struct MapCoordinate copy local 9 from element of local 4 is read after the element is passed by reference";
+    // through a with expression that stores a whole new step back. The catch caption is a
+    // lambda, and that closure local shifts these indices by one from the census numbers.
+    private const string RuledBattleAiFinding = "Aow.Game.Combat.BattleAI.MakeTerrainPath: struct MapCoordinate copy local 10 from element of local 5 is read after the element is passed by reference";
 
     // Two Rtl sites ruled by reading. Both are readonly struct methods. Rect.Intersect
     // builds the intersection once and copies it to the out result. Ptr.Reinterpret

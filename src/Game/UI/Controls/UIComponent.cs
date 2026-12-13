@@ -334,8 +334,9 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                     Validate();
                 }
             }
-            catch
+            catch (Exception error)
             {
+                HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Validate");
                 _ = MessageBox(0, text: "Exception during Validate", caption: $"Error - {Name}", flags: 0);
             }
 
@@ -348,8 +349,9 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                         SetSize();
                     }
                 }
-                catch
+                catch (Exception error)
                 {
+                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during SetSize");
                     _ = MessageBox(0, text: "Exception during SetSize", caption: $"Error - {Name}", flags: 0);
                 }
 
@@ -360,8 +362,9 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                         ReAlign();
                     }
                 }
-                catch
+                catch (Exception error)
                 {
+                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during ReAlign");
                     _ = MessageBox(0, text: "Exception during ReAlign", caption: $"Error - {Name}", flags: 0);
                 }
 
@@ -372,8 +375,9 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                         SetSize();
                     }
                 }
-                catch
+                catch (Exception error)
                 {
+                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during SetSize");
                     _ = MessageBox(0, text: "Exception during SetSize", caption: $"Error - {Name}", flags: 0);
                 }
 
@@ -387,8 +391,9 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                         }
                     }
                 }
-                catch
+                catch (Exception error)
                 {
+                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Setup");
                     _ = MessageBox(0, text: "Exception during Setup", caption: $"Error - {Name}", flags: 0);
                 }
             }
@@ -415,8 +420,9 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                 }
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Update");
             _ = MessageBox(0, text: "Exception during Update", caption: $"Error - {Name}", flags: 0);
         }
     }

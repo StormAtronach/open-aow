@@ -1,5 +1,7 @@
 #nullable disable warnings
 // Translated from MapCtrl.pas.
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 
@@ -22,9 +24,17 @@ public sealed class MapControl : Component
     private StrategicMap? _linkedMap;
     private List<Player> _linkedPlayers = [];
 
-    private static void ShowMessageLogged(string text)
+    private static void ShowMessageLogged(string text, Exception? error = null, [CallerFilePath] string path = "", [CallerLineNumber] int line = 0)
     {
-        HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: text);
+        if (error is null)
+        {
+            HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: text);
+        }
+        else
+        {
+            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: text, site: path + ":" + line.ToString(CultureInfo.InvariantCulture));
+        }
+
         LegacyApplication.ShowMessage(text);
     }
 
@@ -316,9 +326,9 @@ public sealed class MapControl : Component
                 MapChanged(in info);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during MapChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during MapChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -333,9 +343,9 @@ public sealed class MapControl : Component
                 ScannerIconsChanged(in info);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during ScannerIconsChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during ScannerIconsChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -346,9 +356,9 @@ public sealed class MapControl : Component
         {
             VisibilityUpdated?.Invoke(this, e: EventArgs.Empty);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during MapSettingsChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during MapSettingsChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -374,9 +384,9 @@ public sealed class MapControl : Component
                 ItemsSelected(item);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during SelectHS event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during SelectHS event (TAoWMapControl)", error: error);
         }
     }
 
@@ -401,9 +411,9 @@ public sealed class MapControl : Component
                 ItemsDeselected(item);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during DeselectHS event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during DeselectHS event (TAoWMapControl)", error: error);
         }
     }
 
@@ -414,9 +424,9 @@ public sealed class MapControl : Component
         {
             CurrentPlayerChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(_engine.StrategicMap.CurrentPlayer)));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during PlayerChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during PlayerChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -427,9 +437,9 @@ public sealed class MapControl : Component
         {
             ExitingGame?.Invoke(this, e: EventArgs.Empty);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during ExitGame event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during ExitGame event (TAoWMapControl)", error: error);
         }
     }
 
@@ -440,9 +450,9 @@ public sealed class MapControl : Component
         {
             TurnStarted?.Invoke(this, e: new PlayerEventArgs(e.PlayerIndex));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during NewTurn event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during NewTurn event (TAoWMapControl)", error: error);
         }
     }
 
@@ -457,9 +467,9 @@ public sealed class MapControl : Component
                 TurnEnded(e.PlayerIndex, Automatic: !listed.SingleProcessCycle);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during EndTurn event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during EndTurn event (TAoWMapControl)", error: error);
         }
     }
 
@@ -470,9 +480,9 @@ public sealed class MapControl : Component
         {
             SeatedPlayerChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(_engine.StrategicMap.SeatedPlayer));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during PlayerChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during PlayerChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -484,9 +494,9 @@ public sealed class MapControl : Component
             Player player = (Player)sender!;
             GemsChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player.PlayerIndex));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during Gems Changed event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during Gems Changed event (TAoWMapControl)", error: error);
         }
     }
 
@@ -498,9 +508,9 @@ public sealed class MapControl : Component
             Player player = (Player)sender!;
             IncomeChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player.PlayerIndex));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during Income Changed event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during Income Changed event (TAoWMapControl)", error: error);
         }
     }
 
@@ -512,9 +522,9 @@ public sealed class MapControl : Component
             Player player = (Player)sender!;
             UpkeepChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player.PlayerIndex));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during Upkeep Changed event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during Upkeep Changed event (TAoWMapControl)", error: error);
         }
     }
 
@@ -526,9 +536,9 @@ public sealed class MapControl : Component
             PlayerMagicControl control = (PlayerMagicControl)sender!;
             PlayerMagicChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(control.Player.PlayerIndex));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during Player Magic Changed event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during Player Magic Changed event (TAoWMapControl)", error: error);
         }
     }
 
@@ -539,9 +549,9 @@ public sealed class MapControl : Component
         {
             GlobalMagicChanged?.Invoke(sender);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during Magic Changed event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during Magic Changed event (TAoWMapControl)", error: error);
         }
     }
 
@@ -556,9 +566,9 @@ public sealed class MapControl : Component
                 ShowingMessage(in info);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during ShowMessage event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during ShowMessage event (TAoWMapControl)", error: error);
         }
     }
 
@@ -569,9 +579,9 @@ public sealed class MapControl : Component
         {
             DayChanged?.Invoke(_engine.StrategicMap.Day);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during ChangeDay event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during ChangeDay event (TAoWMapControl)", error: error);
         }
     }
 
@@ -582,9 +592,9 @@ public sealed class MapControl : Component
         {
             CombatTriggered?.Invoke(this, e: new CombatEventArgs(e.Battle));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during on combat event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during on combat event (TAoWMapControl)", error: error);
         }
     }
 
@@ -596,9 +606,9 @@ public sealed class MapControl : Component
             Player player = (Player)sender!;
             LogbookChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(player.PlayerIndex));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during LogbookChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during LogbookChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -609,9 +619,9 @@ public sealed class MapControl : Component
         {
             StructureChanged?.Invoke(e.Structure);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnStructureChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnStructureChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -622,9 +632,9 @@ public sealed class MapControl : Component
         {
             StructureDestroyed?.Invoke(e.Structure);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnStructureDestroyed event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnStructureDestroyed event (TAoWMapControl)", error: error);
         }
     }
 
@@ -635,9 +645,9 @@ public sealed class MapControl : Component
         {
             ArmyChanged?.Invoke(e.Army);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnArmyChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnArmyChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -648,9 +658,9 @@ public sealed class MapControl : Component
         {
             ArmyDestroyed?.Invoke(e.Army);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnArmyDestroyed event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnArmyDestroyed event (TAoWMapControl)", error: error);
         }
     }
 
@@ -661,9 +671,9 @@ public sealed class MapControl : Component
         {
             HexSpriteChanged?.Invoke(e.HexSprite);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnHSChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnHSChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -674,9 +684,9 @@ public sealed class MapControl : Component
         {
             UnitChanged?.Invoke(e.Troop);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnUnitChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnUnitChanged event (TAoWMapControl)", error: error);
         }
     }
 
@@ -687,9 +697,9 @@ public sealed class MapControl : Component
         {
             UnitDestroyed?.Invoke(this, e: new UnitDestroyedEventArgs(e.Troop));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnUnitDestroyed event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnUnitDestroyed event (TAoWMapControl)", error: error);
         }
     }
 
@@ -700,9 +710,9 @@ public sealed class MapControl : Component
         {
             GameTerminated?.Invoke(sender);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnGameOver event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnGameOver event (TAoWMapControl)", error: error);
         }
     }
 
@@ -713,9 +723,9 @@ public sealed class MapControl : Component
         {
             GameEnded?.Invoke(this, e: new PlayerEventArgs((sbyte)_engine.StrategicMap.GameResult));
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnGameTerminated event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnGameTerminated event (TAoWMapControl)", error: error);
         }
     }
 
@@ -726,9 +736,9 @@ public sealed class MapControl : Component
         {
             PlayerTerminated?.Invoke(e.PlayerIndex);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnPlayerTerminated event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnPlayerTerminated event (TAoWMapControl)", error: error);
         }
     }
 
@@ -739,9 +749,9 @@ public sealed class MapControl : Component
         {
             ExecutingEventLog?.Invoke(e.Info.Log, e.Info.Immediate, e.Info.Done);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnExecuteEventLog event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnExecuteEventLog event (TAoWMapControl)", error: error);
         }
     }
 
@@ -752,9 +762,9 @@ public sealed class MapControl : Component
         {
             CombatMapCreated?.Invoke(this, e: EventArgs.Empty);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnActivateCombatMap event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnActivateCombatMap event (TAoWMapControl)", error: error);
         }
     }
 
@@ -765,9 +775,9 @@ public sealed class MapControl : Component
         {
             CombatMapDestroyed?.Invoke(this, e: EventArgs.Empty);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnDeactivateCombatMap event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnDeactivateCombatMap event (TAoWMapControl)", error: error);
         }
     }
 
@@ -782,9 +792,9 @@ public sealed class MapControl : Component
                 TargetSelectionChanged(control, e.Change);
             }
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnTargetSelectionChange event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnTargetSelectionChange event (TAoWMapControl)", error: error);
         }
     }
 
@@ -795,9 +805,9 @@ public sealed class MapControl : Component
         {
             ViewPortChanged?.Invoke(this, e: EventArgs.Empty);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnViewPortChange event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnViewPortChange event (TAoWMapControl)", error: error);
         }
     }
 
@@ -808,9 +818,9 @@ public sealed class MapControl : Component
         {
             AbilityActivated?.Invoke(e.Activation);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnActivateAbility event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnActivateAbility event (TAoWMapControl)", error: error);
         }
     }
 
@@ -821,9 +831,9 @@ public sealed class MapControl : Component
         {
             DiplomaticRelationsChanged?.Invoke(this);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnDiplomaticChange event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnDiplomaticChange event (TAoWMapControl)", error: error);
         }
     }
 
@@ -834,9 +844,9 @@ public sealed class MapControl : Component
         {
             PlayerChanged?.Invoke(this);
         }
-        catch
+        catch (Exception error)
         {
-            ShowMessageLogged("Exception occurred during OnRelationsChanged event (TAoWMapControl)");
+            ShowMessageLogged("Exception occurred during OnRelationsChanged event (TAoWMapControl)", error: error);
         }
     }
 

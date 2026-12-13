@@ -128,9 +128,9 @@ public sealed class TokenExecutor : IDisposable
                 {
                     result = tokenEvent.Execute(this);
                 }
-                catch
+                catch (Exception error)
                 {
-                    HostLog.CatchDialog(RtlHost.Logger, location: "TokenExecutor.ExecuteTokenEvent", text: $"Exception occured during {tokenEvent.GetType().Name}");
+                    HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: $"Exception occured during {tokenEvent.GetType().Name}");
                     ShowMessage($"Exception occured during {tokenEvent.GetType().Name}");
                     result = ExecuteResult.Done;
                 }

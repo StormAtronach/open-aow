@@ -10,6 +10,13 @@ using Aow.Rtl;
 
 namespace Aow.Game.Combat;
 
+// The melee token holds a strike the moment it is built, so a throw inside damage generation
+// still has an action the failure end can release.
+internal interface IMeleeStrikeHolder
+{
+    void HoldStrike(StrikeCombatAction action);
+}
+
 // count, capacity, strikes, combat objects, cached damage values, units, strike counts,
 // attacker/defender damage types
 public sealed class MeleeRound(EngineObject creator) : IDisposable
@@ -396,6 +403,11 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                     if (!_attacker.GetLocked())
                     {
                         result = new StrikeCombatAction(null) { Holder = Creator.CreationHolder() };
+                        if (Creator is IMeleeStrikeHolder holder)
+                        {
+                            holder.HoldStrike(result);
+                        }
+
                         int damage = _attacker.GetDamage();
                         int attack = _attacker.GetAttack();
                         result.Generate(_attacker, target: _defender, attack: (attack + strike.AttackBonus).TruncateToSByte(), damage: (damage + strike.DamageBonus).TruncateToSByte(), damageTypes: AttackerDamageTypes);
@@ -410,6 +422,11 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                     if (!_defender.GetLocked())
                     {
                         result = new StrikeCombatAction(null) { Holder = Creator.CreationHolder() };
+                        if (Creator is IMeleeStrikeHolder holder)
+                        {
+                            holder.HoldStrike(result);
+                        }
+
                         result.SetDefensive(true);
                         int damage = _defender.GetDamage();
                         int attack = _defender.GetAttack();

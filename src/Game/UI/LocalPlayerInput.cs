@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using Aow.Game.Combat;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -12,9 +14,17 @@ public sealed class LocalPlayerInput(Func<UIContext?> ui) : IPlayerInput
 {
     private UIContext UI => ui() ?? throw new InvalidOperationException("No UI context is loaded for a spell choice.");
 
-    private static void ShowMessageLogged(string text)
+    private static void ShowMessageLogged(string text, Exception? error = null, [CallerFilePath] string path = "", [CallerLineNumber] int line = 0)
     {
-        HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: text);
+        if (error is null)
+        {
+            HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: text);
+        }
+        else
+        {
+            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: text, site: path + ":" + line.ToString(CultureInfo.InvariantCulture));
+        }
+
         LegacyApplication.ShowMessage(text);
     }
 
@@ -29,9 +39,9 @@ public sealed class LocalPlayerInput(Func<UIContext?> ui) : IPlayerInput
             {
                 context.MapEvents.OpenSpellDialog(caster);
             }
-            catch
+            catch (Exception error)
             {
-                ShowMessageLogged("Exception occurred during OnCastSpell event (TAoWMapControl)");
+                ShowMessageLogged("Exception occurred during OnCastSpell event (TAoWMapControl)", error: error);
             }
         }
         finally
@@ -49,9 +59,9 @@ public sealed class LocalPlayerInput(Func<UIContext?> ui) : IPlayerInput
             {
                 context.CombatMapEvents.CombatMapCastSpell(caster);
             }
-            catch
+            catch (Exception error)
             {
-                ShowMessageLogged("Exception occurred during OnCastSpell event (TAoWCombatMapControl)");
+                ShowMessageLogged("Exception occurred during OnCastSpell event (TAoWCombatMapControl)", error: error);
             }
         }
         finally
