@@ -56,7 +56,7 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
         // { Original adds to the map selection without clearing its existing hexes. }
         for (int i = 0, last = HexGeometry.RadiusToHexNumber(3) - 1; i <= last; i++)
         {
-            _ = StrategicMap.Current.TargetSelection.HexNumbers.Add(0);
+            StrategicMap.Current.TargetSelection.HexNumbers.Add(0);
         }
     }
 

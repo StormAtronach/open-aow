@@ -1,6 +1,4 @@
 // Translated from HSEngine.pas.
-using Aow.Engine.Collections;
-
 using Aow.Game.World.Movement;
 using Aow.Rtl;
 
@@ -131,11 +129,11 @@ public sealed class TerrainList : IDisposable
     }
 
     // HSEngine.pas:1516
-    public UInt16List CreateSurroundingHexNumberTable()
+    public List<ushort> CreateSurroundingHexNumberTable()
     {
         int hexX = default;
         int hexY = default;
-        UInt16List result = [];
+        List<ushort> result = [];
         for (int i = 0, last = _count - 1; i <= last; i++)
         {
             if (GetTerrain(i).Value is not null)
@@ -149,7 +147,7 @@ public sealed class TerrainList : IDisposable
                     {
                         if (result.IndexOf((ushort)hexNumber) == -1)
                         {
-                            _ = result.Add(hexNumber.TruncateToUInt16());
+                            result.Add(hexNumber.TruncateToUInt16());
                         }
                     }
 

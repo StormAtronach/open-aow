@@ -30,7 +30,6 @@ public sealed class AsmStubsProbeTests
 
     private static readonly Family[] s_families =
     [
-        new("engine fills", Prefixes: ["Engine.FillInteger", "Engine.FillWord"]),
         new("bit get and put", Prefixes: ["Engine.TBitList.Get", "Engine.TBitList.Put"]),
         new("bit load and save", Prefixes: ["Engine.TBitList.Load", "Engine.TBitList.Save"]),
         new("explored flags", Prefixes: ["AoWE.TAoWMapField."]),
@@ -56,31 +55,28 @@ public sealed class AsmStubsProbeTests
             : throw new XunitException($"asm-stubs has no Delphi name for {error.GetType().Name}");
 
     [Fact]
-    public void EngineFills() => Check(0, actual: EngineFillLines());
+    public void BitListGetAndPut() => Check(0, actual: BitListAccessLines());
 
     [Fact]
-    public void BitListGetAndPut() => Check(1, actual: BitListAccessLines());
+    public void BitListLoadAndSave() => Check(1, actual: BitListStreamLines());
 
     [Fact]
-    public void BitListLoadAndSave() => Check(2, actual: BitListStreamLines());
+    public void MapExplored() => Check(2, actual: ExploredLines());
 
     [Fact]
-    public void MapExplored() => Check(3, actual: ExploredLines());
+    public void Razed() => Check(3, actual: RazedLines());
 
     [Fact]
-    public void Razed() => Check(4, actual: RazedLines());
+    public void AbilityBits() => Check(4, actual: AbilityLines());
 
     [Fact]
-    public void AbilityBits() => Check(5, actual: AbilityLines());
+    public void GraphicsFills() => Check(5, actual: GraphicsLines());
 
     [Fact]
-    public void GraphicsFills() => Check(6, actual: GraphicsLines());
+    public void HexCoordinates() => Check(6, actual: HexLines());
 
     [Fact]
-    public void HexCoordinates() => Check(7, actual: HexLines());
-
-    [Fact]
-    public void HexWalk() => Check(8, actual: WalkLines());
+    public void HexWalk() => Check(7, actual: WalkLines());
 
     [Fact]
     public void RecordingClaimsEveryFact()
@@ -90,7 +86,7 @@ public sealed class AsmStubsProbeTests
         {
             if (i == s_lines.Length - 1)
             {
-                Assert.True(s_lines[i] == "end 25614", userMessage: $"asm-stubs.txt line {i + 1} expected <end 25614> actual <{s_lines[i]}>");
+                Assert.True(s_lines[i] == "end 24750", userMessage: $"asm-stubs.txt line {i + 1} expected <end 24750> actual <{s_lines[i]}>");
                 continue;
             }
 
@@ -99,7 +95,7 @@ public sealed class AsmStubsProbeTests
             facts++;
         }
 
-        Assert.Equal(25_614, facts);
+        Assert.Equal(24_750, facts);
     }
 
     private static void Check(int family, List<string> actual)
@@ -151,33 +147,6 @@ public sealed class AsmStubsProbeTests
         }
 
         return best;
-    }
-
-    private static List<string> EngineFillLines()
-    {
-        List<string> lines = [];
-        int[] ints = new int[12];
-        ushort[] words = new ushort[12];
-        for (int i = 0; i < s_counts.Length; i++)
-        {
-            int count = s_counts[i];
-            for (int j = 0; j < s_values.Length; j++)
-            {
-                int value = s_values[j];
-                string tag = $"_count{Decrement(count)}_value{Decrement(j)}";
-                FillA5(ints);
-                Int32List.FillInteger(ints.AsSpan(1), count, value);
-                FillA5(words);
-                UInt16List.FillWord(words.AsSpan(1), count, value: value.TruncateToUInt16());
-                for (int k = 0; k < 12; k++)
-                {
-                    AddHex(lines, label: $"Engine.FillInteger{tag}_slot{Decrement(k)}", value: ints[k]);
-                    AddHex(lines, label: $"Engine.FillWord{tag}_slot{Decrement(k)}", value: words[k]);
-                }
-            }
-        }
-
-        return lines;
     }
 
     private static List<string> BitListAccessLines()

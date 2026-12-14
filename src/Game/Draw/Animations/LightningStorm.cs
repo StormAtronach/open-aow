@@ -49,7 +49,7 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
         // { Original adds to the map selection, without clearing its existing hexes. }
         for (int i = 0, last = HexGeometry.RadiusToHexNumber(2) - 1; i <= last; i++)
         {
-            _ = StrategicMap.Current.TargetSelection.HexNumbers.Add(0);
+            StrategicMap.Current.TargetSelection.HexNumbers.Add(0);
         }
     }
 

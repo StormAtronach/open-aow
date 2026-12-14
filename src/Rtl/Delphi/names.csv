@@ -689,7 +689,6 @@ type,TBuildersGuild,Aow.Game.World.Structures.BuildersGuild
 type,TBuildersGuildResource,Aow.Game.World.Structures.BuildersGuild.Resource
 type,TBurningAbility,Aow.Game.Magic.Abilities.Passive.BurningAbility
 type,TButtonType,Aow.Game.UI.Controls.UIComponentButtonType
-type,TByteList,Aow.Engine.Collections.ByteList
 type,TCAI,Aow.Game.Combat.BattleAI
 type,TCAbRangedTE,Aow.Game.Commands.CombatAbilityRangedTokenEvent
 type,TCAbTouchMoveTE,Aow.Game.Commands.CombatAbilityTouchMoveTokenEvent
@@ -899,7 +898,6 @@ type,TDiplomaticActionTE,Aow.Game.Commands.DiplomaticActionTokenEvent
 type,TDiplomaticRelation,Aow.Game.Session.DiplomaticRelation
 type,TDiplomaticRelationHistoryItem,Aow.Game.Session.DiplomaticRelationHistoryItem
 type,TDiplomaticRelationHistoryList,Aow.Game.Session.DiplomaticRelationHistoryList
-type,TDiplomaticRelationList,Aow.Game.Session.DiplomaticRelationList
 type,TDisbandUnitTE,Aow.Game.Commands.DisbandUnitTokenEvent
 type,TDiseaseCloud,Aow.Game.Magic.Spells.DiseaseCloud
 type,TDisjunction,Aow.Game.Magic.Spells.Disjunction
@@ -1235,7 +1233,6 @@ type,TIniFile,Aow.Rtl.IniFile
 type,TInitializeAIPA,Aow.Game.AI.InitializeAIPlayerAction
 type,TIntGfxMod,Aow.Game.UI.Dialogs.UIGraphics
 type,TIntParseMode,Aow.Game.UI.Controls.IntegerParseMode
-type,TIntegerList,Aow.Engine.Collections.Int32List
 type,TInterfaceIL,Aow.Game.Draw.Images.InterfaceImageLibrary
 type,TIntroScene,Aow.Game.UI.Dialogs.IntroScene
 type,TInvokeDeathAbility,Aow.Game.Magic.Abilities.InvokeDeathAbility
@@ -1637,7 +1634,6 @@ type,TShipyard,Aow.Game.World.Structures.Shipyard
 type,TShipyardConstructionControl,Aow.Game.World.Structures.ShipyardConstructionControl
 type,TShipyardResource,Aow.Game.World.Structures.Shipyard.Resource
 type,TShockwave,Aow.Game.Magic.Spells.Shockwave
-type,TShortIntList,Aow.Engine.Collections.SByteList
 type,TShowAnimationEvent,Aow.Game.Draw.Animations.ShowAnimationEvent
 type,TShowBookEventLog,Aow.Game.Events.ShowBookEventLog
 type,TShowInfo,Aow.Game.Draw.Images.ShowInfo
@@ -1932,7 +1928,6 @@ type,TWindsOfFury,Aow.Game.Magic.Spells.WindsOfFury
 type,TWizardsTower,Aow.Game.World.Structures.WizardsTower
 type,TWizardsTowerDlg,Aow.Game.UI.Dialogs.WizardsTowerDialog
 type,TWizardsTowerResource,Aow.Game.World.Structures.WizardsTower.Resource
-type,TWordList,Aow.Engine.Collections.UInt16List
 type,TWorldFXHS,Aow.Game.Draw.WorldEffectHexSprite
 type,TWorldMap,Aow.Game.UI.Dialogs.WorldMap
 type,TXYL,Aow.Game.World.Map.MapCoordinate
@@ -2310,7 +2305,6 @@ type,IndependentRegistrator,Aow.Game.AI.Groups.IndependentRegistrar
 type,InitializeAIPA,Aow.Game.AI.InitializeAIPlayerAction
 type,IntGfxMod,Aow.Game.UI.Dialogs.UIGraphics
 type,IntParseMode,Aow.Game.UI.Controls.IntegerParseMode
-type,IntegerList,Aow.Engine.Collections.Int32List
 type,InterfaceIL,Aow.Game.Draw.Images.InterfaceImageLibrary
 type,InvokeDeathCA,Aow.Game.Combat.Actions.InvokeDeathCombatAction
 type,IsometricCombatHexagon,Aow.Game.World.Hexes.IsometricCombatHex
@@ -2429,7 +2423,6 @@ type,SdlDC.ScreenSurface,Aow.Game.Draw.SdlDisplayController.ScreenSurface
 type,SelFactionWin,Aow.Game.UI.Dialogs.FactionSelectionWindow
 type,SelfDestructCA,Aow.Game.Combat.Actions.SelfDestructCombatAction
 type,SendEmailGameDlg,Aow.Game.UI.Dialogs.SendEmailGameDialog
-type,ShortIntList,Aow.Engine.Collections.SByteList
 type,SimultaniousPlayerControl,Aow.Game.Session.SimultaneousPlayerControl
 type,SingleCombatHexagon,Aow.Game.World.Hexes.SingleCombatHex
 type,SingleCombatHexagon.Resource,Aow.Game.World.Hexes.SingleCombatHex.Resource
@@ -2511,7 +2504,6 @@ type,WaterCombatHexagon,Aow.Game.World.Hexes.WaterCombatHex
 type,WaterCombatHexagon.Resource,Aow.Game.World.Hexes.WaterCombatHex.Resource
 type,WebCA,Aow.Game.Combat.Actions.WebCombatAction
 type,WizardsTowerDlg,Aow.Game.UI.Dialogs.WizardsTowerDialog
-type,WordList,Aow.Engine.Collections.UInt16List
 type,WorldFXHS,Aow.Game.Draw.WorldEffectHexSprite
 type,XYL,Aow.Game.World.Map.MapCoordinate
 type,XYLList,Aow.Game.World.Map.MapCoordinateList

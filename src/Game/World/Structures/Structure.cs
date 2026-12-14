@@ -2,7 +2,6 @@
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
@@ -1043,7 +1042,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         int x = default;
         int y = default;
         MapLevel level = mapField.Owner;
-        UInt16List table = Resource.TerrainList.CreateSurroundingHexNumberTable();
+        List<ushort> table = Resource.TerrainList.CreateSurroundingHexNumberTable();
         for (int i = 0, last = table.Count - 1; i <= last; i++)
         {
             int item = table[i];
