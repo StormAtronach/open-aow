@@ -1,4 +1,3 @@
-using Aow.Engine.Collections;
 using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
@@ -11,14 +10,6 @@ namespace Aow.Game.Tests;
 // views read, without the byte views.
 public sealed class LayoutValueTests
 {
-    [Fact]
-    public void ValueListsMoveCompareAndFillTypedItems()
-    {
-        using SByteList bytes = new() { Default = -3 };
-        bytes.Count = 3;
-        Assert.Equal([-3, -3, -3], bytes.List.Take(3));
-    }
-
     [Fact]
     public void AFrameTableFillsEachByteWithTheDefault()
     {

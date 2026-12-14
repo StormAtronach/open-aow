@@ -1,7 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Draw;
@@ -30,7 +29,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     public EngineObject Creator { get; } = creator;
 
     public CustomImageLibrary? ImageLibrary { get; private set; }
-    public SByteList? HexNumbers { get; private set; } = [];
+    public List<sbyte>? HexNumbers { get; private set; } = [];
     public TargetSelectionStatuses Status { get; set; }
     public TargetSelectionModes TargetMode { get; set; }
 

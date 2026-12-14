@@ -424,7 +424,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
         ArgumentOutOfRangeException.ThrowIfGreaterThan(terrainType, other: 15);
         Rect r = default;
         LockTerrainChangedEvent();
-        SByteList list = [];
+        List<sbyte> list = [];
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         int count = 0;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
@@ -435,7 +435,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
             {
                 mapField = mapLevel.GetField(walk.X, walk.Y);
                 // HSMAP.PAS:304 keeps the stored number, -1 on a field with no terrain.
-                list[walk.HexNumber] = mapField.TerrainNumber;
+                // A hex number past the stored cells grows the list and the gap stays 0, as TShortIntList.Put does.
+                list.SetGrowing(walk.HexNumber, value: mapField.TerrainNumber, fill: (sbyte)0);
                 mapField.SetTerrain(TerrainType.FromOriginal((sbyte)terrainType));
             }
 
@@ -451,6 +452,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
                 if (!mapField.CanChangeTerrain(mapObject))
                 {
                     mapField.SetTerrain(TerrainType.FromOriginal(list[walk.HexNumber]));
+                    // The first walk stored this slot, so the rejected mark uses the indexer.
                     list[walk.HexNumber] = -127;
                 }
             }
@@ -461,7 +463,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
         HexNumberWalkData.InitializeHexNumberWalk(out walk, X, Y, radius: 0);
         while (walk.Radius <= radius)
         {
-            if (list[walk.HexNumber] != -127 && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
+            // An out-of-map hex was never stored. The default 0 is not the rejected sentinel, so the bounds test still rejects the hex, as TShortIntList.Get does.
+            if (list.ItemOrDefault(walk.HexNumber, defaultValue: (sbyte)0) != -127 && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
                 mapLevel.GetField(walk.X, walk.Y).SetTerrain(TerrainType.FromOriginal((sbyte)terrainType));
                 mapLevel.GetField(walk.X, walk.Y).TerrainChanged();
@@ -510,8 +513,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
         Rect r = default;
         if (changeTerrainProc is not null)
         {
-            SByteList orgList = [];
-            SByteList newList = [];
+            List<sbyte> orgList = [];
+            List<sbyte> newList = [];
             BitList changed = [];
             MapLevel mapLevel = MapContainer.GetMapLevel(L);
             int count = 0;
@@ -528,16 +531,20 @@ public partial class GameMap : OwningNode, IEngineAttachment
                     // HSMAP.PAS:384 keeps the stored number, -1 on a field with no terrain.
                     sbyte terrainType = mapField.TerrainNumber;
                     sbyte overlayType = mapField.OverlayType.ToOriginal();
-                    orgList[walk.HexNumber * 2] = terrainType;
-                    orgList[(walk.HexNumber * 2) + 1] = overlayType;
+                    // The terrain byte of a hex can sit past the end, and the gap stays 0, as TShortIntList.Put does.
+                    orgList.SetGrowing(walk.HexNumber * 2, value: terrainType, fill: (sbyte)0);
+                    // The overlay byte is the next slot, and a gap stays 0, as TShortIntList.Put does.
+                    orgList.SetGrowing((walk.HexNumber * 2) + 1, value: overlayType, fill: (sbyte)0);
                     changeTerrainProc(mapField, ref terrainType, overlayType);
                     if (terrainType is < -1 or > 15)
                     {
                         throw new InvalidOperationException($"A terrain change callback answered terrain {terrainType}, outside -1 to 15.");
                     }
 
-                    newList[walk.HexNumber * 2] = terrainType;
-                    newList[(walk.HexNumber * 2) + 1] = overlayType;
+                    // The new terrain byte grows the same way, and the gap stays 0, as TShortIntList.Put does.
+                    newList.SetGrowing(walk.HexNumber * 2, value: terrainType, fill: (sbyte)0);
+                    // The new overlay byte is the next slot, and a gap stays 0, as TShortIntList.Put does.
+                    newList.SetGrowing((walk.HexNumber * 2) + 1, value: overlayType, fill: (sbyte)0);
                 }
 
                 HexNumberWalkData.WalkToNextHexNumber(ref walk);

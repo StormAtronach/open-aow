@@ -31,7 +31,7 @@ public class HealingShowers : GlobalTargetSpell
         target.HexNumbers.Clear();
         for (int i = 0, last = HexGeometry.RadiusToHexNumber(2) - 1; i <= last; i++)
         {
-            _ = target.HexNumbers.Add(0);
+            target.HexNumbers.Add(0);
         }
     }
 

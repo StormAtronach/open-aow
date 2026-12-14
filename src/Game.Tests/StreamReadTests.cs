@@ -1,10 +1,14 @@
-using Aow.Engine.Collections;
+using System.Text;
 using Aow.Engine.Storage;
+using Aow.Formats;
+using Aow.Formats.Original;
+using Aow.Formats.Schema;
 using Aow.Game.Draw.Images;
 
 namespace Aow.Game.Tests;
 
 // A short read in each ReadExactly group raises EndOfStreamException.
+// A short integer-list header is a truncated value of the run codec.
 public sealed class StreamReadTests
 {
     [Fact]
@@ -31,10 +35,35 @@ public sealed class StreamReadTests
     [Fact]
     public void ShortStorageReadThrows()
     {
-        // The integer list's payload, which the token events still store. The byte list's payload
-        // methods went with the combat ReadWrite methods (issue 185 PE-3-i part 4).
-        Int32List list = [];
-        using MemoryStream stream = new();
-        _ = Assert.Throws<EndOfStreamException>(() => list.LoadFromStream(stream));
+        // The integer list header is the run codec. A buffer shorter than the default and the count is truncated.
+        RunListCodec codec = new(4);
+        byte[] bytes = [];
+        ConversionException error = Assert.Throws<ConversionException>(() => codec.Parse(Context(bytes), start: 0, end: bytes.Length, site: Site()));
+        Assert.Equal(Codes.Truncated, error.Diagnostic.Code);
     }
+
+    private const string IntegerListSchema = """
+        {"version": 6, "classes": [
+          {"name": "Holder", "id": 1, "engines": ["game"], "properties": [
+            {"name": "Items", "id": 1, "codec": "int-list"}
+          ]}
+        ]}
+        """;
+
+    private static readonly FormatSchema s_schema = FormatSchema.Load(Encoding.UTF8.GetBytes(IntegerListSchema), file: "integer-list.json");
+
+    private static ValueSite Site()
+    {
+        SchemaProperty property = s_schema.Get("Holder").PropertyByName("Items")!;
+        return new()
+        {
+            Property = property,
+            Id = property.Id ?? 0,
+            Path = DocumentNodePath.Root.Member("Items"),
+            Owner = new(),
+        };
+    }
+
+    private static DecodeContext Context(byte[] bytes)
+        => new(bytes, s_schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
 }

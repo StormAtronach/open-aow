@@ -14154,13 +14154,7 @@
               "$type": "Aow.Game.Combat.TargetSelectionControl",
               "TargetSelectionControl.CancelText": "",
               "TargetSelectionControl.Changed": null,
-              "TargetSelectionControl.HexNumbers": {
-                "$type": "Aow.Engine.Collections.SByteList",
-                "SByteList._capacity": 0,
-                "SByteList._count": 0,
-                "SByteList._default": 0,
-                "SByteList._list": []
-              },
+              "TargetSelectionControl.HexNumbers": [],
               "TargetSelectionControl.ImageLibrary": null,
               "TargetSelectionControl.InvalidTargetImage": null,
               "TargetSelectionControl.Range": 0,
@@ -17218,13 +17212,7 @@
               "$type": "Aow.Game.Combat.TargetSelectionControl",
               "TargetSelectionControl.CancelText": "",
               "TargetSelectionControl.Changed": null,
-              "TargetSelectionControl.HexNumbers": {
-                "$type": "Aow.Engine.Collections.SByteList",
-                "SByteList._capacity": 0,
-                "SByteList._count": 0,
-                "SByteList._default": 0,
-                "SByteList._list": []
-              },
+              "TargetSelectionControl.HexNumbers": [],
               "TargetSelectionControl.ImageLibrary": null,
               "TargetSelectionControl.InvalidTargetImage": null,
               "TargetSelectionControl.Range": 0,

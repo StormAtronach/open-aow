@@ -1,6 +1,10 @@
+using System.Text;
 using Aow.Engine;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
+using Aow.Formats;
+using Aow.Formats.Original;
+using Aow.Formats.Schema;
 using Aow.Game.AI;
 using Aow.Game.AI.Groups;
 using Aow.Game.Magic.Abilities;
@@ -10,48 +14,6 @@ namespace Aow.Game.Tests;
 // Issue 317 packages 2 and 3. Each fact pins a converted query on duplicates, an empty slot, and an empty list.
 public sealed class LinqHandTests
 {
-    [Fact]
-    public void ValueListSearchesReturnTheFirstMatchAndIgnoreSpareCapacity()
-    {
-        Int32List numbers = [];
-        Assert.Equal(-1, numbers.IndexOf(4));
-        _ = numbers.Add(4);
-        _ = numbers.Add(0);
-        _ = numbers.Add(4);
-        numbers.Capacity = 8;
-        numbers.List[3] = 9;
-        Assert.Equal(0, numbers.IndexOf(4));
-        Assert.Equal(1, numbers.IndexOf(0));
-        Assert.Equal(-1, numbers.IndexOf(9));
-
-        ByteList bytes = [];
-        Assert.Equal(-1, bytes.IndexOf(2));
-        _ = bytes.Add(2);
-        _ = bytes.Add(0);
-        _ = bytes.Add(2);
-        bytes.Capacity = 8;
-        bytes.List[3] = 9;
-        Assert.Equal(0, bytes.IndexOf(2));
-        Assert.Equal(1, bytes.IndexOf(0));
-        Assert.Equal(-1, bytes.IndexOf(9));
-
-        SByteList signed = [];
-        Assert.Equal(-1, signed.IndexOf(-2));
-        _ = signed.Add(-2);
-        _ = signed.Add(0);
-        _ = signed.Add(-2);
-        Assert.Equal(0, signed.IndexOf(-2));
-        Assert.Equal(1, signed.IndexOf(0));
-
-        UInt16List words = [];
-        Assert.Equal(-1, words.IndexOf(2));
-        _ = words.Add(2);
-        _ = words.Add(0);
-        _ = words.Add(2);
-        Assert.Equal(0, words.IndexOf(2));
-        Assert.Equal(1, words.IndexOf(0));
-    }
-
     [Fact]
     public void BitCountsAndSearchesTreatFalseAsTheEmptySlot()
     {
@@ -72,73 +34,62 @@ public sealed class LinqHandTests
     }
 
     [Fact]
-    public void Int32RandomChanceWeightSumThrowsPastInt32Max()
+    public void Int32DefaultRunsRoundTripThroughTheCodec()
     {
-        // The element add stays unchecked. The checked sum is what throws.
-        Int32List weights = [];
-        _ = weights.Add(int.MaxValue);
-        _ = weights.Add(1);
-        _ = Assert.Throws<OverflowException>(() => weights.RandomChanceItem(0));
+        // Canonical runs of default 0, then 4, a run of two defaults, and 4. An empty list stores the default and a count of 0.
+        RunListCodec codec = new(4);
+        ByteBuffer buffer = new();
+        codec.EncodeRuns(0, items: [4, 0, 0, 4], data: buffer);
+        byte[] bytes = buffer.ToArray();
+        byte[] expected =
+        [
+            0, 0, 0, 0,
+            4, 0, 0, 0,
+            4, 0, 0, 0,
+            0, 0, 0, 0,
+            2, 0, 0, 0,
+            4, 0, 0, 0,
+        ];
+        Assert.Equal(expected, bytes);
+        (List<long> items, long defaultValue) = codec.Parse(Context(bytes), start: 0, end: bytes.Length, site: Site());
+        Assert.Equal(0L, defaultValue);
+        long[] expectedItems = [4L, 0L, 0L, 4L];
+        Assert.Equal(expectedItems, items);
+
+        ByteBuffer emptyBuffer = new();
+        codec.EncodeRuns(0, items: [], data: emptyBuffer);
+        byte[] emptyBytes = emptyBuffer.ToArray();
+        byte[] emptyExpected = [0, 0, 0, 0, 0, 0, 0, 0];
+        Assert.Equal(emptyExpected, emptyBytes);
+        (List<long> emptyItems, long emptyDefault) = codec.Parse(Context(emptyBytes), start: 0, end: emptyBytes.Length, site: Site());
+        Assert.Equal(0L, emptyDefault);
+        Assert.Empty(emptyItems);
     }
 
-    [Fact]
-    public void Int32DefaultRunsRoundTripThroughTheStream()
-    {
-        Int32List list = [];
-        list.Default = 0;
-        _ = list.Add(4);
-        _ = list.Add(0);
-        _ = list.Add(0);
-        _ = list.Add(4);
-        using MemoryStream stream = new();
-        list.SaveToStream(stream);
-        stream.Position = 0;
-        Int32List loaded = [];
-        loaded.LoadFromStream(stream);
-        Assert.True(list.Compare(loaded));
+    private const string IntegerListSchema = """
+        {"version": 6, "classes": [
+          {"name": "Holder", "id": 1, "engines": ["game"], "properties": [
+            {"name": "Items", "id": 1, "codec": "int-list"}
+          ]}
+        ]}
+        """;
 
-        Int32List empty = [];
-        using MemoryStream emptyStream = new();
-        empty.SaveToStream(emptyStream);
-        emptyStream.Position = 0;
-        Int32List loadedEmpty = [];
-        loadedEmpty.LoadFromStream(emptyStream);
-        Assert.Empty(loadedEmpty);
-    }
-}
+    private static readonly FormatSchema s_schema = FormatSchema.Load(Encoding.UTF8.GetBytes(IntegerListSchema), file: "integer-list.json");
 
-[Collection("Engine")]
-[EngineState]
-public sealed class LinqHandRandomTests
-{
-    [Fact]
-    public void Int32RandomChanceUsesTheCheckedWeightSum()
+    private static ValueSite Site()
     {
-        int previous = DelphiRandom.RandSeed;
-        try
+        SchemaProperty property = s_schema.Get("Holder").PropertyByName("Items")!;
+        return new()
         {
-            Int32List empty = [];
-            Assert.Equal(-1, empty.RandomChanceItem(0));
-
-            Int32List zeros = [];
-            _ = zeros.Add(0);
-            _ = zeros.Add(0);
-            DelphiRandom.RandSeed = 1;
-            Assert.Equal(0, zeros.RandomChanceItem(0));
-
-            // Seed 123456789 draws 1 from a total of 2. The first weight meets that draw, so the result is 1.
-            Int32List weights = [];
-            _ = weights.Add(1);
-            _ = weights.Add(0);
-            _ = weights.Add(1);
-            DelphiRandom.RandSeed = 123456789;
-            Assert.Equal(1, weights.RandomChanceItem(0));
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = previous;
-        }
+            Property = property,
+            Id = property.Id ?? 0,
+            Path = DocumentNodePath.Root.Member("Items"),
+            Owner = new(),
+        };
     }
+
+    private static DecodeContext Context(byte[] bytes)
+        => new(bytes, s_schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
 }
 
 [Collection("Engine")]

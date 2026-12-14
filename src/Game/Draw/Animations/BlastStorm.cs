@@ -44,7 +44,7 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
         selection.HexNumbers.Clear();
         for (int i = 0, last = HexGeometry.RadiusToHexNumber(5) - 1; i <= last; i++)
         {
-            _ = selection.HexNumbers.Add(0);
+            selection.HexNumbers.Add(0);
         }
     }
 
