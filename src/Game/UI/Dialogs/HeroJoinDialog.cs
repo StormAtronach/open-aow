@@ -238,7 +238,10 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         string cancel = dialog.UI.Engine.TranslateResourceString(GameText.CancelText);
         dialog.RightButton.Text = cancel;
         UpdateHeroJoin(dialog);
-        dialog.Window.Visible = true;
+        if (dialog._joinEvent is not null)
+        {
+            dialog.Window.Visible = true;
+        }
     }
 
     internal static void ShowHeroNegotiation(HeroJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
@@ -254,7 +257,10 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         string cancel = dialog.UI.Engine.TranslateResourceString(GameText.CancelText);
         dialog.RightButton.Text = cancel;
         UpdateHeroJoin(dialog);
-        dialog.Window.Visible = true;
+        if (dialog._joinEvent is not null)
+        {
+            dialog.Window.Visible = true;
+        }
     }
 
     internal static void ResetHeroJoin(HeroJoinDialog dialog)
@@ -276,6 +282,9 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         string reject = dialog.UI.Engine.TranslateResourceString(GameText.RejectText);
         dialog.RightButton.Text = reject;
         UpdateHeroJoin(dialog);
-        dialog.Window.Visible = true;
+        if (dialog._joinEvent is not null)
+        {
+            dialog.Window.Visible = true;
+        }
     }
 }

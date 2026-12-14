@@ -87,8 +87,7 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
             if (UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).GetPreviewImage() is not null)
             {
                 lockedSurface.ClipRectangle = R;
-                // { Original tests the unsorted index when checking the background library. }
-                if ((int)UI.General.UnitList.Units.GetUnit(index).GetAlignment() < UI.Graphics.UnitBackgrounds.Count)
+                if ((int)UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).GetAlignment() < UI.Graphics.UnitBackgrounds.Count)
                 {
                     Units.Alignment alignment = UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).GetAlignment();
                     LibraryImage? unitBackground = UI.Graphics.UnitBackgrounds[(int)alignment];

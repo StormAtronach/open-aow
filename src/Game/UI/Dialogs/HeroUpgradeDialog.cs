@@ -575,5 +575,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
 
             dialog.Window.Visible = true;
         }
+        else
+        {
+            dialog.ClearHero();
+        }
     }
 }

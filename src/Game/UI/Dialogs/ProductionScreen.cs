@@ -706,7 +706,8 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                     case >= 0 and <= 3:
                         if (_place.ProductionControl.UnitProductions.GetItem(_productionIndex).Researched)
                         {
-                            if (_place.CanProduce(_productionIndex, queue: false, reason))
+                            (bool canProduce, reason) = _place.CanProduce(_productionIndex, queue: false);
+                            if (canProduce)
                             {
                                 _ = _place.Produce(_productionIndex, queue: false);
                                 SetMode(0);
@@ -783,7 +784,8 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                     case >= 0 and <= 3:
                         if (_place.ProductionControl.UnitProductions.GetItem(_productionIndex).Researched)
                         {
-                            if (_place.CanProduce(_productionIndex, queue: true, reason))
+                            (bool canProduce, reason) = _place.CanProduce(_productionIndex, queue: true);
+                            if (canProduce)
                             {
                                 _ = _place.Produce(_productionIndex, queue: true);
                             }

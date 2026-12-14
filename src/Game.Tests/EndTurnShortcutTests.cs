@@ -56,6 +56,30 @@ public sealed class EndTurnShortcutTests
     }
 
     [Fact]
+    public void ShortcutDoesNothingWithoutASeatedPlayer()
+    {
+        using Play play = new();
+        play.Map.SeatedPlayer = null;
+
+        play.Press(69);
+
+        Assert.False(play.Button.Checked);
+        Assert.Equal(0, play.QueuedCount());
+    }
+
+    [Fact]
+    public void MouseClickDoesNothingWithoutASeatedPlayer()
+    {
+        using Play play = new();
+        play.Map.SeatedPlayer = null;
+
+        play.Click();
+
+        Assert.False(play.Button.Checked);
+        Assert.Equal(0, play.QueuedCount());
+    }
+
+    [Fact]
     public void CombatKeepsItsOwnShortcut()
     {
         using Play play = new();
@@ -119,7 +143,12 @@ public sealed class EndTurnShortcutTests
             };
             Window.MapViewer = new HexSpriteMapViewer(null);
             TaskBar bar = UI.Add(new TaskBar(UI));
-            Button = new TurnButton(null);
+            Button = new TurnButton(null)
+            {
+                Window = Window.MainWindow,
+                WinWidth = 1,
+                WinHeight = 1,
+            };
             bar.WorldTurnButton = Button;
             Button.Changed += _ => bar.TurnButtonChange();
         }
@@ -127,6 +156,8 @@ public sealed class EndTurnShortcutTests
         private TaskBar Bar => UI.TaskBar;
 
         public void Press(ushort key) => Window.MainWindow.CheckKeyDown(ref key, shift: ShiftStates.Ctrl);
+
+        public void Click() => Button.CheckMouseDown(MouseButton.Left, shift: ShiftStates.None, 0, 0);
 
         public void BeginCombat() => _combat = new CombatMap(null, holder: EngineFixture.Engine);
 
@@ -151,7 +182,7 @@ public sealed class EndTurnShortcutTests
             Button.Checked = true;
         }
 
-        private TokenControl Control() => Map.TokenManager.GetTokenControl(Map.SeatedPlayer);
+        private TokenControl Control() => Map.TokenManager.GetTokenControl(Map.SeatedPlayer ?? PlayerId.Player1);
 
         public void Dispose()
         {

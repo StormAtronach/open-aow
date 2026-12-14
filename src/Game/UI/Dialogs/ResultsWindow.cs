@@ -299,8 +299,7 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
 
         Player? playerLocal = strategicMap.Players.GetPlayers(player);
         DrawGraph(UI.Graphics.EndScene[playerLocal.PlayerRace + 13], values, turns: _maxTurns, maximum: _maxStrength, R, surface);
-        // { Original strength graph labels the structures maximum. }
-        KeyMaximumLabel.Text = _maxStructures.ToString(CultureInfo.InvariantCulture);
+        KeyMaximumLabel.Text = _maxStrength.ToString(CultureInfo.InvariantCulture);
     }
 
     // AoWResultsWin.pas:270

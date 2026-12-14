@@ -901,7 +901,8 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 switch (_action)
                 {
                     case CityAction.Trade:
-                        if (_city.CanTrade(false, reason))
+                        (bool canTrade, reason) = _city.CanTrade(false);
+                        if (canTrade)
                         {
                             _ = _city.Trade(false);
                             SetMode(0);
@@ -913,7 +914,8 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Loot:
-                        if (_city.CanLoot(reason))
+                        (bool canLoot, reason) = _city.CanLoot();
+                        if (canLoot)
                         {
                             _ = _city.Loot();
                             SetMode(0);
@@ -961,7 +963,8 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Produce:
-                        if (_city.CanProduce(_productionIndex, queue: false, reason))
+                        (bool canProduce, reason) = _city.CanProduce(_productionIndex, queue: false);
+                        if (canProduce)
                         {
                             UI.Engine.StrategicMap.TutorialControl.ShowMessage(59, immediate: true, onceOnly: true);
                             _ = _city.Produce(_productionIndex, queue: false);
@@ -987,7 +990,8 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                         break;
                     case CityAction.Migrate:
                         int race = MigrationRaceList.Items.Objects[MigrationRaceList.Selected].Race;
-                        if (_city.CanMigrate(race, reason))
+                        (bool canMigrate, reason) = _city.CanMigrate(race);
+                        if (canMigrate)
                         {
                             UI.Engine.StrategicMap.TutorialControl.ShowMessage(66, immediate: true, onceOnly: true);
                             _ = _city.Migrate(race);
@@ -1023,7 +1027,8 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 switch (_action)
                 {
                     case CityAction.Trade:
-                        if (_city.CanTrade(true, reason))
+                        (bool canTrade, reason) = _city.CanTrade(true);
+                        if (canTrade)
                         {
                             _ = _city.Trade(true);
                         }
@@ -1056,7 +1061,8 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Produce:
-                        if (_city.CanProduce(_productionIndex, queue: true, reason))
+                        (bool canProduce, reason) = _city.CanProduce(_productionIndex, queue: true);
+                        if (canProduce)
                         {
                             _ = _city.Produce(_productionIndex, queue: true);
                         }

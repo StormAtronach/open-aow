@@ -833,8 +833,7 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     // AoWRealm.pas:841
     public void HeroScrollBarChange()
     {
-        // { Original bug: the hero scrollbar moves T3Name instead of T5Name. }
-        PlaceNameList.ListOffset = HeroScrollBar.Position;
+        HeroNameList.ListOffset = HeroScrollBar.Position;
         HeroHealthList.ListOffset = HeroScrollBar.Position;
         HeroLevelList.ListOffset = HeroScrollBar.Position;
     }

@@ -1389,6 +1389,65 @@ public sealed class FileDialogPreviewErrorTests
         }
     }
 
+    [Fact]
+    public void AFactionStartWithoutAHumanPlayerReportsTheScenarioAndStartsNothing()
+    {
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        string saveDirectory = RtlHost.Files.CurrentDirectory;
+        string previousStartup = PointStartupAtTheSaveParent();
+        List<EngineClass> added = [];
+        EnsureClass(added, engineClass: EngineClass.Of<WorldMapCampaignScenario>());
+        EnsureClass(added, engineClass: EngineClass.Of<CampaignScenarioPage>());
+        try
+        {
+            Assert.True(RtlHost.Files.SetCurrentDirectory(EngineFixture.Engine.StartupDirectory));
+            Assert.True(RtlHost.Files.CreateDirectory(@"Scenario\Campaign"));
+            WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+            WorldMapCampaignScenario introduction = new(null) { Holder = EngineFixture.Engine, Id = 1 };
+            introduction.SetPath(0, value: 2);
+            introduction.Owner = campaign.Scenarios;
+            WorldMapCampaignScenario first = new(null) { Holder = EngineFixture.Engine, Id = 2 };
+            FieldInfo field = typeof(CampaignScenario).GetField("<FileName>k__BackingField", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("The campaign scenario file-name field is missing.");
+            field.SetValue(first, value: "nohuman.ohsm");
+            first.Owner = campaign.Scenarios;
+            SaveCampaignWithoutTheLiveMap(run, name: @"Scenario\Campaign\Keepers.ocam");
+            string scenarioDirectory = Path.Combine(run.User, "Scenario", "Campaign");
+            _ = Directory.CreateDirectory(scenarioDirectory);
+            File.WriteAllBytes(Path.Combine(scenarioDirectory, "nohuman.ohsm"), bytes: GameFiles.Write(NoHumanDocument()));
+            string campaignFile = Path.Combine(scenarioDirectory, "Keepers.ocam");
+            EngineFixture.Engine.LoadCampaign(campaignFile);
+            WorldMapCampaign loaded = EngineFixture.Engine.Campaign!;
+            Assert.True(loaded.Scenarios.Count == 2, userMessage: File.ReadAllText(campaignFile));
+
+            CampaignJoinDialog dialog = PrepareCampaignJoin(run);
+            int shownBefore = run.Shown.Count;
+            int previewDisposals = 0;
+            EngineFixture.Engine.FailPreviewRead = preview => preview.MapDestroying += (_, _) => previewDisposals++;
+            InvokeStartCampaignJoin(dialog, faction: 0);
+
+            string shown = string.Join(separator: "\n", values: run.Shown);
+            Assert.True(run.Shown.Count > shownBefore, userMessage: shown);
+            Assert.Contains("nohuman.ohsm", shown, comparisonType: StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("no human player", shown, comparisonType: StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(0, dialog.Stage);
+            Assert.Equal("", dialog.Leader.HeroName);
+            Assert.Equal(1, previewDisposals);
+        }
+        finally
+        {
+            if (added.Count > 0)
+            {
+                EngineFixture.Engine.UnregisterEngineClasses([.. added]);
+            }
+
+            EngineFixture.Engine.FailPreviewRead = null;
+            _ = RtlHost.Files.SetCurrentDirectory(saveDirectory);
+            EngineFixture.Engine.StartupDirectory = previousStartup;
+        }
+    }
+
     // The shipped Keepers campaign names a real first scenario. A bad user-layer copy of that
     // file is the preview the faction start reads. The campaign load itself succeeds.
     [InstalledFact]
@@ -2015,7 +2074,8 @@ public sealed class FileDialogPreviewErrorTests
     {
         PropertyInfo property = target.GetType().GetProperty(name, bindingAttr: BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException(name);
-        property.SetValue(target, value: value);
+        MethodInfo setter = property.GetSetMethod(nonPublic: true) ?? throw new InvalidOperationException(name);
+        _ = setter.Invoke(target, parameters: [value]);
     }
 
     private static void SetCampaign(GameEngine engine, WorldMapCampaign? campaign)
@@ -2062,6 +2122,19 @@ public sealed class FileDialogPreviewErrorTests
             .Add("$kind", new JsonString("save"))
             .Add("$container", new JsonObject().Add("profile", new JsonString("world-hsm")).Add("compression", new JsonString("cfs")).Add("level", new JsonInteger(2)))
             .Add("root", root);
+    }
+
+    private static JsonObject NoHumanDocument()
+    {
+        JsonObject document = SaveDocument();
+        JsonObject root = (JsonObject)document["root"]!;
+        JsonArray players = (JsonArray)((JsonObject)root["Players"]!)["Children"]!;
+        foreach (JsonObject player in players.Items.Cast<JsonObject>())
+        {
+            _ = player.Add("PlayerType", new JsonInteger((int)PlayerType.Cpu1));
+        }
+
+        return document;
     }
 
     private static JsonObject FutureDocument()

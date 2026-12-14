@@ -26,7 +26,13 @@ public sealed record Migrate(int Race) : ProductionOrder
     public override bool CanExecute(ProductionControl control, ref string reason)
     {
         City city = control.ProductionCity();
-        return city is not null ? city.CanMigrate(Race.TruncateToSByte(), reason) : base.CanExecute(control, ref reason);
+        if (city is null)
+        {
+            return base.CanExecute(control, ref reason);
+        }
+
+        (bool allowed, reason) = city.CanMigrate(Race.TruncateToSByte());
+        return allowed;
     }
 
     public override void Executed(ProductionControl control)
