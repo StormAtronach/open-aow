@@ -89,13 +89,22 @@ public class PlayerConnectionEventLog(CustomNode? owner, EngineObject holder) : 
     {
         if (!IsEmpty(log.FileName))
         {
-            if (GetEngine().Campaign is not null)
+            try
             {
-                GetEngine().SaveCampaign(log.FileName);
+                if (GetEngine().Campaign is not null)
+                {
+                    GetEngine().SaveCampaign(log.FileName);
+                }
+                else
+                {
+                    GetEngine().SaveHsm(log.FileName, progress: null, profile: GameProfile.WorldMap);
+                }
             }
-            else
+            catch
             {
-                GetEngine().SaveHsm(log.FileName, progress: null, profile: GameProfile.WorldMap);
+                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [log.FileName]);
+                GetEngine().StrategicMap.ShowWarning(format);
+                return;
             }
         }
         else

@@ -533,13 +533,62 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     {
         if (Campaign is not null)
         {
-            Campaign.Stream.Clear();
-            if (StrategicMap is not null)
+            GameMap map = StrategicMap;
+            bool modified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
+            try
             {
-                SaveHsmToStream(Campaign.Stream, progress: null);
+                Campaign.Stream.Clear();
+                if (StrategicMap is not null)
+                {
+                    SaveHsmToStream(Campaign.Stream, progress: null);
+                }
+
+                StoreInFile(fileName, Campaign, progress: null, profile: GameProfile.Campaign);
+            }
+            catch
+            {
+                map?.RestoreModified(modified);
+                throw;
+            }
+        }
+    }
+
+    // A postmortem stores the campaign and leaves the live stream bytes, the stream position and the
+    // modified flag as they were, on success and on a throw. The map image is built in another stream.
+    // With no strategic map, the file gets the bytes already in the stream.
+    internal void WriteCampaignPostmortem(string fileName)
+    {
+        if (Campaign is null)
+        {
+            return;
+        }
+
+        GameMap map = StrategicMap;
+        bool modified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
+        MemoryStream stream = Campaign.Stream;
+        long position = stream.Position;
+        byte[] live = stream.ToArray();
+        try
+        {
+            if (map is null)
+            {
+                StoreInFile(fileName, objectValue: Campaign, progress: null, profile: GameProfile.Campaign);
+                return;
             }
 
-            StoreInFile(fileName, Campaign, progress: null, profile: GameProfile.Campaign);
+            using MemoryStream image = new();
+            SaveHsmToStream(image, progress: null);
+            stream.Clear();
+            image.Position = 0;
+            image.CopyTo(stream);
+            StoreInFile(fileName, objectValue: Campaign, progress: null, profile: GameProfile.Campaign);
+        }
+        finally
+        {
+            stream.Clear();
+            stream.Write(live);
+            stream.Position = position;
+            map?.RestoreModified(modified);
         }
     }
 

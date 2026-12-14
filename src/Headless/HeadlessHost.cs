@@ -98,8 +98,22 @@ internal sealed class RunFiles(string gameRoot, string runDirectory, string? inp
     private readonly LayeredFileSystem _files = new(gameRoot, userDirectory: runDirectory);
     private readonly string? _input = inputFile is null ? null : Path.GetFullPath(inputFile);
 
-    private bool IsInput(string path) => _input is not null && Path.IsPathFullyQualified(path) &&
-        string.Equals(Path.GetFullPath(path), _input, comparisonType: StringComparison.OrdinalIgnoreCase);
+    private bool IsInput(string path)
+    {
+        if (_input is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return Path.IsPathFullyQualified(path) && string.Equals(Path.GetFullPath(path), _input, comparisonType: StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
+    }
 
     public string? AutoSaveTarget { get; set; }
     public string CurrentDirectory => _files.CurrentDirectory;

@@ -134,7 +134,17 @@ public partial class GameEngine : OwningNode
     public virtual GameMap? CreatePreviewHsm(string fileName, GameProfile profile, ICollection<DroppedObject>? dropped = null)
     {
         GameMap? result = null;
-        string fullName = ExpandFileName(fileName);
+        // A refused name is opened as typed, so the preview records the same failure as a refused open.
+        string fullName;
+        try
+        {
+            fullName = ExpandFileName(fileName);
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            fullName = fileName;
+        }
+
         List<DroppedObject> owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         GameFileTree? tree = FileBoundary.Open(fullName, profile: profile, operation: "preview");
@@ -185,10 +195,16 @@ public partial class GameEngine : OwningNode
     {
         if (_hexSpriteMap is not null)
         {
+            bool modified = _hexSpriteMap.Status.Contains(HexSpriteMapStatuses.Modified);
             Status |= HexSpriteEngineStatuses.SavingHsm;
             try
             {
                 FileBoundary.Save(fileName, profile: profile, root: _hexSpriteMap, progress: progress);
+            }
+            catch
+            {
+                _hexSpriteMap.RestoreModified(modified);
+                throw;
             }
             finally
             {

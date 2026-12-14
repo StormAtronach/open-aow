@@ -11,6 +11,7 @@ using Aow.Game.Session;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Platform;
 
@@ -86,6 +87,12 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
 
     private void Initialize(string argument)
     {
+        // The playable host only. A test that builds this form leaves the flag false and stays fail-fast.
+        if (_host is SdlDisplayHost display && display.ReportInputExceptions)
+        {
+            InputFault.WritePostmortem = () => PostmortemSave.Write(UI.Engine);
+            InputFault.ShowMessage = LegacyApplication.ShowMessage;
+        }
         Display.SetUpdateFrameHandler(DisplayUpdateFrame);
         Display.SetResizeBackSurfaceHandler((_, w, h) => DisplayResizeBackSurface(w, h));
         Display.SetSurfaceDataLostHandler((_, _) => UI.General.Manager.Aligned = false);
@@ -97,7 +104,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         _ = Display.ActivateDisplayController(WinDisplayController);
         Display.PresentInitialFrame();
         // The game reads its command line as a path on its own drive, so a host path becomes the file system's public path.
-        FormShow(argument.Length == 0 ? argument : RtlHost.Files.ExpandPath(argument));
+        FormShow(ExpandCommandLine(argument));
     }
 
     private void FormCreate()
@@ -158,6 +165,24 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         WindowActions.RestoreWindowLayout(UI.General);
         _ = RtlHost.Files.SetCurrentDirectory(UI.Engine.StartupDirectory);
         UI.Engine.CombatFont = UI.Fonts.Age8;
+    }
+
+    // A refused command line is the same as a name that is not a file. FormShow then leaves the intro or the title up.
+    private static string ExpandCommandLine(string argument)
+    {
+        if (argument.Length == 0)
+        {
+            return argument;
+        }
+
+        try
+        {
+            return RtlHost.Files.ExpandPath(argument);
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            return argument;
+        }
     }
 
     // A command-line save names a world or campaign save by its original or own extension (own-formats.md 2.9).
@@ -248,6 +273,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
         catch (Exception error)
         {
+            InputFault.MarkStateUnknown();
             HostLog.CatchDialog(RtlHost.Logger, location: "MainForm.DisplayUpdateFrame.NewFrame", text: "Exception during AoWHSMap.NewFrame", error: error);
             LegacyApplication.ShowMessage("Exception during AoWHSMap.NewFrame");
         }
@@ -415,10 +441,16 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
     public void MouseUp(MouseButton button, ShiftStates shift, int x, int y)
     {
         Display.MouseButtons = shift;
-        UI.General.Manager.CheckMouseUp(button, shift, x, y);
-        if (UI.Engine.StrategicMap?.Mouse is GameMapMouse mouse)
+        try
         {
-            mouse.ResetRectangleSelection();
+            UI.General.Manager.CheckMouseUp(button, shift, x, y);
+        }
+        finally
+        {
+            if (UI.Engine.StrategicMap?.Mouse is GameMapMouse mouse)
+            {
+                mouse.ResetRectangleSelection();
+            }
         }
     }
 

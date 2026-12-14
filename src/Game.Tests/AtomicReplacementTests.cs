@@ -1,9 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Aow.Formats;
 using Aow.Formats.Json;
 using Aow.Game.Saves;
 using Aow.Game.Units;
 using Aow.Platform;
+using Microsoft.Extensions.Logging;
 
 namespace Aow.Game.Tests;
 
@@ -134,6 +136,162 @@ public sealed class AtomicReplacementTests : IDisposable
         _ = Assert.Throws<GameFileErrorException>(() => FileBoundary.Save(Logical, profile: GameProfile.HeroList, root: HeroList("New")));
         Assert.Equal(before, File.ReadAllBytes(Old));
         Assert.False(File.Exists(Temporary));
+    }
+
+    // Issue 528. A save after an ignored input exception logs the warning. The postmortem write
+    // itself does not, because that write is the record of the exception.
+    [Fact]
+    public void ASaveAfterAnIgnoredExceptionLogsAWarning()
+    {
+        using IDisposable isolation = InputFault.IsolateForTests();
+        WarningLogger logger = new();
+        using IDisposable logs = RtlHost.IsolateLoggerFactory(new WarningFactory(logger));
+        _ = Layers();
+        using HeroLibrary list = HeroList(name: "After");
+        FileBoundary.Save(Logical, profile: GameProfile.HeroList, root: list);
+        Assert.DoesNotContain(InputFault.LaterSaveWarning, collection: logger.Texts);
+        InputFault.MarkStateUnknownForTests();
+        FileBoundary.Save(Logical, profile: GameProfile.HeroList, root: list);
+        Assert.Contains(InputFault.LaterSaveWarning, collection: logger.Texts);
+        using (InputFault.HoldPostmortemWrite())
+        {
+            FileBoundary.Save(Logical, profile: GameProfile.HeroList, root: list);
+        }
+
+        int warnings = 0;
+        foreach (string text in logger.Texts)
+        {
+            if (text == InputFault.LaterSaveWarning)
+            {
+                warnings++;
+            }
+        }
+
+        Assert.Equal(1, warnings);
+    }
+
+    // A player save that writes nested libraries logs the warning once for that action.
+    [Fact]
+    public void APlayerSaveLogsTheLaterSaveWarningOnce()
+    {
+        using IDisposable isolation = InputFault.IsolateForTests();
+        WarningLogger logger = new();
+        using IDisposable logs = RtlHost.IsolateLoggerFactory(new WarningFactory(logger));
+        _ = Layers();
+        InputFault.MarkStateUnknownForTests();
+        GameEngine engine = EngineFixture.Engine;
+        PropertyInfo property = typeof(GameEngine).GetProperty(nameof(GameEngine.HssFileName))
+            ?? throw new InvalidOperationException(nameof(GameEngine.HssFileName));
+        MethodInfo setter = property.GetSetMethod(nonPublic: true)
+            ?? throw new InvalidOperationException(nameof(GameEngine.HssFileName));
+        string previous = engine.HssFileName;
+        string hss = Path.Combine(_directory, "user", "RELEASE.HSS");
+        File.WriteAllText(hss, contents: "x");
+        _ = setter.Invoke(engine, parameters: [hss]);
+        try
+        {
+            using HeroLibraryManager manager = new(null) { Holder = engine };
+            FieldInfo librariesField = typeof(HeroLibraryManager).GetField("_libraries", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("The library list is missing.");
+            object libraries = librariesField.GetValue(manager) ?? throw new InvalidOperationException("The library list is missing.");
+            HeroLibrary userLibrary = new(null) { Holder = engine, LibraryName = "Mine" };
+            MethodInfo setOwner = userLibrary.GetType().GetMethod("SetOwner")
+                ?? throw new InvalidOperationException("SetOwner is missing.");
+            _ = setOwner.Invoke(userLibrary, parameters: [libraries]);
+            Exception? error = Record.Exception(() => FileBoundary.Save(Logical, profile: GameProfile.HeroList, root: manager));
+            int warnings = 0;
+            foreach (string text in logger.Texts)
+            {
+                if (text == InputFault.LaterSaveWarning)
+                {
+                    warnings++;
+                }
+            }
+
+            Assert.True(warnings == 1, userMessage: $"warnings={warnings} error={error}");
+        }
+        finally
+        {
+            _ = setter.Invoke(engine, parameters: [previous]);
+        }
+    }
+
+    // The nested user-library save is a second FileBoundary.Save. The warning stays at one, and the library file is written.
+    [Fact]
+    public void ANestedLibrarySaveLogsTheWarningOnce()
+    {
+        using IDisposable isolation = InputFault.IsolateForTests();
+        WarningLogger logger = new();
+        using IDisposable logs = RtlHost.IsolateLoggerFactory(new WarningFactory(logger));
+        _ = Layers();
+        InputFault.MarkStateUnknownForTests();
+        GameEngine engine = EngineFixture.Engine;
+        PropertyInfo property = typeof(GameEngine).GetProperty(nameof(GameEngine.HssFileName))
+            ?? throw new InvalidOperationException(nameof(GameEngine.HssFileName));
+        MethodInfo setter = property.GetSetMethod(nonPublic: true)
+            ?? throw new InvalidOperationException(nameof(GameEngine.HssFileName));
+        string previous = engine.HssFileName;
+        string previousStartup = engine.StartupDirectory;
+        string hss = Path.Combine(_directory, "user", "RELEASE.HSS");
+        File.WriteAllText(hss, contents: "x");
+        _ = setter.Invoke(engine, parameters: [hss]);
+        engine.StartupDirectory = Path.Combine(_directory, "user") + "\\";
+        try
+        {
+            using HeroLibraryManager manager = new(null) { Holder = engine };
+            FieldInfo librariesField = typeof(HeroLibraryManager).GetField("_libraries", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("The library list is missing.");
+            object libraries = librariesField.GetValue(manager) ?? throw new InvalidOperationException("The library list is missing.");
+            void Own(HeroLibrary library)
+            {
+                MethodInfo setOwner = library.GetType().GetMethod("SetOwner")
+                    ?? throw new InvalidOperationException("SetOwner is missing.");
+                _ = setOwner.Invoke(library, parameters: [libraries]);
+            }
+
+            Own(new HeroLibrary(null) { Holder = engine, LibraryName = "Slot" });
+            Own(new HeroLibrary(null) { Holder = engine, LibraryName = "Mine" });
+            Exception? error = Record.Exception(() => FileBoundary.Save(Logical, profile: GameProfile.HeroList, root: manager));
+            int warnings = 0;
+            foreach (string text in logger.Texts)
+            {
+                if (text == InputFault.LaterSaveWarning)
+                {
+                    warnings++;
+                }
+            }
+
+            string extension = FileBoundary.WriteExtension(DocumentKind.HeroList);
+            string library = Path.Combine(_directory, "user", "User", "Mine" + extension);
+            bool written = File.Exists(library);
+            Assert.True(written && warnings == 1, userMessage: $"library={written} warnings={warnings} error={error} path={library}");
+        }
+        finally
+        {
+            _ = setter.Invoke(engine, parameters: [previous]);
+            engine.StartupDirectory = previousStartup;
+        }
+    }
+
+    private sealed class WarningLogger : ILogger
+    {
+        public List<string> Texts { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Texts.Add(formatter(state, exception));
+    }
+
+    private sealed class WarningFactory(WarningLogger logger) : ILoggerFactory
+    {
+        public ILogger CreateLogger(string categoryName) => logger;
+
+        public void AddProvider(ILoggerProvider provider) { }
+
+        public void Dispose() { }
     }
 
     private sealed class FailingFiles(IFileSystem inner, bool failWrite = false, bool failReplace = false) : DelegatingFileSystem(inner)

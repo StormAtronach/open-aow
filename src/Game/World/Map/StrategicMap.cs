@@ -1062,21 +1062,30 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public bool SaveGame(string fileName)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        if (strategicMap.SeatedPlayer is not null)
-        {
-            SaveGameTokenEvent eventValue = new(null)
-            {
-                Holder = CreationHolder(),
-                FileName = ExpandFileName(fileName)
-            };
-            strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer).AddEvent(eventValue);
-            _ = eventValue.Release();
-            return true;
-        }
-        else
+        if (strategicMap.SeatedPlayer is null)
         {
             return false;
         }
+
+        string expanded;
+        try
+        {
+            expanded = ExpandFileName(fileName);
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            FileBoundary.RecordRefusedWrite(fileName, profile: GameProfile.WorldMap, error: error);
+            throw new GameFileErrorException(FileBoundary.LastFailure!);
+        }
+
+        SaveGameTokenEvent eventValue = new(null)
+        {
+            Holder = CreationHolder(),
+            FileName = expanded
+        };
+        strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer).AddEvent(eventValue);
+        _ = eventValue.Release();
+        return true;
     }
 
     // AoWHSMap.PAS:1559
