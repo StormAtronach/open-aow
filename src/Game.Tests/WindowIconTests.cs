@@ -63,9 +63,14 @@ public sealed class WindowIconTests
         Assert.Equal(rgba[sample + 3], alpha);
     }
 
-    [Fact]
+    [SdlWindowFact]
     public unsafe void HiddenWindowReportsTheAppIdWhenTheIconIsDeclined()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(WindowIconTests), methodName: nameof(HiddenWindowReportsTheAppIdWhenTheIconIsDeclined), output: null))
+        {
+            return;
+        }
+
         SdlDisplayHost.IconAcceptedForTests = false;
         try
         {
@@ -90,9 +95,14 @@ public sealed class WindowIconTests
         }
     }
 
-    [Fact]
+    [SdlWindowFact]
     public void HiddenWindowStartsWhenTheIconFailsToDecode()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(WindowIconTests), methodName: nameof(HiddenWindowStartsWhenTheIconFailsToDecode), output: null))
+        {
+            return;
+        }
+
         SdlDisplayHost.FailIconLoadForTests = true;
         try
         {
