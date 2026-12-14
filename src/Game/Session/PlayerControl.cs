@@ -380,6 +380,27 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     // PlayerC.PAS:274
     public virtual void GameOverEventHandled(PlayerId? player) => GetEngine().StrategicMap.Players.GetPlayers(player).Status = PlayerStatus.Terminated;
 
+    // The prompt names the file the save writes. A stored name the host refuses stays
+    // unexpanded. The caller assigns the exit state only after this name is known.
+    private static string PromptFileName(string stored)
+    {
+        try
+        {
+            return ExtractFileName(FileBoundary.WriteName(stored));
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            try
+            {
+                return ExtractFileName(stored);
+            }
+            catch (Exception fallback) when (fallback is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+            {
+                return stored;
+            }
+        }
+    }
+
     // PlayerC.PAS:388
     public virtual void ExitGame(ExitGameMode mode, ExitGameCallBack? done)
     {
@@ -429,37 +450,36 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                     {
                         if (mode != ExitGameMode.Reload)
                         {
+                            string namedFile = null;
+                            GameEngine promptEngine = GetEngine();
+                            if (promptEngine.Campaign is null && !IsEmpty(promptEngine.StrategicMap.FileName) && !DocumentKind.Map.HasExtension(ExtractFileExt(promptEngine.StrategicMap.FileName)))
+                            {
+                                namedFile = PromptFileName(promptEngine.StrategicMap.FileName);
+                            }
+                            else if (promptEngine.Campaign is not null && !IsEmpty(promptEngine.Campaign.FileName) && !DocumentKind.CampaignMap.HasExtension(ExtractFileExt(promptEngine.StrategicMap.FileName)))
+                            {
+                                // Original tests the map extension when saving a campaign.
+                                namedFile = PromptFileName(promptEngine.Campaign.FileName);
+                            }
+
                             _exitMode = mode;
                             _exitCallback = done;
                             log = new MessageEventLog(null, holder: CreationHolder())
                             {
                                 Title = AbilityRules.TranslateResourceString(GetEngine(), S: ConfirmText),
-                                Buttons = MessageEventLogButtons.YesNoCancel
+                                Buttons = MessageEventLogButtons.YesNoCancel,
+                                Layout = MessageEventLogLayout.Normal
                             };
-                            if (GetEngine().Campaign is null && !IsEmpty(GetEngine().StrategicMap.FileName) && !DocumentKind.Map.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))
+                            if (namedFile is not null)
                             {
-                                log.Layout = MessageEventLogLayout.Normal;
                                 // The message names the file the save writes (own-formats.md 4.2).
-                                string fileName = ExtractFileName(FileBoundary.WriteName(GetEngine().StrategicMap.FileName));
-                                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_saveGameFormat), arguments: [fileName]);
+                                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_saveGameFormat), arguments: [namedFile]);
                                 _ = log.Message.Add(format);
                             }
                             else
                             {
-                                if (GetEngine().Campaign is not null && !IsEmpty(GetEngine().Campaign.FileName) && !DocumentKind.CampaignMap.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))
-                                {
-                                    // { Original tests the map extension when saving a campaign. }
-                                    log.Layout = MessageEventLogLayout.Normal;
-                                    string fileName = ExtractFileName(FileBoundary.WriteName(GetEngine().Campaign.FileName));
-                                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_saveGameFormat), arguments: [fileName]);
-                                    _ = log.Message.Add(format);
-                                }
-                                else
-                                {
-                                    log.Layout = MessageEventLogLayout.Normal;
-                                    string doYouWantToSaveThisGame = AbilityRules.TranslateResourceString(GetEngine(), S: s_doYouWantToSaveThisGameText);
-                                    _ = log.Message.Add(doYouWantToSaveThisGame);
-                                }
+                                string doYouWantToSaveThisGame = AbilityRules.TranslateResourceString(GetEngine(), S: s_doYouWantToSaveThisGameText);
+                                _ = log.Message.Add(doYouWantToSaveThisGame);
                             }
 
                             GetEngine().StrategicMap.TriggerTypedExecuteEventLog(log, immediate: false, done: SaveGameOnExitCallback);
@@ -629,29 +649,42 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         }
     }
 
+    // The field is cleared before the continuation runs, so a throw leaves no callback set.
+    private void InvokeExitCallback(bool exited)
+    {
+        ExitGameCallBack? callback = _exitCallback;
+        _exitCallback = null;
+        callback?.Invoke(_exitMode, Exited: exited);
+    }
+
     // PlayerC.PAS:313
     public void ExitSaveGameCallback(SaveGameEventLog log)
     {
+        bool exited = false;
         if (!IsEmpty(log.FileName))
         {
-            if (GetEngine().Campaign is not null)
+            try
             {
-                GetEngine().SaveCampaign(log.FileName);
+                if (GetEngine().Campaign is not null)
+                {
+                    GetEngine().SaveCampaign(log.FileName);
+                }
+                else
+                {
+                    GetEngine().SaveHsm(log.FileName, progress: null, profile: GameProfile.WorldMap);
+                }
+
+                GetEngine().StrategicMap.ExecuteExitGame();
+                exited = true;
             }
-            else
+            catch
             {
-                GetEngine().SaveHsm(log.FileName, progress: null, profile: GameProfile.WorldMap);
+                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [log.FileName]);
+                GetEngine().StrategicMap.ShowWarning(format);
             }
-
-            GetEngine().StrategicMap.ExecuteExitGame();
-            _exitCallback?.Invoke(_exitMode, Exited: true);
-        }
-        else
-        {
-            _exitCallback?.Invoke(_exitMode, Exited: false);
         }
 
-        _exitCallback = null;
+        InvokeExitCallback(exited);
     }
 
     // PlayerC.PAS:326
@@ -682,22 +715,32 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             }
             else
             {
-                GameEngine? engine = GetEngine();
+                GameEngine engine = GetEngine();
+                string savedName = engine.Campaign is not null ? engine.Campaign.FileName : engine.StrategicMap.FileName;
                 // The save writes the own sibling of an original's name, which stays untouched
-                // (own-formats.md 4.2).
-                if (engine.Campaign is not null)
+                // (own-formats.md 4.2). A throwing exit continuation warns nothing and runs once.
+                bool exited = false;
+                try
                 {
-                    engine.SaveCampaign(FileBoundary.WriteName(engine.Campaign.FileName));
+                    if (engine.Campaign is not null)
+                    {
+                        engine.SaveCampaign(FileBoundary.WriteName(engine.Campaign.FileName));
+                    }
+                    else
+                    {
+                        engine.SaveHsm(FileBoundary.WriteName(engine.StrategicMap.FileName), progress: null, profile: GameProfile.WorldMap);
+                    }
+
+                    engine.StrategicMap.ExecuteExitGame();
+                    exited = true;
                 }
-                else
+                catch
                 {
-                    engine.SaveHsm(FileBoundary.WriteName(engine.StrategicMap.FileName), progress: null, profile: GameProfile.WorldMap);
+                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [savedName]);
+                    engine.StrategicMap.ShowWarning(format);
                 }
 
-                engine.StrategicMap.ExecuteExitGame();
-                _exitCallback?.Invoke(_exitMode, Exited: true);
-
-                _exitCallback = null;
+                InvokeExitCallback(exited);
             }
         }
         else
@@ -705,17 +748,13 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             if (log.PressedButton == PressedEventLogButton.No)
             {
                 GetEngine().StrategicMap.ExecuteExitGame();
-                _exitCallback?.Invoke(_exitMode, Exited: true);
-
-                _exitCallback = null;
+                InvokeExitCallback(exited: true);
             }
             else
             {
                 if (log.PressedButton == PressedEventLogButton.Cancel)
                 {
-                    _exitCallback?.Invoke(_exitMode, Exited: false);
-
-                    _exitCallback = null;
+                    InvokeExitCallback(exited: false);
                 }
             }
         }

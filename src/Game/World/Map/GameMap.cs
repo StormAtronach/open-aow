@@ -857,6 +857,19 @@ public partial class GameMap : OwningNode, IEngineAttachment
     // HSMAP.PAS:203
     public void ResetModified() => Status &= ~HexSpriteMapStatuses.Modified;
 
+    // A tree write clears the flag while it builds the document. A save that then fails puts the flag back.
+    internal void RestoreModified(bool modified)
+    {
+        if (modified)
+        {
+            SetModified();
+        }
+        else
+        {
+            ResetModified();
+        }
+    }
+
     // HSMAP.PAS:208
     public int MaxPixelX
     {

@@ -60,26 +60,26 @@ public sealed class InputMapper
     {
         _buttons = state & 5;
         (int mappedX, int mappedY, bool inside) = viewport.Map(x, y);
+        bool wasInside = _inside;
+        _inside = inside;
         if (inside)
         {
             sink.MouseMove(Shift(), mappedX, mappedY);
         }
-        else if (_inside)
+        else if (wasInside)
         {
             sink.MouseMove(default, -1, -1);
         }
-
-        _inside = inside;
     }
 
     public void Leave(IDisplayEvents sink)
     {
-        if (_inside)
+        bool wasInside = _inside;
+        _inside = false;
+        if (wasInside)
         {
             sink.MouseMove(default, -1, -1);
         }
-
-        _inside = false;
     }
 
     // direction 1 is SDL_MOUSEWHEEL_FLIPPED. Positive y, after that correction, is away from the user.
@@ -126,24 +126,30 @@ public sealed class InputMapper
         MouseButton mapped = button == 1 ? MouseButton.Left : MouseButton.Right;
         if (!down)
         {
-            sink.MouseUp(mapped, shift: Shift(_doubleButton == button), mappedX, mappedY);
-            if (_doubleButton == button)
+            bool repeated = _doubleButton == button;
+            if (repeated)
             {
                 _doubleButton = 0;
             }
 
+            sink.MouseUp(mapped, shift: Shift(repeated), x: mappedX, y: mappedY);
             return;
         }
         bool twice = inside && _firstPress is { } first && first.Button == button && milliseconds >= first.Time && milliseconds - first.Time <= 500
             && Math.Abs(x - first.X) <= 4 && Math.Abs(y - first.Y) <= 4;
         _firstPress = inside && !twice ? (button, milliseconds, x, y) : null;
         _doubleButton = twice ? button : (byte)0;
-        if (twice)
+        try
         {
-            sink.DoubleClick();
+            if (twice)
+            {
+                sink.DoubleClick();
+            }
         }
-
-        sink.MouseDown(mapped, shift: Shift(twice), mappedX, mappedY);
+        finally
+        {
+            sink.MouseDown(mapped, shift: Shift(twice), x: mappedX, y: mappedY);
+        }
     }
 
     public void Key(int keycode, int scancode, int keyModifiers, bool down, IDisplayEvents sink)

@@ -152,6 +152,8 @@ public static class FileBoundary
         throw new InvalidOperationException("A document without an engine image produced a packet.");
     }
 
+    private static readonly AsyncLocal<int> s_saveDepth = new();
+
     /// <summary>
     /// Writes an object through the tree (own-formats.md 4.2, persistence-tree.md 6): the tree
     /// writer, the document backend, the validation, the serialization and the atomic replacement.
@@ -161,35 +163,52 @@ public static class FileBoundary
     /// </summary>
     public static void Save(string fileName, GameProfile profile, EngineObject root, ProgressEvent? progress = null, string? headerName = null)
     {
-        IFileSystem files = RtlHost.Files;
-        GameFileResult result;
+        int depth = s_saveDepth.Value;
+        s_saveDepth.Value = depth + 1;
         try
         {
-            result = GameBoundary.PrepareSave(TreeWriter.Write(root, factory: new EnginePersistableFactory(root.GetEngine(), progress: progress)), className: NameTable.Stored(root.GetType()), fileName: fileName, use: profile, validators: FormatMapping.Validators, headerName: headerName);
-        }
-        catch (ConversionException error)
-        {
-            result = new GameFileResult
+            if (depth == 0 && InputFault.StateUnknown && !InputFault.WritingPostmortem)
             {
-                Report = new GameFileReport { Operation = "write", Profile = profile, Kind = profile.WriteKind, Format = DetectedFormat.OwnJson.ToString(), Error = error.Diagnostic },
-            };
-        }
-        if (result.Bytes is null)
-        {
+                HostLog.Warning(RtlHost.Logger, text: InputFault.LaterSaveWarning);
+            }
+
+            IFileSystem files = RtlHost.Files;
+            GameFileResult result;
+            try
+            {
+                result = GameBoundary.PrepareSave(TreeWriter.Write(root, factory: new EnginePersistableFactory(root.GetEngine(), progress: progress)), className: NameTable.Stored(root.GetType()), fileName: fileName, use: profile, validators: FormatMapping.Validators, headerName: headerName);
+            }
+            catch (ConversionException error)
+            {
+                result = new GameFileResult
+                {
+                    Report = new GameFileReport { Operation = "write", Profile = profile, Kind = profile.WriteKind, Format = DetectedFormat.OwnJson.ToString(), Error = error.Diagnostic },
+                };
+            }
+
+            if (result.Bytes is null)
+            {
+                Record(files, fileName, result.Report);
+                throw new GameFileErrorException(LastFailure!);
+            }
+
+            try
+            {
+                Replace(files, fileName, result.Bytes);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                result.Report.Error = new FormatDiagnostic(Codes.Output, Message: $"The file cannot be written: {e.Message}") { File = fileName };
+                Record(files, fileName, result.Report);
+                throw new GameFileErrorException(LastFailure!);
+            }
+
             Record(files, fileName, result.Report);
-            throw new GameFileErrorException(LastFailure!);
         }
-        try
+        finally
         {
-            Replace(files, fileName, result.Bytes);
+            s_saveDepth.Value = depth;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            result.Report.Error = new FormatDiagnostic(Codes.Output, Message: $"The file cannot be written: {e.Message}") { File = fileName };
-            Record(files, fileName, result.Report);
-            throw new GameFileErrorException(LastFailure!);
-        }
-        Record(files, fileName, result.Report);
     }
 
     /// <summary>
@@ -549,6 +568,20 @@ public static class FileBoundary
         }
 
         Log?.Invoke(record);
+    }
+
+    /// <summary>
+    /// A name the expansion refuses is the same output failure a write records. The caller shows that record.
+    /// </summary>
+    public static void RecordRefusedWrite(string fileName, GameProfile profile, Exception error)
+    {
+        Record(RtlHost.Files, fileName: fileName, report: new GameFileReport
+        {
+            Operation = "write",
+            Profile = profile,
+            Kind = profile.WriteKind,
+            Error = new FormatDiagnostic(Codes.Output, Message: $"The file cannot be written: {error.Message}") { File = fileName },
+        });
     }
 
     /// <summary>

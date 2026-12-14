@@ -165,10 +165,21 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
             else
             {
                 // A game file outside EmailIn takes the name the host writes (own-formats.md 4.2).
+                // A stored name the host refuses shows the save warning and does not exit.
                 StrategicMap writeNameStrategicMap = GetEngine().StrategicMap;
-                writeNameStrategicMap.FileName = FileBoundary.WriteName(writeNameStrategicMap.FileName);
-                GetEngine().SaveHsm(GetEngine().StrategicMap.FileName, progress: null, profile: GameProfile.WorldMap);
-                GetEngine().StrategicMap.ExecuteExitGame();
+                string stored = writeNameStrategicMap.FileName;
+                try
+                {
+                    string written = FileBoundary.WriteName(stored);
+                    writeNameStrategicMap.FileName = written;
+                    GetEngine().SaveHsm(written, progress: null, profile: GameProfile.WorldMap);
+                    GetEngine().StrategicMap.ExecuteExitGame();
+                }
+                catch
+                {
+                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [stored]);
+                    GetEngine().StrategicMap.ShowWarning(format);
+                }
             }
         }
         else
@@ -204,12 +215,13 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
                 StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
                 Player? players = getPlayersStrategicMap.Players.GetPlayers(player);
                 getPlayersStrategicMap.Players.GetPlayers(player).PbemSettings.Status = (players.PbemSettings.Status | PbemPlayerStatuses.TurnDone) & ~PbemPlayerStatuses.Playing;
-                // A game file outside EmailIn takes the name the host writes (own-formats.md 4.2).
-                getPlayersStrategicMap.FileName = FileBoundary.WriteName(getPlayersStrategicMap.FileName);
                 bool saved;
                 try
                 {
-                    GetEngine().SaveHsm(GetEngine().StrategicMap.FileName, progress: null, profile: GameProfile.WorldMap);
+                    // A game file outside EmailIn takes the name the host writes (own-formats.md 4.2).
+                    string written = FileBoundary.WriteName(getPlayersStrategicMap.FileName);
+                    getPlayersStrategicMap.FileName = written;
+                    GetEngine().SaveHsm(written, progress: null, profile: GameProfile.WorldMap);
                     saved = true;
                 }
                 catch

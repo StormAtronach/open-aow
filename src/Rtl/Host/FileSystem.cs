@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace Aow.Rtl.Host;
 
 public readonly record struct RtlFileEntry(string Name, int Size, int Attribute, DateTime Modified)
@@ -53,14 +55,78 @@ public sealed class PhysicalFileSystem : IFileSystem
 
     public bool SetCurrentDirectory(string path)
     {
-        string resolved = ExpandPath(path);
-        if (!Directory.Exists(resolved))
+        if (!TryExpand(path, out string full) || !Directory.Exists(full))
         {
             return false;
         }
 
-        CurrentDirectory = resolved;
+        CurrentDirectory = full;
         return true;
+    }
+
+    // .NET accepts "ab:c" and "a?b" as path text. Windows still refuses a colon that is not the
+    // drive mark, and the Win32 invalid name characters. Linux and macOS refuse only NUL and slash,
+    // so those names stay real files there. A query of a refused name is the failure value.
+    private bool TryExpand(string path, out string full)
+    {
+        if (HostRefuses(path))
+        {
+            full = "";
+            return false;
+        }
+
+        try
+        {
+            full = ExpandPath(path);
+            return true;
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            full = "";
+            return false;
+        }
+    }
+
+    private static readonly SearchValues<char> s_invalidFileNameCharacters = SearchValues.Create(Path.GetInvalidFileNameChars());
+
+    // "\\?\" is an extended-path prefix. The question mark in that prefix is not a character of the name.
+    private static bool HostRefuses(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        int start = path.Length >= 4 && path[0] == '\\' && path[1] == '\\' && path[2] == '?' && path[3] == '\\' ? 4 : 0;
+        for (int i = start; i < path.Length; i++)
+        {
+            char character = path[i];
+            if (character is '\\' or '/')
+            {
+                continue;
+            }
+
+            // "C:" at the start, or "\\?\C:", is a drive mark. Any other colon is a refused name part.
+            if (character == ':' && i == start + 1)
+            {
+                continue;
+            }
+
+            if (s_invalidFileNameCharacters.Contains(character))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static Exception OpenRefusal(string path, FileOpenMode mode)
+    {
+        bool writing = mode == FileOpenMode.Create || ((int)mode & 3) != 0;
+        return writing
+            ? new IOException($"The name cannot be written: {path}")
+            : new FileNotFoundException($"No such file: {path}", fileName: path);
     }
 
     public string ExpandPath(string path)
@@ -145,12 +211,54 @@ public sealed class PhysicalFileSystem : IFileSystem
         return a.Length - b.Length;
     }
 
-    public Stream Open(string path, FileOpenMode mode) => new FileStream(ExpandPath(path), mode: mode == FileOpenMode.Create ? FileMode.Create : FileMode.Open,
-        access: mode == FileOpenMode.Create ? FileAccess.ReadWrite : ((int)mode & 3) switch { 0 => FileAccess.Read, 1 => FileAccess.Write, _ => FileAccess.ReadWrite },
-        share: ((int)mode & 0xF0) == (int)FileOpenMode.ShareDenyWrite ? FileShare.Read : FileShare.ReadWrite);
+    // A drive root folds A through Z. Those letters are the case a root uses.
+    private static bool SameRoot(string left, string right)
+    {
+        if (left.Length != right.Length)
+        {
+            return false;
+        }
 
-    public bool FileExists(string path) => File.Exists(ExpandPath(path));
-    public bool DirectoryExists(string path) => Directory.Exists(ExpandPath(path));
+        for (int i = 0; i < left.Length; i++)
+        {
+            int one = left[i];
+            int other = right[i];
+            if (one is >= 'A' and <= 'Z')
+            {
+                one += 32;
+            }
+
+            if (other is >= 'A' and <= 'Z')
+            {
+                other += 32;
+            }
+
+            if (one != other)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public Stream Open(string path, FileOpenMode mode)
+    {
+        string opened = TryExpand(path, out string full) ? full : throw OpenRefusal(path, mode);
+        return new FileStream(opened, mode: mode == FileOpenMode.Create ? FileMode.Create : FileMode.Open,
+            access: mode == FileOpenMode.Create ? FileAccess.ReadWrite : ((int)mode & 3) switch { 0 => FileAccess.Read, 1 => FileAccess.Write, _ => FileAccess.ReadWrite },
+            share: ((int)mode & 0xF0) == (int)FileOpenMode.ShareDenyWrite ? FileShare.Read : FileShare.ReadWrite);
+    }
+
+    public string ExtractRelativePath(string baseFile, string destination)
+        => baseFile.Length == 0 || !TryExpand(baseFile, full: out string first) || !TryExpand(destination, full: out string second)
+            || !SameRoot(Path.GetPathRoot(first) ?? "", right: Path.GetPathRoot(second) ?? "")
+            ? destination
+            : Path.GetRelativePath(Path.GetDirectoryName(first) ?? CurrentDirectory, path: second).Replace(Path.DirectorySeparatorChar, '\\');
+
+    public bool FileExists(string path) => TryExpand(path, out string full) && File.Exists(full);
+    public bool DirectoryExists(string path) => TryExpand(path, out string full) && Directory.Exists(full);
+    public string Layer(string path) => TryExpand(path, full: out _) ? "file" : "none";
 
     private static bool Attempt(Action action)
     {
@@ -159,7 +267,7 @@ public sealed class PhysicalFileSystem : IFileSystem
             action();
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
             return false;
@@ -169,16 +277,27 @@ public sealed class PhysicalFileSystem : IFileSystem
     public bool DeleteFile(string path) => FileExists(path) && Attempt(() => File.Delete(ExpandPath(path)));
     public bool RenameFile(string source, string target) => Attempt(() => File.Move(ExpandPath(source), destFileName: ExpandPath(target)));
     public bool ReplaceFile(string source, string target) => FileExists(source) && Attempt(() => File.Move(ExpandPath(source), destFileName: ExpandPath(target), overwrite: true));
-    public bool CreateDirectory(string path) => !DirectoryExists(path) && Directory.Exists(Path.GetDirectoryName(ExpandPath(path))) && Attempt(() => Directory.CreateDirectory(ExpandPath(path)));
+
+    public bool CreateDirectory(string path)
+        => TryExpand(path, full: out string full)
+            && !Directory.Exists(full)
+            && Directory.Exists(Path.GetDirectoryName(full))
+            && Attempt(() => Directory.CreateDirectory(full));
+
     public bool RemoveDirectory(string path) => DirectoryExists(path) && Attempt(() => Directory.Delete(ExpandPath(path)));
 
     public int GetAttributes(string path)
     {
+        if (!TryExpand(path, out string full))
+        {
+            return -1;
+        }
+
         try
         {
-            return (int)File.GetAttributes(ExpandPath(path));
+            return (int)File.GetAttributes(full);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
             return -1;
