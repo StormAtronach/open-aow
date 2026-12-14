@@ -404,8 +404,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
     public void GlobalNameSortBtnClick()
     {
         UI.General.PlayButtonSound(0);
-        // { Original name/upkeep buttons also toggle the enchantment-name order. }
-        _globalEnchantmentSort = _globalEnchantmentSort == 0 ? 1 : 0;
+        _globalEnchantmentSort = _globalEnchantmentSort == 2 ? 3 : 2;
 
         SortGlobalEnchantments();
     }
@@ -414,8 +413,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
     public void GlobalUpkeepSortBtnClick()
     {
         UI.General.PlayButtonSound(0);
-        // { Original name/upkeep buttons also toggle the enchantment-name order. }
-        _globalEnchantmentSort = _globalEnchantmentSort == 0 ? 1 : 0;
+        _globalEnchantmentSort = _globalEnchantmentSort == 4 ? 5 : 4;
 
         SortGlobalEnchantments();
     }

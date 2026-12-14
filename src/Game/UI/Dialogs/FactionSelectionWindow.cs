@@ -262,12 +262,21 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
         }
 
         int i;
-        for (i = 0; i < hexSpriteMap.Count && hexSpriteMap.Players.GetPlayers(i).PlayerType != PlayerType.Human; i++)
+        for (i = 0; i < hexSpriteMap.Players.Count && hexSpriteMap.Players.GetPlayers(i).PlayerType != PlayerType.Human; i++)
         {
         }
         Player? players = hexSpriteMap.Players.GetPlayers(i);
+        if (players is null)
+        {
+            InvalidOperationException error = new("The first campaign scenario has no human player.");
+            FileBoundary.RecordLoadFailure(previewName, profile: GameProfile.WorldMap, operation: "preview", error: error);
+            dialog.UI.FileDialogWindow.PresentLoadFailure(previewName, previousFailure: previousPreview);
+            hexSpriteMap.Dispose();
+            return;
+        }
+
         dialog.Leader.Assign(players.LeaderSetup, dialog.UI.Engine);
-        hexSpriteMap?.Dispose();
+        hexSpriteMap.Dispose();
     }
 
     // A refused campaign shows the file and leaves the installed campaign in place. The caller

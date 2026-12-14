@@ -341,8 +341,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                             }
                             else
                             {
-                                // { Original text omits the space. }
-                                UI.Engine.CombatMap.ShowMessage("ExplorationEnabled");
+                                UI.Engine.CombatMap.ShowMessage("Exploration Disabled");
                             }
                         }
                         else

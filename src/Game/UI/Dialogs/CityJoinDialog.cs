@@ -108,7 +108,14 @@ public sealed partial class CityJoinDialog(UIContext ui) : UIModule(ui)
         string text = log.JoinMessage.Text;
         dialog.Memo.Items.Text = text;
         dialog.ApproachLabel.Text = log.Text;
-        City town = dialog.UI.Engine.StrategicMap.MapContainer.GetField(log.Hex.X, log.Hex.Y, log.Hex.MapLevel).FindNoneTransparentHexSprite<City>();
+        City? town = dialog.UI.Engine.StrategicMap.MapContainer.GetField(log.Hex.X, log.Hex.Y, log.Hex.MapLevel).FindNoneTransparentHexSprite<City>();
+        if (town is null)
+        {
+            dialog.Window.Visible = false;
+            dialog.FinishDialog();
+            return;
+        }
+
         dialog._race = town.Race;
         LibraryImage? topCityActionImage = town.GetTopCityActionImage(null);
         dialog.CityPictureLine.ImageTop = topCityActionImage;

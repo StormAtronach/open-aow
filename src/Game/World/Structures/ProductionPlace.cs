@@ -515,7 +515,7 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
     }
 
     // PrdPlace.pas:469
-    public bool CanProduce(int index, bool queue, string reason) => ProductionControl.CanProduceUnit(index, queue, reason);
+    public (bool Allowed, string Reason) CanProduce(int index, bool queue) => ProductionControl.CanProduceUnit(index, queue);
 
     // PrdPlace.pas:472
     public bool Produce(int index, bool queue) => ProductionControl.ProduceUnit(index, queue);

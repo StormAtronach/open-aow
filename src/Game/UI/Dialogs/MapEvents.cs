@@ -860,22 +860,26 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
         dialog.Caster = caster;
         _ = dialog.Caster.AddRef();
         Hero hero = dialog.UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(dialog.Caster.CasterSourceId);
-        if (hero is not null)
+        if (hero is null)
         {
-            string name = hero.GetName();
-            dialog.CasterNameLabel.Text = name;
-            int castingPoints = hero.GetCastingPoints();
-            string text = dialog.UI.Engine.TranslateResourceString(GameText.CastingPointsText);
-            int castingPointsMax = hero.GetCastingPointsMax();
-            dialog.CastingPointsLabel.Text = string.Concat(new string[5]
-            {
-                text,
-                ": ",
-                castingPoints.ToString(CultureInfo.InvariantCulture),
-                "/",
-                castingPointsMax.ToString(CultureInfo.InvariantCulture)
-            });
+            dialog.Window.Visible = false;
+            dialog.ClearCaster();
+            return;
         }
+
+        string name = hero.GetName();
+        dialog.CasterNameLabel.Text = name;
+        int castingPoints = hero.GetCastingPoints();
+        string text = dialog.UI.Engine.TranslateResourceString(GameText.CastingPointsText);
+        int castingPointsMax = hero.GetCastingPointsMax();
+        dialog.CastingPointsLabel.Text = string.Concat(new string[5]
+        {
+            text,
+            ": ",
+            castingPoints.ToString(CultureInfo.InvariantCulture),
+            "/",
+            castingPointsMax.ToString(CultureInfo.InvariantCulture)
+        });
         Spell? spell = dialog.UI.Engine.GamePack.SpellControl[dialog.Caster.CasterSpellId];
         dialog.SpellNameLabel.Text = spell.SpellName;
         int number = hero.CastingMana(spell);

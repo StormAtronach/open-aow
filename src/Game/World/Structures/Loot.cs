@@ -28,7 +28,13 @@ public sealed record Loot : ProductionOrder
     public override bool CanExecute(ProductionControl control, ref string reason)
     {
         City? city = control.ProductionCity();
-        return city is not null ? city.CanLoot(reason) : base.CanExecute(control, ref reason);
+        if (city is null)
+        {
+            return base.CanExecute(control, ref reason);
+        }
+
+        (bool allowed, reason) = city.CanLoot();
+        return allowed;
     }
 
     public override void Executed(ProductionControl control)

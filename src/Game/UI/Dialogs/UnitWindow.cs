@@ -635,8 +635,8 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     {
         if (UI.General.SelectedUnit is not null)
         {
-            string reason = "";
-            if (UI.General.SelectedUnit.CanDisband(reason))
+            (bool allowed, string reason) = UI.General.SelectedUnit.CanDisband();
+            if (allowed)
             {
                 if (UI.General.SelectedUnit.Disband())
                 {

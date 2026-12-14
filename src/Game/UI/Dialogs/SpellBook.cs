@@ -236,17 +236,9 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
                     _spells.Clear();
                     UI.Engine.StrategicMap.Players.GetPlayers(UI.Engine.StrategicMap.SeatedPlayer).MagicControl.ListResearchSpells(_spells, spellTypes: SpellTypes.Combat | SpellTypes.Unit | SpellTypes.Global);
                     _spells.SortOnLevel();
-                    string spellType = UI.Engine.TranslateResourceString(GameTables.SpellTypeTexts[(int)_spellType]);
-                    string format = AbilityRules.Format(UI.Engine.TranslateResourceString(s_researchSpellFormat), arguments: [spellType]);
-                    LeftHeaderLabel.Text = format;
-                    string spellTypeText = UI.Engine.TranslateResourceString(GameTables.SpellTypeTexts[(int)_spellType]);
-                    string formattedText = AbilityRules.Format(UI.Engine.TranslateResourceString(s_researchSpellFormat), arguments: [spellTypeText]);
-                    RightHeaderLabel.Text = formattedText;
-                    // { Original overwrites the type-specific headers. }
                     string researchSpell = UI.Engine.TranslateResourceString(s_researchSpellText);
                     LeftHeaderLabel.Text = researchSpell;
-                    string researchSpellText = UI.Engine.TranslateResourceString(s_researchSpellText);
-                    RightHeaderLabel.Text = researchSpellText;
+                    RightHeaderLabel.Text = researchSpell;
                     break;
                 case 0:
                     _spells.Clear();
@@ -861,6 +853,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         }
         else
         {
+            Book.Visible = false;
             Reset();
         }
     }
@@ -900,6 +893,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         }
         else
         {
+            Book.Visible = false;
             Reset();
         }
     }
@@ -1194,7 +1188,6 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     private static readonly string s_researchPointsText = "Research Points";
     private static readonly string s_researchText = "Research";
     private static readonly string s_researchSpellText = "Research Spell";
-    private static readonly string s_researchSpellFormat = "Research %s Spell";
     private static readonly string s_researchedText = "Researched";
     private static readonly string s_turnsFormat = "Turns: %s";
 }

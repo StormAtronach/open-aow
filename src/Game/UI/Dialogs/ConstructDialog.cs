@@ -26,6 +26,13 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
 
         _request = request;
         _ = _request.AddRef();
+        if (UI.Engine.StrategicMap.UnitControl.FindUnit(_request.UnitId) is null)
+        {
+            Window.Visible = false;
+            Finish();
+            return;
+        }
+
         UpdateConstructions();
         Window.Visible = true;
     }
@@ -42,6 +49,12 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
     {
         Window.IsDrawn = false;
         Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(_request.UnitId);
+        if (u is null)
+        {
+            Window.Visible = false;
+            return;
+        }
+
         ConstructionList.Items.Clear();
         ConstructionCostList.Items.Clear();
         ConstructionTurnsList.Items.Clear();
@@ -104,6 +117,12 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
         if (condition)
         {
             Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(_request.UnitId);
+            if (u is null)
+            {
+                Window.Visible = false;
+                return;
+            }
+
             ConstructionControl? control = ConstructionList.Items.Objects[ConstructionList.Selected];
             string reason = "";
             if (control.CanConstruct(u, ref reason))
