@@ -791,7 +791,7 @@ reset clears Y, and discarded entries stay Queued.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.TheNextTransportGapUsesItsOwnDestination` pins the fast continuation under both switch states. `MoveSettingsClearTheTransportDestinationX` pins reset under both states. `AMissingSourceArmyFailsItsQueuedUnits` covers one move and a simultaneous pair under both states |
+| product tests | `OriginalAIBugTests.TheNextTransportGapUsesItsOwnDestination` drives `ProcessTransporterCanMove` and reads the next path destination under both switch states. `MoveSettingsClearTheTransportDestinationX` pins reset under both states. `AMissingSourceArmyFailsItsQueuedUnits` covers one move and a simultaneous pair under both states |
 | oracle, scenarios, frames | emulated. Transport path costs, stale move settings and discarded queued moves can change later AI state |
 | persistence | unaffected. These move controls are runtime state and add no stored state |
 
@@ -809,7 +809,7 @@ the original early return, price-based upkeep and excluded last candidate remain
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.AUsefulPerTypeProductionCandidateGetsItsPriority` pins a Fire-strength candidate under both switch states. `ProductionUpkeepAccumulatesOnlyUpkeep` adds two productions and pins both upkeep totals under both states. `ProductionRandomDrawIncludesTheLastCandidate` pins the draw count under both states |
+| product tests | `OriginalAIBugTests.AUsefulPerTypeProductionCandidateGetsItsPriority` pins a Fire-strength candidate under both switch states. `ProductionUpkeepAccumulatesOnlyUpkeep` adds two productions and pins both upkeep totals under both states. `ProductionRandomDrawIncludesTheLastCandidate` drives the production `Process` loop with three candidates and a seed that selects the last eligible candidate under the fix and the middle candidate under emulation |
 | oracle, scenarios, frames | emulated. Candidate priority, upkeep reservations and the random draw change production and later game state |
 | persistence | unaffected. The change adds no stored state |
 
@@ -825,7 +825,7 @@ selected.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.CooperationMoveDaysIncludeTheFirstGroup` pins one group's move days under both switch states. `CooperationUsesTheStrongerAdvantage` covers either advantage being greater under both states |
+| product tests | `OriginalAIBugTests.CooperationMoveDaysIncludeTheFirstGroup` pins one group's move days under both switch states. `CooperationUsesTheStrongerAdvantage` drives `ValidCooperationGroup` with each advantage greater in turn under both states |
 | oracle, scenarios, frames | emulated. Cooperation time and acceptance change target priority, group membership and later state |
 | persistence | unaffected. The change adds no stored state |
 
@@ -854,17 +854,21 @@ current group's `GetMovesMin` without a zero guard (`AIGroup.pas:3107-3117`).
 `GetTargetSetupPriority` also divides by `GetMovesMin` without a guard (`AIGroup.pas:3195-3197`). A
 group whose every unit has zero moves faults the original.
 
-**Port.** A positive remaining distance at zero moves produces an unreachable day count. A non-positive
-distance produces zero. Overlap uses `days < otherDays`, equivalent to the original `days + 1 <= otherDays`
-without overflowing the unreachable count. A zero-move other group does not block a target, and a
-zero-move current group does not claim a distant overlapping target. Target priority skips the day
-penalty at zero moves. For every nonzero move count, priority uses the original truncating division
-with no ceiling adjustment. The emulation switch stays off because the original faults where the behavior
-differs.
+**Port.** Target setup reads the raw target move points. A positive distance at zero moves produces an
+unreachable day count, and target priority returns `int.MinValue`. A non-positive distance produces zero.
+Overlap reads the remaining distance after subtracting the current group's remaining move points. It uses
+`days < otherDays`, equivalent to the original `days + 1 <= otherDays` without overflowing the unreachable
+count. A zero-move other group does not block a target, and a zero-move current group does not claim a
+distant overlapping target. Every later priority adjustment preserves the unreachable rank. No penalty or
+bonus applies to it, so it sorts below every reachable target at every sort and is chosen only when no
+reachable target is valid. Target sorting compares priorities without subtraction. Distance zero stays
+reachable and takes the normal computation, including transport, existing-target and overlap adjustments.
+For every nonzero move count, priority uses the original truncating division with no ceiling adjustment.
+The emulation switch stays off because the original faults where the behavior differs.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.TargetPriorityWithZeroMovesSkipsTheDayPenalty` covers priority. `TargetPriorityTruncatesDaysWithoutRoundingThemUp` pins negative moves and points. `TargetOverlapTreatsAZeroMoveGroupAsUnreachable` covers a zero-move other group, a zero-move current group and the original result for non-positive current points |
+| product tests | `OriginalAIBugTests.TargetPriorityWithZeroMovesIsUnreachableAtAPositiveDistance` covers the unreachable priority at positive distance and the normal priority at distance zero. `ZeroMoveTargetSetupSortsTheUnreachableTargetLast` drives activation with a reachable target beside an unreachable one. `ZeroMoveTargetProcessKeepsTheUnreachableRank` drives completed cooperation, complete recruitment and a production day penalty with and without a reachable target, and checks both the preserved rank and the selected target. `TargetPriorityTruncatesDaysWithoutRoundingThemUp` pins negative moves and points. `TargetOverlapTreatsAZeroMoveGroupAsUnreachable` covers a zero-move other group, a zero-move current group and the original result for non-positive current points |
 | oracle, scenarios, frames | unaffected. The port differs only where the original faults on a zero-move group |
 | persistence | unaffected. The change adds no stored state |
 
@@ -879,7 +883,7 @@ configured number. Under the gate's emulation switch it leaves limit plus one.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.TargetTrimmingKeepsExactlyTheLimit` starts with four targets and a limit of two under both switch states |
+| product tests | `OriginalAIBugTests.TargetTrimmingKeepsExactlyTheLimit` drives target `Activate` with four targets and a limit of two under both switch states |
 | oracle, scenarios, frames | emulated. The extra target can change later target selection |
 | persistence | unaffected. The change adds no stored state |
 
@@ -893,7 +897,7 @@ redrawn as in the original.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.WanderResumeAcceptsColumnZero` pins columns zero and one under both switch states |
+| product tests | `OriginalAIBugTests.WanderResumeAcceptsColumnZero` drives the wander `Process` state selection for columns zero and one under both switch states |
 | oracle, scenarios, frames | emulated. Redrawing a target consumes the random stream and changes independent-group movement |
 | persistence | unaffected. The change adds no stored state |
 

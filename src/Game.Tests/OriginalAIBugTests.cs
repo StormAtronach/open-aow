@@ -2,7 +2,9 @@ using Aow.Engine.Nodes;
 using Aow.Game.AI;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
+using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Abilities.Passive;
 using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -59,17 +61,23 @@ public sealed class OriginalAIBugTests
     public void TheNextTransportGapUsesItsOwnDestination(bool emulatesOriginalBugs, int expectedX)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
-        using AIMoveControlSettings settings = new(null)
-        {
-            Holder = EngineFixture.Engine,
-            TransportSource = new MapCoordinate(10, 11, 0),
-            TransportDestination = new MapCoordinate(20, 21, 0),
-        };
+        using MapScope map = new();
+        using AIMoveControlSettings settings = new(null) { Holder = EngineFixture.Engine };
+        using AIMoveControl control = new(null) { Holder = EngineFixture.Engine };
+        control.Initialize(settings);
+        settings.TransportSource = new MapCoordinate(10, 11, 0);
+        settings.TransportDestination = new MapCoordinate(20, 21, 0);
+        SetField(control, name: "_state", value: 2);
+        SetField(control, name: "_multipleTransportGaps", value: true);
+        MoveControlSettings pathSettings = GetField<MoveControlSettings>(control, name: "_pathSettings");
+        pathSettings.SetSourcePosition(0, 0, level: 0);
+        pathSettings.SetDestinationPosition(0, 0, level: 0);
+        SetField(map.Map.AIExecutor, name: "_processTimeUsed", value: 4_999);
 
-        MapCoordinate destination = AIMoveControl.GetNextTransportDestination(settings);
+        control.ProcessTransporterCanMove();
 
-        Assert.Equal(expectedX, actual: destination.X);
-        Assert.Equal(emulatesOriginalBugs ? 11 : 21, actual: destination.Y);
+        Assert.Equal(expectedX, actual: pathSettings.Destination.X);
+        Assert.Equal(emulatesOriginalBugs ? 11 : 21, actual: pathSettings.Destination.Y);
     }
 
     [Theory]
@@ -191,12 +199,59 @@ public sealed class OriginalAIBugTests
     }
 
     [Theory]
-    [InlineData(false, 3)]
-    [InlineData(true, 2)]
-    public void ProductionRandomDrawIncludesTheLastCandidate(bool emulatesOriginalBugs, int expectedCount)
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public void ProductionRandomDrawIncludesTheLastCandidate(bool emulatesOriginalBugs, int expectedMovePoints)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
-        Assert.Equal(expectedCount, actual: AIGroupProductionControl.ProductionCandidateDrawCount(lastEligibleIndex: 2));
+        using GamePack pack = GamePack.Create(null, holder: EngineFixture.Engine);
+        using IDisposable packScope = EngineFixture.UsePack(pack);
+        pack.AbilityControl.RegisterAbility(PassiveAbilities.CreateMovementAbility(AbilityId.Walking, name: "Walking", moveTypes: MoveTypes.Walking, engine: EngineFixture.Engine));
+        pack.AbilityControl.RegisterAbility(new StrikeAbility(null, holder: EngineFixture.Engine));
+        pack.AbilityControl.RegisterAbility(new TransportAbility(null!, holder: EngineFixture.Engine));
+        UnitResource resource = new(null) { Holder = EngineFixture.Engine };
+        SetField(resource, name: "<Alignment>k__BackingField", value: Alignment.Good);
+        _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Walking);
+        _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Strike);
+        resource.SetOwner(pack.UnitResources);
+        RaceResource raceResource = new(null!) { Holder = EngineFixture.Engine };
+        SetField(raceResource, name: "<Alignments>k__BackingField", value: AlignmentTables.GoodAlignments);
+        raceResource.SetOwner(pack.RaceResources);
+        using MapScope map = new();
+        map.Map.Races.Update();
+        map.Map.Races.ResetDefaultRelations();
+        map.Map.Races.ResetPlayerRelations();
+        map.Map.Races.GetRace(0)!.SetPlayerRelationValue(PlayerId.FromInt32(1), value: 100);
+        map.Map.DefendersSeed = 25;
+        DelphiRandom.RandSeed = 25;
+        using AIGroupControl groupControl = CreateGroupControl();
+        groupControl.Group.Player = PlayerId.FromInt32(1);
+        groupControl.Group.IndependentRelation = 0;
+        using FreeProductionControl firstControl = new(null) { Holder = EngineFixture.Engine };
+        using FreeProductionControl secondControl = new(null) { Holder = EngineFixture.Engine };
+        using FreeProductionControl thirdControl = new(null) { Holder = EngineFixture.Engine };
+        AddProductionLocation(groupControl, productionControl: firstControl, movePoints: 0);
+        AddProductionLocation(groupControl, productionControl: secondControl, movePoints: 1);
+        AddProductionLocation(groupControl, productionControl: thirdControl, movePoints: 2);
+        using AIGroupProductionControl production = new(null) { Holder = EngineFixture.Engine };
+        production.Reset();
+        SetField(production, name: "_priorityRange", value: 100);
+        production.ProduceStrength = 1;
+        _ = production.Activate(groupControl);
+        production.Mode = AIGroupProductionControlMode.None;
+
+        map.Map.SynchronizeBegin();
+        try
+        {
+            _ = production.Process();
+        }
+        finally
+        {
+            map.Map.SynchronizeEnd();
+        }
+
+        AIGroupUnitProduction selectedProduction = Assert.Single(production.Productions!);
+        Assert.Equal(expectedMovePoints, actual: selectedProduction.ProductionLocation!.MovePoints);
     }
 
     [Theory]
@@ -239,18 +294,39 @@ public sealed class OriginalAIBugTests
     }
 
     [Theory]
-    [InlineData(5, 2, false, 5)]
-    [InlineData(5, 2, true, 2)]
-    [InlineData(2, 5, false, 5)]
-    [InlineData(2, 5, true, 5)]
-    public void CooperationUsesTheStrongerAdvantage(int firstAdvantage, int secondAdvantage, bool emulatesOriginalBugs, int expectedAdvantage)
+    [InlineData(22, 18, false, true)]
+    [InlineData(22, 18, true, false)]
+    [InlineData(18, 22, false, true)]
+    [InlineData(18, 22, true, true)]
+    public void CooperationUsesTheStrongerAdvantage(int firstAdvantage, int secondAdvantage, bool emulatesOriginalBugs, bool expectedValid)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
-        Assert.Equal(expectedAdvantage, actual: AIGroupCooperationControl.SelectCooperationAdvantage(firstAdvantage, advantage2: secondAdvantage));
+        using MapScope map = new();
+        AddBattleStrength(map, location: new MapCoordinate(0, 0, 0), strength: firstAdvantage);
+        AddBattleStrength(map, location: new MapCoordinate(20, 20, 0), strength: secondAdvantage);
+        using AIGroupControl groupControl = CreateLocatedGroupControl(new MapCoordinate(20, 20, 0));
+        using AIGroup candidateGroup = CreateLocatedGroup(new MapCoordinate(0, 0, 0));
+        using AIGroupControlTarget target = new(null!) { Holder = EngineFixture.Engine };
+        using AIGroupCooperationControl cooperation = new(null) { Holder = EngineFixture.Engine };
+        _ = cooperation.Setup(groupControl, target);
+        _ = cooperation.Activate(groupControl);
+        AIRecruitmentGroup candidate = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            MovePoints = 100,
+            PathStrength = 1_000,
+        };
+        candidate.SetGroup(candidateGroup);
+
+        bool valid = cooperation.ValidCooperationGroup(candidate);
+
+        Assert.Equal(expectedValid, actual: valid);
     }
 
-    [Fact]
-    public void TargetPriorityWithZeroMovesSkipsTheDayPenalty()
+    [Theory]
+    [InlineData(10, int.MinValue)]
+    [InlineData(0, 100)]
+    public void TargetPriorityWithZeroMovesIsUnreachableAtAPositiveDistance(int movePoints, int expectedPriority)
     {
         using MapScope map = new();
         using AIGroupControl groupControl = CreateGroupControl(moves: 0);
@@ -260,11 +336,124 @@ public sealed class OriginalAIBugTests
         using AIGroupControlTarget target = new(null!)
         {
             Holder = EngineFixture.Engine,
-            MovePoints = 10,
+            MovePoints = movePoints,
             Data = new AITargetData { Priority = 100 },
         };
 
-        Assert.Equal(100, actual: selector.GetTargetSetupPriority(target));
+        Assert.Equal(expectedPriority, actual: selector.GetTargetSetupPriority(target));
+    }
+
+    [Fact]
+    public void ZeroMoveTargetSetupSortsTheUnreachableTargetLast()
+    {
+        using MapScope map = new();
+        MapField field = map.Map.MapContainer!.GetField(0, 0, level: 0);
+        _ = field.AddHexSprite(new AITargetSprite { Holder = EngineFixture.Engine }, hexNumber: 0);
+        using AIGroupControl groupControl = CreateGroupControl(moves: 0);
+        AIGroupControlTarget reachableTarget = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            Location = new MapCoordinate(0, 0, 0),
+            MovePoints = 0,
+        };
+        groupControl.Targets.Add(reachableTarget);
+        AIGroupControlTarget unreachableTarget = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            Location = new MapCoordinate(0, 0, 0),
+            MovePoints = 10,
+        };
+        groupControl.Targets.Add(unreachableTarget);
+        using AIGroupTargetSelector selector = new(null) { Holder = EngineFixture.Engine };
+        SetField(selector, name: "<GroupControl>k__BackingField", value: groupControl);
+        selector.Reset();
+
+        _ = selector.Activate(groupControl);
+
+        Assert.Equal(int.MinValue, actual: unreachableTarget.DataA);
+        Assert.Same(reachableTarget, groupControl.Targets.GetTargets(0));
+        Assert.Same(unreachableTarget, groupControl.Targets.GetTargets(1));
+    }
+
+    [Theory]
+    [InlineData(AIGroupTargetingModes.Cooperate, false)]
+    [InlineData(AIGroupTargetingModes.Cooperate, true)]
+    [InlineData(AIGroupTargetingModes.Recruit, false)]
+    [InlineData(AIGroupTargetingModes.Recruit, true)]
+    [InlineData(AIGroupTargetingModes.Produce, false)]
+    [InlineData(AIGroupTargetingModes.Produce, true)]
+    public void ZeroMoveTargetProcessKeepsTheUnreachableRank(AIGroupTargetingModes targetingMode, bool includeReachableTarget)
+    {
+        using GamePack pack = GamePack.Create(null, holder: EngineFixture.Engine);
+        using IDisposable packScope = EngineFixture.UsePack(pack);
+        pack.AbilityControl.RegisterAbility(PassiveAbilities.CreateMovementAbility(AbilityId.Walking, name: "Walking", moveTypes: MoveTypes.Walking, engine: EngineFixture.Engine));
+        pack.AbilityControl.RegisterAbility(new StrikeAbility(null, holder: EngineFixture.Engine));
+        pack.AbilityControl.RegisterAbility(new TransportAbility(null!, holder: EngineFixture.Engine));
+        UnitResource resource = new(null) { Holder = EngineFixture.Engine };
+        SetField(resource, name: "<Alignment>k__BackingField", value: Alignment.Good);
+        _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Walking);
+        _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Strike);
+        resource.SetOwner(pack.UnitResources);
+        RaceResource raceResource = new(null!) { Holder = EngineFixture.Engine };
+        SetField(raceResource, name: "<Alignments>k__BackingField", value: AlignmentTables.GoodAlignments);
+        raceResource.SetOwner(pack.RaceResources);
+        using MapScope map = new();
+        map.Map.Races.Update();
+        map.Map.Races.ResetDefaultRelations();
+        map.Map.Races.ResetPlayerRelations();
+        map.Map.Races.GetRace(0)!.SetPlayerRelationValue(PlayerId.FromInt32(1), value: 100);
+        map.Map.DefendersSeed = 25;
+        DelphiRandom.RandSeed = 25;
+        MapField field = map.Map.MapContainer!.GetField(0, 0, level: 0);
+        _ = field.AddHexSprite(new AITargetSprite { Holder = EngineFixture.Engine }, hexNumber: 0);
+        AddBattleStrength(map, location: new MapCoordinate(0, 0, 0), strength: 1);
+        using AIGroupControl groupControl = CreateGroupControl(moves: 0);
+        using AIGroup candidateGroup = CreateLocatedGroup(new MapCoordinate(0, 0, 0));
+        AIRecruitmentGroup recruitmentGroup = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            Location = new MapCoordinate(0, 0, 0),
+        };
+        recruitmentGroup.SetGroup(candidateGroup);
+        groupControl.RecruitmentGroups.Add(recruitmentGroup);
+        using FreeProductionControl productionControl = new(null) { Holder = EngineFixture.Engine, ProductionTime = 1 };
+        if (targetingMode == AIGroupTargetingModes.Produce)
+        {
+            AddProductionLocation(groupControl, productionControl, movePoints: 0);
+        }
+
+        AIGroupControlTarget unreachableTarget = new(null!)
+        {
+            Holder = EngineFixture.Engine,
+            Location = new MapCoordinate(0, 0, 0),
+            MovePoints = 10,
+        };
+        groupControl.Targets.Add(unreachableTarget);
+        AIGroupControlTarget? reachableTarget = null;
+        if (includeReachableTarget)
+        {
+            reachableTarget = new AIGroupControlTarget(null!)
+            {
+                Holder = EngineFixture.Engine,
+                Location = new MapCoordinate(0, 0, 0),
+                MovePoints = 0,
+            };
+            groupControl.Targets.Add(reachableTarget);
+        }
+
+        using AIGroupTargetSelector selector = new(null) { Holder = EngineFixture.Engine };
+        selector.Reset();
+        selector.Mode = targetingMode;
+        _ = selector.Activate(groupControl);
+        for (int step = 0; step < 100 && selector.State != 20 && selector.State != -1; step++)
+        {
+            _ = selector.Process();
+        }
+
+        Assert.Equal(20, actual: selector.State);
+        Assert.Equal(int.MinValue, actual: unreachableTarget.DataA);
+        AIGroupControlTarget selectedTarget = GetField<AIGroupControlTarget>(selector, name: "_target");
+        Assert.Same(includeReachableTarget ? reachableTarget : unreachableTarget, selectedTarget);
     }
 
     [Fact]
@@ -334,29 +523,50 @@ public sealed class OriginalAIBugTests
     public void TargetTrimmingKeepsExactlyTheLimit(bool emulatesOriginalBugs, int expectedCount)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
+        using MapScope map = new();
         using AIGroupControl groupControl = CreateGroupControl();
         using AIGroupTargetSelector selector = new(null) { Holder = EngineFixture.Engine };
         SetField(selector, name: "<GroupControl>k__BackingField", value: groupControl);
         SetField(selector, name: "_targetLimit", value: 2);
+        MapField field = map.Map.MapContainer!.GetField(0, 0, level: 0);
+        _ = field.AddHexSprite(new AITargetSprite { Holder = EngineFixture.Engine }, hexNumber: 0);
         for (int i = 0; i < 4; i++)
         {
-            groupControl.Targets.Add(new AIGroupControlTarget(null!) { Holder = EngineFixture.Engine });
+            groupControl.Targets.Add(new AIGroupControlTarget(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(0, 0, 0) });
         }
 
-        selector.TrimTargetsToLimit();
+        _ = selector.Activate(groupControl);
 
         Assert.Equal(expectedCount, actual: groupControl.Targets.Count);
     }
 
     [Theory]
-    [InlineData(0, false, true)]
-    [InlineData(0, true, false)]
-    [InlineData(1, false, true)]
-    [InlineData(1, true, true)]
-    public void WanderResumeAcceptsColumnZero(int x, bool emulatesOriginalBugs, bool expectedValid)
+    [InlineData(0, false, 2)]
+    [InlineData(0, true, 1)]
+    [InlineData(1, false, 2)]
+    [InlineData(1, true, 2)]
+    public void WanderResumeAcceptsColumnZero(int x, bool emulatesOriginalBugs, int expectedState)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
-        Assert.Equal(expectedValid, actual: AIGroupWanderControl.WanderTargetColumnIsValid(new MapCoordinate((sbyte)x, 1, 0)));
+        using MapScope map = new();
+        using AIGroupControl groupControl = CreateGroupControl();
+        groupControl.Group.TargetLocation = new MapCoordinate((sbyte)x, 1, 0);
+        groupControl.Group.TargetMode = 1;
+        using AIGroupWanderControl wander = new(null) { Holder = EngineFixture.Engine };
+        _ = wander.Activate(groupControl);
+        MoveControl previousMoveControl = map.Map.MoveControl;
+        using WanderMoveControl moveControl = new(map.Map);
+        SetField(map.Map, name: "<MoveControl>k__BackingField", value: moveControl);
+        try
+        {
+            _ = wander.Process();
+        }
+        finally
+        {
+            SetField(map.Map, name: "<MoveControl>k__BackingField", value: previousMoveControl);
+        }
+
+        Assert.Equal(expectedState, actual: wander.State);
     }
 
     private static void QueueMoveWithoutArmy(AIMoveExecutor executor, AIMoveExecutorUnit entry)
@@ -388,10 +598,42 @@ public sealed class OriginalAIBugTests
         _ = item.Release();
     }
 
+    private static void AddProductionLocation(AIGroupControl groupControl, ProductionControl productionControl, int movePoints)
+    {
+        productionControl.UnitProductions.Add(0, researched: true);
+        AIGroupProductionLocation location = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            ProductionControl = productionControl,
+            MovePoints = movePoints,
+        };
+        groupControl.ProductionLocations.Add(location);
+    }
+
+    private static void AddBattleStrength(MapScope map, MapCoordinate location, int strength)
+    {
+        MapField field = map.Map.MapContainer!.GetFieldMapCoordinate(location);
+        _ = field.AddHexSprite(new BattleStrengthSprite(strength) { Holder = EngineFixture.Engine }, hexNumber: 0);
+        field.FieldFlags |= MapField.BattleFieldInfoFlag;
+    }
+
     private static AIGroupControl CreateGroupControl(int moves = 10)
     {
         AIGroup group = CreateGroup(moves);
         return new AIGroupControl(null!) { Holder = EngineFixture.Engine, Group = group };
+    }
+
+    private static AIGroupControl CreateLocatedGroupControl(MapCoordinate location)
+        => new(null!) { Holder = EngineFixture.Engine, Group = CreateLocatedGroup(location) };
+
+    private static AIGroup CreateLocatedGroup(MapCoordinate location)
+    {
+        LocatedAIGroup group = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.FromInt32(1), LocationValue = location };
+        TestUnit unit = CreateUnit();
+        unit.Player = group.Player;
+        _ = group.AddUnit(unit);
+        _ = unit.Release();
+        return group;
     }
 
     private static AIGroup CreateGroup(int moves = 10)
@@ -446,6 +688,58 @@ public sealed class OriginalAIBugTests
         }
     }
 
+    private sealed class LocatedAIGroup(CustomNode? owner) : AIGroup(owner)
+    {
+        public MapCoordinate LocationValue { get; init; }
+
+        public override MapCoordinate GetLocation() => LocationValue;
+
+        public override bool CooperateWithGroup(AIGroup group, AIGroupControlTarget target) => true;
+
+        public override bool GetRecruitableUnits(AIGroup recruiter, UnitUserList units, UnitUserList recruitable)
+        {
+            _ = recruitable.AddUnits(units.Units);
+            return true;
+        }
+    }
+
+    private sealed class WanderMoveControl(GameMap owner) : MoveControl(owner)
+    {
+        public override void ProcessMove(MoveControlSettings settings)
+        {
+            settings.SetupMovePointData(24, 24, levelCount: 1);
+            settings.SetupLevel(level: 0);
+            settings.SetMovePoints(0, 1, level: 0, value: 1);
+            settings.SetMovePoints(1, 1, level: 0, value: 1);
+        }
+    }
+
+    private sealed class AITargetSprite() : HexSprite(null!), IAITarget
+    {
+        public bool? UpdateAITarget(AITargetQuery query, MapFieldVisit visit)
+        {
+            query.Data = new AITargetData { Priority = 100 };
+            return null;
+        }
+    }
+
+    private sealed class BattleStrengthSprite(int strength) : HexSprite(null!), IBattleFieldInfoSource
+    {
+        public BattleFieldStrength GetBattleFieldStrength(in BattleFieldInfo info, MapFieldVisit visit)
+            => new(FriendlyStrength: 0, Strength: strength);
+    }
+
+    private sealed class FreeProductionControl(CustomNode? owner) : ProductionControl(owner)
+    {
+        public int ProductionTime { get; init; }
+
+        public override int UnitProductionGold(int index) => 0;
+
+        public override int UnitProductionGoldUpkeep(int index) => 0;
+
+        public override int UnitProductionTime(int index) => ProductionTime;
+    }
+
     private sealed class ResearchProductionControl(CustomNode? owner) : ProductionControl(owner)
     {
         public int ResearchCalls { get; private set; }
@@ -472,9 +766,9 @@ public sealed class OriginalAIBugTests
             MapContainer container = new(Map) { Holder = EngineFixture.Engine, Map = Map };
             Map.MapContainer = container;
             MapLevel level = new(container) { Holder = EngineFixture.Engine, HexLevel = 0 };
-            level.CreateMapFieldList(1, 1);
-            container.Width = 1;
-            container.Height = 1;
+            level.CreateMapFieldList(24, 24);
+            container.Width = 24;
+            container.Height = 24;
             container.LevelCount = 1;
             IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
             Map.Players[1].PlayerIndex = PlayerId.FromInt32(1);
