@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -17,7 +18,13 @@ namespace Aow.Game.Tests;
 /// </summary>
 public static class SdlWindowTestHost
 {
-    private const string Variable = "AOW_SDL_WINDOW_TEST";
+    private const string DispatchKeyVariable = "AOW_SDL_WINDOW_TEST";
+
+    // TerminateProcess uses this exit code.
+    private const int WindowsTerminateExitCode = -1;
+
+    // A signal death is 128 plus the signal number. SIGKILL is 9.
+    private const int UnixSignalKillExitCode = 128 + 9;
 
     // Under the 360 second waits of the tests that start this host from an isolated vstest process.
     private const int TimeoutMilliseconds = 300_000;
@@ -51,10 +58,10 @@ public static class SdlWindowTestHost
     /// </summary>
     internal static bool Dispatch(Type type, string methodName, ITestOutputHelper? output, params object[] arguments)
     {
-        string key = Key(type, methodName, arguments);
+        string key = Key(type, methodName: methodName, arguments: arguments);
         if (s_onHostMainThread)
         {
-            return Environment.GetEnvironmentVariable(Variable) == key
+            return Environment.GetEnvironmentVariable(DispatchKeyVariable) == key
                 ? false
                 : throw new InvalidOperationException($"The SDL window test host was asked for {type.FullName}.{methodName} and the dispatch key does not match.");
         }
@@ -81,13 +88,13 @@ public static class SdlWindowTestHost
             start.ArgumentList.Add(Serialize(argument));
         }
 
-        start.Environment[Variable] = key;
+        start.Environment[DispatchKeyVariable] = key;
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("The SDL window test host did not start.");
         Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
         Task<string> errorTask = process.StandardError.ReadToEndAsync();
-        if (!process.WaitForExit(TimeoutMilliseconds))
+        if (!process.WaitForExit(TimeoutMilliseconds)
+            && StopAfterTimedWait(process, reportedStillRunning: child => !child.HasExited))
         {
-            process.Kill(entireProcessTree: true);
             process.WaitForExit();
             string partial = ReadCaptured(outputTask, error: errorTask);
             Assert.Fail("SDL window test host timed out." + Environment.NewLine + partial);
@@ -108,11 +115,63 @@ public static class SdlWindowTestHost
         return true;
     }
 
+    /// <summary>
+    /// Stops a child that the timed wait reported as still running. Returns true when this call
+    /// stopped the child. The caller then reports a timeout. Returns false when the child exited
+    /// on its own before the stop. The caller then reports the child's own result.
+    /// <paramref name="reportedStillRunning"/> lets a test report the child as still running after
+    /// the child has already exited, which is the race between the timed wait and the stop.
+    /// </summary>
+    internal static bool StopAfterTimedWait(Process process, Func<Process, bool> reportedStillRunning)
+    {
+        if (!reportedStillRunning(process))
+        {
+            return false;
+        }
+
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (Exception exception) when (StopFailedBecauseExited(process, exception: exception))
+        {
+            // The child exited before the stop. The caller reports the child's own result.
+        }
+
+        process.WaitForExit();
+        return process.ExitCode is WindowsTerminateExitCode or UnixSignalKillExitCode;
+    }
+
+    // An exception from Kill after the child has exited is the race. The exit code stays the child's.
+    private static bool StopFailedBecauseExited(Process process, Exception exception)
+    {
+        if (exception is not (InvalidOperationException or Win32Exception or AggregateException))
+        {
+            return false;
+        }
+
+        if (exception is AggregateException aggregate
+            && aggregate.InnerExceptions.Any(innerException =>
+                innerException is not (InvalidOperationException or Win32Exception)))
+        {
+            return false;
+        }
+
+        try
+        {
+            return process.HasExited;
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
+        }
+    }
+
     private static int Run(string typeName, string methodName, string[] values)
     {
         Type type = typeof(SdlWindowTestHost).Assembly.GetType(typeName, throwOnError: false)
             ?? throw new InvalidOperationException($"SDL window test type {typeName} was not found.");
-        MethodInfo method = RequireMethod(type, methodName, argumentCount: values.Length);
+        MethodInfo method = RequireMethod(type, methodName: methodName, argumentCount: values.Length);
         if (DisplayProbe.MissingDisplayReason is string missing)
         {
             Console.WriteLine(missing);
@@ -127,7 +186,9 @@ public static class SdlWindowTestHost
 
         s_onHostMainThread = true;
         object instance = CreateInstance(type, output: new HostOutput());
-        object? result = method.Invoke(instance, parameters: ConvertArguments(method, values));
+        // A routed test body does not yield after the dispatch guard, because a continuation on a
+        // pool thread leaves the main thread macOS needs.
+        object? result = method.Invoke(instance, parameters: ConvertArguments(method, values: values));
         if (result is Task task)
         {
             task.GetAwaiter().GetResult();

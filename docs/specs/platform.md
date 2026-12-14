@@ -97,12 +97,14 @@ from the embedded PNG, and then the host shows the window. A driver that decline
 the fact and continues. The headless host (section 10) creates no window and is unaffected.
 
 Window tests that open an SDL window run that work in their own process. The process entry point
-is the process main thread. SDL 3.5.0 `Cocoa_CreateDevice` returns null off that thread, and
+runs on the process main thread. SDL 3.5.0 `Cocoa_CreateDevice` returns null off that thread, and
 `SDL_Init` then reports that no video device is available. xUnit 2.9 runs test methods on worker
 threads, and the test host keeps its own main thread inside the runner. The same process is used
 on Windows, Linux and macOS. A machine with no display skips these tests, and the skip reason
-names the missing display. A display that is present and whose video init fails is a test failure.
-The failure names SDL's error, the platform and whether the caller is the process main thread.
+names the missing display. A set `DISPLAY` or `WAYLAND_DISPLAY` counts as a configured display,
+and a configured display that fails is a failure the run shows. A display that is present and
+whose video init fails is a test failure. The failure names SDL's error, the platform and whether
+the caller is the process main thread.
 
 `--fullscreen` forces full screen for that run and `--windowed` forces a window. With neither
 flag the saved `Display Mode` decides (section 8). The two flags together are refused. The

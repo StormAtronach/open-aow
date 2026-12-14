@@ -5,6 +5,12 @@ namespace Aow.Game.Tests;
 /// <summary>
 /// Whether this machine has a display. The probe does not call SDL. A missing display skips a
 /// window test. A display that fails video init is a failure, reported by the window-test host.
+/// On macOS a failed <c>CGGetOnlineDisplayList</c> call means the process has no WindowServer
+/// connection, so it has no display it can use. The tests skip, and the skip reason names the
+/// query and its CGError value. A successful query with a count of zero skips because CoreGraphics
+/// reports no online display. A present display that then fails SDL video init is a failure.
+/// On Linux a set <c>DISPLAY</c> or <c>WAYLAND_DISPLAY</c> counts as a configured display, and a
+/// configured display that fails is a failure the run shows.
 /// </summary>
 internal static class DisplayProbe
 {
@@ -33,9 +39,13 @@ internal static class DisplayProbe
 
         if (OperatingSystem.IsMacOS())
         {
-            // A failed query is not a skip. Video init then fails with the host's diagnostic.
-            int status = OnlineDisplayCount(maxDisplays: 0, onlineDisplays: 0, displayCount: out uint count);
-            if (status == 0 && count == 0)
+            int cgError = OnlineDisplayCount(maxDisplays: 0, onlineDisplays: 0, displayCount: out uint displayCount);
+            if (cgError != 0)
+            {
+                return $"no display: CGGetOnlineDisplayList failed with CGError {cgError}";
+            }
+
+            if (displayCount == 0)
             {
                 return "no display: CoreGraphics reports no online display";
             }
