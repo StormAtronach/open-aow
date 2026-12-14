@@ -113,7 +113,11 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
                     int sideB = _sideB[i];
                     HexGeometry.CenterHexNumberToHex(Owner.HexX, Owner.HexY, hexNumber: sideB, ref hexX, ref hexY);
                     mapField = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, Owner.HexLevel);
-                    ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: mapField, movePoints: ((MoveControl)info.Sender).MovePointTable[mapField.TerrainNumber][mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay]);
+                    // A far field with no terrain is not a destination. ExecuteExternalMove treats a cost of -1 as the source points.
+                    if (mapField.TerrainNumber >= 0)
+                    {
+                        ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: mapField, movePoints: ((MoveControl)info.Sender).MovePointTable.CostOf(mapField.TerrainNumber, overlayIndex: mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay));
+                    }
                 }
             }
             else
@@ -125,7 +129,10 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
                         int sideA = _sideA[i];
                         HexGeometry.CenterHexNumberToHex(Owner.HexX, Owner.HexY, hexNumber: sideA, ref hexX, ref hexY);
                         mapField = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, Owner.HexLevel);
-                        ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: mapField, movePoints: ((MoveControl)info.Sender).MovePointTable[mapField.TerrainNumber][mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay]);
+                        if (mapField.TerrainNumber >= 0)
+                        {
+                            ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: mapField, movePoints: ((MoveControl)info.Sender).MovePointTable.CostOf(mapField.TerrainNumber, overlayIndex: mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay));
+                        }
                     }
                 }
             }

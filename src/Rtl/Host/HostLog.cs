@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 
@@ -66,9 +67,9 @@ public static partial class HostLog
     public static void FallbackAtCallSite(ILogger logger, Exception error, [CallerMemberName] string location = "") => Safe(() => FallbackAtCallSiteCore(logger, error: error, location: location));
 
     [LoggerMessage(EventId = 35512, Level = LogLevel.Warning, Message = "Catch dialog in {Location}: {Text}")]
-    private static partial void CatchDialogAtCallSiteCore(ILogger logger, string text, [CallerMemberName] string location = "");
+    private static partial void CatchDialogAtCallSiteCore(ILogger logger, string text, Exception? error = null, [CallerMemberName] string location = "");
 
-    public static void CatchDialogAtCallSite(ILogger logger, string text, [CallerMemberName] string location = "") => Safe(() => CatchDialogAtCallSiteCore(logger, text: text, location: location));
+    public static void CatchDialogAtCallSite(ILogger logger, string text, Exception? error = null, [CallerMemberName] string location = "") => Safe(() => CatchDialogAtCallSiteCore(logger, text: text, error: error, location: location));
 
     [LoggerMessage(EventId = 35513, Level = LogLevel.Warning, Message = "{Text} in {Location}")]
     private static partial void FallbackWithTextCore(ILogger logger, Exception error, string text, string location);
@@ -121,6 +122,54 @@ public static partial class HostLog
     /// <summary>A later throw of an AI action instance that already reported (issue 516).</summary>
     public static void AIActionFailedAgain(ILogger logger, Exception error, int player, string location)
         => Safe(() => AIActionFailedAgainCore(logger, error: error, player: player, location: location));
+
+    [LoggerMessage(EventId = 35521, Level = LogLevel.Error, Message = "{Text}")]
+    private static partial void CaughtFailureCore(ILogger logger, Exception error, string text);
+
+    /// <summary>A catch kept the original dialog or message and the exception object is now on the log (issue 534).</summary>
+    public static void CaughtFailure(ILogger logger, Exception error, string text) => Safe(() => CaughtFailureCore(logger, error: error, text: text));
+
+    [LoggerMessage(EventId = 35522, Level = LogLevel.Debug, Message = "{Text}")]
+    private static partial void CaughtFailureAgainCore(ILogger logger, Exception error, string text);
+
+    /// <summary>The same call already reported this failure. A later catch logs it and shows no second dialog (issue 534).</summary>
+    public static void CaughtFailureAgain(ILogger logger, Exception error, string text) => Safe(() => CaughtFailureAgainCore(logger, error: error, text: text));
+
+    // A draw, a dialog raiser, or a BattleAI evaluation can enter the same catch on later frames.
+    // The first failure of a site and exception type is an error. A repeat of that pair is debug.
+    private static readonly Lock s_caughtFailureSitesGate = new();
+
+    private static readonly HashSet<string> s_caughtFailureSites = [];
+
+    public static void CaughtFailureAtSite(ILogger logger, Exception error, string text, string? site = null, [CallerFilePath] string path = "", [CallerLineNumber] int line = 0)
+    {
+        string location = site ?? (path + ":" + line.ToString(CultureInfo.InvariantCulture));
+        string typeName = error.GetType().FullName ?? error.GetType().Name;
+        string key = location + ":" + typeName;
+        bool first;
+        lock (s_caughtFailureSitesGate)
+        {
+            first = s_caughtFailureSites.Add(key);
+        }
+
+        if (first)
+        {
+            CaughtFailure(logger, error: error, text: text);
+        }
+        else
+        {
+            CaughtFailureAgain(logger, error: error, text: text);
+        }
+    }
+
+    /// <summary>Clears the per-game site guard. The next game logs the first failure of a site at error again (issue 534).</summary>
+    public static void ResetCaughtFailureSites()
+    {
+        lock (s_caughtFailureSitesGate)
+        {
+            s_caughtFailureSites.Clear();
+        }
+    }
 
     private static void Safe(Action log)
     {

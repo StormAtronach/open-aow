@@ -287,7 +287,7 @@ public class AIGroupTargetSelector : AIGroupTask
                             int movePointsMin = GroupControl.Group.GetMovePointsMin();
                             if (_target.MovePoints < movePointsMin)
                             {
-                                _priority += Priorities.ImmediateBonus;
+                                AddPriority(Priorities.ImmediateBonus);
                             }
 
                             TargetProcessed();
@@ -304,7 +304,7 @@ public class AIGroupTargetSelector : AIGroupTask
                     if (_cooperation.Complete)
                     {
                         _target.Status |= AIGroupTargetFlags.Valid | AIGroupTargetFlags.Cooperate;
-                        _priority += Priorities.CompleteCooperationPenalty;
+                        AddPriority(Priorities.CompleteCooperationPenalty);
                         bool condition = _cooperation.GetCooperateMoveDays() == 0;
                         if (condition)
                         {
@@ -314,7 +314,7 @@ public class AIGroupTargetSelector : AIGroupTask
 
                         if (condition)
                         {
-                            _priority += Priorities.ImmediateBonus;
+                            AddPriority(Priorities.ImmediateBonus);
                         }
 
                         TargetProcessed();
@@ -324,7 +324,7 @@ public class AIGroupTargetSelector : AIGroupTask
                         if (_cooperation.Groups.Count != 0)
                         {
                             _target.Status |= AIGroupTargetFlags.Valid | AIGroupTargetFlags.Cooperate;
-                            _priority += Priorities.PartialCooperationPenalty;
+                            AddPriority(Priorities.PartialCooperationPenalty);
                         }
 
                         if (Mode.Contains(AIGroupTargetingModes.Recruit))
@@ -365,7 +365,7 @@ public class AIGroupTargetSelector : AIGroupTask
                     if (_recruitment.Complete)
                     {
                         _target.Status |= AIGroupTargetFlags.Valid | AIGroupTargetFlags.Recruit;
-                        _priority += Priorities.CompleteRecruitmentPenalty;
+                        AddPriority(Priorities.CompleteRecruitmentPenalty);
                         TargetProcessed();
                     }
                     else
@@ -373,7 +373,7 @@ public class AIGroupTargetSelector : AIGroupTask
                         if (_recruitment.Units.Count != 0)
                         {
                             _target.Status |= AIGroupTargetFlags.Recruit;
-                            _priority += Priorities.PartialRecruitmentPenalty;
+                            AddPriority(Priorities.PartialRecruitmentPenalty);
                         }
 
                         if (Mode.Contains(AIGroupTargetingModes.Produce))
@@ -417,7 +417,7 @@ public class AIGroupTargetSelector : AIGroupTask
                         time = _production.GetCompleteProductionTime();
                         if (time > 0)
                         {
-                            _priority += Round(Priorities.ProductionDayPenalty * time);
+                            AddPriority(Round(Priorities.ProductionDayPenalty * time));
                         }
                     }
                     else
@@ -425,11 +425,11 @@ public class AIGroupTargetSelector : AIGroupTask
                         if (_production.Productions.Count != 0)
                         {
                             _target.Status |= AIGroupTargetFlags.Valid | AIGroupTargetFlags.Produce;
-                            _priority += Priorities.PartialProductionPenalty;
+                            AddPriority(Priorities.PartialProductionPenalty);
                             time = _production.GetCompleteProductionTime();
                             if (time > 0)
                             {
-                                _priority += Priorities.ProductionDayPenalty * time;
+                                AddPriority(Priorities.ProductionDayPenalty * time);
                             }
                         }
                     }
@@ -818,7 +818,12 @@ public class AIGroupTargetSelector : AIGroupTask
     {
         int priority = Round((double)target.Data.Priority * Priorities.TargetFactor);
         int movesMin = GroupControl.Group.GetMovesMin();
-        int days = movesMin == 0 ? 0 : (target.MovePoints - 1) / movesMin;
+        int days = movesMin == 0 ? GetMoveDays(target.MovePoints, moves: movesMin) : (target.MovePoints - 1) / movesMin;
+        if (days == int.MaxValue)
+        {
+            return int.MinValue;
+        }
+
         if (days > 0)
         {
             priority += Round(Priorities.MoveDayPenalty * days);
@@ -1163,7 +1168,15 @@ public class AIGroupTargetSelector : AIGroupTask
         return number;
     }
 
-    private static int CompareTargetSetupPriority(AIGroupControlTarget item1, AIGroupControlTarget item2) => item2.DataA - item1.DataA;
+    private void AddPriority(int adjustment)
+    {
+        if (_priority != int.MinValue)
+        {
+            _priority += adjustment;
+        }
+    }
+
+    private static int CompareTargetSetupPriority(AIGroupControlTarget item1, AIGroupControlTarget item2) => item2.DataA.CompareTo(item1.DataA);
 
     private static int GetMoveDays(int points, int moves)
     {
@@ -1176,7 +1189,7 @@ public class AIGroupTargetSelector : AIGroupTask
         return points % moves == 0 ? days : days + 1;
     }
 
-    internal void TrimTargetsToLimit()
+    private void TrimTargetsToLimit()
     {
         for (int i = GroupControl.Targets.Count - 1, last = GateSwitches.EmulateOriginalBugs ? _targetLimit + 1 : _targetLimit; i >= last; i--)
         {

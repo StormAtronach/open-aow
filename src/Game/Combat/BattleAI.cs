@@ -432,7 +432,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         PathStep path5 = path[i];
                         PathStep path6 = path[i];
                         MapField fieldItem = combatMap.MapContainer.MapLevels[0].Field[path6.Location.X, path5.Location.Y];
-                        path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable[fieldItem.TerrainNumber][mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay] };
+                        path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable.CostOf(fieldItem.TerrainNumber, overlayIndex: mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay) };
                         if (wall is not null)
                         {
                             // { The wall lookup uses the current path point and the no-overlay column. }
@@ -441,7 +441,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 PathStep pathY = path[i];
                                 PathStep pathX = path[i];
                                 MapField item = combatMap.MapContainer.MapLevels[0].Field[pathX.Location.X, pathY.Location.Y];
-                                path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable[item.TerrainNumber][-1 - MovementTables.FirstOverlay] };
+                                path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable.CostOf(item.TerrainNumber, overlayIndex: -1 - MovementTables.FirstOverlay) };
                             }
                             else
                             {
@@ -450,7 +450,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     PathStep pathY = path[i];
                                     PathStep pathX = path[i];
                                     MapField item2 = combatMap.MapContainer.MapLevels[0].Field[pathX.Location.X, pathY.Location.Y];
-                                    path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable[item2.TerrainNumber][-1 - MovementTables.FirstOverlay] };
+                                    path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable.CostOf(item2.TerrainNumber, overlayIndex: -1 - MovementTables.FirstOverlay) };
                                 }
                                 else
                                 {
@@ -488,7 +488,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             PathStep pathY = path[i];
                             PathStep pathX = path[i];
                             MapField item2 = combatMap.MapContainer.MapLevels[0].Field[pathX.Location.X, pathY.Location.Y];
-                            path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable[item2.TerrainNumber][-1 - MovementTables.FirstOverlay] };
+                            path.List[i] = path.List[i] with { MoveCost = moveControlSettings.MovePointTable.CostOf(item2.TerrainNumber, overlayIndex: -1 - MovementTables.FirstOverlay) };
                         }
                     }
 
@@ -498,7 +498,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
         }
         catch (Exception exception)
         {
-            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Eval Movepath", caption: NullTerminatedText($"Error - TCAI {unit.Troop.GetName()}"));
+            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Eval Movepath", caption: () => NullTerminatedText($"Error - TCAI {unit.Troop.GetName()}"));
         }
 
         return result;
@@ -1079,7 +1079,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             }
             catch (Exception exception)
             {
-                TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Melee Check", caption: "Error - TCAI ");
+                TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Melee Check", caption: () => "Error - TCAI ");
             }
 
             int hexX = default;
@@ -1627,7 +1627,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         }
                         catch (Exception exception)
                         {
-                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Spell Check", caption: NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"));
+                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Spell Check", caption: () => NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"));
                         }
 
                         break;
@@ -1759,7 +1759,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     }
                                     catch (Exception exception)
                                     {
-                                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Touch Check", caption: NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"));
+                                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Touch Check", caption: () => NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"));
                                     }
                                 }
 
@@ -2047,7 +2047,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 }
                                 catch (Exception exception)
                                 {
-                                    TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Ranged Check", caption: NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"));
+                                    TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Ranged Check", caption: () => NullTerminatedText($"Error - TCAI {ability.Value.ToString(CultureInfo.InvariantCulture)} {SpellIdExtensions.ToOriginal(spell).ToString(CultureInfo.InvariantCulture)}"));
                                 }
 
                                 break;
@@ -2331,7 +2331,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error - TCAI", caption: "Error during Create Unit List");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Create Unit List");
                     }
 
                     break;
@@ -2404,7 +2404,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 }
                                 catch (Exception exception)
                                 {
-                                    TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Eval Enemies", caption: NullTerminatedText($"Error - TCAI {u.Troop.GetName()}"));
+                                    TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Eval Enemies", caption: () => NullTerminatedText($"Error - TCAI {u.Troop.GetName()}"));
                                 }
 
                                 settings = new CombatMoveControlSettings(null) { Holder = Creator.CreationHolder() };
@@ -2494,7 +2494,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 }
                                 catch (Exception exception)
                                 {
-                                    TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Eval Friends", caption: NullTerminatedText($"Error - TCAI {u.Troop.GetName()}"));
+                                    TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Eval Friends", caption: () => NullTerminatedText($"Error - TCAI {u.Troop.GetName()}"));
                                 }
 
                                 if (abilities.Count > 0)
@@ -2585,7 +2585,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             }
                             catch (Exception exception)
                             {
-                                TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error - TCAI ", caption: "Error during Eval Ending");
+                                TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI ", caption: () => "Error during Eval Ending");
                             }
                         }
 
@@ -2593,7 +2593,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error - TCAI", caption: "Error during Create Move List");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Create Move List");
                     }
 
                     break;
@@ -2754,7 +2754,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error - TCAI", caption: "Error during Create WallCrush List");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Create WallCrush List");
                     }
 
                     break;
@@ -2826,7 +2826,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error - TCAI", caption: "Error during Build Group Bonuses");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Build Group Bonuses");
                     }
 
                     break;
@@ -2983,7 +2983,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error - TCAI", caption: "Error during Add Group Bonuses");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Add Group Bonuses");
                     }
 
                     break;
@@ -3217,7 +3217,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error - TCAI", caption: "Error during Execute Moves");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Execute Moves");
                     }
 
                     break;

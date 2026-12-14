@@ -266,7 +266,7 @@ public class AIGroupCooperationControl : AIGroupTask
         }
     }
 
-    internal static int SelectCooperationAdvantage(int advantage1, int advantage2)
+    private static int SelectCooperationAdvantage(int advantage1, int advantage2)
         => GateSwitches.EmulateOriginalBugs ? advantage2 : Math.Max(advantage1, advantage2);
 
     private static int GetBattleFieldStrengthAdvantage(MapCoordinate location, PlayerId? player, int relation, UnitCollection units, int friendlyRadius, int enemyRadius, DamageTypes damageTypes)

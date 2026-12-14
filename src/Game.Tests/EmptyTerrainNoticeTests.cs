@@ -20,12 +20,13 @@ namespace Aow.Game.Tests;
 /// (AoWHex.pas:141) and <c>TCombatHexagon.TerrainChanged</c> (CombatHex.pas:176) test <c>in [0, 6, 14]</c>,
 /// which -1 falls outside. <c>TAbstractHexagon.ChangeTerrain</c> (MAPOBJ.PAS:709),
 /// <c>TAoWHexagon.ChangeTerrain</c> (AoWHex.pas:123) and <c>TAbstractRoad.ChangeTerrain</c> (MAPOBJ.PAS:852)
-/// compare -1 with -1. Every one of them does nothing, so the sprite stays as it was and the field keeps no
-/// terrain. The two senders are the editor's clear-terrain brush (<c>GameMap.ChangeTerrain</c> with -1) and
+/// compare -1 with -1 and do nothing, so the sprite stays and the field keeps no terrain. When the own cell
+/// holds a terrain, those methods call GetRndResource and TList.Get raises at HSEngine.pas:4546
+/// (docs/specs/deviations.md section 56). The port does not raise. The sprite stays and a road stays. The two senders are the editor's clear-terrain brush (<c>GameMap.ChangeTerrain</c> with -1) and
 /// the removal of the object that gave the field its terrain. An army on that field answers
 /// <c>CanChangeTerrain</c> from the stored number (Army.PAS:3063). A proc change over a cleared field hands
-/// the stored number to the callback (HSMAP.PAS:384). A value answer against an empty notice enters
-/// <c>ChangeTerrain</c> and the resource lookup raises on terrain -1. A water notice at a hex
+/// the stored number to the callback (HSMAP.PAS:384). A value answer against an empty notice does not
+/// retarget the sprite. The notice is not a terrain, so the resource stays and the lookup is not read. A water notice at a hex
 /// number other than 0 places that water, and <c>ChangeTerrain</c> at that hex number stays idle.
 /// A proc change over a cleared field runs the product's terrain-changed callback, including the
 /// Ice Storm form after a gate failure restores -1. A walking unit is invalid on terrain -1, so an army
@@ -241,29 +242,40 @@ public sealed class EmptyTerrainNoticeTests
         }
     }
 
-    [Fact(DisplayName = "A value answer against an empty notice reaches the resource lookup")]
-    public void AValueAnswerAgainstAnEmptyNoticeReachesTheResourceLookup()
+    [Fact(DisplayName = "A value answer against an empty notice leaves the resource")]
+    public void AValueAnswerAgainstAnEmptyNoticeLeavesTheResource()
     {
         AbstractHexagonResource resource = new(null!) { Holder = EngineFixture.Engine };
         resource.TerrainList.SetTerrain(0, value: (int)TerrainType.Grass);
         IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
         AbstractHexagon hexagon = new(null!) { Holder = EngineFixture.Engine };
         hexagon.SetResource(resource);
+        AbstractRoadResource roadResource = new(null!) { Holder = EngineFixture.Engine };
+        roadResource.TerrainList.SetTerrain(0, value: (int)TerrainType.Grass);
+        IEngineAttachment.WalkAttachToEngine(roadResource, engine: EngineFixture.Engine);
+        AbstractRoad road = new(null!) { Holder = EngineFixture.Engine };
+        road.SetResource(roadResource);
         try
         {
-            // Grass against an empty notice differs, so the body reads the hex control and looks up
-            // terrain -1 (MAPOBJ.PAS:709, HSEngine.pas:4546). The resource list rejects that index, and the resource stays.
+            // Grass against an empty notice differs (MAPOBJ.PAS:709). Terrain -1 is not a replacement
+            // candidate, so neither sprite is retargeted and a road is not removed.
             HexSpriteTerrainInfo info = new() { HexNumber = 0 };
-            ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => hexagon.ChangeTerrain(info));
-            Assert.Equal("index", exception.ParamName);
+            hexagon.ChangeTerrain(info);
+            road.ChangeTerrain(info);
+            Assert.Same(resource, hexagon.Resource);
+            Assert.Same(roadResource, road.Resource);
+            Assert.Equal((int)TerrainType.Grass, resource.TerrainList.GetTerrain(0).ToOriginal());
+            Assert.Equal((int)TerrainType.Grass, roadResource.TerrainList.GetTerrain(0).ToOriginal());
 
             info.HexNumber = 1;
             hexagon.ChangeTerrain(info);
+            road.ChangeTerrain(info);
             Assert.Same(resource, hexagon.Resource);
-            Assert.Equal((int)TerrainType.Grass, resource.TerrainList.GetTerrain(0).ToOriginal());
+            Assert.Same(roadResource, road.Resource);
         }
         finally
         {
+            road.Dispose();
             hexagon.Dispose();
         }
     }

@@ -685,9 +685,9 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
                 _ = GameHost.MainForm.CloseRequested();
             }
         }
-        catch
+        catch (Exception error)
         {
-            HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: "Error during close");
+            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: "Error during close");
             ShowMessage("Error during close");
         }
     }

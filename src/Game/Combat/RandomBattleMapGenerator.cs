@@ -132,7 +132,9 @@ public sealed class RandomBattleMapGenerator : IDisposable
             i = 1;
             for (; i <= 6; i += 1)
             {
-                if (_terrain[i] is 0 or 15 or 10 or 9)
+                // Issue 548 (docs/specs/deviations.md section 46): a neighbour with no terrain takes the
+                // battle field's terrain before the weights and the resources are read.
+                if (_terrain[i] is -1 or 0 or 15 or 10 or 9)
                 {
                     _terrain[i] = _terrain[0];
                 }
@@ -393,7 +395,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                         }
                     }
 
-                    if (i > 0)
+                    // A sample that is still below 0 is a battle field with no terrain. Skip the weight read.
+                    if (i > 0 && _terrain[i - 1] >= 0)
                     {
                         terrainType = _terrain[i - 1];
                         tag = _tags[i - 1];
@@ -519,7 +522,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                         }
                     }
 
-                    if (i > 0)
+                    // A sample that is still below 0 is a battle field with no terrain. Skip the weight read.
+                    if (i > 0 && _terrain[i - 1] >= 0)
                     {
                         terrainType = _terrain[i - 1];
                         tag = _tags[i - 1];
@@ -640,7 +644,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                 for (int column = 6; column <= 58; column++)
                 {
                     i = shapeBuffer[(row * 65) + column];
-                    if (i > 0)
+                    // A sample that is still below 0 leaves the loaded map terrain in place.
+                    if (i > 0 && _terrain[i - 1] >= 0)
                     {
                         j = terrainBuffer[(row * 65) + column];
                         if (j == 17)

@@ -75,8 +75,9 @@ public sealed class ArnoLine : Control
                 lockedSurface.ClipRectangle = oldClip;
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Draw");
             _ = MessageBox(0, text: "Exception during Draw", caption: $"Error - {Name}", flags: 0);
         }
     }

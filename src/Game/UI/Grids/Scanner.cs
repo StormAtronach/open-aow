@@ -210,8 +210,9 @@ public sealed class Scanner(Component owner) : Control(owner)
                 RaiseDraw(surfDesc: surfaceDescription);
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Draw");
             _ = MessageBox(0, text: "Exception during Draw", caption: $"Error - {Name}", flags: 0);
         }
     }
@@ -665,8 +666,9 @@ public sealed class Scanner(Component owner) : Control(owner)
                 }
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during DrawMap");
             _ = MessageBox(0, text: "Exception during DrawMap", caption: $"Error - {Name}", flags: 0);
         }
     }

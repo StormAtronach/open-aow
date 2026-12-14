@@ -119,6 +119,11 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         }
 
         MoveStatus result = MoveStatus.Moving;
+        bool reported = false;
+        bool strikeReleased = false;
+        bool activationSpent = false;
+        bool moveCancelled = false;
+        bool selectionCleared = false;
         try
         {
             if (_freeStrikeUnit is not null)
@@ -141,7 +146,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                         }
                         catch (Exception exception)
                         {
-                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Start", caption: "Error - TCMoveToken");
+                            Fail(exception, stage: "Start");
                         }
 
                         break;
@@ -151,6 +156,12 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                             if (_freeStrikeUnit.UnitHexSprite.ActionDone)
                             {
                                 RandSeed = GetEngine().StrategicMap.Random(16777215);
+                                if (Strike is not null)
+                                {
+                                    ReleaseStrike(failureEnd: false);
+                                }
+
+                                strikeReleased = false;
                                 Strike = CombatObject.CreateStrikeCombatAction(_freeStrikeUnit, target: Unit, defensive: true);
                                 if (Strike.Damage == 0)
                                 {
@@ -167,7 +178,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                         }
                         catch (Exception exception)
                         {
-                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token InitStrike", caption: "Error - TCMoveToken");
+                            Fail(exception, stage: "InitStrike");
                         }
 
                         break;
@@ -203,7 +214,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                         }
                         catch (Exception exception)
                         {
-                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token ExeStrike", caption: "Error - TCMoveToken");
+                            Fail(exception, stage: "ExeStrike");
                         }
 
                         break;
@@ -223,7 +234,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                         }
                         catch (Exception exception)
                         {
-                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token EndStrike", caption: "Error - TCMoveToken");
+                            Fail(exception, stage: "EndStrike");
                         }
 
                         break;
@@ -249,8 +260,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                                     }
                                 }
 
-                                _ = (Strike?.Release());
-                                Strike = null;
+                                ReleaseStrike(failureEnd: false);
 
                                 _freeStrikeUnit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.Move);
                                 Step = TokenStep.Start;
@@ -260,7 +270,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                         }
                         catch (Exception exception)
                         {
-                            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token End", caption: "Error - TCMoveToken");
+                            Fail(exception, stage: "End");
                         }
 
                         break;
@@ -342,9 +352,62 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 }
             }
 
-            if (result == MoveStatus.Done)
+            if (result == MoveStatus.Done && !reported)
             {
-                if (Unit.GetEnabled() && Unit.CombatPlayer == GetEngine().CombatMap.CurrentCombatPlayer)
+                FinishDone(failureEnd: false);
+            }
+        }
+        catch (Exception exception)
+        {
+            Fail(exception, stage: "");
+        }
+
+        return result;
+
+        // A step flag is set before the body. The normal end lets a throw leave. The failure end
+        // logs that throw at debug and runs the later steps.
+        void RunStep(bool failureEnd, ref bool done, Action body)
+        {
+            if (done)
+            {
+                return;
+            }
+
+            done = true;
+            if (!failureEnd)
+            {
+                body();
+                return;
+            }
+
+            try
+            {
+                body();
+            }
+            catch (Exception cleanupError)
+            {
+                HostLog.CaughtFailureAgain(RtlHost.Logger, error: cleanupError, text: "Error during Token");
+            }
+        }
+
+        void ReleaseStrike(bool failureEnd)
+        {
+            RunStep(failureEnd, done: ref strikeReleased, body: () =>
+            {
+                StrikeCombatAction? held = Strike;
+                Strike = null;
+                if (held is not null)
+                {
+                    _ = held.Release();
+                }
+            });
+        }
+
+        void FinishDone(bool failureEnd)
+        {
+            RunStep(failureEnd, done: ref selectionCleared, body: () =>
+            {
+                if (Unit is not null && Unit.GetEnabled() && Unit.CombatPlayer == GetEngine().CombatMap.CurrentCombatPlayer)
                 {
                     int hexX = Unit.UnitHexSprite.HexX;
                     CombatMap engineCombatMap = GetEngine().CombatMap;
@@ -352,14 +415,32 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                     int hexY = Unit.UnitHexSprite.HexY;
                     engineCombatMap.Players.GetPlayers(engineCombatMap.CurrentCombatPlayer).LastY = hexY;
                 }
-            }
-        }
-        catch (Exception exception)
-        {
-            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token", caption: "Error - TCMoveToken");
+            });
         }
 
-        return result;
+        void Fail(Exception exception, string stage)
+        {
+            string DialogText() => stage.Length == 0 ? "Error during Token" : "Error during Token " + stage;
+            string Caption() => "Error - TCMoveToken";
+            if (exception is TacticalArithmeticOverflowException)
+            {
+                _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
+                return;
+            }
+
+            result = MoveStatus.Done;
+            bool first = !reported;
+            _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
+            if (!first)
+            {
+                return;
+            }
+
+            RunStep(failureEnd: true, done: ref activationSpent, body: () => Unit?.MovePoints = 0);
+            RunStep(failureEnd: true, done: ref moveCancelled, body: () => Unit?.UnitHexSprite?.CancelMove());
+            ReleaseStrike(failureEnd: true);
+            FinishDone(failureEnd: true);
+        }
     }
 
     // CombatTE.pas:220

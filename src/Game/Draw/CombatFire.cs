@@ -48,6 +48,12 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
     {
         if (info.HexNumber == 0)
         {
+            // A negative cost is impassable (docs/specs/deviations.md section 44). The penalty is not added to it.
+            if (moveResult.Code < 0)
+            {
+                return;
+            }
+
             int penalty = ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.FireImmunity)
                 ? 0
                 : ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.FireProtection) ? 10 : 20;

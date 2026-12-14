@@ -87,6 +87,12 @@ public class StructureResource : FixedImageLibraryTerrainMapObjectResource
     // Structur.PAS:1940
     public virtual void Show(int X, int Y, in LockedSurface lockedSurface, Structure structure)
     {
+        // An image index below 0 is in front of the list (docs/specs/deviations.md section 56).
+        if (structure.ImageIndex < 0)
+        {
+            return;
+        }
+
         if (structure.GetSelected() && (GetEngine().StrategicMap.Frame & 0b0110) == 0b0110)
         {
             int index = structure.ImageIndex;

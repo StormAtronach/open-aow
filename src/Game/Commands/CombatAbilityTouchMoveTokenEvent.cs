@@ -42,6 +42,12 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
     public override MoveStatus LastMove()
     {
         MoveStatus result = MoveStatus.Moving;
+        bool reported = false;
+        CombatAction? touchAction = null;
+        bool touchReleased = false;
+        bool strikeReleased = false;
+        bool activationSpent = false;
+        bool selectionCleared = false;
         try
         {
             int i;
@@ -137,7 +143,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token Start", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
+                        Fail(exception, stage: "Start");
                     }
 
                     break;
@@ -152,7 +158,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token StepUp", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
+                        Fail(exception, stage: "StepUp");
                     }
 
                     break;
@@ -214,7 +220,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token InitStrike", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
+                        Fail(exception, stage: "InitStrike");
                     }
 
                     break;
@@ -258,6 +264,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                                     else
                                                     {
                                                         RandSeed = GetEngine().StrategicMap.Random(16777215);
+                                                        strikeReleased = false;
                                                         Strike = CombatObject.CreateStrikeCombatAction(Unit, target: hexSprite.Unit, defensive: true);
                                                         if (Strike.Damage > 0)
                                                         {
@@ -271,8 +278,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                                             Unit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.RoundAttack);
                                                         }
 
-                                                        _ = Strike.Release();
-                                                        Strike = null;
+                                                        ReleaseStrike(failureEnd: false);
                                                     }
                                                 }
                                             }
@@ -295,15 +301,16 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                 else
                                 {
                                     // GetAbility asserts on a negative id. The touch switch did nothing for one, so a negative id stays off that lookup.
-                                    CombatAction? touchAction = AbilityId is { } abilityId && abilityId.Value >= 0
+                                    touchAction = AbilityId is { } abilityId && abilityId.Value >= 0
                                         ? GetEngine().GamePack.AbilityControl[abilityId]?.CreateTouchMoveCombatAction(Unit, target: PreviousUnit)
                                         : null;
                                     if (touchAction is not null)
                                     {
-                                        _successful = touchAction.TouchSucceeded;
-                                        GetEngine().CombatMap.Combat.ExecuteCombatAction(touchAction);
-                                        _ = touchAction.Release();
-                                        if (touchAction is PossessCombatAction)
+                                        CombatAction created = touchAction;
+                                        _successful = created.TouchSucceeded;
+                                        GetEngine().CombatMap.Combat.ExecuteCombatAction(created);
+                                        ReleaseTouch(failureEnd: false);
+                                        if (created is PossessCombatAction)
                                         {
                                             int unitGraphicsResourceIndex = Unit.Troop.UnitGraphicsResourceIndex;
                                             Unit.UnitHexSprite.SetUnitGraphicsResourceIndex(unitGraphicsResourceIndex);
@@ -330,6 +337,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                     if (!_successful && PreviousUnit is not null && PreviousUnit.GetEnabled() && !PreviousUnit.GetLocked() && CombatObject.MeleeDamageTypes(PreviousUnit) != DamageTypes.None && PreviousUnit.Side != Unit.Side)
                                     {
                                         RandSeed = GetEngine().StrategicMap.Random(16777215);
+                                        strikeReleased = false;
                                         Strike = CombatObject.CreateStrikeCombatAction(PreviousUnit, target: Unit, defensive: true);
                                         if (Strike.Damage == 0)
                                         {
@@ -383,7 +391,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token ExeStrike", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
+                        Fail(exception, stage: "ExeStrike");
                     }
 
                     break;
@@ -415,7 +423,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token StrikeBack", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
+                        Fail(exception, stage: "StrikeBack");
                     }
 
                     break;
@@ -442,7 +450,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token ExeStrikeBack", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
+                        Fail(exception, stage: "ExeStrikeBack");
                     }
 
                     break;
@@ -459,9 +467,76 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     break;
             }
 
-            if (result == MoveStatus.Done)
+            if (result == MoveStatus.Done && !reported)
             {
-                if (Unit.GetEnabled())
+                FinishDone(failureEnd: false);
+            }
+        }
+        catch (Exception exception)
+        {
+            Fail(exception, stage: "");
+        }
+
+        return result;
+
+        // A step flag is set before the body. The normal end lets a throw leave. The failure end
+        // logs that throw at debug and runs the later steps.
+        void RunStep(bool failureEnd, ref bool done, Action body)
+        {
+            if (done)
+            {
+                return;
+            }
+
+            done = true;
+            if (!failureEnd)
+            {
+                body();
+                return;
+            }
+
+            try
+            {
+                body();
+            }
+            catch (Exception cleanupError)
+            {
+                HostLog.CaughtFailureAgain(RtlHost.Logger, error: cleanupError, text: "Error during Token");
+            }
+        }
+
+        void ReleaseTouch(bool failureEnd)
+        {
+            RunStep(failureEnd, done: ref touchReleased, body: () =>
+            {
+                CombatAction? held = touchAction;
+                touchAction = null;
+                if (held is not null)
+                {
+                    _ = held.Release();
+                }
+            });
+        }
+
+        void ReleaseStrike(bool failureEnd)
+        {
+            RunStep(failureEnd, done: ref strikeReleased, body: () =>
+            {
+                StrikeCombatAction? held = Strike;
+                Strike = null;
+                if (held is not null)
+                {
+                    _ = held.Release();
+                }
+            });
+        }
+
+        void FinishDone(bool failureEnd)
+        {
+            ReleaseStrike(failureEnd);
+            RunStep(failureEnd, done: ref selectionCleared, body: () =>
+            {
+                if (Unit is not null && Unit.GetEnabled())
                 {
                     Unit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.Move);
                     Unit.UnitHexSprite.SelectedAbility = -1;
@@ -476,13 +551,30 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                         getPlayersCombatMap.Players.GetPlayers(getPlayersCombatMap.CurrentCombatPlayer).LastY = hexY;
                     }
                 }
-            }
-        }
-        catch (Exception exception)
-        {
-            TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: "Error during Token", caption: $"Error - TCTouchToken {AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture)}");
+            });
         }
 
-        return result;
+        void Fail(Exception exception, string stage)
+        {
+            string DialogText() => stage.Length == 0 ? "Error during Token" : "Error during Token " + stage;
+            string Caption() => "Error - TCTouchToken " + AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture);
+            if (exception is TacticalArithmeticOverflowException)
+            {
+                _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
+                return;
+            }
+
+            result = MoveStatus.Done;
+            bool first = !reported;
+            _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
+            if (!first)
+            {
+                return;
+            }
+
+            RunStep(failureEnd: true, done: ref activationSpent, body: () => Unit?.MovePoints = 0);
+            ReleaseTouch(failureEnd: true);
+            FinishDone(failureEnd: true);
+        }
     }
 }

@@ -206,8 +206,9 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                 }
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Error during Show");
             _ = MessageBox(0, text: "Error during Show", caption: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}", flags: 0);
         }
     }
@@ -522,8 +523,9 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                 Done = true;
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}");
             _ = MessageBox(0, text: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}", caption: "Error during NewFrame", flags: 0);
         }
     }

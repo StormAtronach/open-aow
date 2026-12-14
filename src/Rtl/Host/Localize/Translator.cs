@@ -203,17 +203,27 @@ public class IvCustomTranslator(Component? owner = null) : Component(owner)
         List<string> result = [];
         do
         {
-            int marker = DelphiStrings.Pos("<eol>", haystack: value), lineFeed = DelphiStrings.Pos("\n", haystack: value);
-            int end = marker != 0 && (lineFeed == 0 || marker < lineFeed) ? marker : lineFeed;
-            if (end == 0)
+            int marker = DelphiStrings.Pos("<eol>", haystack: value);
+            int lineFeed = DelphiStrings.Pos("\n", haystack: value);
+            if (marker != 0 && (lineFeed == 0 || marker < lineFeed))
+            {
+                result.Add(DelphiStrings.Copy(value, index: 1, count: marker - 1));
+                value = DelphiStrings.Copy(value, index: marker + 5, count: value.Length - marker - 4);
+            }
+            else if (lineFeed != 0)
+            {
+                // The same break as TranslateTextStream. A carriage return that touches no line feed stays.
+                LineFeedSplit.Cut cut = LineFeedSplit.BreakAt(value, lineFeed: lineFeed);
+                result.Add(DelphiStrings.Copy(value, index: 1, count: cut.LineLength));
+                value = DelphiStrings.Copy(value, index: cut.Next, count: value.Length - cut.Next + 1);
+            }
+            else
             {
                 result.Add(value);
                 break;
             }
-            result.Add(DelphiStrings.Copy(value, index: 1, count: end - 1));
-            int skip = end == marker ? 5 : 1;
-            value = DelphiStrings.Copy(value, index: end + skip, count: value.Length - end - skip + 1);
-        } while (value.Length > 0);
+        }
+        while (value.Length > 0);
         return [.. result];
     }
 }

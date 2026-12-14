@@ -1033,9 +1033,11 @@ public partial class GameMap : OwningNode, IEngineAttachment
             StaticVisibleHexSprite.QuickClear();
             StaticVisibleHexSprite.Sorted = false;
         }
-        catch
+        catch (Exception error)
         {
-            throw new InvalidOperationException("Exception during ResetVisibleDynamicHS");
+            const string text = "Exception during ResetVisibleDynamicHS";
+            HostLog.CaughtFailure(RtlHost.Logger, error: error, text: text);
+            throw new InvalidOperationException(text);
         }
     }
 
@@ -1048,9 +1050,23 @@ public partial class GameMap : OwningNode, IEngineAttachment
             {
                 DynamicVisibleHexSprite[i].Visible = false;
             }
-            catch
+            catch (Exception error)
             {
-                throw new InvalidOperationException($"Exception during ResetVisibleDynamicHS ({DynamicVisibleHexSprite.Items[i].Child.GetType().Name})");
+                const string fallback = "Exception during ResetVisibleDynamicHS";
+                string text;
+                try
+                {
+                    text = $"Exception during ResetVisibleDynamicHS ({DynamicVisibleHexSprite.Items[i].Child.GetType().Name})";
+                }
+                catch (Exception formatError)
+                {
+                    HostLog.CaughtFailure(RtlHost.Logger, error: error, text: fallback);
+                    HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: fallback);
+                    throw new InvalidOperationException(fallback);
+                }
+
+                HostLog.CaughtFailure(RtlHost.Logger, error: error, text: text);
+                throw new InvalidOperationException(text);
             }
         }
 

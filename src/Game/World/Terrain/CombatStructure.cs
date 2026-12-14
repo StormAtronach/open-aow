@@ -84,10 +84,10 @@ public class CombatStructure : CombatFixedImageLibraryTerrain, ICombatStrikeTarg
         if (((MapObject)this).Resource.TerrainList.GetUsed(info.HexNumber))
         {
             moveResult.Code = HitPoints == 0
-                ? ((MoveControl)info.Sender).MovePointTable[info.MapField.TerrainNumber][6 - MovementTables.FirstOverlay]
+                ? ((MoveControl)info.Sender).MovePointTable.CostOf(info.MapField.TerrainNumber, overlayIndex: 6 - MovementTables.FirstOverlay)
                 : ((CombatMoveControl)info.Sender).UnitHexSprite.Unit.GetAbilityEnabled(AbilityId.Floating)
                     ? -1
-                    : ((MoveControl)info.Sender).MovePointTable[info.MapField.TerrainNumber][8 - MovementTables.FirstOverlay];
+                    : ((MoveControl)info.Sender).MovePointTable.CostOf(info.MapField.TerrainNumber, overlayIndex: 8 - MovementTables.FirstOverlay);
 
             moveResult.Done = true;
         }

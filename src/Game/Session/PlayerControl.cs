@@ -509,6 +509,18 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         engineStrategicMap.TriggerRelationsChanged();
     }
 
+    // Seats the first local human. An empty list seats nobody. Under the switch an empty list
+    // seats the independent player (deviations.md section 31).
+    internal void SeatFirstLocalHuman()
+    {
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        PlayerId? localHuman = strategicMap.Players.FirstLocalHuman();
+        if (localHuman is not null)
+        {
+            strategicMap.SetSeatedPlayer(localHuman);
+        }
+    }
+
     // PlayerC.PAS:279
     public virtual void SetSeatedPlayer(PlayerId? player)
     {

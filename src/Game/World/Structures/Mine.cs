@@ -76,7 +76,7 @@ public partial class Mine : PlayerStructure
             State &= ~1;
         }
 
-        ImageIndex = GetTerrainTypeImage(TerrainType);
+        ApplyStoredTerrainImage();
     }
 
     // Mine.pas:93

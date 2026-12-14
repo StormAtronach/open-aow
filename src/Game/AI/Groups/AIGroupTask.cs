@@ -3,6 +3,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine.Nodes;
+using Aow.Rtl;
 
 namespace Aow.Game.AI.Groups;
 
@@ -83,9 +84,11 @@ public class AIGroupTask(CustomNode? owner) : EngineObject(owner)
                 busy = Process();
             }
         }
-        catch
+        catch (Exception error)
         {
-            throw new InvalidOperationException($"{GetType().Name} exception during state ({State.ToString(CultureInfo.InvariantCulture)})");
+            string text = $"{GetType().Name} exception during state ({State.ToString(CultureInfo.InvariantCulture)})";
+            HostLog.CaughtFailure(RtlHost.Logger, error: error, text: text);
+            throw new InvalidOperationException(text);
         }
 
         return State != -1;

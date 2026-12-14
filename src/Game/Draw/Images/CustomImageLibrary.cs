@@ -98,10 +98,10 @@ public partial class CustomImageLibrary : Component
                 {
                     LoadFromFile(GetFullFileName());
                 }
-                catch
+                catch (Exception error)
                 {
                     string text = $"Error loading: {GetFullFileName()}";
-                    HostLog.CatchDialogAtCallSite(RtlHost.Logger, text: text);
+                    HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: text);
                     ShowMessage(text);
                     _fileName = "";
                 }

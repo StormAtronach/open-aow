@@ -192,8 +192,9 @@ public sealed partial class Panel : BaseWindow
                 DrawCount = 0;
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Setup");
             _ = MessageBox(0, text: "Exception during Setup", caption: $"Error - {Name}", flags: 0);
         }
     }
@@ -501,8 +502,9 @@ public sealed partial class Panel : BaseWindow
                 SurfaceValid = true;
             }
         }
-        catch
+        catch (Exception error)
         {
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Draw");
             _ = MessageBox(0, text: "Exception during Draw", caption: $"Error - {Name}", flags: 0);
         }
     }
