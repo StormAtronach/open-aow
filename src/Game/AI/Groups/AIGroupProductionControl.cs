@@ -525,7 +525,7 @@ public class AIGroupProductionControl : AIGroupTask
 
     private static int CompareProducibleUnits(AIGroupUnitProduction item1, AIGroupUnitProduction item2) => item2.Priority - item1.Priority;
 
-    internal static int ProductionCandidateDrawCount(int lastEligibleIndex)
+    private static int ProductionCandidateDrawCount(int lastEligibleIndex)
         => GateSwitches.EmulateOriginalBugs ? lastEligibleIndex : lastEligibleIndex + 1;
 }
 

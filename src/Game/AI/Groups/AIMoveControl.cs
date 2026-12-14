@@ -446,7 +446,7 @@ public sealed class AIMoveControl : EngineObject
         return Status == AIMoveControlStatus.Processing;
     }
 
-    internal static MapCoordinate GetNextTransportDestination(AIMoveControlSettings settings)
+    private static MapCoordinate GetNextTransportDestination(AIMoveControlSettings settings)
         => GateSwitches.EmulateOriginalBugs ? settings.TransportSource : settings.TransportDestination;
 }
 

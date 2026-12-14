@@ -181,7 +181,7 @@ public class AIGroupWanderControl : AIGroupTask
         return true;
     }
 
-    internal static bool WanderTargetColumnIsValid(MapCoordinate target)
+    private static bool WanderTargetColumnIsValid(MapCoordinate target)
         => GateSwitches.EmulateOriginalBugs ? target.X > 0 : target.X >= 0;
 
     public enum ModeElement : byte
