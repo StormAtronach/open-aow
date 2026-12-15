@@ -623,9 +623,11 @@ public interface IRtlHost
 ```
 
 Paths. The game builds paths with `\` and the original root directory. `IFileSystem` accepts both
-separators, maps `\` to the platform separator, and resolves case-insensitively on case-sensitive
-file systems by directory listing, because the data files use mixed case (`Images/`, `IMAGES/`,
-`.ILB`, `.ilb`).
+separators and maps `\` to the platform separator. The stored spelling comes from the directory
+listing on a case-sensitive volume and on a case-insensitive volume. The operating system is not
+the case test. Windows keeps the given spelling. The layered service still picks the ordinal-first
+name when the caller spelled the other name exactly. The data files use mixed case (`Images/`,
+`IMAGES/`, `.ILB`, `.ilb`).
 
 ## 8. Testing
 

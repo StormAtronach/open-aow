@@ -225,9 +225,14 @@ when the codec was missing.
    cached, so a file another program creates, renames or deletes is seen on the next lookup. The
    game root's own tree is read once at startup. The SDL host and the headless host install this
    layered service, and player paths use it. PhysicalFileSystem is the default and the tool host.
-   On Windows it keeps the given spelling. On other hosts an exact spelling wins over a case
-   twin, and a name that matches neither exactly takes the ordinal-first twin. A listing that
-   fails keeps the given part. It does not apply the layered raced-delete guards.
+   On Windows it keeps the given spelling. On other hosts the directory listing is the case
+   source. The lookup does not infer case sensitivity from the operating system. File.Exists
+   is true for another spelling on a case-insensitive volume, so it is not the case test. A
+   case-sensitive APFS volume and a case-insensitive Linux mount both take the name the listing
+   stores. An exact spelling wins. A name that matches neither exactly takes the ordinal-first
+   twin. A part the listing does not hold, and a listing that fails, keeps the given spelling.
+   The walk does not follow a symbolic link, so an ancestor such as /var stays the path the
+   caller gave. It does not apply the layered raced-delete guards.
    On non-Windows hosts a single name part holds no backslash and no colon. The game stores its
    startup directory and its set name in Delphi form, where both characters read as separators,
    and the file service reads them as separators at open time. A folder or file with such a
@@ -286,7 +291,17 @@ when the codec was missing.
    refusal is a separate check. A query whose walk meets a link that `RejectLink` refuses returns
    the same failure value and does not throw. `FileExists`, `DirectoryExists`, `GetAttributes`,
    `LastWriteTime`, `Layer`, `SetCurrentDirectory` and `Enumerate` follow that rule. A read or a
-   write of that link still throws. `RejectLink` still refuses the same links. On the physical
+   write of that link still throws. `RejectLink` refuses a layer root that is itself a link, and
+   a link below a layer root. It does not refuse an ancestor of the root. On macOS and on iOS,
+   `/var` is a link to `/private/var`. A layer under `/var/folders` or under
+   `/var/mobile/Containers` is a normal directory and is accepted. A link inside that layer is
+   still refused. Off Windows the check reads `FileSystemInfo.LinkTarget`, which reads the link
+   and does not stat the node. Windows uses `FileAttributes.ReparsePoint`, so a junction stays
+   refused. The game file service keeps the host path from `GetFullPath` and does not rewrite a
+   symlink ancestor. `SafeOutput.Resolve` follows every symbolic link, including one above the
+   first real directory, then takes the case stored in the listing. A path under `/var/folders`
+   or `/var/mobile/Containers` comes back under `/private`. That canonical path is what makes an
+   output that is the input under another name collide. On the physical
    service, `ExtractRelativePath` returns the destination unchanged when either name is refused,
    and `CreateDirectory` returns false for a refused name. A player-typed save name that expansion
    refuses shows the same file error as a failed write, the text `The file cannot be written` with

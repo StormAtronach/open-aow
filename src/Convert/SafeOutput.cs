@@ -8,13 +8,16 @@ namespace Aow.Convert;
 /// </summary>
 public static class SafeOutput
 {
-    // Canonical full paths compare ordinally outside Windows. Resolve puts each
-    // part in its on-disk case first through its own listing walk, so the ordinal
-    // rule holds on a case-insensitive macOS volume and on a case-sensitive one
-    // alike, with no volume probe. Two names that differ in case and both exist
-    // stay two files. The game ExpandPath shortcut returns a spelling that
-    // exists as spelled, and on a case-insensitive volume an alias spelling
-    // exists too, so it never lands in the case of the file on disk here.
+    // Resolved paths compare ordinally outside Windows. Each existing part takes
+    // the case stored in its directory listing, so the ordinal rule holds on a
+    // case-insensitive volume and on a case-sensitive one. A symbolic link is
+    // resolved, including a link above the first real directory. On macOS and
+    // on iOS, /var is a link to /private/var, and a path under /var/folders or
+    // /var/mobile/Containers comes back under /private. That canonical path is
+    // what makes an output that is the input under another name collide.
+    // Keeping the caller's spelling of the link leaves the two trees distinct
+    // and the collision check misses them. Two names that differ in case and
+    // both exist stay two files.
     private static readonly StringComparison s_pathComparison =
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 

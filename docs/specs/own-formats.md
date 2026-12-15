@@ -722,6 +722,8 @@ profile manifest, never a guessed kind.
 CLI output refuses existing destinations unless `--overwrite` is given. It
 replaces only after complete valid serialization. Refuse input/output identity,
 case aliases, overlapping directory trees and resolved symlink collisions.
+A resolved path follows every symbolic link, including one above the file's
+directory, so `/var` and `/private/var` are one directory.
 Normalization writes a separate output, never edits its input in place. Batches
 report completed and failed files without claiming a directory-wide transaction.
 

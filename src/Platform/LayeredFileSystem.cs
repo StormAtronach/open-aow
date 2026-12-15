@@ -46,15 +46,28 @@ public sealed class LayeredFileSystem : IFileSystem
     private static bool Same(string a, string b) => string.Equals(a, b, comparisonType: StringComparison.OrdinalIgnoreCase);
     private static bool Within(string parent, string child) => child.StartsWith(Path.TrimEndingDirectorySeparator(parent) + Path.DirectorySeparatorChar, comparisonType: StringComparison.OrdinalIgnoreCase);
 
+    // A link inside a layer is refused, and so is a layer root that is itself a link.
+    // An ancestor of the root is the operating system's layout. On macOS and on
+    // iOS, /var is a link to /private/var, and a layer under /var/folders or
+    // /var/mobile/Containers is a normal directory.
     private static void RejectLink(string path)
     {
-        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+        if (IsLink(path))
         {
             throw new UnauthorizedAccessException($"Links are outside the virtual drive: {path}");
         }
     }
 
-    private static void EnsureDirectory(string path)
+    // Windows reports every reparse point. Off Windows, LinkTarget reads the
+    // link with readlink and does not stat it. File.GetAttributes stats the
+    // node and checks the group, and that check throws OverflowException for
+    // a root-owned directory on the iOS simulator.
+    private static bool IsLink(string path)
+        => OperatingSystem.IsWindows()
+            ? (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0
+            : new FileInfo(path).LinkTarget is not null;
+
+    private void EnsureDirectory(string path)
     {
         string? parent = Path.GetDirectoryName(path);
         if (parent is not null)
@@ -64,18 +77,27 @@ public sealed class LayeredFileSystem : IFileSystem
 
         if (Directory.Exists(path))
         {
-            RejectLink(path);
+            if (LiesInLayer(path))
+            {
+                RejectLink(path);
+            }
+
             return;
         }
+
         _ = Directory.CreateDirectory(path);
     }
+
+    private bool LiesInLayer(string path)
+        => Same(path, GameRoot) || Within(GameRoot, child: path)
+            || Same(path, UserDirectory) || Within(UserDirectory, child: path);
 
     private void Snapshot(string directory, string relative)
     {
         _rootTree[relative] = directory;
         foreach (string entry in Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal))
         {
-            if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
+            if (IsLink(entry))
             {
                 continue;
             }
@@ -283,9 +305,12 @@ public sealed class LayeredFileSystem : IFileSystem
             ? part
             : OrdinalFirstMatch(listedNames, part: part) ?? (exactExists ? part : null);
 
-    // Windows reports the directory flag. A failed query is treated as able to hold twins, so the
-    // ordinal-first rule still holds. Linux is case sensitive. Other hosts are treated the same
-    // way. The answer is not cached, so a later change is seen on the next lookup.
+    // Windows asks the directory whether it can hold two spellings. A case-insensitive Windows
+    // directory keeps the caller's spelling. Every other host lists the directory and takes the
+    // stored name, on a case-sensitive volume and on a case-insensitive one. The operating system
+    // is not a guess about the volume. The answer is not cached, so a later change is seen on
+    // the next lookup. A failed Windows query is treated as able to hold twins, so the
+    // ordinal-first rule still holds.
     private static bool DirectoryCanHoldCaseTwins(string directory)
         => !OperatingSystem.IsWindows() || WindowsDirectoryIsCaseSensitive(directory);
 
@@ -625,7 +650,7 @@ public sealed class LayeredFileSystem : IFileSystem
             {
                 try
                 {
-                    if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
+                    if (IsLink(entry))
                     {
                         continue;
                     }

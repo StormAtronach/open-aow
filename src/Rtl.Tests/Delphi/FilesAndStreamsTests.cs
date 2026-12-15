@@ -49,15 +49,37 @@ public sealed class FilesAndStreamsTests
             // twins sit inside Inner and the asserted part is the intermediate
             // one, with a tail that does not exist, so the exact hit in the
             // walk decides and the result holds in any listing order. On a
-            // case-insensitive volume the two creates name one folder and the
-            // exact hit still gives that folder.
+            // case-insensitive volume the two creates name one folder, and
+            // every spelling returns the case that folder has on disk.
             _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner", "Twin"));
             _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner", "twin"));
-            Assert.Equal(Path.Combine(mixed, "twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\twin\NewFile.txt"));
-            Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\Twin\NewFile.txt"));
-            // A third spelling over the two twins takes the ordinal-first one,
-            // as the layered host does.
-            Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\TWIN\NewFile.txt"));
+            int twinCount = 0;
+            string? storedTwin = null;
+            foreach (string entry in Directory.EnumerateFileSystemEntries(Path.Combine(root, "MiXeD", "Inner")))
+            {
+                string? name = Path.GetFileName(entry);
+                if (name is not null && name.Equals("twin", comparisonType: StringComparison.OrdinalIgnoreCase))
+                {
+                    twinCount++;
+                    storedTwin = name;
+                }
+            }
+
+            if (twinCount == 1 && storedTwin is string stored)
+            {
+                Assert.Equal(Path.Combine(mixed, stored, "NewFile.txt"), files.ExpandPath(@"mixed\inner\twin\NewFile.txt"));
+                Assert.Equal(Path.Combine(mixed, stored, "NewFile.txt"), files.ExpandPath(@"mixed\inner\Twin\NewFile.txt"));
+                Assert.Equal(Path.Combine(mixed, stored, "NewFile.txt"), files.ExpandPath(@"mixed\inner\TWIN\NewFile.txt"));
+            }
+            else
+            {
+                Assert.Equal(2, twinCount);
+                Assert.Equal(Path.Combine(mixed, "twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\twin\NewFile.txt"));
+                Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\Twin\NewFile.txt"));
+                // A third spelling over the two twins takes the ordinal-first one,
+                // as the layered host does.
+                Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\TWIN\NewFile.txt"));
+            }
 
             // A folder with no read permission keeps the given spelling and the
             // probe returns instead of throwing.
@@ -74,6 +96,42 @@ public sealed class FilesAndStreamsTests
                 File.SetUnixFileMode(locked, mode: UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
             }
         }
+    }
+
+    // The listing is the case source. An exact spelling wins. A spelling that
+    // matches only by ignoring case takes the ordinal-first stored name. A
+    // missing part keeps the spelling the caller gave. The test passes the
+    // listing in, so Windows, Linux, macOS and a case-sensitive or
+    // case-insensitive volume follow one rule.
+    [Fact]
+    public void ListedNameTakesTheStoredSpellingFromTheListing()
+    {
+        Assert.Equal("File.TXT", PhysicalFileSystem.ListedName("file.txt", names: ["File.TXT"]));
+        Assert.Equal("File.TXT", PhysicalFileSystem.ListedName("File.TXT", names: ["File.TXT"]));
+        Assert.Equal("twin", PhysicalFileSystem.ListedName("twin", names: ["Twin", "twin"]));
+        Assert.Equal("Twin", PhysicalFileSystem.ListedName("Twin", names: ["twin", "Twin"]));
+        // 'T' precedes 't' in ordinal order, so Twin is the stored twin of TWIN.
+        Assert.Equal("Twin", PhysicalFileSystem.ListedName("TWIN", names: ["twin", "Twin"]));
+        Assert.Equal("Twin", PhysicalFileSystem.ListedName("TWIN", names: ["Twin", "twin"]));
+        Assert.Equal("NewFile.txt", PhysicalFileSystem.ListedName("NewFile.txt", names: ["File.TXT"]));
+        Assert.Equal("File.TXT", PhysicalFileSystem.ListedName("file.txt", names: [null, "File.TXT"]));
+    }
+
+    // Windows keeps the given spelling, so this fact skips there. A host whose
+    // volume stores both spellings skips with that reason. On a case-insensitive
+    // volume the three spellings come back as the one name the directory stores.
+    [CaseInsensitiveVolumeFact]
+    public void ExpandPathReturnsTheStoredCaseOnACaseInsensitiveVolume()
+    {
+        using ProbeDirectory directory = new();
+        string root = directory.Root;
+        _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner"));
+        File.WriteAllText(Path.Combine(root, "MiXeD", "Inner", "File.TXT"), contents: "x");
+        IFileSystem files = new PhysicalFileSystem();
+        _ = files.SetCurrentDirectory(root);
+        string stored = Path.Combine(root, "MiXeD", "Inner", "File.TXT");
+        Assert.Equal(stored, files.ExpandPath(@"mixed\inner\file.txt"));
+        Assert.Equal(stored, files.ExpandPath(@"MIXED\INNER\FILE.TXT"));
     }
 
     [Fact]

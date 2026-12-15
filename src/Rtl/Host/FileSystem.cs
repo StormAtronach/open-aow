@@ -137,78 +137,74 @@ public sealed class PhysicalFileSystem : IFileSystem
             return full;
         }
 
-        // A path that exists exactly as spelled needs no case walk.
-        if (File.Exists(full) || Directory.Exists(full))
-        {
-            return full;
-        }
-
+        // The directory listing is the case source. File.Exists is true for a
+        // different spelling on a case-insensitive volume, so it is not an
+        // exact-case test. A case-sensitive APFS volume and a case-insensitive
+        // Linux mount both take the name the listing stores.
         string resolved = Resolve(full);
         return full.EndsWith(Path.DirectorySeparatorChar) && !resolved.EndsWith(Path.DirectorySeparatorChar)
             ? resolved + Path.DirectorySeparatorChar
             : resolved;
     }
 
-    // The game writes its paths in the case of its data, and a case-sensitive filesystem
-    // holds them in another case (an upper-cased search path over a lower-case root).
-    // Each part that exists takes the case of the entry on disk, an exact-case entry
-    // first. A listing that fails keeps the given part, so a probe stays a probe.
+    // The stored name of one part. The names are one directory listing, so the
+    // operating system is not a guess about case sensitivity. An exact spelling
+    // wins. Otherwise the ordinal-first name that matches ignoring case is the
+    // name stored on disk. A part the listing does not hold keeps the spelling
+    // the caller gave.
+    internal static string ListedName(string part, IEnumerable<string?> names)
+    {
+        string? twin = null;
+        foreach (string? name in names)
+        {
+            if (name is null)
+            {
+                continue;
+            }
+
+            if (string.Equals(name, part, comparisonType: StringComparison.Ordinal))
+            {
+                return name;
+            }
+
+            if (string.Equals(name, part, comparisonType: StringComparison.OrdinalIgnoreCase)
+                && (twin is null || string.CompareOrdinal(name, twin) < 0))
+            {
+                twin = name;
+            }
+        }
+
+        return twin ?? part;
+    }
+
+    // The game writes its paths in the case of its data. The volume stores a
+    // part in the case of its directory entry. Each part that exists takes
+    // that case. A listing that fails keeps the given part, so a probe stays a
+    // probe. The walk does not follow a symbolic link, so an ancestor such as
+    // /var stays the path the caller gave.
     private string Resolve(string full)
     {
         string current = Path.GetPathRoot(full)!;
         foreach (string part in full[current.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
         {
-            string? match = null;
+            string? stored = null;
             if (Directory.Exists(current))
             {
                 try
                 {
-                    string? twin = null;
-                    foreach (string entry in Directory.EnumerateFileSystemEntries(current))
-                    {
-                        string name = Path.GetFileName(entry);
-                        if (string.Equals(name, part, comparisonType: StringComparison.Ordinal))
-                        {
-                            match = entry;
-                            break;
-                        }
-
-                        // No exact spelling. The fallback twin is the
-                        // ordinal-first case-insensitive name.
-                        if (string.Equals(name, part, comparisonType: StringComparison.OrdinalIgnoreCase)
-                            && (twin is null || CompareOrdinal(name, Path.GetFileName(twin)) < 0))
-                        {
-                            twin = entry;
-                        }
-                    }
-
-                    match ??= twin;
+                    stored = ListedName(part, names: Directory.EnumerateFileSystemEntries(current).Select(Path.GetFileName));
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
                     HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
-                    match = null;
+                    stored = null;
                 }
             }
 
-            current = match ?? Path.Combine(current, part);
+            current = Path.Combine(current, stored ?? part);
         }
+
         return current;
-    }
-
-    // Ordinal order of two names, code unit by code unit.
-    private static int CompareOrdinal(string a, string b)
-    {
-        for (int i = 0; i < Math.Min(a.Length, b.Length); i++)
-        {
-            int difference = a[i] - b[i];
-            if (difference != 0)
-            {
-                return difference;
-            }
-        }
-
-        return a.Length - b.Length;
     }
 
     // A drive root folds A through Z. Those letters are the case a root uses.
