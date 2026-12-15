@@ -1083,6 +1083,10 @@ internal static class ClassRegistry
         FormatMapping.Register("MapContainer", new CountedChildren("MapLevel", countMember: "LevelCount"));
         FormatMapping.Register("ProductionItem", new ProductionOrderCases());
         FormatMapping.Register("DiplomaticAction", new DiplomaticProposalCases());
+        FormatMapping.Register("UnitResource", new BoundedLevelRule("Level", field: "Level", fallback: "UnitResource"));
+        FormatMapping.Register("Spell", new BoundedLevelRule("SpellLevel", field: "SpellLevel", fallback: "a spell"));
+        FormatMapping.Register("Resource", new CitySizeRule());
+        FormatMapping.Register("GamePack", new SpellSlotLevelRule());
         EnumCatalog.RegisterReflection(typeof(ClassRegistry).Assembly);
         RecordCatalog.RegisterReflection(typeof(ClassRegistry).Assembly);
         RecordCatalog.RegisterReflection(typeof(Rect).Assembly);

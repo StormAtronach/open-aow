@@ -89,6 +89,11 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
         ResearchCost = persister.Int32("ResearchCost", value: ResearchCost);
         MagicSphere = persister.Enum("MagicSphere", value: MagicSphere);
         SpellLevel = persister.Byte("SpellLevel", value: SpellLevel.TruncateToByte());
+        // Spells.PAS:41 stores the byte with no range check. A value outside 1 to 4 is refused here.
+        if (persister.Loading)
+        {
+            LevelCap.Require(field: "SpellLevel", value: SpellLevel, objectName: SpellName.Length > 0 ? SpellName : GetType().Name);
+        }
     }
 
     // Spells.PAS:224

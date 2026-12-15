@@ -834,13 +834,17 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                     case 30:
                     case >= 86 and <= 90:
                         int unitHexSpriteHexY = unitHexSprite.HexY;
-                        HexGeometry.CenterHexNumberToHex(unitHexSprite.HexX, unitHexSpriteHexY, hexNumber: TacticalTables.BreathHexNumber[(TacticalTables.BreathDirection[direction - 1] * 12) - 12], ref hexX, ref hexY);
+                        if (TacticalTables.BreathAim(direction) is int aim)
+                        {
+                            HexGeometry.CenterHexNumberToHex(unitHexSprite.HexX, unitHexSpriteHexY, hexNumber: TacticalTables.BreathHexNumber[(aim * 12) - 12], ref hexX, ref hexY);
+                        }
+
                         break;
                     case 52:
-                        if (TacticalTables.SpellTypes[unitHexSprite.SelectedSpell] == BattleEffectType.Breath)
+                        if (TacticalTables.SpellTypes[unitHexSprite.SelectedSpell] == BattleEffectType.Breath && TacticalTables.BreathAim(direction) is int spellAim)
                         {
                             int hexY2 = unitHexSprite.HexY;
-                            HexGeometry.CenterHexNumberToHex(unitHexSprite.HexX, hexY2, hexNumber: TacticalTables.BreathHexNumber[(TacticalTables.BreathDirection[direction - 1] * 12) - 12], ref hexX, ref hexY);
+                            HexGeometry.CenterHexNumberToHex(unitHexSprite.HexX, hexY2, hexNumber: TacticalTables.BreathHexNumber[(spellAim * 12) - 12], ref hexX, ref hexY);
                         }
 
                         break;

@@ -915,19 +915,26 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
         }
     }
 
-    // AoWTC.pas:1130
+    // AoWTC.pas:1130. A failed aim returns 0 before the path score. The original indexed the
+    // direction table and faulted, so no compared result depends on that score.
     public int EvalBreath(ref int value, CombatObject ignore, AbilityId ability, SpellId? spell, int x1, int y1, int x2, int y2, TacticalBattleUnit U)
     {
+        int hexNumber = HexGeometry.DeltaHexToHexNumber(x1, y1, x2, y2);
+        if (TacticalTables.BreathAim(hexNumber) is not int aim)
+        {
+            return 0;
+        }
+
         int x = default;
         int y = default;
         int hexX = U.UnitHexSprite.HexX;
         int hexY = U.UnitHexSprite.HexY;
         int result = EvalPath(ref value, ignore, ability, spell, hexX, hexY, x2, y2, hitWalls: false, U, ignoreWall: null);
+
         for (int i = 0; i <= 11; i++)
         {
             int v = 0;
-            int deltaHexToHexNumber2 = HexGeometry.DeltaHexToHexNumber(x1, y1, x2, y2);
-            HexGeometry.CenterHexNumberToHex(x1, y1, hexNumber: TacticalTables.BreathHexNumber[(TacticalTables.BreathDirection[deltaHexToHexNumber2 - 1] * 12) + i - 12], ref x, ref y);
+            HexGeometry.CenterHexNumberToHex(x1, y1, hexNumber: TacticalTables.BreathHexNumber[(aim * 12) + i - 12], ref x, ref y);
             EvalHex(ignore, ability, spell, x, y, value: ref v, hitWalls: true, friendly: true, U, ignoreWall: null);
             if (v != 0)
             {

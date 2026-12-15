@@ -81,6 +81,15 @@ internal static class TacticalTables
 
     internal static ReadOnlySpan<int> BreathDirection => [1, 2, 3, 4, 5, 6, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 1];
 
+    // AoWTC.pas:607 stores directions for hex numbers 1 to 60. Hex number 0 is the attacker's own
+    // hex and has no row. A reach past four hexes has no row either, and the cone is skipped.
+    internal static int? BreathAim(int hexNumber)
+        => (uint)(hexNumber - 1) >= (uint)BreathDirection.Length ? null : BreathDirection[hexNumber - 1];
+
+    // AoWTC.pas:4890 indexes BreathHN as hex number times 12. That stays inside the 72 entries
+    // only for hex numbers 1 to 6, the leading cell of a cone that the aim stored.
+    internal static bool TryBreathMarker(int hexNumber) => hexNumber is >= 1 and <= 6;
+
     internal static ReadOnlySpan<int> WallMaxHitPoints => [7, 13];
 
     internal static void MakeAbilityPath(CombatSideIndex side, AbilityId? ability, SpellId? spell, int x1, int y1, int x2, int y2, Point3DList path, DelphiList<RangedObstacle> obstacles, GameEngine engine)
