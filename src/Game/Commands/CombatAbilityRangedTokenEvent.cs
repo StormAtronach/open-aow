@@ -1145,6 +1145,19 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
             return;
         }
 
+        // A failed aim has no cone. Creating the effect and then skipping the cone leaves a path
+        // whose last index is -1. The strike advances once and no effect is created.
+        if (_effectType == BattleEffectType.Breath)
+        {
+            int sourceY = _unit.UnitHexSprite.HexY;
+            int hexNumber = HexGeometry.DeltaHexToHexNumber(_unit.UnitHexSprite.HexX, sourceY, TargetX, TargetY);
+            if (TacticalTables.BreathAim(hexNumber) is not int)
+            {
+                _strikeIndex += 1;
+                return;
+            }
+        }
+
         BattleEffectSprite effect = GetEngine().CombatMap.AddEffect(BattleEffectType.None);
         created?.Add(effect);
         DelphiList<RangedObstacle> obstacles = [];
@@ -1160,8 +1173,13 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
             case BattleEffectType.Breath:
                 int hexY = _unit.UnitHexSprite.HexY;
                 int deltaHexToHexNumber2 = HexGeometry.DeltaHexToHexNumber(_unit.UnitHexSprite.HexX, hexY, TargetX, TargetY);
+                if (TacticalTables.BreathAim(deltaHexToHexNumber2) is not int aim)
+                {
+                    break;
+                }
+
                 int fUnitHexSpriteHexY = _unit.UnitHexSprite.HexY;
-                HexGeometry.CenterHexNumberToHex(_unit.UnitHexSprite.HexX, fUnitHexSpriteHexY, hexNumber: TacticalTables.BreathHexNumber[(TacticalTables.BreathDirection[deltaHexToHexNumber2 - 1] * 12) - 3], ref j, ref k);
+                HexGeometry.CenterHexNumberToHex(_unit.UnitHexSprite.HexX, fUnitHexSpriteHexY, hexNumber: TacticalTables.BreathHexNumber[(aim * 12) - 3], ref j, ref k);
                 int hexY2 = _unit.UnitHexSprite.HexY;
                 HexGeometry.HexToPixel(_unit.UnitHexSprite.HexX, hexY2, out x1, out y1);
                 HexGeometry.HexToPixel(j, k, out x2, out y2);
@@ -1202,7 +1220,10 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     int hexY5 = _unit.UnitHexSprite.HexY;
                     int targetX = effect.TargetX;
                     int targetY = effect.TargetY;
-                    HexGeometry.CenterHexNumberToHex(_unit.UnitHexSprite.HexX, hexY5, hexNumber: TacticalTables.BreathHexNumber[(TacticalTables.BreathDirection[deltaHexToHexNumber3 - 1] * 12) + BreathHit[_strikeIndex] - 12], ref targetX, ref targetY);
+                    if (TacticalTables.BreathAim(deltaHexToHexNumber3) is int strikeAim)
+                    {
+                        HexGeometry.CenterHexNumberToHex(_unit.UnitHexSprite.HexX, hexY5, hexNumber: TacticalTables.BreathHexNumber[(strikeAim * 12) + BreathHit[_strikeIndex] - 12], ref targetX, ref targetY);
+                    }
                     effect.TargetX = targetX;
                     effect.TargetY = targetY;
                 }

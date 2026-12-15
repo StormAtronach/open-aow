@@ -29,6 +29,9 @@ public sealed record class DocumentNodePath
 
     public DocumentNodePath Item(int item) => new(this, name: null, index: item);
 
+    /// <summary>The array index when this node is an item, and null when it is a named member.</summary>
+    public int? ItemIndex => _name is null ? _index : null;
+
     public override string ToString()
     {
         List<DocumentNodePath> parts = [];

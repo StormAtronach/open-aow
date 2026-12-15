@@ -231,8 +231,8 @@ version (`property-table-2`, `cfs-1`, `hsm-header-2`, `hss-header-2`, `stored-ob
 `terrain-list-1`, `terrain-grid-1`, `ilb-2`, `image-sequences-1`, `fixed-slot-1`,
 `coordinate-1`) and the mapping
 contracts `DiplomaticProposal-2` and `ProductionOrder-2`. `unitMappings` names the persisted
-classes whose game load needs a unit mapping (`DiplomaticAction`, `MapContainer`,
-`ProductionItem`, `StrategicMap`). `flatMappings`, the kind classes that keep a flat mapping, is
+classes whose game load needs a unit mapping (`DiplomaticAction`, `GamePack`, `MapContainer`,
+`ProductionItem`, `Resource`, `Spell`, `StrategicMap`, `UnitResource`). `flatMappings`, the kind classes that keep a flat mapping, is
 empty. `SchemaTests` fails when the current schema's hash differs from the pinned one. The file
 holds no earlier version: own formats are not stable yet (2.6).
 
@@ -514,7 +514,13 @@ rules that `ClassRegistry` registers in its third block: `StrategicMap.CurrentPl
 `StrategicMap.TurnOrder` name stored slots of the `player-slot` domain (`root.Players.Children`), a
 `StrategicMap` needs its `MapContainer` child, and a `MapContainer` holds as many `MapLevel` (Delphi `TMapLevel`)
 children as its `LevelCount`. A nested document, a campaign's `Map`, validates in its own scope.
-No other reference, ownership or content rule exists yet. `GameSwitchTests` load a shipped save
+`UnitResource.Level`, `Spell.SpellLevel` and a city `Resource` size are 1 to 4. A value outside that
+range is refused, and the message names the value, the field and the unit, the spell or the city.
+A spell slot names its `$slot`. A unit or a city with no name names its list position at the file
+boundary. Spell slots in a document carry no `$class`, so the `GamePack` rule reads `RegisteredSpells`.
+A game-set file skips these rules, and the same check runs when the object loads. A session saves only after the
+game set loaded the spell levels. An unloaded slot is `SpellLevel` 0 and the save refuses it by
+slot id. `GameSwitchTests` load a shipped save
 edited eleven ways (removed referenced child, unknown and incompatible class, duplicate slot,
 row length, dimensions, storage range, unknown member, mistyped reserved member, missing
 required child, dangling turn order) and check each refusal's code and location and that the
@@ -644,8 +650,9 @@ diff after game load/save. Canonical ordering makes real changes visible.
   and draws no random number or instance id. `ClassRegistryTests` checks every
   schema class requiring a unit mapping. In the code the item object itself carries
   `$case` and the case fields (2.3), and `FormatMapping.Register` in `ClassRegistry`'s third
-  block registers four classes: `StrategicMap` and `MapContainer` with content rules,
-  `ProductionItem` and `DiplomaticAction` with their case units. The test checks that the
+  block registers `StrategicMap` and `MapContainer` with content rules,
+  `ProductionItem` and `DiplomaticAction` with their case units, and `UnitResource`, `Spell`,
+  `Resource` and `GamePack` with the level and city-size rules. The test checks that the
   registered classes are exactly `unitMappings` of `versions.json`, that every rule names
   members of its schema class, that no `flatMappings` class has a line, and that every class
   with a case table has its case unit, which `CaseMappings` then holds for the converter.

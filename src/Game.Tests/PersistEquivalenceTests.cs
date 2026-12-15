@@ -1460,6 +1460,8 @@ public sealed partial class PersistEquivalenceTests
     public void AChampionByteOtherThanZeroOrOneRoundTripsThroughReadWrite()
     {
         using UnitResource source = new(null) { Holder = EngineFixture.Engine };
+        // A stored level of 0 is refused. The champion byte is the value under test.
+        source.Level = 1;
         bool champion = source.Champion;
         Unsafe.As<bool, byte>(ref champion) = 2;
         source.Champion = champion;

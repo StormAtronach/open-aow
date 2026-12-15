@@ -102,6 +102,12 @@ public class UnitResource : TroopResource
         Moves = persister.UnsignedByte(name: "Moves", value: Moves.TruncateToSByte());
         Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance.TruncateToSByte());
         Level = persister.UnsignedByte(name: "Level", value: Level.TruncateToSByte());
+        // UnitRes.PAS:171 stores the byte with no range check. A value outside 1 to 4 is refused here.
+        if (persister.Loading)
+        {
+            LevelCap.Require(field: "Level", value: Level, objectName: _name.Length > 0 ? _name : "UnitResource");
+        }
+
         UnitType = persister.Enum("UnitType", value: UnitType);
         Champion = persister.RawBool("Champion", value: Champion);
         Gender = persister.Enum("Gender", value: Gender);
