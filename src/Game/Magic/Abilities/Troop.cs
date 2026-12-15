@@ -1238,10 +1238,10 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:1890
-    public virtual bool CanDisband(string reason)
+    public virtual (bool Allowed, string Reason) CanDisband()
     {
         bool result = GetEngine().StrategicMap.SeatedPlayer == Player;
-        return result && GetTransporter() && Owner is Army ? ArmyOwner.UnitsInTransporter() == 0 : result;
+        return (result && GetTransporter() && Owner is Army ? ArmyOwner.UnitsInTransporter() == 0 : result, "");
     }
 
     // Unit.PAS:1796
@@ -2595,8 +2595,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:1899
     public bool Disband()
     {
-        string reason = "";
-        if (CanDisband(reason) && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
+        if (CanDisband().Allowed && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             DisbandUnitTokenEvent eventValue = new(null)
             {

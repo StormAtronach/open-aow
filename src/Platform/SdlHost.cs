@@ -7,7 +7,7 @@ namespace Aow.Platform;
 
 public sealed class SdlHost : IRtlHost, IDisposable
 {
-    public SdlHost(string gameRoot, string? userDirectory = null, int scale = 1, bool? fullscreen = null, bool hidden = false, IDialogService? dialogs = null, bool? vsync = null, ILoggerFactory? loggerFactory = null, bool displayModeForced = false)
+    public SdlHost(string gameRoot, string? userDirectory = null, int scale = 1, bool? fullscreen = null, bool hidden = false, IDialogService? dialogs = null, bool? vsync = null, ILoggerFactory? loggerFactory = null, bool displayModeForced = false, bool reportInputExceptions = false)
     {
         LoggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
         GameRoot = Path.GetFullPath(gameRoot);
@@ -17,6 +17,7 @@ public sealed class SdlHost : IRtlHost, IDisposable
         Display = new SdlDisplayHost("OpenAoW", scale: scale, hidden: hidden)
         {
             DisplayModeForced = displayModeForced,
+            ReportInputExceptions = reportInputExceptions,
         };
         try
         {

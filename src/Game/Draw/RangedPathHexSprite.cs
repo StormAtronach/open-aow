@@ -100,13 +100,13 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                         Point3D? rangedPath = Selection.RangedPath[count - 1];
                         int fRangedPathCount = Selection.RangedPath.Count;
                         HexGeometry.PixelToHex(Selection.RangedPath[fRangedPathCount - 1].X, vertical: rangedPath.Y, out x, out y);
+                        int markerHex = HexGeometry.DeltaHexToHexNumber(Selection.TacticalBattleUnitHexSprite.HexX, Selection.TacticalBattleUnitHexSprite.HexY, x, y);
+                        if (TacticalTables.TryBreathMarker(markerHex))
                         {
                             for (int i = 0; i <= 11; i++)
                             {
-                                int yhx = Selection.TacticalBattleUnitHexSprite.HexY;
-                                int deltaHexToHexNumber2 = HexGeometry.DeltaHexToHexNumber(Selection.TacticalBattleUnitHexSprite.HexX, yhx, x, y);
                                 int hexY2 = Selection.TacticalBattleUnitHexSprite.HexY;
-                                HexGeometry.CenterHexNumberToHex(Selection.TacticalBattleUnitHexSprite.HexX, hexY2, hexNumber: TacticalTables.BreathHexNumber[(deltaHexToHexNumber2 * 12) + i - 12], ref hexX, ref hexY);
+                                HexGeometry.CenterHexNumberToHex(Selection.TacticalBattleUnitHexSprite.HexX, hexY2, hexNumber: TacticalTables.BreathHexNumber[(markerHex * 12) + i - 12], ref hexX, ref hexY);
                                 HexGeometry.HexToPixel(hexX, hexY, out pixelX, out pixelY);
                                 _targetImages[0].ShowClipped(pixelX - 8 - pixelXSurface, pixelY + 2 - pixelYSurface, lockedSurface);
                             }

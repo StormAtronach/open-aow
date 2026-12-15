@@ -220,7 +220,7 @@ public sealed class SdlSoundSystem : SoundSystem
                 Mixer.MusicGain.Set(_volume, speed: newFadeIn);
                 return true;
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException)
             {
                 HostLog.FallbackWithText(RtlHost.Logger, error: ex, text: "Music is silent", location: "SdlSoundSystem.PlaySong");
                 return false;

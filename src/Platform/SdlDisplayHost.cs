@@ -24,8 +24,21 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     /// <summary>Test seam. A set value replaces the SDL message box. The call still leaves full screen and restores it.</summary>
     internal static int? MessageBoxResultForTests { get; set; }
 
+    /// <summary>Test seam. Runs after the fault border is drawn and before the frame is presented.</summary>
+    internal Action? BeforePresentForTests { get; set; }
+
+    /// <summary>
+    /// The playable host reports an exception that leaves a pumped handler and keeps running.
+    /// A test window leaves this false, so a defect still fails the run.
+    /// </summary>
+    internal bool ReportInputExceptions { get; init; }
+
     // True after the first rejected locked pitch has been logged. Later rejected frames stay quiet.
     private static bool s_reportedLockedPitch;
+
+    // True after the fault border has failed once. Later frames stay quiet.
+    private bool _reportedBorder;
+    private bool _reportedInputThisDrain;
 
     private readonly int _thread = Environment.CurrentManagedThreadId;
     private SDL_Window* _window;
@@ -576,23 +589,119 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             SDL_UnlockTexture(_texture);
         }
 
+        // A fault border leaves the draw color red. The next clear has to start from black, or the
+        // whole frame is red. The back surface is already copied, so the border stays off it.
+        if (InputFault.StateUnknown)
+        {
+            Check(SDL_SetRenderDrawColor(_renderer, r: 0, g: 0, b: 0, a: 255));
+        }
+
         Check(SDL_RenderClear(_renderer));
         DisplayViewport viewport = Viewport;
         SDL_FRect destination = new() { x = viewport.Left, y = viewport.Top, w = _width * viewport.Scale, h = _height * viewport.Scale };
         Check(SDL_RenderTexture(_renderer, _texture, srcrect: null, dstrect: &destination));
+        DrawFaultBorder();
+        BeforePresentForTests?.Invoke();
         Check(SDL_RenderPresent(_renderer));
     }
+
+    // One pixel of the current render target, through SDL_RenderReadPixels. Null means this renderer declined the read.
+    internal (byte Red, byte Green, byte Blue)? ReadRenderPixel(int x, int y)
+    {
+        OnThread();
+        SDL_Rect rect = new() { x = x, y = y, w = 1, h = 1 };
+        SDL_Surface* surface = SDL_RenderReadPixels(_renderer, rect: &rect);
+        if (surface is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            // The icon path stores bytes R, G, B, A under ABGR8888. Convert so the corner read uses that order.
+            SDL_Surface* converted = SDL_ConvertSurface(surface, format: SDL_PixelFormat.SDL_PIXELFORMAT_ABGR8888);
+            if (converted is null || converted->w < 1 || converted->h < 1 || converted->pixels == IntPtr.Zero || converted->pitch < 4)
+            {
+                if (converted is not null)
+                {
+                    SDL_DestroySurface(converted);
+                }
+
+                return null;
+            }
+
+            try
+            {
+                byte* pixel = (byte*)converted->pixels;
+                return (pixel[0], pixel[1], pixel[2]);
+            }
+            finally
+            {
+                SDL_DestroySurface(converted);
+            }
+        }
+        finally
+        {
+            SDL_DestroySurface(surface);
+        }
+    }
+
+    // Two pixels, red, half a second on and half a second off, from the first ignored exception
+    // until the process ends. Drawn on the renderer after the texture, so a captured frame does
+    // not include it. A failure here is logged once and the frame still presents.
+    private void DrawFaultBorder()
+    {
+        if (!InputFault.StateUnknown || SDL_GetTicksNS() / 500_000_000 % 2 != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            int outputWidth;
+            int outputHeight;
+            Check(SDL_GetCurrentRenderOutputSize(_renderer, w: &outputWidth, h: &outputHeight));
+            if (outputWidth < 2 || outputHeight < 2)
+            {
+                return;
+            }
+
+            Check(SDL_SetRenderDrawColor(_renderer, r: 255, g: 0, b: 0, a: 255));
+            const int thickness = 2;
+            SDL_FRect top = new() { x = 0, y = 0, w = outputWidth, h = thickness };
+            SDL_FRect bottom = new() { x = 0, y = outputHeight - thickness, w = outputWidth, h = thickness };
+            SDL_FRect left = new() { x = 0, y = 0, w = thickness, h = outputHeight };
+            SDL_FRect right = new() { x = outputWidth - thickness, y = 0, w = thickness, h = outputHeight };
+            Check(SDL_RenderFillRect(_renderer, rect: &top));
+            Check(SDL_RenderFillRect(_renderer, rect: &bottom));
+            Check(SDL_RenderFillRect(_renderer, rect: &left));
+            Check(SDL_RenderFillRect(_renderer, rect: &right));
+        }
+        catch (Exception error)
+        {
+            if (_reportedBorder)
+            {
+                return;
+            }
+
+            _reportedBorder = true;
+            HostLog.HostError(RtlHost.Logger, error: error, location: "SdlDisplayHost.FaultBorder");
+        }
+    }
+
+    public void CallInputHandler(Action handler) => CallHandler(handler);
 
     public void PumpEvents(IDisplayEvents sink)
     {
         OnThread();
+        _reportedInputThisDrain = false;
         SDL_Event ev;
         while (SDL_PollEvent(&ev))
         {
             SDL_EventType type = (SDL_EventType)ev.type;
             if (type == SDL_EVENT_QUIT)
             {
-                if (sink.CloseRequested())
+                if (CallClose(sink.CloseRequested))
                 {
                     IsClosed = true;
                 }
@@ -632,7 +741,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             switch (type)
             {
                 case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                    if (sink.CloseRequested())
+                    if (CallClose(sink.CloseRequested))
                     {
                         IsClosed = true;
                     }
@@ -640,48 +749,59 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     break;
                 case SDL_EVENT_WINDOW_FOCUS_GAINED:
                     Check(SDL_StartTextInput(_window));
-                    sink.FocusChanged(true);
+                    CallHandler(() => sink.FocusChanged(true));
                     break;
                 case SDL_EVENT_WINDOW_FOCUS_LOST:
                     Check(SDL_StopTextInput(_window));
-                    _input.Leave(sink);
+                    CallHandler(() => _input.Leave(sink));
                     _input.Reset();
                     ShowSystemCursor(true);
-                    sink.FocusChanged(false);
+                    CallHandler(() => sink.FocusChanged(false));
                     break;
                 case SDL_EVENT_WINDOW_MOUSE_LEAVE:
-                    _input.Leave(sink);
+                    CallHandler(() => _input.Leave(sink));
                     ShowSystemCursor(true);
                     break;
                 case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                     // Every resize that changes the pixels comes here, a change of pixel density too.
                     SetMinimumWindowSize();
                     (int width, int height) = ClientSize;
-                    sink.Resize(width, height);
+                    CallHandler(() => sink.Resize(width, height));
                     break;
                 case SDL_EVENT_MOUSE_MOTION:
                     _input.SetModifiers((int)SDL_GetModState());
                     (float x, float y) = ToOutput(ev.motion.x, ev.motion.y);
-                    _input.Motion(x, y, state: (uint)ev.motion.state, Viewport, sink);
+                    uint motionState = (uint)ev.motion.state;
+                    CallHandler(() => _input.Motion(x, y, state: motionState, Viewport, sink));
                     ShowSystemCursor(!Viewport.Map(x, y).Inside);
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                 case SDL_EVENT_MOUSE_BUTTON_UP:
                     _input.SetModifiers((int)SDL_GetModState());
                     (float pressX, float pressY) = ToOutput(ev.button.x, ev.button.y);
-                    _input.Button(ev.button.button, down: type == SDL_EVENT_MOUSE_BUTTON_DOWN, milliseconds: ev.button.timestamp / 1_000_000, pressX, pressY, Viewport, sink);
+                    byte button = ev.button.button;
+                    bool down = type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+                    ulong milliseconds = ev.button.timestamp / 1_000_000;
+                    CallHandler(() => _input.Button(button, down: down, milliseconds: milliseconds, pressX, pressY, Viewport, sink));
                     break;
                 case SDL_EVENT_MOUSE_WHEEL:
                     _input.SetModifiers((int)SDL_GetModState());
                     (float wheelX, float wheelY) = ToOutput(ev.wheel.mouse_x, ev.wheel.mouse_y);
-                    _input.Wheel(ev.wheel.y, direction: (int)ev.wheel.direction, wheelX, wheelY, Viewport, sink);
+                    float wheelSteps = ev.wheel.y;
+                    int direction = (int)ev.wheel.direction;
+                    CallHandler(() => _input.Wheel(wheelSteps, direction: direction, wheelX, wheelY, Viewport, sink));
                     break;
                 case SDL_EVENT_KEY_DOWN:
                 case SDL_EVENT_KEY_UP:
-                    _input.Key((int)ev.key.key, scancode: (int)ev.key.scancode, keyModifiers: (int)ev.key.mod, down: type == SDL_EVENT_KEY_DOWN, sink);
+                    int key = (int)ev.key.key;
+                    int scancode = (int)ev.key.scancode;
+                    int modifiers = (int)ev.key.mod;
+                    bool keyDown = type == SDL_EVENT_KEY_DOWN;
+                    CallHandler(() => _input.Key(key, scancode: scancode, keyModifiers: modifiers, down: keyDown, sink));
                     break;
                 case SDL_EVENT_TEXT_INPUT:
-                    InputMapper.Text(Marshal.PtrToStringUTF8((nint)ev.text.text) ?? "", sink);
+                    string text = Marshal.PtrToStringUTF8((nint)ev.text.text) ?? "";
+                    CallHandler(() => InputMapper.Text(text, sink));
                     break;
                 case SDL_EVENT_RENDER_TARGETS_RESET:
                 case SDL_EVENT_RENDER_DEVICE_RESET:
@@ -911,6 +1031,65 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     break;
             }
         }
+    }
+
+    // A pumped handler goes through here. The playable host sets ReportInputExceptions. A test
+    // window leaves it false, so a defect still fails the run. A new sink call uses this.
+    private void CallHandler(Action handler)
+    {
+        if (!ReportInputExceptions)
+        {
+            handler();
+            return;
+        }
+
+        try
+        {
+            handler();
+        }
+        catch (Exception error)
+        {
+            NoteReported(error);
+        }
+    }
+
+    private bool CallClose(Func<bool> close)
+    {
+        if (!ReportInputExceptions)
+        {
+            return close();
+        }
+
+        try
+        {
+            return close();
+        }
+        catch (Exception error)
+        {
+            NoteReported(error);
+            return false;
+        }
+    }
+
+    // One pump drain writes one postmortem and shows one message. A later throw in that drain keeps the mark and logs.
+    private void NoteReported(Exception error)
+    {
+        if (_reportedInputThisDrain)
+        {
+            try
+            {
+                HostLog.HostError(RtlHost.Logger, error: error, location: "SdlDisplayHost.Input");
+            }
+            catch (Exception logError)
+            {
+                HostLog.FallbackAtCallSite(RtlHost.Logger, error: logError);
+            }
+
+            return;
+        }
+
+        _reportedInputThisDrain = true;
+        InputFault.NoteIgnored(error);
     }
 
     public void Dispose()

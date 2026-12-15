@@ -36,7 +36,7 @@ per line, and nothing that varies between runs (no addresses, no times). The run
    probe programs for blitters, libraries and blend tables and compares their output with the
    recordings. Library facts are unit tests in `src/Rtl.Tests` that read copies of the recordings in
    `src/Rtl.Tests/Probes`. The `asm-stubs` recording is product code. `AsmStubsProbeTests` in
-   `src/Game.Tests` calls those routines and compares all 28222 fact lines with the copy in
+   `src/Game.Tests` calls those routines and compares all 24750 fact lines with the copy in
    `src/Game.Tests/Probes/asm-stubs.txt`.
 3. A legacy transpiled-probe path compared a frozen-transpiler build with a recording. That path is
    outside the suite and unmaintained: the RTL no longer carries `Box`, `FromBox`, `Unbox(IntOrRef)`,
@@ -74,7 +74,7 @@ The probe set and what each one covers:
 | `typed-constants` | mutation of typed constants, record and array constants |
 | `init-order` | a program with three units whose `initialization` sections print, in two `uses` orders |
 | `files` | `FindFirst` order over a prepared directory, attribute filtering, `ExtractFileName` and the other path functions |
-| `asm-stubs` | engine and GFXE fills, `BitList` (Delphi `TBitList`) get, put, load and save, explored flags, ability bits, razed state, hex coordinates and the hex walk |
+| `asm-stubs` | GFXE fills, `BitList` (Delphi `TBitList`) get, put, load and save, explored flags, ability bits, razed state, hex coordinates and the hex walk |
 
 The `records-layout` probe is special: its expected output is also the test data of the
 transpiler's layout model tests, and the

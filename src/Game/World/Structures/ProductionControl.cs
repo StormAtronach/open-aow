@@ -484,13 +484,12 @@ public partial class ProductionControl : EngineObject
     }
 
     // Structur.PAS:604
-    public virtual bool CanProduceUnit(int index, bool queue, string reason) => true;
+    public virtual (bool Allowed, string Reason) CanProduceUnit(int index, bool queue) => (true, "");
 
     // Structur.PAS:607
     public virtual bool ProduceUnit(int index, int groupId, bool queue)
     {
-        string reason = "";
-        bool condition = CanProduceUnit(index, queue, reason);
+        bool condition = CanProduceUnit(index, queue).Allowed;
         if (condition)
         {
             sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());

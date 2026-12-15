@@ -535,13 +535,14 @@ and the face of the offering hero with no nil test (`aowMapEvents.pas` 676 to 68
 from the returned selection mask. The higher bits move down one place, so each listed unit keeps
 its own selected state. With every unit in play the mask is the stored selection. The hero join
 dialog's `ValidateJoin` also needs the offering hero in play. A log whose hero left play hides the
-dialog, as any invalid log does, and Accept no longer reads the gone hero's location. The show
-still makes the window visible, and the dialog closes on its first draw, as any invalid log's
-does. The differences are only where the original faults.
+dialog, as any invalid log does, and Accept no longer reads the gone hero's location. A hidden first
+entry still makes the window visible, and the dialog closes on its first draw, as any invalid log's
+does. A replacement entry whose validation fails does not re-show a visible dialog after the hidden
+handler has cleared the join event. The differences are only where the original faults.
 
 | layer | handling |
 |---|---|
-| product tests | `JoinUnitListTests.AGoneUnitIsSkippedWithItsSelectionBit` lists ids 21 to 24 with 22 gone and selection 0b0110, and reads units 21, 23, 24 with mask 0b010. `WithEveryUnitInPlayTheSelectionIsTheStoredOne` keeps mask 0xFF. `AHeroJoinWithItsHeroGoneHidesTheDialog` updates a hero join dialog whose hero is not in play and the window hides. `AHeroJoinWithItsHeroInPlayIsValid` keeps it valid with the hero registered |
+| product tests | `JoinUnitListTests.AGoneUnitIsSkippedWithItsSelectionBit` lists ids 21 to 24 with 22 gone and selection 0b0110, and reads units 21, 23, 24 with mask 0b010. `WithEveryUnitInPlayTheSelectionIsTheStoredOne` keeps mask 0xFF. `AHeroJoinWithItsHeroGoneHidesTheDialog` updates a hero join dialog whose hero is not in play and the window hides. `AHeroJoinWithItsHeroInPlayIsValid` keeps it valid with the hero registered. `OriginalDialogBugTests.HeroJoinDoesNotShowAClearedEventAfterAFailedReplacementLookup` starts with a visible dialog and checks that a failed replacement lookup leaves it hidden |
 | oracle, scenarios, frames | unaffected. A compared run that reached the difference faults in the original |
 | persistence | unaffected. The stored ids and selection are the same |
 
@@ -721,7 +722,7 @@ right. The emulation switch stays off. The endless dialog is the bug this change
 
 | layer | handling |
 |---|---|
-| product tests | `TokenEventFailureTests.ASpellPastTheTableLeavesTheQueueAfterOneDialog` builds a ranged token with spell id 10000, runs the executor at most four times, and reads an empty queue, one dialog "Error during Token Start", one error log 35521 whose exception is `IndexOutOfRangeException`, move points 0, and an empty effect list. `AMeleeOuterCatchSpendsTheActivationAndReleasesTheStrike` throws from `ExecuteStrike` through the outer catch and reads move points 0, a released strike, and a disposed melee round. `ACombatMoveThrowMidStepClearsMoving` throws on the second step and reads `Moving()` false and move points 0. `ACleanupThrowLogsOnceAndSpendsTheActivation` throws again inside the cleanup and reads one dialog, one error 35521, one debug 35522, and move points 0. `ARepeatedDialogSiteLogsTheFirstErrorAndTheRepeatAtDebug` enters one dialog site twice and reads error 35521 then debug 35522. `AnExecutedMeleeStrikeStaysInTheLogbookWhenALaterCallThrows` and `AnExecutedMeleeStrikeStaysInTheLogbookWhenUnselectThrows` read refcount 1 on a logged strike. `ATouchFailureAfterTheActionIsCreatedReleasesIt` reads a released touch action. `ABreathOnTheSourceHexRemovesTheCreatedEffect` reads an empty effect list. `TwoFailedTokensEachLogAtError` reads two error logs. `AReplacedMapLogsTheFirstFailureOfASiteAtErrorAgain` reads error, debug, then error after the map is replaced. `BattleAIOverflowShapeTests.RangedExecuteOverflowWritesTheWarningAndANullUnitReachesTheDialog` reads `Done` for the null unit, an error log for that dialog, and `Retry` for the overflow |
+| product tests | `TokenEventFailureTests.ASpellPastTheTableLeavesTheQueueAfterOneDialog` builds a ranged token with spell id 10000, runs the executor at most four times, and reads an empty queue, one dialog "Error during Token Start", one error log 35521 whose exception is `IndexOutOfRangeException`, move points 0, and an empty effect list. `AMeleeOuterCatchSpendsTheActivationAndReleasesTheStrike` throws from `ExecuteStrike` through the outer catch and reads move points 0, a released strike, and a disposed melee round. `ACombatMoveThrowMidStepClearsMoving` throws on the second step and reads `Moving()` false and move points 0. `ACleanupThrowLogsOnceAndSpendsTheActivation` throws again inside the cleanup and reads one dialog, one error 35521, one debug 35522, and move points 0. `ARepeatedDialogSiteLogsTheFirstErrorAndTheRepeatAtDebug` enters one dialog site twice and reads error 35521 then debug 35522. `AnExecutedMeleeStrikeStaysInTheLogbookWhenALaterCallThrows` and `AnExecutedMeleeStrikeStaysInTheLogbookWhenUnselectThrows` read refcount 1 on a logged strike. `ATouchFailureAfterTheActionIsCreatedReleasesIt` reads a released touch action. `TwoFailedTokensEachLogAtError` reads two error logs. `AReplacedMapLogsTheFirstFailureOfASiteAtErrorAgain` reads error, debug, then error after the map is replaced. `BattleAIOverflowShapeTests.RangedExecuteOverflowWritesTheWarningAndANullUnitReachesTheDialog` reads `Done` for the null unit, an error log for that dialog, and `Retry` for the overflow |
 | oracle, scenarios, frames | unaffected. A compared run does not throw inside a combat token. A throw in the original repeats the dialog, so a compared run that threw does not finish |
 | persistence | unaffected. The change adds no stored state. The live queue drops an event only when that event throws |
 
@@ -901,6 +902,32 @@ redrawn as in the original.
 | oracle, scenarios, frames | emulated. Redrawing a target consumes the random stream and changes independent-group movement |
 | persistence | unaffected. The change adds no stored state |
 
+## 41. A postmortem save and a fault border after an ignored input exception (issue 528)
+
+**Original.** `TApplication.HandleException` catches an exception that leaves an event handler, shows a message, and the application keeps running. It writes no save for that exception and it draws no border.
+
+**Port.** The playable SDL host catches at `SdlDisplayHost.PumpEvents`, one level above the combat token catch and the AI action catch. One drain writes one postmortem and shows one message. A second throwing event in that same drain logs at error, keeps the fault mark, and writes no second file and shows no second message. A throw inside the save, the message or the logger is logged and does not leave the handler. The file sits under the user directory in `Postmortem`, in the own save format. It is never a player's save and never the autosave. A campaign postmortem writes the campaign and leaves the live campaign stream bytes, the stream position and the modified flag as they were, on success and on a throw. The map image is built in another stream. With no strategic map, the file gets the bytes already in the stream. A save of the map or the campaign through `SaveHsm` or `SaveCampaign` that then fails puts the modified flag back to the value it had before that save. A successful player save and a successful autosave still end with the flag clear. The synthetic move that `CustomDisplay.UpdateFrame` sends when the pointer leaves the surface goes through the same handler call. `InputMapper.Leave` clears the inside mark before the sink call, as `Motion` does. The frame step `MainForm.DisplayUpdateFrame` marks the fault before it shows its existing frame message when `NewFrame` throws, and it writes no postmortem. From the first ignored exception until the process ends, the host draws a 2-pixel flashing red border on the presenter, over the frame and outside the game surfaces. A later player save in that process logs one warning that the game state is not known to be valid. A nested library save inside that action does not log the warning again. A stored file name on the exit prompt and on the save dialog, when expansion refuses it, stays the unexpanded name, with no postmortem and no fault mark. A stored map or campaign name on the load dialog, when expansion refuses it, stays the unexpanded name. The compare reads it as a different file and the load goes on, with no postmortem and no fault mark. A PBEM exit that cannot save its stored name shows the same save warning as its dialog twin and does not exit. A direct exit save records whether the game exited inside the try, shows that warning in the catch, and invokes the exit callback once after the try. The exit completions take that callback into a local and clear the field before the invoke, so a throwing continuation leaves no callback set. The test hosts and the headless host leave the exception uncaught.
+
+| layer | handling |
+|---|---|
+| product tests | `RefusedNameTests` checks the query failure values and the read and write exceptions on the layered service and on `PhysicalFileSystem`, and it names the platform. A write of a drive other than the virtual drive throws `UnauthorizedAccessException`. A refused link returns the failure value on Linux. `ExtractRelativePath` returns the destination for a refused name. An extended path to a real file is found on Windows. `FileDialogPreviewErrorTests` types `ab:c` and a foreign drive into the three save branches and keeps the dialog. A failed exit save shows the save warning, keeps the modified flag, and a second exit still prompts. A campaign postmortem leaves the live stream bytes and position, including a writer that throws and a campaign with no strategic map, and it leaves the modified flag set. A refused stored name stays in the exit prompt and in the save dialog. A refused stored map or campaign name on the load dialog compares as a different file and the load goes on. A failed PBEM exit shows the save warning and does not exit. A throwing exit continuation after a successful save runs once, shows no warning, and leaves the callback clear. A throwing leave notice keeps the pointer outside. A throwing frame message still marks the fault. `InputExceptionTests` raises from a click, checks the log, the postmortem file, the message and the next frame, including a save that throws, two queued throws in one drain, a synthetic leave, and a captured frame with no border before the fault. A read of the presented pixels finds no red edge before the fault and a red edge after it. `InputFaultHostTests` treats a refused command line as a missing file and marks a frame exception without a postmortem. A throwing mouse release clears the selection rectangle. `InputBookkeepingTests` keeps the pointer, the double-click mark and the press after a throwing handler. `InputDispatchFailFastTests.AHeadlessWheelLeavesAThrowingHandlerUncaught` and `InputExceptionTests.ATestHostLeavesAThrowingClickUncaught` pin the fail-fast hosts. `AtomicReplacementTests.ASaveAfterAnIgnoredExceptionLogsAWarning` reads the later-save warning and the quiet postmortem write. `APlayerSaveLogsTheLaterSaveWarningOnce` logs that warning once when a player save also writes a library |
+| oracle, scenarios, frames | unaffected. The compared hosts stay fail-fast. A frame capture reads the back surface, and the border is drawn after that copy |
+| persistence | The postmortem file is an extra own document in its own folder. It is not a stored field of a player save. A later save writes the same bytes and adds one log line. A campaign postmortem leaves the live campaign stream bytes, the stream position and the modified flag unchanged. A failed save of the map or the campaign through `SaveHsm` or `SaveCampaign` restores the modified flag. A successful player save still clears it |
+
+## 42. The realm hero scroll moves all three hero columns (issue 538)
+
+**Original.** `TRealmWin.HeroVSBChange` writes the place-name list's offset beside the health and
+level offsets (`AoWRealm.pas` 841 to 847). The hero names stay while their values move, and the
+place names move without their actions.
+
+**Port.** `RealmWindow.HeroScrollBarChange` writes `HeroNameList.ListOffset` and leaves
+`PlaceNameList.ListOffset` alone. This changes presentation only.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.HeroScrollMovesTheThreeHeroColumnsAndLeavesThePlaceColumn` fills six single-hero armies and checks all four offsets |
+| oracle, scenarios, frames, persistence | unaffected: no compared result reads a dialog list offset |
+
 ## 43. A list translation drops every carriage return beside a line feed (issue 526)
 
 **Original.** `TTranslateTextStream.TranslateStrings` (`Army.PAS` 5614 to 5644) splits a translation on `<eol>` or a line feed. After it copies the line in front of a line feed it runs `if (Length(S) < LineFeed + 1) and (S[LineFeed + 1] = #13) then Inc(LineFeed)`. `Pos` never returns a line feed past `Length(S)`, so the comparison is true only when the line feed is the last character. A Delphi string is 1-based and null-terminated. With range checks off, `S[Length(S) + 1]` reads the terminating zero. That byte is not a carriage return, so the increment never runs. A carriage return before the line feed stays inside the copied line. A carriage return after the line feed is not consumed, because the comparison is false whenever another character follows and the `and` then skips the index.
@@ -958,6 +985,131 @@ The installed dictionaries that reach the line-feed branch are `Release.mld` ent
 | oracle, scenarios, frames | unaffected. No shipped map has a blank field. A neighbour of terrain 0 to 15 keeps the original replacement |
 | persistence | unaffected. The samples are computed for one battle and are not stored |
 
+## 47. Global enchantments sort by owner and upkeep (issue 538)
+
+**Original.** The owner and upkeep header buttons both toggle the enchantment-name sort
+(`AoWMagic.pas` 390 to 407). The owner and upkeep cases of `SortGlobalEnchantments` are dead.
+
+**Port.** The owner button toggles cases 2 and 3, and the upkeep button toggles cases 4 and 5.
+Each header sorts its own column and carries the other two lists with it.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.GlobalEnchantmentOwnerAndUpkeepButtonsSortTheirOwnColumns` checks both directions with three rows whose name, owner and upkeep orders differ |
+| oracle, scenarios, frames, persistence | unaffected: the drivers do not press these dialog sort buttons |
+
+## 48. The strength graph labels the strength maximum (issue 538)
+
+**Original.** `TResultsWin.DrawStrength` draws with `FMaxStrength` and writes `FMaxStructures`
+into the axis label (`AoWResultsWin.pas` 235 to 248).
+
+**Port.** `ResultsWindow.DrawStrength` writes `_maxStrength` into `KeyMaximumLabel`.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.StrengthGraphLabelsTheStrengthMaximum` selects the strength graph with different strength and structures maxima |
+| oracle, scenarios, frames, persistence | unaffected: no compared fixture opens this graph with different maxima |
+
+## 49. Campaign start requires a human player in the first scenario (issue 538)
+
+**Original.** `StartCampaignJoin` scans players with the preview map's child count as the bound
+(`E2GameFlow.pas` 73 to 76). A first scenario with no human player reads past the player list
+and throws.
+
+**Port.** The scan uses `Players.Count`. If no human player is present, the port records a load
+failure that names the scenario and the missing human player, presents it through
+`PresentLoadFailure`, disposes the preview, and starts nothing.
+
+| layer | handling |
+|---|---|
+| product tests | `FileDialogPreviewErrorTests.AFactionStartWithoutAHumanPlayerReportsTheScenarioAndStartsNothing` loads a campaign whose first preview has only computer players |
+| oracle, scenarios, frames, persistence | unaffected: no compared campaign start has a first scenario without a human player |
+
+## 50. A unit spell dialog closes when its hero lookup fails (issue 538)
+
+**Original.** `ShowUnitSpellCaster` guards two labels after `FindUnit`, then uses the hero for
+casting cost and player mana (`aowMapEvents.pas` 919 to 934). A missing unit faults. The port's
+typed lookup also returns null when the id names a non-hero unit.
+
+**Port.** `MapEvents.ShowUnitSpellCaster` hides the dialog, releases its retained caster, clears
+it, and returns when the hero lookup fails. `CastUnitSpellDialog.ClearCaster` accepts an already
+clear caster, so the hidden handler and the explicit clear release it exactly once whether the
+window was visible or hidden. The dialog shows no content.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.UnitSpellDialogClosesWithoutACasterWhenTheHeroLookupFails` covers a missing id and an id held by a non-hero unit, with the loaded layout and its hidden handler, once visible and once hidden. It counts one release before the caller releases its own reference |
+| oracle, scenarios, frames, persistence | unaffected: a compared run that reaches the original difference faults |
+
+## 51. End turn ignores input with no seated player and leaves the button unchecked (issue 538)
+
+**Original.** `TTBWindow.TurnButtonChange` reads the seated player without a check
+(`AoWTBWindow.pas` 188 to 193). The port's Ctrl+E and Ctrl+Enter shortcut presses that button
+while no player is seated during a classic computer turn or after a play-by-email handover.
+
+**Port.** `TaskBar.TurnButtonChange` returns when `SeatedPlayer` is null after resetting the
+button to unchecked. A shortcut or mouse press queues no turn event and leaves the button
+unchecked.
+
+| layer | handling |
+|---|---|
+| product tests | `EndTurnShortcutTests.ShortcutDoesNothingWithoutASeatedPlayer` presses one shortcut key with no seat. `MouseClickDoesNothingWithoutASeatedPlayer` clicks the same button once. Both check the unchecked state and empty token queue |
+| oracle, scenarios, frames, persistence | unaffected: compared drivers call the rules' end-turn methods rather than this UI shortcut |
+
+## 52. Songs sort by title and equal titles keep file-name order (issue 538)
+
+**Original.** `TSoundDlg.FindFiles` takes directory order before it sorts song titles
+(`AoWSoundDlg.pas` 179 to 203). The title quicksort also exchanges equal rows, so two equal
+titles reverse their initial file order.
+
+**Port.** `SoundDialog.FindFiles` orders by title with the original text comparison and uses the
+file name only to break ties. Songs with equal titles keep file-name order on every host.
+
+| layer | handling |
+|---|---|
+| product tests | `SoundDialogSortTests.UnequalTitlesSortByTitleBeforeFileName` reverses title and file-name order between two rows. `EqualTitlesKeepFileNameOrder` checks both the equal visible titles and the linked file list |
+| oracle, scenarios, frames, persistence | unaffected: no compared run lists dialog songs |
+
+## 53. The selected-unit background guard reads the sorted unit (issue 538)
+
+**Original.** `TControlWin.DrawUnit` checks the alignment at the unsorted slot and draws the unit
+at the sorted slot (`AOWControlWin.pas` 294 to 304).
+
+**Port.** `ControlWindow.DrawUnit` checks the alignment of the same sorted unit it draws.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.SelectedUnitBackgroundGuardReadsTheSortedUnit` constructs unsorted and sorted alignments on opposite sides of the background library count in both directions. It checks which unit draws and whether a background draws |
+| oracle, scenarios, frames, persistence | unaffected: no compared selection reaches an out-of-range unsorted alignment with a different sorted alignment |
+
+## 54. Combat exploration debug text names the disabled state (issue 538)
+
+**Original.** The combat-map debug toggle writes `ExplorationEnabled` when it disables
+exploration (`AOWMWindow.pas` 247 to 249).
+
+**Port.** Both combat and strategic maps write `Exploration Disabled` in that state.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.CombatExplorationDebugTextNamesTheDisabledState` presses the debug key on a combat map and checks the disabled state and message |
+| oracle, scenarios, frames, persistence | unaffected: no compared fixture toggles this debug message |
+
+## 55. The construct dialog closes when its unit is gone (issue 538)
+
+**Original.** `TConstructDlg.UpdateConstructions` and `ConstructBtnClick` pass the result of
+`FindUnit` to construction controls without a nil test (`AoWConstructDlg.pas` 77 to 94 and 142
+to 167). A unit that leaves play while the dialog is open faults the info refresh or Construct.
+
+**Port.** `Execute` checks the unit before it shows the dialog. A missing unit hides the window and
+runs the guarded `Finish`, so the visible and hidden paths each release the new request once. The
+info refresh and Construct read also hide the dialog and return. No construction info or command
+runs, and no path re-shows a dialog whose request was cleared.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.ConstructDialogExecuteClosesWhenTheConstructingUnitIsGone` calls `Execute` with a missing unit from both visibility states and checks one release. `ConstructDialogClosesWhenTheConstructingUnitIsGone` covers the info refresh and Construct click after a live unit leaves play |
+| oracle, scenarios, frames, persistence | unaffected: a compared run that reaches the original difference faults |
+
 ## 56. A terrain notice with no terrain changes nothing (issue 548)
 
 **Original.** `GetRndResource` reads `FResources[TerrainType]` (`HSEngine.pas` 4541 and 4546). `FResources` is a `TList` (`HSEngine.pas` 701). Terrain -1 reaches `TList.Get` with -1, and that raises a list error. `TAbstractHexagon.ChangeTerrain` (`MAPOBJ.PAS` 709), `TAoWHexagon.ChangeTerrain` (`AoWHex.pas` 123) and `TAbstractRoad.ChangeTerrain` (`MAPOBJ.PAS` 852) enter that call when the sprite's own cell holds a terrain and the notice has none. An error out of a terrain change is a clear bug of the original, so the port does not raise. This answer replaces the behavior that issue 501's fact pinned (`AValueAnswerAgainstAnEmptyNoticeReachesTheResourceLookup`, commit `85aa3694f`).
@@ -971,3 +1123,92 @@ The editor clear brush does not reach the body. Edit mode makes `GetTerrain` ret
 | product tests | `EmptyTerrainNoticeTests.AValueAnswerAgainstAnEmptyNoticeLeavesTheResource` sends the empty notice to a hexagon and a road whose own cell is grass. Both resources stay. `AProcChangeOverAClearedFieldRunsAProductTerrainChangedCallback` runs Freeze Water over a cleared field and places no ice. `AnIceStormGateFailureOverAClearedFieldEndsTheTerrainChangedCallback` ends with the field still clear and the border still in place. `BlankTerrainIndexTests` keeps the stored image through `SetRazed` on a farm, a mine, an altar, a tower, a teleport, a power node, a production place and a city, through `ExplorationSite.Update`, through `BuildingDone`, `ExecuteRebuild` and `ExecuteBuild`, and through `Activate` when no terrain validates |
 | oracle, scenarios, frames | unaffected. No shipped map has a blank field. A notice of terrain 0 to 15 keeps the original replacement |
 | persistence | unaffected. The change adds no stored state |
+
+## 57. Cosmagic surgery releases each caster once (issue 538)
+
+**Original.** `TDeformFaceDlg.Execute` overwrites its retained caster without releasing it
+(`AoWDeformFaceDlg.pas` 127 to 140). A failed target lookup calls `Finish` and leaves a visible
+window in place. Its later hide calls `Finish` again and releases the cleared caster.
+
+**Port.** `CosmagicSurgeryDialog.Execute` releases the previous caster before retaining the new
+one. A failed lookup hides the window and runs the guarded `Finish`, so the visible and hidden paths
+each release the new caster exactly once. A later face draw or Cast press has no visible window and
+runs no caster read.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.CosmagicSurgeryReleasesEachCasterOnceAcrossReplacementAndHide` replaces a caster with one whose target is gone from both visibility states. It dispatches a face draw and Cast press after the failure and counts one dialog release for each caster |
+| oracle, scenarios, frames, persistence | unaffected: no compared run replaces this dialog's caster and then hides it after a failed lookup |
+
+## 58. The wizards tower releases a replaced event (issue 538)
+
+**Original.** `ShowTower` overwrites its retained event without releasing it (`aowMapEvents.pas`
+611 to 620). A second entry before a hide loses the dialog reference to the first event.
+
+**Port.** `WizardsTowerDialog.ShowTower` releases the held event before retaining the new one. The
+replacement does not invoke the first event's completion callback. A later hide completes and
+releases only the new event.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.WizardsTowerReleasesTheReplacedEventWithoutCompletingIt` calls `ShowTower` twice before a hide. It checks one release of the first event, no first completion, and one completion and release of the second event on hide |
+| oracle, scenarios, frames, persistence | unaffected: no compared run replaces this dialog's event before a hide |
+
+## 59. The spell book closes when its casting hero is gone (issue 538)
+
+**Original.** `TSpellBook.ShowCasting` and `ShowCombatCasting` call `Reset` when the hero lookup
+fails but do not hide an already visible book (`AoWSpellBook.pas` 531 to 579). `Reset` clears the
+activation and hero. `ValidateHero` then answers true with no activation, and the face draw reads
+the cleared hero.
+
+**Port.** Both entries hide the book before `Reset` on a failed lookup. The book stays hidden, and
+`Reset` releases the new activation once. No face draw or casting command reads a cleared hero.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.SpellBookClosesWhenTheCastingHeroIsGone` covers both entries from visible and hidden states. It checks the hidden book and one release of the activation |
+| oracle, scenarios, frames, persistence | unaffected: a compared run that reaches the original difference faults on a later draw or command |
+
+## 60. A failed hero upgrade lookup completes and releases its event (issue 538)
+
+**Original.** `ShowHeroUpgrade` retains the event and its completion callback before `ValidateHero`
+(`aowMapEvents.pas` 789 to 809). A failed lookup hides the dialog. The Hidden handler completes and
+releases the event when the dialog was visible. An already hidden dialog raises no Hidden event, so
+its callback never runs and its event reference stays held. The queued event-log renderer waits for
+that callback before it pops the next record and unlocks the queue.
+
+**Port.** The failure branch calls guarded `ClearHero` after the hide. The visible path completes
+and releases in the Hidden handler, and the explicit clear is inert. The hidden path completes and
+releases in the explicit clear. Both paths release exactly once and let the event queue advance.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.HeroUpgradeCompletesAndReleasesWhenTheHeroIsGone` calls the entry with a missing hero from both visibility states. It checks the hidden window, one completion and one dialog release before the caller releases its own reference |
+| oracle, scenarios, frames, persistence | unaffected: a compared run that reaches the original difference stalls its event queue |
+
+## 61. City negotiation closes when its city is gone (issue 538)
+
+**Original.** `ShowCityNegotiation` retains the negotiation event and then reads `Town.FRace` and
+the city action images without a nil test (`aowMapEvents.pas` 975 to 996). A hex with no city faults
+after the event is retained, leaving its completion callback uncalled.
+
+**Port.** A missing city hides the dialog and runs guarded `FinishDialog` before returning. The
+visible path completes and releases in the Hidden handler, and the hidden path does so in the
+explicit finish. Both paths release exactly once and show no city negotiation content.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.CityNegotiationCompletesAndReleasesWhenTheCityIsGone` calls the entry for an empty hex from both visibility states. It checks the hidden window, one completion and one dialog release before the caller releases its own reference |
+| oracle, scenarios, frames, persistence | unaffected: a compared run that reaches the original difference faults |
+
+## 62. A unit level, a spell level and a city size stay inside 1 to 4, and breath skips the attacker's hex (issue 564)
+
+**Original.** `TUnitResource.FLevel` is a byte at id 20 (`UnitRes.PAS` 171). `TSpell.FSpellLevel` is a byte at id 17 (`Spells.PAS` 41). `TCityResource.FSize` is the count of terrain cells whose terrain is at least 0 (`City.pas` 2664 to 2666). None of the three stores checks the range. The production counts (`City.pas` 309), the research counts (`Spells.PAS` 2178) and the city price tables (`City.pas` 375 to 377) are `array[1..4]`. A level or a size outside 1 to 4 reads past that array. `BreathDirection` is `array[1..60]` (`AoWTC.pas` 607). Hex number 0 is the attacker's own hex and is not a legal index. `EvalBreath` (`AoWTC.pas` 1139), the ranged strike (`CombatTE.pas` 1466 and 1486) and `CalculateRangedPath` (`AoWTC.pas` 2906) read `BreathDirection` with the hex number. The path marker (`AoWTC.pas` 4890) indexes `BreathHN` as hex number times 12, which stays inside the 72 entries only for hex numbers 1 to 6. Hero level is a different field. `THero.FLevel` is stored at id 22 (`Hero.PAS` 1650) and `GetUnitLevel` returns it (`Hero.PAS` 680). `TLeader` uses that same field.
+
+**Port.** A load refuses a unit level, a spell level or a city size outside 1 to 4. The message names the value and the field. A named unit, spell or city is named in the message. A spell slot in a document names its `$slot`. A unit or a city with no name names its list position when the document path is an array item. An object load through `PersistFields` does not receive that position, so a nameless unit or city names the class. That is the limit of this check. The refusal is `ConversionException` with `Codes.Range`, the loader's existing error. An absent own-format member installs 0, the reader fallback, and 0 is refused. A game-set file does not run the content rules, so the same check runs in `PersistFields` while the object loads. Spell slots in a document carry no `$class`, so the `GamePack` rule reads `RegisteredSpells`. A session saves only after the game set loaded the spell levels. An unloaded slot stays at `SpellLevel` 0, and the save boundary refuses it by slot id. The check stays, so every own file stays loadable. Hero level is not capped. The three index sites keep the plain index, because a value outside 1 to 4 no longer reaches them. Breath aim skips hex number 0 and any hex number above 60, and the direction table stays. A failed aim creates no effect for that strike and advances the strike index once. The token reaches `Done` when the index meets the strike count and no effect remains. `EvalBreath` returns 0 before it scores the path. The original faulted on that input, so no compared result depends on the old score. Shipped breath reaches 4 hexes, and radius 4 ends at hex number 60 (`HexGeometry.RadiusToHexNumberTable`). A mod that gives breath a longer reach gets no cone past hex 60, because the table has no row there. The path marker draws the cone only for hex numbers 1 to 6, the leading cell a successful aim stores on the path.
+
+| layer | handling |
+|---|---|
+| product tests | `LevelCapTests` refuses 0 and 5 for a unit level, a spell level and a city size, once through the original image, once through the own document and once through the file boundary. `HeroLevelAbove4Loads` loads a hero at level 5. `ShippedUnitsSpellsAndCitiesStayInside1To4` loads the installed unit list, spell list, city resources and heroes. `BreathOwnHexTests` runs `EvalBreath`, `CalculateRangedPath`, `NextStrike` and the path marker on the attacker's hex, and `EvalBreath` on hex number 61. On main each of those breath reads throws `IndexOutOfRangeException`. `TokenEventFailureTests.ABreathOnTheSourceHexSkipsTheConeAndKeepsTheStrike` runs one step and reads `Retry`, no effect, move points 0 and no dialog. `ABreathOnTheUnitsHexFinishesWithNoCone` and `AModBreathPastHex60FinishesWithNoCone` run the executor to completion, pump each effect frame, and read `Done`, no dialog and no error log. `BreathOwnHexTests.EvalBreathSkipsAFailedAimBeforeScoringThePath` returns 0 for an own-hex target and for hex number 61 and leaves the value unchanged. `ANamelessUnitNamesItsListPositionAtTheFileBoundary` and `ANamelessCityNamesItsListPositionAtTheFileBoundary` name list position 0. `ANamelessUnitLoadNamesTheClass` and `ANamelessCityLoadNamesTheClass` name the class and do not name a list position. `AnUnloadedSpellSlotIsRefusedWhenASessionSaves` refuses `SpellLevel` 0 by the written slot id and writes no bytes |
+| oracle, scenarios, frames | unaffected. Every shipped unit level, spell level and city size is inside 1 to 4. The 50 shipped heroes use the hero level field, from 1 to 6, and no leader is shipped. No oracle trace aims breath at the attacker's hex |
+| persistence | unaffected for a shipped file. A document whose unit level, spell level or city size is outside 1 to 4 is refused by the content rules, including converter check |

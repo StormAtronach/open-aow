@@ -111,14 +111,20 @@ public sealed class WindowedFlagTests
 
 /// <summary>
 /// The hidden SDL window. A run is MainForm over that window, the same host the tests already use.
-/// Startup changes process-wide state, so the runs go in a fresh test process.
+/// Startup changes process-wide state, so the runs go in a fresh test process. That process starts
+/// the SDL window-test host, and the host's main thread does the window work.
 /// </summary>
 [Collection("SDL window")]
 public sealed class WindowedFlagRunTests
 {
-    [InstalledFact]
+    [InstalledSdlWindowFact]
     public void ASavedFullScreenModeStartsWindowed()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(WindowedFlagRunTests), methodName: nameof(ASavedFullScreenModeStartsWindowed), output: null))
+        {
+            return;
+        }
+
         DirectoryInfo user = Directory.CreateTempSubdirectory("openaow-537-start-");
         try
         {
@@ -136,7 +142,7 @@ public sealed class WindowedFlagRunTests
         }
     }
 
-    [InstalledFact]
+    [InstalledSdlWindowFact]
     public async Task AForcedModeStaysUnlessThePlayerSwitches()
         => await Isolate(nameof(AForcedModeStaysUnlessThePlayerSwitches), () =>
         {
@@ -146,7 +152,7 @@ public sealed class WindowedFlagRunTests
             RunCase(savedMode: 0, fullscreen: false, play: SwitchWithTheVideoDialog, expectedMode: 1);
         });
 
-    [InstalledFact]
+    [InstalledSdlWindowFact]
     public async Task AnUnforcedRunThatChangesNothingStillWrites()
         => await Isolate(nameof(AnUnforcedRunThatChangesNothingStillWrites), () => RunFold(
             name: "unforced",
@@ -162,7 +168,7 @@ public sealed class WindowedFlagRunTests
                 Assert.Equal(480, Assert.IsType<int>(ReadSetting(directory, key: "Video/Display Height")));
             }));
 
-    [InstalledFact]
+    [InstalledSdlWindowFact]
     public async Task ApplyOfTheCurrentWindowSavesThatMode()
         => await Isolate(nameof(ApplyOfTheCurrentWindowSavesThatMode), () => RunFold(
             name: "apply-window",
@@ -188,7 +194,7 @@ public sealed class WindowedFlagRunTests
                 Assert.Equal(768, Assert.IsType<int>(ReadSetting(directory, key: "Video/Display Height")));
             }));
 
-    [InstalledFact]
+    [InstalledSdlWindowFact]
     public async Task ApplyOfAFullScreenSizeSavesThatMode()
     {
         (int Width, int Height) applied = default;
@@ -208,7 +214,7 @@ public sealed class WindowedFlagRunTests
             }));
     }
 
-    [InstalledFact]
+    [InstalledSdlWindowFact]
     public async Task AStartupSwapFromAStoredWidthOfZeroDoesNotMark()
         => await Isolate(nameof(AStartupSwapFromAStoredWidthOfZeroDoesNotMark), () => RunFold(
             name: "width-zero",
@@ -226,7 +232,7 @@ public sealed class WindowedFlagRunTests
                 Assert.True(storedHeight is null, userMessage: $"Display Height {storedHeight}");
             }));
 
-    [InstalledFact]
+    [InstalledSdlWindowFact]
     public async Task AMessageBoxInAForcedFullScreenRunLeavesTheSavedMode()
     {
         SdlDisplayHost.MessageBoxResultForTests = 1;
@@ -307,7 +313,8 @@ public sealed class WindowedFlagRunTests
             using Process process = Process.Start(start)!;
             Task<string> output = process.StandardOutput.ReadToEndAsync();
             Task<string> error = process.StandardError.ReadToEndAsync();
-            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(300));
+            // The isolated row starts the SDL window-test host, which allows 300 seconds.
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(360));
             try
             {
                 await process.WaitForExitAsync(timeout.Token);
@@ -320,6 +327,11 @@ public sealed class WindowedFlagRunTests
 
             string log = await output + await error;
             Assert.True(process.ExitCode == 0 && Regex.IsMatch(log, pattern: @"Total tests: 1\s+Passed: 1\s"), userMessage: log);
+            return;
+        }
+
+        if (SdlWindowTestHost.Dispatch(typeof(WindowedFlagRunTests), methodName: testName, output: null))
+        {
             return;
         }
 

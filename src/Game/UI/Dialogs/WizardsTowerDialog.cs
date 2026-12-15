@@ -96,6 +96,7 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowTower(WizardsTowerDialog dialog, EnterWizardsTowerEventLog eventValue, ExecuteDoneEvent done)
     {
+        _ = (dialog._event?.Release());
         dialog._close = done;
         dialog._event = eventValue;
         _ = dialog._event.AddRef();

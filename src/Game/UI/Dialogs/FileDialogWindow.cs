@@ -62,7 +62,19 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     // same file. Both sides take the expanded Delphi form before a compare, as
     // the stored set names do, because a stored name on a non-Windows host
     // holds slashes and the candidate holds the startup directory form.
-    private static string DelphiForm(string name) => ExpandFileName(name).Replace('/', '\\');
+    // A name the host refuses stays unexpanded, so a refused stored name
+    // compares as a different file and the load goes on.
+    private static string DelphiForm(string name)
+    {
+        try
+        {
+            return ExpandFileName(name).Replace('/', '\\');
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            return name.Replace('/', '\\');
+        }
+    }
 
     private SaveGameEventLog? _saveEvent;
     private ExecuteDoneEvent? _done;
@@ -818,37 +830,50 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                 case 1:
                     if (!IsEmpty(SaveFileNameEdit.Text))
                     {
-                        Directory = path;
-                        if (Pos(".", haystack: SaveFileNameEdit.Text) != 0)
+                        string typed = SaveFileNameEdit.Text;
+                        string edited = typed;
+                        if (Pos(".", haystack: edited) != 0)
                         {
-                            SaveFileNameEdit.Text = Copy(SaveFileNameEdit.Text, index: 1, count: Pos(".", haystack: SaveFileNameEdit.Text) - 1);
+                            edited = Copy(edited, index: 1, count: Pos(".", haystack: edited) - 1);
                         }
 
-                        if (UI.Engine.Campaign is not null)
+                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        try
                         {
-                            Window.Visible = false;
-                            // The save takes the extension the host writes, beside an original of the same name
-                            // (own-formats.md 4.2).
-                            SaveFileNameEdit.Text = FileBoundary.WriteName(SaveFileNameEdit.Text + DocumentKind.CampaignSave.OriginalExtension);
-                            SaveCampaign(SaveFileNameEdit.Text);
-                        }
-                        else
-                        {
-                            if (_saveEvent is not null)
+                            if (UI.Engine.Campaign is not null)
                             {
-                                _saveEvent.FileName = FileBoundary.WriteName(SaveFileNameEdit.Text + DocumentKind.Save.OriginalExtension, Directory);
-                                Window.Visible = false;
+                                // The save takes the extension the host writes, beside an original of the same name
+                                // (own-formats.md 4.2).
+                                SaveFileNameEdit.Text = FileBoundary.WriteName(edited + DocumentKind.CampaignSave.OriginalExtension);
+                                SaveCampaign(SaveFileNameEdit.Text);
+                            }
+                            else if (_saveEvent is not null)
+                            {
+                                _saveEvent.FileName = FileBoundary.WriteName(edited + DocumentKind.Save.OriginalExtension, directory: path);
+                                SaveFileNameEdit.Text = edited;
                             }
                             else
                             {
-                                Window.Visible = false;
-                                SaveFileNameEdit.Text = FileBoundary.WriteName(SaveFileNameEdit.Text + DocumentKind.Save.OriginalExtension);
+                                SaveFileNameEdit.Text = FileBoundary.WriteName(edited + DocumentKind.Save.OriginalExtension);
                                 SaveGame(SaveFileNameEdit.Text);
                             }
-                        }
 
-                        LastFileName = SaveFileNameEdit.Text;
-                        Directory = path;
+                            Window.Visible = false;
+                            LastFileName = SaveFileNameEdit.Text;
+                            Directory = path;
+                        }
+                        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+                        {
+                            GameProfile profile = UI.Engine.Campaign is not null ? GameProfile.Campaign : GameProfile.WorldMap;
+                            FileBoundary.RecordRefusedWrite(edited, profile: profile, error: error);
+                            SaveFileNameEdit.Text = typed;
+                            PresentFileError(FileErrorText(edited, previousFailure: previousFailure));
+                        }
+                        catch (GameFileErrorException)
+                        {
+                            SaveFileNameEdit.Text = typed;
+                            PresentFileError(FileErrorText(edited, previousFailure: previousFailure));
+                        }
                     }
 
                     break;
@@ -1033,9 +1058,18 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                 if (!IsEmpty(SaveFileNameEdit.Text))
                 {
                     // The default name shows the file the save writes (own-formats.md 4.2).
-                    SaveFileNameEdit.Text = UI.Engine.Campaign is not null
-                        ? FileBoundary.WriteName(SaveFileNameEdit.Text + DocumentKind.CampaignSave.OriginalExtension)
-                        : FileBoundary.WriteName(SaveFileNameEdit.Text + DocumentKind.Save.OriginalExtension);
+                    // A stored name the host refuses stays unexpanded.
+                    string unexpanded = SaveFileNameEdit.Text + (UI.Engine.Campaign is not null
+                        ? DocumentKind.CampaignSave.OriginalExtension
+                        : DocumentKind.Save.OriginalExtension);
+                    try
+                    {
+                        SaveFileNameEdit.Text = FileBoundary.WriteName(unexpanded);
+                    }
+                    catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+                    {
+                        SaveFileNameEdit.Text = unexpanded;
+                    }
                 }
 
                 FileNameEdit.Text = SaveFileNameEdit.Text;

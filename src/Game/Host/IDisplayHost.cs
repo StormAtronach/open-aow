@@ -23,5 +23,9 @@ public interface IDisplayHost
     bool HasFocus { get; }
 
     void PumpEvents(IDisplayEvents sink);
+
+    /// <summary>Runs one input handler. The playable host catches it. Every other host runs it.</summary>
+    void CallInputHandler(Action handler) => handler();
+
     void ShowSystemCursor(bool show);
 }

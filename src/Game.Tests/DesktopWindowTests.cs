@@ -123,9 +123,14 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         return (width, height);
     }
 
-    [Fact]
+    [SdlWindowFact]
     public void AWindowResizeSetsTheBackSurfacesToTheWindowPixelsOverTheScale()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(AWindowResizeSetsTheBackSurfacesToTheWindowPixelsOverTheScale), output: _output))
+        {
+            return;
+        }
+
         const int requested = 2;
         using Window window = new(scale: requested);
         int scale = window.Host.Scale;
@@ -169,9 +174,14 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
+    [SdlWindowFact]
     public unsafe void TheWindowKeepsTheMinimumImageAtTheScale()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(TheWindowKeepsTheMinimumImageAtTheScale), output: _output))
+        {
+            return;
+        }
+
         const int requested = 2;
         using Window window = new(scale: requested);
         int scale = window.Host.Scale;
@@ -199,9 +209,14 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
     // edge pixel and is inside. In the window the margin is the strip the division by the scale
     // leaves over, and a point there reaches the edge pixel, where MainForm.ScrollMap scrolls.
     // Scale 1 leaves no strip. That run checks the last pixel of the image and the name says so.
-    [Fact]
+    [SdlWindowFact]
     public unsafe void APointInTheWindowedMarginMapsToTheEdgePixelAndScrollsAndHasNoMeaningAtScaleOne()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(APointInTheWindowedMarginMapsToTheEdgePixelAndScrollsAndHasNoMeaningAtScaleOne), output: _output))
+        {
+            return;
+        }
+
         const int requested = 2;
         using Window window = new(scale: requested);
         int scale = window.Host.Scale;
@@ -248,9 +263,14 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
 
     // The owner's decision on issue 454 (graphics.md 7.4): a start scale whose 640 by 480 minimum
     // does not fit the desktop's usable area takes the largest scale that fits, once at start.
-    [Fact]
+    [SdlWindowFact]
     public unsafe void AScaleTooLargeForTheDesktopTakesTheLargestThatFitsOnceAtStart()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(AScaleTooLargeForTheDesktopTakesTheLargestThatFitsOnceAtStart), output: _output))
+        {
+            return;
+        }
+
         // A scale no desktop holds, so the cap always acts.
         const int requested = 1_000;
         using Window window = new(scale: requested);
@@ -307,9 +327,14 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
     public void TheStartScaleIsTheLargestWholeScaleThatFits(int requested, int usableWidth, int usableHeight, int top, int left, int bottom, int right, float density, int expected)
         => Assert.Equal(expected, SdlDisplayHost.FittingScale(requested, usableWidth, usableHeight, top, left, bottom, right, density, minimumWidth: 640, minimumHeight: 480));
 
-    [Fact]
+    [SdlWindowFact]
     public void FullScreenKeepsItsResolutionAndTheWindowComesBackAtItsSize()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(FullScreenKeepsItsResolutionAndTheWindowComesBackAtItsSize), output: _output))
+        {
+            return;
+        }
+
         using Window window = new(scale: 1);
         LogDensity("scale 1");
         ResizeWindow(1_000, 700);
@@ -369,8 +394,9 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
     // for scales 1 and 2. The host fits a request the desktop cannot hold, and the case follows
     // the scale the host took. The game's startup changes process-wide state, so the cases run in
     // a fresh test process, which takes the requested scale from its environment and passes the
-    // other row.
-    [InstalledTheory]
+    // other row. That process starts the SDL window-test host, and the host's main thread does
+    // the window work.
+    [InstalledSdlWindowTheory]
     [InlineData(1)]
     [InlineData(2)]
     public async Task TheVideoDialogSwitchesBetweenFullScreenAndTheWindowAndBack(int scale)
@@ -387,7 +413,8 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
             using Process process = Process.Start(start)!;
             Task<string> output = process.StandardOutput.ReadToEndAsync();
             Task<string> errors = process.StandardError.ReadToEndAsync();
-            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(120));
+            // The isolated row starts the SDL window-test host, which allows 300 seconds.
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(360));
             try
             {
                 await process.WaitForExitAsync(timeout.Token);
@@ -405,6 +432,11 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         }
 
         if (isolated != scale.ToString(CultureInfo.InvariantCulture))
+        {
+            return;
+        }
+
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(TheVideoDialogSwitchesBetweenFullScreenAndTheWindowAndBack), output: _output, arguments: [scale]))
         {
             return;
         }

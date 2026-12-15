@@ -159,19 +159,44 @@ public sealed class LayeredFileSystem : IFileSystem
         return Path.Combine([.. parts]);
     }
 
+    // A malformed component or a foreign drive is a missing name. The query callers want the
+    // failure value, the same answer Win32 gave, and they do not want the exception.
+    private bool TryRelative(string path, out string relative)
+    {
+        try
+        {
+            relative = Relative(path);
+            return true;
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException)
+        {
+            relative = "";
+            return false;
+        }
+    }
+
+    private static Exception OpenRefusal(string path, FileOpenMode mode)
+    {
+        bool writing = mode == FileOpenMode.Create || ((int)mode & 3) != 0;
+        return writing
+            ? new IOException($"The name cannot be written: {path}")
+            : new FileNotFoundException($"No such file: {path}", fileName: path);
+    }
+
     public string ExpandPath(string path) => PublicPath(Relative(path));
 
     public string ExtractRelativePath(string baseFile, string destination)
     {
         // SysUtils: an empty base has no drive and no path, so the destination comes back unchanged.
-        if (baseFile.Length == 0)
+        // A name this service refuses comes back unchanged too.
+        if (baseFile.Length == 0 || !TryRelative(baseFile, relative: out string baseRelative) || !TryRelative(destination, relative: out string destinationRelative))
         {
             return destination;
         }
 
         static bool DirectoryPath(string path) => path.EndsWith('\\') || path.EndsWith('/');
-        string[] first = Relative(baseFile).Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
-        string[] second = Relative(destination).Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+        string[] first = baseRelative.Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+        string[] second = destinationRelative.Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
         int baseCount = DirectoryPath(baseFile) ? first.Length : Math.Max(0, first.Length - 1);
         int destinationCount = DirectoryPath(destination) ? second.Length : Math.Max(0, second.Length - 1);
         int common = 0;
@@ -192,9 +217,13 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool SetCurrentDirectory(string path)
     {
+        if (!TryRelative(path, out string relative))
+        {
+            return false;
+        }
+
         try
         {
-            string relative = Relative(path);
             string? found = ReadLocation(relative);
             if (found is null || !Directory.Exists(found))
             {
@@ -204,7 +233,7 @@ public sealed class LayeredFileSystem : IFileSystem
             _current = relative;
             return true;
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
         {
             return false;
         }
@@ -356,9 +385,34 @@ public sealed class LayeredFileSystem : IFileSystem
         return location;
     }
 
+    // A write of an unknown virtual drive keeps UnauthorizedAccessException. The host check
+    // and the file verification require that exception. A read of the same drive, and a
+    // malformed component, use the refusal below.
+    private bool TryOpenName(string path, FileOpenMode mode, out string relative)
+    {
+        try
+        {
+            relative = Relative(path);
+            return true;
+        }
+        catch (UnauthorizedAccessException) when (mode == FileOpenMode.Create || ((int)mode & 3) != 0)
+        {
+            throw;
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException)
+        {
+            relative = "";
+            return false;
+        }
+    }
+
     public Stream Open(string path, FileOpenMode mode)
     {
-        string relative = Relative(path);
+        if (!TryOpenName(path, mode: mode, relative: out string relative))
+        {
+            throw OpenRefusal(path, mode);
+        }
+
         bool create = mode == FileOpenMode.Create;
         FileAccess access = create ? FileAccess.ReadWrite : ((int)mode & 3) switch { 0 => FileAccess.Read, 1 => FileAccess.Write, 2 => FileAccess.ReadWrite, _ => throw new ArgumentException("Invalid open mode.") };
         string target;
@@ -382,11 +436,16 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool FileExists(string path)
     {
+        if (!TryRelative(path, out string relative))
+        {
+            return false;
+        }
+
         try
         {
-            return ReadLocation(Relative(path)) is { } found && File.Exists(found);
+            return ReadLocation(relative) is { } found && File.Exists(found);
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
         {
             return false;
         }
@@ -394,11 +453,16 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool DirectoryExists(string path)
     {
+        if (!TryRelative(path, out string relative))
+        {
+            return false;
+        }
+
         try
         {
-            return ReadLocation(Relative(path)) is { } found && Directory.Exists(found);
+            return ReadLocation(relative) is { } found && Directory.Exists(found);
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
         {
             return false;
         }
@@ -453,12 +517,17 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public string Layer(string path)
     {
+        if (!TryRelative(path, out string relative))
+        {
+            return "none";
+        }
+
         try
         {
-            string? found = ReadLocation(Relative(path));
+            string? found = ReadLocation(relative);
             return found is null ? "none" : Same(GameRoot, UserDirectory) ? "single" : Within(UserDirectory, child: found) || Same(UserDirectory, found) ? "user" : "root";
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or ArgumentOutOfRangeException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or ArgumentOutOfRangeException or UnauthorizedAccessException)
         {
             return "none";
         }
@@ -479,11 +548,16 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public int GetAttributes(string path)
     {
+        if (!TryRelative(path, out string relative))
+        {
+            return -1;
+        }
+
         try
         {
-            return ReadLocation(Relative(path)) is { } found ? (int)File.GetAttributes(found) : -1;
+            return ReadLocation(relative) is { } found ? (int)File.GetAttributes(found) : -1;
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
         {
             return -1;
         }
@@ -493,11 +567,16 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public DateTime? LastWriteTime(string path)
     {
+        if (!TryRelative(path, out string relative))
+        {
+            return null;
+        }
+
         try
         {
-            return ReadLocation(Relative(path)) is { } found ? RtlFileTime.LastWriteTime(found) : null;
+            return ReadLocation(relative) is { } found ? RtlFileTime.LastWriteTime(found) : null;
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or IOException or ArgumentOutOfRangeException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or IOException or ArgumentOutOfRangeException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -505,8 +584,7 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public IEnumerable<RtlFileEntry> Enumerate(string directory)
     {
-        string relative = Relative(directory);
-        if (!DirectoryExists(directory))
+        if (!TryRelative(directory, out string relative) || !DirectoryExists(directory))
         {
             return [];
         }
@@ -525,7 +603,7 @@ public sealed class LayeredFileSystem : IFileSystem
         {
             overlay = UserLocation(relative);
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
         {
             overlay = null;
         }
@@ -538,7 +616,7 @@ public sealed class LayeredFileSystem : IFileSystem
             {
                 overlayEntries = OrdinalFirstEntries(Directory.EnumerateFileSystemEntries(overlay));
             }
-            catch (Exception error) when (error is DirectoryNotFoundException or IOException)
+            catch (Exception error) when (error is DirectoryNotFoundException or IOException or UnauthorizedAccessException)
             {
                 overlayEntries = [];
             }
@@ -554,9 +632,9 @@ public sealed class LayeredFileSystem : IFileSystem
 
                     merged[Path.GetFileName(entry)] = entry;
                 }
-                catch (Exception error) when (error is IOException or ArgumentOutOfRangeException)
+                catch (Exception error) when (error is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException)
                 {
-                    // The name vanished while it was being listed.
+                    // The name vanished while it was being listed. A refused link is not an entry.
                 }
             }
         }
@@ -575,9 +653,9 @@ public sealed class LayeredFileSystem : IFileSystem
                 int size = isDirectory ? 0 : unchecked((int)new FileInfo(path).Length);
                 listed.Add(new RtlFileEntry(Path.GetFileName(path), Size: size, Attribute: (int)File.GetAttributes(path), Modified: RtlFileTime.LastWriteTime(path)));
             }
-            catch (Exception error) when (error is IOException or ArgumentOutOfRangeException)
+            catch (Exception error) when (error is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException)
             {
-                // A deleted file's stamp is not a valid file time. Skip that entry.
+                // A deleted file's stamp is not a valid file time. A refused link is not an entry. Skip that entry.
             }
         }
 

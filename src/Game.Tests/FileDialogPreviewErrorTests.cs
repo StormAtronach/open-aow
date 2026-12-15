@@ -6,9 +6,12 @@ using Aow.Formats.Json;
 using Aow.Formats.Tree;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
+using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
+using Aow.Game.Events;
 using Aow.Game.Host;
+using Aow.Game.Net;
 using Aow.Game.Saves;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
@@ -136,6 +139,384 @@ public sealed class FileDialogPreviewErrorTests
         run.Dialog.OpenbutClick();
         Assert.True(run.Shown.Count > shownMode2);
         AssertNames("gone2.oasg", code: "E_OUTPUT", text: run.Shown[^1]);
+        Assert.Same(map, EngineFixture.Engine.HexSpriteMap);
+        Assert.Same(map, EngineFixture.Engine.StrategicMap);
+        Assert.Same(campaign, EngineFixture.Engine.Campaign);
+    }
+
+    // Issue 528. Load Game with a typed name the host refuses answers as a missing file and the
+    // map stays. ab:c and a drive other than the virtual drive are refused on every host. Windows
+    // also refuses "?". Linux and macOS accept "?" and report an ordinary missing file.
+    [Fact]
+    public void ATypedNameTheHostRefusesReportsNoSuchFileAndTheGameGoesOn()
+    {
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        LayeredFileSystem files = (LayeredFileSystem)RtlHost.Files;
+        char letter = files.VirtualDrive[0] == 'E' ? 'F' : 'E';
+        OpenTypedName(run, name: "ab:c", expected: "no such file");
+        OpenTypedName(run, name: $"{letter}:\\x.asg", expected: "no such file");
+        OpenTypedName(run, name: "a?b", expected: OperatingSystem.IsWindows() ? "no such file" : "cannot be read");
+        run.Dialog.Mode = 2;
+        run.Dialog.FileNameEdit.Text = "ab:c";
+        int shown = run.Shown.Count;
+        run.Dialog.OpenbutClick();
+        Assert.True(run.Shown.Count > shown);
+        Assert.Contains("no such file", run.Shown[^1], comparisonType: StringComparison.OrdinalIgnoreCase);
+        Assert.Same(EngineFixture.Engine.HexSpriteMap, EngineFixture.Engine.StrategicMap);
+    }
+
+    // A typed save the expansion refuses shows the file error a failed write shows. The dialog
+    // stays open and its name and directory stay as they were.
+    [Fact]
+    public void ATypedSaveNameTheHostRefusesStaysInTheDialog()
+    {
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        foreach (string name in RefusedSaveNames())
+        {
+            SaveTypedName(run, name: name, saveEvent: false);
+        }
+    }
+
+    [Fact]
+    public void ATypedCampaignSaveNameTheHostRefusesStaysInTheDialog()
+    {
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        Assert.NotNull(EngineFixture.Engine.Campaign);
+        foreach (string name in RefusedSaveNames())
+        {
+            SaveTypedName(run, name: name, saveEvent: false);
+        }
+    }
+
+    [Fact]
+    public void ATypedSaveEventNameTheHostRefusesStaysInTheDialog()
+    {
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        foreach (string name in RefusedSaveNames())
+        {
+            SaveTypedName(run, name: name, saveEvent: true);
+        }
+    }
+
+    [Fact]
+    public void AFailedExitSaveWarnsAndLeavesTheExitClear()
+    {
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        List<string> warnings = [];
+        map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        map.SetModified();
+        int calls = 0;
+        bool lastExited = true;
+        map.PlayerControl.ExitGame(ExitGameMode.Exit, (mode, exited) =>
+        {
+            calls++;
+            lastExited = exited;
+        });
+        Assert.Equal(0, calls);
+        SaveGameEventLog save = new(null!, holder: map) { FileName = "ab:c" };
+        Exception? error = Record.Exception(() => map.PlayerControl.ExitSaveGameCallback(save));
+        Assert.Null(error);
+        Assert.False(map.ExitPending);
+        Assert.Equal(1, calls);
+        Assert.False(lastExited);
+        Assert.Contains("Could not save", warnings[^1], comparisonType: StringComparison.Ordinal);
+        // The second exit does not set the flag again. A cleared flag skips the prompt.
+        bool stillModified = map.Status.Contains(HexSpriteMapStatuses.Modified);
+        map.PlayerControl.ExitGame(ExitGameMode.Exit, (mode, exited) =>
+        {
+            calls++;
+            lastExited = exited;
+        });
+        Assert.Equal(1, calls);
+        MessageEventLog cancel = new(null!, holder: map);
+        _ = cancel.Cancel();
+        map.PlayerControl.SaveGameOnExitCallback(cancel);
+        Assert.True(stillModified && calls == 2, userMessage: $"modified={stillModified} calls={calls} exited={lastExited}");
+        Assert.False(lastExited);
+        Assert.False(map.ExitPending);
+    }
+
+    [Fact]
+    public void AFailedDirectExitSaveWarnsAndLeavesTheExitClear()
+    {
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        List<string> warnings = [];
+        map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        map.FileName = "";
+        map.SetModified();
+        int calls = 0;
+        bool lastExited = true;
+        map.PlayerControl.ExitGame(ExitGameMode.Exit, (mode, exited) =>
+        {
+            calls++;
+            lastExited = exited;
+        });
+        Assert.Equal(0, calls);
+        // The written name is a directory, so the replacement fails after the tree writer clears the flag.
+        map.FileName = "blocked.asg";
+        string written = FileBoundary.WriteName(map.FileName);
+        _ = Directory.CreateDirectory(Path.Combine(run.User, "Save", written));
+        MessageEventLog yes = new(null!, holder: map);
+        _ = yes.Yes();
+        Exception? error = Record.Exception(() => map.PlayerControl.SaveGameOnExitCallback(yes));
+        Assert.Null(error);
+        Assert.False(map.ExitPending);
+        Assert.Equal(1, calls);
+        Assert.False(lastExited);
+        Assert.Contains("Could not save", warnings[^1], comparisonType: StringComparison.Ordinal);
+        bool stillModified = map.Status.Contains(HexSpriteMapStatuses.Modified);
+        map.FileName = "";
+        map.PlayerControl.ExitGame(ExitGameMode.Exit, (mode, exited) =>
+        {
+            calls++;
+            lastExited = exited;
+        });
+        Assert.Equal(1, calls);
+        MessageEventLog cancel = new(null!, holder: map);
+        _ = cancel.Cancel();
+        map.PlayerControl.SaveGameOnExitCallback(cancel);
+        Assert.True(stillModified && calls == 2, userMessage: $"modified={stillModified} calls={calls} exited={lastExited}");
+        Assert.False(lastExited);
+    }
+
+    [Fact]
+    public void AFailedConnectionExitSaveWarnsAndASecondExitLeaves()
+    {
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        List<string> warnings = [];
+        map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        map.SetModified();
+        PlayerConnectionEventLog connection = new(null!, holder: map);
+        SaveGameEventLog save = new(null!, holder: map) { FileName = "ab:c" };
+        Exception? error = Record.Exception(() => connection.ExitSaveGameCallback(save));
+        Assert.Null(error);
+        Assert.False(map.ExitPending);
+        Assert.Contains("Could not save", warnings[^1], comparisonType: StringComparison.Ordinal);
+        bool stillModified = map.Status.Contains(HexSpriteMapStatuses.Modified);
+        int calls = 0;
+        bool lastExited = true;
+        map.PlayerControl.ExitGame(ExitGameMode.Exit, (mode, exited) =>
+        {
+            calls++;
+            lastExited = exited;
+        });
+        Assert.Equal(0, calls);
+        MessageEventLog cancel = new(null!, holder: map);
+        _ = cancel.Cancel();
+        map.PlayerControl.SaveGameOnExitCallback(cancel);
+        Assert.True(stillModified && calls == 1, userMessage: $"modified={stillModified} calls={calls} exited={lastExited}");
+        Assert.False(lastExited);
+        Assert.False(map.ExitPending);
+        save.FileName = "";
+        connection.ExitSaveGameCallback(save);
+        Assert.True(map.ExitPending);
+    }
+
+    [Fact]
+    public void ARefusedStoredExitNameStaysInThePrompt()
+    {
+        using IDisposable isolation = InputFault.IsolateForTests();
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        // A NUL in the name is refused on every host. A question mark is a real character on Linux.
+        map.FileName = "bad\u0000.asg";
+        map.SetModified();
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        string prompt = "";
+        map.ExecutingEventLog += (_, args) =>
+        {
+            if (args.Info.Log is MessageEventLog message && message.Message.Count > 0)
+            {
+                prompt = message.Message[0];
+            }
+        };
+        int calls = 0;
+        int postmortem = Directory.Exists(Path.Combine(run.User, "Postmortem")) ? Directory.GetFiles(Path.Combine(run.User, "Postmortem")).Length : 0;
+        Exception? error = Record.Exception(() => map.PlayerControl.ExitGame(ExitGameMode.Exit, (mode, exited) => calls++));
+        Assert.Null(error);
+        Assert.Contains("bad\u0000.asg", prompt, comparisonType: StringComparison.Ordinal);
+        Assert.Equal(0, calls);
+        Assert.False(InputFault.StateUnknown);
+        int written = Directory.Exists(Path.Combine(run.User, "Postmortem")) ? Directory.GetFiles(Path.Combine(run.User, "Postmortem")).Length : 0;
+        Assert.Equal(postmortem, written);
+    }
+
+    [Fact]
+    public void ARefusedStoredSaveNameStaysInTheDialog()
+    {
+        using IDisposable isolation = InputFault.IsolateForTests();
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        SetMember(run.Dialog, nameof(FileDialogWindow.TitleLabel), new Label(run.Owner));
+        SetMember(run.Dialog, nameof(FileDialogWindow.OpenButton), new Button(run.Owner));
+        SetMember(run.Dialog, nameof(FileDialogWindow.SavePanel), new Panel(run.Owner));
+        SetMember(run.Dialog, nameof(FileDialogWindow.NewPanel), new Panel(run.Owner));
+        SetMember(run.Dialog, nameof(FileDialogWindow.DriveComboBox), new ComboBox(run.Owner));
+        run.Dialog.Directory = RtlHost.Files.CurrentDirectory;
+        run.Dialog.LastFileName = "bad\u0000.asg";
+        run.Dialog.Mode = 1;
+        int shown = run.Shown.Count;
+        Exception? error = Record.Exception(run.Dialog.FileDialogShow);
+        Assert.Null(error);
+        Assert.Equal("bad\u0000.asg", run.Dialog.SaveFileNameEdit.Text);
+        Assert.DoesNotContain(".oasg", run.Dialog.SaveFileNameEdit.Text, comparisonType: StringComparison.Ordinal);
+        Assert.False(InputFault.StateUnknown);
+        Assert.Equal(shown, run.Shown.Count);
+    }
+
+    // A stored map or campaign name the host refuses stays unexpanded. The compare reads a
+    // different file, so the load uses ExitGameMode.Load and goes on. There is no postmortem
+    // and no fault mark. A NUL in the name is refused on every host.
+    [Fact]
+    public void ARefusedStoredLoadNameLoadsAsADifferentFile()
+    {
+        using IDisposable isolation = InputFault.IsolateForTests();
+        RefusedLoadResult campaign = ProbeRefusedStoredLoad(campaign: true);
+        RefusedLoadResult map = ProbeRefusedStoredLoad(campaign: false);
+        Assert.True(
+            campaign.Error is null && map.Error is null
+                && campaign.Mode == ExitGameMode.Load && map.Mode == ExitGameMode.Load
+                && campaign.Day == 4 && map.Day == 4
+                && !campaign.Fault && !map.Fault
+                && campaign.Postmortem == campaign.PostmortemAfter
+                && map.Postmortem == map.PostmortemAfter,
+            userMessage: $"campaign={campaign.Error} mode={campaign.Mode} day={campaign.Day} fault={campaign.Fault} postmortem={campaign.PostmortemAfter - campaign.Postmortem} map={map.Error} mode={map.Mode} day={map.Day} fault={map.Fault} postmortem={map.PostmortemAfter - map.Postmortem}");
+    }
+
+    [Fact]
+    public void AFailedPbemExitSaveWarnsAndDoesNotExit()
+    {
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        map.ConnectionType = PlayerConnectionType.Email;
+        map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Email);
+        _ = Assert.IsType<PbemPlayerControl>(map.PlayerControl);
+        Player player = map.Players.GetPlayers(PlayerId.Independent)!;
+        player.Status = PlayerStatus.Playing;
+        player.PbemSettings!.Status = PbemPlayerStatuses.Playing;
+        map.FileName = "bad\u0000.asg";
+        List<string> warnings = [];
+        map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);
+        Exception? error = Record.Exception(() => map.PlayerControl.ExitGame(ExitGameMode.Exit, done: null));
+        Assert.Null(error);
+        Assert.Contains("Could not save", warnings[^1], comparisonType: StringComparison.Ordinal);
+        Assert.False(map.ExitPending);
+    }
+
+    [Fact]
+    public void AFailedTokenSaveKeepsTheModifiedFlag()
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        StrategicMap map = EngineFixture.Engine.StrategicMap!;
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        map.SeatedPlayer = PlayerId.Independent;
+        map.FileName = "ab:c";
+        map.SetModified();
+        TokenExecutor executor = new(null) { ExecuteCount = 1 };
+        SaveGameTokenEvent token = new(null) { Holder = map, FileName = "ab:c" };
+        _ = token.Execute(executor);
+        Assert.True(map.Status.Contains(HexSpriteMapStatuses.Modified));
+    }
+
+    [Fact]
+    public void AThrowingExitContinuationAfterASuccessfulSaveInvokesOnce()
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        StrategicMap map = EngineFixture.Engine.StrategicMap!;
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        map.FileName = "ok.asg";
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        map.SetModified();
+        List<string> warnings = [];
+        map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);
+        int calls = 0;
+        map.PlayerControl.ExitGame(ExitGameMode.Exit, (mode, exited) =>
+        {
+            calls++;
+            throw new InvalidOperationException("continuation");
+        });
+        Assert.Equal(0, calls);
+        MessageEventLog yes = new(null!, holder: map);
+        _ = yes.Yes();
+        Exception? error = Record.Exception(() => map.PlayerControl.SaveGameOnExitCallback(yes));
+        bool warned = warnings.Exists(text => text.Contains("Could not save", comparisonType: StringComparison.Ordinal));
+        FieldInfo callbackField = typeof(PlayerControl).GetField("_exitCallback", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The exit callback is missing.");
+        bool cleared = callbackField.GetValue(map.PlayerControl) is null;
+        Assert.True(calls == 1 && !warned && cleared, userMessage: $"calls={calls} warned={warned} cleared={cleared} error={error}");
+    }
+
+    private static IEnumerable<string> RefusedSaveNames()
+    {
+        LayeredFileSystem files = (LayeredFileSystem)RtlHost.Files;
+        char letter = files.VirtualDrive[0] == 'E' ? 'F' : 'E';
+        yield return "ab:c";
+        yield return $"{letter}:\\x.asg";
+    }
+
+    private static void SaveTypedName(DialogRun run, string name, bool saveEvent)
+    {
+        run.Dialog.Mode = 1;
+        run.Dialog.LastFileName = "kept.asg";
+        run.Dialog.Directory = "kept\\";
+        run.Dialog.Window.Visible = true;
+        run.Dialog.SaveFileNameEdit.Text = name;
+        if (saveEvent)
+        {
+            FieldInfo field = typeof(FileDialogWindow).GetField("_saveEvent", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("The save event is missing.");
+            field.SetValue(run.Dialog, value: new SaveGameEventLog(null!, holder: EngineFixture.Engine.StrategicMap!));
+        }
+
+        int shown = run.Shown.Count;
+        Exception? error = Record.Exception(run.Dialog.OpenbutClick);
+        Assert.Null(error);
+        Assert.True(run.Shown.Count > shown);
+        Assert.Contains("cannot be written", run.Shown[^1], comparisonType: StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("E_OUTPUT", run.Shown[^1], comparisonType: StringComparison.Ordinal);
+        Assert.Equal("kept.asg", run.Dialog.LastFileName);
+        Assert.Equal("kept\\", run.Dialog.Directory);
+        Assert.True(run.Dialog.Window.Visible);
+        Assert.Equal(name, run.Dialog.SaveFileNameEdit.Text);
+        if (saveEvent)
+        {
+            FieldInfo field = typeof(FileDialogWindow).GetField("_saveEvent", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("The save event is missing.");
+            SaveGameEventLog log = (SaveGameEventLog)field.GetValue(run.Dialog)!;
+            Assert.Equal("", log.FileName);
+        }
+    }
+
+    private static void OpenTypedName(DialogRun run, string name, string expected)
+    {
+        StrategicMap map = EngineFixture.Engine.StrategicMap!;
+        WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+        run.Dialog.Mode = 0;
+        run.Dialog.SaveFileNameEdit.Text = name;
+        int shown = run.Shown.Count;
+        run.Dialog.OpenbutClick();
+        Assert.True(run.Shown.Count > shown);
+        Assert.Contains(expected, run.Shown[^1], comparisonType: StringComparison.OrdinalIgnoreCase);
         Assert.Same(map, EngineFixture.Engine.HexSpriteMap);
         Assert.Same(map, EngineFixture.Engine.StrategicMap);
         Assert.Same(campaign, EngineFixture.Engine.Campaign);
@@ -1008,6 +1389,65 @@ public sealed class FileDialogPreviewErrorTests
         }
     }
 
+    [Fact]
+    public void AFactionStartWithoutAHumanPlayerReportsTheScenarioAndStartsNothing()
+    {
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        string saveDirectory = RtlHost.Files.CurrentDirectory;
+        string previousStartup = PointStartupAtTheSaveParent();
+        List<EngineClass> added = [];
+        EnsureClass(added, engineClass: EngineClass.Of<WorldMapCampaignScenario>());
+        EnsureClass(added, engineClass: EngineClass.Of<CampaignScenarioPage>());
+        try
+        {
+            Assert.True(RtlHost.Files.SetCurrentDirectory(EngineFixture.Engine.StartupDirectory));
+            Assert.True(RtlHost.Files.CreateDirectory(@"Scenario\Campaign"));
+            WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+            WorldMapCampaignScenario introduction = new(null) { Holder = EngineFixture.Engine, Id = 1 };
+            introduction.SetPath(0, value: 2);
+            introduction.Owner = campaign.Scenarios;
+            WorldMapCampaignScenario first = new(null) { Holder = EngineFixture.Engine, Id = 2 };
+            FieldInfo field = typeof(CampaignScenario).GetField("<FileName>k__BackingField", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("The campaign scenario file-name field is missing.");
+            field.SetValue(first, value: "nohuman.ohsm");
+            first.Owner = campaign.Scenarios;
+            SaveCampaignWithoutTheLiveMap(run, name: @"Scenario\Campaign\Keepers.ocam");
+            string scenarioDirectory = Path.Combine(run.User, "Scenario", "Campaign");
+            _ = Directory.CreateDirectory(scenarioDirectory);
+            File.WriteAllBytes(Path.Combine(scenarioDirectory, "nohuman.ohsm"), bytes: GameFiles.Write(NoHumanDocument()));
+            string campaignFile = Path.Combine(scenarioDirectory, "Keepers.ocam");
+            EngineFixture.Engine.LoadCampaign(campaignFile);
+            WorldMapCampaign loaded = EngineFixture.Engine.Campaign!;
+            Assert.True(loaded.Scenarios.Count == 2, userMessage: File.ReadAllText(campaignFile));
+
+            CampaignJoinDialog dialog = PrepareCampaignJoin(run);
+            int shownBefore = run.Shown.Count;
+            int previewDisposals = 0;
+            EngineFixture.Engine.FailPreviewRead = preview => preview.MapDestroying += (_, _) => previewDisposals++;
+            InvokeStartCampaignJoin(dialog, faction: 0);
+
+            string shown = string.Join(separator: "\n", values: run.Shown);
+            Assert.True(run.Shown.Count > shownBefore, userMessage: shown);
+            Assert.Contains("nohuman.ohsm", shown, comparisonType: StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("no human player", shown, comparisonType: StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(0, dialog.Stage);
+            Assert.Equal("", dialog.Leader.HeroName);
+            Assert.Equal(1, previewDisposals);
+        }
+        finally
+        {
+            if (added.Count > 0)
+            {
+                EngineFixture.Engine.UnregisterEngineClasses([.. added]);
+            }
+
+            EngineFixture.Engine.FailPreviewRead = null;
+            _ = RtlHost.Files.SetCurrentDirectory(saveDirectory);
+            EngineFixture.Engine.StartupDirectory = previousStartup;
+        }
+    }
+
     // The shipped Keepers campaign names a real first scenario. A bad user-layer copy of that
     // file is the preview the faction start reads. The campaign load itself succeeds.
     [InstalledFact]
@@ -1150,6 +1590,146 @@ public sealed class FileDialogPreviewErrorTests
         Assert.Contains("net.oasg", pendingMap, comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void AScenarioPostmortemWritesAFileThatLoads()
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        string path = PostmortemSave.Write(EngineFixture.Engine);
+        Assert.NotNull(FileBoundary.Open(path, profile: GameProfile.WorldMap));
+    }
+
+    [Fact]
+    public void ACampaignPostmortemWritesAFileThatLoads()
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        EngineFixture.Engine.NewCampaign(WorldMapCampaign.ClassId);
+        string path = PostmortemSave.Write(EngineFixture.Engine);
+        Assert.NotNull(FileBoundary.Open(path, profile: GameProfile.Campaign));
+    }
+
+    [Fact]
+    public void ASecondPostmortemInTheSameSecondTakesTheSuffix()
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        IClock previous = RtlHost.Clock;
+        RtlHost.Clock = new FixtureClock(new DateTime(year: 2020, month: 1, day: 2, hour: 3, minute: 4, second: 5, kind: DateTimeKind.Utc));
+        try
+        {
+            string first = PostmortemSave.Write(EngineFixture.Engine);
+            string second = PostmortemSave.Write(EngineFixture.Engine);
+            Assert.Contains("-2", Path.GetFileName(second), comparisonType: StringComparison.Ordinal);
+            Assert.NotNull(FileBoundary.Open(first, profile: GameProfile.WorldMap));
+            Assert.NotNull(FileBoundary.Open(second, profile: GameProfile.WorldMap));
+        }
+        finally
+        {
+            RtlHost.Clock = previous;
+        }
+    }
+
+    [Fact]
+    public void ACampaignPostmortemWithoutAMapLeavesTheLiveStream()
+    {
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+        byte[] marker = "MARKER-LIVE"u8.ToArray();
+        campaign.Stream.Write(marker);
+        long position = campaign.Stream.Position;
+        byte[] before = campaign.Stream.ToArray();
+        EngineFixture.SetMap(null);
+        // The marker is not a campaign document. The no-map branch stores those bytes and the write refuses them.
+        Exception? error = Record.Exception(() => PostmortemSave.Write(EngineFixture.Engine));
+        GameFileErrorException fileError = Assert.IsType<GameFileErrorException>(error);
+        Assert.Contains("E_TRUNCATED", fileError.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Equal(before, campaign.Stream.ToArray());
+        Assert.Equal(position, campaign.Stream.Position);
+    }
+
+    [Fact]
+    public void ACampaignPostmortemThatThrowsAfterTheStreamLeavesTheLiveStream()
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        EngineFixture.Engine.NewCampaign(WorldMapCampaign.ClassId);
+        WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+        byte[] marker = "MARKER-LIVE"u8.ToArray();
+        campaign.Stream.Write(marker);
+        campaign.Stream.Position = 4;
+        byte[] before = campaign.Stream.ToArray();
+        EngineFixture.Engine.StrategicMap!.SetModified();
+        IClock previous = RtlHost.Clock;
+        DateTime stamp = new(year: 2020, month: 1, day: 2, hour: 3, minute: 4, second: 5, kind: DateTimeKind.Utc);
+        RtlHost.Clock = new FixtureClock(stamp);
+        try
+        {
+            string folder = Path.Combine(run.User, "Postmortem");
+            _ = Directory.CreateDirectory(folder);
+            string extension = FileBoundary.WriteExtension(DocumentKind.CampaignSave);
+            string name = $"Postmortem{stamp.ToString("yyyyMMdd-HHmmss", provider: System.Globalization.CultureInfo.InvariantCulture)}{extension}";
+            _ = Directory.CreateDirectory(Path.Combine(folder, name));
+            Exception? error = Record.Exception(() => PostmortemSave.Write(EngineFixture.Engine));
+            Assert.Equal(before, campaign.Stream.ToArray());
+            Assert.Equal(4, campaign.Stream.Position);
+            Assert.True(EngineFixture.Engine.StrategicMap!.Status.Contains(HexSpriteMapStatuses.Modified));
+            Assert.NotNull(error);
+        }
+        finally
+        {
+            RtlHost.Clock = previous;
+        }
+    }
+
+    [Fact]
+    public void ACampaignPostmortemLeavesTheModifiedFlagAndTheStreamPosition()
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        EngineFixture.Engine.NewCampaign(WorldMapCampaign.ClassId);
+        StrategicMap map = EngineFixture.Engine.StrategicMap!;
+        map.SetModified();
+        WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+        byte[] marker = "MARKER-LIVE"u8.ToArray();
+        campaign.Stream.Write(marker);
+        campaign.Stream.Position = 4;
+        byte[] before = campaign.Stream.ToArray();
+        string path = PostmortemSave.Write(EngineFixture.Engine);
+        Assert.True(map.Status.Contains(HexSpriteMapStatuses.Modified));
+        Assert.Equal(4, campaign.Stream.Position);
+        Assert.Equal(before, campaign.Stream.ToArray());
+        Assert.NotNull(FileBoundary.Open(path, profile: GameProfile.Campaign));
+    }
+
+    [Fact]
+    public void AScenarioPostmortemLeavesTheModifiedFlag()
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        StrategicMap map = EngineFixture.Engine.StrategicMap!;
+        map.SetModified();
+        string path = PostmortemSave.Write(EngineFixture.Engine);
+        Assert.True(map.Status.Contains(HexSpriteMapStatuses.Modified));
+        Assert.NotNull(FileBoundary.Open(path, profile: GameProfile.WorldMap));
+    }
+
+    private static void LoadOwnScenario(DialogRun run)
+    {
+        _ = run.InstallGame();
+        run.PrepareLoadSurface();
+        run.WriteDocument("good.oasg");
+        run.List("good.oasg");
+        run.Dialog.SaveFileNameEdit.Text = "good.oasg";
+        run.Dialog.FileNameEdit.Text = "good.oasg";
+        run.Dialog.OpenbutClick();
+        Assert.NotNull(EngineFixture.Engine.StrategicMap);
+    }
+
     // The deferred open is the frame's action. A refusal leaves the exit clear, so the old
     // hand copy of the frame tail never reached it.
     private static void DriveExitFrame(DialogRun run) => FileDialogWindow.OpenSelectedGame(run.Dialog);
@@ -1239,6 +1819,61 @@ public sealed class FileDialogPreviewErrorTests
         }
 
         return count;
+    }
+
+    private readonly record struct RefusedLoadResult(Exception? Error, ExitGameMode? Mode, int Day, bool Fault, int Postmortem, int PostmortemAfter);
+
+    // The compare runs before ExitGame. The recorder keeps the mode, marks the exit, and then
+    // leaves the control empty so the load that follows matches a map with no control.
+    private sealed class ModeRecordingPlayerControl(StrategicMap map) : PlayerControl(null)
+    {
+        public ExitGameMode? RequestedMode { get; private set; }
+
+        public override void ExitGame(ExitGameMode mode, ExitGameCallBack? done)
+        {
+            RequestedMode = mode;
+            map.ExecuteExitGame();
+            done?.Invoke(mode, Exited: true);
+            MethodInfo setter = typeof(StrategicMap).GetProperty(nameof(StrategicMap.PlayerControl))?.GetSetMethod(nonPublic: true)
+                ?? throw new InvalidOperationException("PlayerControl has no setter.");
+            _ = setter.Invoke(obj: map, parameters: [null]);
+        }
+    }
+
+    private static RefusedLoadResult ProbeRefusedStoredLoad(bool campaign)
+    {
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        run.PrepareLoadSurface();
+        run.WriteDocument("good.oasg");
+        run.List("good.oasg");
+        run.Dialog.FileLBChange(run.Dialog.FileList);
+        if (campaign)
+        {
+            EngineFixture.Engine.Campaign!.FileName = "bad\u0000.asg";
+        }
+        else
+        {
+            SetCampaign(EngineFixture.Engine, campaign: null);
+            map.FileName = "bad\u0000.asg";
+        }
+
+        ModeRecordingPlayerControl recorder = new(map);
+        MethodInfo setter = typeof(StrategicMap).GetProperty(nameof(StrategicMap.PlayerControl))?.GetSetMethod(nonPublic: true)
+            ?? throw new InvalidOperationException("PlayerControl has no setter.");
+        _ = setter.Invoke(obj: map, parameters: [recorder]);
+        string postmortemDirectory = Path.Combine(run.User, "Postmortem");
+        int postmortem = Directory.Exists(postmortemDirectory) ? Directory.GetFiles(postmortemDirectory).Length : 0;
+        Exception? error = Record.Exception(run.Dialog.OpenbutClick);
+        int day = EngineFixture.Engine.StrategicMap?.Day ?? -1;
+        int written = Directory.Exists(postmortemDirectory) ? Directory.GetFiles(postmortemDirectory).Length : 0;
+        return new RefusedLoadResult(
+            Error: error,
+            Mode: recorder.RequestedMode,
+            Day: day,
+            Fault: InputFault.StateUnknown,
+            Postmortem: postmortem,
+            PostmortemAfter: written);
     }
 
     private sealed class HoldingPlayerControl : PlayerControl
@@ -1439,7 +2074,8 @@ public sealed class FileDialogPreviewErrorTests
     {
         PropertyInfo property = target.GetType().GetProperty(name, bindingAttr: BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException(name);
-        property.SetValue(target, value: value);
+        MethodInfo setter = property.GetSetMethod(nonPublic: true) ?? throw new InvalidOperationException(name);
+        _ = setter.Invoke(target, parameters: [value]);
     }
 
     private static void SetCampaign(GameEngine engine, WorldMapCampaign? campaign)
@@ -1486,6 +2122,19 @@ public sealed class FileDialogPreviewErrorTests
             .Add("$kind", new JsonString("save"))
             .Add("$container", new JsonObject().Add("profile", new JsonString("world-hsm")).Add("compression", new JsonString("cfs")).Add("level", new JsonInteger(2)))
             .Add("root", root);
+    }
+
+    private static JsonObject NoHumanDocument()
+    {
+        JsonObject document = SaveDocument();
+        JsonObject root = (JsonObject)document["root"]!;
+        JsonArray players = (JsonArray)((JsonObject)root["Players"]!)["Children"]!;
+        foreach (JsonObject player in players.Items.Cast<JsonObject>())
+        {
+            _ = player.Add("PlayerType", new JsonInteger((int)PlayerType.Cpu1));
+        }
+
+        return document;
     }
 
     private static JsonObject FutureDocument()

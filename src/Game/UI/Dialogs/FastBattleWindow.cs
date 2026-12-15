@@ -614,7 +614,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
                 4 => dialog.Party5Background,
                 5 => dialog.Party6Background,
                 6 => dialog.Party7Background,
-                7 => dialog.Party2Background,// { Original reuses the second background for the eighth party. }
+                7 => dialog.Party2Background, // Parties 1 and 7 share this panel and never occur together.
                 _ => null,
             };
             CombatParty? party = combat.CombatData.Parties.GetParty((byte)i);

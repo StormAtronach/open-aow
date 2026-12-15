@@ -96,6 +96,16 @@ and sets `SDL_APP_ID` before `SDL_Init`. The window is created hidden, the host 
 from the embedded PNG, and then the host shows the window. A driver that declines the icon logs
 the fact and continues. The headless host (section 10) creates no window and is unaffected.
 
+Window tests that open an SDL window run that work in their own process. The process entry point
+runs on the process main thread. SDL 3.5.0 `Cocoa_CreateDevice` returns null off that thread, and
+`SDL_Init` then reports that no video device is available. xUnit 2.9 runs test methods on worker
+threads, and the test host keeps its own main thread inside the runner. The same process is used
+on Windows, Linux and macOS. A machine with no display skips these tests, and the skip reason
+names the missing display. A set `DISPLAY` or `WAYLAND_DISPLAY` counts as a configured display,
+and a configured display that fails is a failure the run shows. A display that is present and
+whose video init fails is a test failure. The failure names SDL's error, the platform and whether
+the caller is the process main thread.
+
 `--fullscreen` forces full screen for that run and `--windowed` forces a window. With neither
 flag the saved `Display Mode` decides (section 8). The two flags together are refused. The
 process prints the usage text and exits with code 1.
@@ -236,7 +246,9 @@ when the codec was missing.
 5. The directories the game uses: `Release\` (`RELEASE.HSS`, `GENERAL.PFS`), `Scenario\Custom\`,
    `Scenario\Campaign\`, `TCMaps`, `Save\` (saves and autosaves, user layer), `User\` (`.ahl` hero
    and `.ail` item lists, user layer), `EmailIn\` and `EmailOut\` (play by e-mail, user layer),
-   `Images\`, `Int\`, `Dict\`, `Sfx\`, `Songs\`, `DEBUG\` (sync logs when enabled, user layer).
+   `Images\`, `Int\`, `Dict\`, `Sfx\`, `Songs\`, `DEBUG\` (sync logs when enabled, user layer),
+   `Postmortem\` (a save written after an ignored input exception, user layer, never a player save
+   and never the autosave).
    The port does not scan the original's `PLUGINS` directory (section 9). `.hsm` maps and `.hss`
    sets are listed by a recursive scan
    (`HSEngine.pas:4968`) that reads each candidate's header, so every `.hsm` under the scenario
@@ -255,6 +267,33 @@ when the codec was missing.
    environment overrides and give the file provider a separate test directory, never the playtest
    directory. The next playtest build's `play.cmd` has no `last-run.log` redirection because console
    and file logging are both active without shell redirection.
+8. A name the host file system refuses, and a drive letter other than the virtual drive, is a
+   missing file for every query. `FileExists` and `DirectoryExists` return false. `GetAttributes`
+   returns -1. `LastWriteTime` returns null. `Enumerate` and `FindEntries` return an empty listing.
+   `Layer` returns `none`. `SetCurrentDirectory` returns false and leaves the current directory. A
+   read of that name, `ShareDenyWrite` included, throws `FileNotFoundException` whose text is
+   `No such file`. A create or a write of a malformed name throws `IOException`, which the save
+   path already handles. A create or a write of a drive letter other than the virtual drive throws
+   `UnauthorizedAccessException` with the text `Unknown virtual drive.`. The save path already
+   handles that exception, and the host check pins it. A query does not throw and does not log.
+   Windows refuses the Win32 invalid file name characters,
+   `?` included. A colon is a drive mark only as the second character, so `ab:c` is a refused name
+   and `a:b` is drive `A:`. Linux and macOS accept `?`. .NET on those hosts refuses only NUL and
+   `/` in a name part, so `:` is a real character there. Historic HFS refused `:`. APFS does not,
+   and the physical service does not add that refusal. The layered service refuses a colon in a
+   name part on every host, because the game reads a colon as a drive mark. `ExpandPath` stays a
+   path computation. On this runtime it accepts `ab:c` and `a?b` as path text, and the query
+   refusal is a separate check. A query whose walk meets a link that `RejectLink` refuses returns
+   the same failure value and does not throw. `FileExists`, `DirectoryExists`, `GetAttributes`,
+   `LastWriteTime`, `Layer`, `SetCurrentDirectory` and `Enumerate` follow that rule. A read or a
+   write of that link still throws. `RejectLink` still refuses the same links. On the physical
+   service, `ExtractRelativePath` returns the destination unchanged when either name is refused,
+   and `CreateDirectory` returns false for a refused name. A player-typed save name that expansion
+   refuses shows the same file error as a failed write, the text `The file cannot be written` with
+   code `E_OUTPUT`, and the dialog keeps `LastFileName`, `Directory` and the typed text. A refused
+   command-line name is a missing file, so startup does not load it. On Windows, `HostRefuses`
+   skips a leading `\\?\` prefix before it walks invalid characters, so an extended path to a real
+   file is found. A bad character after that prefix is still refused. A stored file name on the exit prompt and on the save dialog, when expansion refuses it, stays the unexpanded name, with no postmortem and no fault mark. A stored map or campaign name on the load dialog, when expansion refuses it, stays the unexpanded name. The compare reads it as a different file and the load goes on, with no postmortem and no fault mark.
 
 `FastLoadFileStream` (Delphi `TFastLoadFileStream`) and `TFileStream` open through the service. `DeleteFile` (4 sites: user lists,
 e-mail attachments) acts on the user layer only.
@@ -314,6 +353,15 @@ engine errors, some are game messages (`GameSavedRStr`, `NoHeroAnswersYourCallRS
 `IDialogService` (`rtl-shim.md`), which the desktop host implements with `SDL_ShowMessageBox`: a
 modal call that blocks the game loop exactly as the VCL dialog did, returning the button for the 20
 result comparisons. The headless host answers the default button and logs.
+
+The playable SDL host catches an exception that leaves a pumped event handler. It logs the
+exception at error level, writes a postmortem save under the user directory in `Postmortem`, shows
+a message that names the file or says the save failed, and runs the next frame. Nothing on that
+path starts the path again. The test hosts and the headless host do not catch, so a defect still
+fails the run. From the first ignored exception until the process ends, the host draws a 2-pixel
+flashing red border over the presented frame and outside the game surfaces, so a captured frame
+does not show it. A later save in that process logs a warning that it was written after an ignored
+exception.
 
 Plug-ins. `LoadExternalPlugIns(StartupDirectory + 'PLUGINS')` scans for `.DPL` packages and loads
 them with `LoadPackage`. The shipped game has no `PLUGINS` directory, and `AbilityP.dpl` in the game

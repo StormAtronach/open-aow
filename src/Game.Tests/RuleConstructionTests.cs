@@ -115,7 +115,6 @@ public sealed partial class RuleConstructionTests
         "DiplomaticActionList",
         "DiplomaticRelationHistoryItem",
         "DiplomaticRelationHistoryList",
-        "DiplomaticRelationList",
         "DispelMagicAbility",
         "DispelMagicAbilityCombatAction",
         "DispelMagicAbilityData",

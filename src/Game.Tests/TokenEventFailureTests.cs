@@ -7,6 +7,7 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
 using Aow.Game.UI.Grids;
 using Aow.Game.World.Map;
@@ -497,10 +498,10 @@ public sealed class TokenEventFailureTests
         }
     }
 
-    // Source and target are the same hex. NextStrike adds the breath effect, then the direction read throws.
-    // The failure end removes that effect.
+    // Source and target are the same hex. NextStrike advances the strike and builds no effect.
+    // The strike stays in progress.
     [Fact]
-    public void ABreathOnTheSourceHexRemovesTheCreatedEffect()
+    public void ABreathOnTheSourceHexSkipsTheConeAndKeepsTheStrike()
     {
         using Arena arena = new();
         using StrategicMap strategicMap = new(null, holder: EngineFixture.Engine);
@@ -527,18 +528,81 @@ public sealed class TokenEventFailureTests
         try
         {
             ExecuteResult step = executor.ExecuteTokenEvent(executor.Events[0]);
-            Assert.Equal(ExecuteResult.Done, actual: step);
-            DialogRequest shown = Assert.Single(dialogs.Requests);
-            Assert.Equal("Error during Token Start", shown.Text);
-            ErrorList.Entry hit = Assert.Single(errors.Entries, predicate: entry => entry.Level == LogLevel.Error && entry.EventId == 35_521);
-            IndexOutOfRangeException indexError = Assert.IsType<IndexOutOfRangeException>(hit.Error);
-            Assert.Contains("NextStrike", actualString: indexError.StackTrace ?? "", comparisonType: StringComparison.Ordinal);
+            Assert.Equal(ExecuteResult.Retry, actual: step);
+            Assert.Empty(dialogs.Requests);
+            Assert.DoesNotContain(errors.Entries, entry => entry.Level == LogLevel.Error);
             Assert.Empty(arena.Map.Effects);
             Assert.Equal(0, unit.MovePoints);
         }
         finally
         {
             RtlHost.Dialogs = previous;
+        }
+    }
+
+    // Strike count 20. Each failed aim used to leave an effect with an empty path. The first frame
+    // and the next executor pass both read path index -1. The token now reaches Done with no effect,
+    // no dialog and no error log.
+    [Fact]
+    [Trait("Issue", "564")]
+    public void ABreathOnTheUnitsHexFinishesWithNoCone()
+    {
+        using Arena arena = new();
+        TacticalBattleUnit unit = arena.PlaceUnit(x: 2, y: 2);
+        unit.MovePoints = 3;
+        CombatAbilityRangedTokenEvent token = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            AbilityId = AbilityId.FireBreath,
+            SourceX = 2,
+            SourceY = 2,
+            TargetX = 2,
+            TargetY = 2,
+        };
+        // Completion records the current combat player's last hex. This unit is not that player.
+        unit.SetCombatPlayer(1);
+        FinishBreath(arena, token);
+        Assert.Equal(0, unit.MovePoints);
+    }
+
+    // Shipped Fire Breath stores range 4, which ends at hex number 60. Range 8 is a mod. Hex number
+    // 61 is the first row the direction table does not hold.
+    [Fact]
+    [Trait("Issue", "564")]
+    public void AModBreathPastHex60FinishesWithNoCone()
+    {
+        using Arena arena = new();
+        TacticalBattleUnit unit = arena.PlaceUnit(x: 10, y: 10);
+        unit.MovePoints = 3;
+        int targetX = 0;
+        int targetY = 0;
+        HexGeometry.CenterHexNumberToHex(10, 10, hexNumber: 61, ref targetX, ref targetY);
+        Assert.Equal(61, HexGeometry.DeltaHexToHexNumber(10, 10, targetX, targetY));
+        Assert.InRange(targetX, low: 0, high: 19);
+        Assert.InRange(targetY, low: 0, high: 19);
+        LongFireBreath spell = new(EngineFixture.Engine);
+        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(spell);
+        try
+        {
+            Assert.Equal(8, spell.CombatInfo.Range);
+            CombatAbilityRangedTokenEvent token = new(null)
+            {
+                Holder = EngineFixture.Engine,
+                AbilityId = AbilityId.SpellCasting,
+                SpellId = spell.SpellId.Value,
+                SourceX = 10,
+                SourceY = 10,
+                TargetX = targetX,
+                TargetY = targetY,
+            };
+            // Completion records the current combat player's last hex. This unit is not that player.
+            unit.SetCombatPlayer(1);
+            FinishBreath(arena, token);
+            Assert.Equal(0, unit.MovePoints);
+        }
+        finally
+        {
+            EngineFixture.Engine.GamePack.SpellControl.UnregisterSpell(spell);
         }
     }
 
@@ -703,6 +767,69 @@ public sealed class TokenEventFailureTests
         {
             _ = tokenEvent;
             throw new InvalidOperationException("token failed");
+        }
+    }
+
+    private static void FinishBreath(Arena arena, CombatAbilityRangedTokenEvent token)
+    {
+        using StrategicMap strategicMap = new(null, holder: EngineFixture.Engine);
+        using IDisposable worldScope = EngineFixture.UseMap(strategicMap);
+        TokenExecutor executor = new(null);
+        executor.Events.Add(token);
+        RecordingDialogs dialogs = new();
+        IDialogService? previous = RtlHost.Dialogs;
+        RtlHost.Dialogs = dialogs;
+        ErrorList errors = new();
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(errors));
+        using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
+        try
+        {
+            ExecuteResult last = ExecuteResult.Retry;
+            int passes = 0;
+            while (passes < 40 && executor.Events.Count > 0)
+            {
+                passes++;
+                last = executor.ExecuteTokenEvent(executor.Events[0]);
+                BattleEffectSprite[] pumping = [.. arena.Map.Effects];
+                foreach (BattleEffectSprite effect in pumping)
+                {
+                    effect.NewFrame(sender: null, e: EventArgs.Empty);
+                }
+
+                if (last is ExecuteResult.Done or ExecuteResult.DoneHalt)
+                {
+                    executor.Events.Delete(0);
+                }
+            }
+
+            Assert.Equal(ExecuteResult.Done, actual: last);
+            Assert.Equal(0, executor.Events.Count);
+            Assert.Empty(dialogs.Requests);
+            Assert.DoesNotContain(errors.Entries, filter: entry => entry.Level == LogLevel.Error);
+            Assert.Empty(arena.Map.Effects);
+            // Twenty failed strikes advance the index once each. State 0 takes the first advance.
+            // Each later pass takes one more while the index is below the count. The pass that
+            // finds the index at the count sets Done, so the pass count is the strike count plus one.
+            int strikeCount = (int)RequireField(typeof(CombatAbilityRangedTokenEvent), name: "_strikeCount").GetValue(token)!;
+            int strikeIndex = (int)RequireField(typeof(CombatAbilityRangedTokenEvent), name: "_strikeIndex").GetValue(token)!;
+            Assert.Equal(20, actual: strikeCount);
+            Assert.Equal(strikeCount, actual: strikeIndex);
+            Assert.Equal(strikeCount + 1, actual: passes);
+        }
+        finally
+        {
+            RtlHost.Dialogs = previous;
+        }
+    }
+
+    // Range 8 reaches hex numbers past 60. Shipped Fire Breath stores range 4.
+    private sealed class LongFireBreath : FireBreath
+    {
+        public LongFireBreath(EngineObject holder) : base(owner: null!, holder: holder)
+        {
+            SpellCombatInfo info = CombatInfo;
+            info.Range = 8;
+            CombatInfo = info;
         }
     }
 

@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from Crops.pas.
-using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.World.Map;
 
@@ -13,7 +12,7 @@ public class PlayerCropStructureResource(CustomNode owner) : PlayerStructureReso
     // Crops.pas:599
     public new const int ClassId = 131_919;
 
-    public UInt16List? CropLocations { get; private set; }
+    public List<ushort>? CropLocations { get; private set; }
 
     // Crops.pas:592
     public override void Dispose()

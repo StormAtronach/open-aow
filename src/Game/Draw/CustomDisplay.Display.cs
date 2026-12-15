@@ -146,12 +146,20 @@ public partial class CustomDisplay
 
         int x = -1, y = -1;
         GetMousePosition(ref x, ref y);
-        if (_mouseAboveSurface && x == -1 && MouseButton == 0)
-        {
-            EventSink.MouseMove(default, -1, -1);
-        }
-
+        bool leaving = _mouseAboveSurface && x == -1 && MouseButton == 0;
         _mouseAboveSurface = x != -1;
+        if (leaving)
+        {
+            void LeaveSurface() => EventSink.MouseMove(default, -1, -1);
+            if (Host is null)
+            {
+                LeaveSurface();
+            }
+            else
+            {
+                Host.CallInputHandler(LeaveSurface);
+            }
+        }
         _updateFrame?.Invoke(this, ActiveDisplayController, SurfaceIndex);
         if (ActiveDisplayController is null)
         {

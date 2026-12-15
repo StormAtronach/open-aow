@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWSoundDlg.pas.
-using Aow.Engine.Nodes;
 using Aow.Game.Audio;
 using Aow.Game.Draw;
 using Aow.Game.UI.Controls;
@@ -144,20 +143,30 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
             directory = Copy(directory, index: 1, count: directory.Length - 1);
         }
 
+        List<(string FileName, string Title)> songs = [];
         foreach (RtlFileEntry entry in Files.FindEntries($"{directory}\\*.*", attributes: 16))
         {
             if (entry.Name is not "." and not "..")
             {
                 if (UpperCase(Copy(entry.Name, index: entry.Name.Length - 3, count: 4)) == ".S3M" || UpperCase(Copy(entry.Name, index: entry.Name.Length - 2, count: 3)) == ".IT")
                 {
-                    _ = s_songFiles.Add($"Songs\\{entry.Name}");
-                    string songName = AudioPlayback.GetSongName($"Songs\\{entry.Name}");
-                    _ = SongList.Items.Add(songName);
+                    string fileName = $"Songs\\{entry.Name}";
+                    string title = AudioPlayback.GetSongName(fileName);
+                    songs.Add((fileName, title));
                 }
             }
         }
 
-        SongList.Items.SortStringsAscending(linkedStrings: [s_songFiles]);
+        Comparer<string> textComparer = Comparer<string>.Create((first, second) =>
+        {
+            int result = CompareText(first, b: second);
+            return result == 0 ? first.Length - second.Length : result;
+        });
+        foreach ((string fileName, string title) in songs.OrderBy(song => song.Title, comparer: textComparer).ThenBy(song => song.FileName, comparer: textComparer))
+        {
+            _ = s_songFiles.Add(fileName);
+            _ = SongList.Items.Add(title);
+        }
         SongList.Selected = -1;
         SongList.ListOffset = 0;
         SongScrollBar.Position = 0;

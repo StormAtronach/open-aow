@@ -33,7 +33,7 @@ public class PoisonPlantSpell : GlobalTargetSpell
         targetSelection.HexNumbers.Clear();
         for (int i = 0, last = HexGeometry.RadiusToHexNumber(2) - 1; i <= last; i++)
         {
-            _ = targetSelection.HexNumbers.Add(0);
+            targetSelection.HexNumbers.Add(0);
         }
     }
 

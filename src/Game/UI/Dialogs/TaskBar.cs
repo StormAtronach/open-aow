@@ -145,6 +145,12 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
     public void TurnButtonChange()
     {
         StrategicMap strategicMap = UI.Engine.StrategicMap;
+        if (strategicMap.SeatedPlayer is null)
+        {
+            WorldTurnButton.Checked = false;
+            return;
+        }
+
         if (!strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).SingleProcessCycle)
         {
             bool endTurn = strategicMap.EndTurn();
