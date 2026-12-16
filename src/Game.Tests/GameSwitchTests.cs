@@ -93,7 +93,7 @@ public sealed class GameSwitchTests
 
     // own-formats.md 2.7: each refusal names its code and location, and the live map object, its
     // state and the source file stay exactly as they were.
-    [InstalledTheory]
+    [PlayedSaveTheory]
     [MemberData(nameof(Refusals))]
     public void RefusedEditLeavesTheLiveGameAndTheFileIntact(string edit, string code)
     {
@@ -137,7 +137,7 @@ public sealed class GameSwitchTests
     // the embedded map's turn order names its own players, slot 0 the independent player. The
     // references of a nested map resolve in the nested map, never in the campaign root, which
     // has no players (the paths-campaign-map frames fixture).
-    [InstalledFact]
+    [InstalledFact("Scenario/Campaign/Keepers.CAM", "Scenario/Campaign/Halfling1.csm")]
     public void CampaignSaveAtTheFirstNewDayKeepsTheNestedMapReferences()
     {
         string campaignDirectory = Path.Combine(InstalledSave.Root, "Scenario", "Campaign");
@@ -165,7 +165,7 @@ public sealed class GameSwitchTests
         Assert.Contains("root.Map.root.Players.Children", refused.Report.Error.Message);
     }
 
-    [InstalledFact]
+    [PlayedSaveFact]
     public void RemovedReferencedChildNamesTheReferenceAndItsDomain()
     {
         JsonObject document = ShippedSave();
@@ -178,7 +178,7 @@ public sealed class GameSwitchTests
         Assert.Contains("root.Players.Children", result.Report.Error.Message);
     }
 
-    [InstalledFact]
+    [PlayedSaveFact]
     public void RemovedUnreferencedChildIsAccepted()
     {
         // own-formats.md 2.7: a surviving slot keeps its number. Slot 12 is in TurnOrder, so the
@@ -196,7 +196,7 @@ public sealed class GameSwitchTests
 
     // own-formats.md 2.10 and 5.2: a valid hand edit reaches the engine image, and the image read
     // back is the edited document with nothing else changed.
-    [InstalledFact]
+    [PlayedSaveFact]
     public void ValidEditKeepsEverythingElseIdentical()
     {
         JsonObject document = ShippedSave();
@@ -223,7 +223,7 @@ public sealed class GameSwitchTests
     // own-formats.md 2.7, allowed class change: the new class's inherited and own fields are
     // validated, and an old field the new class lacks is refused by name, never read again
     // under its numeric id.
-    [InstalledFact]
+    [PlayedSaveFact]
     public void AllowedClassChangeValidatesTheNewClassFields()
     {
         JsonObject document = ShippedSave();
@@ -246,7 +246,7 @@ public sealed class GameSwitchTests
 
     // own-formats.md 2.7, removed property: an absent rwData member is absent from the engine
     // image, and the engine's read of an absent rwData id leaves the constructor's value, not 0.
-    [InstalledFact]
+    [PlayedSaveFact]
     public void RemovedReadWriteDataPropertyKeepsTheConstructorDefault()
     {
         JsonObject document = ShippedSave();
@@ -264,7 +264,7 @@ public sealed class GameSwitchTests
         Assert.Equal(-1, group.IndependentRelation);
     }
 
-    [InstalledFact]
+    [PlayedSaveFact("Release/Release.hss")]
     public void OriginalAndItsOwnDocumentGiveOneCrc()
     {
         string directory = Path.Combine(EngineFixture.Root, "Crc");
@@ -299,7 +299,7 @@ public sealed class GameSwitchTests
         }
     }
 
-    [InstalledFact]
+    [PlayedSaveFact]
     public void OriginalLoadPassesUnmaskedG1()
     {
         byte[] file = File.ReadAllBytes(InstalledSave.Save);
@@ -310,7 +310,7 @@ public sealed class GameSwitchTests
         Assert.Equal(GameProfile.WorldMap.Profile.Comparable(file, limits: FormatLimits.Default)[5..], result.Bytes);
     }
 
-    [InstalledFact]
+    [PlayedSaveFact]
     public void ReconstructedOriginalMismatchNamesTheFirstDifferingOffset()
     {
         byte[] file = File.ReadAllBytes(InstalledSave.Save);
@@ -325,19 +325,20 @@ public sealed class GameSwitchTests
         Assert.Equal(5 + image.Length - 1, GameFiles.FirstG1Difference(file, GameProfile.WorldMap.Profile, container, image: image[..^1]));
     }
 
-    [InstalledFact]
+    [PlayedSaveFact]
     public void OwnDocumentOfAnotherProfileIsRefused()
     {
         GameFileResult result = GameBoundary.PrepareLoad(GameFiles.Write(ShippedSave()), fileName: "map.hsm", use: GameProfile.TacticalMap, validators: FormatMapping.Validators);
         Assert.Equal(Codes.Profile, result.Report.Error!.Code);
     }
 
-    // One shipped file per caller profile. `aowconv check` runs the unit validators over the
-    // whole corpus and reports its Validation line.
+    // One file per caller profile. The save is a played save from testdata. The others are
+    // shipped files. `aowconv check` runs the unit validators over the whole corpus and reports
+    // its Validation line.
     public static TheoryData<string, string, string> InstalledFiles => new()
     {
         { "Scenario/Campaign/Valley01.CSM", "world-map", "equal as document" },
-        { "Save/After the Fall.asg", "world-map", "equal" },
+        { "saves/After the Fall.asg", "world-map", "equal" },
         { "TCMaps/0126c000.HSM", "tactical-map", "equal outside marks" },
         { "Scenario/Campaign/Keepers.CAM", "campaign", "equal" },
         { "Release/Release.hss", "scenario-set", "equal outside marks" },
@@ -346,15 +347,40 @@ public sealed class GameSwitchTests
 
     // A shipped file of each profile passes the whole game preflight, the unit validators
     // included: no validator refuses a file the original game loads.
-    [InstalledTheory]
+    [SkippableTheory]
     [MemberData(nameof(InstalledFiles))]
     public void ShippedFilePassesThePreflight(string relative, string use, string expectedRoundTrip)
     {
+        const string playedPrefix = "saves/";
+        if (relative.StartsWith(playedPrefix, comparisonType: StringComparison.Ordinal))
+        {
+            string? missingSave = TestData.MissingSaveMessage(relative[playedPrefix.Length..]);
+            Skip.If(missingSave is not null, reason: missingSave ?? "");
+        }
+        else
+        {
+            string? missingShipped = InstalledContent.Missing(
+                InstalledSave.ConfiguredRoot,
+                shipped: [relative],
+                savesDirectory: null,
+                playedSaveName: null,
+                requireGameRoot: true);
+            Skip.If(missingShipped is not null, reason: missingShipped ?? "");
+        }
+
         GameProfile profile = new[] { GameProfile.WorldMap, GameProfile.TacticalMap, GameProfile.Campaign, GameProfile.ScenarioSet, GameProfile.HeroList, GameProfile.ItemList }.Single(p => p.Name == use);
-        string file = Path.Combine(InstalledSave.Root, relative.Replace('/', Path.DirectorySeparatorChar));
+        string file = CorpusPath(relative);
         GameFileResult result = GameBoundary.PrepareLoad(File.ReadAllBytes(file), fileName: file, use: profile, FormatMapping.Validators);
         Assert.True(result.Succeeded, userMessage: result.Report.Error?.ToString());
         Assert.Equal(expectedRoundTrip, result.Report.OriginalRoundTrip);
+    }
+
+    private static string CorpusPath(string relative)
+    {
+        const string playedPrefix = "saves/";
+        return relative.StartsWith(playedPrefix, comparisonType: StringComparison.Ordinal)
+            ? TestData.RequireSave(relative[playedPrefix.Length..])
+            : Path.Combine(InstalledSave.Root, relative.Replace('/', Path.DirectorySeparatorChar));
     }
 
     [Fact]

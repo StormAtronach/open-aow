@@ -396,7 +396,7 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
     // a fresh test process, which takes the requested scale from its environment and passes the
     // other row. That process starts the SDL window-test host, and the host's main thread does
     // the window work.
-    [InstalledSdlWindowTheory]
+    [InstalledManifestWindowTheory]
     [InlineData(1)]
     [InlineData(2)]
     public async Task TheVideoDialogSwitchesBetweenFullScreenAndTheWindowAndBack(int scale)

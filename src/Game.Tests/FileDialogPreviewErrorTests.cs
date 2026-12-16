@@ -754,10 +754,10 @@ public sealed class FileDialogPreviewErrorTests
     }
 
     // Draws a refused save and a refused campaign at the game resolution, in the stat strip.
-    [InstalledFontsFact]
+    [InstalledFact("Int/Fonts/Age10.ILB")]
     public void ARefusedSelectionDrawsTheInlineError()
     {
-        string fontFile = Path.Combine(InstalledFontsFactAttribute.Fonts, "Age10.ILB");
+        string fontFile = Path.Combine(InstalledGamePaths.Fonts, "Age10.ILB");
         List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
         string previousBase = ImageLibraries.BaseImageLibraryPath;
         (LookupBlendTableCollection100 Alpha, LookupBlendTableCollection100 Intensity, LookupBlendTableCollection100 Brighten, LookupBlendTableCollection100 Shadow, LookupBlendTableCollection100 Linear) previousTables =
@@ -766,7 +766,7 @@ public sealed class FileDialogPreviewErrorTests
             (new(), new(), new(), new(), new());
         GraphicsState.InitializeBlendTables(5, count: 31);
         ImageLibraries.LibraryImageClasses = [];
-        ImageLibraries.BaseImageLibraryPath = InstalledFontsFactAttribute.Root + Path.DirectorySeparatorChar;
+        ImageLibraries.BaseImageLibraryPath = InstalledGamePaths.Root + Path.DirectorySeparatorChar;
         ImageLibraryFont font = new(null!);
         try
         {
@@ -1450,7 +1450,7 @@ public sealed class FileDialogPreviewErrorTests
 
     // The shipped Keepers campaign names a real first scenario. A bad user-layer copy of that
     // file is the preview the faction start reads. The campaign load itself succeeds.
-    [InstalledFact]
+    [InstalledManifestFact]
     public void AFactionStartWithARefusedScenarioPreviewShowsTheFileAndStartsNothing()
     {
         using DialogRun run = new();

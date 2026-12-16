@@ -189,7 +189,7 @@ public sealed class PresentationRandomTests
         }
     }
 
-    [InstalledTheory]
+    [InstalledManifestTheory(playedSave: true)]
     [InlineData(false)]
     [InlineData(true)]
     public void ACityPreviewLeavesTheNextRuleDrawToTheSwitch(bool emulate)
@@ -293,7 +293,7 @@ public sealed class PresentationRandomTests
 
     // Two loads of one save in one engine, with picture draws between them. The load restarts the
     // picture seed, so the hex sides, the water frames and the frame-table image indexes match.
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void TwoLoadsOfOneSaveBuildTheSamePictures()
     {
         using EmulatedOriginalBugs emulation = new(false);
@@ -583,7 +583,7 @@ public sealed class PresentationRandomTests
 
         private StrategicMap ReadSave()
         {
-            Engine.LoadHsm(InstalledSave.Save, edit: false, progress: null, profile: GameProfile.WorldMap);
+            Engine.LoadHsm(InstalledSave.Stage(_userDirectory.FullName), edit: false, progress: null, profile: GameProfile.WorldMap);
             return Assert.IsType<StrategicMap>(Engine.HexSpriteMap);
         }
 

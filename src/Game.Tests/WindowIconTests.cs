@@ -445,20 +445,7 @@ public sealed class AppIconPackagingTests
     }
 
     private static string RepositoryRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "OpenAow.slnx")))
-            {
-                return directory.FullName;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("The repository root is not above the test host.");
-    }
+        => TestData.RepositoryRoot ?? throw new DirectoryNotFoundException(TestData.MissingRootMessage);
 
     private static void Expect(byte[] scanlines)
     {

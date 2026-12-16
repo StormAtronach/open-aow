@@ -127,7 +127,7 @@ public sealed class BlankTerrainIndexTests
     // AoWTC.pas:4194 stores each neighbour, and the replacement at 4197 leaves -1 in place.
     // The weight read at 4432 then indexes below 0 and throws IndexOutOfRangeException before
     // the fix. A neighbour with no terrain takes the battle field's own terrain.
-    [InstalledFact]
+    [InstalledManifestFact]
     public void RandomBattleNextToABlankFieldUsesTheBattleTerrain()
     {
         using BattleEngine battle = new();
@@ -146,7 +146,7 @@ public sealed class BlankTerrainIndexTests
 
     // AoWTC.pas:4192. The centre and every neighbour have no terrain, so each sample stays -1.
     // The weight read and the resource draw do not run. The loaded map terrain stays.
-    [InstalledFact]
+    [InstalledManifestFact]
     public void RandomBattleOnABlankCentreKeepsTheLoadedMap()
     {
         using BattleEngine battle = new(grassCentre: false);
@@ -167,7 +167,7 @@ public sealed class BlankTerrainIndexTests
     }
 
     // AoWTC.pas:4197. Every neighbour of the grass centre is blank. Each one takes the centre.
-    [InstalledFact]
+    [InstalledManifestFact]
     public void RandomBattleWithEveryNeighbourBlankCopiesTheCentre()
     {
         using BattleEngine battle = new();

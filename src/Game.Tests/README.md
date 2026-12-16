@@ -10,8 +10,9 @@ Each engine test restores the engine fields and services. The fixture owns the
 startup game set, the game-set factory for isolated cases and the shared owner
 membership double. Specialized observers retain their insertion timing checks.
 The startup recording uses the same host in a fresh process to isolate lazy caches.
-No engine fixture reads `AOW_GAME_ROOT` or the user's installation. `GlyphIndexTests`
-reads the installed fonts under `AOW_GAME_ROOT\Int\Fonts` and reports a skip without them.
+Engine fixtures that need the installed game read `AOW_GAME_ROOT`. `GlyphIndexTests`
+reads the thirteen font files under `AOW_GAME_ROOT\Int\Fonts` by name and skips when one is absent.
+Tests that load a played save read it from `testdata/saves`, not from the installation's `Save` directory.
 
 ## Readable expectations
 
@@ -38,8 +39,10 @@ image registry recording. `EClassBaseline.json` remains the readable class-id ta
 
 The RTL probe recordings ship in `src/Rtl.Tests/Probes` and the tests read them
 from the build output. Set `AOW_GAME_ROOT` to your Age of Wonders installation directory
-to run the tests that read installed game files. When `AOW_GAME_ROOT` is unset, those
-tests skip.
+to run the tests that read installed game files. A test skips only for a file or directory
+it reads, and the skip names that file. When `AOW_GAME_ROOT` is unset, a test that reads
+the game root says that the variable is unset. A test that reads only a played save does
+not need the game root. The played saves live in `testdata/saves`.
 
 ```powershell
 $env:AOW_GAME_ROOT = '<path to Age of Wonders install>'

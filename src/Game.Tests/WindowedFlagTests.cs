@@ -142,7 +142,7 @@ public sealed class WindowedFlagRunTests
         }
     }
 
-    [InstalledSdlWindowFact]
+    [InstalledManifestWindowFact]
     public async Task AForcedModeStaysUnlessThePlayerSwitches()
         => await Isolate(nameof(AForcedModeStaysUnlessThePlayerSwitches), () =>
         {
@@ -152,7 +152,7 @@ public sealed class WindowedFlagRunTests
             RunCase(savedMode: 0, fullscreen: false, play: SwitchWithTheVideoDialog, expectedMode: 1);
         });
 
-    [InstalledSdlWindowFact]
+    [InstalledManifestWindowFact]
     public async Task AnUnforcedRunThatChangesNothingStillWrites()
         => await Isolate(nameof(AnUnforcedRunThatChangesNothingStillWrites), () => RunFold(
             name: "unforced",
@@ -168,7 +168,7 @@ public sealed class WindowedFlagRunTests
                 Assert.Equal(480, Assert.IsType<int>(ReadSetting(directory, key: "Video/Display Height")));
             }));
 
-    [InstalledSdlWindowFact]
+    [InstalledManifestWindowFact]
     public async Task ApplyOfTheCurrentWindowSavesThatMode()
         => await Isolate(nameof(ApplyOfTheCurrentWindowSavesThatMode), () => RunFold(
             name: "apply-window",
@@ -194,7 +194,7 @@ public sealed class WindowedFlagRunTests
                 Assert.Equal(768, Assert.IsType<int>(ReadSetting(directory, key: "Video/Display Height")));
             }));
 
-    [InstalledSdlWindowFact]
+    [InstalledManifestWindowFact]
     public async Task ApplyOfAFullScreenSizeSavesThatMode()
     {
         (int Width, int Height) applied = default;
@@ -214,7 +214,7 @@ public sealed class WindowedFlagRunTests
             }));
     }
 
-    [InstalledSdlWindowFact]
+    [InstalledManifestWindowFact]
     public async Task AStartupSwapFromAStoredWidthOfZeroDoesNotMark()
         => await Isolate(nameof(AStartupSwapFromAStoredWidthOfZeroDoesNotMark), () => RunFold(
             name: "width-zero",
@@ -232,7 +232,7 @@ public sealed class WindowedFlagRunTests
                 Assert.True(storedHeight is null, userMessage: $"Display Height {storedHeight}");
             }));
 
-    [InstalledSdlWindowFact]
+    [InstalledManifestWindowFact]
     public async Task AMessageBoxInAForcedFullScreenRunLeavesTheSavedMode()
     {
         SdlDisplayHost.MessageBoxResultForTests = 1;

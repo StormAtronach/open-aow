@@ -520,7 +520,7 @@ A spell slot names its `$slot`. A unit or a city with no name names its list pos
 boundary. Spell slots in a document carry no `$class`, so the `GamePack` rule reads `RegisteredSpells`.
 A game-set file skips these rules, and the same check runs when the object loads. A session saves only after the
 game set loaded the spell levels. An unloaded slot is `SpellLevel` 0 and the save refuses it by
-slot id. `GameSwitchTests` load a shipped save
+slot id. `GameSwitchTests` load the played save in `testdata/saves`,
 edited eleven ways (removed referenced child, unknown and incompatible class, duplicate slot,
 row length, dimensions, storage range, unknown member, mistyped reserved member, missing
 required child, dangling turn order) and check each refusal's code and location and that the

@@ -4,6 +4,7 @@ using Aow.Formats;
 using Aow.Formats.Json;
 
 using Aow.Formats.Original;
+using Aow.Rtl.Host;
 
 namespace Aow.Convert;
 
@@ -89,11 +90,24 @@ public static partial class Fixtures
     // ---- Inputs ------------------------------------------------------------------------------
 
     private static byte[] Game(string relative)
+        => relative == PlayedSave
+            ? File.ReadAllBytes(TestData.RequireSave(PlayedSave))
+            : ReadInstalledFile(relative);
+
+    private static byte[] ReadInstalledFile(string relative)
     {
+        if (InstalledContent.Missing(
+                Checker.ConfiguredGameRoot,
+                shipped: [relative],
+                savesDirectory: null,
+                playedSaveName: null,
+                requireGameRoot: true) is { } missing)
+        {
+            throw new MissingTestFileException(missing);
+        }
+
         string path = Path.Combine(Checker.GameRoot, relative.Replace('/', Path.DirectorySeparatorChar));
-        return !File.Exists(path)
-            ? throw new IOException($"Game file {relative} is unavailable under {Checker.GameRoot}.")
-            : File.ReadAllBytes(path);
+        return File.ReadAllBytes(path);
     }
 
     private const string Map = "Scenario/Custom/Mountain Clash.hsm";

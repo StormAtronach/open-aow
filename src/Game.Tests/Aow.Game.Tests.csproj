@@ -19,6 +19,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.85" />
     <ProjectReference Include="../Game/Aow.Game.csproj" />
     <ProjectReference Include="../Headless/Aow.Headless.csproj" />
     <ProjectReference Include="../Platform/Aow.Platform.csproj" />

@@ -138,7 +138,7 @@ public sealed class OwnExtensionNameTests : IDisposable
     }
 
     // The original save, its own document under the original name and the own document beside it.
-    [InstalledFact]
+    [PlayedSaveFact]
     public void SavesLoadByContentAndTheDerivedNamePrefersTheOwnDocument()
     {
         byte[] original = File.ReadAllBytes(InstalledSave.Save);
