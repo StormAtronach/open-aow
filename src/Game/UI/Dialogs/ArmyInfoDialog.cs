@@ -157,8 +157,8 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
     internal static void ShowArmyInfo(ArmyInfoDialog dialog, ArmyInfoEventLog eventValue, ExecuteDoneEvent done)
     {
         dialog._close = done;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         string text = eventValue.Messages.Text;
         dialog.MessageMemo.Items.Text = text;
         dialog.TitleLabel.Text = eventValue.Title;

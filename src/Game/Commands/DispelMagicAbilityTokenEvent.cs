@@ -37,7 +37,10 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
     public override ExecuteResult Execute(TokenExecutor tokenEvent)
     {
         _ = base.Execute(tokenEvent);
-        EnchantmentList enchantments = new(null) { Holder = CreationHolder() };
+        EnchantmentList enchantments = new(null)
+        {
+            Holder = CreationHolder()
+        };
         StrategicMap strategicMap = GetEngine().StrategicMap;
         Troop? source = strategicMap.UnitControl.FindUnit(SourceId);
         Troop? target = strategicMap.UnitControl.FindUnit(TargetId);

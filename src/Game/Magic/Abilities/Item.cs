@@ -3,22 +3,17 @@
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 using Aow.Engine.Nodes;
-
 using Aow.Formats.Tree;
-
 using Aow.Game.Audio;
-
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
-
 using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Spells;
+using Aow.Game.Net;
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiStrings;
 
 namespace Aow.Game.Magic.Abilities;
@@ -282,14 +277,17 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         string reason = "";
         if (CanUse(hero, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(hero.Player).GetBusy())
         {
-            ItemTokenEvent eventValue = new(null)
-            {
-                Holder = CreationHolder(),
-                ItemId = ItemId,
-                HeroId = hero.UnitId
-            };
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(hero.Player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventValueControl = null;
+            ItemTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new ItemTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.ItemId = ItemId;
+                    built.HeroId = hero.UnitId;
+                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(hero.Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
             return true;
         }
         else

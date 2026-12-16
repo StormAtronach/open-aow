@@ -144,16 +144,19 @@ public sealed class CampaignTransferSettings : EngineObject
             return;
         }
 
+        // The settings take their reference on the new leader before they store it and before
+        // the previous leader ends, which can throw. The original stored first and took the
+        // reference last.
         Leader? previous = Leader;
+        if (leader is not null && !leader.IsScopeTemporary)
+        {
+            _ = leader.AddRef();
+        }
+
         Leader = leader;
         if (previous is not null)
         {
             EndHeldLeader(previous);
-        }
-
-        if (Leader is not null && !Leader.IsScopeTemporary)
-        {
-            _ = Leader.AddRef();
         }
     }
 
@@ -218,7 +221,10 @@ public sealed class CampaignTransferSettings : EngineObject
         StrategicMap strategicMap = GetEngine()?.StrategicMap;
         if (strategicMap is not null)
         {
-            UnitUserList units = new(null) { Holder = CreationHolder() };
+            UnitUserList units = new(null)
+            {
+                Holder = CreationHolder()
+            };
             // With no human player the read past the end gives player 0, as TByteList.Get does.
             sbyte player = (sbyte)strategicMap.Players.LocalPlayers.ItemOrDefault(0, defaultValue: (byte)0);
             Leader = strategicMap.Players.GetPlayers(player).Leader.Copy<Leader>(GetEngine());

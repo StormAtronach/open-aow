@@ -81,12 +81,16 @@ public class EventLogList(CustomNode? owner) : OwningNode(owner), IChildList<Eve
     // EventLog.pas:456
     public override int AddChild(EngineObject? child)
     {
-        _ = AppendChild(child);
+        // The list takes its reference before it stores the event, so a stored event always holds
+        // it. The original stored first. The check runs before the reference, and after the
+        // reference only the store runs, whose check repeats this one.
+        CheckChild(child);
         if (child.AddRef() == -1)
         {
             throw new NotSupportedException("EObject doesn't support ReferenceCounting");
         }
 
+        _ = AppendChild(child);
         int result = Count - 1;
         OnChanged();
         return result;

@@ -2,13 +2,13 @@
 // Translated from SummonSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Abilities.Passive;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
-
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Magic.Spells;
@@ -85,11 +85,17 @@ public class SummonSpell : Spell
         string reason = "";
         if (CanActivate(source, messageText: ref reason))
         {
-            SummonSpellTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-            eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-            SetupSummonSpellTokenEvent(eventValue);
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventValueControl = null;
+            SummonSpellTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new SummonSpellTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                    SetupSummonSpellTokenEvent(built);
+                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
             return true;
         }
         else

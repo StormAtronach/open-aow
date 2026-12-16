@@ -2,6 +2,7 @@
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
 
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
@@ -51,12 +52,14 @@ public class Disjunction : Spell
         string reason = "";
         if (CanActivate(source, messageText: ref reason))
         {
-            DisjunctionSpellCaster caster = new(null)
-            {
-                Holder = CreationHolder(),
-                CasterSpellId = SpellId,
-                CasterSourceId = source.UnitId
-            };
+            DisjunctionSpellCaster caster = RefCountedInitialization.Run(
+                () => new DisjunctionSpellCaster(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.CasterSpellId = SpellId;
+                    built.CasterSourceId = source.UnitId;
+                });
             GetEngine().LocalInput.ChooseSpellTargets(caster);
             return true;
         }

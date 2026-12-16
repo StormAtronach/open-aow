@@ -3,6 +3,7 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Events;
 using Aow.Game.Net;
@@ -127,9 +128,11 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
                 _ = path.AddMapCoordinate(y: ArmyHexSprite.HexY, x: ArmyHexSprite.HexX, mapLevel: ArmyHexSprite.HexLevel);
                 path.List[0] = path.List[0] with { MoveCost = (sbyte)MovePoints };
                 MoveArmyTokenEvent? move = ArmyHexSprite.CreateArmyMoveTokenEvent(ArmyHexSprite, _selection, path, action: MoveAction.Combine, mode: ArmyMoveModes.SelectEndLocation);
-                _ = GetEngine().StrategicMap.TokenManager.TokenExecutor.InsertExecuteEvent(move);
-                // { Original bug: no nil check after CreateArmyMoveTE can return nil. }
-                _ = move.Release();
+                RefCountedInitialization.HandOffAndRelease(move, handOff: () =>
+                {
+                    _ = GetEngine().StrategicMap.TokenManager.TokenExecutor.InsertExecuteEvent(move);
+                    // { Original bug: no nil check after CreateArmyMoveTE can return nil. }
+                });
                 path?.Dispose();
             }
         }
@@ -145,9 +148,11 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
             _ = path.AddMapCoordinate(y: ArmyHexSprite.HexY, x: ArmyHexSprite.HexX, mapLevel: ArmyHexSprite.HexLevel);
             path.List[0] = path.List[0] with { MoveCost = (sbyte)MovePoints };
             MoveArmyTokenEvent? move = ArmyHexSprite.CreateArmyMoveTokenEvent(ArmyHexSprite, _selection, path, action: MoveAction.Attack, mode: ArmyMoveModes.SelectEndLocation);
-            _ = GetEngine().StrategicMap.TokenManager.TokenExecutor.InsertExecuteEvent(move);
-            // { Original bug: no nil check after CreateArmyMoveTE can return nil. }
-            _ = move.Release();
+            RefCountedInitialization.HandOffAndRelease(move, handOff: () =>
+            {
+                _ = GetEngine().StrategicMap.TokenManager.TokenExecutor.InsertExecuteEvent(move);
+                // { Original bug: no nil check after CreateArmyMoveTE can return nil. }
+            });
             path?.Dispose();
         }
     }

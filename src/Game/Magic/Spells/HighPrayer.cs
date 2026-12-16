@@ -30,20 +30,19 @@ public class HighPrayer : CombatSpell
     // CombatSpells.pas:1013
     public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
     {
-        TacticalBattleHighPrayerCombatAction action = new(null)
+        TacticalBattleHighPrayerCombatAction action = new(null);
+        return RefCountedInitialization.Run(action, initialize: () =>
         {
-            Holder = CreationHolder(),
-            Succeeded = true,
-            SourceId = source.Id,
-            TargetId = target.Id,
-            SpellId = SpellId
-        };
-        if (chargeMana)
-        {
-            action.ManaCost = BaseManaCost;
-        }
-
-        return action;
+            action.Holder = CreationHolder();
+            action.Succeeded = true;
+            action.SourceId = source.Id;
+            action.TargetId = target.Id;
+            action.SpellId = SpellId;
+            if (chargeMana)
+            {
+                action.ManaCost = BaseManaCost;
+            }
+        });
     }
 
     // CombatSpells.pas:1104
@@ -105,15 +104,17 @@ public class HighPrayer : CombatSpell
     // CombatSpells.pas:1054
     public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
-        FastBattleHighPrayerCombatAction action = new(null) { Holder = CreationHolder() };
-        action.Generate(source);
-        if (source is CombatUnit sourceUnit)
+        FastBattleHighPrayerCombatAction action = new(null);
+        _ = RefCountedInitialization.Run(action, initialize: () =>
         {
-            action.ManaCost = sourceUnit.Troop.CastingMana(this);
-        }
-
-        source.Combat.ExecuteCombatAction(action);
-        _ = action.Release();
+            action.Holder = CreationHolder();
+            action.Generate(source);
+            if (source is CombatUnit sourceUnit)
+            {
+                action.ManaCost = sourceUnit.Troop.CastingMana(this);
+            }
+        });
+        RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
         return true;
     }
 

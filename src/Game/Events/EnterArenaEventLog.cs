@@ -12,7 +12,7 @@ namespace Aow.Game.Events;
 public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) : EventLog(owner, holder: holder)
 {
 
-    public Arena Arena { get; init; }
+    public Arena Arena { get; set; }
     public int Selection { get; private set; }
     public int Trainable { get; set; }
     public List<int> UnitIds { get; } = [];

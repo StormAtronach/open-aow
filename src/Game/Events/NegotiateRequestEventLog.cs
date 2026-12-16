@@ -3,6 +3,7 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 
 using Aow.Game.Session;
@@ -23,7 +24,7 @@ public partial class NegotiateRequestEventLog(CustomNode? owner, EngineObject ho
     // JoinEventLog already stores a packed Location, so this hex is Hex.
     public MapCoordinate Hex { get; set; }
 
-    public int MovePoints { get; init; }
+    public int MovePoints { get; set; }
 
     public ArmyId? ArmyId { get; set; }
     public NegotiateObject Object { get; set; }
@@ -62,11 +63,13 @@ public partial class NegotiateRequestEventLog(CustomNode? owner, EngineObject ho
             }
 
             NegotiateTokenEvent tokenEvent = CreateNegotiateTokenEvent();
-            tokenEvent.Gold = Gold;
-            tokenEvent.Offer = NegotiateTokenEvent.NegotiateOffer.OfferBribe;
-            tokenEvent.Result = NegotiateTokenEvent.NegotiateResult.Accept;
-            GetEngine().StrategicMap.TokenManager.TokenControls[Player].AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
+            {
+                tokenEvent.Gold = Gold;
+                tokenEvent.Offer = NegotiateTokenEvent.NegotiateOffer.OfferBribe;
+                tokenEvent.Result = NegotiateTokenEvent.NegotiateResult.Accept;
+                GetEngine().StrategicMap.TokenManager.TokenControls[Player].AddEvent(tokenEvent);
+            });
             return true;
         }
 
@@ -89,11 +92,13 @@ public partial class NegotiateRequestEventLog(CustomNode? owner, EngineObject ho
             }
 
             NegotiateTokenEvent tokenEvent = CreateNegotiateTokenEvent();
-            tokenEvent.Gold = 0;
-            tokenEvent.Offer = NegotiateTokenEvent.NegotiateOffer.ForceOffer;
-            tokenEvent.Result = NegotiateTokenEvent.NegotiateResult.Reject;
-            GetEngine().StrategicMap.TokenManager.TokenControls[Player].AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
+            {
+                tokenEvent.Gold = 0;
+                tokenEvent.Offer = NegotiateTokenEvent.NegotiateOffer.ForceOffer;
+                tokenEvent.Result = NegotiateTokenEvent.NegotiateResult.Reject;
+                GetEngine().StrategicMap.TokenManager.TokenControls[Player].AddEvent(tokenEvent);
+            });
             return true;
         }
 
@@ -103,25 +108,25 @@ public partial class NegotiateRequestEventLog(CustomNode? owner, EngineObject ho
     // Diplomacy.pas:296
     public virtual NegotiateTokenEvent CreateNegotiateTokenEvent()
     {
-        NegotiateTokenEvent eventValue = new(null)
-        {
-            Holder = CreationHolder(),
-            Player = Player,
-            Object = Object,
-            Location = new MapCoordinate(unchecked((sbyte)(byte)Hex.X), unchecked((sbyte)(byte)Hex.Y), unchecked((sbyte)(byte)Hex.MapLevel))
-        };
-        ArmyId? id = ArmyId;
-        if (id is not null)
-        {
-            eventValue.ArmyId = id.Copy<ArmyId>(GetEngine());
-            eventValue.MovePoints = MovePoints;
-        }
-        else
-        {
-            eventValue.ArmyId = null;
-        }
-
-        return eventValue;
+        return RefCountedInitialization.Run(
+            () => new NegotiateTokenEvent(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+                built.Player = Player;
+                built.Object = Object;
+                built.Location = new MapCoordinate(unchecked((sbyte)(byte)Hex.X), unchecked((sbyte)(byte)Hex.Y), unchecked((sbyte)(byte)Hex.MapLevel));
+                ArmyId? id = ArmyId;
+                if (id is not null)
+                {
+                    built.ArmyId = id.Copy<ArmyId>(GetEngine());
+                    built.MovePoints = MovePoints;
+                }
+                else
+                {
+                    built.ArmyId = null;
+                }
+            });
     }
 
     public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done) => trigger == 0 && GetEngine().StrategicMap.SeatedPlayer == Player && base.Execute(mode, trigger, done);

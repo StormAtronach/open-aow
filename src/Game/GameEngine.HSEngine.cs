@@ -78,6 +78,7 @@ public partial class GameEngine : OwningNode
                 FailMapActivation?.Invoke(_hexSpriteMap);
                 ActivateEngineObject(_hexSpriteMap);
                 _hexSpriteMap.SetProgressHandler(null);
+                NoteInstalledGame();
                 HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
                 RecordOwnedDrop(fileName, profile, operation: "open", owned: owned);
             }
@@ -486,8 +487,13 @@ public partial class GameEngine : OwningNode
     internal Action<GameMap>? FailPreviewRead { get; set; }
 
     // Puts the map that was installed before a detached read back in place. The new map is not
-    // disposed here. A non-strategic parked map clears the strategic copy.
+    // disposed here. A non-strategic parked map clears the strategic copy. The failure log stays,
+    // because this is not a game start or a game load.
     private void RestoreInstalledMap(GameMap previousMap) => SetHexSpriteMap(previousMap);
+
+    // A game start or a game load clears the per-game failure log. The next failure of a site
+    // logs at error again. A detached read does not call this.
+    internal void NoteInstalledGame() => HostLog.ResetCaughtFailureSites();
 
     // Installs a map that was read and activated beside the current one. The previous map is
     // closed first. Activation already ran, so a throw there never reaches this method.
@@ -500,6 +506,7 @@ public partial class GameEngine : OwningNode
         }
 
         SetHexSpriteMap(map);
+        NoteInstalledGame();
         try
         {
             HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(map));
@@ -599,12 +606,13 @@ public partial class GameEngine : OwningNode
         SetHexSpriteMap(CreateEngineObject<GameMap>(classId, owner: this));
         _hexSpriteMap.Status |= HexSpriteMapStatuses.Editting;
         ActivateEngineObject(_hexSpriteMap);
+        NoteInstalledGame();
         HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
         return _hexSpriteMap;
     }
 
     public HexSpriteEngineStatuses Status { get; private set; }
-    public GameMap? HexSpriteMap { get => _hexSpriteMap; set => SetHexSpriteMap(value); }
+    public GameMap? HexSpriteMap { get => _hexSpriteMap; internal set => SetHexSpriteMap(value); }
 
     internal void SetHexSpriteMapWithoutCurrentMap(GameMap? value) => _hexSpriteMap = value;
 

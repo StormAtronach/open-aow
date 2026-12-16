@@ -26,7 +26,10 @@ internal static class RandomUnits
             return condition && unit.UnitLevel <= level && units.CanAddUnit(unit);
         }
 
-        Unit testUnit = new(null) { Holder = units.Holder };
+        Unit testUnit = new(null)
+        {
+            Holder = units.Holder
+        };
         GamePack gamePack = GamePack.Current!;
         int result = 0;
         using (units.Holder.BeginUpdate())

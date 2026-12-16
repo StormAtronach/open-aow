@@ -6,7 +6,7 @@ using Aow.Rtl;
 namespace Aow.Game.Combat.Actions;
 
 // RefCount
-public class CombatAction(CustomNode owner) : EngineObject(owner), IOwned<CombatActionList>, IOwnedSink<CombatActionList>
+public class CombatAction(CustomNode owner) : EngineObject(owner), IOwned<CombatActionList>, IOwnedSink<CombatActionList>, IRefCounted
 {
     // A reference list holds the action and owns it only while the list saves or loads it, and
     // nothing else owns it. AcceptsOwner admits only that list, so the cast never fails.

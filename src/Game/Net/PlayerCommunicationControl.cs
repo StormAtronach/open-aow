@@ -40,7 +40,23 @@ public class PlayerCommunicationControl : IDisposable
     {
         Creator = creator;
         RefCount = 1;
-        PlayerCommunicationSettingsList = new PlayerCommunicationSettingsList(null) { Holder = Creator.CreationHolder() };
+        try
+        {
+            PlayerCommunicationSettingsList = new PlayerCommunicationSettingsList(null) { Holder = Creator.CreationHolder() };
+        }
+        catch
+        {
+            try
+            {
+                Release();
+            }
+            catch (Exception releaseError)
+            {
+                _ = releaseError;
+            }
+
+            throw;
+        }
     }
 
     // The node that created this control. It and the nodes it creates reach the engine through it.

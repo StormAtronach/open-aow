@@ -1610,8 +1610,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     internal static void ShowSaveGameEvent(FileDialogWindow dialog, SaveGameEventLog eventValue, ExecuteDoneEvent done)
     {
         dialog._done = done;
+        _ = eventValue.AddRef();
         dialog._saveEvent = eventValue;
-        _ = dialog._saveEvent.AddRef();
         dialog.Mode = 1;
         dialog.Window.Visible = true;
         if (!IsEmpty(eventValue.Directory))

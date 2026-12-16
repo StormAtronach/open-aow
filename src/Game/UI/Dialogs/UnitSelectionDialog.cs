@@ -90,10 +90,12 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
     public void Execute(UnitSelectionActivation request)
     {
         ResetSelection();
+        _ = request.AddRef();
         _eventLog = request;
-        _ = _eventLog.AddRef();
-        Event = request.UnitSelector;
-        _ = Event.AddRef();
+        // The dialog takes its reference on the selector before it stores it. The original stored first.
+        UnitSelector selector = request.UnitSelector;
+        _ = selector.AddRef();
+        Event = selector;
         Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(Event.SourceUnitId);
         if (u is not null)
         {

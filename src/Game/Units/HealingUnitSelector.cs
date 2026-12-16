@@ -1,9 +1,10 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 
 namespace Aow.Game.Units;
@@ -39,16 +40,19 @@ public sealed class HealingUnitSelector(EngineObject creator) : UnitSelector(cre
 
             if (target is not null)
             {
-                HealingTokenEvent eventValue = new(null)
-                {
-                    Holder = Creator.CreationHolder(),
-                    SourceId = source.UnitId,
-                    SourcePlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)),
-                    TargetId = target.UnitId,
-                    TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(target.Player))
-                };
-                Creator.GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-                _ = eventValue.Release();
+                TokenControl eventValueControl = null;
+                HealingTokenEvent eventValue = RefCountedInitialization.Run(
+                    () => new HealingTokenEvent(null),
+                    initialize: built =>
+                    {
+                        built.Holder = Creator.CreationHolder();
+                        built.SourceId = source.UnitId;
+                        built.SourcePlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player));
+                        built.TargetId = target.UnitId;
+                        built.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(target.Player));
+                        eventValueControl = Creator.GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                    });
+                RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
                 return true;
             }
             else

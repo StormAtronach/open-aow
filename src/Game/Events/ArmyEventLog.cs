@@ -4,6 +4,7 @@ using Aow.Engine;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 
 using Aow.Game.Magic.Abilities;
 
@@ -21,10 +22,18 @@ public partial class ArmyEventLog : EventLog
     // Army.PAS:141
     public ArmyEventLog(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        ArmyMessages = new DelphiStringList();
-        ArmyView = new ArmyView(null) { Holder = CreationHolder() };
-        DamageValues = [];
-        DamageTypes = [];
+        try
+        {
+            ArmyMessages = new DelphiStringList();
+            ArmyView = new ArmyView(null) { Holder = CreationHolder() };
+            DamageValues = [];
+            DamageTypes = [];
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     public new const int ClassId = 131_608;

@@ -127,7 +127,10 @@ public class TownGate : CityTargetSpell
     }
 
     // CitySpells.pas:445
-    public override TownGateTokenEvent CreateTokenEvent() => new(null) { Holder = CreationHolder() };
+    public override TownGateTokenEvent CreateTokenEvent()
+        => RefCountedInitialization.Run(
+            () => new TownGateTokenEvent(null),
+            initialize: built => built.Holder = CreationHolder());
 
     // CitySpells.pas:450
     public override bool SetupTokenEvent(CityTargetSpellTokenEvent eventValue, Troop source, int X, int Y, int L)

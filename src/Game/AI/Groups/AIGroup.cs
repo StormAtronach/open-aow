@@ -3,6 +3,7 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -17,7 +18,7 @@ namespace Aow.Game.AI.Groups;
 // references in its node children (it routes messages to them and notifies their changes) and
 // reads them through Units. It does not own the troops. Their owner stays the army or the unit
 // list that holds them. The members below that carry a Unit.PAS line are TUnitList's part.
-public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, IAIGroupClass, ITurnCycle, IEngineAttachment
+public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, IAIGroupClass, ITurnCycle, IEngineAttachment, IRefCounted
 {
     // AIGroup.pas:101
     public new const int ClassId = 136_272;
@@ -40,7 +41,16 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     {
         _refCount = 1;
         Status = AIGroupStatuses.None;
-        Productions = new AIGroupProductionList(null) { Holder = CreationHolder() };
+        try
+        {
+            Productions = new AIGroupProductionList(null) { Holder = CreationHolder() };
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
+
         GroupId = -1;
         Player = null;
         IndependentRelation = -1;
@@ -244,8 +254,8 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
             }
             else
             {
+                _ = troop.AddRef();
                 Transporter = troop;
-                _ = Transporter.AddRef();
             }
 
             troop.GroupId = GroupId;
@@ -329,13 +339,21 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     // AIGroup.pas:391
     public virtual bool AddUnits(UnitCollection units)
     {
+        // The pin ends in a finally, so a throw from AddUnit does not keep it. The original ends
+        // the pin only after the loop returns.
         _ = AddRef();
-        for (int i = units.Count - 1; i >= 0; i--)
+        try
         {
-            _ = AddUnit(units.GetUnit(i));
+            for (int i = units.Count - 1; i >= 0; i--)
+            {
+                _ = AddUnit(units.GetUnit(i));
+            }
+        }
+        finally
+        {
+            _ = Release();
         }
 
-        _ = Release();
         return true;
     }
 
@@ -382,8 +400,8 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     public virtual AIGroupControl CreateGroupControl()
     {
         AIGroupControl result = GroupControlClass().Create<AIGroupControl>(null, holder: CreationHolder());
-        result.Group = this;
         _ = AddRef();
+        result.Group = this;
         return result;
     }
 
@@ -616,8 +634,8 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
             }
 
             TransporterId = troop.UnitId;
+            _ = troop.AddRef();
             Transporter = troop;
-            _ = Transporter.AddRef();
             troop.GroupId = GroupId;
             troop.Group = this;
             ValidateEmpty();

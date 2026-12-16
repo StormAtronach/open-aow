@@ -24,8 +24,8 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
     {
         _ = (_request?.Release());
 
+        _ = request.AddRef();
         _request = request;
-        _ = _request.AddRef();
         if (UI.Engine.StrategicMap.UnitControl.FindUnit(_request.UnitId) is null)
         {
             Window.Visible = false;

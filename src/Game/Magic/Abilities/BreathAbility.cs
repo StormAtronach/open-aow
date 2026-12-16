@@ -58,8 +58,7 @@ public class BreathAbility : RangedAttackAbility
             {
                 other = targets[GetEngine().StrategicMap.Random(targets.Count)];
                 RangedAttackCombatAction action = CreateRangedAttackCombatAction(source, target: other, attackPenalty: 2);
-                source.Combat.ExecuteCombatAction(action);
-                _ = action.Release();
+                RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
                 _ = targets.Remove(other);
                 count -= 1;
             }

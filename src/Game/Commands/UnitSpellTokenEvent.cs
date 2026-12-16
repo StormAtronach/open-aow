@@ -3,6 +3,7 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -47,8 +48,16 @@ public class UnitSpellTokenEvent : SpellTokenEvent
     // Spells.PAS:1120
     public UnitSpellTokenEvent(CustomNode? owner) : base(owner)
     {
-        TargetUnitIds = [];
-        _targetUnits = new UnitUserList(null) { Holder = CreationHolder() };
+        try
+        {
+            TargetUnitIds = [];
+            _targetUnits = new UnitUserList(null) { Holder = CreationHolder() };
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     // Spells.PAS:1159

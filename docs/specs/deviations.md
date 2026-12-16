@@ -706,11 +706,47 @@ activation in all four files before that cleanup. Move points go to 0, as a stri
 finished does. The combat move failure end also cancels the sprite move, so `Moving()` is
 false afterwards.
 
+Issue 559 splits the enabled read from the cleanup. The selection step reads `GetEnabled` apart from the writes that follow it. When the read
+answers, the failure end keeps the original normal-end gate. Melee (`CombatTE.pas` 563 to 572)
+sets move points to 0, unselects, and stores the last hex when the unit is the current combat
+player. A disabled unit skips that block. The original melee gate does not clear the selected
+ability or the selected spell. Touch (902 to 913) sets the action to move, clears the selected
+ability, sets move points to 0, unselects, and stores the last hex for the current combat
+player. A disabled unit skips that block. The original touch gate does not clear the selected
+spell. Ranged (1356 to 1366) frees the sound outside the gate. An enabled unit clears both
+selection fields, unselects, and stores the last hex for the current combat player. A disabled
+unit or a nil unit skips that block. The original ranged gate does not zero move points. Combat
+move (442 to 447) stores the last hex only when the unit is enabled and is the current combat
+player. A disabled unit, and an enabled unit of another player, skip the store. The original
+combat-move gate does not unselect and does not clear the two selection fields. The port spends
+the activation in a separate step in all four files.
+
+A throw from `GetEnabled` on the normal end leaves. A throw from `GetEnabled` on the failure
+end clears both selection fields, stores the last hex when this unit is the current combat
+player, and then unselects. The store runs before `Unselect`. A throw from the store, including
+an empty player list, leaves `Unselect` uncalled. A throw from `Unselect` leaves the last hex
+already stored and both selection fields already clear, and that `Unselect` exception is the
+one `RunStep` logs. The caller then skips the original gate. A null unit skips the step. The
+throw path writes the two selection clears even where the original gate does not.
+
+Assigning the hex sprite map does not clear the per-game failure log. A game load
+(`LoadHsm` after activation, and `InstallReadMap`) and a new map (`NewHsm`) call
+`NoteInstalledGame`, and that call clears the log. The next failure of a site logs at error
+again. `NewHsm` has no caller in the product. It still counts as a game start. A detached
+read restores the installed map and leaves the log in place. The file dialog's campaign
+preview is one such read. Production code does not install a map through the `GameEngine`
+`HexSpriteMap` setter. That setter is `internal` and forwards to `SetHexSpriteMap`.
+`SetHexSpriteMap` stays public and does not clear the failure log. Tests assign a map through
+the internal setter without clearing the log.
+
 The failure end releases what the token created in this call and has not executed. Each held
 combat action and each held strike is released once, by the code that owns that hold, and the
 hold is cleared at the release. The owner is the only release of that hold. Effects the ranged
-token created in this call that have not run are removed. A state 1 failure leaves effects
-from earlier calls to finish their flight. Damage and mana that already applied stay applied.
+token created in this call that have not run are removed. `ReleaseCreated` also clears
+`CombatAction` on every effect the state 1 walk touched whose action this call is releasing.
+An effect walked by an earlier call keeps its action when this call is not the one releasing
+it. A state 1 failure leaves effects from earlier calls to finish their flight. Damage and mana
+that already applied stay applied.
 A ranged state 1 throw in the middle of the walk keeps the strikes already applied and loses
 the rest. A touch round attack keeps a neighbour strike that already applied. A combat move
 free strike keeps the visuals already shown, and damage that `EndStrike` left unapplied is lost.
@@ -722,7 +758,7 @@ right. The emulation switch stays off. The endless dialog is the bug this change
 
 | layer | handling |
 |---|---|
-| product tests | `TokenEventFailureTests.ASpellPastTheTableLeavesTheQueueAfterOneDialog` builds a ranged token with spell id 10000, runs the executor at most four times, and reads an empty queue, one dialog "Error during Token Start", one error log 35521 whose exception is `IndexOutOfRangeException`, move points 0, and an empty effect list. `AMeleeOuterCatchSpendsTheActivationAndReleasesTheStrike` throws from `ExecuteStrike` through the outer catch and reads move points 0, a released strike, and a disposed melee round. `ACombatMoveThrowMidStepClearsMoving` throws on the second step and reads `Moving()` false and move points 0. `ACleanupThrowLogsOnceAndSpendsTheActivation` throws again inside the cleanup and reads one dialog, one error 35521, one debug 35522, and move points 0. `ARepeatedDialogSiteLogsTheFirstErrorAndTheRepeatAtDebug` enters one dialog site twice and reads error 35521 then debug 35522. `AnExecutedMeleeStrikeStaysInTheLogbookWhenALaterCallThrows` and `AnExecutedMeleeStrikeStaysInTheLogbookWhenUnselectThrows` read refcount 1 on a logged strike. `ATouchFailureAfterTheActionIsCreatedReleasesIt` reads a released touch action. `TwoFailedTokensEachLogAtError` reads two error logs. `AReplacedMapLogsTheFirstFailureOfASiteAtErrorAgain` reads error, debug, then error after the map is replaced. `BattleAIOverflowShapeTests.RangedExecuteOverflowWritesTheWarningAndANullUnitReachesTheDialog` reads `Done` for the null unit, an error log for that dialog, and `Retry` for the overflow |
+| product tests | `TokenEventFailureTests.ASpellPastTheTableLeavesTheQueueAfterOneDialog` builds a ranged token with spell id 10000, runs the executor at most four times, and reads an empty queue, one dialog "Error during Token Start", one error log 35521 whose exception is `IndexOutOfRangeException`, move points 0, and an empty effect list. `AMeleeOuterCatchSpendsTheActivationAndReleasesTheStrike` throws from `ExecuteStrike` through the outer catch and reads move points 0, a released strike, and a disposed melee round. `ACombatMoveThrowMidStepClearsMoving` throws on the second step and reads `Moving()` false and move points 0. `ACleanupThrowLogsOnceAndSpendsTheActivation` throws again inside the cleanup and reads one dialog, one error 35521, one debug 35522, and move points 0. `ARepeatedDialogSiteLogsTheFirstErrorAndTheRepeatAtDebug` enters one dialog site twice and reads error 35521 then debug 35522. `AnExecutedMeleeStrikeStaysInTheLogbookWhenALaterCallThrows` and `AnExecutedMeleeStrikeStaysInTheLogbookWhenUnselectThrows` read refcount 1 on a logged strike. `ATouchFailureAfterTheActionIsCreatedReleasesIt` reads a released touch action. `TwoFailedTokensEachLogAtError` records at debug and reads two error logs 35521 and zero debug logs 35522. `AGameLoadLogsTheFirstFailureOfASiteAtErrorAgain` reads error, debug, debug after the map is assigned, then error after a game load. `ARunningGameKeepsTheSiteGuardAcrossADetachedRead` reads error, debug, then debug after a detached read restores the running map. `AMeleeGetEnabledThrowClearsTheSelection`, `ATouchGetEnabledThrowClearsTheSelection`, `ARangedGetEnabledThrowClearsTheSelection` and `ACombatMoveGetEnabledThrowClearsTheSelection` each throw from `GetEnabled` on the failure end and read both selection fields at -1, the last hex stored, and one debug 35522 whose exception is `InvalidOperationException`. `BattleAIOverflowShapeTests.RangedExecuteOverflowWritesTheWarningAndANullUnitReachesTheDialog` reads `Done` for the null unit, an error log for that dialog, and `Retry` for the overflow |
 | oracle, scenarios, frames | unaffected. A compared run does not throw inside a combat token. A throw in the original repeats the dialog, so a compared run that threw does not finish |
 | persistence | unaffected. The change adds no stored state. The live queue drops an event only when that event throws |
 
@@ -1212,3 +1248,27 @@ explicit finish. Both paths release exactly once and show no city negotiation co
 | product tests | `LevelCapTests` refuses 0 and 5 for a unit level, a spell level and a city size, once through the original image, once through the own document and once through the file boundary. `HeroLevelAbove4Loads` loads a hero at level 5. `ShippedUnitsSpellsAndCitiesStayInside1To4` loads the installed unit list, spell list, city resources and heroes. `BreathOwnHexTests` runs `EvalBreath`, `CalculateRangedPath`, `NextStrike` and the path marker on the attacker's hex, and `EvalBreath` on hex number 61. On main each of those breath reads throws `IndexOutOfRangeException`. `TokenEventFailureTests.ABreathOnTheSourceHexSkipsTheConeAndKeepsTheStrike` runs one step and reads `Retry`, no effect, move points 0 and no dialog. `ABreathOnTheUnitsHexFinishesWithNoCone` and `AModBreathPastHex60FinishesWithNoCone` run the executor to completion, pump each effect frame, and read `Done`, no dialog and no error log. `BreathOwnHexTests.EvalBreathSkipsAFailedAimBeforeScoringThePath` returns 0 for an own-hex target and for hex number 61 and leaves the value unchanged. `ANamelessUnitNamesItsListPositionAtTheFileBoundary` and `ANamelessCityNamesItsListPositionAtTheFileBoundary` name list position 0. `ANamelessUnitLoadNamesTheClass` and `ANamelessCityLoadNamesTheClass` name the class and do not name a list position. `AnUnloadedSpellSlotIsRefusedWhenASessionSaves` refuses `SpellLevel` 0 by the written slot id and writes no bytes |
 | oracle, scenarios, frames | unaffected. Every shipped unit level, spell level and city size is inside 1 to 4. The 50 shipped heroes use the hero level field, from 1 to 6, and no leader is shipped. No oracle trace aims breath at the attacker's hex |
 | persistence | unaffected for a shipped file. A document whose unit level, spell level or city size is outside 1 to 4 is refused by the content rules, including converter check |
+
+## 63. A combat-action factory releases the action it built when initialization throws (issue 559)
+
+**Original.** The Delphi factories construct the action, fill it, and return it. A throw during that fill is a fault. The process ends, so the original runs no release on that path.
+
+**Port.** `RefCountedInitialization.Run` builds the object and then runs the work that follows. The construct function returns the object before any later call, so a throw inside an object initializer stays outside the helper. The initialize action sets the holder, calls `Initialize`, and reads the lookups the site needs. A throw releases that reference when the work has not handed the object to an owner, and the original exception continues. The return stays outside the helper. A release that itself throws is discarded, and the original exception still continues. `Run` accepts only `IRefCounted`. A type whose `Release` throws `NotSupportedException` cannot reach the helper. No static field keeps a game object after `Run` returns. A test watches the built object through `Observe`, a delegate the test passes in. Nested calls name each object in order.
+
+A derived constructor runs after the base has set the refcount to 1. Those constructors release `this` when the rest of the body throws. `EventLog` sets the count as its last statement, so a throw before that assignment is not this leak, and that constructor stays as it is. A site that hands the built object to a receiver ends the creator reference through `RefCountedInitialization.HandOffAndRelease`. The handoff runs in its `try` and the creator `Release` in its `finally`, so a throw anywhere in the handoff ends the creator reference too. Each receiver takes its own reference before any later step of the handoff can throw. A stored object keeps the receiver's reference and loses only the creator's, and an object a receiver refused goes back to refcount 0. The original stored first and took the reference after in `ReferenceNode.AddChild`, `EventLogList.AddChild`, `HeroLibrary.AddChild` and the setters that keep an event, a request, a task, settings or a selector. The port takes the reference first in each of them. `EventLog.SetOwner` and `AIGroup.AddUnits` end their own pin in a `finally`. A damage log releases inside the army update and then validates, which is the original order. A throw before that release still releases.
+
+A built combat action is executed inside `HandOffAndRelease`, and the lookup of the battle runs inside the handoff too. The logbook takes its own reference when combat-action logging is on. On the success path and on a throw after that log line, the creator reference ends once and the logbook reference stays until the logbook clears the action.
+
+`Spell.CreateCombatAction<TAction>` matches the built action with a pattern. A failed match releases the action and throws `InvalidCastException` with the message the direct cast throws. A null action stays null.
+
+`MeleeRound` hands a strike to `IMeleeStrikeHolder` before the calls that throw, and the helper leaves that strike for the holder's failure end. The header builder in `Battle.SetLogbookHeader` is wrapped the same way. Its execute assigns the combat header and has no throwing step a test can reach, so it has no test of its own. Token execution keeps its hold list. The token failure end releases every held action, so those sites do not pass through the helper.
+
+`HealingAbility.Activate` builds a unit selector and hands it to the activation. The original omits the creator `Release` there, so the selector never reaches 0. The port ends the creator reference after the handoff, as `DispelMagicAbility.Activate` does in the original. `UnitSelector` implements `IRefCounted` for these two sites.
+
+`Bless` does not override the combat-action overload, so `BlessCreateCombatActionReachesTheUnitSpellBody` reaches the `UnitSpell` body. That body was already wrapped, so this test passes on the tree from before the fold. The suite does not carry one test per factory. It covers the release shapes. A throwing initialize leaves the refcount at 0. A melee hold leaves the refcount at 1. A wrong-branch cast leaves the refcount at 0 and throws `InvalidCastException`. An execute that throws releases the creator reference once. A nested `Run` names the outer object and then the inner object.
+
+| layer | handling |
+|---|---|
+| product tests | `CombatActionFactoryReleaseTests` covers the release shapes above. It does not have one test for each wrapped factory. `MeleeRoundHolderKeepsTheStrikeWhenGenerateThrows` leaves the refcount at 1. `BlessCreateCombatActionReachesTheUnitSpellBody` reaches the `UnitSpell` body. `NetworkTroopHoldTests.Fold559DiplomaticSendToARemoteControlReleasesTheEvent` reads refcount 0 on a diplomatic token event that a remote token control refused. `NetworkTroopHoldTests.Fold559NewDayLogbookAddThatThrowsReleasesTheEvent` reads refcount 0 on a day event whose logbook add asserted |
+| oracle, scenarios, frames | unaffected. A compared run does not throw inside these factories |
+| persistence | unaffected. The helper writes no save field |

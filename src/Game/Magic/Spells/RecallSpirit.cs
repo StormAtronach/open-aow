@@ -29,20 +29,19 @@ public class RecallSpirit : CombatSpell
     // CombatSpells.pas:2008
     public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
     {
-        RecallSpiritCombatAction action = new(null)
+        RecallSpiritCombatAction action = new(null);
+        return RefCountedInitialization.Run(action, initialize: () =>
         {
-            Holder = CreationHolder(),
-            SourceId = source.Id,
-            TargetId = target.Id,
-            Succeeded = target.Status.Contains(CombatObjectStatuses.Destroyed),
-            SpellId = SpellId
-        };
-        if (chargeMana)
-        {
-            action.ManaCost = BaseManaCost;
-        }
-
-        return action;
+            action.Holder = CreationHolder();
+            action.SourceId = source.Id;
+            action.TargetId = target.Id;
+            action.Succeeded = target.Status.Contains(CombatObjectStatuses.Destroyed);
+            action.SpellId = SpellId;
+            if (chargeMana)
+            {
+                action.ManaCost = BaseManaCost;
+            }
+        });
     }
 
     // CombatSpells.pas:1990

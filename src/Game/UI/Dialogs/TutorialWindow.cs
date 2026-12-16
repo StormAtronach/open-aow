@@ -50,8 +50,8 @@ public sealed partial class TutorialWindow(UIContext ui) : UIModule(ui)
     {
         dialog.AbilityScrollBar.Position = 0;
         dialog.FinishDialog();
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         dialog._done = done;
         dialog.HeaderMemo.Items.Clear();
         if (eventValue.Message.Count > 0)
@@ -80,8 +80,8 @@ public sealed partial class TutorialWindow(UIContext ui) : UIModule(ui)
     {
         dialog.AbilityScrollBar.Position = 0;
         dialog.FinishDialog();
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         dialog._done = done;
         dialog.HeaderMemo.Items.Clear();
         _ = dialog.HeaderMemo.Items.Add(eventValue.HelpFileName);

@@ -2,9 +2,7 @@
 // Translated from AoWE.pas.
 
 using Aow.Engine.Nodes;
-
 using Aow.Game.Combat;
-
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Units;
@@ -20,7 +18,18 @@ namespace Aow.Game.AI.Groups;
 public class AIGroupRecruitControl : AIGroupTask
 {
     // AIGroup.pas:2070
-    public AIGroupRecruitControl(CustomNode? owner) : base(owner) => Units = new UnitUserList(null) { Holder = CreationHolder() };
+    public AIGroupRecruitControl(CustomNode? owner) : base(owner)
+    {
+        try
+        {
+            Units = new UnitUserList(null) { Holder = CreationHolder() };
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
+    }
 
     public AIGroupRecruitControlMode Mode { get; set; }
 
@@ -255,7 +264,10 @@ public class AIGroupRecruitControl : AIGroupTask
     public bool RecruitFromGroup(AIRecruitmentGroup group)
     {
         bool result = false;
-        UnitUserList units = new(null) { Holder = CreationHolder() };
+        UnitUserList units = new(null)
+        {
+            Holder = CreationHolder()
+        };
         int i = group.Group.Units.Count - 1;
         for (; i >= 0; i -= 1)
         {

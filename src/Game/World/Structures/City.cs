@@ -446,8 +446,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         {
             int unitsToIndependentRelation = UnitList.UnitsToIndependentRelation(units, defaultRelation: 5);
             AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(PlayerId.Independent, relation: unitsToIndependentRelation, behavior: GroupBehavior.Refuge);
-            _ = group.AddUnits(units.Units);
-            _ = group.Release();
+            RefCountedInitialization.HandOffAndRelease(group, handOff: () => _ = group.AddUnits(units.Units));
         }
         else
         {
@@ -898,15 +897,16 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     {
         if (!GetRazed() && !Building && oldPlayer == PlayerId.Independent && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && Status.Contains(MapObjectStatuses.Activated) && !base.Resource.Claimed)
         {
-            CityProductionEventLog log = new(null, holder: CreationHolder())
-            {
-                Player = newPlayer
-            };
-            string editName = EditName();
-            log.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StructureCapturedFormat), args: [editName]);
-            log.Location = new MapCoordinate(HexX, HexY, HexLevel);
-            EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: Player, execute: false);
-            _ = log.Release();
+            CityProductionEventLog log = RefCountedInitialization.Run(
+                () => new CityProductionEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.Player = newPlayer;
+                    string editName = EditName();
+                    built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StructureCapturedFormat), args: [editName]);
+                    built.Location = new MapCoordinate(HexX, HexY, HexLevel);
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: Player, execute: false));
         }
     }
 
@@ -1227,7 +1227,10 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     // City.pas:983
     public bool ExecuteFountainOfLife()
     {
-        ArmyHSList armies = new(null) { Holder = CreationHolder() };
+        ArmyHSList armies = new(null)
+        {
+            Holder = CreationHolder()
+        };
         _ = ListArmies(armies);
         bool result = false;
         bool playSound = false;
@@ -1769,16 +1772,20 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
                 if (chance >= GetEngine().StrategicMap.Random(100))
                 {
                     _ = MoveArmiesOutOfCity(MoveOutOfCitySelections.None);
-                    CityRebellionEventLog log = new(null, holder: CreationHolder())
-                    {
-                        Player = Player,
-                        CityName = GetName(),
-                        Location = new MapCoordinate(HexX, HexY, HexLevel)
-                    };
-                    EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: Player, execute: false);
-                    _ = log.Release();
+                    CityRebellionEventLog log = RefCountedInitialization.Run(
+                        () => new CityRebellionEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
+                        {
+                            built.Player = Player;
+                            built.CityName = GetName();
+                            built.Location = new MapCoordinate(HexX, HexY, HexLevel);
+                        });
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: Player, execute: false));
                     SetPlayer(PlayerId.Independent);
-                    UnitList units = new(null) { Holder = CreationHolder() };
+                    UnitList units = new(null)
+                    {
+                        Holder = CreationHolder()
+                    };
                     GenerateRebelUnits(units);
                     for (int i = units.Count - 1; i >= 0; i--)
                     {
@@ -1800,7 +1807,10 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     {
         if (!GetRazed() && _defendersMode != DefendersGenerateMode.None && !Mode.Contains(Modes.WarMode) && Player == PlayerId.Independent)
         {
-            ArmyHSList armies = new(null) { Holder = CreationHolder() };
+            ArmyHSList armies = new(null)
+            {
+                Holder = CreationHolder()
+            };
             _ = ListArmies(armies);
             if (_defendersMode == DefendersGenerateMode.Random)
             {
@@ -1884,7 +1894,10 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
             }
 
             CombatPredictor predictor = new(this);
-            ArmyHSList armies = new(null) { Holder = CreationHolder() };
+            ArmyHSList armies = new(null)
+            {
+                Holder = CreationHolder()
+            };
             _ = ListArmies(armies);
             for (int i = 0, last = armies.Count - 1; i <= last; i++)
             {
@@ -1969,7 +1982,10 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
 
                 CombatPredictor predictor = new(this);
                 int armyValue = 0;
-                ArmyHSList armies = new(null) { Holder = CreationHolder() };
+                ArmyHSList armies = new(null)
+                {
+                    Holder = CreationHolder()
+                };
                 _ = ListArmies(armies);
                 for (int i = 0, last = armies.Count - 1; i <= last; i++)
                 {
@@ -2160,7 +2176,10 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     public int JoinAmount(PlayerId? player)
     {
         int result = 0;
-        ArmyHSList armies = new(null) { Holder = CreationHolder() };
+        ArmyHSList armies = new(null)
+        {
+            Holder = CreationHolder()
+        };
         _ = ListArmies(armies);
         int i = armies.Count;
         if (i != 0)
@@ -2246,7 +2265,10 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
                 if (GetEngine().StrategicMap.Players.GetPlayers(offer.Player).Gems >= offer.Gold)
                 {
                     SetPlayer(offer.Player);
-                    ArmyHSList armies = new(null) { Holder = CreationHolder() };
+                    ArmyHSList armies = new(null)
+                    {
+                        Holder = CreationHolder()
+                    };
                     _ = ListArmies(armies);
                     for (int i = 0, last = armies.Count - 1; i <= last; i++)
                     {
@@ -2257,15 +2279,16 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
                     }
 
                     armies?.Dispose();
-                    LocationTextEventLog log = new(null, holder: CreationHolder())
-                    {
-                        Player = Player
-                    };
-                    string name = GetName();
-                    log.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_overthrownFormat), args: [name]);
-                    log.SetLocation(level: HexLevel, y: HexY, x: HexX);
-                    EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: Player, execute: false);
-                    _ = log.Release();
+                    LocationTextEventLog log = RefCountedInitialization.Run(
+                        () => new LocationTextEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
+                        {
+                            built.Player = Player;
+                            string name = GetName();
+                            built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_overthrownFormat), args: [name]);
+                            built.SetLocation(level: HexLevel, y: HexY, x: HexX);
+                        });
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: Player, execute: false));
                     offer.Accept();
                 }
                 else
@@ -2290,7 +2313,10 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     // City.pas:2334
     public int GetEnemiesIndependentRelation(PlayerId? player)
     {
-        UnitUserList units = new(null) { Holder = CreationHolder() };
+        UnitUserList units = new(null)
+        {
+            Holder = CreationHolder()
+        };
         _ = ListUnits(units);
         for (int i = units.Count - 1; i >= 0; i--)
         {
@@ -2309,7 +2335,10 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     // City.pas:2345
     public int GetIndependentRelation()
     {
-        UnitUserList units = new(null) { Holder = CreationHolder() };
+        UnitUserList units = new(null)
+        {
+            Holder = CreationHolder()
+        };
         _ = ListUnits(units);
         // { Original uses the race index as the default relation. }
         int result = UnitList.UnitsToIndependentRelation(units, defaultRelation: Race);

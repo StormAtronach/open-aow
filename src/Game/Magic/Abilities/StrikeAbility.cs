@@ -71,16 +71,14 @@ public class StrikeAbility : AdjustableAbility
             fastUnit.State |= FastBattleUnitStates.Vulnerable;
             if (source.FastBattleBehindWall() && source.FastBattleWallInBetween(target.Position) && !target.WallCombatFeatures().Contains(WallCombatFeatures.WallPassing))
             {
-                MoveWallCombatAction moveCombatAction = new(null)
+                MoveWallCombatAction moveCombatAction = new(null);
+                _ = RefCountedInitialization.Run(moveCombatAction, initialize: () =>
                 {
-                    Holder = CreationHolder(),
-                    CombatObjectId = source.Id,
-
-                    InsideWall = 0
-                };
-
-                source.Combat.ExecuteCombatAction(moveCombatAction);
-                _ = moveCombatAction.Release();
+                    moveCombatAction.Holder = CreationHolder();
+                    moveCombatAction.CombatObjectId = source.Id;
+                    moveCombatAction.InsideWall = 0;
+                });
+                RefCountedInitialization.HandOffAndRelease(moveCombatAction, handOff: () => source.Combat.ExecuteCombatAction(moveCombatAction));
             }
         }
 
@@ -89,22 +87,23 @@ public class StrikeAbility : AdjustableAbility
             CombatAction? action = round.CreateStrikeCombatAction(i);
             if (action is not null)
             {
-                source.Combat.ExecuteCombatAction(action);
-                MeleeRound.Strike strike = round.GetMeleeStrike(i);
-                switch (strike.Side)
+                RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
                 {
-                    case CombatSideIndex.Attacker:
-                        stop = !target.GetEnabled();
-                        break;
-                    case CombatSideIndex.Defender:
-                        stop = !source.GetEnabled();
-                        break;
-                    case CombatSideIndex.Neutral:
-                    default:
-                        break;
-                }
-
-                _ = action.Release();
+                    source.Combat.ExecuteCombatAction(action);
+                    MeleeRound.Strike strike = round.GetMeleeStrike(i);
+                    switch (strike.Side)
+                    {
+                        case CombatSideIndex.Attacker:
+                            stop = !target.GetEnabled();
+                            break;
+                        case CombatSideIndex.Defender:
+                            stop = !source.GetEnabled();
+                            break;
+                        case CombatSideIndex.Neutral:
+                        default:
+                            break;
+                    }
+                });
             }
 
             i += 1;

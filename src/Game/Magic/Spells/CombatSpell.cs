@@ -36,18 +36,17 @@ public class CombatSpell : Spell
     // CombatSpells.pas:655
     public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
     {
-        CombatSpellCombatAction action = new(null)
+        CombatSpellCombatAction action = new(null);
+        return RefCountedInitialization.Run(action, initialize: () =>
         {
-            Holder = CreationHolder(),
-            SpellId = SpellId
-        };
-        action.Generate(source, target, CombatInfo.Attack, CombatInfo.Damage, CombatInfo.DamageTypes, DamageMode);
-        if (chargeMana && source is CombatUnit sourceUnit)
-        {
-            action.ManaCost = sourceUnit.Troop.CastingMana(this);
-        }
-
-        return action;
+            action.Holder = CreationHolder();
+            action.SpellId = SpellId;
+            action.Generate(source, target, CombatInfo.Attack, CombatInfo.Damage, CombatInfo.DamageTypes, DamageMode);
+            if (chargeMana && source is CombatUnit sourceUnit)
+            {
+                action.ManaCost = sourceUnit.Troop.CastingMana(this);
+            }
+        });
     }
 
     // CombatSpells.pas:643
@@ -159,8 +158,7 @@ public class CombatSpell : Spell
             if (!target.Status.Contains(CombatObjectStatuses.Destroyed))
             {
                 action = CreateCombatAction(source, target, chargeMana: i == 0);
-                source.Combat.ExecuteCombatAction(action);
-                _ = action.Release();
+                RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
             }
         }
 
@@ -216,8 +214,7 @@ public class CombatSpell : Spell
                     if (!other.Status.Contains(CombatObjectStatuses.Destroyed))
                     {
                         action = CreateCombatAction(source, target: other, chargeMana: false);
-                        source.Combat.ExecuteCombatAction(action);
-                        _ = action.Release();
+                        RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
                     }
                 }
 

@@ -27,18 +27,18 @@ public class InvokeDeathAbility : TouchAbility
         CombatObject? target = command.Target;
         FastBattleValidateMoveOutsideWall(source, target);
         InvokeDeathCombatAction action = CreateCombatAction(source, target);
-        source.Combat.ExecuteCombatAction(action);
-        if (target.GetEnabled())
+        RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
         {
-            StrikeCombatAction? strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
-            if (strike is not null)
+            source.Combat.ExecuteCombatAction(action);
+            if (target.GetEnabled())
             {
-                source.Combat.ExecuteCombatAction(strike);
-                _ = strike.Release();
+                StrikeCombatAction strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
+                if (strike is not null)
+                {
+                    RefCountedInitialization.HandOffAndRelease(strike, handOff: () => source.Combat.ExecuteCombatAction(strike));
+                }
             }
-        }
-
-        _ = action.Release();
+        });
         return true;
     }
 
@@ -161,9 +161,12 @@ public class InvokeDeathAbility : TouchAbility
 
     public InvokeDeathCombatAction CreateCombatAction(CombatObject source, CombatObject? target)
     {
-        InvokeDeathCombatAction result = new(null) { Holder = CreationHolder() };
-        result.Initialize(successful: source is CombatUnit sourceUnit && CombatTouchRole(sourceUnit, target), sourceId: source.Id, targetId: target.Id);
-        return result;
+        InvokeDeathCombatAction result = new(null);
+        return RefCountedInitialization.Run(result, initialize: () =>
+        {
+            result.Holder = CreationHolder();
+            result.Initialize(successful: source is CombatUnit sourceUnit && CombatTouchRole(sourceUnit, target), sourceId: source.Id, targetId: target.Id);
+        });
     }
 
     private static readonly string s_invokeDeathText = "Invoke Death";

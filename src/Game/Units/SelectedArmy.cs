@@ -528,7 +528,10 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     // Army.PAS:3685
     public void RectangleSelectEvent(object? sender, EventArgs e)
     {
-        ArmyHSList armies = new(null) { Holder = Creator.CreationHolder() };
+        ArmyHSList armies = new(null)
+        {
+            Holder = Creator.CreationHolder()
+        };
         Rect r = ((GameMapMouse)sender!).SelectionRectangle;
         StrategicMap strategicMap = Creator.GetEngine().StrategicMap;
         MapLevel level = strategicMap.MapContainer.GetMapLevel(strategicMap.ViewMapLevel);
@@ -871,59 +874,71 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             MoveSettings moveSettings = moves.GetMoveSettings(0);
             flag2 = moves.GetEngine().StrategicMap.TokenManager.PlayerReady(((ArmyHexSprite)moveSettings.MoveObject).Army.Player);
         }
-        bool flag;
+        bool flag = false;
         if (flag2)
         {
             MovePath movePath = [];
-            MultiMoveTokenEvent multiMoveTokenEvent = new(null)
-            {
-                Holder = moves,
-                Simultaneous = false
-            };
-            moves.CalculateMovePositions(ValidateMultiArmyMove);
-            int i = 0;
-            for (int number = moves.Count - 1; i <= number; i++)
-            {
-                MoveSettings moveSettingsLocal = moves.GetMoveSettings(i);
-                if (moveSettingsLocal.MovePosition < moveSettingsLocal.Path.Count - 1)
+            MultiMoveTokenEvent multiMoveTokenEvent = RefCountedInitialization.Run(
+                () => new MultiMoveTokenEvent(null)
                 {
-                    movePath.Clear();
-                    int j = moveSettingsLocal.MovePosition;
-                    for (int number2 = moveSettingsLocal.Path.Count - 1; j <= number2; j++)
+                    Simultaneous = false
+                },
+                initialize: built => built.Holder = moves);
+            RefCountedInitialization.HandOffAndRelease(multiMoveTokenEvent, handOff: () =>
+            {
+                moves.CalculateMovePositions(ValidateMultiArmyMove);
+                int i = 0;
+                for (int number = moves.Count - 1; i <= number; i++)
+                {
+                    MoveSettings moveSettingsLocal = moves.GetMoveSettings(i);
+                    if (moveSettingsLocal.MovePosition < moveSettingsLocal.Path.Count - 1)
                     {
-                        _ = movePath.Add(moveSettingsLocal.Path[j]);
+                        movePath.Clear();
+                        int j = moveSettingsLocal.MovePosition;
+                        for (int number2 = moveSettingsLocal.Path.Count - 1; j <= number2; j++)
+                        {
+                            _ = movePath.Add(moveSettingsLocal.Path[j]);
+                        }
+                        bool armyMoveReady = false;
+                        ArmyDefaultMoveTokenEvent armyDefaultMoveTokenEvent = RefCountedInitialization.Run(
+                            () => new ArmyDefaultMoveTokenEvent(null),
+                            initialize: built =>
+                            {
+                                built.Holder = moves;
+                                MapCoordinate mapCoordinate = movePath[0].Location;
+                                MapCoordinate mapCoordinate2 = movePath[0].Location;
+                                MapCoordinate mapCoordinate3 = movePath[0].Location;
+                                moves.GetEngine().OutputDebugString(string.Concat(new string[6]
+                                {
+                                "Moving to: ",
+                                ((int)mapCoordinate.X).ToString(CultureInfo.InvariantCulture),
+                                ",",
+                                ((int)mapCoordinate2.Y).ToString(CultureInfo.InvariantCulture),
+                                ",",
+                                ((int)mapCoordinate3.MapLevel).ToString(CultureInfo.InvariantCulture)
+                                }));
+                                armyMoveReady = built.Setup((ArmyHexSprite?)moveSettingsLocal.MoveObject, selection: moveSettingsLocal.Selection.TruncateToByte(), path: movePath, mode: ArmyMoveModes.None);
+                            });
+                        RefCountedInitialization.HandOffAndRelease(armyDefaultMoveTokenEvent, handOff: () =>
+                        {
+                            if (armyMoveReady)
+                            {
+                                multiMoveTokenEvent.Events.Add(armyDefaultMoveTokenEvent);
+                            }
+                        });
                     }
-                    ArmyDefaultMoveTokenEvent armyDefaultMoveTokenEvent = new(null) { Holder = moves };
-                    MapCoordinate mapCoordinate = movePath[0].Location;
-                    MapCoordinate mapCoordinate2 = movePath[0].Location;
-                    MapCoordinate mapCoordinate3 = movePath[0].Location;
-                    moves.GetEngine().OutputDebugString(string.Concat(new string[6]
-                    {
-                        "Moving to: ",
-                        ((int)mapCoordinate.X).ToString(CultureInfo.InvariantCulture),
-                        ",",
-                        ((int)mapCoordinate2.Y).ToString(CultureInfo.InvariantCulture),
-                        ",",
-                        ((int)mapCoordinate3.MapLevel).ToString(CultureInfo.InvariantCulture)
-                    }));
-                    if (armyDefaultMoveTokenEvent.Setup((ArmyHexSprite?)moveSettingsLocal.MoveObject, selection: moveSettingsLocal.Selection.TruncateToByte(), path: movePath, mode: ArmyMoveModes.None))
-                    {
-                        multiMoveTokenEvent.Events.Add(armyDefaultMoveTokenEvent);
-                    }
-                    _ = armyDefaultMoveTokenEvent.Release();
                 }
-            }
-            if (multiMoveTokenEvent.Events.Count != 0)
-            {
-                MoveSettings moveSettings2 = moves.GetMoveSettings(0);
-                moves.GetEngine().StrategicMap.TokenManager.GetTokenControl(((ArmyHexSprite)moveSettings2.MoveObject).Army.Player).AddEvent(multiMoveTokenEvent);
-                flag = true;
-            }
-            else
-            {
-                flag = false;
-            }
-            _ = multiMoveTokenEvent.Release();
+                if (multiMoveTokenEvent.Events.Count != 0)
+                {
+                    MoveSettings moveSettings2 = moves.GetMoveSettings(0);
+                    moves.GetEngine().StrategicMap.TokenManager.GetTokenControl(((ArmyHexSprite)moveSettings2.MoveObject).Army.Player).AddEvent(multiMoveTokenEvent);
+                    flag = true;
+                }
+                else
+                {
+                    flag = false;
+                }
+            });
             movePath?.Dispose();
         }
         else

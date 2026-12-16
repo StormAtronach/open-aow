@@ -112,8 +112,7 @@ public class RangedAttackAbility : AdjustableAbility
             for (int i = GetAttackRepeatRangedAttack(source.AbilityOwner) - 1; i >= 0; i--)
             {
                 RangedAttackCombatAction action = CreateRangedAttackCombatAction(source, target, attackPenalty: penalty);
-                source.Combat.ExecuteCombatAction(action);
-                _ = action.Release();
+                RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
             }
 
             source.State |= FastBattleUnitStates.Vulnerable;
@@ -288,10 +287,13 @@ public class RangedAttackAbility : AdjustableAbility
     // AoWAb.PAS:4777
     public RangedAttackCombatAction CreateRangedAttackCombatAction(CombatObject? source, CombatObject? target, int attackPenalty)
     {
-        RangedAttackCombatAction action = new(null) { Holder = CreationHolder() };
-        action.Generate(damage: GetDamageRangedAttack(source.AbilityOwner), damageTypes: GetDamageTypesRangedAttack(source.AbilityOwner), source: source, target: target, attack: (GetAttackRangedAttack(source.AbilityOwner) - attackPenalty).TruncateToSByte());
-        action.AbilityId = AbilityId;
-        return action;
+        RangedAttackCombatAction action = new(null);
+        return RefCountedInitialization.Run(action, initialize: () =>
+        {
+            action.Holder = CreationHolder();
+            action.Generate(damage: GetDamageRangedAttack(source.AbilityOwner), damageTypes: GetDamageTypesRangedAttack(source.AbilityOwner), source: source, target: target, attack: (GetAttackRangedAttack(source.AbilityOwner) - attackPenalty).TruncateToSByte());
+            action.AbilityId = AbilityId;
+        });
     }
 
     private static CombatMode CombatRangeToCombatMode(CombatRange range)

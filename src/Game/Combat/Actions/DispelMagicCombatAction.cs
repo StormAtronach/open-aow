@@ -37,7 +37,10 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
         CombatObject? target = combat.CombatData.FindId(TargetId);
         if (source is CombatUnit && target is CombatUnit { Troop: { } targetTroop } targetUnit)
         {
-            EnchantmentList enchantments = new(null) { Holder = CreationHolder() };
+            EnchantmentList enchantments = new(null)
+            {
+                Holder = CreationHolder()
+            };
             targetTroop.ListEnchantments(enchantments);
             bool wasSummoned = targetTroop.GetAbilityEnabled(AbilityId.Summoned);
 
@@ -91,7 +94,10 @@ public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatActio
         TargetId = target.Id;
         if (source is CombatUnit && target is CombatUnit generateTarget)
         {
-            EnchantmentList enchantmentList = new(null) { Holder = CreationHolder() };
+            EnchantmentList enchantmentList = new(null)
+            {
+                Holder = CreationHolder()
+            };
             generateTarget.Troop.ListEnchantments(enchantmentList);
             for (int i = enchantmentList.GetCount() - 1; i >= 0; i--)
             {

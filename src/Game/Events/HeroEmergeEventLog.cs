@@ -3,6 +3,7 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
@@ -42,11 +43,10 @@ public partial class HeroEmergeEventLog(CustomNode? owner, EngineObject holder) 
     public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         HeroJoinEventLog? log = CreateHeroJoinEventLog();
-        bool result;
+        bool result = false;
         if (log is not null)
         {
-            result = log.Execute(mode, trigger, done);
-            _ = log.Release();
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => result = log.Execute(mode, trigger, done));
         }
         else
         {
@@ -112,27 +112,29 @@ public partial class HeroEmergeEventLog(CustomNode? owner, EngineObject holder) 
         HeroJoinEventLog result;
         if (hero is not null && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player) && hero.ArmyOwner is { } army)
         {
-            result = new HeroJoinEventLog(null, holder: CreationHolder())
-            {
-                JoinIndex = Id
-            };
-            switch (_mode)
-            {
-                case HeroJoinMode.Emerged:
-                    result.SetupJoinArmy(army, Player, result.JoinMode);
-                    result.FirstUnitId = hero.UnitId;
-                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_heroEmergedOfferFormat), arguments: [hero.HeroName, LocationName, result.Gold]);
-                    result.JoinMessage.Text = format;
-                    break;
-                case HeroJoinMode.Resurrected:
-                    result.SetupJoinArmy(army, Player, result.JoinMode);
-                    result.FirstUnitId = hero.UnitId;
-                    string formattedText = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_heroResurrectedOfferFormat), arguments: [hero.HeroName, result.Gold]);
-                    result.JoinMessage.Text = formattedText;
-                    break;
-                default:
-                    break;
-            }
+            result = RefCountedInitialization.Run(
+                () => new HeroJoinEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.JoinIndex = Id;
+                    switch (_mode)
+                    {
+                        case HeroJoinMode.Emerged:
+                            built.SetupJoinArmy(army, Player, built.JoinMode);
+                            built.FirstUnitId = hero.UnitId;
+                            string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_heroEmergedOfferFormat), arguments: [hero.HeroName, LocationName, built.Gold]);
+                            built.JoinMessage.Text = format;
+                            break;
+                        case HeroJoinMode.Resurrected:
+                            built.SetupJoinArmy(army, Player, built.JoinMode);
+                            built.FirstUnitId = hero.UnitId;
+                            string formattedText = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_heroResurrectedOfferFormat), arguments: [hero.HeroName, built.Gold]);
+                            built.JoinMessage.Text = formattedText;
+                            break;
+                        default:
+                            break;
+                    }
+                });
         }
         else
         {
@@ -146,11 +148,10 @@ public partial class HeroEmergeEventLog(CustomNode? owner, EngineObject holder) 
     public bool ExecuteAI()
     {
         HeroJoinEventLog? log = CreateHeroJoinEventLog();
-        bool result;
+        bool result = false;
         if (log is not null)
         {
-            result = log.ExecuteAI();
-            _ = log.Release();
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => result = log.ExecuteAI());
         }
         else
         {

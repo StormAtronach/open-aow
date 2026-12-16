@@ -181,8 +181,8 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
     {
         Assert(dialog._event is null, message: "", file: "AoWArmyEventDlg.pas", line: 92);
         dialog._close = done;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         ArmyEventLog log = dialog._event;
         dialog.DamagePicture.CurrentImage = log.ArmyIcon;
         string text = log.ArmyMessages.Text;

@@ -67,8 +67,16 @@ public sealed class HeroLibrary(CustomNode? owner) : Engine.Nodes.ReferenceNode(
             hero.LibraryId = CreateUniqueLibraryId();
         }
 
+        // The library takes its reference before it stores the hero, so a stored hero always holds
+        // it. The original stored first. After the reference only the store runs, and its check
+        // repeats the one above.
+        if (child.AddRef() == -1)
+        {
+            throw new NotSupportedException("EObject doesn't support ReferenceCounting");
+        }
+
         _ = AppendChild(child);
-        return child.AddRef() == -1 ? throw new NotSupportedException("EObject doesn't support ReferenceCounting") : Heroes.Count - 1;
+        return Heroes.Count - 1;
     }
 
     // Hero.PAS:2580

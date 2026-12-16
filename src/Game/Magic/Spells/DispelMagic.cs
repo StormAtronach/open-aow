@@ -31,23 +31,23 @@ public class DispelMagic : UnitSpell
     // UnitSpells.pas:1023
     public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
     {
-        DispelMagicSpellCombatAction action = new(null)
+        DispelMagicSpellCombatAction action = new(null);
+        return RefCountedInitialization.Run(action, initialize: () =>
         {
-            Holder = CreationHolder(),
-            SpellId = SpellId,
-            SourceId = source.Id,
-            TargetId = target.Id
-        };
-        if (source is CombatUnit sourceUnit)
-        {
-            action.Generate(source, target, dispelMana: GetDispelMana(sourceUnit.Troop));
-        }
-        if (chargeMana)
-        {
-            action.ManaCost = BaseManaCost;
-        }
+            action.Holder = CreationHolder();
+            action.SpellId = SpellId;
+            action.SourceId = source.Id;
+            action.TargetId = target.Id;
+            if (source is CombatUnit sourceUnit)
+            {
+                action.Generate(source, target, dispelMana: GetDispelMana(sourceUnit.Troop));
+            }
 
-        return action;
+            if (chargeMana)
+            {
+                action.ManaCost = BaseManaCost;
+            }
+        });
     }
 
     // UnitSpells.pas:1074
@@ -74,7 +74,10 @@ public class DispelMagic : UnitSpell
         if (ValidTargetUnit(source, target))
         {
             int count = 0;
-            EnchantmentList enchantments = new(null) { Holder = CreationHolder() };
+            EnchantmentList enchantments = new(null)
+            {
+                Holder = CreationHolder()
+            };
             target.ListEnchantments(enchantments);
             for (int i = enchantments.GetCount() - 1; i >= 0; i--)
             {

@@ -26,18 +26,18 @@ public class WebAbility : TouchAbility
         CombatObject? target = command.Target;
         FastBattleValidateMoveOutsideWall(source, target);
         WebCombatAction action = CreateWebCombatAction(source, target);
-        source.Combat.ExecuteCombatAction(action);
-        if (!action.Successful)
+        RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
         {
-            StrikeCombatAction? strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
-            if (strike is not null)
+            source.Combat.ExecuteCombatAction(action);
+            if (!action.Successful)
             {
-                source.Combat.ExecuteCombatAction(strike);
-                _ = strike.Release();
+                StrikeCombatAction strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
+                if (strike is not null)
+                {
+                    RefCountedInitialization.HandOffAndRelease(strike, handOff: () => source.Combat.ExecuteCombatAction(strike));
+                }
             }
-        }
-
-        _ = action.Release();
+        });
         return true;
     }
 
@@ -132,9 +132,12 @@ public class WebAbility : TouchAbility
 
     public WebCombatAction CreateWebCombatAction(CombatObject source, CombatObject? target)
     {
-        WebCombatAction result = new(null) { Holder = CreationHolder() };
-        result.Initialize(successful: source is CombatUnit sourceUnit && CombatTouchRole(sourceUnit, target), sourceId: source.Id, targetId: target.Id);
-        return result;
+        WebCombatAction result = new(null);
+        return RefCountedInitialization.Run(result, initialize: () =>
+        {
+            result.Holder = CreationHolder();
+            result.Initialize(successful: source is CombatUnit sourceUnit && CombatTouchRole(sourceUnit, target), sourceId: source.Id, targetId: target.Id);
+        });
     }
 
     private static readonly string s_webText = "Web";

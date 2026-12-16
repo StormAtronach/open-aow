@@ -242,8 +242,8 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
     {
         ResetPartyJoin(dialog);
         dialog.Window.Visible = true;
+        _ = eventValue.AddRef();
         dialog._joinEvent = eventValue;
-        _ = dialog._joinEvent.AddRef();
         dialog._done = done;
         string accept = dialog.UI.Engine.TranslateResourceString(GameText.AcceptText);
         dialog.LeftButton.Text = accept;
@@ -261,8 +261,8 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         dialog.Window.Visible = true;
         string prisonerLiberation = dialog.UI.Engine.TranslateResourceString(Dungeon.PrisonerLiberationText);
         dialog.TitleLabel.Text = prisonerLiberation;
+        _ = eventValue.AddRef();
         dialog._joinEvent = eventValue;
-        _ = dialog._joinEvent.AddRef();
         dialog._done = done;
         string accept = dialog.UI.Engine.TranslateResourceString(GameText.AcceptText);
         dialog.LeftButton.Text = accept;

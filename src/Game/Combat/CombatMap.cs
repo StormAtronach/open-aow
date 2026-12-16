@@ -522,8 +522,9 @@ public class CombatMap : GameMap
             TacticalBattleEndTurnTokenEvent? tokenEvent = CreateTacticalBattleEndTurnTokenEvent((sbyte)PlayerIdExtensions.ToOriginal(CurrentPlayer));
             if (tokenEvent is not null)
             {
-                strategicMap.TokenManager.GetTokenControl(CurrentPlayer).AddEvent(tokenEvent);
-                _ = tokenEvent.Release();
+                TokenControl tokenControl = null;
+                _ = RefCountedInitialization.Run(tokenEvent, initialize: () => tokenControl = strategicMap.TokenManager.GetTokenControl(CurrentPlayer));
+                RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
                 result = true;
                 EndTurnPending = false;
             }
@@ -654,9 +655,13 @@ public class CombatMap : GameMap
     // AoWTC.pas:2489
     public void EndCombat()
     {
-        TerminateCombatTokenEvent tokenEvent = new(null) { Holder = CreationHolder() };
-        GetEngine().StrategicMap.TokenManager.TokenExecutor.AddSystemEvent(tokenEvent);
-        _ = tokenEvent.Release();
+        TerminateCombatTokenEvent tokenEvent = RefCountedInitialization.Run(
+            () => new TerminateCombatTokenEvent(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+            });
+        RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => GetEngine().StrategicMap.TokenManager.TokenExecutor.AddSystemEvent(tokenEvent));
     }
 
     // AoWTC.pas:2497
@@ -712,12 +717,11 @@ public class CombatMap : GameMap
         if (GetEngine().StrategicMap.TokenManager.PlayerReady(GetEngine().CombatMap.CurrentPlayer) && CurrentCombatPlayer == SeatedCombatPlayer)
         {
             UnitSelection.Unselect();
-            TacticalBattleEndCombatTokenEvent tokenEvent = CreateTacticalBattleEndCombatTokenEvent();
-            if (tokenEvent is not null)
-            {
-                GetEngine().StrategicMap.TokenManager.GetTokenControl(CurrentPlayer).AddEvent(tokenEvent);
-                _ = tokenEvent.Release();
-            }
+            TokenControl tokenControl = null;
+            TacticalBattleEndCombatTokenEvent tokenEvent = RefCountedInitialization.Run(
+                CreateTacticalBattleEndCombatTokenEvent,
+                initialize: built => tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(CurrentPlayer));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
         }
     }
 
@@ -725,14 +729,17 @@ public class CombatMap : GameMap
 
     private static readonly string s_beginRoundText = "begin their round.";
 
-    private TacticalBattleEndCombatTokenEvent CreateTacticalBattleEndCombatTokenEvent() => new(null) { Holder = CreationHolder() };
+    private TacticalBattleEndCombatTokenEvent CreateTacticalBattleEndCombatTokenEvent()
+        => RefCountedInitialization.Run(
+            () => new TacticalBattleEndCombatTokenEvent(null),
+            initialize: built => built.Holder = CreationHolder());
 
     private TacticalBattleEndTurnTokenEvent? CreateTacticalBattleEndTurnTokenEvent(sbyte player)
-    {
-        return player != -1 && GetEngine().StrategicMap.TokenManager.PlayerReady(PlayerId.FromOriginal(player))
-            ? new TacticalBattleEndTurnTokenEvent(null) { Holder = CreationHolder() }
+        => player != -1 && GetEngine().StrategicMap.TokenManager.PlayerReady(PlayerId.FromOriginal(player))
+            ? RefCountedInitialization.Run(
+                () => new TacticalBattleEndTurnTokenEvent(null),
+                initialize: built => built.Holder = CreationHolder())
             : null;
-    }
 
     internal static void PlaceOverviewUnit(CombatMap map, Troop? unit, int position, int index)
     {

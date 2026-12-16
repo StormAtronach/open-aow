@@ -857,8 +857,8 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
     internal static void ShowUnitSpellCaster(CastUnitSpellDialog dialog, UnitSpellCaster caster)
     {
         _ = (dialog.Caster?.Release());
+        _ = caster.AddRef();
         dialog.Caster = caster;
-        _ = dialog.Caster.AddRef();
         Hero hero = dialog.UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(dialog.Caster.CasterSourceId);
         if (hero is null)
         {

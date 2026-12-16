@@ -7,7 +7,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.AI.Groups;
 
 // references. info. data. location. moves. transporter. status. path strength. data A. data B
-public sealed class AIGroupControlTarget(CustomNode owner) : EngineObject(owner), IOwned<AIGroupControlTargetList>, IOwnedSink<AIGroupControlTargetList>
+public sealed class AIGroupControlTarget(CustomNode owner) : EngineObject(owner), IOwned<AIGroupControlTargetList>, IOwnedSink<AIGroupControlTargetList>, IRefCounted
 {
     // A reference list holds the target and owns it only while the list saves or loads it, and
     // nothing else owns it. AcceptsOwner admits only that list.
@@ -19,12 +19,12 @@ public sealed class AIGroupControlTarget(CustomNode owner) : EngineObject(owner)
 
     private int _refCount = 1;
 
-    public AITargetInfo Info { get; init; } = new AITargetInfo();
+    public AITargetInfo Info { get; set; } = new AITargetInfo();
 
     public AITargetData Data { get; internal set; }
-    public MapCoordinate Location { get; internal init; }
+    public MapCoordinate Location { get; internal set; }
 
-    public int MovePoints { get; init; }
+    public int MovePoints { get; set; }
     public int TransporterId { get; set; } = -1;
     public AIGroupTargetFlags Status { get; set; }
     public int PathStrength { get; set; }

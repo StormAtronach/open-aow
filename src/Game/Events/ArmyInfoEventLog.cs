@@ -3,13 +3,10 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.Audio;
-
+using Aow.Game.Combat;
 using Aow.Game.Session;
-
 using Aow.Game.Units;
-
 using Aow.Rtl;
 
 namespace Aow.Game.Events;
@@ -20,9 +17,17 @@ public partial class ArmyInfoEventLog : EventLog
     // Army.PAS:255
     public ArmyInfoEventLog(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Messages = new DelphiStringList();
-        ArmyView = new ArmyView(null) { Holder = CreationHolder() };
-        Triggers = ExecuteTriggers.Event | ExecuteTriggers.User | ExecuteTriggers.NewTurn;
+        try
+        {
+            Messages = new DelphiStringList();
+            ArmyView = new ArmyView(null) { Holder = CreationHolder() };
+            Triggers = ExecuteTriggers.Event | ExecuteTriggers.User | ExecuteTriggers.NewTurn;
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     public new const int ClassId = 131_817;

@@ -4,6 +4,7 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
+using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -39,16 +40,18 @@ public class FlagMessageEvent(CustomNode owner) : FlagEvent(owner)
     {
         if (GetEngine().StrategicMap.SeatedPlayer == player)
         {
-            FlagMessageEventLog log = new(null, holder: CreationHolder())
-            {
-                HelpFileName = _helpFileName
-            };
-            string text = _message.Text;
-            log.Message.Text = text;
-            // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            strategicMap.TriggerExecuteEventLog(log, immediate: TriggerMode == FlagEventTriggerMode.Instant, done: null);
-            _ = log.Release();
+            StrategicMap strategicMap = null;
+            FlagMessageEventLog log = RefCountedInitialization.Run(
+                () => new FlagMessageEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.HelpFileName = _helpFileName;
+                    string text = _message.Text;
+                    built.Message.Text = text;
+                    // The built reads the day and player of its creator engine, so it lands on that engine's map too.
+                    strategicMap = GetEngine().StrategicMap;
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => strategicMap.TriggerExecuteEventLog(log, immediate: TriggerMode == FlagEventTriggerMode.Instant, done: null));
         }
 
         return true;

@@ -1,8 +1,10 @@
 #nullable disable warnings
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using static Aow.Rtl.DelphiRounding;
@@ -74,13 +76,19 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
             Troop? source = strategicMap.UnitControl.FindUnit(CasterSourceId);
             if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
             {
-                DisjunctionTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-                Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Disjunction];
-                eventValue.Initialize(CasterSpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: spell.BaseManaCost);
-                eventValue.EnchantmentId = EnchantmentId;
-                eventValue.DispelChance = DispelChance;
-                strategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-                _ = eventValue.Release();
+                TokenControl eventValueControl = null;
+                DisjunctionTokenEvent eventValue = RefCountedInitialization.Run(
+                    () => new DisjunctionTokenEvent(null),
+                    initialize: built =>
+                    {
+                        built.Holder = CreationHolder();
+                        Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Disjunction];
+                        built.Initialize(CasterSpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: spell.BaseManaCost);
+                        built.EnchantmentId = EnchantmentId;
+                        built.DispelChance = DispelChance;
+                        eventValueControl = strategicMap.TokenManager.GetTokenControl(source.Player);
+                    });
+                RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
                 return true;
             }
             else

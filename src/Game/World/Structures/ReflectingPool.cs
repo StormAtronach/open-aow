@@ -187,7 +187,10 @@ public partial class ReflectingPool(CustomNode? owner) : PlayerStructure(owner)
             _centerFrame += 1;
             if (_centerFrame % 8 == 0)
             {
-                PlayerStructureList list = new(null) { Holder = CreationHolder() };
+                PlayerStructureList list = new(null)
+                {
+                    Holder = CreationHolder()
+                };
                 ListReflectingPools(list);
                 _ = list.RemoveChild(this);
                 list.SortStable(ComparePools);

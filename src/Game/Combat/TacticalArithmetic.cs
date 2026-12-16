@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using Aow.Game.Draw;
 using Aow.Rtl;
 
 namespace Aow.Game.Combat;
@@ -180,5 +181,54 @@ internal static class TacticalArithmetic
             HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: "Error during Token");
             return "Error during Token";
         }
+    }
+
+    // The normal end keeps the original gate. An enabled unit runs the caller's cleanup and a
+    // disabled unit skips it. A throw from GetEnabled on the normal end leaves. On the failure
+    // end that throw clears both selection fields, stores the last hex, then unselects. The
+    // store runs before Unselect. A throw from the store, including an empty player list, leaves
+    // Unselect uncalled. A throw from Unselect leaves the last hex already stored and both
+    // selection fields already clear. RunStep logs that Unselect exception. The caller then
+    // skips its body.
+    internal static bool ReadEnabled(TacticalBattleUnit? unit, bool failureEnd)
+    {
+        if (unit is null)
+        {
+            return false;
+        }
+
+        bool enabled;
+        try
+        {
+            enabled = unit.GetEnabled();
+        }
+        catch (Exception error)
+        {
+            if (!failureEnd)
+            {
+                throw;
+            }
+
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: error, text: "Error during Token");
+            TacticalBattleUnitHexSprite? sprite = unit.UnitHexSprite;
+            if (sprite is not null)
+            {
+                sprite.SelectedAbility = -1;
+                sprite.SelectedSpell = -1;
+                CombatMap? combatMap = unit.GetEngine()?.CombatMap;
+                if (combatMap is not null && unit.CombatPlayer == combatMap.CurrentCombatPlayer)
+                {
+                    TacticalBattlePlayer player = combatMap.Players.GetPlayers(combatMap.CurrentCombatPlayer);
+                    player.LastX = sprite.HexX;
+                    player.LastY = sprite.HexY;
+                }
+
+                sprite.Unselect();
+            }
+
+            return false;
+        }
+
+        return enabled;
     }
 }

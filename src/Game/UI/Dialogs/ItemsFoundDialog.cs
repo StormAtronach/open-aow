@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWItemsFoundDlg.pas.
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 
 using Aow.Game.Events;
@@ -99,18 +100,21 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
             UI.UnitWindow.UnitTabs.Selected = 2;
             if (UI.Engine.StrategicMap.GameType == GameType.Tutorial)
             {
-                TutorialMessageEventLog eventValue = new(null, holder: UI.Engine)
+                TutorialMessageEventLog eventValue = RefCountedInitialization.Run(
+                    () => new TutorialMessageEventLog(null, holder: UI.Engine),
+                    initialize: built =>
+                    {
+                        built.HelpFileName = UI.Engine.TranslateResourceString(GameText.TutorialText);
+                    });
+                RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
                 {
-                    HelpFileName = UI.Engine.TranslateResourceString(GameText.TutorialText)
-                };
-                if (UI.Engine.StrategicMap.TextControl.FindId(55) is not null)
-                {
-                    TextControlItem? id = UI.Engine.StrategicMap.TextControl.FindId(55);
-                    eventValue.Message.Assign(id.Text);
-                    UI.Engine.StrategicMap.TriggerExecuteEventLog(eventValue, immediate: true, done: null);
-                }
-
-                _ = eventValue.Release();
+                    if (UI.Engine.StrategicMap.TextControl.FindId(55) is not null)
+                    {
+                        TextControlItem? id = UI.Engine.StrategicMap.TextControl.FindId(55);
+                        eventValue.Message.Assign(id.Text);
+                        UI.Engine.StrategicMap.TriggerExecuteEventLog(eventValue, immediate: true, done: null);
+                    }
+                });
             }
         }
 
@@ -170,8 +174,8 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
     {
         dialog.Reset();
         dialog._done = done;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         ItemExplorationSiteEventLog log = dialog._event;
         dialog.TitleLabel.Text = log.Title;
         string text = log.Messages.Text;

@@ -98,8 +98,8 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
     {
         _ = (dialog._event?.Release());
         dialog._close = done;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         WizardsTower tower = dialog._event.Tower;
         if (tower.SpellId is not null)
         {

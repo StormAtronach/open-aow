@@ -57,11 +57,15 @@ public class SuicidalAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         switch (State)
         {
             case 0:
-                AIGroupTargetFinder finder = new(null) { Holder = CreationHolder() };
-                _ = finder.Setup(this);
-                finder.Selector.MovePointsMax = 100;
-                ActivatePlugin(finder);
-                _ = finder.Release();
+                AIGroupTargetFinder finder = RefCountedInitialization.Run(
+                    () => new AIGroupTargetFinder(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
+                {
+                    _ = finder.Setup(this);
+                    finder.Selector.MovePointsMax = 100;
+                    ActivatePlugin(finder);
+                });
                 State += 1;
                 break;
             case 1:

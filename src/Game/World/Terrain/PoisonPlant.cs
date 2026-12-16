@@ -141,59 +141,63 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
     {
         int count = 0;
         RandSeed = GetEngine().StrategicMap.Random(16777215);
-        ArmyEventLog log = new(null, holder: CreationHolder())
-        {
-            ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_poisonPlantDamageText),
-            Player = armyHexSprite.Army.Player
-        };
-        string poisonPlantDamage = AbilityRules.TranslateResourceString(GetEngine(), S: s_poisonPlantDamageText);
-        _ = log.ArmyMessages.Add(poisonPlantDamage);
-        log.ArmyIcon = 1;
-        log.ArmyView.Setup(armyHexSprite.Army, selection: 255);
-        UnitCollection units = armyHexSprite.Army.Units;
-        for (int i = 0, last = units.Count - 1; i <= last; i++)
-        {
-            Troop? u = units.GetUnit(i);
-            _ = u.AddRef();
-            if (!u.GetImmunityTypes().Contains(DamageTypes.Poison) && !u.GetAbilityEnabled(AbilityId.Flying))
+        ArmyEventLog log = RefCountedInitialization.Run(
+            () => new ArmyEventLog(null, holder: CreationHolder()),
+            initialize: built =>
             {
-                int damage = u.ExecuteDamageRole(4, damage: 3, damageTypes: DamageTypes.Poison);
-                if (damage > u.GetHitPoints())
+                built.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_poisonPlantDamageText);
+                built.Player = armyHexSprite.Army.Player;
+            });
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
+        {
+            string poisonPlantDamage = AbilityRules.TranslateResourceString(GetEngine(), S: s_poisonPlantDamageText);
+            _ = log.ArmyMessages.Add(poisonPlantDamage);
+            log.ArmyIcon = 1;
+            log.ArmyView.Setup(armyHexSprite.Army, selection: 255);
+            UnitCollection units = armyHexSprite.Army.Units;
+            for (int i = 0, last = units.Count - 1; i <= last; i++)
+            {
+                Troop? u = units.GetUnit(i);
+                _ = u.AddRef();
+                if (!u.GetImmunityTypes().Contains(DamageTypes.Poison) && !u.GetAbilityEnabled(AbilityId.Flying))
                 {
-                    damage = u.GetHitPoints();
-                }
-
-                if (damage != 0)
-                {
-                    u.SetHitPoints((sbyte)(u.GetHitPoints() - damage));
-                    if (u.GetHitPoints() != 0)
+                    int damage = u.ExecuteDamageRole(4, damage: 3, damageTypes: DamageTypes.Poison);
+                    if (damage > u.GetHitPoints())
                     {
-                        _ = u.ExecuteDamageEffects(DamageTypes.Poison);
+                        damage = u.GetHitPoints();
                     }
 
-                    count += 1;
+                    if (damage != 0)
+                    {
+                        u.SetHitPoints((sbyte)(u.GetHitPoints() - damage));
+                        if (u.GetHitPoints() != 0)
+                        {
+                            _ = u.ExecuteDamageEffects(DamageTypes.Poison);
+                        }
+
+                        count += 1;
+                    }
+
+                    log.DamageValues.Add(damage.TruncateToByte());
+                    log.DamageTypes.Add(((int)DamageType.Poison).TruncateToByte());
+                }
+                else
+                {
+                    log.DamageValues.Add(0);
+                    log.DamageTypes.Add(((int)DamageType.NonSpecific).TruncateToByte());
                 }
 
-                log.DamageValues.Add(damage.TruncateToByte());
-                log.DamageTypes.Add(((int)DamageType.Poison).TruncateToByte());
+                _ = u.Release();
             }
-            else
+
+            log.ValidateGameOver();
+            if (count != 0)
             {
-                log.DamageValues.Add(0);
-                log.DamageTypes.Add(((int)DamageType.NonSpecific).TruncateToByte());
+                EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: log.Player, execute: true);
             }
 
-            _ = u.Release();
-        }
-
-        log.ValidateGameOver();
-        if (count != 0)
-        {
-            EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: log.Player, execute: true);
-        }
-
-        armyHexSprite.Army.Validate();
-        _ = log.Release();
+            armyHexSprite.Army.Validate();
+        });
     }
 
     // PoisonP.pas:168

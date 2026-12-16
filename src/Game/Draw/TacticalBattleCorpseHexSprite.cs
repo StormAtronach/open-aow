@@ -153,15 +153,13 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
             {
                 RandSeed = StrategicMap.Current.Random(16_777_215);
                 CombatAction? animateAction = GamePack.Current.SpellControl[SpellId.AnimateDead].CreateCombatAction(caster, target: Unit, chargeMana: false);
-                CombatMap.Current.Combat.ExecuteCombatAction(animateAction);
-                _ = animateAction.Release();
+                RefCountedInitialization.HandOffAndRelease(animateAction, handOff: () => CombatMap.Current.Combat.ExecuteCombatAction(animateAction));
             }
             else if (spellId == SpellId.RecallSpirits)
             {
                 RandSeed = StrategicMap.Current.Random(16_777_215);
                 CombatAction? raiseAction = GamePack.Current.SpellControl[SpellId.RecallSpirits].CreateCombatAction(caster, target: Unit, chargeMana: false);
-                CombatMap.Current.Combat.ExecuteCombatAction(raiseAction);
-                _ = raiseAction.Release();
+                RefCountedInitialization.HandOffAndRelease(raiseAction, handOff: () => CombatMap.Current.Combat.ExecuteCombatAction(raiseAction));
             }
 
             if (Unit.GetEnabled())

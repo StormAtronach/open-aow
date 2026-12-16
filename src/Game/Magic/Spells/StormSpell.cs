@@ -4,13 +4,11 @@ using Aow.Engine.Nodes;
 using Aow.Game.AI;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Draw.Animations;
-
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
 
 namespace Aow.Game.Magic.Spells;
@@ -156,11 +154,17 @@ public class StormSpell : Spell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            StormSpellTokenEvent tokenEvent = new(null) { Holder = CreationHolder() };
-            tokenEvent.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-            tokenEvent.Location = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
-            strategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            TokenControl tokenEventControl = null;
+            StormSpellTokenEvent tokenEvent = RefCountedInitialization.Run(
+                () => new StormSpellTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                    built.Location = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
+                    tokenEventControl = strategicMap.TokenManager.GetTokenControl(source.Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenEventControl.AddEvent(tokenEvent));
             return true;
         }
         else

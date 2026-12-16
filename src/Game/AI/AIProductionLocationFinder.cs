@@ -2,6 +2,7 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI.Groups;
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
@@ -12,7 +13,25 @@ namespace Aow.Game.AI;
 public class AIProductionLocationFinder : AIGroupTask
 {
     // AIGroup.pas:2303
-    public AIProductionLocationFinder(CustomNode? owner) : base(owner) => Selector = new AIMoveTargetSelector(null) { Holder = CreationHolder() };
+    public AIProductionLocationFinder(CustomNode? owner) : base(owner)
+    {
+        AIMoveTargetSelector selector = new(null);
+        try
+        {
+            selector.Holder = CreationHolder();
+            Selector = selector;
+        }
+        catch
+        {
+            if (Selector is null)
+            {
+                selector.Dispose();
+            }
+
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
+    }
 
     private AIGroupControl _control;
 
@@ -94,21 +113,22 @@ public class AIProductionLocationFinder : AIGroupTask
         ProductionControl? control = GetEngine().StrategicMap.MapContainer.GetField(target.Location.X, target.Location.Y, target.Location.MapLevel).GetProductionControl();
         if (_control.ProductionLocations.IndexOfPC(control) == -1)
         {
-            AIGroupProductionLocation location = new(null)
-            {
-                Holder = CreationHolder(),
-                ProductionControl = control,
-                Location = target.Location,
-                MovePoints = target.MovePoints,
-                TransporterId = target.TransporterId
-            };
-            if (_mode.Contains(Modes.CalculateMovePathBfs))
-            {
-                location.PathStrength = AbilityRules.GetMovePathBattleFieldStrength(_control.Group.Player, _control.Group.IndependentRelation, target.MovePath, _targetRange, _range, _step, engine: GetEngine());
-            }
-
-            _control.ProductionLocationFoundEvent(location, searchDone);
-            _ = location.Release();
+            AIGroupProductionLocation location = RefCountedInitialization.Run(
+                () => new AIGroupProductionLocation(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.ProductionControl = control;
+                    built.Location = target.Location;
+                    built.MovePoints = target.MovePoints;
+                    built.TransporterId = target.TransporterId;
+                    if (_mode.Contains(Modes.CalculateMovePathBfs))
+                    {
+                        built.PathStrength = AbilityRules.GetMovePathBattleFieldStrength(_control.Group.Player, _control.Group.IndependentRelation, target.MovePath, _targetRange, _range, _step, engine: GetEngine());
+                    }
+                });
+            bool isSearchDone = searchDone;
+            RefCountedInitialization.HandOffAndRelease(location, handOff: () => _control.ProductionLocationFoundEvent(location, searchDone: isSearchDone));
         }
     }
 

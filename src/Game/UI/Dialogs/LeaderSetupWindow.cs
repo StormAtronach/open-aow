@@ -104,8 +104,8 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         Reset();
         _ = (Setup?.Release());
 
+        _ = control.AddRef();
         Setup = control;
-        _ = Setup.AddRef();
         _selectedSort = 0;
         _availableSort = 0;
         LeaderPanel.ImageLibraryTexture = UI.Graphics.TitleScreen;

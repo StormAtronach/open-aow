@@ -3,6 +3,7 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Session;
@@ -49,7 +50,18 @@ public class HeroUpgradeTokenEvent : TokenEvent
     }
 
     // Hero.PAS:1
-    public HeroUpgradeTokenEvent(CustomNode? owner) : base(owner) => Abilities = new AbilityOwner(null) { Holder = CreationHolder() };
+    public HeroUpgradeTokenEvent(CustomNode? owner) : base(owner)
+    {
+        try
+        {
+            Abilities = new AbilityOwner(null) { Holder = CreationHolder() };
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
+    }
 
     // Hero.PAS:30
     public override ExecuteResult Execute(TokenExecutor? tokenEvent)

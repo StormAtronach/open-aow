@@ -1,7 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Rtl;
@@ -9,19 +9,27 @@ using Aow.Rtl;
 namespace Aow.Game.Units;
 
 // references, leader, mode, original leader, items, done event
-public class LeaderSetupControl : EngineObject
+public class LeaderSetupControl : EngineObject, IRefCounted
 {
 
     // Player.PAS:1755
     // { Return the final search index. }
     public LeaderSetupControl(CustomNode? owner) : base(owner)
     {
-        Items = [];
-        OriginalLeader = new Leader(null) { Holder = CreationHolder() };
-        Leader = new Leader(null) { Holder = CreationHolder() };
         _refCount = 1;
-        Mode = LeaderSetupModes.Look | LeaderSetupModes.Settings | LeaderSetupModes.Spheres;
-        _done = null;
+        try
+        {
+            Items = [];
+            OriginalLeader = new Leader(null) { Holder = CreationHolder() };
+            Leader = new Leader(null) { Holder = CreationHolder() };
+            Mode = LeaderSetupModes.Look | LeaderSetupModes.Settings | LeaderSetupModes.Spheres;
+            _done = null;
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     public LeaderSetupControl(CustomNode? owner, NotifyEvent<LeaderSetupControl>? done) : this(owner) => _done = done;

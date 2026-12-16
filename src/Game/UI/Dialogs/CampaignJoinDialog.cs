@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWCampaignJoin.pas.
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.UI.Controls;
@@ -32,34 +33,38 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
     {
         Stage = 2;
         CharacterGenerationPanel.Visible = false;
-        LeaderSetupControl control = new(null, done: LeaderCustomized) { Holder = UI.Engine };
-        control.Leader.Assign(Leader, UI.Engine);
-        control.OriginalLeader.Assign(Leader, UI.Engine);
-        control.Mode |= LeaderSetupModes.Campaign;
-        switch (Faction)
+        LeaderSetupControl control = RefCountedInitialization.Run(
+            () => new LeaderSetupControl(null, done: LeaderCustomized),
+            initialize: built => built.Holder = UI.Engine);
+        RefCountedInitialization.HandOffAndRelease(control, handOff: () =>
         {
-            case 0:
-                control.Items.Add(4);
-                control.Items.Add(6);
-                control.Items.Add(5);
-                control.Items.Add(2);
-                control.Items.Add(1);
-                control.Items.Add(3);
-                break;
-            case 1:
-                control.Items.Add(8);
-                control.Items.Add(9);
-                control.Items.Add(10);
-                control.Items.Add(2);
-                control.Items.Add(1);
-                control.Items.Add(3);
-                break;
-            default:
-                break;
-        }
+            control.Leader.Assign(Leader, UI.Engine);
+            control.OriginalLeader.Assign(Leader, UI.Engine);
+            control.Mode |= LeaderSetupModes.Campaign;
+            switch (Faction)
+            {
+                case 0:
+                    control.Items.Add(4);
+                    control.Items.Add(6);
+                    control.Items.Add(5);
+                    control.Items.Add(2);
+                    control.Items.Add(1);
+                    control.Items.Add(3);
+                    break;
+                case 1:
+                    control.Items.Add(8);
+                    control.Items.Add(9);
+                    control.Items.Add(10);
+                    control.Items.Add(2);
+                    control.Items.Add(1);
+                    control.Items.Add(3);
+                    break;
+                default:
+                    break;
+            }
 
-        UI.LeaderSetupWindow.Execute(control);
-        _ = control.Release();
+            UI.LeaderSetupWindow.Execute(control);
+        });
         UI.LeaderSetupWindow.LeaderPanel.ImageLibraryTexture = UI.Graphics.FactionWindow;
         UI.LeaderSetupWindow.LeaderPanel.ImageLibraryIndexTexture = Faction + 10;
     }

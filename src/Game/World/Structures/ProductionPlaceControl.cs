@@ -1,15 +1,13 @@
 #nullable disable warnings
 // Translated from PrdPlace.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
 
 namespace Aow.Game.World.Structures;
@@ -43,18 +41,22 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
             enchantment.DispelResistance = (Settings.Unit.UnitLevel + 3).TruncateToSByte();
         }
 
-        ProductionPlaceEventLog log = new(null, holder: CreationHolder())
-        {
-            Player = productionPlace.Player
-        };
-        string name = Settings.Unit.GetName();
-        string fProductionPlaceName = ProductionPlace.GetName();
-        log.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ProducedFormat), args: [name, fProductionPlaceName]);
-        log.SetLocation(y: productionPlace.HexY, x: productionPlace.HexX, level: productionPlace.HexLevel);
-        // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-        StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.Players.GetPlayers(log.Player).EventLogbook.AddEvent(log);
-        _ = log.Release();
+        EventLogbook logControl = null;
+        StrategicMap strategicMap = null;
+        ProductionPlaceEventLog log = RefCountedInitialization.Run(
+            () => new ProductionPlaceEventLog(null, holder: CreationHolder()),
+            initialize: built =>
+            {
+                strategicMap = GetEngine().StrategicMap;
+                built.Player = productionPlace.Player;
+                string name = Settings.Unit.GetName();
+                string fProductionPlaceName = ProductionPlace.GetName();
+                built.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ProducedFormat), args: [name, fProductionPlaceName]);
+                built.SetLocation(y: productionPlace.HexY, x: productionPlace.HexX, level: productionPlace.HexLevel);
+                // The built reads the day and player of its creator engine, so it lands on that engine's map too.
+                logControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
+            });
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
 
         return result;
     }
@@ -64,19 +66,23 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
     {
         base.UnitResearched();
         ProductionPlace productionPlace = ProductionPlace;
-        ProductionPlaceEventLog log = new(null, holder: CreationHolder())
-        {
-            Player = productionPlace.Player
-        };
-        UnitProduction? unitProduction = UnitProductions.GetItem(Settings.UnitProductionIndex);
-        string unitName = GetEngine().GamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).GetUnitName();
-        string name = ProductionPlace.GetName();
-        log.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.InstalledFormat), args: [unitName, name]);
-        log.SetLocation(y: productionPlace.HexY, x: productionPlace.HexX, level: productionPlace.HexLevel);
-        // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-        StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.Players.GetPlayers(log.Player).EventLogbook.AddEvent(log);
-        _ = log.Release();
+        EventLogbook logControl = null;
+        StrategicMap strategicMap = null;
+        ProductionPlaceEventLog log = RefCountedInitialization.Run(
+            () => new ProductionPlaceEventLog(null, holder: CreationHolder()),
+            initialize: built =>
+            {
+                strategicMap = GetEngine().StrategicMap;
+                built.Player = productionPlace.Player;
+                UnitProduction? unitProduction = UnitProductions.GetItem(Settings.UnitProductionIndex);
+                string unitName = GetEngine().GamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).GetUnitName();
+                string name = ProductionPlace.GetName();
+                built.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.InstalledFormat), args: [unitName, name]);
+                built.SetLocation(y: productionPlace.HexY, x: productionPlace.HexX, level: productionPlace.HexLevel);
+                // The built reads the day and player of its creator engine, so it lands on that engine's map too.
+                logControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
+            });
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
     }
 
     // PrdPlace.pas:219

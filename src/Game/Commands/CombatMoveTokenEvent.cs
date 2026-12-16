@@ -407,7 +407,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         {
             RunStep(failureEnd, done: ref selectionCleared, body: () =>
             {
-                if (Unit is not null && Unit.GetEnabled() && Unit.CombatPlayer == GetEngine().CombatMap.CurrentCombatPlayer)
+                if (TacticalArithmetic.ReadEnabled(Unit, failureEnd) && Unit.CombatPlayer == GetEngine().CombatMap.CurrentCombatPlayer)
                 {
                     int hexX = Unit.UnitHexSprite.HexX;
                     CombatMap engineCombatMap = GetEngine().CombatMap;

@@ -41,8 +41,8 @@ public sealed partial class SendEmailGameDialog(UIContext ui) : UIModule(ui)
     public void ShowSendDialog(SendEmailGameEventLog eventValue, ExecuteDoneEvent done)
     {
         _done = done;
+        _ = eventValue.AddRef();
         _sendEvent = eventValue;
-        _ = _sendEvent.AddRef();
         SendEmailGameEventLog sendEmailGameEventLog = _sendEvent;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         Player? player = strategicMap.Players.GetPlayers(_sendEvent.SendPlayer);

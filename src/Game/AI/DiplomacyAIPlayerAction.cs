@@ -4,6 +4,7 @@ using Aow.Engine;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Session;
@@ -216,9 +217,11 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
 
         if (action is not null)
         {
-            string errorText = "";
-            _ = action.Send(ref errorText);
-            _ = action.Release();
+            RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
+            {
+                string errorText = "";
+                _ = action.Send(ref errorText);
+            });
         }
         return false;
     }

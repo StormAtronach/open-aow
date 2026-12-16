@@ -1,5 +1,6 @@
 // Translated from EventLog.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 
 using Aow.Game.Magic.Abilities;
 
@@ -11,14 +12,22 @@ public partial class SaveGameEventLog : EventLog
     // EventLog.pas:874
     public SaveGameEventLog(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Title = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SaveText);
-        Mode = SaveGameEventLogModes.None;
+        try
+        {
+            Title = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SaveText);
+            Mode = SaveGameEventLogModes.None;
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     public SaveGameEventLogModes Mode { get; }
     public string Directory { get; set; } = "";
     public string DefaultName { get; set; } = "";
     public string FileName { get; set; } = "";
-    public string Title { get; init; } = "";
+    public string Title { get; set; } = "";
 
 }

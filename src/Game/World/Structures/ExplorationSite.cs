@@ -178,17 +178,25 @@ public partial class ExplorationSite : Structure
                     combat.Finalize();
                     string name = GetName();
                     combat.Logbook.FinalData.Header = $"{name} {combat.Logbook.FinalData.Header}";
-                    eventValue = new CombatEventLog(null, holder: CreationHolder());
-                    eventValue.SetCombatLogbook(combat.Logbook);
-                    // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-                    StrategicMap eventLogMap = GetEngine().StrategicMap;
-                    eventLogMap.Players.GetPlayers(player).EventLogbook.AddEvent(eventValue);
-                    if (PlayerIdExtensions.ToOriginal(eventLogMap.SeatedPlayer) == player && eventLogMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
+                    EventLogbook eventValueControl = null;
+                    StrategicMap eventLogMap = null;
+                    eventValue = RefCountedInitialization.Run(
+                        () => new CombatEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
+                        {
+                            eventLogMap = GetEngine().StrategicMap;
+                            built.SetCombatLogbook(combat.Logbook);
+                            // The log reads the day and player of its creator engine, so it lands on that engine's map too.
+                            eventValueControl = eventLogMap.Players.GetPlayers(player).EventLogbook;
+                        });
+                    RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
                     {
-                        _ = eventValue.Execute(false, trigger: ExecuteTrigger.Event, done: null);
-                    }
-
-                    _ = eventValue.Release();
+                        eventValueControl.AddEvent(eventValue);
+                        if (PlayerIdExtensions.ToOriginal(eventLogMap.SeatedPlayer) == player && eventLogMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
+                        {
+                            _ = eventValue.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                        }
+                    });
                     combat.UnlockExecuted();
                     GetEngine().StrategicMap.DestroyCombat();
                     GetEngine().StrategicMap.UnlockGameOverEvent();
@@ -205,17 +213,24 @@ public partial class ExplorationSite : Structure
                         combat.Finalize();
                         string name = GetName();
                         combat.Logbook.FinalData.Header = $"{name} {combat.Logbook.FinalData.Header}";
-                        eventValue = new CombatEventLog(null, holder: CreationHolder());
-                        eventValue.SetCombatLogbook(combat.Logbook);
-                        // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-                        StrategicMap strategicMap = GetEngine().StrategicMap;
-                        strategicMap.Players.GetPlayers(player).EventLogbook.AddEvent(eventValue);
-                        if (PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer) == player && strategicMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
+                        EventLogbook eventValueControl = null;
+                        StrategicMap strategicMap = null;
+                        eventValue = RefCountedInitialization.Run(
+                            () => new CombatEventLog(null, holder: CreationHolder()),
+                            initialize: built =>
+                            {
+                                built.SetCombatLogbook(combat.Logbook);
+                                // The log reads the day and player of its creator engine, so it lands on that engine's map too.
+                                eventValueControl = strategicMap.Players.GetPlayers(player).EventLogbook;
+                            });
+                        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
                         {
-                            _ = eventValue.Execute(false, trigger: ExecuteTrigger.Event, done: null);
-                        }
-
-                        _ = eventValue.Release();
+                            eventValueControl.AddEvent(eventValue);
+                            if (PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer) == player && strategicMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
+                            {
+                                _ = eventValue.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                            }
+                        });
                         GetEngine().StrategicMap.DestroyCombat();
                     }
                 }
@@ -240,26 +255,34 @@ public partial class ExplorationSite : Structure
             PlayerCollection playerList = strategicMap.Players;
             if (playerList.LocalPlayers.Count == 1 || strategicMap.RequestCombatType)
             {
-                CombatTypeRequestEventLog request = new(null, holder: CreationHolder());
-                int hexLevel = HexLevel;
-                int hexY = HexY;
-                request.SetCenterLocation(HexX.TruncateToByte(), hexY.TruncateToByte(), L: hexLevel);
-                request.AttackerPlayer = (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player);
-                request.DefenderPlayer = 0;
-                strategicMap.TriggerTypedExecuteEventLog(request, immediate: true, done: RequestCombatTypeCallback);
-                _ = request.Release();
+                CombatTypeRequestEventLog request = RefCountedInitialization.Run(
+                    () => new CombatTypeRequestEventLog(null, holder: CreationHolder()),
+                    initialize: built =>
+                    {
+                        int hexLevel = HexLevel;
+                        int hexY = HexY;
+                        built.SetCenterLocation(HexX.TruncateToByte(), hexY.TruncateToByte(), L: hexLevel);
+                        built.AttackerPlayer = (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player);
+                        built.DefenderPlayer = 0;
+                    });
+                RefCountedInitialization.HandOffAndRelease(request, handOff: () => strategicMap.TriggerTypedExecuteEventLog(request, immediate: true, done: RequestCombatTypeCallback));
                 return true;
             }
             else
             {
                 if (!playerList.GetPlayers(armyHexSprite.Army.Player).GetBusy())
                 {
-                    StructureTokenEvent tokenEvent = CreateTokenEvent();
-                    SetupTokenEvent(tokenEvent);
-                    tokenEvent.Action = 0;
-                    tokenEvent.Param = 1;
-                    GetEngine().StrategicMap.TokenManager.GetTokenControl(tokenEvent.Player).AddEvent(tokenEvent);
-                    _ = tokenEvent.Release();
+                    TokenControl eventControl = null;
+                    StructureTokenEvent tokenEvent = RefCountedInitialization.Run(
+                        CreateTokenEvent,
+                        initialize: built =>
+                        {
+                            SetupTokenEvent(built);
+                            built.Action = 0;
+                            built.Param = 1;
+                            eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(built.Player);
+                        });
+                    RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl.AddEvent(tokenEvent));
                     return true;
                 }
                 else
@@ -323,12 +346,17 @@ public partial class ExplorationSite : Structure
     {
         if (log.CombatType != CombatType.None)
         {
-            StructureTokenEvent tokenEvent = CreateTokenEvent();
-            SetupTokenEvent(tokenEvent);
-            tokenEvent.Action = 0;
-            tokenEvent.Param = (int)log.CombatType;
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(tokenEvent.Player).AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            TokenControl eventControl = null;
+            StructureTokenEvent tokenEvent = RefCountedInitialization.Run(
+                CreateTokenEvent,
+                initialize: built =>
+                {
+                    SetupTokenEvent(built);
+                    built.Action = 0;
+                    built.Param = (int)log.CombatType;
+                    eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(built.Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl.AddEvent(tokenEvent));
         }
     }
 

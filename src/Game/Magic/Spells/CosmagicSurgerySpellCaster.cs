@@ -1,10 +1,10 @@
 #nullable disable warnings
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 
@@ -16,7 +16,7 @@ public class CosmagicSurgerySpellCaster(CustomNode? owner) : SpellCaster(owner)
     public override SpellCasterView InputView => SpellCasterView.CosmagicSurgery;
 
     public int FaceIndex { get; set; }
-    public int TargetUnitId { get; init; }
+    public int TargetUnitId { get; set; }
 
     // UnitSpells.pas:870
     public override bool CanCast(ref string reason) => base.CanCast(ref reason);
@@ -31,14 +31,20 @@ public class CosmagicSurgerySpellCaster(CustomNode? owner) : SpellCaster(owner)
         Troop? target = strategicMap.UnitControl.FindUnit(TargetUnitId);
         if (source is not null && target is not null && CanCast(ref reason) && !strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            UnitSpellTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-            Spell? spell = GetEngine().GamePack.SpellControl[SpellId.CosmagicSurgery];
-            eventValue.Initialize(CasterSpellId, source, targets: null, mana: spell.BaseManaCost);
-            eventValue.TargetUnitIds.Add(TargetUnitId);
-            eventValue.SpellData[0] = FaceIndex;
-            eventValue.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(target.Player));
-            strategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventValueControl = null;
+            UnitSpellTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new UnitSpellTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    Spell? spell = GetEngine().GamePack.SpellControl[SpellId.CosmagicSurgery];
+                    built.Initialize(CasterSpellId, source, targets: null, mana: spell.BaseManaCost);
+                    built.TargetUnitIds.Add(TargetUnitId);
+                    built.SpellData[0] = FaceIndex;
+                    built.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(target.Player));
+                    eventValueControl = strategicMap.TokenManager.GetTokenControl(source.Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
             return true;
         }
         else
