@@ -13,22 +13,28 @@ namespace Aow.Platform;
 /// </summary>
 public sealed class LayeredFileSystem : IFileSystem
 {
-    private readonly Dictionary<string, string> _rootTree = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Dictionary<string, string> _rootTree = [with(HostNameComparer.OrdinalIgnoreCase)];
     private string _current = "";
     private readonly string[] _userOnly;
+    private readonly string _canonicalGameRoot;
+    private readonly string _canonicalUserDirectory;
 
     public LayeredFileSystem(string gameRoot, string userDirectory, IEnumerable<string>? userOnlyDirectories = null)
     {
         _userOnly = userOnlyDirectories?.Select(p => p.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar)).ToArray() ?? [];
         GameRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameRoot));
         UserDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(userDirectory));
+        // Separation uses the canonical forms. Later work keeps the stored spellings.
+        _canonicalGameRoot = CanonicalRoot(GameRoot);
+        _canonicalUserDirectory = CanonicalRoot(UserDirectory);
+        RejectLink(GameRoot);
         if (!Directory.Exists(GameRoot))
         {
             throw new DirectoryNotFoundException(GameRoot);
         }
 
-        RejectLink(GameRoot);
-        if (!Same(GameRoot, UserDirectory) && (Within(GameRoot, child: UserDirectory) || Within(UserDirectory, child: GameRoot)))
+        if (!Same(_canonicalGameRoot, _canonicalUserDirectory)
+            && (Within(_canonicalGameRoot, child: _canonicalUserDirectory) || Within(_canonicalUserDirectory, child: _canonicalGameRoot)))
         {
             throw new ArgumentException("The two layers must be separate directories or the same directory.");
         }
@@ -37,24 +43,74 @@ public sealed class LayeredFileSystem : IFileSystem
         EnsureDirectory(UserDirectory);
     }
 
+    private static string CanonicalRoot(string path)
+    {
+        try
+        {
+            return Path.TrimEndingDirectorySeparator(PhysicalFileSystem.Canonical(path, followFinalLink: false));
+        }
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
+        {
+            return path;
+        }
+    }
+
     public string GameRoot { get; }
     public string UserDirectory { get; }
     public string VirtualDrive => OperatingSystem.IsWindows() ? Path.GetPathRoot(GameRoot)![..2] : "C:";
     public string CurrentDirectory => PublicPath(_current);
 
     private string PublicPath(string relative) => OperatingSystem.IsWindows() ? Path.Combine(GameRoot, relative) : $"{VirtualDrive}\\{relative.Replace(Path.DirectorySeparatorChar, '\\')}";
-    private static bool Same(string a, string b) => string.Equals(a, b, comparisonType: StringComparison.OrdinalIgnoreCase);
-    private static bool Within(string parent, string child) => child.StartsWith(Path.TrimEndingDirectorySeparator(parent) + Path.DirectorySeparatorChar, comparisonType: StringComparison.OrdinalIgnoreCase);
 
+    private static bool Same(string a, string b)
+        => string.Equals(PhysicalFileSystem.FormC(a), PhysicalFileSystem.FormC(b), comparisonType: StringComparison.OrdinalIgnoreCase);
+
+    private static bool Within(string parent, string child)
+    {
+        string foldedParent = PhysicalFileSystem.FormC(Path.TrimEndingDirectorySeparator(parent)) + Path.DirectorySeparatorChar;
+        return PhysicalFileSystem.FormC(child).StartsWith(foldedParent, comparisonType: StringComparison.OrdinalIgnoreCase);
+    }
+
+    // A link inside a layer is refused, and so is a layer root that is itself a link.
+    // An ancestor of the root is the operating system's layout. On macOS and on
+    // iOS, /var is a link to /private/var, and a layer under /var/folders or
+    // /var/mobile/Containers is a normal directory.
     private static void RejectLink(string path)
     {
-        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+        if (IsLink(path))
         {
             throw new UnauthorizedAccessException($"Links are outside the virtual drive: {path}");
         }
     }
 
-    private static void EnsureDirectory(string path)
+    // Windows reads the reparse bit with GetFileAttributesW. That one call
+    // returns the bit of the name itself, including a dangling link, and it
+    // does not throw. A missing name comes back invalid and is not a link. A
+    // dangling junction keeps the bit. Unix reads LinkTarget and does not call
+    // GetAttributes. File.GetAttributes throws for a missing name, and a caught
+    // throw is still a gameplay fault, so this path does not call it.
+    // File.GetAttributes on Unix checks the group and throws OverflowException
+    // for a root-owned directory on the iOS simulator, so this path stays off
+    // that call too.
+    private static bool IsLink(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            uint attributes = GetFileAttributesW(path);
+            return attributes != 0xFFFF_FFFF && (attributes & 0b0100_0000_0000) != 0;
+        }
+
+        try
+        {
+            return new DirectoryInfo(path).LinkTarget is not null || new FileInfo(path).LinkTarget is not null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or OverflowException)
+        {
+            return false;
+        }
+    }
+
+    private void EnsureDirectory(string path)
     {
         string? parent = Path.GetDirectoryName(path);
         if (parent is not null)
@@ -62,20 +118,34 @@ public sealed class LayeredFileSystem : IFileSystem
             EnsureDirectory(parent);
         }
 
-        if (Directory.Exists(path))
+        if (IsLink(path))
         {
-            RejectLink(path);
+            if (LiesInLayer(path))
+            {
+                RejectLink(path);
+            }
+
             return;
         }
+
+        if (Directory.Exists(path))
+        {
+            return;
+        }
+
         _ = Directory.CreateDirectory(path);
     }
+
+    private bool LiesInLayer(string path)
+        => Same(path, GameRoot) || Within(GameRoot, child: path)
+            || Same(path, UserDirectory) || Within(UserDirectory, child: path);
 
     private void Snapshot(string directory, string relative)
     {
         _rootTree[relative] = directory;
         foreach (string entry in Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal))
         {
-            if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
+            if (IsLink(entry))
             {
                 continue;
             }
@@ -98,9 +168,128 @@ public sealed class LayeredFileSystem : IFileSystem
         }
     }
 
+    // A fully qualified path that already lies inside a stored root spelling
+    // skips the link walk. A game-root remainder takes the install snapshot
+    // spelling. A name the snapshot does not hold keeps the given spelling, so
+    // a link stays in the path. The user directory lists its remainder live,
+    // and a link stops that listing. Any other fully qualified path is
+    // followed only until it matches a canonical root. The unconsumed parts
+    // then take the listed spelling in the same way. A relative path stays
+    // lexical. The longer canonical root wins. When the two roots have the
+    // same length, the user root wins.
+    private string AdoptExternal(string path)
+    {
+        if (!Path.IsPathFullyQualified(path))
+        {
+            return path;
+        }
+
+        string full;
+        try
+        {
+            full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        }
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
+        {
+            return path;
+        }
+
+        if (Same(full, GameRoot) || Within(GameRoot, child: full))
+        {
+            return StoredGamePath(full);
+        }
+
+        if (Same(full, UserDirectory) || Within(UserDirectory, child: full))
+        {
+            return ListInside(UserDirectory, full);
+        }
+
+        bool userFirst = _canonicalUserDirectory.Length >= _canonicalGameRoot.Length;
+        string? adopted;
+        try
+        {
+            adopted = userFirst
+                ? PhysicalFileSystem.CanonicalUntilRoot(full, firstCanonical: _canonicalUserDirectory, firstStored: UserDirectory, secondCanonical: _canonicalGameRoot, secondStored: GameRoot)
+                : PhysicalFileSystem.CanonicalUntilRoot(full, firstCanonical: _canonicalGameRoot, firstStored: GameRoot, secondCanonical: _canonicalUserDirectory, secondStored: UserDirectory);
+        }
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
+        {
+            return path;
+        }
+
+        return adopted ?? path;
+    }
+
+    private static string ListInside(string stored, string full)
+    {
+        try
+        {
+            return PhysicalFileSystem.ListedWithin(stored, path: full);
+        }
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
+        {
+            return full;
+        }
+    }
+
+    // The install snapshot already holds the listed spelling of the game root.
+    // A path lexically inside that root takes the snapshot spelling of each
+    // part the snapshot holds. A name it does not hold keeps the given
+    // spelling, so a link stays in the path for the layer walk. A form C
+    // length change falls back to a live listing, and that listing stops at a
+    // link.
+    private string StoredGamePath(string full)
+    {
+        if (Same(full, GameRoot))
+        {
+            return GameRoot;
+        }
+
+        if (!LengthStable(GameRoot, full) || full.Length <= GameRoot.Length || !IsSeparator(full[GameRoot.Length]))
+        {
+            return ListInside(GameRoot, full);
+        }
+
+        string relative = full[(GameRoot.Length + 1)..];
+        string? stored = _rootTree.GetValueOrDefault(relative);
+        if (stored is not null)
+        {
+            return stored;
+        }
+
+        string[] parts = relative.Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+        string prefix = "";
+        string storedFull = GameRoot;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string next = prefix.Length == 0 ? parts[i] : Path.Combine(prefix, parts[i]);
+            string? found = _rootTree.GetValueOrDefault(next);
+            if (found is null)
+            {
+                for (int j = i; j < parts.Length; j++)
+                {
+                    storedFull = Path.Combine(storedFull, parts[j]);
+                }
+
+                return storedFull;
+            }
+
+            storedFull = found;
+            prefix = found.Length > GameRoot.Length ? found[(GameRoot.Length + 1)..] : "";
+        }
+
+        return storedFull;
+    }
+
+    private static bool LengthStable(string root, string full)
+        => PhysicalFileSystem.FormC(root).Length == root.Length && PhysicalFileSystem.FormC(full).Length == full.Length;
+
+    private static bool IsSeparator(char value) => value == Path.DirectorySeparatorChar || value == Path.AltDirectorySeparatorChar;
+
     private string Relative(string path)
     {
         path = path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+        path = AdoptExternal(path);
         if (Same(path, GameRoot))
         {
             return "";
@@ -233,7 +422,7 @@ public sealed class LayeredFileSystem : IFileSystem
             _current = relative;
             return true;
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or OverflowException)
         {
             return false;
         }
@@ -267,6 +456,11 @@ public sealed class LayeredFileSystem : IFileSystem
         }
 
         string exact = Path.Combine(directory, part);
+        if (IsLink(exact))
+        {
+            return exact;
+        }
+
         bool exactExists = File.Exists(exact) || Directory.Exists(exact);
         bool caseSensitive = DirectoryCanHoldCaseTwins(directory);
         IEnumerable<string?> names = caseSensitive || !exactExists
@@ -283,9 +477,12 @@ public sealed class LayeredFileSystem : IFileSystem
             ? part
             : OrdinalFirstMatch(listedNames, part: part) ?? (exactExists ? part : null);
 
-    // Windows reports the directory flag. A failed query is treated as able to hold twins, so the
-    // ordinal-first rule still holds. Linux is case sensitive. Other hosts are treated the same
-    // way. The answer is not cached, so a later change is seen on the next lookup.
+    // Windows asks the directory whether it can hold two spellings. A case-insensitive Windows
+    // directory keeps the caller's spelling. Every other host lists the directory and takes the
+    // stored name, on a case-sensitive volume and on a case-insensitive one. The operating system
+    // is not a guess about the volume. The answer is not cached, so a later change is seen on
+    // the next lookup. A failed Windows query is treated as able to hold twins, so the
+    // ordinal-first rule still holds.
     private static bool DirectoryCanHoldCaseTwins(string directory)
         => !OperatingSystem.IsWindows() || WindowsDirectoryIsCaseSensitive(directory);
 
@@ -323,6 +520,9 @@ public sealed class LayeredFileSystem : IFileSystem
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
 
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "GetFileAttributesW")]
+    private static extern uint GetFileAttributesW(string fileName);
+
     // The ordinal-first of the names that match part, ignoring case. "B.txt" wins over "b.txt".
     private static string? OrdinalFirstMatch(IEnumerable<string?> names, string part)
         => names.Order(StringComparer.Ordinal).FirstOrDefault(name => name is not null && Same(name, part));
@@ -330,7 +530,7 @@ public sealed class LayeredFileSystem : IFileSystem
     // One path per case-insensitive file name. The ordinal-first path wins. A later twin is skipped.
     private static IReadOnlyList<string> OrdinalFirstEntries(IEnumerable<string> entries)
     {
-        HashSet<string> seen = [with(StringComparer.OrdinalIgnoreCase)];
+        HashSet<string> seen = [with(HostNameComparer.OrdinalIgnoreCase)];
         List<string> kept = [];
         foreach (string entry in entries.Order(StringComparer.Ordinal))
         {
@@ -416,19 +616,26 @@ public sealed class LayeredFileSystem : IFileSystem
         bool create = mode == FileOpenMode.Create;
         FileAccess access = create ? FileAccess.ReadWrite : ((int)mode & 3) switch { 0 => FileAccess.Read, 1 => FileAccess.Write, 2 => FileAccess.ReadWrite, _ => throw new ArgumentException("Invalid open mode.") };
         string target;
-        if (access == FileAccess.Read)
+        try
         {
-            target = ReadLocation(relative) ?? throw new FileNotFoundException(path);
-        }
-        else
-        {
-            target = WriteLocation(relative);
-            EnsureDirectory(Path.GetDirectoryName(target)!);
-            if (!create && !File.Exists(target))
+            if (access == FileAccess.Read)
             {
-                File.Copy(ReadLocation(relative) ?? throw new FileNotFoundException(path), destFileName: target);
-                File.SetAttributes(target, fileAttributes: File.GetAttributes(target) & ~FileAttributes.ReadOnly);
+                target = ReadLocation(relative) ?? throw new FileNotFoundException(path);
             }
+            else
+            {
+                target = WriteLocation(relative);
+                EnsureDirectory(Path.GetDirectoryName(target)!);
+                if (!create && !File.Exists(target))
+                {
+                    File.Copy(ReadLocation(relative) ?? throw new FileNotFoundException(path), destFileName: target);
+                    File.SetAttributes(target, fileAttributes: File.GetAttributes(target) & ~FileAttributes.ReadOnly);
+                }
+            }
+        }
+        catch (OverflowException error)
+        {
+            throw new IOException(error.Message, innerException: error);
         }
         return new FileStream(target, mode: create ? FileMode.Create : FileMode.Open, access,
             share: ((int)mode & 0xF0) == (int)FileOpenMode.ShareDenyWrite ? FileShare.Read : FileShare.ReadWrite);
@@ -445,7 +652,7 @@ public sealed class LayeredFileSystem : IFileSystem
         {
             return ReadLocation(relative) is { } found && File.Exists(found);
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or OverflowException)
         {
             return false;
         }
@@ -462,7 +669,7 @@ public sealed class LayeredFileSystem : IFileSystem
         {
             return ReadLocation(relative) is { } found && Directory.Exists(found);
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or OverflowException)
         {
             return false;
         }
@@ -475,7 +682,7 @@ public sealed class LayeredFileSystem : IFileSystem
             action();
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or OverflowException)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
             return false;
@@ -527,7 +734,7 @@ public sealed class LayeredFileSystem : IFileSystem
             string? found = ReadLocation(relative);
             return found is null ? "none" : Same(GameRoot, UserDirectory) ? "single" : Within(UserDirectory, child: found) || Same(UserDirectory, found) ? "user" : "root";
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or ArgumentOutOfRangeException or UnauthorizedAccessException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or ArgumentOutOfRangeException or UnauthorizedAccessException or OverflowException)
         {
             return "none";
         }
@@ -557,7 +764,7 @@ public sealed class LayeredFileSystem : IFileSystem
         {
             return ReadLocation(relative) is { } found ? (int)File.GetAttributes(found) : -1;
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or OverflowException)
         {
             return -1;
         }
@@ -576,7 +783,7 @@ public sealed class LayeredFileSystem : IFileSystem
         {
             return ReadLocation(relative) is { } found ? RtlFileTime.LastWriteTime(found) : null;
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or IOException or ArgumentOutOfRangeException or UnauthorizedAccessException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or IOException or ArgumentOutOfRangeException or UnauthorizedAccessException or OverflowException)
         {
             return null;
         }
@@ -589,7 +796,7 @@ public sealed class LayeredFileSystem : IFileSystem
             return [];
         }
 
-        Dictionary<string, string> merged = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, string> merged = [with(HostNameComparer.OrdinalIgnoreCase)];
         foreach (KeyValuePair<string, string> pair in Same(GameRoot, UserDirectory) ? [] : _rootTree)
         {
             if (pair.Key.Length > 0 && Same(Path.GetDirectoryName(pair.Key) ?? "", relative))
@@ -603,7 +810,7 @@ public sealed class LayeredFileSystem : IFileSystem
         {
             overlay = UserLocation(relative);
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or OverflowException)
         {
             overlay = null;
         }
@@ -616,7 +823,7 @@ public sealed class LayeredFileSystem : IFileSystem
             {
                 overlayEntries = OrdinalFirstEntries(Directory.EnumerateFileSystemEntries(overlay));
             }
-            catch (Exception error) when (error is DirectoryNotFoundException or IOException or UnauthorizedAccessException)
+            catch (Exception error) when (error is DirectoryNotFoundException or IOException or UnauthorizedAccessException or OverflowException)
             {
                 overlayEntries = [];
             }
@@ -625,14 +832,14 @@ public sealed class LayeredFileSystem : IFileSystem
             {
                 try
                 {
-                    if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
+                    if (IsLink(entry))
                     {
                         continue;
                     }
 
                     merged[Path.GetFileName(entry)] = entry;
                 }
-                catch (Exception error) when (error is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException)
+                catch (Exception error) when (error is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException or OverflowException)
                 {
                     // The name vanished while it was being listed. A refused link is not an entry.
                 }
@@ -653,7 +860,7 @@ public sealed class LayeredFileSystem : IFileSystem
                 int size = isDirectory ? 0 : unchecked((int)new FileInfo(path).Length);
                 listed.Add(new RtlFileEntry(Path.GetFileName(path), Size: size, Attribute: (int)File.GetAttributes(path), Modified: RtlFileTime.LastWriteTime(path)));
             }
-            catch (Exception error) when (error is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException)
+            catch (Exception error) when (error is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException or OverflowException)
             {
                 // A deleted file's stamp is not a valid file time. A refused link is not an entry. Skip that entry.
             }

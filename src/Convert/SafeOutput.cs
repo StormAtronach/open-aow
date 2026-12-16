@@ -1,3 +1,5 @@
+using Aow.Rtl.Host;
+
 namespace Aow.Convert;
 
 /// <summary>
@@ -8,78 +10,107 @@ namespace Aow.Convert;
 /// </summary>
 public static class SafeOutput
 {
-    // Canonical full paths compare ordinally outside Windows. Resolve puts each
-    // part in its on-disk case first through its own listing walk, so the ordinal
-    // rule holds on a case-insensitive macOS volume and on a case-sensitive one
-    // alike, with no volume probe. Two names that differ in case and both exist
-    // stay two files. The game ExpandPath shortcut returns a spelling that
-    // exists as spelled, and on a case-insensitive volume an alias spelling
-    // exists too, so it never lands in the case of the file on disk here.
-    private static readonly StringComparison s_pathComparison =
-        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
+    // Resolved paths take the listed spelling of each existing part. Two names
+    // that both exist and differ in case stay two files. A tail that no listing
+    // holds compares ignoring case on every host, so two new outputs that differ
+    // only in case are one output. On a case-sensitive volume that refusal is
+    // wider than the volume. A precomposed name and a canonically equivalent
+    // decomposed name are one name. The walk follows a link and then lists the
+    // parts of the target, including a link above the first real directory. A
+    // dangling final link resolves by its target text. More than 40 link steps
+    // is refused and the path is named. A cycle reaches that same bound. On
+    // macOS and on iOS, /var is a link to /private/var, and a path under
+    // /var/folders or /var/mobile/Containers comes back under /private. That
+    // canonical path is what makes an output that is the input under another
+    // name collide.
     /// <summary>The full path with every symbolic link along it resolved.</summary>
-    public static string Resolve(string path)
+    public static string Resolve(string path) => PhysicalFileSystem.Canonical(path, followFinalLink: true);
+
+    public static bool SamePath(string a, string b) => Compare(Resolve(a), right: Resolve(b), whole: true);
+
+    private static string Fold(string path) => PhysicalFileSystem.FormC(path);
+
+    /// <summary>Whether one directory tree contains the other.</summary>
+    public static bool Overlaps(string a, string b) => Compare(Resolve(a), right: Resolve(b), whole: false);
+
+    private static bool Compare(string left, string right, bool whole)
     {
-        string full = Path.GetFullPath(path);
-        string root = Path.GetPathRoot(full) ?? "";
-        string current = root;
-        foreach (string part in full[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
+        if (!string.Equals(Fold(Path.GetPathRoot(left) ?? ""), Fold(Path.GetPathRoot(right) ?? ""), comparisonType: StringComparison.OrdinalIgnoreCase))
         {
-            current = Path.Combine(current, ListedName(current, part));
-            FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
-            if (info.Exists && info.LinkTarget is not null && info.ResolveLinkTarget(true) is { } target)
+            return false;
+        }
+
+        string[] leftParts = Parts(left);
+        string[] rightParts = Parts(right);
+        if (whole && leftParts.Length != rightParts.Length)
+        {
+            return false;
+        }
+
+        int count = whole ? leftParts.Length : Math.Min(leftParts.Length, rightParts.Length);
+        int leftUnlisted = FirstUnlisted(left, parts: leftParts);
+        int rightUnlisted = FirstUnlisted(right, parts: rightParts);
+        for (int i = 0; i < count; i++)
+        {
+            StringComparison comparison = i >= leftUnlisted || i >= rightUnlisted
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+            if (!string.Equals(Fold(leftParts[i]), Fold(rightParts[i]), comparisonType: comparison))
             {
-                current = target.FullName;
+                return false;
             }
         }
 
-        return current.TrimEnd(Path.DirectorySeparatorChar);
+        return true;
     }
 
-    // The name of part in the listing of its parent: an entry with the exact
-    // spelling first, then the first entry that matches in another case in
-    // ordinal order. A parent that is missing or does not list keeps the
-    // given spelling.
-    private static string ListedName(string parent, string part)
+    private static string[] Parts(string path)
     {
-        if (!Directory.Exists(parent))
+        string root = Path.GetPathRoot(path) ?? "";
+        return path.Length <= root.Length
+            ? []
+            : path[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private static int FirstUnlisted(string resolved, string[] parts)
+    {
+        string current = Path.GetPathRoot(resolved) ?? "";
+        for (int i = 0; i < parts.Length; i++)
         {
-            return part;
+            if (!ListingHolds(current, part: parts[i]))
+            {
+                return i;
+            }
+
+            current = Path.Combine(current, parts[i]);
+        }
+
+        return parts.Length;
+    }
+
+    private static bool ListingHolds(string directory, string part)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return false;
         }
 
         try
         {
-            string? twin = null;
-            foreach (string entry in Directory.EnumerateFileSystemEntries(parent).Order(comparer: StringComparer.Ordinal))
+            foreach (string? name in Directory.EnumerateFileSystemEntries(directory).Select(Path.GetFileName))
             {
-                string name = Path.GetFileName(entry);
-                if (string.Equals(name, part, comparisonType: StringComparison.Ordinal))
+                if (name is not null && string.Equals(PhysicalFileSystem.FormC(name), Fold(part), comparisonType: StringComparison.Ordinal))
                 {
-                    return name;
-                }
-
-                if (twin is null && string.Equals(name, part, comparisonType: StringComparison.OrdinalIgnoreCase))
-                {
-                    twin = name;
+                    return true;
                 }
             }
 
-            return twin ?? part;
+            return false;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
         {
-            return part;
+            return false;
         }
-    }
-
-    public static bool SamePath(string a, string b) => string.Equals(Resolve(a), Resolve(b), comparisonType: s_pathComparison);
-
-    /// <summary>Whether one directory tree contains the other.</summary>
-    public static bool Overlaps(string a, string b)
-    {
-        string x = Resolve(a) + Path.DirectorySeparatorChar, y = Resolve(b) + Path.DirectorySeparatorChar;
-        return x.StartsWith(y, comparisonType: s_pathComparison) || y.StartsWith(x, comparisonType: s_pathComparison);
     }
 
     public static string? CheckFile(string input, string output, bool overwrite)

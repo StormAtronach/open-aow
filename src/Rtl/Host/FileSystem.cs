@@ -1,4 +1,6 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Aow.Rtl.Host;
 
@@ -23,6 +25,17 @@ public interface IFileSystem
         }
 
         string first = ExpandPath(baseFile), second = ExpandPath(destination);
+        try
+        {
+            // Two spellings of one path enter here once. Later compares stay lexical.
+            first = PhysicalFileSystem.Canonical(first, followFinalLink: false);
+            second = PhysicalFileSystem.Canonical(second, followFinalLink: false);
+        }
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
+
         return !string.Equals(Path.GetPathRoot(first), Path.GetPathRoot(second), comparisonType: StringComparison.OrdinalIgnoreCase)
             ? destination
             : Path.GetRelativePath(Path.GetDirectoryName(first) ?? CurrentDirectory, path: second).Replace(Path.DirectorySeparatorChar, '\\');
@@ -137,79 +150,353 @@ public sealed class PhysicalFileSystem : IFileSystem
             return full;
         }
 
-        // A path that exists exactly as spelled needs no case walk.
-        if (File.Exists(full) || Directory.Exists(full))
-        {
-            return full;
-        }
-
+        // The directory listing is the case source. File.Exists is true for a
+        // different spelling on a case-insensitive volume, so it is not an
+        // exact-case test. A case-sensitive APFS volume and a case-insensitive
+        // Linux mount both take the name the listing stores.
         string resolved = Resolve(full);
         return full.EndsWith(Path.DirectorySeparatorChar) && !resolved.EndsWith(Path.DirectorySeparatorChar)
             ? resolved + Path.DirectorySeparatorChar
             : resolved;
     }
 
-    // The game writes its paths in the case of its data, and a case-sensitive filesystem
-    // holds them in another case (an upper-cased search path over a lower-case root).
-    // Each part that exists takes the case of the entry on disk, an exact-case entry
-    // first. A listing that fails keeps the given part, so a probe stays a probe.
+    // The stored name of one part. Both sides fold to Unicode form C before the
+    // ordinal compare, so canonically equivalent spellings are one name. The
+    // names are one directory listing, so the operating system is not a guess
+    // about case sensitivity. An exact spelling wins. Otherwise the ordinal-first
+    // form C match wins, then the ordinal-first ignore-case twin. A part the
+    // listing does not hold keeps the spelling the caller gave.
+    internal static string ListedName(string part, IEnumerable<string?> names)
+    {
+        string foldedPart = FormC(part);
+        string? composed = null;
+        string? twin = null;
+        foreach (string? name in names)
+        {
+            if (name is null)
+            {
+                continue;
+            }
+
+            if (string.Equals(name, part, comparisonType: StringComparison.Ordinal))
+            {
+                return name;
+            }
+
+            string folded = FormC(name);
+            if (string.Equals(folded, foldedPart, comparisonType: StringComparison.Ordinal))
+            {
+                if (composed is null || string.CompareOrdinal(name, composed) < 0)
+                {
+                    composed = name;
+                }
+            }
+            else if (string.Equals(folded, foldedPart, comparisonType: StringComparison.OrdinalIgnoreCase)
+                && (twin is null || string.CompareOrdinal(name, twin) < 0))
+            {
+                twin = name;
+            }
+        }
+
+        return composed ?? twin ?? part;
+    }
+
+    // Unicode form C. The process runs with invariant globalization, so
+    // String.Normalize returns the text unchanged. The tables are Unicode 17.0.0.
+    // A string whose units are all below U+0300 is already form C. That path
+    // does not load the tables.
+    public static string FormC(string text)
+    {
+        foreach (char unit in text)
+        {
+            if (unit >= '\u0300')
+            {
+                return FoldMarked(text);
+            }
+        }
+
+        return text;
+    }
+
+    // A separate method, so an ASCII name does not initialize the form C tables.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string FoldMarked(string text) => UnicodeFormC.Fold(text);
+
+    // The game writes its paths in the case of its data. The volume stores a
+    // part in the case of its directory entry. Each part that exists takes
+    // that case. A listing that fails keeps the given part, so a probe stays a
+    // probe. The walk does not follow a symbolic link, so an ancestor such as
+    // /var stays the path the caller gave.
     private string Resolve(string full)
     {
         string current = Path.GetPathRoot(full)!;
         foreach (string part in full[current.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
         {
-            string? match = null;
+            string? stored = null;
             if (Directory.Exists(current))
             {
                 try
                 {
-                    string? twin = null;
-                    foreach (string entry in Directory.EnumerateFileSystemEntries(current))
-                    {
-                        string name = Path.GetFileName(entry);
-                        if (string.Equals(name, part, comparisonType: StringComparison.Ordinal))
-                        {
-                            match = entry;
-                            break;
-                        }
-
-                        // No exact spelling. The fallback twin is the
-                        // ordinal-first case-insensitive name.
-                        if (string.Equals(name, part, comparisonType: StringComparison.OrdinalIgnoreCase)
-                            && (twin is null || CompareOrdinal(name, Path.GetFileName(twin)) < 0))
-                        {
-                            twin = entry;
-                        }
-                    }
-
-                    match ??= twin;
+                    stored = ListedName(part, names: Directory.EnumerateFileSystemEntries(current).Select(Path.GetFileName));
                 }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or OverflowException)
                 {
                     HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
-                    match = null;
+                    stored = null;
                 }
             }
 
-            current = match ?? Path.Combine(current, part);
+            current = Path.Combine(current, stored ?? part);
         }
+
         return current;
     }
 
-    // Ordinal order of two names, code unit by code unit.
-    private static int CompareOrdinal(string a, string b)
+    // The canonical spelling of one path. Existing ancestors that are links are
+    // resolved, and each part takes the name the listing stores. The final
+    // component is followed only when followFinalLink is true. A dangling final
+    // link then resolves by its target text, and the parts of that target go
+    // back through the listing. More than 40 link steps is refused and the
+    // original path is named. A cycle reaches that same bound. A listing that
+    // fails keeps the given part.
+    public static string Canonical(string path, bool followFinalLink)
     {
-        for (int i = 0; i < Math.Min(a.Length, b.Length); i++)
+        string full = Path.GetFullPath(path);
+        return Walk(full, followFinalLink: followFinalLink, origin: full, steps: 0);
+    }
+
+    // The failures a canonical walk turns into the lexical path. ListPart and
+    // LinkText already catch OverflowException and keep the given part. Callers
+    // still catch that exception, so a failure outside those two stays fail-closed.
+    public static bool IsCanonicalFailure(Exception error)
+        => error is IOException or UnauthorizedAccessException or ArgumentException
+            or NotSupportedException or PathTooLongException or OverflowException;
+
+    private const int MaxLinkSteps = 40;
+
+    private static int NextLinkStep(int steps, string origin)
+    {
+        int next = steps + 1;
+        return next > MaxLinkSteps
+            ? throw new IOException($"The path follows more than 40 link steps: {origin}")
+            : next;
+    }
+
+    private static string Walk(string full, bool followFinalLink, string origin, int steps)
+    {
+        string root = Path.GetPathRoot(full) ?? "";
+        string current = root;
+        string[] parts = full.Length <= root.Length
+            ? []
+            : full[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < parts.Length; i++)
         {
-            int difference = a[i] - b[i];
-            if (difference != 0)
+            current = Path.Combine(current, ListPart(current, part: parts[i]));
+            string? link = LinkText(current);
+            if (link is null)
             {
-                return difference;
+                continue;
             }
+
+            if (i == parts.Length - 1 && !followFinalLink)
+            {
+                break;
+            }
+
+            string parent = Path.GetDirectoryName(current) ?? current;
+            string target = Path.IsPathFullyQualified(link) ? link : Path.GetFullPath(link, basePath: parent);
+            // A missing target stays the link path when the caller asked for
+            // ancestors only. The link remains in the path for the layer to refuse.
+            if (!followFinalLink && !Directory.Exists(target))
+            {
+                continue;
+            }
+
+            steps = NextLinkStep(steps, origin);
+
+            for (int j = i + 1; j < parts.Length; j++)
+            {
+                target = Path.Combine(target, parts[j]);
+            }
+
+            return Walk(Path.GetFullPath(target), followFinalLink: followFinalLink, origin: origin, steps: steps);
         }
 
-        return a.Length - b.Length;
+        return current.Length <= root.Length ? current : current.TrimEnd(Path.DirectorySeparatorChar);
     }
+
+    private static string ListPart(string directory, string part)
+    {
+        try
+        {
+            return Directory.Exists(directory)
+                ? ListedName(part, names: Directory.EnumerateFileSystemEntries(directory).Select(Path.GetFileName))
+                : part;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or OverflowException)
+        {
+            return part;
+        }
+    }
+
+    // LinkTarget reports the link itself, including a dangling link, and does
+    // not require the target to exist.
+    private static string? LinkText(string path)
+    {
+        try
+        {
+            string? target = new DirectoryInfo(path).LinkTarget ?? new FileInfo(path).LinkTarget;
+            return string.IsNullOrEmpty(target) ? null : target;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or OverflowException)
+        {
+            return null;
+        }
+    }
+
+    // Follows links until the accumulated path equals one canonical root, then
+    // appends the unconsumed parts to that root's stored spelling. Each of
+    // those parts takes the listed name until a link, and the link plus the
+    // parts after it stay as given. The first pair is the preferred root. A
+    // link at the matched root is not followed. More than 40 link steps throws.
+    // No matching root returns null.
+    public static string? CanonicalUntilRoot(
+        string path,
+        string firstCanonical,
+        string firstStored,
+        string secondCanonical,
+        string secondStored)
+    {
+        string full = Path.GetFullPath(path);
+        return WalkUntilRoot(
+            full,
+            origin: full,
+            steps: 0,
+            firstCanonical: firstCanonical,
+            firstStored: firstStored,
+            secondCanonical: secondCanonical,
+            secondStored: secondStored);
+    }
+
+    private static string? WalkUntilRoot(
+        string full,
+        string origin,
+        int steps,
+        string firstCanonical,
+        string firstStored,
+        string secondCanonical,
+        string secondStored)
+    {
+        string root = Path.GetPathRoot(full) ?? "";
+        string current = root;
+        string[] parts = full.Length <= root.Length
+            ? []
+            : full[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            current = Path.Combine(current, ListPart(current, part: parts[i]));
+            if (SameCanonical(current, firstCanonical))
+            {
+                return AppendRest(firstStored, parts, start: i + 1);
+            }
+
+            if (SameCanonical(current, secondCanonical))
+            {
+                return AppendRest(secondStored, parts, start: i + 1);
+            }
+
+            string? link = LinkText(current);
+            if (link is null)
+            {
+                continue;
+            }
+
+            string parent = Path.GetDirectoryName(current) ?? current;
+            string target = Path.IsPathFullyQualified(link) ? link : Path.GetFullPath(link, basePath: parent);
+            steps = NextLinkStep(steps, origin);
+
+            for (int j = i + 1; j < parts.Length; j++)
+            {
+                target = Path.Combine(target, parts[j]);
+            }
+
+            return WalkUntilRoot(
+                Path.GetFullPath(target),
+                origin: origin,
+                steps: steps,
+                firstCanonical: firstCanonical,
+                firstStored: firstStored,
+                secondCanonical: secondCanonical,
+                secondStored: secondStored);
+        }
+
+        return null;
+    }
+
+    private static bool SameCanonical(string left, string right)
+        => string.Equals(
+            FormC(Path.TrimEndingDirectorySeparator(left)),
+            FormC(Path.TrimEndingDirectorySeparator(right)),
+            comparisonType: StringComparison.OrdinalIgnoreCase);
+
+    // The stored root spelling plus the listed name of each later part. A link
+    // stops the listing. The link and everything after it stay in the path.
+    public static string ListedWithin(string storedRoot, string path)
+    {
+        string[] given = SplitParts(path);
+        return AppendRest(storedRoot, parts: given, start: SplitParts(storedRoot).Length);
+    }
+
+    private static string[] SplitParts(string path)
+    {
+        string root = Path.GetPathRoot(path) ?? "";
+        return path.Length <= root.Length
+            ? []
+            : path[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private static string AppendRest(string stored, string[] parts, int start)
+    {
+        string current = stored;
+        for (int i = start; i < parts.Length; i++)
+        {
+            if (StopsListing(current))
+            {
+                for (int j = i; j < parts.Length; j++)
+                {
+                    current = Path.Combine(current, parts[j]);
+                }
+
+                return current;
+            }
+
+            current = Path.Combine(current, ListPart(current, part: parts[i]));
+        }
+
+        return current;
+    }
+
+    // A link is not a directory to list. LinkTarget covers a symbolic link and
+    // a junction that has link text. Windows then reads the reparse bit, the
+    // same check the layer uses for a reparse point with no link text.
+    private static bool StopsListing(string path)
+    {
+        if (LinkText(path) is not null)
+        {
+            return true;
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        uint attributes = GetFileAttributesW(path);
+        return attributes != 0xFFFF_FFFF && (attributes & 0b0100_0000_0000) != 0;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "GetFileAttributesW")]
+    private static extern uint GetFileAttributesW(string fileName);
 
     // A drive root folds A through Z. Those letters are the case a root uses.
     private static bool SameRoot(string left, string right)
@@ -267,7 +554,7 @@ public sealed class PhysicalFileSystem : IFileSystem
             action();
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or OverflowException)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
             return false;
@@ -297,7 +584,7 @@ public sealed class PhysicalFileSystem : IFileSystem
         {
             return (int)File.GetAttributes(full);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or OverflowException)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
             return -1;
@@ -305,7 +592,24 @@ public sealed class PhysicalFileSystem : IFileSystem
     }
 
     public int SetAttributes(string path, int attributes) => Attempt(() => File.SetAttributes(ExpandPath(path), fileAttributes: (FileAttributes)attributes)) ? 0 : -1;
-    public DateTime? LastWriteTime(string path) => FileExists(path) ? RtlFileTime.LastWriteTime(ExpandPath(path)) : null;
+
+    public DateTime? LastWriteTime(string path)
+    {
+        if (!FileExists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return RtlFileTime.LastWriteTime(ExpandPath(path));
+        }
+        catch (OverflowException error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            return null;
+        }
+    }
 
     public IEnumerable<RtlFileEntry> Enumerate(string directory)
     {
@@ -314,10 +618,64 @@ public sealed class PhysicalFileSystem : IFileSystem
             yield break;
         }
 
-        foreach (string path in Directory.EnumerateFileSystemEntries(ExpandPath(directory)))
+        using IEnumerator<string> enumerator = OpenEntries(ExpandPath(directory));
+        while (MoveNextEntry(enumerator, out string path))
+        {
+            if (TryReadEntry(path, out RtlFileEntry entry))
+            {
+                yield return entry;
+            }
+        }
+    }
+
+    private static IEnumerator<string> OpenEntries(string directory)
+    {
+        try
+        {
+            return Directory.EnumerateFileSystemEntries(directory).GetEnumerator();
+        }
+        catch (OverflowException error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            return Enumerable.Empty<string>().GetEnumerator();
+        }
+    }
+
+    private static bool MoveNextEntry(IEnumerator<string> enumerator, out string path)
+    {
+        try
+        {
+            if (!enumerator.MoveNext())
+            {
+                path = "";
+                return false;
+            }
+
+            path = enumerator.Current;
+            return true;
+        }
+        catch (OverflowException error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            path = "";
+            return false;
+        }
+    }
+
+    private static bool TryReadEntry(string path, out RtlFileEntry entry)
+    {
+        try
         {
             FileAttributes attribute = File.GetAttributes(path);
-            yield return new(Path.GetFileName(path), Size: (attribute & FileAttributes.Directory) != 0 ? 0 : unchecked((int)new FileInfo(path).Length), Attribute: (int)attribute, Modified: RtlFileTime.LastWriteTime(path));
+            int size = (attribute & FileAttributes.Directory) != 0 ? 0 : unchecked((int)new FileInfo(path).Length);
+            entry = new(Path.GetFileName(path), Size: size, Attribute: (int)attribute, Modified: RtlFileTime.LastWriteTime(path));
+            return true;
+        }
+        catch (OverflowException error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            entry = default;
+            return false;
         }
     }
 }
