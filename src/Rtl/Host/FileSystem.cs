@@ -272,6 +272,16 @@ public sealed class PhysicalFileSystem : IFileSystem
         => error is IOException or UnauthorizedAccessException or ArgumentException
             or NotSupportedException or PathTooLongException or OverflowException;
 
+    private const int MaxLinkSteps = 40;
+
+    private static int NextLinkStep(int steps, string origin)
+    {
+        int next = steps + 1;
+        return next > MaxLinkSteps
+            ? throw new IOException($"The path follows more than 40 link steps: {origin}")
+            : next;
+    }
+
     private static string Walk(string full, bool followFinalLink, string origin, int steps)
     {
         string root = Path.GetPathRoot(full) ?? "";
@@ -302,11 +312,7 @@ public sealed class PhysicalFileSystem : IFileSystem
                 continue;
             }
 
-            steps++;
-            if (steps > 40)
-            {
-                throw new IOException($"The path follows more than 40 link steps: {origin}");
-            }
+            steps = NextLinkStep(steps, origin);
 
             for (int j = i + 1; j < parts.Length; j++)
             {
@@ -407,11 +413,7 @@ public sealed class PhysicalFileSystem : IFileSystem
 
             string parent = Path.GetDirectoryName(current) ?? current;
             string target = Path.IsPathFullyQualified(link) ? link : Path.GetFullPath(link, basePath: parent);
-            steps++;
-            if (steps > 40)
-            {
-                throw new IOException($"The path follows more than 40 link steps: {origin}");
-            }
+            steps = NextLinkStep(steps, origin);
 
             for (int j = i + 1; j < parts.Length; j++)
             {
