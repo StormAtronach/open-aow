@@ -722,8 +722,14 @@ profile manifest, never a guessed kind.
 CLI output refuses existing destinations unless `--overwrite` is given. It
 replaces only after complete valid serialization. Refuse input/output identity,
 case aliases, overlapping directory trees and resolved symlink collisions.
-A resolved path follows every symbolic link, including one above the file's
-directory, so `/var` and `/private/var` are one directory.
+A resolved path walks to a fixed point. Each part takes the listed case, and
+the parts of a link target go back through that listing. A dangling final
+link resolves by its target text. More than 40 link steps is refused and the
+path is named. A cycle reaches that same bound. A tail that no listing holds
+compares ignoring case on every host, so two new outputs that differ only in
+case are one output, including on a case-sensitive volume. A precomposed name
+and a canonically equivalent decomposed name are one name. `/var` and
+`/private/var` are one directory.
 Normalization writes a separate output, never edits its input in place. Batches
 report completed and failed files without claiming a directory-wide transaction.
 

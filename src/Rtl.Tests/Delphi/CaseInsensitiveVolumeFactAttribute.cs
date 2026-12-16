@@ -15,15 +15,15 @@ public sealed class CaseInsensitiveVolumeFactAttribute : FactAttribute
             return;
         }
 
-        if (!VolumeStoresOneSpelling(out string? failure))
+        string? failure = VolumeStoresOneSpelling();
+        if (failure is not null)
         {
             Skip = failure;
         }
     }
 
-    private static bool VolumeStoresOneSpelling(out string? failure)
+    private static string? VolumeStoresOneSpelling()
     {
-        failure = "A case-insensitive volume is not available on this host. ListedName covers a listing that differs in case.";
         string root = Path.Combine(AppContext.BaseDirectory, "case-probe-" + Guid.NewGuid().ToString("N"));
         string first = Path.Combine(root, "MiXeD");
         string second = Path.Combine(root, "mixed");
@@ -41,19 +41,13 @@ public sealed class CaseInsensitiveVolumeFactAttribute : FactAttribute
                 }
             }
 
-            if (count == 1)
-            {
-                failure = null;
-                return true;
-            }
-
-            failure = "This volume stores both spellings of one name. A case-insensitive volume is not available on this host. ListedName covers a listing that differs in case.";
-            return false;
+            return count == 1
+                ? null
+                : "This volume stores both spellings of one name. A case-insensitive volume is not available on this host. ListedName covers a listing that differs in case.";
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error)
         {
-            failure = "The case probe failed to read this volume. A case-insensitive volume is not available on this host. ListedName covers a listing that differs in case.";
-            return false;
+            return $"{error.GetType().Name}: {error.Message}";
         }
         finally
         {
