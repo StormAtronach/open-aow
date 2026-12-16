@@ -124,7 +124,7 @@ dotnet build OpenAow.slnx -m:1
 dotnet test OpenAow.slnx --no-build -m:1
 ```
 
-`src/Game.Tests/README.md` records the environment for that run. Set `AOW_GAME_ROOT` to the installed game to run the tests that read it. With the variable unset, those tests skip.
+`src/Game.Tests/README.md` records the environment for that run. Set `AOW_GAME_ROOT` to the installed game to run the tests that read it. A test that reads the game root skips when the variable is unset, and the skip names the unset variable. A test skips only for a file it reads. The played saves those tests read live in `testdata/saves`.
 
 ### Linux tests in a container
 

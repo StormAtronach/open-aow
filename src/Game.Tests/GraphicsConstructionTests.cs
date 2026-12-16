@@ -260,11 +260,7 @@ public sealed class GraphicsConstructionTests
     [Fact]
     public void FastLoadStreamUsesOneReadOnlyManagedFile()
     {
-        string directory = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(directory, "OpenAow.slnx")))
-        {
-            directory = Path.GetDirectoryName(directory)!;
-        }
+        string directory = TestData.RepositoryRoot ?? throw new DirectoryNotFoundException(TestData.MissingRootMessage);
 
         string path = Path.Combine(directory, "AGENTS.md");
         FastLoadFileStream stream = new(path);

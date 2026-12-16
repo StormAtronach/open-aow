@@ -36,10 +36,10 @@ public sealed class ValidationTests : FormatsTest
         return GameFiles.Read(GameFiles.Write(GameFiles.Import(bytes, profile: FileProfile.Find("world-hsm")!, kind: "map").Document)).Document;
     }
 
-    [GameFact]
+    [GameFact("Scenario/Custom/Mountain Clash.hsm")]
     public void AValidDocumentHasNoFindings() => Assert.Empty(DocumentValidation.Run(Map(), validators: [new PlayerSlotValidator()]));
 
-    [GameFact]
+    [GameFact("Scenario/Custom/Mountain Clash.hsm")]
     public void ADanglingReferenceIsLocatedAndNamesItsDomain()
     {
         byte[] text = [.. GameFiles.Write(Map())];
@@ -53,7 +53,7 @@ public sealed class ValidationTests : FormatsTest
         Assert.StartsWith("edited.hsm:12:22 E_REFERENCE root.CurrentPlayer\n", finding.ToString());
     }
 
-    [GameFact]
+    [GameFact("Scenario/Custom/Mountain Clash.hsm")]
     public void RemovingAReferencedChildIsRefusedAtTheReference()
     {
         JsonObject document = Map();
@@ -65,7 +65,7 @@ public sealed class ValidationTests : FormatsTest
         Assert.Equal("root.CurrentPlayer", finding.Path);
     }
 
-    [GameFact]
+    [GameFact("Scenario/Custom/Mountain Clash.hsm")]
     public void StructuralErrorsComeBeforeContentValidators()
     {
         JsonObject document = Map();
@@ -76,7 +76,7 @@ public sealed class ValidationTests : FormatsTest
 
     // Mountain Clash stores no prisoners army. A dungeon child on the map is the real member,
     // and the map stays structurally valid around it.
-    [GameFact]
+    [GameFact("Scenario/Custom/Mountain Clash.hsm")]
     public void PortOnlyItemsAreValidAndTheOriginalExportRefusesThem()
     {
         JsonObject document = Map();

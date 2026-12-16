@@ -13,16 +13,16 @@ namespace Aow.Game.Tests;
 /// </summary>
 public sealed class InputFaultHostTests(ITestOutputHelper output)
 {
-    [InstalledFact]
+    [InstalledCreateFact]
     public Task ARefusedCommandLineNameIsAMissingFile() => Isolated(nameof(ARefusedCommandLineNameIsAMissingFile), body: CommandLine);
 
-    [InstalledFact]
+    [InstalledCreateFact]
     public Task ANewFrameExceptionMarksTheFaultWithoutAPostmortem() => Isolated(nameof(ANewFrameExceptionMarksTheFaultWithoutAPostmortem), body: NewFrame);
 
-    [InstalledFact]
+    [InstalledCreateFact]
     public Task ANewFrameMessageThatThrowsStillMarksTheFault() => Isolated(nameof(ANewFrameMessageThatThrowsStillMarksTheFault), body: NewFrameMessage);
 
-    [InstalledFact]
+    [InstalledCreateFact]
     public Task AThrowingMouseUpClearsTheSelectionRectangle() => Isolated(nameof(AThrowingMouseUpClearsTheSelectionRectangle), body: MouseUp);
 
     private async Task Isolated(string name, Action body)

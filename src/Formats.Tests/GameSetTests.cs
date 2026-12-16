@@ -36,6 +36,7 @@ public sealed class GameSetTests : FormatsTest
     [MemberData(nameof(Files))]
     public void AGameSetFileRoundTripsOnBothBackends(string relative, string rootClass, string engine)
     {
+        InstalledGame.SkipUnlessShipped(relative);
         byte[] bytes = File.ReadAllBytes(Path.Combine(Checker.GameRoot, relative));
         WrittenObjectProfile profile = new("pfs", kinds: ["pfs"], rootClass, engine);
         byte[] body = bytes[4..^4];
@@ -49,7 +50,7 @@ public sealed class GameSetTests : FormatsTest
         Prove(root, classValue: FormatSchema.Current.Get(rootClass), engine, label: relative);
     }
 
-    [GameFact]
+    [GameFact("Release/Release.hss")]
     public void TheScenarioSetRoundTripsOnBothBackends()
     {
         const string relative = "Release/Release.hss";

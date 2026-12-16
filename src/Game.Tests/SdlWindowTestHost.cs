@@ -271,7 +271,7 @@ public static class SdlWindowTestHost
         }
 
         bool marked = found.IsDefined(typeof(SdlWindowFactAttribute), inherit: true)
-            || found.IsDefined(typeof(InstalledSdlWindowTheoryAttribute), inherit: false);
+            || found.IsDefined(typeof(SdlWindowTheoryAttribute), inherit: true);
         return marked
             ? found
             : throw new InvalidOperationException($"SDL window test {type.FullName}.{methodName} is not a window test.");

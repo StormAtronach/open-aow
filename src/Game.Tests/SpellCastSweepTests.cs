@@ -588,12 +588,14 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
         public SpellSweepFactAttribute()
         {
             string? root = ConfiguredPaths.ConfiguredFullGameRoot;
-            string save = Path.Combine(ConfiguredPaths.ConfiguredOracleRoot ?? "", "inputs", "small.asg");
-            if (root is null)
+            if (InstalledManifestGate.Missing(root, playedSave: false) is { } shipped)
             {
-                Skip = ConfiguredPaths.MissingGameRootEnvironmentMessage;
+                Skip = shipped;
+                return;
             }
-            else if (!File.Exists(save))
+
+            string save = Path.Combine(ConfiguredPaths.ConfiguredOracleRoot ?? "", "inputs", "small.asg");
+            if (!File.Exists(save))
             {
                 Skip = $"The oracle save is absent: {save}. Set {ConfiguredPaths.OracleRootVariable}.";
             }

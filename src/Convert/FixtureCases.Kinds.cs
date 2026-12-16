@@ -12,7 +12,7 @@ namespace Aow.Convert;
 /// </summary>
 public static partial class Fixtures
 {
-    private const string Save = "Save/After the Fall.asg";
+    private const string PlayedSave = "After the Fall.asg";
 
     internal static IEnumerable<Case> KindCases()
     {
@@ -117,10 +117,10 @@ public static partial class Fixtures
         return objectValue;
     }
 
-    /// <summary>The shipped save with the items in its first empty production queue and the actions in player 1's list.</summary>
+    /// <summary>The played save with the items in its first empty production queue and the actions in player 1's list.</summary>
     private static JsonObject WithKinds(JsonObject[] items, JsonObject[] actions)
     {
-        JsonObject document = Import(Game(Save), profile: "world-hsm", kind: "save");
+        JsonObject document = Import(Game(PlayedSave), profile: "world-hsm", kind: "save");
         if (items.Length > 0)
         {
             JsonObject queue = FirstQueue(Root(document)) ?? throw new InvalidOperationException("The save has no production queue.");

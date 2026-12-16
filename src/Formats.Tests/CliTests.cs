@@ -23,7 +23,7 @@ public sealed class CliTests : FormatsTest, IDisposable
 
     private string In(string name) => Path.Combine(_directory, name);
 
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void ToOwnThenToOriginalReproducesTheFile()
     {
         Assert.Equal(Program.Success, Run("to-own", HeroList, In("a.ahl")).Code);
@@ -32,7 +32,7 @@ public sealed class CliTests : FormatsTest, IDisposable
         Assert.Equal((byte)'{', File.ReadAllBytes(In("a.ahl"))[0]);
     }
 
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void AnExistingDestinationNeedsOverwrite()
     {
         File.WriteAllText(In("a.ahl"), contents: "keep");
@@ -44,7 +44,7 @@ public sealed class CliTests : FormatsTest, IDisposable
         Assert.NotEqual("keep", File.ReadAllText(In("a.ahl")));
     }
 
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void TheInputIsNeverTheOutput()
     {
         File.Copy(HeroList, destFileName: In("x.ahl"));
@@ -68,7 +68,7 @@ public sealed class CliTests : FormatsTest, IDisposable
         _ = Assert.Single(Directory.GetFiles(_directory));
     }
 
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void NormalizeWritesASeparateOutput()
     {
         _ = Run("to-own", HeroList, In("a.ahl"));
@@ -79,7 +79,7 @@ public sealed class CliTests : FormatsTest, IDisposable
         Assert.Equal(Program.Error, Run("normalize", In("a.ahl"), In("a.ahl"), "--overwrite").Code);
     }
 
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void DirectoryTreesMayNotOverlap()
     {
         _ = Directory.CreateDirectory(In("in"));
@@ -98,7 +98,7 @@ public sealed class CliTests : FormatsTest, IDisposable
     }
 
     // An own document named with an original extension exports to that original name.
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void DirectoryExportOfAnOwnDocumentUnderAnOriginalNameKeepsTheName()
     {
         _ = Directory.CreateDirectory(In("in"));
@@ -108,7 +108,7 @@ public sealed class CliTests : FormatsTest, IDisposable
     }
 
     // Import skips own documents, and two own documents that export to one name are refused.
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void DirectoryModesSkipOwnInputsAndRefuseCollidingExports()
     {
         _ = Directory.CreateDirectory(In("in"));
@@ -123,7 +123,7 @@ public sealed class CliTests : FormatsTest, IDisposable
     }
 
     // The explicit output path of the single-file forms is kept as given.
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void AnExplicitOutputPathIsKept()
     {
         Assert.Equal(Program.Success, Run("to-own", HeroList, In("a.json")).Code);
@@ -132,7 +132,13 @@ public sealed class CliTests : FormatsTest, IDisposable
         Assert.Equal(File.ReadAllBytes(HeroList), File.ReadAllBytes(In("b.bin")));
     }
 
-    [GameFact]
+    [GameAndSaveFact(
+        "Scenario/Custom/Mountain Clash.hsm",
+        "Scenario/Custom/Tutorial.hsm",
+        "Scenario/Campaign/Keepers.CAM",
+        "Scenario/Campaign/Valley01.CSM",
+        "Release/Release.hss",
+        "Release/High Level.ahl")]
     public void CheckReportsOwnDocuments()
     {
         _ = Run("to-own", HeroList, In("a.ahl"));
@@ -142,7 +148,7 @@ public sealed class CliTests : FormatsTest, IDisposable
         Assert.Contains("Own: all eligible documents G-own equal", output);
     }
 
-    [GameFact]
+    [GameFact("Release/High Level.ahl")]
     public void InfoReportsProfileKindAndLegacyRules()
     {
         (int code, string output, _) = Run("info", HeroList);

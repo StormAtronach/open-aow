@@ -73,10 +73,22 @@ public sealed class Checker(TextWriter output, TextWriter errors)
             foreach (CensusRow row in census.Rows)
             {
                 expected++;
-                string? configuredRoot = row.SourceRoot == "install" ? ConfiguredGameRoot : ConfiguredOracleRoot;
+                string? configuredRoot = row.SourceRoot switch
+                {
+                    "install" => ConfiguredGameRoot,
+                    "oracle" => ConfiguredOracleRoot,
+                    "testdata" => TestData.Directory,
+                    _ => null,
+                };
                 if (configuredRoot is null)
                 {
-                    errors.WriteLine(ConfiguredPaths.MissingOracleRootEnvironmentMessage);
+                    errors.WriteLine(row.SourceRoot switch
+                    {
+                        "install" => ConfiguredPaths.MissingGameRootEnvironmentMessage,
+                        "oracle" => ConfiguredPaths.MissingOracleRootEnvironmentMessage,
+                        "testdata" => TestData.MissingRootMessage,
+                        _ => $"Census file {row.Identity} names unknown source root {row.SourceRoot}.",
+                    });
                     return Program.Error;
                 }
 

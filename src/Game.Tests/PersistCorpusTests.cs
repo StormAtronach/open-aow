@@ -24,7 +24,7 @@ namespace Aow.Game.Tests;
 public sealed class PersistCorpusTests(ITestOutputHelper output)
 {
     private static readonly string[] s_patterns =
-        ["Scenario/Custom/*.hsm", "Scenario/Campaign/*.csm", "Scenario/Campaign/*.cam", "Release/*.ahl", "Release/*.hss", "TCMaps/*.hsm", "Save/*.asg"];
+        ["Scenario/Custom/*.hsm", "Scenario/Campaign/*.csm", "Scenario/Campaign/*.cam", "Release/*.ahl", "Release/*.hss", "TCMaps/*.hsm"];
 
     // These subclasses are in the installed scenarios and saves. TRaidAG, TScoutAG and the other
     // behavior groups are absent from those files. Items prove the bit array of
@@ -115,9 +115,8 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
             FormatSchema schema = FormatSchema.Current;
             EnginePersistableFactory factory = new(EngineFixture.Engine);
             Dictionary<string, int> counts = [with(StringComparer.Ordinal)];
-            foreach (string relative in Files())
+            foreach ((string path, string relative) in CorpusInputs())
             {
-                string path = Path.Combine(Root, relative);
                 byte[] bytes = File.ReadAllBytes(path);
                 Classification found = GameFiles.Classify(bytes, extension: Path.GetExtension(path));
                 if (found.Format != DetectedFormat.Original || found.Profile is null || found.Kind is null)
@@ -771,12 +770,49 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
 
     private static string Root => InstalledSave.Root;
 
+    // UnitResources reads Release/Unitres.pfs before the walk. The game-set loop
+    // continues when one of its other members is absent, so that loop is not this gate.
     internal static string? SkipReason
         => InstalledSave.ConfiguredRoot is not { } root
             ? ConfiguredPaths.MissingGameRootEnvironmentMessage
-            : File.Exists(Path.Combine(root, "Release", "Release.hss")) && Directory.Exists(Path.Combine(root, "Scenario", "Custom"))
-                ? null
-                : ConfiguredPaths.AbsentGameRootMessage(root);
+            : InstalledContent.Missing(
+                root,
+                shipped: ["Release/Release.hss", "Scenario/Custom", "Release/Unitres.pfs"],
+                savesDirectory: null,
+                playedSaveName: null,
+                requireGameRoot: true) ?? MissingPlayedSave();
+
+    private static string? MissingPlayedSave()
+    {
+        foreach (string name in TestData.PlayedSaveNames)
+        {
+            if (TestData.MissingSaveMessage(name) is { } missing)
+            {
+                return missing;
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<(string Path, string Label)> CorpusInputs()
+    {
+        foreach (string relative in Files())
+        {
+            yield return (Path.Combine(Root, relative), relative);
+        }
+
+        foreach (string name in TestData.PlayedSaveNames)
+        {
+            string path = TestData.Save(name);
+            if (path is null || !File.Exists(path))
+            {
+                continue;
+            }
+
+            yield return (path, "saves/" + name);
+        }
+    }
 
     private static IEnumerable<string> Files()
     {

@@ -456,7 +456,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
     private static int WeakestFirst(Unit first, Unit second) => first.GetHits() - second.GetHits();
 
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void ARangedAttackerAtAnUnbreachableWallShootsAndTheBattleEnds()
     {
         using Siege siege = new();
@@ -472,7 +472,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         Assert.NotEqual(CombatResult.Busy, outcome.Result);
     }
 
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void AMixedArmyAtAnUnbreachableWallSendsTheMeleeUnitHomeAndShoots()
     {
         using Siege siege = new();
@@ -501,7 +501,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
     // to 5, so grass and not Dirt, the underground floor (CityWall.pas:155-176). The original battle AI's
     // list of wall passers left Wind Walking out (AoWTC.pas:1750, 1859), so this army fled in round 1,
     // and the gate's emulation keeps that.
-    [InstalledTheory]
+    [InstalledManifestTheory(playedSave: true)]
     [InlineData(TerrainType.Grass, false, true)]
     [InlineData(TerrainType.Dirt, false, false)]
     [InlineData(TerrainType.Grass, true, false)]
@@ -539,7 +539,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
     // Issue 415 item 4 (owner's ruling of 2026-12-02): auto-resolve fights on while an attacker can
     // damage a defender behind the wall, and keeps CannotBreachWall for an army that cannot.
     // Under the gate's emulation switch the original's rule stands: no siege object, no battle.
-    [InstalledTheory]
+    [InstalledManifestTheory(playedSave: true)]
     [InlineData(false)]
     [InlineData(true)]
     public void AnAutoResolvedRangedAttackAtAnUnbreachableWallIsFought(bool emulatesOriginalBugs)
@@ -555,7 +555,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         Assert.True(emulatesOriginalBugs ? defenderHitPointsLost == 0 : defenderHitPointsLost > 0, userMessage: $"Defender hit points lost {defenderHitPointsLost}, city taken {isCityTaken}.");
     }
 
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void AnAutoResolvedMeleeAttackAtAnUnbreachableWallCannotBreachIt()
     {
         using Siege siege = new();
@@ -570,7 +570,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
     }
 
     // The spell arm of the same ruling: a hero whose only damage behind the wall is a castable spell.
-    [InstalledTheory]
+    [InstalledManifestTheory(playedSave: true)]
     [InlineData(false)]
     [InlineData(true)]
     public void AnAutoResolvedSpellOnlyHeroAtAnUnbreachableWallIsFought(bool emulatesOriginalBugs)
@@ -591,7 +591,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
     // The spell counts only when the hero can cast it now. With no mana the hero casts nothing, so the army
     // is refused as an army with only melee is (review finding 1).
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void AnAutoResolvedSpellOnlyHeroWithNoManaCannotBreachTheWall()
     {
         using Siege siege = new();
@@ -607,7 +607,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
     // A refused tactical file on the installed map. The move does not throw, the hold stays clear,
     // and the city stays with the defender.
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void ARefusedTacticalFileCancelsTheAttack()
     {
         using Siege siege = new();

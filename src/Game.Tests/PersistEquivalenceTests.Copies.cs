@@ -325,7 +325,18 @@ public sealed partial class PersistEquivalenceTests
     // the tree ends where the stream load ends, and the object image the tree writes is the image
     // the stream writes. The unit resources of Unitres.pfs are in the game set while the others
     // load, as the scenario set's load puts them there.
-    [CorpusFact]
+    [InstalledFact(
+        "Release/Ability.pfs",
+        "Release/Spells.pfs",
+        "Release/Unitgfx.pfs",
+        "Release/Unitres.pfs",
+        "Release/HERORES.PFS",
+        "Release/ITEMGFX.PFS",
+        "Release/FACERES.PFS",
+        "Release/TEXT.pfs",
+        "Release/comb_res.pfs",
+        "Release/HEROES.PFS",
+        "Release/ITEMS.PFS")]
     public void TheInstalledGameSetFilesLoadAndWriteAsTheStreamDid()
     {
         (string Relative, string RootClass, string Table, bool Crc)[] files =
