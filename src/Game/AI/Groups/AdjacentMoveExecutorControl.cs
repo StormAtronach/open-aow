@@ -2,6 +2,7 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -70,36 +71,40 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
 
                 if (i < aiMoveExecutorArmyList.Count)
                 {
-                    MoveControlSettings settings = new(null) { Holder = CreationHolder() };
-                    int armySelection = default;
-                    ArmyHexSprite? armyHexSprite = default;
-                    try
+                    MoveControlSettings settings = RefCountedInitialization.Run(
+                        () => new MoveControlSettings(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
                     {
-                        aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out armyHexSprite, out armySelection);
-                    }
-                    catch (Exception error)
-                    {
-                        HostLog.DebugFallback(RtlHost.Logger, error: error, location: "AdjacentMoveExecutorControl.CalculateMoves");
-                    }
+                        int armySelection = default;
+                        ArmyHexSprite? armyHexSprite = default;
+                        try
+                        {
+                            aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out armyHexSprite, out armySelection);
+                        }
+                        catch (Exception error)
+                        {
+                            HostLog.DebugFallback(RtlHost.Logger, error: error, location: "AdjacentMoveExecutorControl.CalculateMoves");
+                        }
 
-                    // { Original suppresses a RetrieveArmy exception. }
-                    // { Original uses transporter IDs as visited markers during adjacent moves. }
-                    foreach (AIMoveExecutorUnit unit in aiMoveExecutorArmyList.GetArmies(i).Reverse())
-                    {
-                        unit.TransporterId = 0;
-                    }
+                        // { Original suppresses a RetrieveArmy exception. }
+                        // { Original uses transporter IDs as visited markers during adjacent moves. }
+                        foreach (AIMoveExecutorUnit unit in aiMoveExecutorArmyList.GetArmies(i).Reverse())
+                        {
+                            unit.TransporterId = 0;
+                        }
 
-                    settings.Reset();
-                    settings.MovePointsMax = Executor.MovePointsMax;
-                    settings.SetupArmy(armyHexSprite, selection: armySelection);
-                    settings.SetDestinationPosition(Executor.Destination);
-                    GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
-                    AdjacentArmy adjacent = new(_adjacentArmies);
-                    adjacent.Path.Assign(settings.Path);
-                    adjacent.Moves = armyHexSprite.Army.Moves(armySelection);
-                    adjacent.MovePoints = armyHexSprite.Army.MovePoints(armySelection);
-                    adjacent.Location = aiMoveExecutorArmyList.GetArmies(i).Location;
-                    _ = settings.Release();
+                        settings.Reset();
+                        settings.MovePointsMax = Executor.MovePointsMax;
+                        settings.SetupArmy(armyHexSprite, selection: armySelection);
+                        settings.SetDestinationPosition(Executor.Destination);
+                        GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
+                        AdjacentArmy adjacent = new(_adjacentArmies);
+                        adjacent.Path.Assign(settings.Path);
+                        adjacent.Moves = armyHexSprite.Army.Moves(armySelection);
+                        adjacent.MovePoints = armyHexSprite.Army.MovePoints(armySelection);
+                        adjacent.Location = aiMoveExecutorArmyList.GetArmies(i).Location;
+                    });
                 }
                 else
                 {

@@ -196,12 +196,17 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
         string reason = "";
         if (CanTarget(ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
-            StructureTokenEvent eventValue = CreateTokenEvent();
-            SetupTokenEvent(eventValue);
-            eventValue.Param = X + (Y << 8) + (L << 16);
-            eventValue.Action = 0;
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventControl = null;
+            StructureTokenEvent eventValue = RefCountedInitialization.Run(
+                CreateTokenEvent,
+                initialize: built =>
+                {
+                    SetupTokenEvent(built);
+                    built.Param = X + (Y << 8) + (L << 16);
+                    built.Action = 0;
+                    eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl.AddEvent(eventValue));
             return true;
         }
         else

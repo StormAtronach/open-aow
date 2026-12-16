@@ -7,7 +7,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.AI;
 
 // references, location, group, moves, transporter, path strength
-public sealed class AIRecruitmentGroup(CustomNode? owner) : EngineObject(owner), IOwned<AIRecruitmentGroupList>, IOwnedSink<AIRecruitmentGroupList>
+public sealed class AIRecruitmentGroup(CustomNode? owner) : EngineObject(owner), IOwned<AIRecruitmentGroupList>, IOwnedSink<AIRecruitmentGroupList>, IRefCounted
 {
     // A reference list holds the recruitment group and owns it only while the list saves or loads it, and
     // nothing else owns it. AcceptsOwner admits only that list.
@@ -74,8 +74,8 @@ public sealed class AIRecruitmentGroup(CustomNode? owner) : EngineObject(owner),
         {
             _ = (oldGroup?.Release());
 
+            _ = (group?.AddRef());
             Group = group;
-            _ = (Group?.AddRef());
         }
     }
 }

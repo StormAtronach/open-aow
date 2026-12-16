@@ -9,5 +9,5 @@ namespace Aow.Game.Events;
 // tower
 public partial class EnterWizardsTowerEventLog(CustomNode? owner, EngineObject holder) : EventLog(owner, holder: holder)
 {
-    public WizardsTower Tower { get; init; }
+    public WizardsTower Tower { get; set; }
 }

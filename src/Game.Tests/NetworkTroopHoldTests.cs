@@ -929,6 +929,73 @@ public sealed class NetworkTroopHoldTests
         }
     }
 
+    // Issue 559: the token control of the sending player is remote, so TokenControl.AddEvent throws
+    // before it stores the event. The handoff then ends the creator reference and the built event
+    // is back at refcount 0. The map's own communicator keeps the sender local, so GetBusy lets
+    // Send build the event, and only the token distributor's communicator names the sender remote.
+    [Fact]
+    public void Fold559DiplomaticSendToARemoteControlReleasesTheEvent()
+    {
+        using NetworkWorld world = new(playMode: PlayMode.Turn, seatedPlayer: PlayerId.Player1, currentPlayer: PlayerId.Player1);
+        TokenPackageDistributor distributor = world.Map.TokenManager!.TokenPackageDistributor;
+        PlayerCommunicator previous = distributor.Pc;
+        PlayerCommunicator remoteCommunicator = new(null) { Holder = EngineFixture.Engine };
+        RemotePlayerCommunicationControl remoteControl = new(EngineFixture.Engine, sendData: (_, _) => true);
+        remoteControl.Setup(world.Map.Players.Count, localSystemId: NetworkWorld.LocalSystemId);
+        for (int slot = 0; slot < world.Map.Players.Count; slot++)
+        {
+            remoteControl.SetConnectionMode(slot, mode: ConnectionMode.Remote);
+            remoteControl.SetSystemId(slot, systemId: NetworkWorld.RemoteSystemId);
+        }
+
+        _ = remoteCommunicator.ActivatePlayerCommunicationControl(remoteControl);
+        remoteControl.Release();
+        distributor.SetPC(remoteCommunicator);
+        DiplomaticAction action = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            Source = PlayerId.Player1,
+            Target = PlayerId.Player2,
+            Proposal = new SendMessage(),
+        };
+        DiplomaticActionTokenEvent? built = null;
+        try
+        {
+            using (RefCountedInitialization.Observe(value => built ??= value as DiplomaticActionTokenEvent))
+            {
+                string errorText = "";
+                _ = Assert.Throws<InvalidOperationException>(() => action.Send(ref errorText));
+            }
+        }
+        finally
+        {
+            distributor.SetPC(previous);
+        }
+
+        Assert.NotNull(built);
+        Assert.Equal(0, built.RefCount);
+        Assert.Equal(0, world.Map.TokenManager!.TokenControls[PlayerId.Player1]!.GetCount());
+    }
+
+    // Issue 559: EventLogbook.AddEvent asserts that the map is synchronized before it stores the
+    // event (EventLogbook.cs:126). NewDay outside a synchronized step makes that assert throw, and the
+    // handoff then ends the creator reference of the built day event, which is back at refcount 0.
+    [Fact]
+    public void Fold559NewDayLogbookAddThatThrowsReleasesTheEvent()
+    {
+        using NetworkWorld world = new(playMode: PlayMode.Turn, seatedPlayer: PlayerId.Player1, currentPlayer: PlayerId.Player1);
+        Assert.False(world.Map.Synchronized);
+        NewDayEventLog? built = null;
+        using (RefCountedInitialization.Observe(value => built ??= value as NewDayEventLog))
+        {
+            _ = Assert.Throws<AssertionFailedException>(world.Map.PlayerControl.NewDay);
+        }
+
+        Assert.NotNull(built);
+        Assert.Equal(0, built.RefCount);
+        Assert.Equal(0, world.Map.Players[1].EventLogbook.GetCount());
+    }
+
     private readonly struct TroopSnapshot(Troop troop, Army holder, PlayerId? player, int unitId)
     {
         internal Troop Troop { get; } = troop;

@@ -34,8 +34,8 @@ public sealed partial class HelpWindow(UIContext ui) : UIModule(ui)
     public void ShowHelpEvent(HelpMessageEventLog eventValue, bool unused, ExecuteDoneEvent done)
     {
         FinishDialog();
+        _ = eventValue.AddRef();
         _helpEvent = eventValue;
-        _ = _helpEvent.AddRef();
         HeaderMemo.Items.Clear();
         if (eventValue.Message.Count > 0)
         {

@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from NetworkE.pas.
 
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Session;
 
@@ -50,10 +51,14 @@ public sealed class TokenPackageDistributor(TokenManager manager)
     // NetworkE.pas:1157
     public void SendTokenEvents(int player, int receiver, TokenEventList events)
     {
-        TokenPackage tp = new(null) { Holder = Pc };
-        tp.TokenEvents.Assign(events, engine: null);
-        _ = Pc.SendDataPackage(tp, sender: PlayerId.FromOriginal(player), receiver);
-        _ = tp.Release();
+        TokenPackage tp = RefCountedInitialization.Run(
+            () => new TokenPackage(null),
+            initialize: built => built.Holder = Pc);
+        RefCountedInitialization.HandOffAndRelease(tp, handOff: () =>
+        {
+            tp.TokenEvents.Assign(events, engine: null);
+            _ = Pc.SendDataPackage(tp, sender: PlayerId.FromOriginal(player), receiver);
+        });
     }
 
     // NetworkE.pas:1119

@@ -59,8 +59,8 @@ public sealed partial class CityRebelDialog(UIContext ui) : UIModule(ui)
     internal static void ShowRebellion(CityRebelDialog dialog, CityRebellionEventLog eventValue, ExecuteDoneEvent done)
     {
         dialog._close = done;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         dialog.CityNameLabel.Text = dialog._event.CityName;
         dialog.RebelWindow.Visible = true;
     }

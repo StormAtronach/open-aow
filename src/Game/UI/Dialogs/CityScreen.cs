@@ -785,7 +785,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         }
         else
         {
-            ArmyHSList armies = new(null) { Holder = UI.Engine };
+            ArmyHSList armies = new(null)
+            {
+                Holder = UI.Engine
+            };
             _ = _city.ListArmies(armies);
             for (int i = 0, last = armies.GetCount() - 1; i <= last; i++)
             {

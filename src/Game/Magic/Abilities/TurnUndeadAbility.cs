@@ -54,18 +54,18 @@ public class TurnUndeadAbility : TouchAbility
         CombatObject? target = command.Target;
         FastBattleValidateMoveOutsideWall(source, target);
         TurnUndeadCombatAction action = CreateTurnUndeadCombatAction(source, target);
-        source.Combat.ExecuteCombatAction(action);
-        if (target.GetEnabled())
+        RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
         {
-            StrikeCombatAction? strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
-            if (strike is not null)
+            source.Combat.ExecuteCombatAction(action);
+            if (target.GetEnabled())
             {
-                source.Combat.ExecuteCombatAction(strike);
-                _ = strike.Release();
+                StrikeCombatAction strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
+                if (strike is not null)
+                {
+                    RefCountedInitialization.HandOffAndRelease(strike, handOff: () => source.Combat.ExecuteCombatAction(strike));
+                }
             }
-        }
-
-        _ = action.Release();
+        });
         return true;
     }
 
@@ -302,19 +302,21 @@ public class TurnUndeadAbility : TouchAbility
     public TurnUndeadCombatAction CreateTurnUndeadCombatAction(CombatObject source, CombatObject? target)
     {
         // { These eliminated copies preserve the original saved registers. }
-        TurnUndeadCombatAction action = new(null) { Holder = CreationHolder() };
-        if (HitChance.HitRole(source.GetAttack() - target.GetDefense()))
+        TurnUndeadCombatAction action = new(null);
+        return RefCountedInitialization.Run(action, initialize: () =>
         {
-            int level = source.GetAbilityLevel(AbilityId);
-            action.Generate(damage: GetTurnUndeadDamage(level), source: source, target: target, attack: GetTouchAttack(level), damageTypes: DamageTypes.Holy, damageMode: 1);
-        }
-        else
-        {
-            action.SourceId = source.Id;
-            action.TargetId = target.Id;
-        }
-
-        return action;
+            action.Holder = CreationHolder();
+            if (HitChance.HitRole(source.GetAttack() - target.GetDefense()))
+            {
+                int level = source.GetAbilityLevel(AbilityId);
+                action.Generate(damage: GetTurnUndeadDamage(level), source: source, target: target, attack: GetTouchAttack(level), damageTypes: DamageTypes.Holy, damageMode: 1);
+            }
+            else
+            {
+                action.SourceId = source.Id;
+                action.TargetId = target.Id;
+            }
+        });
     }
 
     // AoWAb.PAS:3164

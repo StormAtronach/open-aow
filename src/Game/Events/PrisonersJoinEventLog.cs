@@ -4,7 +4,9 @@ using Aow.Engine.Nodes;
 
 using Aow.Game.Audio;
 
+using Aow.Game.Combat;
 using Aow.Game.Commands;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -15,7 +17,7 @@ namespace Aow.Game.Events;
 // FX, FY, FL
 public partial class PrisonersJoinEventLog(CustomNode? owner, EngineObject holder) : JoinEventLog(owner, holder: holder)
 {
-    public MapCoordinate Location { get; init; }
+    public MapCoordinate Location { get; set; }
 
     // Dungeon.pas:292
     public override bool Accept(ref string errorText)
@@ -24,12 +26,17 @@ public partial class PrisonersJoinEventLog(CustomNode? owner, EngineObject holde
         Dungeon dungeon = strategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Dungeon>(Dungeon.ClassId);
         if (dungeon is not null && !strategicMap.Players.GetPlayers(Player).GetBusy())
         {
-            StructureTokenEvent tokenEvent = dungeon.CreateTokenEvent();
-            dungeon.SetupTokenEvent(tokenEvent);
-            tokenEvent.Param = PlayerIdExtensions.ToOriginal(Player);
-            tokenEvent.Action = 1;
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            TokenControl eventControl = null;
+            StructureTokenEvent tokenEvent = RefCountedInitialization.Run(
+                dungeon.CreateTokenEvent,
+                initialize: built =>
+                {
+                    dungeon.SetupTokenEvent(built);
+                    built.Param = PlayerIdExtensions.ToOriginal(Player);
+                    built.Action = 1;
+                    eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl.AddEvent(tokenEvent));
             return true;
         }
         else

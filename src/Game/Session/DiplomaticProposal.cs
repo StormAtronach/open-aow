@@ -1,4 +1,5 @@
 #nullable disable warnings
+using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 
@@ -159,9 +160,11 @@ public abstract record DiplomaticProposal
     protected static void Broadcast(DiplomaticAction action, int exclude, PlayerId? viewer)
     {
         DiplomaticActionEventLog log = action.CreateEventLog();
-        BroadcastDiplomaticEvent(log, exclude);
-        ShowTo(log, player: viewer);
-        _ = log.Release();
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
+        {
+            BroadcastDiplomaticEvent(log, exclude);
+            ShowTo(log, player: viewer);
+        });
     }
 
     // Delivers the proposal to the target's logbook (Diplomacy.pas:992, the arm of the kinds that wait for an answer).
@@ -176,9 +179,11 @@ public abstract record DiplomaticProposal
         }
 
         DiplomaticActionEventLog log = action.CreateEventLog();
-        action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).EventLogbook.AddEvent(log);
-        ShowTo(log, player: action.Target);
-        _ = log.Release();
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
+        {
+            action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).EventLogbook.AddEvent(log);
+            ShowTo(log, player: action.Target);
+        });
         action.GetEngine().StrategicMap.OnDiplomaticRelationsChanged(action);
     }
 
@@ -227,8 +232,7 @@ public abstract record DiplomaticProposal
             if (players.Status == PlayerStatus.Playing && i != exclude && (i == PlayerIdExtensions.ToOriginal(log.Action.Source) || i == PlayerIdExtensions.ToOriginal(log.Action.Target) || (strategicMap.Players.GetPlayers(i).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(log.Action.Source))) != -1 && strategicMap.Players.GetPlayers(i).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(log.Action.Target))) != -1)))
             {
                 EventLog eventLog = log.Copy<EventLog>(log.GetEngine());
-                players.EventLogbook.AddEvent(eventLog);
-                _ = eventLog.Release();
+                RefCountedInitialization.HandOffAndRelease(eventLog, handOff: () => players.EventLogbook.AddEvent(eventLog));
             }
         }
     }

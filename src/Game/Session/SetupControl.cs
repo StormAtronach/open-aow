@@ -4,14 +4,12 @@
 using System.Globalization;
 using Aow.Engine;
 using Aow.Engine.Nodes;
-
 using Aow.Formats;
 using Aow.Formats.Tree;
-
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Saves;
-
 using Aow.Game.UI.Dialogs;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -599,32 +597,35 @@ public sealed class SetupControl : Component
 
         if (found)
         {
-            CustomizeLeaderControl cLC = new(null)
+            CustomizeLeaderControl cLC = RefCountedInitialization.Run(
+                () => new CustomizeLeaderControl(null),
+                initialize: built =>
+                {
+                    built.Holder = _engine;
+                    built.SetupControl = this;
+                    built.PlayerIndex = PlayerId.FromOriginal(i);
+                });
+            RefCountedInitialization.HandOffAndRelease(cLC, handOff: () =>
             {
-                Holder = _engine,
-                SetupControl = this,
-                PlayerIndex = PlayerId.FromOriginal(i)
-            };
-            PlayerSetupSettings? settingRace = Settings.GetSettings(i);
-            cLC.Items.Add(settingRace.Race);
-            PlayerSetupSettings? settingLeader = Settings.GetSettings(i);
-            cLC.Leader.Assign(settingLeader.Leader, _engine);
-            PlayerSetupSettings? setting = Settings.GetSettings(i);
-            cLC.OriginalLeader.Assign(setting.Leader, _engine);
-            if (GetRemote())
-            {
-                cLC.Leader.HeroName = RemotePlayer.Name;
-                cLC.OriginalLeader.HeroName = RemotePlayer.Name;
-            }
+                PlayerSetupSettings? settingRace = Settings.GetSettings(i);
+                cLC.Items.Add(settingRace.Race);
+                PlayerSetupSettings? settingLeader = Settings.GetSettings(i);
+                cLC.Leader.Assign(settingLeader.Leader, _engine);
+                PlayerSetupSettings? setting = Settings.GetSettings(i);
+                cLC.OriginalLeader.Assign(setting.Leader, _engine);
+                if (GetRemote())
+                {
+                    cLC.Leader.HeroName = RemotePlayer.Name;
+                    cLC.OriginalLeader.HeroName = RemotePlayer.Name;
+                }
 
-            if (!Settings.LeadersOnMap)
-            {
-                cLC.Mode = (LeaderSetupModes)(ulong)(cLC.Mode & ~LeaderSetupModes.Settings);
-            }
+                if (!Settings.LeadersOnMap)
+                {
+                    cLC.Mode = (LeaderSetupModes)(ulong)(cLC.Mode & ~LeaderSetupModes.Settings);
+                }
 
-            _host.CustomizeLeader(cLC);
-
-            _ = cLC.Release();
+                _host.CustomizeLeader(cLC);
+            });
         }
         else
         {

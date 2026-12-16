@@ -185,27 +185,28 @@ public class AIGroupControl : EngineObject
             {
                 GroupBehavior behavior = Group.GroupClass.Behavior;
                 AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior);
-                group.Status |= AIGroupStatuses.Split;
-                i = Group.Units.Count - 1;
-                for (; i >= 0; i -= 1)
+                RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
                 {
-                    MapCoordinate coordinate99 = Group.Units.GetUnit(i).GetLocation();
-                    int unitX = coordinate99.X;
-                    int unitY = coordinate99.Y;
-                    int unitL = coordinate99.MapLevel;
-                    if (x == unitX && y == unitY && l == unitL)
+                    group.Status |= AIGroupStatuses.Split;
+                    i = Group.Units.Count - 1;
+                    for (; i >= 0; i -= 1)
                     {
-                        _ = group.AddUnit(Group.Units.GetUnit(i));
+                        MapCoordinate coordinate99 = Group.Units.GetUnit(i).GetLocation();
+                        int unitX = coordinate99.X;
+                        int unitY = coordinate99.Y;
+                        int unitL = coordinate99.MapLevel;
+                        if (x == unitX && y == unitY && l == unitL)
+                        {
+                            _ = group.AddUnit(Group.Units.GetUnit(i));
+                        }
                     }
-                }
 
-                if (group.Units.Count != 0)
-                {
-                    Group.Status |= AIGroupStatuses.Split;
-                    result = true;
-                }
-
-                _ = group.Release();
+                    if (group.Units.Count != 0)
+                    {
+                        Group.Status |= AIGroupStatuses.Split;
+                        result = true;
+                    }
+                });
             }
             else
             {
@@ -436,8 +437,8 @@ public class AIGroupControl : EngineObject
     public void ActivatePlugin(AIGroupTask aiGroupTask)
     {
         DeactivatePlugin();
+        _ = aiGroupTask.AddRef();
         _aiGroupTask = aiGroupTask;
-        _ = _aiGroupTask.AddRef();
         _ = _aiGroupTask.Activate(this);
     }
 

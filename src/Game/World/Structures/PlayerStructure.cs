@@ -572,15 +572,16 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
     {
         if (!GetRazed() && !Building && oldPlayer == PlayerId.Independent && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && Status.Contains(MapObjectStatuses.Activated) && !Resource.Claimed)
         {
-            LocationTextEventLog log = new(null, holder: CreationHolder())
+            LocationTextEventLog log = RefCountedInitialization.Run(
+                () => new LocationTextEventLog(null, holder: CreationHolder()),
+                initialize: built => built.Player = newPlayer);
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
             {
-                Player = newPlayer
-            };
-            string editName = EditName();
-            log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StructureCapturedFormat), arguments: [editName]);
-            log.Location = new MapCoordinate(HexX, HexY, HexLevel);
-            EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: Player, execute: false);
-            _ = log.Release();
+                string editName = EditName();
+                log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StructureCapturedFormat), arguments: [editName]);
+                log.Location = new MapCoordinate(HexX, HexY, HexLevel);
+                EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: Player, execute: false);
+            });
         }
     }
 

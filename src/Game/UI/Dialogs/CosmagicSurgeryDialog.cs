@@ -22,8 +22,8 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
     public void Execute(CosmagicSurgerySpellCaster caster)
     {
         _ = (_caster?.Release());
+        _ = caster.AddRef();
         _caster = caster;
-        _ = _caster.AddRef();
         Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(_caster.TargetUnitId);
         if (u is not null)
         {

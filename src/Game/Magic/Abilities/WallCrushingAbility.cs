@@ -146,8 +146,11 @@ public partial class WallCrushingAbility : TouchAbility
 
     private static DamageCombatAction CreateDamageCombatAction(CombatObject source, CombatObject target, int attack, int damage, DamageTypes damageTypes)
     {
-        DamageCombatAction damageCombatAction = new(null) { Holder = source };
-        damageCombatAction.Generate(source, target, attack: attack.TruncateToSByte(), damage: damage.TruncateToSByte(), damageTypes);
-        return damageCombatAction;
+        DamageCombatAction damageCombatAction = new(null);
+        return RefCountedInitialization.Run(damageCombatAction, initialize: () =>
+        {
+            damageCombatAction.Holder = source;
+            damageCombatAction.Generate(source, target, attack: attack.TruncateToSByte(), damage: damage.TruncateToSByte(), damageTypes);
+        });
     }
 }

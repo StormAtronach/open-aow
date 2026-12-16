@@ -2,6 +2,7 @@
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 
 using Aow.Game.Magic.Abilities;
@@ -114,7 +115,10 @@ public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder, SpellI
     public override bool ValidTargetCity(Troop source, City? targetCity) => base.ValidTargetCity(source, targetCity) && !targetCity.Enchantments.Contains(EnchantmentId.ToFlag());
 
     // CitySpells.pas:560
-    public override CityTargetSpellTokenEvent CreateTokenEvent() => new CityEnchantmentSpellTokenEvent(null) { Holder = CreationHolder() };
+    public override CityTargetSpellTokenEvent CreateTokenEvent()
+        => RefCountedInitialization.Run(
+            () => new CityEnchantmentSpellTokenEvent(null),
+            initialize: built => built.Holder = CreationHolder());
 
     // CitySpells.pas:565
     public override bool SetupTokenEvent(CityTargetSpellTokenEvent eventValue, Troop source, int X, int Y, int L) => base.SetupTokenEvent(eventValue, source, X, Y, L);

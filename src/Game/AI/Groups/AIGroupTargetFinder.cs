@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Movement;
 
@@ -10,7 +11,25 @@ namespace Aow.Game.AI.Groups;
 public class AIGroupTargetFinder : AIGroupTask
 {
     // AIGroup.pas:1889
-    public AIGroupTargetFinder(CustomNode? owner) : base(owner) => Selector = new AIMoveTargetSelector(null) { Holder = CreationHolder() };
+    public AIGroupTargetFinder(CustomNode? owner) : base(owner)
+    {
+        AIMoveTargetSelector selector = new(null);
+        try
+        {
+            selector.Holder = CreationHolder();
+            Selector = selector;
+        }
+        catch
+        {
+            if (Selector is null)
+            {
+                selector.Dispose();
+            }
+
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
+    }
 
     private AIGroupControl _control;
 
@@ -103,25 +122,27 @@ public class AIGroupTargetFinder : AIGroupTask
     // AIGroup.pas:1901
     public void TargetFoundEvent(MoveTarget target, ref bool searchDone)
     {
-        AIGroupControlTarget newTarget = new(null)
-        {
-            Holder = CreationHolder(),
-            Info = Selector.TargetInfo,
-            Data = target.Data,
-            Location = target.Location,
-            MovePoints = target.MovePoints
-        };
-        if (Mode.Contains(AIGroupTargetFinderModes.CalculateMovePathBfs))
-        {
-            newTarget.PathStrength = AbilityRules.GetMovePathBattleFieldStrength(_control.Group.Player, _control.Group.IndependentRelation, target.MovePath, _targetRange, Range, _step, engine: GetEngine());
-        }
-
-        if (target.TransporterId != -1)
-        {
-            newTarget.TransporterId = target.TransporterId;
-        }
-
-        _control.TargetFoundEvent(this, target: newTarget, ref searchDone);
-        _ = newTarget.Release();
+        AIGroupControlTarget newTarget = RefCountedInitialization.Run(
+            () => new AIGroupControlTarget(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+                built.Info = Selector.TargetInfo;
+                built.Data = target.Data;
+                built.Location = target.Location;
+                built.MovePoints = target.MovePoints;
+                if (Mode.Contains(AIGroupTargetFinderModes.CalculateMovePathBfs))
+                {
+                    built.PathStrength = AbilityRules.GetMovePathBattleFieldStrength(_control.Group.Player, _control.Group.IndependentRelation, target.MovePath, _targetRange, Range, _step, engine: GetEngine());
+                }
+                if (target.TransporterId != -1)
+                {
+                    built.TransporterId = target.TransporterId;
+                }
+            });
+        // A lambda cannot capture a ref parameter, so the handoff works on a copy and writes it back.
+        bool isSearchDone = searchDone;
+        RefCountedInitialization.HandOffAndRelease(newTarget, handOff: () => _control.TargetFoundEvent(this, target: newTarget, searchDone: ref isSearchDone));
+        searchDone = isSearchDone;
     }
 }

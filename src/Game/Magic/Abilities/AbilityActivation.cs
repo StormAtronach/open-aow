@@ -3,12 +3,12 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.Magic.Abilities;
 
-public class AbilityActivation(CustomNode owner) : EngineObject(owner)
+public class AbilityActivation(CustomNode owner) : EngineObject(owner), IRefCounted
 {
     private int _references = 1;
 
-    public int UnitId { get; init; }
-    public AbilityId AbilityId { get; init; }
+    public int UnitId { get; set; }
+    public AbilityId AbilityId { get; set; }
 
     // Ability.PAS:926
     public override int AddRef()

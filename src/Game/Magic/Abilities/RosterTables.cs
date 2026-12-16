@@ -40,7 +40,10 @@ internal static class RosterTables
 
             if (value >= 50)
             {
-                Unit unit = new(null) { Holder = engine };
+                Unit unit = new(null)
+                {
+                    Holder = engine
+                };
                 unit.SetUnitResource(resource);
                 HypotheticalUnit defaultUnit = new(null) { Holder = engine };
                 defaultUnit.MakeDefaultLevelUnit(1);

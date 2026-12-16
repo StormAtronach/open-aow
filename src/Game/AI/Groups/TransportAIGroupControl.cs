@@ -61,11 +61,15 @@ public class TransportAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         switch (State)
         {
             case 0:
-                AIGroupTargetFinder finder = new(null) { Holder = CreationHolder() };
-                _ = finder.Setup(this);
-                finder.Selector.MovePointsMax = 100;
-                ActivatePlugin(finder);
-                _ = finder.Release();
+                AIGroupTargetFinder finder = RefCountedInitialization.Run(
+                    () => new AIGroupTargetFinder(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
+                {
+                    _ = finder.Setup(this);
+                    finder.Selector.MovePointsMax = 100;
+                    ActivatePlugin(finder);
+                });
                 State += 1;
                 break;
             case 1:
@@ -86,11 +90,15 @@ public class TransportAIGroupControl(CustomNode owner) : AIGroupControl(owner)
 
                 break;
             case 2:
-                AIGroupWanderControl wander = new(null) { Holder = CreationHolder() };
-                _ = wander.Setup(this);
-                wander.MovePointsMax = 125;
-                ActivatePlugin(wander);
-                _ = wander.Release();
+                AIGroupWanderControl wander = RefCountedInitialization.Run(
+                    () => new AIGroupWanderControl(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(wander, handOff: () =>
+                {
+                    _ = wander.Setup(this);
+                    wander.MovePointsMax = 125;
+                    ActivatePlugin(wander);
+                });
                 State += 1;
                 break;
             case 3:

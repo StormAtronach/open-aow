@@ -162,8 +162,8 @@ public sealed partial class CombatChoice(UIContext ui) : UIModule(ui)
         }
         else
         {
+            _ = eventValue.AddRef();
             dialog._request = eventValue;
-            _ = dialog._request.AddRef();
             dialog._done = RebindDelegate<NotifyEvent<object>>(done);
             dialog.UI.General.Manager.OverlayPriority = 49;
             if (dialog.TacticalCombatCheckBox.Checked)

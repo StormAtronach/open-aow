@@ -26,11 +26,25 @@ public class AIGroupTargetSelector : AIGroupTask
     // AIGroup.pas:3041
     public AIGroupTargetSelector(CustomNode? owner) : base(owner)
     {
-        _recruitment = new AIGroupRecruitControl(null) { Holder = CreationHolder() };
-        _production = new AIGroupProductionControl(null) { Holder = CreationHolder() };
-        _cooperation = new AIGroupCooperationControl(null) { Holder = CreationHolder() };
-        Priorities = new PrioritySettings();
-        _spareUnits = new UnitUserList(null) { Holder = CreationHolder() };
+        try
+        {
+            _recruitment = RefCountedInitialization.Run(
+                () => new AIGroupRecruitControl(null),
+                initialize: built => built.Holder = CreationHolder());
+            _production = RefCountedInitialization.Run(
+                () => new AIGroupProductionControl(null),
+                initialize: built => built.Holder = CreationHolder());
+            _cooperation = RefCountedInitialization.Run(
+                () => new AIGroupCooperationControl(null),
+                initialize: built => built.Holder = CreationHolder());
+            Priorities = new PrioritySettings();
+            _spareUnits = new UnitUserList(null) { Holder = CreationHolder() };
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     public AIGroupTargetingStatus TargetStatus { get; private set; }
@@ -634,7 +648,10 @@ public class AIGroupTargetSelector : AIGroupTask
                     i = GroupControl.Targets.FindIndex(startIndex: i < 0 ? 0 : i, match: static target => target.TransporterId == -1 && target.Status.Contains(AIGroupTargetFlags.Valid));
                     if (i >= 0)
                     {
-                        UnitUserList required = new(null) { Holder = CreationHolder() };
+                        UnitUserList required = new(null)
+                        {
+                            Holder = CreationHolder()
+                        };
                         UnitUserList optional = new(null) { Holder = CreationHolder() };
                         _nextTarget = GroupControl.Targets.GetTargets(i);
                         if (ValidMultiTarget(_spareUnits, target: _nextTarget, required, optional))
@@ -642,10 +659,11 @@ public class AIGroupTargetSelector : AIGroupTask
                             AIGroup group = GroupControl.Group;
                             GroupBehavior behavior = group.GroupClass.Behavior;
                             AIGroup? aiGroup = GetEngine().StrategicMap.AIGroupManager.CreateGroup(group.Player, relation: group.IndependentRelation, behavior);
-
-                            _ = aiGroup.AddUnits(required.Units);
-                            _ = aiGroup.SetupTarget(_nextTarget, targetType: AIGroupTargetStatus.Execute, mode: 0);
-                            _ = aiGroup.Release();
+                            RefCountedInitialization.HandOffAndRelease(aiGroup, handOff: () =>
+                            {
+                                _ = aiGroup.AddUnits(required.Units);
+                                _ = aiGroup.SetupTarget(_nextTarget, targetType: AIGroupTargetStatus.Execute, mode: 0);
+                            });
                             _spareUnits.Clear();
                             _ = _spareUnits.AddUnits(optional.Units);
                             if (_spareUnits.Count == 0)
@@ -801,8 +819,8 @@ public class AIGroupTargetSelector : AIGroupTask
     public void ActivatePlugin(AIGroupTask aiGroupTask)
     {
         DeactivatePlugin();
+        _ = aiGroupTask.AddRef();
         _aiGroupTask = aiGroupTask;
-        _ = _aiGroupTask.AddRef();
         _ = _aiGroupTask.Activate(GroupControl);
     }
 
@@ -991,7 +1009,10 @@ public class AIGroupTargetSelector : AIGroupTask
     public bool ValidateTargetRequirements(UnitCollection units, AIGroupControlTarget? target, UnitUserList? required, UnitUserList optional, int minimumStrength)
     {
         CombatPredictor predictor = new(this);
-        UnitUserList requiredUnits = new(null) { Holder = CreationHolder() };
+        UnitUserList requiredUnits = new(null)
+        {
+            Holder = CreationHolder()
+        };
         UnitUserList optionalUnits = new(null) { Holder = CreationHolder() };
         predictor.AddUnits(units);
         if (GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(target.Location).GetMoveAction(GroupControl.Group.Player) != MoveAction.Negotiate)

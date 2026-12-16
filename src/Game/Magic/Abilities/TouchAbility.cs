@@ -110,14 +110,14 @@ public class TouchAbility : AdjustableAbility
     {
         if (source.FastBattleBehindWall() && source.FastBattleWallInBetween(target.Position) && !target.WallCombatFeatures().Contains(WallCombatFeatures.WallPassing))
         {
-            MoveWallCombatAction action = new(null)
+            MoveWallCombatAction action = new(null);
+            _ = RefCountedInitialization.Run(action, initialize: () =>
             {
-                Holder = CreationHolder(),
-                CombatObjectId = source.Id,
-                InsideWall = 0
-            };
-            source.Combat.ExecuteCombatAction(action);
-            _ = action.Release();
+                action.Holder = CreationHolder();
+                action.CombatObjectId = source.Id;
+                action.InsideWall = 0;
+            });
+            RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
         }
     }
 }

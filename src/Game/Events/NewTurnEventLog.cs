@@ -7,10 +7,10 @@ namespace Aow.Game.Events;
 // player, text, mode, dialog style
 public partial class NewTurnEventLog(CustomNode owner, EngineObject holder) : EventLog(owner, holder: holder)
 {
-    public PlayerId? TurnPlayer { get; init; } = PlayerId.Independent;
+    public PlayerId? TurnPlayer { get; set; } = PlayerId.Independent;
     public string Text { get; set; } = "";
-    public NewTurnEventLogMode Mode { get; init; }
-    public NewTurnEventLogDialogStyles DialogStyle { get; init; }
+    public NewTurnEventLogMode Mode { get; set; }
+    public NewTurnEventLogDialogStyles DialogStyle { get; set; }
 }
 
 public enum NewTurnEventLogMode : byte

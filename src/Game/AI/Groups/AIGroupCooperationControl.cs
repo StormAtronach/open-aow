@@ -16,7 +16,18 @@ namespace Aow.Game.AI.Groups;
 public class AIGroupCooperationControl : AIGroupTask
 {
     // AIGroup.pas:2839
-    public AIGroupCooperationControl(CustomNode? owner) : base(owner) => Groups = new AIRecruitmentGroupList(null) { Holder = CreationHolder() };
+    public AIGroupCooperationControl(CustomNode? owner) : base(owner)
+    {
+        try
+        {
+            Groups = new AIRecruitmentGroupList(null) { Holder = CreationHolder() };
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
+    }
 
     public bool Complete { get; private set; }
 

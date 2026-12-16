@@ -102,8 +102,8 @@ public sealed partial class CityJoinDialog(UIContext ui) : UIModule(ui)
     internal static void ShowCityNegotiation(CityJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
     {
         dialog._done = done;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         NegotiateRequestEventLog log = dialog._event;
         string text = log.JoinMessage.Text;
         dialog.Memo.Items.Text = text;

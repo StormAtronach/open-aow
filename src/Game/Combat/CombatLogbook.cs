@@ -6,7 +6,7 @@ using Aow.Formats.Tree;
 namespace Aow.Game.Combat;
 
 // RefCount. InitialData. FinalData. Actions. result flag
-public sealed class CombatLogbook : EngineObject
+public sealed class CombatLogbook : EngineObject, IRefCounted
 {
     // Combat2.pas:381
     public new const int ClassId = 131_749;
@@ -15,10 +15,18 @@ public sealed class CombatLogbook : EngineObject
     public CombatLogbook(CustomNode? owner) : base(owner)
     {
         _refCount = 1;
-        Actions = new CombatActionList(null) { Holder = CreationHolder() };
-        FinalData = new CombatData(null) { Holder = CreationHolder() };
-        InitialData = new CombatData(null) { Holder = CreationHolder() };
-        PlayerEliminated = false;
+        try
+        {
+            Actions = new CombatActionList(null) { Holder = CreationHolder() };
+            FinalData = new CombatData(null) { Holder = CreationHolder() };
+            InitialData = new CombatData(null) { Holder = CreationHolder() };
+            PlayerEliminated = false;
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     private int _refCount;

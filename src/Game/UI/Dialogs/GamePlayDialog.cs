@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWGamePlayDlg.pas.
 using System.Collections.Immutable;
+using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -49,13 +50,14 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
             if (!IsEmpty(log.Password))
             {
                 _newPassword = log.Password;
-                PasswordEventLog password = new(null, holder: UI.Engine)
-                {
-                    Title = UI.Engine.TranslateResourceString(s_passwordConfirmationText),
-                    Prompt = UI.Engine.TranslateResourceString(s_reenterNewPasswordText)
-                };
-                UI.Engine.StrategicMap.TriggerTypedExecuteEventLog(password, immediate: true, done: PasswordConfirmed);
-                _ = password.Release();
+                PasswordEventLog password = RefCountedInitialization.Run(
+                    () => new PasswordEventLog(null, holder: UI.Engine),
+                    initialize: built =>
+                    {
+                        built.Title = UI.Engine.TranslateResourceString(s_passwordConfirmationText);
+                        built.Prompt = UI.Engine.TranslateResourceString(s_reenterNewPasswordText);
+                    });
+                RefCountedInitialization.HandOffAndRelease(password, handOff: () => UI.Engine.StrategicMap.TriggerTypedExecuteEventLog(password, immediate: true, done: PasswordConfirmed));
             }
             else
             {
@@ -145,12 +147,13 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         if (strategicMap.PlayMode != PlayMode.Turn || strategicMap.ConnectionType != PlayerConnectionType.Network || strategicMap.CurrentPlayer == strategicMap.SeatedPlayer)
         {
-            PasswordEventLog log = new(null, holder: UI.Engine)
-            {
-                Prompt = UI.Engine.TranslateResourceString(s_enterNewPasswordText)
-            };
-            UI.Engine.StrategicMap.TriggerTypedExecuteEventLog(log, immediate: true, done: PasswordEntered);
-            _ = log.Release();
+            PasswordEventLog log = RefCountedInitialization.Run(
+                () => new PasswordEventLog(null, holder: UI.Engine),
+                initialize: built =>
+                {
+                    built.Prompt = UI.Engine.TranslateResourceString(s_enterNewPasswordText);
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => UI.Engine.StrategicMap.TriggerTypedExecuteEventLog(log, immediate: true, done: PasswordEntered));
         }
     }
 

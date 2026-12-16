@@ -231,7 +231,10 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
         int result;
         if (resource is not null && resource.GetTransportCapacity() != 0)
         {
-            Unit unit = new(null) { Holder = CreationHolder() };
+            Unit unit = new(null)
+            {
+                Holder = CreationHolder()
+            };
             unit.SetUnitResource(resource);
             unit.UpdateOffensiveStrength();
             result = unit.MaxOffensiveStrength;

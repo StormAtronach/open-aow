@@ -111,10 +111,13 @@ public class DispelMagicAbility : TouchAbility
         FastBattleValidateMoveOutsideWall(source, target);
         if (source is CombatUnit sourceUnit)
         {
-            DispelMagicAbilityCombatAction action = new(null) { Holder = CreationHolder() };
-            action.Generate(source, target, dispelMana: GetDispelMana(sourceUnit.Troop));
-            source.Combat.ExecuteCombatAction(action);
-            _ = action.Release();
+            DispelMagicAbilityCombatAction action = new(null);
+            _ = RefCountedInitialization.Run(action, initialize: () =>
+            {
+                action.Holder = CreationHolder();
+                action.Generate(source, target, dispelMana: GetDispelMana(sourceUnit.Troop));
+            });
+            RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
         }
 
         return true;
@@ -135,33 +138,38 @@ public class DispelMagicAbility : TouchAbility
         if (CanActivate(owner, ref reason))
         {
             Troop? troop = owner as Troop;
-            UnitSelectionActivation info = new(null)
-            {
-                Holder = CreationHolder(),
-                AbilityId = AbilityId,
-                UnitId = troop is not null ? troop.UnitId : 0
-            };
-
-            DispelMagicAbilityUnitSelector selector = new(this);
-            string dispelMagic = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DispelMagicText);
-            selector.Caption = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SelectUnitFormat), arguments: [dispelMagic]);
-            if (troop is not null)
-            {
-                if (troop.Owner is IHeroHolder)
+            UnitSelectionActivation info = RefCountedInitialization.Run(
+                () => new UnitSelectionActivation(null),
+                initialize: built =>
                 {
-                    using UnitUserList empty = new(null) { Holder = CreationHolder() };
-                    selector.Setup(troop, empty.Units);
-                }
-                else
-                {
-                    selector.Setup(troop, units: troop.OwnerUnits);
-                }
-            }
-
-            info.SetUnitSelector(selector);
-            _ = selector.Release();
-            GetEngine().StrategicMap.OnAbilityActivated(info);
-            _ = info.Release();
+                    built.Holder = CreationHolder();
+                    built.AbilityId = AbilityId;
+                    built.UnitId = troop is not null ? troop.UnitId : 0;
+                });
+            RefCountedInitialization.HandOffAndRelease(info, handOff: () =>
+            {
+                DispelMagicAbilityUnitSelector selector = RefCountedInitialization.Run(
+                    () => new DispelMagicAbilityUnitSelector(this),
+                    initialize: built =>
+                    {
+                        string dispelMagic = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DispelMagicText);
+                        built.Caption = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SelectUnitFormat), arguments: [dispelMagic]);
+                        if (troop is not null)
+                        {
+                            if (troop.Owner is IHeroHolder)
+                            {
+                                using UnitUserList empty = new(null) { Holder = CreationHolder() };
+                                built.Setup(troop, empty.Units);
+                            }
+                            else
+                            {
+                                built.Setup(troop, units: troop.OwnerUnits);
+                            }
+                        }
+                    });
+                RefCountedInitialization.HandOffAndRelease(selector, handOff: () => info.SetUnitSelector(selector));
+                GetEngine().StrategicMap.OnAbilityActivated(info);
+            });
             return true;
         }
         else
@@ -368,16 +376,17 @@ public class DispelMagicAbility : TouchAbility
 
     public DispelMagicAbilityCombatAction CreateCombatAction(CombatUnit source, CombatObject? target)
     {
-        DispelMagicAbilityCombatAction result = new(null) { Holder = CreationHolder() };
-        result.Generate(source, target, dispelMana: GetDispelMana(source.Troop));
-        bool successful = source.Side == target.Side || CombatTouchRole(source, target);
-
-        if (!successful)
+        DispelMagicAbilityCombatAction result = new(null);
+        return RefCountedInitialization.Run(result, initialize: () =>
         {
-            result.EnchantmentIds.Clear();
-        }
-
-        return result;
+            result.Holder = CreationHolder();
+            result.Generate(source, target, dispelMana: GetDispelMana(source.Troop));
+            bool successful = source.Side == target.Side || CombatTouchRole(source, target);
+            if (!successful)
+            {
+                result.EnchantmentIds.Clear();
+            }
+        });
     }
 
     // AoWAb.PAS:4092

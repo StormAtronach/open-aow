@@ -1,11 +1,10 @@
 #nullable disable warnings
 
+using Aow.Game.Combat;
 using Aow.Game.Events;
-
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
 using static Aow.Rtl.DelphiTextCompare;
 
@@ -121,16 +120,20 @@ public abstract record ProductionOrder
     // Adds Text at City to the logbook of the control's player.
     protected static void Log(ProductionControl control, City city, string text)
     {
-        CityProductionEventLog eventValue = new(null, holder: control)
-        {
-            Player = control.GetPlayer(),
-            Text = text
-        };
-        eventValue.SetLocation(level: city.HexLevel, y: city.HexY, x: city.HexX);
-        // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-        StrategicMap strategicMap = control.GetEngine().StrategicMap;
-        strategicMap.Players.GetPlayers(eventValue.Player).EventLogbook.AddEvent(eventValue);
-        _ = eventValue.Release();
+        EventLogbook eventValueControl = null;
+        StrategicMap strategicMap = null;
+        CityProductionEventLog eventValue = RefCountedInitialization.Run(
+            () => new CityProductionEventLog(null, holder: control),
+            initialize: built =>
+            {
+                strategicMap = control.GetEngine().StrategicMap;
+                built.Player = control.GetPlayer();
+                built.Text = text;
+                built.SetLocation(level: city.HexLevel, y: city.HexY, x: city.HexX);
+                // The log reads the day and player of its creator engine, so it lands on that engine's map too.
+                eventValueControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
+            });
+        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
     }
 
     // Charges the settings' costs to the settings' player.

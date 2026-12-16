@@ -155,8 +155,8 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     {
         _ = (_caster?.Release());
 
+        _ = caster.AddRef();
         _caster = caster;
-        _ = _caster.AddRef();
         UpdateEnchantments();
         SelectEnchantment(0);
         UI.General.Manager.OverlayPriority = 49;

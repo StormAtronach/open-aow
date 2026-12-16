@@ -688,12 +688,23 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     }
 
     internal static ArmyCombatMoveTokenEvent CreateArmyCombatMoveTokenEvent(ArmyHexSprite? army, int selection, MovePath path, ArmyMoveModes mode)
-        => SetupArmyMoveTokenEvent(new ArmyCombatMoveTokenEvent(null) { Holder = army }, army: army, selection: selection, path: path, mode: mode);
+        => SetupArmyMoveTokenEvent(
+            RefCountedInitialization.Run(
+                () => new ArmyCombatMoveTokenEvent(null),
+                initialize: built => built.Holder = army),
+            army: army,
+            selection: selection,
+            path: path,
+            mode: mode);
 
     private static T SetupArmyMoveTokenEvent<T>(T move, ArmyHexSprite? army, int selection, MovePath path, ArmyMoveModes mode)
         where T : MoveArmyTokenEvent
     {
-        if (move.Setup(army, selection: selection, path: path, mode: mode))
+        bool ready = false;
+        _ = RefCountedInitialization.Run(
+            move,
+            initialize: () => ready = move.Setup(army, selection: selection, path: path, mode: mode));
+        if (ready)
         {
             return move;
         }
@@ -708,15 +719,21 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         switch (action)
         {
             case MoveAction.Normal:
-                move = new ArmyDefaultMoveTokenEvent(null) { Holder = army };
+                move = RefCountedInitialization.Run(
+                    () => new ArmyDefaultMoveTokenEvent(null),
+                    initialize: built => built.Holder = army);
                 break;
             case MoveAction.Combine:
-                move = new ArmyCombineMoveTokenEvent(null) { Holder = army };
+                move = RefCountedInitialization.Run(
+                    () => new ArmyCombineMoveTokenEvent(null),
+                    initialize: built => built.Holder = army);
                 break;
             case MoveAction.Attack:
                 return CreateArmyCombatMoveTokenEvent(army, selection: selection, path: path, mode: mode);
             case MoveAction.Negotiate:
-                move = new ArmyNegotiateMoveTokenEvent(null) { Holder = army };
+                move = RefCountedInitialization.Run(
+                    () => new ArmyNegotiateMoveTokenEvent(null),
+                    initialize: built => built.Holder = army);
                 break;
             default:
                 return null;
@@ -765,8 +782,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
                 MoveArmyTokenEvent? move = CreateArmyMoveTokenEvent(army, selection, path, action, mode);
                 if (move is not null)
                 {
-                    StrategicMap.Current.TokenManager.GetTokenControl(army.Army.Player).AddEvent(move);
-                    _ = move.Release();
+                    RefCountedInitialization.HandOffAndRelease(move, handOff: () => StrategicMap.Current.TokenManager.GetTokenControl(army.Army.Player).AddEvent(move));
                     moved = true;
                 }
             }
@@ -779,21 +795,29 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
 
     internal static bool MoveArmyMapCoordinate(ArmyHexSprite army, int selection, int X, int Y, int L, bool force)
     {
-        MoveControlSettings settings = new(null) { Holder = army };
-        int hexLevel = army.HexLevel;
-        int hexY = army.HexY;
-        settings.SetSourcePosition(army.HexX, hexY, hexLevel);
-        settings.Player = army.Army.Player;
-        settings.ArmyHexSprite = army;
-        settings.Selection = selection;
-        settings.SetDestinationPosition(X, Y, L);
-        _ = settings.MovePointTable;
-        MovePointTable movePointTable = army.Army.CreateMovePointTable(selection);
-        settings.MovePointTable = movePointTable;
-        StrategicMap.Current.MoveControl.ProcessMove(settings);
-        bool result = settings.Path.Count != 0 && MoveArmy(army, selection, settings.Path, mode: ArmyMoveModes.None, force);
+        MoveControlSettings settings = RefCountedInitialization.Run(
+            () => new MoveControlSettings(null),
+            initialize: built =>
+            {
+                built.Holder = army;
+                int hexLevel = army.HexLevel;
+                int hexY = army.HexY;
+                built.SetSourcePosition(army.HexX, hexY, hexLevel);
+                built.Player = army.Army.Player;
+                built.ArmyHexSprite = army;
+                built.Selection = selection;
+                built.SetDestinationPosition(X, Y, L);
+                _ = built.MovePointTable;
+                MovePointTable movePointTable = army.Army.CreateMovePointTable(selection);
+                built.MovePointTable = movePointTable;
+                StrategicMap.Current.MoveControl.ProcessMove(built);
+            });
+        bool result = false;
+        RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
+        {
+            result = settings.Path.Count != 0 && MoveArmy(army, selection, settings.Path, mode: ArmyMoveModes.None, force);
+        });
 
-        _ = settings.Release();
         return result;
     }
 }

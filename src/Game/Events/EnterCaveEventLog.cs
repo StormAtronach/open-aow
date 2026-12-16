@@ -9,7 +9,7 @@ namespace Aow.Game.Events;
 // Cave
 public class EnterCaveEventLog(CustomNode? owner, EngineObject holder) : MessageEventLog(owner, holder)
 {
-    public Cave Cave { get; init; }
+    public Cave Cave { get; set; }
 
     // Cave.pas:442
     public override bool Yes()

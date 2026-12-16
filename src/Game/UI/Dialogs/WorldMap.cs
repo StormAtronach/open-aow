@@ -4,22 +4,18 @@ using System.Globalization;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
-
 using Aow.Game.Audio;
-
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
-
 using Aow.Game.Saves;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
 using static Aow.Rtl.DelphiStrings;
 
@@ -567,20 +563,27 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
     {
         WorldPanel.Visible = false;
         int picks = Campaign.TransferSettings.Leader.SpherePicksMax;
-        LeaderSetupControl control = new(null, done: SpheresDone) { Holder = UI.Engine };
-        WorldMapCampaign campaign = Campaign;
-        control.Leader.Assign(campaign.TransferSettings.Leader, UI.Engine);
-        control.Leader.SetSpherePicksMax((picks + 2).TruncateToByte());
-        control.OriginalLeader.Assign(control.Leader, UI.Engine);
-        control.Mode = LeaderSetupModes.Spheres;
-        UI.LeaderSetupWindow.Execute(control);
-        UI.LeaderSetupWindow.ClearButton.Visible = false;
-        UI.LeaderSetupWindow.DefaultButton.Visible = false;
-        UI.LeaderSetupWindow.PreviousButton.Visible = false;
-        UI.LeaderSetupWindow.SetFixedSpheres(picks);
-        string format = AbilityRules.Format(UI.Engine.TranslateResourceString(s_assignNewSpheresFormat), arguments: [2.ToString(CultureInfo.InvariantCulture)]);
-        UI.LeaderSetupWindow.Phase3Header.Text = format;
-        _ = control.Release();
+        LeaderSetupControl control = RefCountedInitialization.Run(
+            () => new LeaderSetupControl(null, done: SpheresDone),
+            initialize: built =>
+            {
+                built.Holder = UI.Engine;
+                WorldMapCampaign campaign = Campaign;
+                built.Leader.Assign(campaign.TransferSettings.Leader, UI.Engine);
+                built.Leader.SetSpherePicksMax((picks + 2).TruncateToByte());
+                built.OriginalLeader.Assign(built.Leader, UI.Engine);
+                built.Mode = LeaderSetupModes.Spheres;
+            });
+        RefCountedInitialization.HandOffAndRelease(control, handOff: () =>
+        {
+            UI.LeaderSetupWindow.Execute(control);
+            UI.LeaderSetupWindow.ClearButton.Visible = false;
+            UI.LeaderSetupWindow.DefaultButton.Visible = false;
+            UI.LeaderSetupWindow.PreviousButton.Visible = false;
+            UI.LeaderSetupWindow.SetFixedSpheres(picks);
+            string format = AbilityRules.Format(UI.Engine.TranslateResourceString(s_assignNewSpheresFormat), arguments: [2.ToString(CultureInfo.InvariantCulture)]);
+            UI.LeaderSetupWindow.Phase3Header.Text = format;
+        });
         UI.LeaderSetupWindow.LeaderPanel.ImageLibraryTexture = UI.Graphics.WorldMap;
         UI.LeaderSetupWindow.LeaderPanel.ImageLibraryIndexTexture = 0;
     }

@@ -106,12 +106,13 @@ public partial class ArmyCombatMoveTokenEvent
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                 if (engineStrategicMap.RequestCombatType && PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) == defender)
                 {
-                    UserEventLog log = new(null, holder: CreationHolder())
-                    {
-                        Data = this
-                    };
-                    engineStrategicMap.TriggerExecuteEventLog(log, immediate: false, done: RestoreHotSeatModeCallback);
-                    _ = log.Release();
+                    UserEventLog log = RefCountedInitialization.Run(
+                        () => new UserEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
+                        {
+                            built.Data = this;
+                        });
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => engineStrategicMap.TriggerExecuteEventLog(log, immediate: false, done: RestoreHotSeatModeCallback));
                     StrategicMap lockStrategicMap = GetEngine().StrategicMap;
                     lockStrategicMap.AIExecutor.Lock();
                     lockStrategicMap.LockGameOverEvent();

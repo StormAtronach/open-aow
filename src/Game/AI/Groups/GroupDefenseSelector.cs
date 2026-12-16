@@ -2,9 +2,7 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Buffers;
 using Aow.Engine.Nodes;
-
 using Aow.Game.Combat;
-
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Session;
@@ -110,7 +108,10 @@ public sealed class GroupDefenseSelector : IDisposable
         Defenders.Clear();
         MapLevel level = Creator.GetEngine().StrategicMap.MapContainer.GetMapLevel(L);
         DefenseLocation = MapCoordinate.None;
-        UnitUserList candidates = new(null) { Holder = Creator.CreationHolder() };
+        UnitUserList candidates = new(null)
+        {
+            Holder = Creator.CreationHolder()
+        };
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         int i;
         while (walk.Radius <= 1 && Defenders.Count != group.Units.Count)

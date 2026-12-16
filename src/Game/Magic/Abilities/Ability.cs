@@ -196,15 +196,15 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
         // { The original reports successful activation after releasing the notification. }
         if (CanActivate(owner, ref reason))
         {
-            AbilityActivation info = new(null)
-            {
-                Holder = CreationHolder(),
-                AbilityId = AbilityId,
-                UnitId = owner is Troop troop ? troop.UnitId : 0
-            };
-
-            GetEngine().StrategicMap.OnAbilityActivated(info);
-            _ = info.Release();
+            AbilityActivation info = RefCountedInitialization.Run(
+                () => new AbilityActivation(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.AbilityId = AbilityId;
+                    built.UnitId = owner is Troop troop ? troop.UnitId : 0;
+                });
+            RefCountedInitialization.HandOffAndRelease(info, handOff: () => GetEngine().StrategicMap.OnAbilityActivated(info));
             return true;
         }
         else
@@ -225,15 +225,15 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     {
         if (CanActivateCombat(owner, out reason))
         {
-            AbilityActivation info = new(null)
-            {
-                Holder = CreationHolder(),
-                AbilityId = AbilityId,
-                UnitId = owner is Troop troop ? troop.UnitId : 0
-            };
-
-            GetEngine().StrategicMap.CombatMap.OnAbilityActivated(info);
-            _ = info.Release();
+            AbilityActivation info = RefCountedInitialization.Run(
+                () => new AbilityActivation(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.AbilityId = AbilityId;
+                    built.UnitId = owner is Troop troop ? troop.UnitId : 0;
+                });
+            RefCountedInitialization.HandOffAndRelease(info, handOff: () => GetEngine().StrategicMap.CombatMap.OnAbilityActivated(info));
             return true;
         }
         else

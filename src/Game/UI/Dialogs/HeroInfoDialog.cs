@@ -158,8 +158,8 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
     {
         Assert(dialog._armyInfo is null, message: "", file: "AoWHeroInfoDlg.pas", line: 80);
         dialog._done = done;
+        _ = eventValue.AddRef();
         dialog._armyInfo = eventValue;
-        _ = dialog._armyInfo.AddRef();
         string text = eventValue.Messages.Text;
         dialog.MessageMemo.Items.Text = text;
         Hero? hero = dialog._armyInfo.ArmyView.Hero(dialog._armyInfo.Selection, types: RosterTables.AllHeroTypes);

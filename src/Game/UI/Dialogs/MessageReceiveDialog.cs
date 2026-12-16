@@ -43,8 +43,8 @@ public sealed partial class MessageReceiveDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowReceivedMessage(MessageReceiveDialog dialog, GameOverEventLog eventValue, ExecuteDoneEvent done)
     {
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         dialog._done = done;
         string text = eventValue.GetText();
         dialog.HeaderMemo.Items.Text = text;

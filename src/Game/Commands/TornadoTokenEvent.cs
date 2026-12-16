@@ -3,6 +3,7 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Events;
@@ -113,18 +114,19 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
 
                 if (selection != 0)
                 {
-                    ArmyEventLog log = new(null, holder: CreationHolder())
-                    {
-                        Player = source.Player
-                    };
-                    string tornado = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TornadoText);
-                    log.ArmyText = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), args: [tornado]);
-                    string tornadoText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TornadoText);
-                    _ = log.ArmyMessages.Add(tornadoText);
-                    log.ArmyIcon = 2;
-                    log.ArmyView.Setup(army.Army, selection);
-                    EventLog.DistributeLocationEventLog(y: army.HexY, x: army.HexX, log: log, player: PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(EventPlayerIndex)), level: army.HexLevel, execute: true);
-                    _ = log.Release();
+                    ArmyEventLog log = RefCountedInitialization.Run(
+                        () => new ArmyEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
+                        {
+                            built.Player = source.Player;
+                            string tornado = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TornadoText);
+                            built.ArmyText = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), args: [tornado]);
+                            string tornadoText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TornadoText);
+                            _ = built.ArmyMessages.Add(tornadoText);
+                            built.ArmyIcon = 2;
+                            built.ArmyView.Setup(army.Army, selection);
+                        });
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: army.HexY, x: army.HexX, log: log, player: PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(EventPlayerIndex)), level: army.HexLevel, execute: true));
                     MapCoordinate location = GetEngine().GamePack.SpellControl.GetSpell<Tornado>(SpellId.Tornado).CalculateWarpLocation(army, selection);
                     if (location != MapCoordinate.None)
                     {
@@ -159,7 +161,10 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                             }
                         }
 
-                        UnitUserList movedUnits = new(null) { Holder = CreationHolder() };
+                        UnitUserList movedUnits = new(null)
+                        {
+                            Holder = CreationHolder()
+                        };
                         byte owner = (byte)PlayerIdExtensions.ToOriginal(army.Army.Player);
                         mapField = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(location);
                         if (army.Army.ValidateSelection(255) != selection)
@@ -185,9 +190,11 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                         {
                             int unitsToIndependentRelation = UnitList.UnitsToIndependentRelation(movedUnits, defaultRelation: 5);
                             HuntAIGroup group = GetEngine().StrategicMap.AIGroupManager.CreateGroup<HuntAIGroup>(PlayerId.Independent, relation: unitsToIndependentRelation);
-                            _ = group.AddUnits(movedUnits.Units);
-                            group.TargetUnitIds.Add(source.UnitId);
-                            _ = group.Release();
+                            RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
+                            {
+                                _ = group.AddUnits(movedUnits.Units);
+                                group.TargetUnitIds.Add(source.UnitId);
+                            });
                         }
 
                         movedUnits?.Dispose();

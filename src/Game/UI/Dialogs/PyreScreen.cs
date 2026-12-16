@@ -65,8 +65,8 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
     public void ShowGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done)
     {
         _animationFrame = 0;
+        _ = eventValue.AddRef();
         GameOverEvent = eventValue;
-        _ = GameOverEvent.AddRef();
         _done = done;
         SavedSongStatus = AudioPlayback.BackupSongStatus();
         _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));

@@ -5,8 +5,10 @@ using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Formats;
 using Aow.Game.Audio;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Saves;
 using Aow.Game.Session;
 using Aow.Rtl;
@@ -202,14 +204,17 @@ public sealed class HexSpriteMapKeyboard(CustomNode? owner) : EngineObject(owner
                 if (complete && GetEngine().StrategicMap.SeatedPlayer is not null && !GetEngine().StrategicMap.Players.GetPlayers(GetEngine().StrategicMap.SeatedPlayer).GetBusy())
                 {
                     StrategicMap strategicMap = GetEngine().StrategicMap;
-                    CheatTokenEvent cheat = new(null)
-                    {
-                        Holder = CreationHolder(),
-                        Player = strategicMap.SeatedPlayer,
-                        CheatId = i
-                    };
-                    strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer).AddEvent(cheat);
-                    _ = cheat.Release();
+                    TokenControl cheatControl = null;
+                    CheatTokenEvent cheat = RefCountedInitialization.Run(
+                        () => new CheatTokenEvent(null),
+                        initialize: built =>
+                        {
+                            built.Holder = CreationHolder();
+                            built.Player = strategicMap.SeatedPlayer;
+                            built.CheatId = i;
+                            cheatControl = strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer);
+                        });
+                    RefCountedInitialization.HandOffAndRelease(cheat, handOff: () => cheatControl.AddEvent(cheat));
                     _cheatText = "";
                     Mode = HexSpriteMapKeyboardMode.Default;
                 }

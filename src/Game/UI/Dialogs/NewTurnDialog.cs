@@ -61,8 +61,8 @@ public sealed partial class NewTurnDialog(UIContext ui) : UIModule(ui)
                 _newTurn = null;
 
                 _done = done;
+                _ = eventValue.AddRef();
                 _newTurn = eventValue;
-                _ = _newTurn.AddRef();
                 TurnMessageLabel.Text = eventValue.Text;
                 string name = UI.Engine.StrategicMap.Players.GetPlayers(eventValue.TurnPlayer).GetName();
                 PlayerNameLabel.Text = name;

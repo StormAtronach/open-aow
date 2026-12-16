@@ -1,13 +1,10 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-
 using Aow.Engine.Nodes;
-
 using Aow.Formats.Tree;
-
+using Aow.Game.Combat;
 using Aow.Game.Events;
-
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
@@ -143,14 +140,15 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             result = Activate(player);
             if (result)
             {
-                GlobalEnchantmentEventLog log = new(null, holder: CreationHolder())
-                {
-                    EnchantmentPlayer = player,
-                    Player = player,
-                    Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), arguments: [Name])
-                };
-                EventLog.DistributeEventLog(log, execute: false);
-                _ = log.Release();
+                GlobalEnchantmentEventLog log = RefCountedInitialization.Run(
+                    () => new GlobalEnchantmentEventLog(null, holder: CreationHolder()),
+                    initialize: built =>
+                    {
+                        built.EnchantmentPlayer = player;
+                        built.Player = player;
+                        built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), arguments: [Name]);
+                    });
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeEventLog(log, execute: false));
             }
         }
         else
@@ -176,16 +174,19 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             {
                 if (VisibleForPlayer(PlayerId.FromOriginal((sbyte)i)))
                 {
-                    GlobalEnchantmentEventLog log = new(null, holder: CreationHolder())
-                    {
-                        Player = PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player)),
-                        EnchantmentPlayer = PlayerIndex
-                    };
-                    log.SetLocation(location);
-                    string name = GetName();
-                    log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_dispelledFormat), arguments: [name]);
-                    GetEngine().StrategicMap.Players.GetPlayers(i).EventLogbook.AddEvent(log);
-                    _ = log.Release();
+                    EventLogbook logControl = null;
+                    GlobalEnchantmentEventLog log = RefCountedInitialization.Run(
+                        () => new GlobalEnchantmentEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
+                        {
+                            built.Player = PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player));
+                            built.EnchantmentPlayer = PlayerIndex;
+                            built.SetLocation(location);
+                            string name = GetName();
+                            built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_dispelledFormat), arguments: [name]);
+                            logControl = GetEngine().StrategicMap.Players.GetPlayers(i).EventLogbook;
+                        });
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
                 }
             }
 
@@ -219,16 +220,19 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             {
                 if (VisibleForPlayer(PlayerId.FromOriginal((sbyte)i)))
                 {
-                    GlobalEnchantmentEventLog log = new(null, holder: CreationHolder())
-                    {
-                        Player = PlayerIndex,
-                        EnchantmentPlayer = PlayerIndex
-                    };
-                    log.SetLocation(location);
-                    string name = GetName();
-                    log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.RemovedFormat), arguments: [name]);
-                    GetEngine().StrategicMap.Players.GetPlayers(i).EventLogbook.AddEvent(log);
-                    _ = log.Release();
+                    EventLogbook logControl = null;
+                    GlobalEnchantmentEventLog log = RefCountedInitialization.Run(
+                        () => new GlobalEnchantmentEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
+                        {
+                            built.Player = PlayerIndex;
+                            built.EnchantmentPlayer = PlayerIndex;
+                            built.SetLocation(location);
+                            string name = GetName();
+                            built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.RemovedFormat), arguments: [name]);
+                            logControl = GetEngine().StrategicMap.Players.GetPlayers(i).EventLogbook;
+                        });
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
                 }
             }
 

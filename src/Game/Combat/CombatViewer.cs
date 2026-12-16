@@ -51,8 +51,8 @@ public sealed class CombatViewer : IDisposable
         }
 
         Status = CombatViewerStatuses.Initialized;
+        _ = logbook.AddRef();
         Logbook = logbook;
-        _ = Logbook.AddRef();
         Position = 0;
         Time = -1;
         Combat.CombatData.Assign(logbook.InitialData, engine: Creator.GetEngine());

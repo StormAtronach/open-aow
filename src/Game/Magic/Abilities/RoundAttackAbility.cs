@@ -33,22 +33,21 @@ public class RoundAttackAbility : TouchAbility
             fastUnit.RoundDistance = 0;
             if (source.FastBattleBehindWall() && source.FastBattleWallInBetween(target.Position) && !target.WallCombatFeatures().Contains(WallCombatFeatures.WallPassing))
             {
-                MoveWallCombatAction moveAction = new(null)
+                MoveWallCombatAction moveAction = new(null);
+                _ = RefCountedInitialization.Run(moveAction, initialize: () =>
                 {
-                    Holder = CreationHolder(),
-                    CombatObjectId = source.Id,
-                    InsideWall = 0
-                };
-                source.Combat.ExecuteCombatAction(moveAction);
-                _ = moveAction.Release();
+                    moveAction.Holder = CreationHolder();
+                    moveAction.CombatObjectId = source.Id;
+                    moveAction.InsideWall = 0;
+                });
+                RefCountedInitialization.HandOffAndRelease(moveAction, handOff: () => source.Combat.ExecuteCombatAction(moveAction));
             }
         }
 
         StrikeCombatAction? action = CombatObject.CreateStrikeCombatAction(source, target, defensive: false);
         if (action is not null)
         {
-            combat.ExecuteCombatAction(action);
-            _ = action.Release();
+            RefCountedInitialization.HandOffAndRelease(action, handOff: () => combat.ExecuteCombatAction(action));
         }
 
         CombatObject? other;
@@ -69,8 +68,7 @@ public class RoundAttackAbility : TouchAbility
             action = CombatObject.CreateStrikeCombatAction(source, target: other, defensive: false);
             if (action is not null)
             {
-                combat.ExecuteCombatAction(action);
-                _ = action.Release();
+                RefCountedInitialization.HandOffAndRelease(action, handOff: () => combat.ExecuteCombatAction(action));
             }
 
             _ = targets.Remove(other);

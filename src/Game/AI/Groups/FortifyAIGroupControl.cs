@@ -32,7 +32,12 @@ public class FortifyAIGroupControl : AIGroupControl
     }
 
     // MainAG.pas:256
-    public FortifyAIGroupControl(CustomNode owner) : base(owner) => _targetSelector = new AIGroupTargetSelector(null) { Holder = CreationHolder() };
+    public FortifyAIGroupControl(CustomNode owner) : base(owner)
+    {
+        _targetSelector = RefCountedInitialization.Run(
+            () => new AIGroupTargetSelector(null),
+            initialize: built => built.Holder = CreationHolder());
+    }
 
     // MainAG.pas:278
     public override void TargetFoundEvent(AIGroupTargetFinder sender, AIGroupControlTarget target, ref bool searchDone)
@@ -71,15 +76,19 @@ public class FortifyAIGroupControl : AIGroupControl
         switch (State)
         {
             case 0:
-                finder = new AIGroupTargetFinder(null) { Holder = CreationHolder() };
-                _ = finder.Setup(this);
-                AITargetInfo targetInfo = finder.Selector.TargetInfo;
-                targetInfo.Mode = AITargetMode.Fortify;
-                finder.Selector.TargetInfo = targetInfo;
-                finder.Mode |= AIGroupTargetFinderModes.CalculateMovePathBfs;
-                finder.Range = 12;
-                ActivatePlugin(finder);
-                _ = finder.Release();
+                finder = RefCountedInitialization.Run(
+                    () => new AIGroupTargetFinder(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
+                {
+                    _ = finder.Setup(this);
+                    AITargetInfo targetInfo = finder.Selector.TargetInfo;
+                    targetInfo.Mode = AITargetMode.Fortify;
+                    finder.Selector.TargetInfo = targetInfo;
+                    finder.Mode |= AIGroupTargetFinderModes.CalculateMovePathBfs;
+                    finder.Range = 12;
+                    ActivatePlugin(finder);
+                });
                 State += 1;
                 break;
             case 1:
@@ -169,31 +178,43 @@ public class FortifyAIGroupControl : AIGroupControl
                 State += 1;
                 break;
             case 4:
-                AIRecruitmentGroupFinder recruitment = new(null) { Holder = CreationHolder() };
-                _ = recruitment.Setup(this);
-                ActivatePlugin(recruitment);
-                _ = recruitment.Release();
+                AIRecruitmentGroupFinder recruitment = RefCountedInitialization.Run(
+                    () => new AIRecruitmentGroupFinder(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(recruitment, handOff: () =>
+                {
+                    _ = recruitment.Setup(this);
+                    ActivatePlugin(recruitment);
+                });
                 State += 1;
                 break;
             case 5:
                 ProductionLocations.Clear();
-                productionFinder = new AIProductionLocationFinder(null) { Holder = CreationHolder() };
-                _ = productionFinder.Setup(this);
-                productionFinder.Selector.MovePointsMax = 24;
-                ActivatePlugin(productionFinder);
-                _ = productionFinder.Release();
+                productionFinder = RefCountedInitialization.Run(
+                    () => new AIProductionLocationFinder(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(productionFinder, handOff: () =>
+                {
+                    _ = productionFinder.Setup(this);
+                    productionFinder.Selector.MovePointsMax = 24;
+                    ActivatePlugin(productionFinder);
+                });
                 State += 1;
                 break;
             case 6:
                 if (RecruitmentGroups.Count != 0 && _requiredStrength > StrengthMax)
                 {
-                    recruit = new AIGroupRecruitControl(null) { Holder = CreationHolder() };
-                    _ = recruit.Setup(this);
-                    int strengthMax = Group.Productions.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
-                    recruit.RecruitStrength = _requiredStrength - (strengthMax + StrengthMax);
-                    recruit.Mode = AIGroupRecruitControlMode.AutoRecruit;
-                    ActivatePlugin(recruit);
-                    _ = recruit.Release();
+                    recruit = RefCountedInitialization.Run(
+                        () => new AIGroupRecruitControl(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(recruit, handOff: () =>
+                    {
+                        _ = recruit.Setup(this);
+                        int strengthMax = Group.Productions.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                        recruit.RecruitStrength = _requiredStrength - (strengthMax + StrengthMax);
+                        recruit.Mode = AIGroupRecruitControlMode.AutoRecruit;
+                        ActivatePlugin(recruit);
+                    });
                     State += 1;
                 }
                 else
@@ -206,13 +227,17 @@ public class FortifyAIGroupControl : AIGroupControl
                 _ = RecruitmentGroups.Validate(this);
                 if (StrengthMax < _requiredStrength && RecruitmentGroups.Count != 0)
                 {
-                    recruit = new AIGroupRecruitControl(null) { Holder = CreationHolder() };
-                    _ = recruit.Setup(this);
-                    int strengthMax = Group.Productions.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
-                    recruit.RecruitStrength = _requiredStrength - (strengthMax + StrengthMax);
-                    recruit.Mode = AIGroupRecruitControlMode.ForceRecruit;
-                    ActivatePlugin(recruit);
-                    _ = recruit.Release();
+                    recruit = RefCountedInitialization.Run(
+                        () => new AIGroupRecruitControl(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(recruit, handOff: () =>
+                    {
+                        _ = recruit.Setup(this);
+                        int strengthMax = Group.Productions.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                        recruit.RecruitStrength = _requiredStrength - (strengthMax + StrengthMax);
+                        recruit.Mode = AIGroupRecruitControlMode.ForceRecruit;
+                        ActivatePlugin(recruit);
+                    });
                 }
 
                 State = 10;
@@ -221,18 +246,22 @@ public class FortifyAIGroupControl : AIGroupControl
                 if (StrengthMax >= _enemyStrength && Group.GetAdjacent())
                 {
                     Targets.Clear();
-                    finder = new AIGroupTargetFinder(null) { Holder = CreationHolder() };
-                    _ = finder.Setup(this);
-                    AITargetInfo targetInfo2 = finder.Selector.TargetInfo;
-                    targetInfo2.Mode = AITargetMode.AttackArmies;
-                    finder.Selector.TargetInfo = targetInfo2;
-                    finder.Selector.MovePointsMax = 55;
-                    finder.Selector.SourceLocation = _fortifyLocation == MapCoordinate.None ? Location : _fortifyLocation;
+                    finder = RefCountedInitialization.Run(
+                        () => new AIGroupTargetFinder(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
+                    {
+                        _ = finder.Setup(this);
+                        AITargetInfo targetInfo2 = finder.Selector.TargetInfo;
+                        targetInfo2.Mode = AITargetMode.AttackArmies;
+                        finder.Selector.TargetInfo = targetInfo2;
+                        finder.Selector.MovePointsMax = 55;
+                        finder.Selector.SourceLocation = _fortifyLocation == MapCoordinate.None ? Location : _fortifyLocation;
 
-                    finder.Mode |= AIGroupTargetFinderModes.CalculateMovePathBfs;
-                    finder.Range = 12;
-                    ActivatePlugin(finder);
-                    _ = finder.Release();
+                        finder.Mode |= AIGroupTargetFinderModes.CalculateMovePathBfs;
+                        finder.Range = 12;
+                        ActivatePlugin(finder);
+                    });
                     State += 1;
                 }
                 else
@@ -287,32 +316,36 @@ public class FortifyAIGroupControl : AIGroupControl
                 city = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(Location).FindNoneTransparentHexSprite<City>();
                 if (city is not null && city.ActiveAction == CityAction.Migrate)
                 {
-                    defense = new AIGroupDefenseControl(null)
-                    {
-                        Holder = CreationHolder(),
-                        DefendMode = AIGroupDefenseControl.GroupDefendMode.Custom,
-                        CustomState = 19
-                    };
-                    ActivatePlugin(defense);
-                    _ = defense.Release();
+                    defense = RefCountedInitialization.Run(
+                        () => new AIGroupDefenseControl(null)
+                        {
+                            DefendMode = AIGroupDefenseControl.GroupDefendMode.Custom,
+                            CustomState = 19
+                        },
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(defense, handOff: () => ActivatePlugin(defense));
                 }
 
                 State += 1;
                 break;
             case 14:
                 Targets.Clear();
-                finder = new AIGroupTargetFinder(null) { Holder = CreationHolder() };
-                _ = finder.Setup(this);
-                AITargetInfo targetInfo3 = finder.Selector.TargetInfo;
-                targetInfo3.Mode = AITargetMode.Attack;
-                finder.Selector.TargetInfo = targetInfo3;
-                finder.Selector.MovePointsMax = 55;
-                finder.Selector.SourceLocation = _fortifyLocation == MapCoordinate.None ? Location : _fortifyLocation;
+                finder = RefCountedInitialization.Run(
+                    () => new AIGroupTargetFinder(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
+                {
+                    _ = finder.Setup(this);
+                    AITargetInfo targetInfo3 = finder.Selector.TargetInfo;
+                    targetInfo3.Mode = AITargetMode.Attack;
+                    finder.Selector.TargetInfo = targetInfo3;
+                    finder.Selector.MovePointsMax = 55;
+                    finder.Selector.SourceLocation = _fortifyLocation == MapCoordinate.None ? Location : _fortifyLocation;
 
-                finder.Mode |= AIGroupTargetFinderModes.CalculateMovePathBfs;
-                finder.Range = 12;
-                ActivatePlugin(finder);
-                _ = finder.Release();
+                    finder.Mode |= AIGroupTargetFinderModes.CalculateMovePathBfs;
+                    finder.Range = 12;
+                    ActivatePlugin(finder);
+                });
                 State += 1;
                 break;
             case 15:
@@ -356,14 +389,14 @@ public class FortifyAIGroupControl : AIGroupControl
                     city = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(Location).FindNoneTransparentHexSprite<City>();
                     if (city is not null && city.ActiveAction == CityAction.Migrate)
                     {
-                        defense = new AIGroupDefenseControl(null)
-                        {
-                            Holder = CreationHolder(),
-                            DefendMode = AIGroupDefenseControl.GroupDefendMode.Custom,
-                            CustomState = 19
-                        };
-                        ActivatePlugin(defense);
-                        _ = defense.Release();
+                        defense = RefCountedInitialization.Run(
+                            () => new AIGroupDefenseControl(null)
+                            {
+                                DefendMode = AIGroupDefenseControl.GroupDefendMode.Custom,
+                                CustomState = 19
+                            },
+                            initialize: built => built.Holder = CreationHolder());
+                        RefCountedInitialization.HandOffAndRelease(defense, handOff: () => ActivatePlugin(defense));
                     }
                 }
 
@@ -438,11 +471,15 @@ public class FortifyAIGroupControl : AIGroupControl
                 if (Group.Productions.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall) + StrengthMax < _requiredStrength)
                 {
                     ProductionLocations.Clear();
-                    productionFinder = new AIProductionLocationFinder(null) { Holder = CreationHolder() };
-                    _ = productionFinder.Setup(this);
-                    productionFinder.Selector.MovePointsMax = 24;
-                    ActivatePlugin(productionFinder);
-                    _ = productionFinder.Release();
+                    productionFinder = RefCountedInitialization.Run(
+                        () => new AIProductionLocationFinder(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(productionFinder, handOff: () =>
+                    {
+                        _ = productionFinder.Setup(this);
+                        productionFinder.Selector.MovePointsMax = 24;
+                        ActivatePlugin(productionFinder);
+                    });
                     State += 1;
                 }
                 else
@@ -454,13 +491,17 @@ public class FortifyAIGroupControl : AIGroupControl
             case 23:
                 if (ProductionLocations.Count > 0)
                 {
-                    AIGroupProductionControl produce = new(null) { Holder = CreationHolder() };
-                    _ = produce.Setup(this);
-                    int strengthMax = Group.Productions.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
-                    produce.ProduceStrength = _requiredStrength - (strengthMax + StrengthMax);
-                    produce.Mode = AIGroupProductionControlMode.AutoProduce;
-                    ActivatePlugin(produce);
-                    _ = produce.Release();
+                    AIGroupProductionControl produce = RefCountedInitialization.Run(
+                        () => new AIGroupProductionControl(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(produce, handOff: () =>
+                    {
+                        _ = produce.Setup(this);
+                        int strengthMax = Group.Productions.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                        produce.ProduceStrength = _requiredStrength - (strengthMax + StrengthMax);
+                        produce.Mode = AIGroupProductionControlMode.AutoProduce;
+                        ActivatePlugin(produce);
+                    });
                 }
 
                 State += 1;
@@ -502,32 +543,37 @@ public class FortifyAIGroupControl : AIGroupControl
     // MainAG.pas:287
     public int GetSurroundingEnemyStrength(MapCoordinate location, int radius)
     {
-        MoveControlSettings settings = new(null)
+        MoveControlSettings settings = RefCountedInitialization.Run(
+            () => new MoveControlSettings(null),
+            initialize: built =>
+            {
+                built.Player = Group.Player;
+                built.Holder = CreationHolder();
+            });
+        int result = 0;
+        RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
         {
-            Holder = CreationHolder(),
-            Player = Group.Player
-        };
-        settings.Mode |= MoveModes.LogProcessedMapFields | MoveModes.AI;
-        settings.SetSourcePosition(location);
-        settings.MovePointsMax = radius;
-        settings.ArmyHexSprite = null;
-        settings.Selection = 0;
-        int moveTypesToInt32 = (byte)MoveTypes.Flying;
-        settings.MovePointTable = MovementTables.MovePointTables[moveTypesToInt32];
-        GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
-        BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo info, Group.Player, relation: Group.IndependentRelation, requests: BattleFieldInfoRequests.IgnorePassiveIndependents, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
-        info.FriendlyRelations = DiplomaticRelations.None;
-        BattleFieldStrength totalStrength = default;
-        for (int i = settings.ProcessedMapFields.Count - 1; i >= 0; i--)
-        {
-            MapField? mapField = settings.ProcessedMapFields[i];
-            totalStrength += mapField.GetBattleFieldStrength(in info);
-        }
+            settings.Mode |= MoveModes.LogProcessedMapFields | MoveModes.AI;
+            settings.SetSourcePosition(location);
+            settings.MovePointsMax = radius;
+            settings.ArmyHexSprite = null;
+            settings.Selection = 0;
+            int moveTypesToInt32 = (byte)MoveTypes.Flying;
+            settings.MovePointTable = MovementTables.MovePointTables[moveTypesToInt32];
+            GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
+            BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo info, Group.Player, relation: Group.IndependentRelation, requests: BattleFieldInfoRequests.IgnorePassiveIndependents, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+            info.FriendlyRelations = DiplomaticRelations.None;
+            BattleFieldStrength totalStrength = default;
+            for (int i = settings.ProcessedMapFields.Count - 1; i >= 0; i--)
+            {
+                MapField? mapField = settings.ProcessedMapFields[i];
+                totalStrength += mapField.GetBattleFieldStrength(in info);
+            }
 
-        info.FriendlyStrength += totalStrength.FriendlyStrength;
-        info.Strength += totalStrength.Strength;
-        int result = info.Strength;
-        _ = settings.Release();
+            info.FriendlyStrength += totalStrength.FriendlyStrength;
+            info.Strength += totalStrength.Strength;
+            result = info.Strength;
+        });
         return result;
     }
 
@@ -592,7 +638,10 @@ public class FortifyAIGroupControl : AIGroupControl
         int excess = StrengthMax - _requiredStrength;
         if (excess > 0)
         {
-            UnitUserList units = new(null) { Holder = CreationHolder() };
+            UnitUserList units = new(null)
+            {
+                Holder = CreationHolder()
+            };
             UnitUserList passive = new(null) { Holder = CreationHolder() };
             _ = units.AddUnits(Group.Units);
             units.SortChildren<Troop>(CompareFortifyUnits);
@@ -614,8 +663,7 @@ public class FortifyAIGroupControl : AIGroupControl
             if (passive.Count != 0)
             {
                 AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior: GroupBehavior.Passive);
-                _ = group.AddUnits(passive.Units);
-                _ = group.Release();
+                RefCountedInitialization.HandOffAndRelease(group, handOff: () => _ = group.AddUnits(passive.Units));
             }
 
             passive?.Dispose();

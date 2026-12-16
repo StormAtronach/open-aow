@@ -3,26 +3,21 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
+using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Events;
-
 using Aow.Game.Magic.Abilities;
-
+using Aow.Game.Net;
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiAssert;
 
 namespace Aow.Game.Session;
 
 // RefCount, Day, Source, Target, OtherPlayer, Reaction, EscrowGold, EscrowMana, EventLogID and the
 // proposal (AoWE.DiplomaticProposals.cs), stored as Kind, Gold, Mana and Message
-public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), IOwned<DiplomaticActionList>, IOwnedSink<DiplomaticActionList>, ITurnCycle
+public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), IOwned<DiplomaticActionList>, IOwnedSink<DiplomaticActionList>, ITurnCycle, IRefCounted
 {
     // A reference list holds the action and owns it only while the list saves or loads it, and
     // nothing else owns it. AcceptsOwner admits only that list, so the cast never fails.
@@ -240,11 +235,17 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         if (CanSend(ref errorText) && !GetEngine().StrategicMap.Players.GetPlayers(Source).GetBusy())
         {
             Day = GetEngine().StrategicMap.Day;
-            DiplomaticActionTokenEvent tokenEvent = new(null) { Holder = CreationHolder() };
-            tokenEvent.SetDiplomaticAction(this);
-            tokenEvent.Operation = 0;
-            GetEngine().StrategicMap.TokenManager.TokenControls[Source].AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            TokenControl tokenEventControl = null;
+            DiplomaticActionTokenEvent tokenEvent = RefCountedInitialization.Run(
+                () => new DiplomaticActionTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.SetDiplomaticAction(this);
+                    built.Operation = 0;
+                    tokenEventControl = GetEngine().StrategicMap.TokenManager.TokenControls[Source];
+                });
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenEventControl.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -261,11 +262,17 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     {
         if (CanAccept(errorText) && !GetEngine().StrategicMap.Players.GetPlayers(Target).GetBusy())
         {
-            DiplomaticActionTokenEvent tokenEvent = new(null) { Holder = CreationHolder() };
-            tokenEvent.SetDiplomaticAction(this);
-            tokenEvent.Operation = 1;
-            GetEngine().StrategicMap.TokenManager.TokenControls[Target].AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            TokenControl tokenEventControl = null;
+            DiplomaticActionTokenEvent tokenEvent = RefCountedInitialization.Run(
+                () => new DiplomaticActionTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.SetDiplomaticAction(this);
+                    built.Operation = 1;
+                    tokenEventControl = GetEngine().StrategicMap.TokenManager.TokenControls[Target];
+                });
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenEventControl.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -282,11 +289,17 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     {
         if (CanReject(errorText) && !GetEngine().StrategicMap.Players.GetPlayers(Target).GetBusy())
         {
-            DiplomaticActionTokenEvent tokenEvent = new(null) { Holder = CreationHolder() };
-            tokenEvent.SetDiplomaticAction(this);
-            tokenEvent.Operation = 2;
-            GetEngine().StrategicMap.TokenManager.TokenControls[Target].AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            TokenControl tokenEventControl = null;
+            DiplomaticActionTokenEvent tokenEvent = RefCountedInitialization.Run(
+                () => new DiplomaticActionTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.SetDiplomaticAction(this);
+                    built.Operation = 2;
+                    tokenEventControl = GetEngine().StrategicMap.TokenManager.TokenControls[Target];
+                });
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenEventControl.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -304,12 +317,13 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     // Diplomacy.pas:707
     public DiplomaticActionEventLog CreateEventLog()
     {
-        DiplomaticActionEventLog log = new(null, holder: CreationHolder())
-        {
-            Day = GetEngine().StrategicMap.Day
-        };
-        log.SetDiplomaticAction(this);
-        return log;
+        return RefCountedInitialization.Run(
+            () => new DiplomaticActionEventLog(null, holder: CreationHolder()),
+            initialize: built =>
+            {
+                built.Day = GetEngine().StrategicMap.Day;
+                built.SetDiplomaticAction(this);
+            });
     }
 
     // Diplomacy.pas:938
@@ -319,9 +333,11 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         if (players.PlayerType is (>= PlayerType.Cpu1 and <= PlayerType.Cpu3) or PlayerType.Cpu4 or PlayerType.Cpu5)
         {
             DiplomaticAction action = Copy<DiplomaticAction>(GetEngine());
-            action.Proposal = action.Proposal with { Message = [] };
-            _ = GetEngine().StrategicMap.Players.GetPlayers(player).DiplomaticActions.AddChild(action);
-            _ = action.Release();
+            RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
+            {
+                action.Proposal = action.Proposal with { Message = [] };
+                _ = GetEngine().StrategicMap.Players.GetPlayers(player).DiplomaticActions.AddChild(action);
+            });
         }
     }
 

@@ -209,8 +209,8 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
         Assert(dialog._event is null, message: "", file: "AoWArenaDlg.pas", line: 94);
         ResetArena(dialog);
         dialog._close = done;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         dialog.UI.General.Manager.OverlayPriority = 49;
         dialog.Window.Visible = true;
     }

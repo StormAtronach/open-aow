@@ -1,11 +1,10 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Combat;
 using Aow.Game.Commands;
-
+using Aow.Game.Net;
 using Aow.Game.Session;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.AI;
@@ -19,15 +18,18 @@ public class EndTurnAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), I
         if (!Control.Player.SingleProcessCycle)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            EndTurnTokenEvent eventValue = new(null)
-            {
-                Holder = CreationHolder(),
-                Player = Control.Player.PlayerIndex,
-                Day = strategicMap.Day,
-                Mode = EndTurnTokenEventMode.EndTurn
-            };
-            strategicMap.TokenManager.GetTokenControl(Control.Player.PlayerIndex).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventValueControl = null;
+            EndTurnTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new EndTurnTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.Player = Control.Player.PlayerIndex;
+                    built.Day = strategicMap.Day;
+                    built.Mode = EndTurnTokenEventMode.EndTurn;
+                    eventValueControl = strategicMap.TokenManager.GetTokenControl(Control.Player.PlayerIndex);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
             return true;
         }
         else

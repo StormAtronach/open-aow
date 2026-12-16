@@ -1078,13 +1078,16 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             throw new GameFileErrorException(FileBoundary.LastFailure!);
         }
 
-        SaveGameTokenEvent eventValue = new(null)
-        {
-            Holder = CreationHolder(),
-            FileName = expanded
-        };
-        strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer).AddEvent(eventValue);
-        _ = eventValue.Release();
+        TokenControl eventValueControl = null;
+        SaveGameTokenEvent eventValue = RefCountedInitialization.Run(
+            () => new SaveGameTokenEvent(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+                built.FileName = expanded;
+                eventValueControl = strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer);
+            });
+        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
         return true;
     }
 
@@ -1609,21 +1612,22 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             if (i == PlayerIdExtensions.ToOriginal(eventValue.Player) || player.GameOverStatus == GameOverStatus.None)
             {
                 GameOverEventLog log = eventValue.Copy<GameOverEventLog>(GetEngine());
-                if (_gameOverLockCount == 0)
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
                 {
-                    player.EventLogbook.AddEvent(log);
-                    if (i == PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer))
+                    if (_gameOverLockCount == 0)
                     {
-                        _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                        player.EventLogbook.AddEvent(log);
+                        if (i == PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer))
+                        {
+                            _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                        }
                     }
-                }
-                else
-                {
-                    log.TargetPlayer = PlayerId.FromOriginal((sbyte)i);
-                    _executeEventLogBuffer.AddEvent(log);
-                }
-
-                _ = log.Release();
+                    else
+                    {
+                        log.TargetPlayer = PlayerId.FromOriginal((sbyte)i);
+                        _executeEventLogBuffer.AddEvent(log);
+                    }
+                });
             }
         }
     }
@@ -1640,13 +1644,14 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 GameOverEventLog stored = _executeEventLogBuffer.GetChild<GameOverEventLog>(0);
                 sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(stored.TargetPlayer);
                 EventLog log = stored.Copy<EventLog>(GetEngine());
-                GetEngine().StrategicMap.Players.GetPlayers(player).EventLogbook.AddEvent(log);
-                if (player == PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer))
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
                 {
-                    _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
-                }
-
-                _ = log.Release();
+                    GetEngine().StrategicMap.Players.GetPlayers(player).EventLogbook.AddEvent(log);
+                    if (player == PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer))
+                    {
+                        _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                    }
+                });
                 EventLog events = _executeEventLogBuffer.GetEvents(0);
                 _executeEventLogBuffer.RemoveEvent(events);
             }
@@ -2273,15 +2278,16 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             if (RequestCombatType && Combat.EngineClass.ClassId != FastBattle.ClassId && Combat.CombatData.Round != 0 && Combat.ExplorationSite != 1 && Players.GetPlayers(CurrentPlayer).PlayerType == PlayerType.Human)
             {
                 LockExecuteEventLog();
-                NewTurnEventLog log = new(null, holder: CreationHolder())
-                {
-                    TurnPlayer = CurrentPlayer,
-                    Mode = NewTurnEventLogMode.Dialog,
-                    DialogStyle = NewTurnEventLogDialogStyles.Closeable,
-                    Text = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.YourTurnContinuesText)
-                };
-                TriggerExecuteEventLog(log, immediate: false, done: ShowSeatedPlayerCallback);
-                _ = log.Release();
+                NewTurnEventLog log = RefCountedInitialization.Run(
+                    () => new NewTurnEventLog(null, holder: CreationHolder()),
+                    initialize: built =>
+                    {
+                        built.TurnPlayer = CurrentPlayer;
+                        built.Mode = NewTurnEventLogMode.Dialog;
+                        built.DialogStyle = NewTurnEventLogDialogStyles.Closeable;
+                        built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.YourTurnContinuesText);
+                    });
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () => TriggerExecuteEventLog(log, immediate: false, done: ShowSeatedPlayerCallback));
                 UnlockGameOverEvent();
                 SetSeatedPlayer(null);
                 UnlockExecuteEventLog();
@@ -2548,15 +2554,18 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(player).GetBusy() && strategicMap.Players.GetPlayers(player).SingleProcessCycle)
         {
-            EndTurnTokenEvent eventValue = new(null)
-            {
-                Holder = CreationHolder(),
-                Player = player,
-                Day = strategicMap.Day,
-                Mode = EndTurnTokenEventMode.CancelEndTurn
-            };
-            strategicMap.TokenManager.GetTokenControl(player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventValueControl = null;
+            EndTurnTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new EndTurnTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.Player = player;
+                    built.Day = strategicMap.Day;
+                    built.Mode = EndTurnTokenEventMode.CancelEndTurn;
+                    eventValueControl = strategicMap.TokenManager.GetTokenControl(player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
             return true;
         }
         else

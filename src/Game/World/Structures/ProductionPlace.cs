@@ -5,6 +5,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
 using Aow.Game.AI.Groups;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 
@@ -366,15 +367,19 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
     {
         if (!GetRazed() && !Building && oldPlayer == PlayerId.Independent && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && Status.Contains(MapObjectStatuses.Activated) && !Resource.Claimed)
         {
-            ProductionPlaceEventLog log = new(null, holder: CreationHolder())
+            ProductionPlaceEventLog log = RefCountedInitialization.Run(
+                () => new ProductionPlaceEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.Player = newPlayer;
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
             {
-                Player = newPlayer
-            };
-            string editName = EditName();
-            log.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StructureCapturedFormat), args: [editName]);
-            log.Location = new MapCoordinate(HexX, HexY, HexLevel);
-            EventLog.DistributeLocationEventLog(y: HexY, x: HexX, log: log, player: Player, level: HexLevel, execute: false);
-            _ = log.Release();
+                string editName = EditName();
+                log.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StructureCapturedFormat), args: [editName]);
+                log.Location = new MapCoordinate(HexX, HexY, HexLevel);
+                EventLog.DistributeLocationEventLog(y: HexY, x: HexX, log: log, player: Player, level: HexLevel, execute: false);
+            });
         }
     }
 

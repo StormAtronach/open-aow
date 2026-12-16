@@ -45,14 +45,16 @@ public class CosmagicSurgery : UnitSpell
     {
         if (targets.GetCount() == 1)
         {
-            CosmagicSurgerySpellCaster caster = new(null)
-            {
-                Holder = CreationHolder(),
-                CasterSourceId = source.UnitId,
-                CasterSpellId = SpellId,
-                TargetUnitId = targets.GetUnit(0).UnitId,
-                FaceIndex = targets.GetUnit(0) is Hero faceTarget ? faceTarget.FaceIndex : 0
-            };
+            CosmagicSurgerySpellCaster caster = RefCountedInitialization.Run(
+                () => new CosmagicSurgerySpellCaster(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.CasterSourceId = source.UnitId;
+                    built.CasterSpellId = SpellId;
+                    built.TargetUnitId = targets.GetUnit(0).UnitId;
+                    built.FaceIndex = targets.GetUnit(0) is Hero faceTarget ? faceTarget.FaceIndex : 0;
+                });
 
             GetEngine().LocalInput.ChooseSpellTargets(caster);
             return true;

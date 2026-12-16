@@ -540,8 +540,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         {
             _ = (_action?.Release());
 
+            _ = (action?.AddRef());
             _action = action;
-            _ = (_action?.AddRef());
         }
     }
 
@@ -1081,8 +1081,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         }
 
         dialog._done = done;
-        dialog._event = eventValue;
         _ = eventValue.AddRef();
+        dialog._event = eventValue;
 
         StrategicMap strategicMap = dialog.UI.Engine.StrategicMap;
         if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Status == PlayerStatus.Playing)

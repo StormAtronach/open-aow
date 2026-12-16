@@ -564,19 +564,20 @@ public sealed class TokenInjector : IDisposable
             tokenEvent = decodedEvent;
         }
 
-        tokenEvent.TokenCounter = -1;
-        if (input.Queue == TokenEventQueue.System)
+        RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
         {
-            _executor.AddSystemEvent(tokenEvent);
-        }
-        else
-        {
-            TokenControl control = _map.TokenManager!.GetTokenControl(input.Seat)
-                ?? throw new InvalidOperationException($"No token control for seat {input.Seat} (events.jsonl line {input.LineNumber}).");
-            control.AddEvent(tokenEvent);
-        }
-
-        _ = tokenEvent.Release();
+            tokenEvent.TokenCounter = -1;
+            if (input.Queue == TokenEventQueue.System)
+            {
+                _executor.AddSystemEvent(tokenEvent);
+            }
+            else
+            {
+                TokenControl control = _map.TokenManager!.GetTokenControl(input.Seat)
+                    ?? throw new InvalidOperationException($"No token control for seat {input.Seat} (events.jsonl line {input.LineNumber}).");
+                control.AddEvent(tokenEvent);
+            }
+        });
     }
 
     private void ObserveProgress(bool hasActed)

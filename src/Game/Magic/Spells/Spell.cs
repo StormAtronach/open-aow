@@ -219,13 +219,16 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
         string reason = "";
         if (CanActivateCombat(source, ref reason))
         {
-            CombatSpellCaster caster = new(null)
-            {
-                Holder = CreationHolder(),
-                CombatCasterSpellId = SpellId,
-                CombatCasterSourceId = source.UnitId
-            };
-            GetEngine().LocalInput.ChooseCombatSpellTarget(caster);
+            IPlayerInput input = GetEngine().LocalInput;
+            CombatSpellCaster caster = RefCountedInitialization.Run(
+                () => new CombatSpellCaster(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.CombatCasterSpellId = SpellId;
+                    built.CombatCasterSourceId = source.UnitId;
+                });
+            input.ChooseCombatSpellTarget(caster);
             return true;
         }
         else
@@ -238,8 +241,23 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
     public virtual CombatAction? CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana) => default;
 
     // The caller names the action this spell builds. Another action class throws. Null stays null.
+    // A failed cast releases the built action and throws the same invalid cast the language cast throws.
     public TAction CreateCombatAction<TAction>(CombatObject? source, CombatObject target, bool chargeMana) where TAction : CombatAction
-        => (TAction)CreateCombatAction(source, target: target, chargeMana: chargeMana);
+    {
+        CombatAction built = CreateCombatAction(source, target: target, chargeMana: chargeMana);
+        if (built is null)
+        {
+            return default;
+        }
+
+        if (built is TAction action)
+        {
+            return action;
+        }
+
+        RefCountedInitialization.ReleaseOnFailure(built);
+        throw new InvalidCastException($"Unable to cast object of type '{built.GetType()}' to type '{typeof(TAction)}'.");
+    }
 
     // Spells.PAS:178
     public virtual int GetCombatDamageValue(CombatObject source, CombatObject target) => 0;

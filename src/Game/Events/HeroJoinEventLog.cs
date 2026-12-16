@@ -2,10 +2,10 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Magic.Abilities;
-
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -48,20 +48,23 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
             int locationY = coordinate18.Y;
             int locationMapLevel = coordinate18.MapLevel;
             MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
-            NegotiateTokenEvent tokenEvent = new(null)
-            {
-                Holder = CreationHolder(),
-                Player = Player,
-                Object = NegotiateObject.Army,
-                Gold = Gold,
-                Offer = NegotiateTokenEvent.NegotiateOffer.OfferBribe,
-                Location = new MapCoordinate(unchecked((sbyte)(byte)location.X), unchecked((sbyte)(byte)location.Y), unchecked((sbyte)(byte)location.MapLevel)),
-                Mode = NegotiateModes.None,
-                Result = NegotiateTokenEvent.NegotiateResult.Accept,
-                EventLogId = JoinIndex
-            };
-            strategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            TokenControl tokenEventControl = null;
+            NegotiateTokenEvent tokenEvent = RefCountedInitialization.Run(
+                () => new NegotiateTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.Player = Player;
+                    built.Object = NegotiateObject.Army;
+                    built.Gold = Gold;
+                    built.Offer = NegotiateTokenEvent.NegotiateOffer.OfferBribe;
+                    built.Location = new MapCoordinate(unchecked((sbyte)(byte)location.X), unchecked((sbyte)(byte)location.Y), unchecked((sbyte)(byte)location.MapLevel));
+                    built.Mode = NegotiateModes.None;
+                    built.Result = NegotiateTokenEvent.NegotiateResult.Accept;
+                    built.EventLogId = JoinIndex;
+                    tokenEventControl = strategicMap.TokenManager.GetTokenControl(Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenEventControl.AddEvent(tokenEvent));
         }
 
         return result;

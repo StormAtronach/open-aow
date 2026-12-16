@@ -4,6 +4,7 @@ using Aow.Engine.Nodes;
 
 using Aow.Game.Audio;
 
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
@@ -35,15 +36,16 @@ public class AnimateRuins : CityTargetSpell
         if (executeCount == 0)
         {
             targetCity = eventValue.GetSelectedCity();
-            LocationTextEventLog log = new(null, holder: CreationHolder())
-            {
-                Player = source.Player
-            };
-            string animateRuins = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateRuinsText);
-            log.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), args: [animateRuins]);
-            log.SetLocation(level: targetCity.HexLevel, y: targetCity.HexY, x: targetCity.HexX);
-            EventLog.DistributeLocationEventLog(y: targetCity.HexY, level: targetCity.HexLevel, x: targetCity.HexX, log: log, player: source.Player, execute: false);
-            _ = log.Release();
+            LocationTextEventLog log = RefCountedInitialization.Run(
+                () => new LocationTextEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.Player = source.Player;
+                    string animateRuins = AbilityRules.TranslateResourceString(GetEngine(), S: s_animateRuinsText);
+                    built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), args: [animateRuins]);
+                    built.SetLocation(level: targetCity.HexLevel, y: targetCity.HexY, x: targetCity.HexX);
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: targetCity.HexY, level: targetCity.HexLevel, x: targetCity.HexX, log: log, player: source.Player, execute: false));
             PlayDefaultCityEffects(source, targetCity);
             _ = targetCity.ValidateObservation(source.Player);
             if (targetCity.Resource.ImageSequenceList.ImageSequences[20] is not null)

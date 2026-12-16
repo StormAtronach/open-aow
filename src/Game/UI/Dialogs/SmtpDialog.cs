@@ -115,9 +115,9 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
     internal static void ShowSmtpEvent(SmtpDialog dialog, SmtpEventLog eventValue, ExecuteDoneEvent done)
     {
         dialog.ResetProgress();
+        // The dialog takes its reference before it stores the event. The original stored first.
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        SmtpEventLog smtpEventLog = dialog._event;
-        _ = smtpEventLog.AddRef();
 
         string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.RecipientFormat), arguments: [eventValue.ToAddress]);
         dialog.RecipientLabel.Text = format;

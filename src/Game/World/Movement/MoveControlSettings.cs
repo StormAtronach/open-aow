@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Host;
 using Aow.Game.Session;
@@ -10,18 +11,26 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Movement;
 
-public partial class MoveControlSettings : EngineObject
+public partial class MoveControlSettings : EngineObject, IRefCounted
 {
 
     // MoveT.PAS:73
     public MoveControlSettings(CustomNode? owner) : base(owner)
     {
         _refCount = 1;
-        ProcessedMapFields = [];
-        Path = [];
-        SubMoves = new SubMoveList(null) { Holder = CreationHolder() };
-        Units = new UnitUserList(null) { Holder = CreationHolder() };
-        Reset();
+        try
+        {
+            ProcessedMapFields = [];
+            Path = [];
+            SubMoves = new SubMoveList(null) { Holder = CreationHolder() };
+            Units = new UnitUserList(null) { Holder = CreationHolder() };
+            Reset();
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     private int _refCount;

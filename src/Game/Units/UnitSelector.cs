@@ -7,7 +7,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.Units;
 
-public class UnitSelector : IDisposable
+public class UnitSelector : IDisposable, IRefCounted
 {
     // Ability.PAS:575
     public UnitSelector(EngineObject creator)

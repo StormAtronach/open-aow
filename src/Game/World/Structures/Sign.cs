@@ -4,15 +4,14 @@ using Aow.Engine;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-
 using Aow.Game.Magic.Abilities;
-
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
 
 namespace Aow.Game.World.Structures;
@@ -83,14 +82,17 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
     {
         if (!GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy() && CanChangeText())
         {
-            UpdateSignTokenEvent eventValue = new(null)
-            {
-                Holder = CreationHolder(),
-                Location = new MapCoordinate(HexX, HexY, HexLevel)
-            };
-            eventValue.Text.Assign(text);
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventValueControl = null;
+            UpdateSignTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new UpdateSignTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.Location = new MapCoordinate(HexX, HexY, HexLevel);
+                    built.Text.Assign(text);
+                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
             return true;
         }
         else

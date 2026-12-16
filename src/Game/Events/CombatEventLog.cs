@@ -156,8 +156,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
         {
             _ = (old?.Release());
 
+            _ = (logbook?.AddRef());
             Logbook = logbook;
-            _ = (Logbook?.AddRef());
         }
     }
 

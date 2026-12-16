@@ -6,6 +6,7 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
@@ -167,21 +168,33 @@ public class CityTargetSpell : Spell
     // CitySpells.pas:359
     public virtual bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        bool result;
+        bool result = false;
         if (!GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            CityTargetSpellTokenEvent eventValue = CreateTokenEvent();
-            if (SetupTokenEvent(eventValue, source, X, Y, L))
+            bool accepted = false;
+            TokenControl eventControl = null;
+            CityTargetSpellTokenEvent eventValue = RefCountedInitialization.Run(
+                CreateTokenEvent,
+                initialize: built =>
+                {
+                    accepted = SetupTokenEvent(built, source, X, Y, L);
+                    if (accepted)
+                    {
+                        eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                    }
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
             {
-                GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-                result = true;
-            }
-            else
-            {
-                result = false;
-            }
-
-            _ = eventValue.Release();
+                if (accepted)
+                {
+                    eventControl.AddEvent(eventValue);
+                    result = true;
+                }
+                else
+                {
+                    result = false;
+                }
+            });
         }
         else
         {
@@ -210,7 +223,10 @@ public class CityTargetSpell : Spell
     }
 
     // CitySpells.pas:346
-    public virtual CityTargetSpellTokenEvent CreateTokenEvent() => new(null) { Holder = CreationHolder() };
+    public virtual CityTargetSpellTokenEvent CreateTokenEvent()
+        => RefCountedInitialization.Run(
+            () => new CityTargetSpellTokenEvent(null),
+            initialize: built => built.Holder = CreationHolder());
 
     // CityTargetSpell.CreateTokenEvent constructs CityTargetSpellTokenEvent.
     public sealed override bool ExecuteTokenEvent(SpellTokenEvent eventValue, Troop source, int executeCount)
