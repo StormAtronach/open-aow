@@ -285,6 +285,8 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.ShowIndependentMoves = false;
         SeatFirstLocalHuman();
+        // The seat is final here. Activation left the constructor seat's fog.
+        strategicMap.RebuildSeatedFog();
         GetEngine().StrategicMap.NotifySeatedPlayerChanged();
         GetEngine().StrategicMap.ResetSeatedPlayerView();
         for (int i = 0, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)

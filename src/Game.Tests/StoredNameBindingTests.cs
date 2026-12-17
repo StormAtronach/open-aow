@@ -31,6 +31,7 @@ public sealed class StoredNameBindingTests(ITestOutputHelper output)
     private static readonly Dictionary<(string Class, string Name), string> s_unboundNames = new()
     {
         [("AbilityOwner", "AbilityDataIds")] = "the ability ids of the AbilityData chain, a local list of ReadWrite",
+        [("AIGroup", "UnitOrder")] = "the unit ids of the group, a local list copied into _pendingUnitOrder",
         [("Battle", "AttackerSide")] = "Sides[CombatSideIndex.Attacker]",
         [("Battle", "DefenderSide")] = "Sides[CombatSideIndex.Defender]",
         [("Campaign", "Map")] = "the map stream of the campaign, written through a local",
@@ -40,6 +41,7 @@ public sealed class StoredNameBindingTests(ITestOutputHelper output)
         [("DiplomaticAction", "Kind")] = "Proposal.ToFields().Kind",
         [("DiplomaticAction", "Message")] = "Proposal.Message",
         [("Hero", "OldExperience")] = "a local, the experience of an old document, read only",
+        [("HeroControl", "HeroOrder")] = "the unit ids of Heroes, a local list copied into _pendingHeroOrder",
         [("MapObjectResource", "Complex")] = "a local, whether ImageSequenceList exists",
         [("NegotiateRequestEventLog", "Data1")] = "Delphi TNegotiateRequestEventLog.FData1 (id 44), always 0 (omitted) and never read",
         [("NegotiateRequestEventLog", "Data2")] = "Delphi TNegotiateRequestEventLog.FData2 (id 45), always 0 (omitted) and never read",
@@ -48,6 +50,12 @@ public sealed class StoredNameBindingTests(ITestOutputHelper output)
         [("ProductionItem", "Kind")] = "Order.ToFields().Kind",
         [("ProductionItem", "Parameter")] = "Order.ToFields().Parameter",
         [("ProductionItem", "GroupId")] = "Order.ToFields().GroupId",
+        [("Player", "StructureOrder")] = "the structure ids of Structures, a local list copied into _pendingStructureOrder",
+        [("Player", "HeroesOrder")] = "the unit ids of Heroes, a local list copied into _pendingHeroesOrder",
+        [("Player", "GroupOrder")] = "the group ids of AIGroups, a local list copied into _pendingGroupOrder",
+        [("Player", "ArmyOrder")] = "the army keys of Armies, a local list copied into _pendingArmyOrder",
+        [("PlayerMagicControl", "EnchantmentOrder")] = "the enchantment ids of Enchantments, a local list copied into _pendingEnchantmentOrder",
+        [("UnitControl", "UnitOrder")] = "the unit ids of Units, a local list copied into _pendingUnitOrder",
         [("ProductionTokenEvent", "UnknownValue")] = "Delphi TProductionTE.FReserved (id 27), always 0 (omitted) and never read",
         [("StrategicMap", "HeroControlCopy")] = "HeroControl again, the original stores it twice",
         [("StructureTokenEvent", "Param2")] = "Delphi TStructureTE.FParam2 (id 23), always 0 (omitted) and never read",

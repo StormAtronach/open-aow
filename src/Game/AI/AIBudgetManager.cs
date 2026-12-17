@@ -4,7 +4,9 @@ using System.Globalization;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Host;
 using Aow.Game.Session;
+using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
@@ -62,19 +64,25 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
         ProductionManaUpkeep = persister.Int32("ProductionManaUpkeep", value: ProductionManaUpkeep);
     }
 
-    // AI.pas:2166
+    // AI.pas:2166. A played save that omitted the savings budget keeps that omission. A new map
+    // and an attach outside a load still construct one. The emulation switch constructs one.
     public void AttachToEngineAfterChildren(GameEngine engine)
     {
         if (Player.PlayerType != PlayerType.Human)
         {
             DefaultBudget = Budgets.FindChild<AIBudget>(AISavingsBudget.ClassId);
-            if (DefaultBudget is null)
+            if (DefaultBudget is null && ConstructsMissingSavingsBudget(engine))
             {
                 DefaultBudget = new AISavingsBudget(null) { Holder = CreationHolder() };
                 DefaultBudget.SetOwner(Budgets);
             }
         }
     }
+
+    private bool ConstructsMissingSavingsBudget(GameEngine engine)
+        => GateSwitches.EmulateOriginalBugs
+            || (engine.Status & HexSpriteEngineStatuses.LoadingHsm) == HexSpriteEngineStatuses.None
+            || engine.StrategicMap.Day == 0;
 
     // AI.pas:1740. GoldUpkeep is a field. Sum reads every budget, so the direction does not change the total.
     public int GetBudgetGoldUpkeep() => Budgets.Sum(static budget => budget.GoldUpkeep);
@@ -108,6 +116,7 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
     {
         ProductionManaUpkeep = 0;
         ProductionGoldUpkeep = 0;
+        List<string>? productionStates = HeadlessHooks.LoadProbe is null ? null : [];
         for (int i = Player.ProductionControls.Count - 1; i >= 0; i--)
         {
             ProductionControl control = Player.ProductionControls[i];
@@ -116,6 +125,14 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
                 ProductionGoldUpkeep += control.Settings.GoldUpkeep;
                 ProductionManaUpkeep += control.Settings.ManaUpkeep;
             }
+
+            productionStates?.Add($"{control.Location.X},{control.Location.Y},{control.Location.MapLevel}:{(int)control.Status}:{control.Queue.Count}:{control.Settings.Unit?.UnitId ?? 0}:{control.Settings.GoldUpkeep}");
+        }
+
+        if (HeadlessHooks.LoadProbe is { } productionProbe)
+        {
+            int seat = PlayerIdExtensions.ToOriginal(Player.PlayerIndex);
+            productionProbe($"production-upkeep day={GetEngine().StrategicMap.Day} seat={seat} gold={ProductionGoldUpkeep} controls={string.Join(",", values: productionStates!)}");
         }
     }
 
@@ -309,6 +326,12 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
         int budgetManaUpkeep = GetBudgetManaUpkeep();
         int manaUpkeep2 = manaUpkeep + ProductionManaUpkeep + budgetManaUpkeep;
         GoldUpkeep = Round((double)Player.Income * _goldIncomeFactor) - goldUpkeep;
+        if (HeadlessHooks.LoadProbe is { } budgetProbe)
+        {
+            int seat = PlayerIdExtensions.ToOriginal(Player.PlayerIndex);
+            budgetProbe($"budget day={GetEngine().StrategicMap.Day} seat={seat} type={Player.PlayerType} income={Player.Income} upkeep={upkeep} production={ProductionGoldUpkeep} budget={budgetGoldUpkeep} goldUpkeep={GoldUpkeep}");
+        }
+
         ManaUpkeep = Round((double)Player.MagicControl.GetManaIncome() * _manaIncomeFactor) - manaUpkeep2;
         if (ManaUpkeep < 0)
         {

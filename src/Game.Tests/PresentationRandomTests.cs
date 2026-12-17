@@ -107,6 +107,24 @@ public sealed class PresentationRandomTests
         Assert.True(mismatch.Count == 0, userMessage: string.Join(Environment.NewLine, values: mismatch));
     }
 
+    [Fact]
+    public void ListedMethodsKeepTheirSynchronizedOpCount()
+    {
+        PresentationSeedScan.Model model = s_model.Value;
+        List<string> mismatch = [];
+        foreach ((string site, _) in PresentationSeedRules.Sites)
+        {
+            int actual = model.SynchronizedOpCounts.GetValueOrDefault(site);
+            int expected = PresentationSeedRules.SynchronizedOps.GetValueOrDefault(site);
+            if (expected != actual)
+            {
+                mismatch.Add(site + " expected " + expected.ToString(CultureInfo.InvariantCulture) + " actual " + actual.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        Assert.True(mismatch.Count == 0, userMessage: string.Join(Environment.NewLine, values: mismatch));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -265,6 +283,7 @@ public sealed class PresentationRandomTests
     {
         using EmulatedOriginalBugs emulation = new(emulate);
         using MapScope scope = new();
+        scope.Map.SynchronizeBegin();
         Player player = new(null) { Holder = EngineFixture.Engine };
         const int seed = 80_000;
         Action<RandomTraceEvent>? previous = DelphiRandom.RandomTrace;
@@ -289,6 +308,87 @@ public sealed class PresentationRandomTests
         {
             DelphiRandom.RandomTrace = previous;
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FindTerrainResourceDrawFollowsTheSwitch(bool emulate)
+        => AssertStoredDraw(emulate, draw: terrain => terrain.FindTerrainResource(3));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FindCompatibleResourceDrawFollowsTheSwitch(bool emulate)
+        => AssertStoredDraw(emulate, draw: terrain => terrain.FindCompatibleResource(terrainType: 3, overlayType: 1, decorationType: -1));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GroupBehaviorDrawFollowsTheSwitch(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using MapScope scope = new();
+        scope.Map.SynchronizeBegin();
+        Player player = new(null) { Holder = EngineFixture.Engine };
+        const int defenders = 81_000;
+        const int rand = 12_345;
+        scope.Map.DefendersSeed = defenders;
+        DelphiRandom.RandSeed = rand;
+        _ = player.AIControl.GetRandomGroupBehavior();
+        AssertSeedMoved(emulate, defendersSeed: scope.Map.DefendersSeed, defenders: defenders, rand: rand);
+    }
+
+    private static void AssertStoredDraw(bool emulate, Action<TerrainMapObject> draw)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using MapScope scope = new();
+        scope.Map.SynchronizeBegin();
+        TerrainMapObject terrain = TerrainWithTwoResources();
+        const int defenders = 82_000;
+        const int rand = 12_345;
+        scope.Map.DefendersSeed = defenders;
+        DelphiRandom.RandSeed = rand;
+        draw(terrain);
+        AssertSeedMoved(emulate, defendersSeed: scope.Map.DefendersSeed, defenders: defenders, rand: rand);
+    }
+
+    private static void AssertSeedMoved(bool emulate, int defendersSeed, int defenders, int rand)
+    {
+        if (emulate)
+        {
+            Assert.Equal(defenders, defendersSeed);
+            Assert.NotEqual(rand, DelphiRandom.RandSeed);
+        }
+        else
+        {
+            Assert.NotEqual(defenders, defendersSeed);
+            Assert.Equal(defendersSeed, DelphiRandom.RandSeed);
+        }
+    }
+
+    private static TerrainMapObject TerrainWithTwoResources()
+    {
+        MapObjectResourceList list = new(null!);
+        TerrainMapObjectResource own = ListedResource(terrainType: 3);
+        TerrainMapObjectResource other = ListedResource(terrainType: 3);
+        own.AttachToEngineAfterChildren(EngineFixture.Engine);
+        _ = list.AddChild(own);
+        _ = list.AddChild(other);
+        FixedListTerrain terrain = new(list);
+        terrain.SetResource(own);
+        return terrain;
+    }
+
+    private static TerrainMapObjectResource ListedResource(int terrainType)
+    {
+        TerrainMapObjectResource resource = new(null!) { Holder = EngineFixture.Engine, TerrainType = terrainType, DecorationType = -1 };
+        return resource;
+    }
+
+    private sealed class FixedListTerrain(MapObjectResourceList resources) : TerrainMapObject(null)
+    {
+        public override MapObjectResourceList GetResourceList(GameEngine engine) => resources;
     }
 
     // Two loads of one save in one engine, with picture draws between them. The load restarts the
@@ -344,6 +444,7 @@ public sealed class PresentationRandomTests
     private static RandomTraceEvent BehaviorAfter(StrategicMap map, Player player, int frames, int seed)
     {
         DelphiRandom.RandSeed = seed;
+        map.DefendersSeed = seed;
         PresentationRandom.Restart();
         WorldEffectHexSprite effect = map.AddEffect(WorldEffectType.Hatred);
         for (int i = 0; i < frames; i++)

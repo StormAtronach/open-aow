@@ -10,6 +10,148 @@ namespace Aow.Game.AI;
 
 public sealed partial class AIPlayerControl
 {
+    private static bool IsGroupAction(AIPlayerAction? action)
+        => action is GroupControlAIPlayerAction or GroupControlLoopAIPlayerAction;
+
+    private static bool IsStructureAction(AIPlayerAction? action)
+        => action is CityAIPlayerAction or StructureAIPlayerAction or AutoProduceAIPlayerAction;
+
+    internal static int CountDefendersSeedSteps(int beforeSeed, int afterSeed)
+    {
+        if (beforeSeed == afterSeed)
+        {
+            return 0;
+        }
+
+        uint current = unchecked((uint)beforeSeed);
+        uint target = unchecked((uint)afterSeed);
+        for (int step = 1; step <= 1_024; step++)
+        {
+            current = unchecked((current * 0x0808_8405u) + 1u);
+            if (current == target)
+            {
+                return step;
+            }
+        }
+
+        return 0;
+    }
+
+    private void ReportAIActionProcessed(bool ranGroupAction, bool ranStructureAction)
+    {
+        if (HeadlessHooks.AIActionProcessed is not { } actionProcessed || (!ranGroupAction && !ranStructureAction))
+        {
+            return;
+        }
+
+        try
+        {
+            actionProcessed(Player.PlayerIndex, ranGroupAction: ranGroupAction, ranStructureAction: ranStructureAction);
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
+    }
+
+    private static void ReportAIActionSeedDraws(int actionKind, int draws)
+    {
+        if (actionKind is not (1 or 2) || draws <= 0 || HeadlessHooks.AIActionSeedDrawn is not { } seedDrawn)
+        {
+            return;
+        }
+
+        try
+        {
+            seedDrawn(actionKind, draws: draws);
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
+    }
+
+    private static int ActionKindOf(AIPlayerAction? action)
+        => IsGroupAction(action) ? 1 : IsStructureAction(action) ? 2 : 0;
+
+    private bool ProcessTrackedAction(AIPlayerAction action, StrategicMap strategicMap, bool trackActions)
+    {
+        if (!trackActions)
+        {
+            return action.Process();
+        }
+
+        int actionKind = ActionKindOf(action);
+        HeadlessHooks.ActiveAIActionKind = actionKind;
+        HeadlessHooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
+        try
+        {
+            return action.Process();
+        }
+        finally
+        {
+            int draws = actionKind is 1 or 2
+                ? CountDefendersSeedSteps(HeadlessHooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed)
+                : 0;
+            HeadlessHooks.ActiveAIActionKind = 0;
+            if (draws > 0)
+            {
+                ReportAIActionSeedDraws(actionKind, draws: draws);
+            }
+        }
+    }
+
+    private bool ProcessTrackedMoveExecutor(StrategicMap strategicMap, bool trackActions)
+    {
+        if (!trackActions)
+        {
+            return MoveExecutor.Process();
+        }
+
+        HeadlessHooks.ActiveAIActionKind = 1;
+        HeadlessHooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
+        try
+        {
+            return MoveExecutor.Process();
+        }
+        finally
+        {
+            int draws = CountDefendersSeedSteps(HeadlessHooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed);
+            HeadlessHooks.ActiveAIActionKind = 0;
+            if (draws > 0)
+            {
+                ReportAIActionSeedDraws(1, draws: draws);
+            }
+        }
+    }
+
+    private bool ActivateTrackedAction(int index, StrategicMap strategicMap, bool trackActions)
+    {
+        if (!trackActions)
+        {
+            return ActivateAction(index);
+        }
+
+        int actionKind = ActionKindOf(Actions.GetActions(index));
+        HeadlessHooks.ActiveAIActionKind = actionKind;
+        HeadlessHooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
+        try
+        {
+            return ActivateAction(index);
+        }
+        finally
+        {
+            int draws = actionKind is 1 or 2
+                ? CountDefendersSeedSteps(HeadlessHooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed)
+                : 0;
+            HeadlessHooks.ActiveAIActionKind = 0;
+            if (draws > 0)
+            {
+                ReportAIActionSeedDraws(actionKind, draws: draws);
+            }
+        }
+    }
+
     // AI.pas:488. The input callback runs at the native debugger boundary.
     public bool Process(AIExecutor executor, bool tokenControlDone)
     {
@@ -32,19 +174,23 @@ public sealed partial class AIPlayerControl
 
         bool done;
         bool endTurnFallback = false;
+        bool trackActions = HeadlessHooks.AIActionProcessed is not null || HeadlessHooks.AIActionSeedDrawn is not null;
+        bool ranGroupAction = false;
+        bool ranStructureAction = false;
+        StrategicMap strategicMap = GetEngine().StrategicMap;
         switch (Phase)
         {
             case AIPlayerProcessPhase.Main:
                 done = false;
                 while (!done && Actions.Count != 0 && !Player.GetBusy() &&
-                    GetEngine().StrategicMap.TokenManager.PlayerReady(Player.PlayerIndex))
+                    strategicMap.TokenManager.PlayerReady(Player.PlayerIndex))
                 {
                     if (MoveExecutor.Status != AIMoveExecutorStatus.Busy)
                     {
                         while (_action is null && Actions.Count != 0)
                         {
                             AIPlayerAction firstAction = Actions.GetActions(0);
-                            (bool activated, bool activateThrew) = ActivateActionInCycle(0);
+                            (bool activated, bool activateThrew) = ActivateActionInCycle(0, strategicMap: strategicMap, trackActions: trackActions);
                             if (!activated)
                             {
                                 // A false return drops the action now at index 0, as AI.pas does. A throw drops the throwing action.
@@ -56,7 +202,9 @@ public sealed partial class AIPlayerControl
 
                         if (_action is not null)
                         {
-                            (done, bool processThrew) = ProcessActionInCycle(_action);
+                            ranGroupAction |= IsGroupAction(_action);
+                            ranStructureAction |= IsStructureAction(_action);
+                            (done, bool processThrew) = ProcessActionInCycle(_action, strategicMap: strategicMap, trackActions: trackActions);
                             if (!done)
                             {
                                 AIPlayerAction action = _action;
@@ -68,7 +216,8 @@ public sealed partial class AIPlayerControl
                     }
                     else
                     {
-                        done = MoveExecutor.Process();
+                        ranGroupAction = true;
+                        done = ProcessTrackedMoveExecutor(strategicMap, trackActions: trackActions);
                     }
 
                     if (!done && executor.ProcessTimeLeft <= 0)
@@ -87,12 +236,13 @@ public sealed partial class AIPlayerControl
                     SetupProcessPhase(AIPlayerProcessPhase.Loop);
                 }
 
-                return !Player.GetBusy() && GetEngine().StrategicMap.TokenManager.PlayerReady(Player.PlayerIndex);
+                ReportAIActionProcessed(ranGroupAction: ranGroupAction, ranStructureAction: ranStructureAction);
+                return !Player.GetBusy() && strategicMap.TokenManager.PlayerReady(Player.PlayerIndex);
             case AIPlayerProcessPhase.Loop:
                 done = false;
                 int index = 0;
                 while (!done && index < Actions.Count && !Player.GetBusy() &&
-                    GetEngine().StrategicMap.TokenManager.PlayerReady(Player.PlayerIndex))
+                    strategicMap.TokenManager.PlayerReady(Player.PlayerIndex))
                 {
                     if (MoveExecutor.Status != AIMoveExecutorStatus.Busy)
                     {
@@ -107,12 +257,15 @@ public sealed partial class AIPlayerControl
 
                             if (_actionIndex < Actions.Count)
                             {
-                                _ = ActivateActionInCycle(_actionIndex);
+                                _ = ActivateActionInCycle(_actionIndex, strategicMap: strategicMap, trackActions: trackActions);
                             }
                         }
+
                         if (_action is not null)
                         {
-                            (done, _) = ProcessActionInCycle(_action);
+                            ranGroupAction |= IsGroupAction(_action);
+                            ranStructureAction |= IsStructureAction(_action);
+                            (done, _) = ProcessActionInCycle(_action, strategicMap: strategicMap, trackActions: trackActions);
                             if (!done)
                             {
                                 _ = DeactivateActionInCycle();
@@ -121,7 +274,8 @@ public sealed partial class AIPlayerControl
                     }
                     else
                     {
-                        done = MoveExecutor.Process();
+                        ranGroupAction = true;
+                        done = ProcessTrackedMoveExecutor(strategicMap, trackActions: trackActions);
                     }
 
                     if (!done && executor.ProcessTimeLeft <= 0)
@@ -129,8 +283,10 @@ public sealed partial class AIPlayerControl
                         done = true;
                     }
                 }
+
+                ReportAIActionProcessed(ranGroupAction: ranGroupAction, ranStructureAction: ranStructureAction);
                 return Actions.Count != 0 && !Player.GetBusy() &&
-                    GetEngine().StrategicMap.TokenManager.PlayerReady(Player.PlayerIndex);
+                    strategicMap.TokenManager.PlayerReady(Player.PlayerIndex);
             case AIPlayerProcessPhase.None:
             default: return false;
         }
@@ -154,11 +310,17 @@ public sealed partial class AIPlayerControl
 
     // Both callers loop while no action is current, so the DeactivateAction call inside ActivateAction calls
     // no action code here.
-    private (bool, bool Threw) ActivateActionInCycle(int index)
-        => CallAction(Actions.GetActions(index), member: nameof(AIPlayerAction.Activate), call: _ => ActivateAction(index));
+    private (bool, bool Threw) ActivateActionInCycle(int index, StrategicMap strategicMap, bool trackActions)
+        => CallAction(
+            Actions.GetActions(index),
+            member: nameof(AIPlayerAction.Activate),
+            call: _ => ActivateTrackedAction(index, strategicMap: strategicMap, trackActions: trackActions));
 
-    private (bool, bool Threw) ProcessActionInCycle(AIPlayerAction action)
-        => CallAction(action, member: nameof(AIPlayerAction.Process), call: static action => action.Process());
+    private (bool, bool Threw) ProcessActionInCycle(AIPlayerAction action, StrategicMap strategicMap, bool trackActions)
+        => CallAction(
+            action,
+            member: nameof(AIPlayerAction.Process),
+            call: playerAction => ProcessTrackedAction(playerAction, strategicMap: strategicMap, trackActions: trackActions));
 
     // Returns whether Deactivate threw. DeactivateAction clears the current action either way.
     private bool DeactivateActionInCycle()
@@ -254,7 +416,7 @@ public sealed partial class AIPlayerControl
         };
         try
         {
-            _ = ProcessActionInCycle(action);
+            _ = ProcessActionInCycle(action, strategicMap: GetEngine().StrategicMap, trackActions: false);
         }
         finally
         {

@@ -174,8 +174,8 @@ internal sealed partial class CampaignMapCodec
     internal override void WriteMemberImage(TreeValue value, EncodeContext context, ObjectWriter writer, ImageFrame frame)
     {
         byte[] image = Image(value, (code, message) => context.Fail(code, message, at: null, frame.Path));
-        // An own document is not an image. Exporting it refuses port-only state with the path
-        // and writes an image only when the map is representable.
+        // An own document is not an image. A strict export refuses port-only state and names the member.
+        // A lossy export drops a member whose projection is drop and still refuses one with no projection.
         if (IsOwnDocument(image))
         {
             image = ExportOwnDocument(image, context, frame.Path);
@@ -249,6 +249,15 @@ internal sealed partial class CampaignMapCodec
             throw site.At(site.Path.Member("$container").Member("profile"), element: false).Fail(Codes.Profile, message: "A campaign map has profile world-hsm.", at: container["profile"] ?? container);
         }
 
+        // A dropped port member cannot sit in the original image. Taking that path without
+        // attempting the export avoids the refusal a host records as a gameplay exception.
+        // Strict export still refuses the member by name.
+        if (root is JsonObject mapRoot && HoldsDroppedMember(mapRoot, site.Schema))
+        {
+            AcceptNestedMap(mapRoot, site);
+            return new NestedDocumentNode(Nested.Name, image: OwnDocument(container, root: mapRoot));
+        }
+
         EncodeContext nested = new(site.Schema, Nested.Engine, profile: Nested.Name, site.Context.File, site.Context.Limits);
         try
         {
@@ -294,6 +303,62 @@ internal sealed partial class CampaignMapCodec
             : new JsonObject().Add("$container", container).Add("root", rootObject);
     }
 
+    /// <summary>
+    /// True when the map JSON holds a member whose schema projection is drop. A fixed object
+    /// omits $class, so the declared class of that member supplies the lookup.
+    /// </summary>
+    internal static bool HoldsDroppedMember(JsonValue value, FormatSchema schema)
+        => HoldsDroppedMember(value, declared: null, schema);
+
+    private static bool HoldsDroppedMember(JsonValue value, SchemaClass? declared, FormatSchema schema)
+    {
+        if (value is JsonArray array)
+        {
+            foreach (JsonValue item in array.Items)
+            {
+                if (HoldsDroppedMember(item, declared: null, schema))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (value is not JsonObject obj)
+        {
+            return false;
+        }
+
+        SchemaClass? classValue = declared;
+        if (obj["$class"] is JsonString named && schema.Find(named.Value) is SchemaClass found)
+        {
+            classValue = found;
+        }
+
+        foreach (JsonMember member in obj.Members)
+        {
+            if (member.Name.StartsWith('$'))
+            {
+                continue;
+            }
+
+            SchemaProperty? property = classValue?.PropertyByName(member.Name);
+            if (property?.Projection == "drop")
+            {
+                return true;
+            }
+
+            SchemaClass? next = property?.Codec is FixedObjectCodec fixedObject ? schema.Find(fixedObject.ClassName) : null;
+            if (HoldsDroppedMember(member.Value, declared: next, schema: schema))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void AcceptNestedMap(JsonObject root, DocumentSite site)
     {
         EncodeContext nested = new(site.Schema, Nested.Engine, profile: Nested.Name, site.Context.File, site.Context.Limits);
@@ -320,7 +385,8 @@ internal sealed partial class CampaignMapCodec
             throw context.Fail(Codes.Type, message: "root is an object.", at: root, path);
         }
 
-        EncodeContext nested = new(context.Schema, Nested.Engine, profile: Nested.Name, context.File, context.Limits);
+        // The nested map uses the caller's lossy flag. A strict caller still refuses the first port member.
+        EncodeContext nested = new(context.Schema, engine: Nested.Engine, profile: Nested.Name, file: context.File, limits: context.Limits, allowLossy: context.AllowLossy, losses: context.Losses);
         byte[] payload = Nested.ExportPayload(container, root: rootObject, context: nested, out string compression, out int level);
         return compression == "cfs" ? Cfs.Wrap(payload, level) : payload;
     }

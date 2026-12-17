@@ -249,6 +249,7 @@ public sealed class AIMoveExecutor : EngineObject
                 }
             }
         }
+
         return armies;
     }
 

@@ -2,6 +2,7 @@
 // Translated from Engine.pas.
 using System.Diagnostics;
 using System.Globalization;
+using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 using Aow.Game;
 
@@ -217,7 +218,12 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
         }
 
         EnginePersistableFactory factory = new(engine);
-        return TreeWriter.WriteObject(this, factory: factory).ValueEquals(TreeWriter.WriteObject(objectValue, factory: factory));
+        SchemaClass classValue = FormatSchema.Current.Get(factory.ClassName(this));
+        ObjectNode left = TreeWriter.WriteObject(this, factory: factory);
+        ObjectNode right = TreeWriter.WriteObject(objectValue, factory: factory);
+        ProjectedMembers.Omit(left, classValue, schema: FormatSchema.Current);
+        ProjectedMembers.Omit(right, classValue, schema: FormatSchema.Current);
+        return left.ValueEquals(right);
     }
 
     // Engine.pas:2466
@@ -297,7 +303,12 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
         ObjectNode tree = TreeWriter.WriteObject(this, factory: factory);
         EngineObject result = EngineClass.CreateInstance(null, holder: engine);
         TreeReader.ReadObject(tree, objectValue: result, factory: factory);
+        result.AfterCopy();
         return result;
+    }
+
+    protected virtual void AfterCopy()
+    {
     }
 
     // A copy of this object, typed by the caller. Copy preserves the runtime

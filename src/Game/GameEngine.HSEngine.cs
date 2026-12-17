@@ -521,9 +521,11 @@ public partial class GameEngine : OwningNode
     }
 
     // HSEngine.pas:5316
-    // A map the original image can carry is written and compressed as before. A map it cannot
-    // carry is stored as that map's own document, uncompressed, so the campaign document nests
-    // the map and keeps the port-only members.
+    // A map the original image can carry is written and compressed as before. A map that holds
+    // a dropped port member is stored as that map's own document, uncompressed, so the campaign
+    // document nests the map and keeps the port-only members. The check runs before the image
+    // write. A thrown refusal is a first-chance exception, and the headless host records one
+    // after the load as a gameplay failure even when a catch stores the document.
     public void SaveHsmToStream(Stream stream, ProgressEvent? progress)
     {
         if (_hexSpriteMap is null)
@@ -536,6 +538,23 @@ public partial class GameEngine : OwningNode
         {
             ObjectNode tree = TreeWriter.Write(_hexSpriteMap, factory: new EnginePersistableFactory(this, progress: progress));
             string className = NameTable.Stored(_hexSpriteMap.GetType());
+            void WriteOwn(FormatDiagnostic fallback)
+            {
+                GameFileResult prepared = GameBoundary.PrepareSave(tree, className: className, fileName: null, use: GameProfile.WorldMap, validators: FormatMapping.Validators);
+                if (!prepared.Succeeded || prepared.Bytes is null)
+                {
+                    throw new ConversionException(prepared.Report.Error ?? fallback);
+                }
+
+                stream.Write(prepared.Bytes);
+            }
+
+            if (GameBoundary.HoldsDroppedMember(tree, className: className, use: GameProfile.WorldMap))
+            {
+                WriteOwn(new FormatDiagnostic(Codes.Format, Message: "The campaign map document was refused."));
+                return;
+            }
+
             byte[] image;
             try
             {
@@ -543,13 +562,7 @@ public partial class GameEngine : OwningNode
             }
             catch (ConversionException error) when (GameBoundary.LacksImage(error))
             {
-                GameFileResult prepared = GameBoundary.PrepareSave(tree, className: className, fileName: null, use: GameProfile.WorldMap, validators: FormatMapping.Validators);
-                if (!prepared.Succeeded || prepared.Bytes is null)
-                {
-                    throw new ConversionException(prepared.Report.Error ?? error.Diagnostic);
-                }
-
-                stream.Write(prepared.Bytes);
+                WriteOwn(error.Diagnostic);
                 return;
             }
 

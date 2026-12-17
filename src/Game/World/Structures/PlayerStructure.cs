@@ -470,6 +470,9 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
         return result;
     }
 
+    /// <summary>Drops the remembered unfog radius. The fog plane stays as it is.</summary>
+    public override void ForgetRememberedUnfog() => UnfogRange = 0;
+
     // Structur.PAS:2249
     public virtual void UpdateUnfog()
     {

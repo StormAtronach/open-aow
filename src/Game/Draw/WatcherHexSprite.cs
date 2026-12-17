@@ -302,6 +302,9 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
         }
     }
 
+    /// <summary>Drops the remembered unfog radius. The fog plane stays as it is.</summary>
+    public void ForgetRememberedUnfog() => _unfogRadius = 0;
+
     // GlobalTargetSpells.pas:1321
     public void UpdateUnfog()
     {

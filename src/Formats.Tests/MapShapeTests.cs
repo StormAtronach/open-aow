@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using Aow.Formats.Json;
 using Aow.Formats.Original;
@@ -240,6 +241,87 @@ public sealed class MapShapeTests : FormatsTest
         ConversionException error = Assert.Throws<ConversionException>(() => DocumentBackend.Read(document, classValue: Schema.Get("Campaign"), Schema, engine: "campaign"));
         Assert.Equal(code, error.Diagnostic.Code);
         Assert.Equal(path, error.Diagnostic.Path);
+    }
+
+    [Fact]
+    public void ADroppedPortMemberIsStoredWithoutThrowingTheImageRefusal()
+    {
+        JsonObject player = new JsonObject()
+            .Add("$class", new JsonString("Player"))
+            .Add("StructureOrder", new JsonArray().Add(new JsonInteger(3)));
+        Assert.True(CampaignMapCodec.HoldsDroppedMember(player, Schema));
+        JsonObject alive = new JsonObject().Add("$class", new JsonString("Player")).Add("Status", new JsonString("Alive"));
+        Assert.False(CampaignMapCodec.HoldsDroppedMember(alive, Schema));
+        JsonObject map = new JsonObject()
+            .Add("$class", new JsonString("StrategicMap"))
+            .Add("HeroControl", new JsonObject().Add("HeroOrder", new JsonArray().Add(new JsonInteger(1))));
+        Assert.True(CampaignMapCodec.HoldsDroppedMember(map, Schema));
+
+        string text = """{"Map":{"$container":{"profile":"world-hsm","compression":"none"},"root":{"$class":"StrategicMap","Players":{"Children":[{"$class":"Player","StructureOrder":[3]}]}}}}""";
+        JsonObject document = (JsonObject)JsonReader.Parse(Encoding.UTF8.GetBytes(text), file: "campaign.json");
+        int refusals = 0;
+        void Watch(object? sender, FirstChanceExceptionEventArgs args)
+        {
+            _ = sender;
+            if (args.Exception is ConversionException error && error.Diagnostic.Code == Codes.Unrepresentable)
+            {
+                refusals++;
+            }
+        }
+
+        AppDomain.CurrentDomain.FirstChanceException += Watch;
+        try
+        {
+            try
+            {
+                _ = DocumentBackend.Read(document, classValue: Schema.Get("Campaign"), Schema, engine: "campaign");
+            }
+            catch (ConversionException error) when (error.Diagnostic.Code != Codes.Unrepresentable)
+            {
+                // An incomplete map is still refused. That refusal is not the port member.
+            }
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Watch;
+        }
+
+        Assert.Equal(0, refusals);
+    }
+
+    [Fact]
+    public void AMapTreeWithADroppedMemberIsDetectedBeforeTheImageWrite()
+    {
+        ObjectNode player = new(className: "Player", slot: 0);
+        player.Add("StructureOrder", new DefaultListNode(width: 4, defaultValue: 0, items: [3L]));
+        ObjectNode map = new(className: null, slot: null);
+        map.Add("Players", new ChildListNode([player]));
+        int refusals = 0;
+        void Watch(object? sender, FirstChanceExceptionEventArgs args)
+        {
+            _ = sender;
+            if (args.Exception is ConversionException error && error.Diagnostic.Code == Codes.Unrepresentable)
+            {
+                refusals++;
+            }
+        }
+
+        AppDomain.CurrentDomain.FirstChanceException += Watch;
+        try
+        {
+            Assert.True(GameBoundary.HoldsDroppedMember(map, className: "StrategicMap", use: GameProfile.WorldMap));
+            ObjectNode plain = new(className: null, slot: null);
+            Assert.False(GameBoundary.HoldsDroppedMember(plain, className: "StrategicMap", use: GameProfile.WorldMap));
+            // The own-document save is the path taken when a drop member is present. An incomplete
+            // map is still refused by validation. That refusal is not the image refusal.
+            _ = GameBoundary.PrepareSave(map, className: "StrategicMap", fileName: null, use: GameProfile.WorldMap, validators: []);
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Watch;
+        }
+
+        Assert.Equal(0, refusals);
     }
 
     [Fact]

@@ -234,24 +234,42 @@ comparison keeps the two sides apart (`own-formats.md` 5.1):
   matched, 0 strict export losses, 0 refusals by the unit validators, every pinned census file
   present and the matched expectation. `own-formats.md` section 9 quotes the lines.
 
-Token recordings (issue 343, step 1 and step 2). With `--record-tokens` the host attaches a
-`TokenRecorder` (`src/Game/Recording`) to the map's token executor and writes two files of minimal
-JSON lines into the run directory. `events.jsonl` holds each input event in the order it first
-executed: its seat, queue, origin (`ai` for an add inside the AI executor or for the seat whose
-turn the tactical battle AI holds, `host` for an add inside a host action, `human` otherwise),
-`TokenCounter`, the executor's counter (`addCounter`), round (`addRound`) and day (`addDay`) at
-the add, the 0-based add clock (`addIndex`), the round and day at first execution (`round`,
-`day`), the stored class and the event's own-format document node, written through the document
-backend with the token counter back at -1, the value of an added event. Recordings written before
-the `addDay` and `addCounter` fields were added fail to parse and do not replay. A marker line in
-the same order names each host action, a directed input of the headless host or the PBEM turn's
-order and end of turn, with whether it changes state outside the token stream (`outsideStream`),
-its starting add clock (`addsAtStart`) and the count of its adds. Marker slots are reserved at
+Token recordings (issue 343, steps 1 to 3). With `--record-tokens` the host attaches a
+`TokenRecorder` (`src/Game/Recording`) to the map's token executor and writes minimal JSON lines
+into the run directory (`events.jsonl`, `trace.jsonl` and `segments.jsonl`). `events.jsonl` holds each input event, captured at add time on the recorder's isolated thread so
+an input that never executes (for example, a queued input cleared by `TacticalBattle.Initialize`
+or remaining queued at run end) is still written when the recorder closes with `"executed":false`
+and `null` execution counters (`counter`, `round`, `day`). On replay, the injector schedules and
+re-injects every recorded input (executed or unexecuted) with token counter `-1` at its recorded
+add place. Queue clears before execution drop the re-injected input again in replay, while drop
+shapes with no matching replay drop (stale prefetch, `ConnectionMode.None` non-prefetch,
+inactive simultaneous seat or teardown) execute instead and fail loudly in the `executed` flag and
+trace comparison. Executed inputs write their seat, queue, origin (`ai` for an
+add inside the AI executor or for the seat whose turn the tactical battle AI holds, `host` for an
+add inside a host action, `human` otherwise), `TokenCounter`, the executor's counter (`addCounter`),
+round (`addRound`), day (`addDay`) and frame offset since that place last changed (`addFrames`) at
+the add, the 0-based add clock (`addIndex`), the round and day at first execution (`round`, `day`),
+the stored class and the event's own-format document node, written through the document backend
+with the token counter back at -1, the value of an added event. `addFrames` counts completed
+`TokenExecutor.Process` frames at the current `(day, tokenCounter, addIndex, round)` place
+(synced on `TokenExecutor.ProcessStarting` and advanced on `TokenExecutor.ProcessCompleted`),
+replacing the former PBEM readiness check on replay without changing normal-run behavior or adding
+fields to `TokenExecutor`. Recordings written before the `addDay`, `addCounter` and `addFrames`
+fields were added fail to parse and do not replay. A marker line in the same order names each host
+action, a directed input of the headless host or the PBEM turn's order and end of turn, with
+whether it changes state outside the token stream (`outsideStream`), its starting add clock
+(`addsAtStart`), its `addFrames` offset and the count of its adds. Marker slots are reserved at
 scope start so nested host actions keep their outer marker ahead of their inner marker. `trace.jsonl` holds each executed
 event when it completes: its counters, seat, class, whether it was an input, the result, the
 attempts, the result of the validation it acted on, `RandSeed`, `DefendersSeed` and the events its
 execution added. An event added while `TokenExecutor.Executing` is true is derived from the
-executing event. Every other add is an input. `--record-sites` adds the adding code to each line,
+executing event. Every other add is an input. `segments.jsonl` records the start-boundary metadata
+at each save (`file`, `day`, `boundary`, live `randSeed`, save-carried `defendersSeed`,
+`tokenCounter`, `round`, `executeCount`, `addIndex`, `hostActionIndex`, `traceLine`,
+`tacticalSelections`, `tacticalExecutions`, optional `campaignVictorySeat`, and the boundary
+`state` snapshot of unpersisted lists, AI groups, seated player, view rectangle, and seat
+controls), buffered in memory
+and written on close so it adds no I/O or identity hashes during play. `--record-sites` adds the adding code to each line,
 the evidence for that split. A sites run walks the stack on the game thread, so it is diagnostic
 only and never mints a baseline. `--record-hash-samples` (issue 417) samples
 `RuntimeHelpers.GetHashCode(new object())` on the game thread at each executed event and writes
@@ -270,14 +288,16 @@ the game thread later reads. The saves of the fourteen oracle scenarios and the 
 (`--trace-random`) of the thirteen that take it, at the gate's turn counts, are byte-equal with the
 recorder on and off, and the oracle layer keeps one such pass, small for 10 turns. A scenario that
 fails names its first event that differs from the trace of a passing baseline run. With
-`--replay-tokens <events.jsonl>` (optional `--replay-mode injected|live-ai` and optional
-`--replay-step <n>` for a merged PBEM file), the headless host attaches a `TokenInjector`
+`--replay-tokens <events.jsonl>` (optional `--replay-mode injected|live-ai`, optional
+`--replay-step <n>` for a merged PBEM file and optional `--resume-segment <segment-start.json>`
+for segment replay), the headless host attaches a `TokenInjector`
 (`src/Game/Recording`) that schedules `outsideStream` host actions and input events on the single
 add clock (`addsAtStart`/`addIndex`), counts adds through `TokenExecutor.TokenEventAdded`, re-runs
 outside-stream host actions while skipping their covered adds, materializes and injects every
-consecutive due input across queues and seats in one `Step` on its isolated thread at its exact
-recorded `addIndex`, `addCounter` and `addDay` (stalling if the add clock, token counter or day
-passes the recorded place), and writes the replay's `events.jsonl`, `trace.jsonl` and saves. In
+consecutive due input (executed or unexecuted) across queues and seats in one `Step` on its
+isolated thread at its exact recorded `addIndex`, `addCounter`, `addDay` and `addFrames` (stalling
+if the add clock, token counter, day or frame offset passes the recorded place), and writes the
+replay's `events.jsonl`, `trace.jsonl` and saves. In
 `injected` mode (the default), `HeadlessHooks.SuppressAI` stops `AIExecutor.Process`, simultaneous
 AI token locking and `BattleAI` while letting `AIPlayerControl.Activate` run so
 `DefenseStrengthMultiplier` stays exact, and every recorded input is injected for human-only
@@ -285,16 +305,34 @@ segments. In `live-ai` mode, AI stays on for CPU seats, AI-origin inputs stay in
 verification (when the live game adds an event at a skipped AI-origin input's `addIndex`, the
 injector compares its class, seat and queue with the recorded line and stalls naming both on any
 mismatch, while a live AI add at an `addIndex` recorded for a human or host line stalls on the
-add-clock gate), and recorded human and host inputs are injected at their recorded places. The
-oracle replay layer also compares both `trace.jsonl` and the input lines of `events.jsonl`
-(`class`, `seat`, `queue`, `addIndex`, `addCounter`, `addDay`, `addRound`, `day`, `counter`,
-`round` and `event`, leaving out `origin`) against the replayed file, so edits to any compared
+add-clock gate), and recorded human and host inputs are injected at their recorded places.
+`token_replay` in `run.json` also records `ai_inputs_kept` and `ai_inputs_seen`, `IsExhausted`
+requires every kept AI line to be observed, and `TokenInjector.VerifyComplete` stalls at run end
+if any kept AI line remains unseen. The oracle replay layer also compares both `trace.jsonl` and
+the input lines of `events.jsonl` (`class`, `seat`, `queue`, `executed`, `addIndex`, `addCounter`,
+`addDay`, `addRound`, `addFrames`, `day`, `counter`, `round` and `event`, leaving out `origin`)
+against the replayed file, so edits to any compared
 field on AI, human or host inputs and flips to `ai` on any seat are detected (a `human` to `host`
-flip or reverse schedules identically because injected host inputs record as `human`). A fault in any of the four
-`TokenExecutor` stream events (`TokenEventAdded`, `TokenEventValidated`, `TokenEventExecuting`,
-`TokenEventExecuted`) or the execute callback is logged through `HostLog.FallbackAtCallSite` and
-the event still executes and is deleted, so no subscriber stops the game through them. The
-invariant checker (`InvariantChecks.BeginTokenEvent` and `EndTokenEvent`) is the one barrier.
+flip or reverse schedules identically because injected host inputs record as `human`). Segment
+replay (issue 343, step 3) resumes each recorded multi-day save through `--resume-segment`
+(restoring live `RandSeed`, executor counters, the add clock, tactical counts and the view pixel
+that the save or load path resets while `DefendersSeed` loads from the save, and
+resuming mid-`NewDay` saves through `TurnPlayerControl.ResumeAfterNewDay`), resumes PBEM steps from
+each step's handoff save with `--replay-step` and no `--resume-segment`, injects each segment's
+recorded slice, compares trace, events (in both `injected` and `live-ai` modes) and next-day saves
+in byte and model modes, compares every start-state snapshot field on day segments and at the
+PBEM `pbem-loaded` point, verifies the restored values `RandSeed`, `DefendersSeed`, token counter,
+round, execute count, add index, tactical selections, tactical executions, campaign victory seat
+and the restored view pixel, plus seated player and view rectangle, and classifies every differing
+trace stretch, event difference, stall and save difference on two-sided mechanism evidence
+(`state-not-in-save`, `outside-token-stream` or `replay-defect`) without masking differences. The
+host action index is an input, the schedule start recorded in the segment file, and the check does
+not compare it as a restored game value. A
+fault in any of the `TokenExecutor` stream events (`TokenEventAdded`, `TokenEventValidated`,
+`TokenEventExecuting`, `TokenEventExecuted`, `ProcessStarting`, `ProcessCompleted`) or the execute
+callback is logged through `HostLog.FallbackAtCallSite` and the event still executes and is
+deleted, so no subscriber stops the game through them. The invariant checker
+(`InvariantChecks.BeginTokenEvent` and `EndTokenEvent`) is the one barrier.
 
 ### 3.3 Determinism requirements on the port
 

@@ -7,9 +7,11 @@ using Aow.Formats.Tree;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Events;
+using Aow.Game.Host;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
+using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
@@ -68,6 +70,10 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     public int ResearchPointsLeft { get; set; }
 
     public EnchantmentList Enchantments { get; init; }
+
+    // The stored enchantment order of a load. ApplyStoredLoad writes it after activation.
+    private int[] _pendingEnchantmentOrder;
+
     public PowerSourceList PowerSources { get; }
 
     public PlayerEnchantmentTypes ActiveEnchantments { get; private set; }
@@ -123,7 +129,34 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         ExternalPower = persister.Int32("ExternalPower", value: ExternalPower);
         CheatEnabled = persister.Boolean("CheatEnabled", value: CheatEnabled);
         _nextEnchantmentId = persister.Int32("NextEnchantmentId", value: _nextEnchantmentId);
+        int[] enchantmentIds = new int[Enchantments.Count];
+        for (int index = 0; index < enchantmentIds.Length; index++)
+        {
+            enchantmentIds[index] = Enchantments[index].EnchantmentId;
+        }
+
+        _pendingEnchantmentOrder = persister.PortIdList("EnchantmentOrder", liveIds: enchantmentIds);
     }
+
+    /// <summary>Moves the stored enchantment ids to the front. An absent list leaves the live order.</summary>
+    internal void ApplyStoredLoad()
+    {
+        int[] order = _pendingEnchantmentOrder;
+        _pendingEnchantmentOrder = null;
+        if (order is null)
+        {
+            return;
+        }
+
+        StoredOrder.MoveToFront(
+            count: Enchantments.Count,
+            idAt: index => Enchantments[index].EnchantmentId,
+            move: Enchantments.MoveChild,
+            storedIds: order);
+    }
+
+    /// <summary>Stages a stored enchantment order for a reorder test.</summary>
+    internal void StageStoredLoad(int[] enchantmentOrder) => _pendingEnchantmentOrder = enchantmentOrder;
 
     // Spells.PAS:2243
     public void StartTurnAfterChildren(PlayerId? player)
@@ -622,6 +655,13 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
             _ = Enchantments.AddChild(enchantment);
             ValidateEnchantmentId(enchantment);
             Update();
+            if (HeadlessHooks.LoadProbe is { } registerProbe)
+            {
+                System.Reflection.MethodBase? caller = new System.Diagnostics.StackFrame(1).GetMethod();
+                int seat = PlayerIdExtensions.ToOriginal(Player.PlayerIndex);
+                registerProbe($"enchant-register day={GetEngine().StrategicMap.Day} seat={seat} id={enchantment.EnchantmentId} unit={(enchantment as UnitEnchantment)?.UnitId ?? -1} source={enchantment.Source} caller={caller?.DeclaringType?.FullName}.{caller?.Name}");
+            }
+
             return true;
         }
         else
@@ -637,6 +677,12 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         if (result)
         {
             Update();
+            if (HeadlessHooks.LoadProbe is { } unregisterProbe)
+            {
+                System.Reflection.MethodBase? caller = new System.Diagnostics.StackFrame(1).GetMethod();
+                int seat = PlayerIdExtensions.ToOriginal(Player.PlayerIndex);
+                unregisterProbe($"enchant-unregister day={GetEngine().StrategicMap.Day} seat={seat} id={enchantment.EnchantmentId} unit={(enchantment as UnitEnchantment)?.UnitId ?? -1} source={enchantment.Source} caller={caller?.DeclaringType?.FullName}.{caller?.Name}");
+            }
         }
 
         return result;

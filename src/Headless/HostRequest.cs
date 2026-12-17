@@ -83,6 +83,9 @@ internal sealed record HostRequest
     /// <summary>When replaying a merged PBEM <c>events.jsonl</c>, selects only this step number.</summary>
     public int? ReplayStep { get; init; }
 
+    /// <summary>Resumes a recorded day segment from its saved state and start metadata (issue 343, step 3).</summary>
+    public string? ResumeSegmentPath { get; init; }
+
     public int AnimationFps { get; init; } = 30;
 
     public int ViewportWidth { get; init; } = 1_600;
@@ -268,6 +271,9 @@ internal sealed record HostRequest
 
                     request = request with { ReplayStep = replayStep };
                     break;
+                case "--resume-segment":
+                    request = request with { ResumeSegmentPath = Path.GetFullPath(Value()) };
+                    break;
                 case "--file-log":
                     request = request with { FileLogPath = Path.GetFullPath(Value()) };
                     break;
@@ -321,7 +327,7 @@ internal sealed record HostRequest
         }
 
         return request.Input.Length == 0 || request.Output.Length == 0 || request.Turns < 0
-            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--game-root <dir>] [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--record-hash-samples] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--no-invariant-checks] [--spell-sweep [--spell-from <index>]]")
+            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--game-root <dir>] [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--record-hash-samples] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--resume-segment <segment.json>] [--no-invariant-checks] [--spell-sweep [--spell-from <index>]]")
             : request.Root.Length == 0
                 ? throw new ArgumentException(ConfiguredPaths.MissingGameRootOptionMessage)
                 : request;

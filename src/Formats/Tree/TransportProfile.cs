@@ -34,6 +34,27 @@ public static class TransportProfile
     }
 
     /// <summary>
+    /// True when <paramref name="property"/> is dropped from this original image. A member the
+    /// profile carries returns false. A drop projection on a lossy export is recorded and returns
+    /// true. Every other reserved member throws.
+    /// </summary>
+    internal static bool Dropped(EncodeContext context, SchemaClass classValue, SchemaProperty property, DocumentNodePath path)
+    {
+        if (Carries(context.Profile, property: property))
+        {
+            return false;
+        }
+
+        if (context.AllowLossy && property.Projection == "drop")
+        {
+            context.Losses.Add($"{classValue.Name}.{property.Name}");
+            return true;
+        }
+
+        throw Unrepresentable(context, classValue, property: property, path: path);
+    }
+
+    /// <summary>
     /// The refusal of a present member <see cref="Carries"/> rejects. The value is the reserved id.
     /// </summary>
     public static ConversionException Unrepresentable(EncodeContext context, SchemaClass classValue, SchemaProperty property, DocumentNodePath path)

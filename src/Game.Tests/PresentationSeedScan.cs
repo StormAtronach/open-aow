@@ -264,13 +264,14 @@ internal static class PresentationSeedScan
     {
         int dot = source.LastIndexOf('.');
         string type = dot < 0 ? source : source[..dot];
-        return type is "DelphiRandom" or "SoundRandom" or "PresentationRandom" || source == "StrategicMap.Random";
+        return type is "DelphiRandom" or "SoundRandom" or "PresentationRandom" || source is "StrategicMap.Random" or "StrategicMap.PortRandom";
     }
 
     private static SeedOp Classify(Callee callee) => callee switch
     {
         { TypeName: "DelphiRandom", Name: "Random" or "Randomize" or "get_RandSeed" or "set_RandSeed" } => SeedOp.Game,
         { Namespace: "System", TypeName: "Random" } when callee.Name != ".ctor" => SeedOp.Game,
+        { TypeName: "StrategicMap", Name: "PortRandom" } => SeedOp.Synchronized,
         { TypeName: "StrategicMap", Name: "Random" } => SeedOp.Game,
         { Name: "PickWeightedIndex" or "RandomChanceItem" or "GetRandomResource" or "FindDecorationResource" or "FindTerrainResource" or "FindCompatibleResource" } => SeedOp.Game,
         { TypeName: "SoundRandom", Name: "Pick" } => SeedOp.Sound,
@@ -454,6 +455,7 @@ internal static class PresentationSeedScan
         None,
         Game,
         Sound,
+        Synchronized,
     }
 
     private readonly record struct Callee(string Namespace, string TypeName, string Name, int ParameterCount, string TypeId);
@@ -597,7 +599,8 @@ internal static class PresentationSeedScan
             _types = types;
             Sites = sites;
             GameSeed = gameSeed;
-            GameOpCounts = CountGameOps(nodes);
+            GameOpCounts = CountOps(nodes, kind: SeedOp.Game);
+            SynchronizedOpCounts = CountOps(nodes, kind: SeedOp.Synchronized);
             FoldCollisions = FindCollisions(nodes);
             Roots = FindRoots(nodes, types);
         }
@@ -609,6 +612,9 @@ internal static class PresentationSeedScan
 
         /// <summary>Game-seed operations in each folded method, compiler-generated bodies included.</summary>
         public IReadOnlyDictionary<string, int> GameOpCounts { get; }
+
+        /// <summary>PortRandom calls in each folded method. The switch lives inside PortRandom.</summary>
+        public IReadOnlyDictionary<string, int> SynchronizedOpCounts { get; }
 
         /// <summary>
         /// Folded names whose game-seed bodies are different methods. A compiler-generated body of
@@ -769,26 +775,26 @@ internal static class PresentationSeedScan
             => (node.MethodName == "NewFrame" && node.TypeName is "GameMap" or "StrategicMap" or "CombatMap" or "PlayerControl")
                 || (node.MethodName == "Process" && node.TypeName is "AIExecutor" or "TokenManager");
 
-        private static Dictionary<string, int> CountGameOps(Dictionary<string, Node> nodes)
+        private static Dictionary<string, int> CountOps(Dictionary<string, Node> nodes, SeedOp kind)
         {
             Dictionary<string, int> counts = [];
             foreach (Node node in nodes.Values)
             {
-                int games = 0;
+                int matches = 0;
                 foreach (SeedOp op in node.SeedOps)
                 {
-                    if (op == SeedOp.Game)
+                    if (op == kind)
                     {
-                        games += 1;
+                        matches += 1;
                     }
                 }
 
-                if (games == 0)
+                if (matches == 0)
                 {
                     continue;
                 }
 
-                counts[node.Source] = counts.GetValueOrDefault(node.Source) + games;
+                counts[node.Source] = counts.GetValueOrDefault(node.Source) + matches;
             }
 
             return counts;

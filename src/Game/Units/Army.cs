@@ -18,6 +18,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRandom;
 
@@ -84,6 +85,9 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         base.Dispose();
     }
 
+    private bool _hasPendingIndependentRelation;
+    private int _pendingIndependentRelation;
+
     // Army.PAS:1898
     public override void PersistFields(IPersister persister)
     {
@@ -106,6 +110,29 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         {
             Mode &= ~ArmyModes.Moving;
         }
+
+        _hasPendingIndependentRelation = persister.PortInt32(
+            "IndependentRelation",
+            live: IndependentRelation,
+            loaded: out _pendingIndependentRelation,
+            storeWhen: IndependentRelation != -1);
+    }
+
+    internal void ApplyStoredLoad()
+    {
+        if (_hasPendingIndependentRelation)
+        {
+            IndependentRelation = _pendingIndependentRelation;
+            _hasPendingIndependentRelation = false;
+        }
+    }
+
+    protected override void AfterCopy() => ApplyStoredLoad();
+
+    public override void Assign(EngineObject? source, GameEngine? engine)
+    {
+        base.Assign(source, engine);
+        ApplyStoredLoad();
     }
 
     // Army.PAS:2259. The army handles a turn start around its troops: it locks its change events
@@ -142,6 +169,9 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             UpdateConcealment();
         }
     }
+
+    /// <summary>Drops the remembered unfog radius. The fog plane stays as it is.</summary>
+    public virtual void ForgetRememberedUnfog() => _unfogRange = 0;
 
     // Army.PAS:2271
     public virtual void UpdateVisibilityAfterChildren()
@@ -196,6 +226,10 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         {
             ClearChildren();
         }
+
+        IndependentRelation = -1;
+        _hasPendingIndependentRelation = false;
+        _pendingIndependentRelation = -1;
     }
 
     // Unit.PAS:2184
@@ -1115,13 +1149,15 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             OldAIBehavior = GetOldAIBehavior();
         }
 
-        for (int i = Units.Count - 1; i >= 0; i--)
+        // The original walks the live list from the last unit down. The port copies the units and
+        // walks that copy from the first unit up. A dispose during Activate leaves the copy intact.
+        if (GateSwitches.EmulateOriginalBugs)
         {
-            Troop troop = Units[i];
-            if (!troop.UnitStatus.Contains(UnitStatuses.Activated))
-            {
-                troop.Activate();
-            }
+            ActivateUnitsInDescendingIndexOrder();
+        }
+        else
+        {
+            ActivateUnitsInAscendingIndexOrder();
         }
 
         Status |= ArmyStatuses.Activated;
@@ -1138,6 +1174,39 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         }
 
         Update();
+    }
+
+    // The live descending loop. Unit.Activate can remove the current unit, and the next lower index stays put.
+    private void ActivateUnitsInDescendingIndexOrder()
+    {
+        for (int index = Units.Count - 1; index >= 0; index--)
+        {
+            Troop troop = Units[index];
+            if (!troop.UnitStatus.Contains(UnitStatuses.Activated))
+            {
+                troop.Activate();
+            }
+        }
+    }
+
+    // A copy in ascending index order. Activate can dispose a unit and change the live list under the walk.
+    private void ActivateUnitsInAscendingIndexOrder()
+    {
+        int count = Units.Count;
+        Troop[] troops = new Troop[count];
+        for (int index = 0; index < count; index++)
+        {
+            troops[index] = Units[index];
+        }
+
+        for (int index = 0; index < troops.Length; index++)
+        {
+            Troop troop = troops[index];
+            if (!troop.UnitStatus.Contains(UnitStatuses.Activated))
+            {
+                troop.Activate();
+            }
+        }
     }
 
     // Army.PAS:1186

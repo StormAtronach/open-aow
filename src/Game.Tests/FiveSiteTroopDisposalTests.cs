@@ -2947,6 +2947,67 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
 
+    private static IDisposable HoldDarkGift()
+    {
+        AbilityControl control = EngineFixture.Engine.GamePack?.AbilityControl
+            ?? throw new InvalidOperationException("The pack has no ability control.");
+        if (control[AbilityId.DarkGift] is not null)
+        {
+            return new ActionDisposable(static () => { });
+        }
+
+        DarkGiftEnchantment ability = new(null!, holder: EngineFixture.Engine);
+        control.RegisterAbility(ability);
+        return new ActionDisposable(() => control.UnregisterAbility(ability));
+    }
+
+    private sealed class ActionDisposable(Action release) : IDisposable
+    {
+        private Action? _release = release;
+
+        public void Dispose()
+        {
+            _release?.Invoke();
+            _release = null;
+        }
+    }
+
+    [Fact]
+    public void KilledDetachesUnitEnchantmentsFromTheDeadTroop()
+    {
+        using DisposalWorld world = new();
+        using IDisposable darkGift = HoldDarkGift();
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        Hero unit = new(null) { Holder = EngineFixture.Engine, UnitId = 116, Player = PlayerId.Player1 };
+        Assert.True(unit.ExpandAbility(AbilityId.DarkGift));
+        UnitEnchantment enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.DarkGift)!.Enchantment!;
+        enchantment.SetSource(PlayerId.Player1);
+
+        unit.Killed();
+
+        Assert.True(unit.GetAbilityEnabled(AbilityId.DarkGift));
+        Assert.Equal(-1, enchantment.Source);
+        Assert.Equal(-1, world.Map.Players[PlayerId.Player1].MagicControl.Enchantments.FindChildIndex(enchantment));
+    }
+
+    [Fact]
+    public void EmulatingKilledKeepsUnitEnchantmentsOnTheDeadTroop()
+    {
+        using DisposalWorld world = new();
+        using IDisposable darkGift = HoldDarkGift();
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        Hero unit = new(null) { Holder = EngineFixture.Engine, UnitId = 116, Player = PlayerId.Player1 };
+        Assert.True(unit.ExpandAbility(AbilityId.DarkGift));
+        UnitEnchantment enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.DarkGift)!.Enchantment!;
+        enchantment.SetSource(PlayerId.Player1);
+
+        unit.Killed();
+
+        Assert.True(unit.GetAbilityEnabled(AbilityId.DarkGift));
+        Assert.Equal(1, enchantment.Source);
+        Assert.Equal(-1, world.Map.Players[PlayerId.Player1].MagicControl.Enchantments.FindChildIndex(enchantment));
+    }
+
     [Fact]
     public void DisbandUnitTokenEventOnSummonedRetiresThroughRemoveEnchantmentsAndDisposesOnce()
     {

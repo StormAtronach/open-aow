@@ -3,6 +3,8 @@
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 
+using Aow.Game.Host;
+
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Session;
@@ -10,7 +12,6 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 
 using Aow.Game.World.Map;
-
 using Aow.Game.World.Structures;
 
 using Aow.Rtl.Host;
@@ -127,6 +128,18 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                     while (i + 1 < _productions.Count && _productions[i + 1].Priority >= priority)
                     {
                         i += 1;
+                    }
+
+                    if (HeadlessHooks.LoadProbe is { } productionProbe)
+                    {
+                        List<string> candidates = [];
+                        for (int candidateIndex = 0; candidateIndex < _productions.Count; candidateIndex++)
+                        {
+                            AutoProduction candidate = _productions[candidateIndex];
+                            candidates.Add($"{candidate.ProductionIndex}:{candidate.Priority}:{candidate.Control.Settings.Unit?.UnitId ?? 0}");
+                        }
+
+                        productionProbe($"auto-produce day={GetEngine().StrategicMap.Day} seat={PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex)} threshold={priority} range={i + 1} candidates={string.Join(",", values: candidates)}");
                     }
 
                     i = GetEngine().StrategicMap.Random(i + 1);

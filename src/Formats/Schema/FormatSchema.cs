@@ -534,6 +534,7 @@ public sealed class SchemaProperty
         SlotBase = source["slotBase"] is JsonInteger s ? (int)s.Value : null;
         IsChildrenPhase = source["phase"] is JsonString { Value: "children" };
         Codec = PropertyCodec.Create(source, schema, path: $"{owner.Name}.{Name}");
+        Projection = source["projection"] is JsonString projection ? projection.Value : null;
         ImageIds = ImageIdList(Id, DataId, Codec);
     }
 
@@ -574,6 +575,10 @@ public sealed class SchemaProperty
     public bool IsChildrenPhase { get; }
 
     public PropertyCodec Codec { get; }
+
+    /// <summary>The lossy export projection, or null when strict export must keep the member.</summary>
+    public string? Projection { get; }
+
     public bool IsDynamic => DynamicMinimum is not null;
 
     public override string ToString() => $"{Owner.Name}.{Name}";

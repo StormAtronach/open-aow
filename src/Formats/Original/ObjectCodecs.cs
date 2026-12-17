@@ -480,7 +480,8 @@ internal sealed partial class CampaignMapCodec : PropertyCodec
             throw context.Fail(Codes.Profile, message: "A campaign map has profile world-hsm.", at: container["profile"] ?? container, path: site.Path.Member("$container").Member("profile"));
         }
 
-        EncodeContext nested = new(context.Schema, Nested.Engine, profile: Nested.Name, context.File, context.Limits);
+        // A strict export refuses the first port member. A lossy export drops a member whose projection is drop.
+        EncodeContext nested = new(context.Schema, engine: Nested.Engine, profile: Nested.Name, file: context.File, limits: context.Limits, allowLossy: context.AllowLossy, losses: context.Losses);
         byte[] payload = Nested.ExportPayload(container, root, context: nested, out string compression, out int level);
         byte[] image = compression == "cfs" ? Cfs.Wrap(payload, level) : payload;
         writer.Begin(site.Id, prop: site.Property);

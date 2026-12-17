@@ -86,13 +86,15 @@ public sealed class EncodeContext
 {
     private int _depth;
 
-    internal EncodeContext(FormatSchema schema, string engine, string profile, string? file, FormatLimits limits)
+    internal EncodeContext(FormatSchema schema, string engine, string profile, string? file, FormatLimits limits, bool allowLossy = false, List<string>? losses = null)
     {
         Schema = schema;
         Engine = engine;
         Profile = profile;
         File = file;
         Limits = limits;
+        AllowLossy = allowLossy;
+        Losses = losses ?? [];
     }
 
     public FormatSchema Schema { get; }
@@ -100,6 +102,12 @@ public sealed class EncodeContext
     public string Profile { get; }
     public string? File { get; }
     public FormatLimits Limits { get; }
+
+    /// <summary>True when a schema drop projection is omitted instead of refused.</summary>
+    public bool AllowLossy { get; }
+
+    /// <summary>The dropped <c>Class.Member</c> names of a lossy export. Nested encodes share the list.</summary>
+    public List<string> Losses { get; }
 
     public ConversionException Fail(string code, string message, JsonValue? at, DocumentNodePath path, string? value = null, string? constraint = null)
         => new(new FormatDiagnostic(code, message)

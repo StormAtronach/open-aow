@@ -62,4 +62,27 @@ public interface ISeatedPlayerView
         notice: UpdateVisibleForSeatedPlayerNotice,
         before: static receiver => receiver.UpdateVisibleForSeatedPlayerBeforeChildren(),
         after: static receiver => receiver.UpdateVisibleForSeatedPlayerAfterChildren());
+
+    /// <summary>
+    /// Drops a remembered unfog radius without touching the fog plane. The default keeps none.
+    /// </summary>
+    void ForgetRememberedUnfog()
+    {
+    }
+
+    /// <summary>The notice for <see cref="WalkForgetRememberedUnfogBelow"/>.</summary>
+    static EngineNotice ForgetRememberedUnfogNotice { get; } = new("ForgetRememberedUnfog", ownedOnly: true);
+
+    /// <summary>Drops remembered unfog radii on the nodes below <paramref name="root"/>.</summary>
+    static void WalkForgetRememberedUnfogBelow(EngineObject root) => EngineWalk.WalkBelow<ISeatedPlayerView>(
+        root,
+        notice: ForgetRememberedUnfogNotice,
+        before: static receiver =>
+        {
+            receiver.ForgetRememberedUnfog();
+            return NodeWalk.Continue;
+        },
+        after: static _ =>
+        {
+        });
 }

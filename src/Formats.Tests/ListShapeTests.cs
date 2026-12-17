@@ -37,7 +37,9 @@ public sealed class ListShapeTests : FormatsTest
     // Issue 396: TBitList.LoadFromStream reads the bit bytes of the count raised to its capacity,
     // so a read from an image puts the bytes stored after a short list on the node, here the
     // production priority after a count of 13, and the end of the image stops the read. The
-    // document stores the image's count and bits, so the read past is no stored state.
+    // document stores that count and those bits. The game's load keeps this stored count. The
+    // raised count is the emulated path (PersistEquivalenceTests, deviations.md). The read past
+    // is no stored state.
     [Fact]
     public void AShortBitListReadsThePastBytesOfItsImage()
     {

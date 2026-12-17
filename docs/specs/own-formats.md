@@ -701,7 +701,10 @@ representability, legacy rules and validation coverage. `check` separates G1, el
 G2, G-own and supported G3. Unavailable checks are reported with reasons, not passes.
 
 Version 1 defines no schema projection, so `--allow-lossy` is accepted and never loses, and
-exit code 3 does not occur. `check` prints the summary lines of 5.2, a `Validation:` line for
+exit code 3 does not occur on a version 1 document. Version 10 defines a drop projection on
+`AIGroup.Status`, `AIGroup.UnitOrder`, `HeroControl.HeroOrder` and `Player.StructureOrder`.
+`--allow-lossy` drops each present member, prints `dropped Class.Member` and returns exit code 3.
+`PrisonersArmy.Items` has no projection and stays a hard refusal. `check` prints the summary lines of 5.2, a `Validation:` line for
 the unit validators, the pinned census files, per-profile counts, masked bytes by rule, the
 legacy rules that fired, a `G3:` line that names the independent reader and the profiles
 without one, and timed `Measure:` lines. With `--expect` and the check expectation file it
@@ -1076,7 +1079,9 @@ extension mask. Own documents name this state.
 The original image refuses a present member in either range and names its document path
 (`persistence-tree.md` 17). It writes no such id. `PrisonersArmy.Items` is the first member
 in the port range. An empty list is absent. A list that holds an item is stored, and that save
-has no engine image. A campaign save nests the current map's document, so the list is there
+has no engine image. Version 10 adds `AIGroup.Status` (`1073741825`), `HeroControl.HeroOrder`
+(`1073741826`), `Player.StructureOrder` (`1073741827`) and `AIGroup.UnitOrder` (`1073741828`),
+each with a drop projection. Version 11 writes `Player.HeroesOrder` (`1073741829`), `PlayerMagicControl.EnchantmentOrder` (`1073741830`), `UnitControl.UnitOrder` (`1073741831`), `Player.GroupOrder` (`1073741832`), `Player.ArmyOrder` (`1073741833`) and `Army.IndependentRelation` (`1073741834`), each with a drop projection. `Player.HeroesOrder` is written for every player, Independent included, and an empty list is stored. Every id list in this range is absent when it is empty. No port id is reserved. `Army.IndependentRelation` is absent at default -1, and `Army.Clear` restores that default before assignment into a reused army. A campaign save nests the current map's document, so the list is there
 after the campaign loads. Strict export of that campaign refuses the list and names the path.
 
 The stronger F5 and F10 contract overrides roadmap amendment 4 and X15: strict

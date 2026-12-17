@@ -9,7 +9,7 @@ namespace Aow.Formats;
 public static class OwnFormat
 {
     public const string FormatName = "OpenAoW";
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 11;
 }
 
 /// <summary>What content detection found (own-formats.md 2.9).</summary>
@@ -41,6 +41,9 @@ public sealed class ExportResult
 {
     public required byte[] Bytes { get; init; }
     public required FileProfile Profile { get; init; }
+
+    /// <summary>Members a lossy export dropped. A strict export leaves this empty.</summary>
+    public IReadOnlyList<string> Losses { get; init; } = [];
 }
 
 public sealed class ReadResult
@@ -113,6 +116,19 @@ public static class GameFiles
         EncodeContext context = new(Schema, profile.Engine, profile: profile.Name, file: fileName, limits: limits ?? FormatLimits.Default);
         byte[] bytes = profile.Export(container, root, context);
         return new ExportResult { Bytes = bytes, Profile = profile };
+    }
+
+    /// <summary>
+    /// Export that drops a member whose schema projection is <c>drop</c>. The bytes are still
+    /// written. Each dropped member is <c>Class.Member</c> on <see cref="ExportResult.Losses"/>.
+    /// </summary>
+    public static ExportResult ExportAllowingProjections(JsonObject document, string? fileName = null, FormatLimits? limits = null)
+    {
+        (FileProfile? profile, string _, JsonObject? container, JsonValue? root) = Envelope(document, fileName);
+        List<string> losses = [];
+        EncodeContext context = new(Schema, profile.Engine, profile: profile.Name, file: fileName, limits: limits ?? FormatLimits.Default, allowLossy: true, losses: losses);
+        byte[] bytes = profile.Export(container, root, context);
+        return new ExportResult { Bytes = bytes, Profile = profile, Losses = losses };
     }
 
     /// <summary>

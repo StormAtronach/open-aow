@@ -242,9 +242,9 @@ internal static class ObjectImage
             }
 
             DocumentNodePath memberPath = path.Member(prop.Name);
-            if (!TransportProfile.Carries(context.Profile, property: prop))
+            if (TransportProfile.Dropped(context, classValue, property: prop, path: memberPath))
             {
-                throw TransportProfile.Unrepresentable(context, classValue, property: prop, path: memberPath);
+                continue;
             }
 
             if (prop.IsDynamic)
