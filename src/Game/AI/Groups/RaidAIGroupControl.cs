@@ -57,14 +57,18 @@ public class RaidAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         switch (State)
         {
             case 0:
-                AIGroupTargetFinder finder = new(null!) { Holder = CreationHolder() };
-                _ = finder.Setup(this);
-                finder.Selector.MovePointsMax = 100;
-                AITargetInfo targetInfo = finder.Selector.TargetInfo;
-                targetInfo.Mode = AITargetMode.Raid;
-                finder.Selector.TargetInfo = targetInfo;
-                ActivatePlugin(finder);
-                _ = finder.Release();
+                AIGroupTargetFinder finder = RefCountedInitialization.Run(
+                    () => new AIGroupTargetFinder(null!),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
+                {
+                    _ = finder.Setup(this);
+                    finder.Selector.MovePointsMax = 100;
+                    AITargetInfo targetInfo = finder.Selector.TargetInfo;
+                    targetInfo.Mode = AITargetMode.Raid;
+                    finder.Selector.TargetInfo = targetInfo;
+                    ActivatePlugin(finder);
+                });
                 State++;
                 break;
             case 1:
@@ -85,12 +89,16 @@ public class RaidAIGroupControl(CustomNode owner) : AIGroupControl(owner)
 
                 break;
             case 2:
-                AIGroupRazeControl raze = new(null!) { Holder = CreationHolder() };
-                _ = raze.Setup(this);
-                // loads the set byte 04 from in the original
-                raze.Mode = AIGroupRazeControlModes.Always;
-                ActivatePlugin(raze);
-                _ = raze.Release();
+                AIGroupRazeControl raze = RefCountedInitialization.Run(
+                    () => new AIGroupRazeControl(null!),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(raze, handOff: () =>
+                {
+                    _ = raze.Setup(this);
+                    // loads the set byte 04 from in the original
+                    raze.Mode = AIGroupRazeControlModes.Always;
+                    ActivatePlugin(raze);
+                });
                 State = 1;
                 break;
             default:

@@ -1,14 +1,16 @@
+using Xunit.Sdk;
 
 namespace Aow.Game.Tests;
 
 /// <summary>Skips when AOW_GAME_ROOT is unset or the installed image libraries are absent.</summary>
+[XunitTestCaseDiscoverer("Xunit.Sdk.SkippableFactDiscoverer", "Xunit.SkippableFact")]
 public sealed class InstalledLibrariesFactAttribute : FactAttribute
 {
-    internal static string[] Folders => [Path.Combine(InstalledFontsFactAttribute.Root, "Images"), Path.Combine(InstalledFontsFactAttribute.Root, "Int")];
+    internal static string[] Folders => [Path.Combine(InstalledGamePaths.Root, "Images"), Path.Combine(InstalledGamePaths.Root, "Int")];
 
     public InstalledLibrariesFactAttribute()
     {
-        if (InstalledFontsFactAttribute.ConfiguredRoot is null)
+        if (InstalledGamePaths.ConfiguredRoot is null)
         {
             Skip = ConfiguredPaths.MissingGameRootEnvironmentMessage;
             return;
@@ -35,7 +37,7 @@ internal static class InstalledLibraryFiles
     internal static string[] FromFolders(IEnumerable<string> folders)
         => [.. folders
             .SelectMany(folder => Directory.EnumerateFiles(folder, searchPattern: "*.ILB", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, RecurseSubdirectories = true }))
-            .OrderBy(file => Path.GetRelativePath(InstalledFontsFactAttribute.Root, path: file).Replace('\\', '/'), comparer: StringComparer.OrdinalIgnoreCase)];
+            .OrderBy(file => Path.GetRelativePath(InstalledGamePaths.Root, path: file).Replace('\\', '/'), comparer: StringComparer.OrdinalIgnoreCase)];
 
     internal static string[] FromFolder(string folder)
         => [.. Directory.EnumerateFiles(folder, searchPattern: "*.ILB", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive })

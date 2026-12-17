@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -13,14 +14,22 @@ namespace Aow.Game.AI.Groups;
 
 // references, player, source, destination, move table, completion event, transporter, search
 // limits, mode, army, selection, cycles, status, cost, path, transport locations
-public class AIMoveControlSettings : EngineObject
+public class AIMoveControlSettings : EngineObject, IRefCounted
 {
     // AIGroup.pas:3841
     public AIMoveControlSettings(CustomNode? owner) : base(owner)
     {
         TransportPath = [];
         RefCount = 1;
-        Clear();
+        try
+        {
+            Clear();
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     public AIMoveControlSettings(CustomNode? owner, NotifyEvent<object>? done) : this(owner) => _done = done;

@@ -2,6 +2,7 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 
 using Aow.Game.Magic.Abilities;
 
@@ -15,11 +16,19 @@ public partial class MessageEventLog : EventLog
     // EventLog.pas:824
     public MessageEventLog(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Message = new DelphiStringList();
-        Title = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.MessageText);
-        Buttons = MessageEventLogButtons.Ok;
-        PressedButton = PressedEventLogButton.None;
-        Layout = MessageEventLogLayout.Normal;
+        try
+        {
+            Message = new DelphiStringList();
+            Title = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.MessageText);
+            Buttons = MessageEventLogButtons.Ok;
+            PressedButton = PressedEventLogButton.None;
+            Layout = MessageEventLogLayout.Normal;
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     public string Title { get; set; } = "";

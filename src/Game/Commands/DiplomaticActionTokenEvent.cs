@@ -78,8 +78,8 @@ public class DiplomaticActionTokenEvent(CustomNode? owner) : TokenEvent(owner)
         {
             _ = (old?.Release());
 
+            _ = (action?.AddRef());
             Action = action;
-            _ = (Action?.AddRef());
         }
     }
 }

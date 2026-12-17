@@ -26,7 +26,7 @@ public partial class ItemExplorationSiteEventLog(CustomNode owner, EngineObject 
 
     public string Title { get; set; } = "";
 
-    public MapCoordinate Location { get; internal init; }
+    public MapCoordinate Location { get; internal set; }
 
     // ItemExpS.pas:194
     public override void Dispose() => base.Dispose();

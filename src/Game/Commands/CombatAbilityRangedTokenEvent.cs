@@ -63,6 +63,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         bool activationSpent = false;
         List<BattleEffectSprite> createdEffects = [];
         List<BattleEffectSprite> ranEffects = [];
+        List<BattleEffectSprite> walkedEffects = [];
         List<CombatAction> pendingActions = [];
         try
         {
@@ -285,6 +286,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             int endX;
                             int endY;
                             BattleEffectSprite effect = GetEngine().CombatMap.Effects[effectIndex];
+                            walkedEffects.Add(effect);
                             if (effect.AbilityIndex == Magic.Abilities.AbilityId.SpellCasting && Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex) == Magic.Spells.SpellId.Fireball)
                             {
                                 if (effect.EffectType == BattleEffectType.Rock)
@@ -900,7 +902,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         return result;
 
         // A step flag is set before the body. The normal end lets a throw leave. The failure end
-        // logs that throw at debug and runs the later steps. GetEnabled stays in the selection step.
+        // logs that throw at debug and runs the later steps. GetEnabled is read apart from the
+        // selection writes, so a throw from that read still clears the selection.
         void RunStep(bool failureEnd, ref bool done, Action body)
         {
             if (done)
@@ -942,7 +945,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
             RunStep(failureEnd, done: ref soundDisposed, body: () => (_sound as IDisposable)?.Dispose());
             RunStep(failureEnd, done: ref selectionCleared, body: () =>
             {
-                if (_unit is not null && _unit.GetEnabled())
+                if (TacticalArithmetic.ReadEnabled(_unit, failureEnd))
                 {
                     _unit.UnitHexSprite.SelectedAbility = -1;
                     _unit.UnitHexSprite.SelectedSpell = -1;
@@ -983,7 +986,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         }
 
         // An action can sit in the pending list and on an effect. Both holds are cleared, then that
-        // action is released once. Effects created in this call that have not run are removed.
+        // action is released once. A walked effect from an earlier call loses its action only when
+        // this call is the one releasing it. Effects created in this call that have not run are removed.
         void ReleaseCreated()
         {
             List<CombatAction> held = [];
@@ -1005,6 +1009,15 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 }
 
                 createdEffects[index].CombatAction = null;
+            }
+
+            for (int index = 0; index < walkedEffects.Count; index++)
+            {
+                BattleEffectSprite walked = walkedEffects[index];
+                if (walked.CombatAction is CombatAction walkedAction && Held(walkedAction))
+                {
+                    walked.CombatAction = null;
+                }
             }
 
             pendingActions.Clear();

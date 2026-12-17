@@ -754,8 +754,8 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     // AoWSpellBook.pas:501
     public void ShowResearchEvent(PlayerMagicEventLog eventValue, ExecuteDoneEvent done)
     {
+        _ = eventValue.AddRef();
         _event = eventValue;
-        _ = _event.AddRef();
         _done = done;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId is null)
@@ -787,8 +787,8 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     // AoWSpellBook.pas:518
     public void ShowResearchedEvent(PlayerMagicEventLog eventValue, ExecuteDoneEvent done)
     {
+        _ = eventValue.AddRef();
         _event = eventValue;
-        _ = _event.AddRef();
         _done = done;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl.ResearchSpellId is null)
@@ -815,8 +815,8 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     public void ShowCasting(AbilityActivation activation)
     {
         Reset();
+        _ = activation.AddRef();
         _activation = activation;
-        _ = _activation.AddRef();
         Mode = 0;
         if (ValidateHero())
         {
@@ -862,8 +862,8 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     public void ShowCombatCasting(AbilityActivation activation)
     {
         Reset();
+        _ = activation.AddRef();
         _activation = activation;
-        _ = _activation.AddRef();
         Mode = 1;
         if (ValidateHero())
         {

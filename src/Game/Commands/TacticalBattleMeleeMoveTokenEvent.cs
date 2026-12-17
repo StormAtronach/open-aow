@@ -291,7 +291,7 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
             });
             RunStep(failureEnd, done: ref selectionCleared, body: () =>
             {
-                if (Unit is not null && Unit.GetEnabled())
+                if (TacticalArithmetic.ReadEnabled(Unit, failureEnd))
                 {
                     Unit.MovePoints = 0;
                     Unit.UnitHexSprite.Unselect();

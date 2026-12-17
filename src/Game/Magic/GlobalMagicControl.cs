@@ -1,17 +1,14 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
-
 using Aow.Engine.Nodes;
-
 using Aow.Formats.Tree;
-
+using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Events;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
 
 namespace Aow.Game.Magic;
@@ -94,14 +91,15 @@ public sealed class GlobalMagicControl : EngineObject
             {
                 GlobalEnchantment enchantment = Enchantments.GetEnchantments(index);
                 mana -= enchantment.GetUpkeep();
-                PlayerMagicEventLog log = new(null, holder: CreationHolder())
-                {
-                    Player = player,
-                    Mode = PlayerMagicEventLog.EventMode.OutOfMana,
-                    EnchantmentName = Enchantments.GetEnchantments(index).GetName()
-                };
-                EventLog.DistributeEventLog(log, execute: false);
-                _ = log.Release();
+                PlayerMagicEventLog log = RefCountedInitialization.Run(
+                    () => new PlayerMagicEventLog(null, holder: CreationHolder()),
+                    initialize: built =>
+                    {
+                        built.Player = player;
+                        built.Mode = PlayerMagicEventLog.EventMode.OutOfMana;
+                        built.EnchantmentName = Enchantments.GetEnchantments(index).GetName();
+                    });
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeEventLog(log, execute: false));
                 _ = enchantment.Deactivate(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player)));
                 // Non-owned enchantments are disposed by their host inside Deactivate.
                 if (enchantment.EnchantmentMode.Contains(GlobalEnchantmentModes.Owned) && enchantment.Owner is null)
@@ -212,7 +210,10 @@ public sealed class GlobalMagicControl : EngineObject
     }
 
     // Spells.PAS:2708
-    public ChangeGlobalMagicTokenEvent CreateChangeMagicTokenEvent() => new(null) { Holder = CreationHolder() };
+    public ChangeGlobalMagicTokenEvent CreateChangeMagicTokenEvent()
+        => RefCountedInitialization.Run(
+            () => new ChangeGlobalMagicTokenEvent(null),
+            initialize: built => built.Holder = CreationHolder());
 
     // Spells.PAS:2710
     public bool ExecuteDispelEnchantment(PlayerId? player, int enchantmentId)
@@ -229,12 +230,17 @@ public sealed class GlobalMagicControl : EngineObject
             string reason = "";
             if (enchantment.CanDispel(player, ref reason))
             {
-                ChangeGlobalMagicTokenEvent eventValue = CreateChangeMagicTokenEvent();
-                eventValue.Mode = ChangeGlobalMagicTokenEventMode.DispelEnchantment;
-                eventValue.EnchantmentId = enchantment.EnchantmentId;
-                eventValue.PlayerIndex = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player));
-                GetEngine().StrategicMap.TokenManager.GetTokenControl(player).AddEvent(eventValue);
-                _ = eventValue.Release();
+                TokenControl eventControl = null;
+                ChangeGlobalMagicTokenEvent eventValue = RefCountedInitialization.Run(
+                    CreateChangeMagicTokenEvent,
+                    initialize: built =>
+                    {
+                        built.Mode = ChangeGlobalMagicTokenEventMode.DispelEnchantment;
+                        built.EnchantmentId = enchantment.EnchantmentId;
+                        built.PlayerIndex = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player));
+                        eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
+                    });
+                RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl.AddEvent(eventValue));
                 return true;
             }
             else
@@ -269,12 +275,17 @@ public sealed class GlobalMagicControl : EngineObject
             string reason = "";
             if (enchantment.CanRemove(player, ref reason))
             {
-                ChangeGlobalMagicTokenEvent eventValue = CreateChangeMagicTokenEvent();
-                eventValue.Mode = ChangeGlobalMagicTokenEventMode.RemoveEnchantment;
-                eventValue.EnchantmentId = enchantment.EnchantmentId;
-                eventValue.PlayerIndex = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player));
-                GetEngine().StrategicMap.TokenManager.GetTokenControl(player).AddEvent(eventValue);
-                _ = eventValue.Release();
+                TokenControl eventControl = null;
+                ChangeGlobalMagicTokenEvent eventValue = RefCountedInitialization.Run(
+                    CreateChangeMagicTokenEvent,
+                    initialize: built =>
+                    {
+                        built.Mode = ChangeGlobalMagicTokenEventMode.RemoveEnchantment;
+                        built.EnchantmentId = enchantment.EnchantmentId;
+                        built.PlayerIndex = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(player));
+                        eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
+                    });
+                RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl.AddEvent(eventValue));
                 return true;
             }
             else

@@ -61,7 +61,15 @@ public class ReferenceNode(CustomNode? owner) : OwningNode(owner)
             child.SetOwnerWithoutNotify(null);
         }
 
+        // The list takes its reference before it stores the child, so a stored child always holds
+        // it. The original stored first. After the reference only the store runs, and its check
+        // repeats the one above.
+        if (child.AddRef() == -1)
+        {
+            throw new NotSupportedException("EObject doesn't support ReferenceCounting");
+        }
+
         _ = AppendChild(child);
-        return child.AddRef() == -1 ? throw new NotSupportedException("EObject doesn't support ReferenceCounting") : Count - 1;
+        return Count - 1;
     }
 }

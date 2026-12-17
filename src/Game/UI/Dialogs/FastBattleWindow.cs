@@ -590,8 +590,8 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
     {
         Assert(dialog._event is null, message: "", file: "FastCombatWin.pas", line: 159);
         dialog.UI.General.Manager.OverlayPriority = 49;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         dialog._done = done;
         dialog._logbook = eventValue.Logbook;
         InitializeCombatDialog(dialog, dialog._logbook);

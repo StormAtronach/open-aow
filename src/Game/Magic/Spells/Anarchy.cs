@@ -1,18 +1,14 @@
 #nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.Audio;
-
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
-
 using Aow.Game.Events;
-
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
-
 using Aow.Game.World.Structures;
 using static Aow.Rtl.DelphiFormat;
 
@@ -34,14 +30,17 @@ public class Anarchy : CityTargetSpell
         if (executeCount == 0)
         {
             targetCity = eventValue.GetSelectedCity();
-            LocationTextEventLog log = new(null, holder: CreationHolder())
-            {
-                Player = source.Player,
-                Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), args: [SpellName])
-            };
-            log.SetLocation(level: targetCity.HexLevel, y: targetCity.HexY, x: targetCity.HexX);
-            GetEngine().StrategicMap.Players.GetPlayers(targetCity.Player).EventLogbook.AddEvent(log);
-            _ = log.Release();
+            EventLogbook logControl = null;
+            LocationTextEventLog log = RefCountedInitialization.Run(
+                () => new LocationTextEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.Player = source.Player;
+                    built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), args: [SpellName]);
+                    built.SetLocation(level: targetCity.HexLevel, y: targetCity.HexY, x: targetCity.HexX);
+                    logControl = GetEngine().StrategicMap.Players.GetPlayers(targetCity.Player).EventLogbook;
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
             PlayDefaultCityEffects(source, targetCity);
             _ = targetCity.ValidateObservation(source.Player);
             if (targetCity.Resource.ImageSequenceList.ImageSequences[16] is not null)

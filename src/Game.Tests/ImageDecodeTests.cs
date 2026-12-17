@@ -20,10 +20,11 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
 {
     private sealed record Entry(string Library, int Images, string Hash);
 
-    [InstalledLibrariesFact]
+    [SkippableFact]
     public void EveryInstalledImageDecodesAndDrawsAsRecorded()
     {
-        string root = InstalledFontsFactAttribute.Root;
+        SkipUnlessRecordedLibrariesExist();
+        string root = InstalledGamePaths.Root;
         string[] files = InstalledLibraryFiles.Libraries();
         List<Entry> entries = [];
         SortedDictionary<string, int> classes = [with(StringComparer.Ordinal)];
@@ -87,10 +88,11 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
     // sources whose hash changed changed only through it. The old grab raised at its first pixel,
     // so the one unchanged source (PoisnCld.ILB 1200) is one whose 8 bit grabs read no pixel.
     // RleSprite08GrabTests checks the bytes of the encoding.
-    [InstalledLibrariesFact]
+    [SkippableFact]
     public void GrabbedImagesDecodeAndDrawAsRecorded()
     {
-        string root = InstalledFontsFactAttribute.Root;
+        SkipUnlessRecordedLibrariesExist();
+        string root = InstalledGamePaths.Root;
         string[] files = InstalledLibraryFiles.Libraries();
         List<Entry> entries = [];
         WithImageClasses(() =>
@@ -562,6 +564,29 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
         return hash.Value;
     }
 
+    // The recorded snapshot names every library this test reads. A missing one skips by that name.
+    private static void SkipUnlessRecordedLibrariesExist()
+    {
+        string root = InstalledGamePaths.ConfiguredRoot;
+        string missingRoot = InstalledContent.Missing(root, shipped: [], savesDirectory: null, playedSaveName: null, requireGameRoot: true);
+        Skip.If(missingRoot != null, reason: missingRoot ?? "");
+        foreach (string relative in RecordedLibraries())
+        {
+            string missing = InstalledContent.Missing(root, shipped: [relative], savesDirectory: null, playedSaveName: null, requireGameRoot: true);
+            Skip.If(missing != null, reason: missing ?? "");
+        }
+    }
+
+    private static IEnumerable<string> RecordedLibraries()
+    {
+        using Stream stream = typeof(ImageDecodeTests).Assembly.GetManifestResourceStream("Aow.Game.Tests.ImageDecodeSnapshot.json");
+        Dictionary<string, Entry[]> sections = JsonSerializer.Deserialize<Dictionary<string, Entry[]>>(stream);
+        foreach (Entry entry in sections["Installed"])
+        {
+            yield return entry.Library;
+        }
+    }
+
     // The classes registered and the blend tables built, as at game start.
     private static void WithImageClasses(Action body)
     {
@@ -569,7 +594,7 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
         // Engine startup sets the base to the startup directory, so a library stores its name
         // relative to it and loads its on-demand images from there.
         string previousBase = ImageLibraries.BaseImageLibraryPath;
-        ImageLibraries.BaseImageLibraryPath = (InstalledFontsFactAttribute.ConfiguredRoot ?? Path.GetTempPath()) + Path.DirectorySeparatorChar;
+        ImageLibraries.BaseImageLibraryPath = (InstalledGamePaths.ConfiguredRoot ?? Path.GetTempPath()) + Path.DirectorySeparatorChar;
         (LookupBlendTableCollection100 AlphaBlendTable, LookupBlendTableCollection100 IntensityBlendTable, LookupBlendTableCollection100 BrightenBlendTable, LookupBlendTableCollection100 ShadowBlendTable, LookupBlendTableCollection100 LinearAlphaBlendTable) previousTables = (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable);
         (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
             (new(), new(), new(), new(), new());

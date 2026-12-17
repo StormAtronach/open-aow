@@ -136,11 +136,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     // Army.PAS:5973. The HSEngine body assigns the map, then the game body records an AoW map.
     // The strategic copy follows this pointer for every value. A null or a combat map clears it,
-    // so a failed load cannot leave the copy on a map that was disposed. Replacing the map starts
-    // a game or ends one, and the per-game failure log resets with it.
+    // so a failed load cannot leave the copy on a map that was disposed. Assigning the map does
+    // not reset the per-game failure log. A game start and a game load do that themselves, so a
+    // detached read can swap the slot and restore it without clearing the log.
     public virtual void SetHexSpriteMap(GameMap? value)
     {
-        HostLog.ResetCaughtFailureSites();
         _hexSpriteMap = value;
         if (value is StrategicMap strategicMap)
         {

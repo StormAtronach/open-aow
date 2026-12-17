@@ -22,11 +22,23 @@ public static class ConfiguredPaths
 
     public static string? ConfiguredFrameFixtures => ConfiguredEnvironmentPath(FrameFixturesVariable);
 
-    public static string AbsentGameRootMessage(string root)
-        => $"The installed game is absent: {root}. Set {GameRootVariable} to the game installation.";
-
     public static string AbsentGameContentMessage(string label, string location)
         => $"{label} are absent: {location}. Set {GameRootVariable} to the game installation.";
+
+    /// <summary>
+    /// Names the first shipped file or directory a clean install holds and this root lacks.
+    /// Null when Release/Release.hss and Scenario/Custom are both present.
+    /// </summary>
+    public static string? MissingShippedContent(string root)
+    {
+        string release = Path.Combine(root, "Release", "Release.hss");
+        string scenarios = Path.Combine(root, "Scenario", "Custom");
+        return !File.Exists(release)
+            ? $"Shipped file Release/Release.hss is absent: {release}. Set {GameRootVariable} to the game installation."
+            : !Directory.Exists(scenarios)
+                ? $"Shipped directory Scenario/Custom is absent: {scenarios}. Set {GameRootVariable} to the game installation."
+                : null;
+    }
 
     public static string RequireGameRoot(string? explicitRoot = null)
         => explicitRoot is { Length: > 0 }

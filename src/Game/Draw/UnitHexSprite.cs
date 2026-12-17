@@ -416,8 +416,8 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
             _ = (old?.Release());
 
             resource = GamePack.Current.UnitGraphicsResources.GetUnitGraphicsResource(value);
-            UnitGraphicsResource = resource;
             _ = (resource?.AddRef());
+            UnitGraphicsResource = resource;
         }
     }
 

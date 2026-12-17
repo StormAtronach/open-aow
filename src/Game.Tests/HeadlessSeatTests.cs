@@ -251,8 +251,9 @@ public sealed class HeadlessSeatTests
     }
 
     // The shipped Keepers campaign names a real next scenario. The preview reads that file.
+    // On the reference install the first offer is Halfling1.csm, and StartNext opens that file.
     // Activation of the full load throws, and the host reports the record instead of calling SetupScenario.
-    [InstalledFact]
+    [InstalledManifestFact]
     public void AScenarioThatPreviewsCleanAndRefusesTheFullLoadThrowsBeforeSetup()
     {
         GameEngine engine = EngineFixture.Engine;

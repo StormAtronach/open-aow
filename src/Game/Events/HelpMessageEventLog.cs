@@ -1,5 +1,6 @@
 // Translated from EventLog.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 
 using Aow.Game.Magic.Abilities;
 
@@ -13,13 +14,21 @@ public partial class HelpMessageEventLog : EventLog
     // EventLog.pas:860
     public HelpMessageEventLog(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
     {
-        Message = [];
-        HelpFileName = AbilityRules.TranslateResourceString(GetEngine(), S: s_helpText);
-        Mode = 0;
+        try
+        {
+            Message = [];
+            HelpFileName = AbilityRules.TranslateResourceString(GetEngine(), S: s_helpText);
+            Mode = 0;
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     public DelphiStringList Message { get; }
-    public string HelpFileName { get; init; } = "";
+    public string HelpFileName { get; set; } = "";
     public int Mode { get; }
 
     // EventLog.pas:868

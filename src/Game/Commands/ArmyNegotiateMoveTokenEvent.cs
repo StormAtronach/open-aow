@@ -2,6 +2,7 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 
 using Aow.Game.Events;
@@ -114,40 +115,48 @@ public class ArmyNegotiateMoveTokenEvent(CustomNode? owner) : MoveArmyTokenEvent
         {
             if (player == strategicMap.SeatedPlayer)
             {
-                NegotiateRequestEventLog negotiateRequestEventLog = new(null, holder: armyHexSprite)
+                NegotiateRequestEventLog negotiateRequestEventLog = RefCountedInitialization.Run(
+                    () => new NegotiateRequestEventLog(null, holder: armyHexSprite),
+                    initialize: built =>
+                    {
+                        built.ArmyId = armyHexSprite.Army.CreateId(selection);
+                        built.MovePoints = movePoints;
+                        built.Hex = new MapCoordinate(unchecked((sbyte)(byte)X), unchecked((sbyte)(byte)Y), unchecked((sbyte)(byte)L));
+                        built.Player = PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(player));
+                    });
+                RefCountedInitialization.HandOffAndRelease(negotiateRequestEventLog, handOff: () =>
                 {
-                    ArmyId = armyHexSprite.Army.CreateId(selection),
-                    MovePoints = movePoints,
-                    Hex = new MapCoordinate(unchecked((sbyte)(byte)X), unchecked((sbyte)(byte)Y), unchecked((sbyte)(byte)L)),
-                    Player = PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(player))
-                };
-                bool accepted = strategicMap.MapContainer.GetField(X, Y, L).Fold<INegotiationParty, bool>(
-                    false,
-                    fold: (any, party, visit) => party.IncomingNegotiateRequest(negotiateRequestEventLog, visit: visit) || any);
-                if (accepted)
-                {
-                    _ = negotiateRequestEventLog.Execute(mode: true, trigger: ExecuteTrigger.Event, done: null);
-                }
-                _ = negotiateRequestEventLog.Release();
+                    bool accepted = strategicMap.MapContainer.GetField(X, Y, L).Fold<INegotiationParty, bool>(
+                        false,
+                        fold: (any, party, visit) => party.IncomingNegotiateRequest(negotiateRequestEventLog, visit: visit) || any);
+                    if (accepted)
+                    {
+                        _ = negotiateRequestEventLog.Execute(mode: true, trigger: ExecuteTrigger.Event, done: null);
+                    }
+                });
             }
         }
         else if (armyHexSprite.GetEngine().StrategicMap.Players.GetPlayers(player).GetLocal())
         {
-            NegotiateRequestEventLog negotiateRequestEventLog = new(null, holder: armyHexSprite)
-            {
-                ArmyId = armyHexSprite.Army.CreateId(selection),
-                MovePoints = movePoints,
-                Hex = new MapCoordinate(unchecked((sbyte)(byte)X), unchecked((sbyte)(byte)Y), unchecked((sbyte)(byte)L)),
-                Player = PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(player))
-            };
-            bool accepted = armyHexSprite.GetEngine().StrategicMap.MapContainer.GetField(X, Y, L).Fold<INegotiationParty, bool>(
-                false,
-                fold: (any, party, visit) => party.IncomingNegotiateRequest(negotiateRequestEventLog, visit: visit) || any);
             string errorText = "";
-            _ = accepted && armyHexSprite.GetEngine().StrategicMap.Players.GetPlayers(player).Gems >= negotiateRequestEventLog.Gold
-                ? negotiateRequestEventLog.Accept(ref errorText)
-                : negotiateRequestEventLog.Reject(ref errorText);
-            _ = negotiateRequestEventLog.Release();
+            NegotiateRequestEventLog negotiateRequestEventLog = RefCountedInitialization.Run(
+                () => new NegotiateRequestEventLog(null, holder: armyHexSprite),
+                initialize: built =>
+                {
+                    built.ArmyId = armyHexSprite.Army.CreateId(selection);
+                    built.MovePoints = movePoints;
+                    built.Hex = new MapCoordinate(unchecked((sbyte)(byte)X), unchecked((sbyte)(byte)Y), unchecked((sbyte)(byte)L));
+                    built.Player = PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(player));
+                });
+            RefCountedInitialization.HandOffAndRelease(negotiateRequestEventLog, handOff: () =>
+            {
+                bool accepted = armyHexSprite.GetEngine().StrategicMap.MapContainer.GetField(X, Y, L).Fold<INegotiationParty, bool>(
+                    false,
+                    fold: (any, party, visit) => party.IncomingNegotiateRequest(negotiateRequestEventLog, visit: visit) || any);
+                _ = accepted && armyHexSprite.GetEngine().StrategicMap.Players.GetPlayers(player).Gems >= negotiateRequestEventLog.Gold
+                    ? negotiateRequestEventLog.Accept(ref errorText)
+                    : negotiateRequestEventLog.Reject(ref errorText);
+            });
         }
     }
 }

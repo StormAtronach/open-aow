@@ -2,6 +2,7 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 using Aow.Game.Net;
 
 namespace Aow.Game.Commands;
@@ -33,8 +34,16 @@ public class MultiMoveTokenEvent : TokenEvent
     // MoveT.PAS:3286
     public MultiMoveTokenEvent(CustomNode? owner) : base(owner)
     {
-        Events = new TokenEventList(null) { Holder = CreationHolder() };
-        Simultaneous = true;
+        try
+        {
+            Events = new TokenEventList(null) { Holder = CreationHolder() };
+            Simultaneous = true;
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     // MoveT.PAS:3309

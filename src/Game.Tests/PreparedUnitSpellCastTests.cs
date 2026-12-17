@@ -59,8 +59,8 @@ public sealed class PreparedUnitSpellCastTests
         {
             if (caster is UnitSpellCaster unitCaster)
             {
-                Caster = unitCaster;
                 _ = unitCaster.AddRef();
+                Caster = unitCaster;
             }
 
             _ = caster.Release();

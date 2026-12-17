@@ -2,15 +2,16 @@
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using Aow.Rtl.Host;
-
 using static Aow.Rtl.LegacyApplication;
 
 namespace Aow.Game.AI.Groups;
@@ -319,34 +320,40 @@ public sealed class AIMoveExecutor : EngineObject
             ArmyHexSprite army;
             if (Moves.Count > 1 && Mode.Contains(AIMoveExecutorModes.Simultaneous))
             {
-                MultiMoveTokenEvent multiMove = new(null)
-                {
-                    Holder = CreationHolder(),
-                    Simultaneous = false
-                };
-                for (int i = Moves.Count - 1; i >= 0; i--)
-                {
-                    if (Moves.GetMoves(i).RetrieveArmy(out army, out selection))
+                TokenControl multiMoveControl = null;
+                MultiMoveTokenEvent multiMove = RefCountedInitialization.Run(
+                    () => new MultiMoveTokenEvent(null),
+                    initialize: built =>
                     {
-                        ArmyDefaultMoveTokenEvent move = new(null) { Holder = CreationHolder() };
-                        AIMoveExecutorMove moves = Moves.GetMoves(i);
-                        if (!move.Setup(army, selection, moves.Path, mode: ArmyMoveModes.None))
+                        built.Holder = CreationHolder();
+                        built.Simultaneous = false;
+                        for (int i = Moves.Count - 1; i >= 0; i--)
                         {
-                            throw new InvalidOperationException("FAILURE: TAIMoveExecuter.ExecuteMoves");
+                            if (Moves.GetMoves(i).RetrieveArmy(out army, out selection))
+                            {
+                                ArmyDefaultMoveTokenEvent move = RefCountedInitialization.Run(
+                                    () => new ArmyDefaultMoveTokenEvent(null),
+                                    initialize: moveBuilt =>
+                                    {
+                                        moveBuilt.Holder = CreationHolder();
+                                        AIMoveExecutorMove moves = Moves.GetMoves(i);
+                                        if (!moveBuilt.Setup(army, selection, moves.Path, mode: ArmyMoveModes.None))
+                                        {
+                                            throw new InvalidOperationException("FAILURE: TAIMoveExecuter.ExecuteMoves");
+                                        }
+
+                                        Moves.GetMoves(i).SetUnitStatus(AIMoveExecutorUnitStatus.Moving);
+                                    });
+                                RefCountedInitialization.HandOffAndRelease(move, handOff: () => built.Events.Add(move));
+                            }
+                            else if (!GateSwitches.EmulateOriginalBugs)
+                            {
+                                Moves.GetMoves(i).SetUnitStatus(AIMoveExecutorUnitStatus.Failed);
+                            }
                         }
-
-                        Moves.GetMoves(i).SetUnitStatus(AIMoveExecutorUnitStatus.Moving);
-                        multiMove.Events.Add(move);
-                        _ = move.Release();
-                    }
-                    else if (!GateSwitches.EmulateOriginalBugs)
-                    {
-                        Moves.GetMoves(i).SetUnitStatus(AIMoveExecutorUnitStatus.Failed);
-                    }
-                }
-
-                GetEngine().StrategicMap.TokenManager.GetTokenControl(_player).AddEvent(multiMove);
-                _ = multiMove.Release();
+                        multiMoveControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(_player);
+                    });
+                RefCountedInitialization.HandOffAndRelease(multiMove, handOff: () => multiMoveControl.AddEvent(multiMove));
                 Moves.Clear();
             }
             else

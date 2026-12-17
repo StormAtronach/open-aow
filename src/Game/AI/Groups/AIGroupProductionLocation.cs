@@ -9,7 +9,7 @@ using Aow.Game.World.Structures;
 namespace Aow.Game.AI.Groups;
 
 // references, production control, location, moves, transporter, path strength
-public sealed class AIGroupProductionLocation(CustomNode? owner) : EngineObject(owner), IOwned<AIGroupProductionLocationList>, IOwnedSink<AIGroupProductionLocationList>
+public sealed class AIGroupProductionLocation(CustomNode? owner) : EngineObject(owner), IOwned<AIGroupProductionLocationList>, IOwnedSink<AIGroupProductionLocationList>, IRefCounted
 {
     // A reference list holds the location and owns it only while the list saves or loads it, and
     // nothing else owns it. AcceptsOwner admits only that list.
@@ -21,10 +21,10 @@ public sealed class AIGroupProductionLocation(CustomNode? owner) : EngineObject(
 
     private int _refCount = 1;
 
-    public ProductionControl ProductionControl { get; init; }
-    public MapCoordinate Location { get; init; }
-    public int MovePoints { get; init; }
-    public int TransporterId { get; init; }
+    public ProductionControl ProductionControl { get; set; }
+    public MapCoordinate Location { get; set; }
+    public int MovePoints { get; set; }
+    public int TransporterId { get; set; }
     public int PathStrength { get; set; }
 
     // AIGroup.pas:892

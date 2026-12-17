@@ -229,8 +229,8 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
     internal static void ShowHeroJoin(HeroJoinDialog dialog, HeroJoinEventLog eventValue, ExecuteDoneEvent done)
     {
         ResetHeroJoin(dialog);
+        _ = eventValue.AddRef();
         dialog._joinEvent = eventValue;
-        _ = dialog._joinEvent.AddRef();
         dialog._done = done;
         string accept = dialog.UI.Engine.TranslateResourceString(GameText.AcceptText);
         dialog.LeftButton.Text = accept;
@@ -247,8 +247,8 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
     internal static void ShowHeroNegotiation(HeroJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
     {
         ResetHeroJoin(dialog);
+        _ = eventValue.AddRef();
         dialog._joinEvent = eventValue;
-        _ = dialog._joinEvent.AddRef();
         dialog._done = done;
         string accept = dialog.UI.Engine.TranslateResourceString(GameText.AcceptText);
         dialog.LeftButton.Text = accept;
@@ -273,8 +273,8 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
     internal static void ShowPrisonerHero(HeroJoinDialog dialog, PrisonersJoinEventLog eventValue, ExecuteDoneEvent done)
     {
         ResetHeroJoin(dialog);
+        _ = eventValue.AddRef();
         dialog._joinEvent = eventValue;
-        _ = dialog._joinEvent.AddRef();
         dialog._done = done;
         string accept = dialog.UI.Engine.TranslateResourceString(GameText.AcceptText);
         dialog.LeftButton.Text = accept;

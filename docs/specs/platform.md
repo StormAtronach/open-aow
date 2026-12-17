@@ -225,9 +225,20 @@ when the codec was missing.
    cached, so a file another program creates, renames or deletes is seen on the next lookup. The
    game root's own tree is read once at startup. The SDL host and the headless host install this
    layered service, and player paths use it. PhysicalFileSystem is the default and the tool host.
-   On Windows it keeps the given spelling. On other hosts an exact spelling wins over a case
-   twin, and a name that matches neither exactly takes the ordinal-first twin. A listing that
-   fails keeps the given part. It does not apply the layered raced-delete guards.
+   On Windows it keeps the given spelling. On other hosts the directory listing is the case
+   source. The lookup does not infer case sensitivity from the operating system. File.Exists
+   is true for another spelling on a case-insensitive volume, so it is not the case test. A
+   case-sensitive APFS volume and a case-insensitive Linux mount both take the name the listing
+   stores. An exact spelling wins. A name that matches neither exactly takes the ordinal-first
+   twin. A part the listing does not hold, and a listing that fails, keeps the given spelling.
+   A name compare folds to Unicode form C and then uses ordinal ignore case, so two names that
+   are canonically equivalent are one name, as on APFS. The process runs with invariant
+   globalization, and the runtime normalizer returns its input unchanged, so the fold is the
+   Unicode 17.0.0 form C tables. Ordinal ignore case stays the case rule. Turkish dotless
+   i and German sharp s follow the .NET ordinal case rule, and that rule can differ from a
+   volume's own folding.
+   The walk does not follow a symbolic link, so an ancestor such as /var stays the path the
+   caller gave. It does not apply the layered raced-delete guards.
    On non-Windows hosts a single name part holds no backslash and no colon. The game stores its
    startup directory and its set name in Delphi form, where both characters read as separators,
    and the file service reads them as separators at open time. A folder or file with such a
@@ -276,6 +287,8 @@ when the codec was missing.
    path already handles. A create or a write of a drive letter other than the virtual drive throws
    `UnauthorizedAccessException` with the text `Unknown virtual drive.`. The save path already
    handles that exception, and the host check pins it. A query does not throw and does not log.
+   OverflowException from an attribute read or a directory listing is one of those failures, and
+   it keys on ownership of the node itself.
    Windows refuses the Win32 invalid file name characters,
    `?` included. A colon is a drive mark only as the second character, so `ab:c` is a refused name
    and `a:b` is drive `A:`. Linux and macOS accept `?`. .NET on those hosts refuses only NUL and
@@ -286,7 +299,34 @@ when the codec was missing.
    refusal is a separate check. A query whose walk meets a link that `RejectLink` refuses returns
    the same failure value and does not throw. `FileExists`, `DirectoryExists`, `GetAttributes`,
    `LastWriteTime`, `Layer`, `SetCurrentDirectory` and `Enumerate` follow that rule. A read or a
-   write of that link still throws. `RejectLink` still refuses the same links. On the physical
+   write of that link still throws. `RejectLink` refuses a layer root that is itself a link, and
+   a link below a layer root. It does not refuse an ancestor of the root. On macOS and on iOS,
+   `/var` is a link to `/private/var`. A layer under `/var/folders` or under
+   `/var/mobile/Containers` is a normal directory and is accepted. A link inside that layer is
+   still refused. Windows reads the reparse bit with `GetFileAttributesW`. That one call
+   returns the bit of the name itself, including a dangling link, and it does not throw. A
+   missing name is not a link, and a dangling junction keeps the bit, so a lookup of a missing
+   name is not a gameplay fault. Unix reads `FileSystemInfo.LinkTarget` and does not call
+   `GetAttributes`. `File.GetAttributes` throws for a missing name, and a caught throw is still
+   a gameplay fault, so the check does not call it. A junction stays refused. A dangling link
+   at a layer root or inside a layer is refused, and the snapshot skips a dangling link inside
+   the game root. The game file service keeps the stored spelling from `GetFullPath` for later
+   work. The constructor compares the two roots on their canonical forms, after resolving links
+   in the existing ancestors and taking the listed case. A fully qualified path that already
+   lies inside a stored root spelling skips the link walk. A remainder inside the game
+   root takes the spelling the install snapshot stored. A name the snapshot does not hold
+   keeps the given spelling, so a link stays in the path. A remainder whose form C length
+   differs from the given text is listed live, and a link stops that listing. A remainder
+   inside the user directory is listed live in the same way. Any other path that enters from
+   outside those stored roots is followed only until the accumulated path equals one canonical
+   root, and the unconsumed parts then take the listed spelling in the same way. A link below
+   the root stays in the path for the layer to refuse.
+   A path derived from a stored root stays lexical. `SafeOutput.Resolve` walks to a fixed
+   point. Each existing part takes the listed case, and the parts of a link target go back
+   through that listing. A dangling final link resolves by its target text. More than 40 link
+   steps is refused and the path is named. A cycle reaches that same bound. A path under `/var/folders` or
+   `/var/mobile/Containers` comes back under `/private`. That canonical path is what makes an
+   output that is the input under another name collide. On the physical
    service, `ExtractRelativePath` returns the destination unchanged when either name is refused,
    and `CreateDirectory` returns false for a refused name. A player-typed save name that expansion
    refuses shows the same file error as a failed write, the text `The file cannot be written` with

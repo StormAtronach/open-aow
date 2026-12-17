@@ -43,8 +43,8 @@ public partial class CombatTypeRequestEventLog(CustomNode? owner, EngineObject h
         // { Original releases the old token before retaining its replacement. }
         _ = (_tokenEvent?.Release());
 
+        _ = (tokenEvent?.AddRef());
         _tokenEvent = tokenEvent;
-        _ = (_tokenEvent?.AddRef());
     }
 
     // Combat2.pas:27

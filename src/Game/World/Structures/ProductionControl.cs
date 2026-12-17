@@ -4,8 +4,8 @@ using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
-using Aow.Game.Combat;
 
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 
 using Aow.Game.Magic.Abilities;
@@ -265,17 +265,21 @@ public partial class ProductionControl : EngineObject
     // Structur.PAS:551
     public virtual ProductionTokenEvent CreateProductionTokenEvent()
     {
-        ProductionTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-        _ = eventValue.Location.X;
-        _ = eventValue.Location.Y;
-        _ = eventValue.Location.MapLevel;
-        MapCoordinate coordinate35 = Location;
-        int x = coordinate35.X;
-        int y = coordinate35.Y;
-        int mapLevel = coordinate35.MapLevel;
-        eventValue.Location = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
-        eventValue.Player = GetPlayer();
-        return eventValue;
+        return RefCountedInitialization.Run(
+            () => new ProductionTokenEvent(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+                _ = built.Location.X;
+                _ = built.Location.Y;
+                _ = built.Location.MapLevel;
+                MapCoordinate coordinate35 = Location;
+                int x = coordinate35.X;
+                int y = coordinate35.Y;
+                int mapLevel = coordinate35.MapLevel;
+                built.Location = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
+                built.Player = GetPlayer();
+            });
     }
 
     // Structur.PAS:776
@@ -413,11 +417,13 @@ public partial class ProductionControl : EngineObject
         if (condition)
         {
             ProductionTokenEvent eventValue = CreateProductionTokenEvent();
-            eventValue.Command = 1;
-            eventValue.Index = index;
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
-            _ = eventValue.Release();
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            {
+                eventValue.Command = 1;
+                eventValue.Index = index;
+                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
+            });
             return true;
         }
         else
@@ -438,10 +444,12 @@ public partial class ProductionControl : EngineObject
         if (condition)
         {
             ProductionTokenEvent eventValue = CreateProductionTokenEvent();
-            eventValue.Command = 2;
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
-            _ = eventValue.Release();
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            {
+                eventValue.Command = 2;
+                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
+            });
             return true;
         }
         else
@@ -498,17 +506,19 @@ public partial class ProductionControl : EngineObject
         if (condition)
         {
             ProductionTokenEvent eventValue = CreateProductionTokenEvent();
-            eventValue.Command = 0;
-            eventValue.Queue = queue;
-            eventValue.Item = new ProductionItem(null)
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
             {
-                Holder = CreationHolder(),             // { explicit item receiver }
-                Order = new ProduceUnit(index, groupId)
-            };
+                eventValue.Command = 0;
+                eventValue.Queue = queue;
+                eventValue.Item = new ProductionItem(null)
+                {
+                    Holder = CreationHolder(),             // { explicit item receiver }
+                    Order = new ProduceUnit(index, groupId)
+                };
 
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
-            _ = eventValue.Release();
+                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
+            });
             return true;
         }
         else
@@ -565,17 +575,19 @@ public partial class ProductionControl : EngineObject
         if (condition)
         {
             ProductionTokenEvent eventValue = CreateProductionTokenEvent();
-            eventValue.Command = 0;
-            eventValue.Queue = queue;
-            eventValue.Item = new ProductionItem(null)
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
             {
-                Holder = CreationHolder(),             // { explicit item receiver }
-                Order = new ResearchSpell(index)
-            };
+                eventValue.Command = 0;
+                eventValue.Queue = queue;
+                eventValue.Item = new ProductionItem(null)
+                {
+                    Holder = CreationHolder(),             // { explicit item receiver }
+                    Order = new ResearchSpell(index)
+                };
 
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
-            _ = eventValue.Release();
+                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
+            });
             // { Original returns False after successfully queueing research. }
             return false;
         }
@@ -635,12 +647,14 @@ public partial class ProductionControl : EngineObject
         if (!GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy())
         {
             ProductionTokenEvent eventValue = CreateProductionTokenEvent();
-            eventValue.Command = 0;
-            eventValue.Queue = queue;
-            eventValue.Item = item.Copy<ProductionItem>(GetEngine());
-            sbyte player2 = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player2)).AddEvent(eventValue);
-            _ = eventValue.Release();
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            {
+                eventValue.Command = 0;
+                eventValue.Queue = queue;
+                eventValue.Item = item.Copy<ProductionItem>(GetEngine());
+                sbyte player2 = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player2)).AddEvent(eventValue);
+            });
             // { Original returns False after successfully queueing production. }
             return false;
         }
@@ -664,10 +678,12 @@ public partial class ProductionControl : EngineObject
             if (CanExecuteProduction(Queue.GetItem(0), ref reason))
             {
                 ProductionTokenEvent eventValue = CreateProductionTokenEvent();
-                eventValue.Command = 3;
-                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-                GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
-                _ = eventValue.Release();
+                RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+                {
+                    eventValue.Command = 3;
+                    sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                    GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
+                });
                 return true;
             }
             else
@@ -693,12 +709,14 @@ public partial class ProductionControl : EngineObject
         if (condition)
         {
             ProductionTokenEvent eventValue = CreateProductionTokenEvent();
-            eventValue.Command = 4;
-            eventValue.Index = value ? 1 : 0;
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            {
+                eventValue.Command = 4;
+                eventValue.Index = value ? 1 : 0;
 
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
-            _ = eventValue.Release();
+                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player)).AddEvent(eventValue);
+            });
             return true;
         }
         else
@@ -740,7 +758,10 @@ public partial class ProductionControl : EngineObject
     {
         sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
         Player? playerPlayer = GetEngine().StrategicMap.Players.GetPlayers(player);
-        Unit unit = new(null) { Holder = CreationHolder() };
+        Unit unit = new(null)
+        {
+            Holder = CreationHolder()
+        };
         List<ResearchProduction> productions = [];
         for (int i = UnitProductions.Count - 1; i >= 0; i--)
         {

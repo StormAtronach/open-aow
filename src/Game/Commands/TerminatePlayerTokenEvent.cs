@@ -3,6 +3,7 @@
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
@@ -17,8 +18,8 @@ public class TerminatePlayerTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
     public PlayerId? Player { get; set; } = PlayerId.Independent;
 
-    public ExitGameCallBack? ExitCallback { get; init; }
-    public ExitGameMode ExitMode { get; init; }
+    public ExitGameCallBack? ExitCallback { get; set; }
+    public ExitGameMode ExitMode { get; set; }
 
     internal override bool EndsTurn => true;
 
@@ -47,17 +48,18 @@ public class TerminatePlayerTokenEvent(CustomNode? owner) : TokenEvent(owner)
         engineStrategicMap.Players.Update();
         if (engineStrategicMap.SeatedPlayer != Player)
         {
-            MessageEventLog log = new(null, holder: CreationHolder())
-            {
-                Buttons = MessageEventLogButtons.Ok,
-                Layout = MessageEventLogLayout.Normal
-            };
-            string name = GetEngine().StrategicMap.Players.GetPlayers(Player).GetName();
-            string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_leftGameFormat), arguments: [name]);
-            _ = log.Message.Add(format);
-            // { Append the departure message, as in the original. }
-            GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate: false, done: null);
-            _ = log.Release();
+            MessageEventLog log = RefCountedInitialization.Run(
+                () => new MessageEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.Buttons = MessageEventLogButtons.Ok;
+                    built.Layout = MessageEventLogLayout.Normal;
+                    string name = GetEngine().StrategicMap.Players.GetPlayers(Player).GetName();
+                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_leftGameFormat), arguments: [name]);
+                    _ = built.Message.Add(format);
+                    // { Append the departure message, as in the original. }
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate: false, done: null));
         }
         else
         {

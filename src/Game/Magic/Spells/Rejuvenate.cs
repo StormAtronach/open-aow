@@ -1,11 +1,10 @@
 #nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Rtl;
@@ -39,11 +38,17 @@ public class Rejuvenate : GlobalTargetSpell
     // GlobalTargetSpells.pas:1107
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        RejuvenateTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-        eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-        eventValue.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-        GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-        _ = eventValue.Release();
+        TokenControl eventValueControl = null;
+        RejuvenateTokenEvent eventValue = RefCountedInitialization.Run(
+            () => new RejuvenateTokenEvent(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+                built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
+                eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+            });
+        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
         return true;
     }
 

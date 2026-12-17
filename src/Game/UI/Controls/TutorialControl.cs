@@ -5,6 +5,7 @@ using Aow.Engine.Nodes;
 
 using Aow.Formats.Tree;
 
+using Aow.Game.Combat;
 using Aow.Game.Events;
 
 using Aow.Game.Session;
@@ -43,11 +44,14 @@ public sealed class TutorialControl(CustomNode? owner) : EngineObject(owner)
                 return;
             }
 
-            TutorialMessageEventLog log = new(null, holder: CreationHolder());
-            TextControlItem? idLocal = GetEngine().StrategicMap.TextControl.FindId(id);
-            log.Message.Assign(idLocal.Text);
-            GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate, done: null);
-            _ = log.Release();
+            TutorialMessageEventLog log = RefCountedInitialization.Run(
+                () => new TutorialMessageEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    TextControlItem? idLocal = GetEngine().StrategicMap.TextControl.FindId(id);
+                    built.Message.Assign(idLocal.Text);
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate, done: null));
             _shownMessages.Add(id);
         }
     }

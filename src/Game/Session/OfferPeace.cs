@@ -1,4 +1,5 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
@@ -94,9 +95,11 @@ public sealed record OfferPeace(int Gold = 0, int Mana = 0) : OfferProposal(Gold
             DiplomaticAction last = action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).CreateDiplomaticAction(new DeclareWar(), action.Target, other: null);
             if (last is not null)
             {
-                string errorText = "";
-                _ = last.Send(ref errorText);
-                _ = last.Release();
+                RefCountedInitialization.HandOffAndRelease(last, handOff: () =>
+                {
+                    string errorText = "";
+                    _ = last.Send(ref errorText);
+                });
             }
         }
     }

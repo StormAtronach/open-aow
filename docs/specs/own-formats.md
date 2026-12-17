@@ -520,7 +520,7 @@ A spell slot names its `$slot`. A unit or a city with no name names its list pos
 boundary. Spell slots in a document carry no `$class`, so the `GamePack` rule reads `RegisteredSpells`.
 A game-set file skips these rules, and the same check runs when the object loads. A session saves only after the
 game set loaded the spell levels. An unloaded slot is `SpellLevel` 0 and the save refuses it by
-slot id. `GameSwitchTests` load a shipped save
+slot id. `GameSwitchTests` load the played save in `testdata/saves`,
 edited eleven ways (removed referenced child, unknown and incompatible class, duplicate slot,
 row length, dimensions, storage range, unknown member, mistyped reserved member, missing
 required child, dangling turn order) and check each refusal's code and location and that the
@@ -722,6 +722,14 @@ profile manifest, never a guessed kind.
 CLI output refuses existing destinations unless `--overwrite` is given. It
 replaces only after complete valid serialization. Refuse input/output identity,
 case aliases, overlapping directory trees and resolved symlink collisions.
+A resolved path walks to a fixed point. Each part takes the listed case, and
+the parts of a link target go back through that listing. A dangling final
+link resolves by its target text. More than 40 link steps is refused and the
+path is named. A cycle reaches that same bound. A tail that no listing holds
+compares ignoring case on every host, so two new outputs that differ only in
+case are one output, including on a case-sensitive volume. A precomposed name
+and a canonically equivalent decomposed name are one name. `/var` and
+`/private/var` are one directory.
 Normalization writes a separate output, never edits its input in place. Batches
 report completed and failed files without claiming a directory-wide transaction.
 

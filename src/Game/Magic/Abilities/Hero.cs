@@ -8,26 +8,17 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
-
 using Aow.Game.Commands;
 using Aow.Game.Draw;
-
 using Aow.Game.Draw.Images;
-
 using Aow.Game.Events;
-
 using Aow.Game.Magic.Spells;
-
 using Aow.Game.Session;
-
 using Aow.Game.Units;
-
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Graphics;
-
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
@@ -597,20 +588,25 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
 
                 if (CastingManaValue == CastingProgress)
                 {
-                    SpellCastEventLog log = new(null, holder: CreationHolder())
+                    EventLogbook logControl = null;
+                    SpellCastEventLog log = RefCountedInitialization.Run(
+                        () => new SpellCastEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
+                        {
+                            built.Player = Player;
+                            built.UnitId = UnitId;
+                            built.SpellId = CastingSpellId;
+                            logControl = GetEngine().StrategicMap.Players.GetPlayers(Player).EventLogbook;
+                        });
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
                     {
-                        Player = Player,
-                        UnitId = UnitId,
-                        SpellId = CastingSpellId
-                    };
-                    GetEngine().StrategicMap.Players.GetPlayers(Player).EventLogbook.AddEvent(log);
-                    StrategicMap strategicMap = GetEngine().StrategicMap;
-                    if (strategicMap.SeatedPlayer == Player && strategicMap.Players.GetPlayers(Player).PlayerType == PlayerType.Human)
-                    {
-                        _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
-                    }
-
-                    _ = log.Release();
+                        logControl.AddEvent(log);
+                        StrategicMap strategicMap = GetEngine().StrategicMap;
+                        if (strategicMap.SeatedPlayer == Player && strategicMap.Players.GetPlayers(Player).PlayerType == PlayerType.Human)
+                        {
+                            _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                        }
+                    });
                 }
             }
         }
@@ -1535,16 +1531,17 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
                 UpgradePending = true;
                 int oldLevel = Level;
                 Level = level.TruncateToByte();
-                HeroUpgradeEventLog log = new(null, holder: CreationHolder())
-                {
-                    OldLevel = oldLevel.TruncateToByte(),
-                    NewLevel = Level.TruncateToByte(),
-                    UpgradeDay = GetEngine().StrategicMap.Players.GetPlayers(Player).Day,
-                    Player = Player,
-                    UnitId = UnitId
-                };
-                EventLog.DistributeLocationEventLog(log, Player, x, y, (sbyte)l, execute: true);
-                _ = log.Release();
+                HeroUpgradeEventLog log = RefCountedInitialization.Run(
+                    () => new HeroUpgradeEventLog(null, holder: CreationHolder()),
+                    initialize: built =>
+                    {
+                        built.OldLevel = oldLevel.TruncateToByte();
+                        built.NewLevel = Level.TruncateToByte();
+                        built.UpgradeDay = GetEngine().StrategicMap.Players.GetPlayers(Player).Day;
+                        built.Player = Player;
+                        built.UnitId = UnitId;
+                    });
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(log, Player, x, y, (sbyte)l, execute: true));
                 if (GetEngine().StrategicMap.Players.GetPlayers(Player).PlayerType != PlayerType.Human)
                 {
                     ExecuteUpgradeHeroAI();
@@ -1759,11 +1756,13 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
         if (CanSwapItem(itemId1, itemId2) && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             HeroUpdateTokenEvent tokenEvent = CreateHeroUpdateTokenEvent();
-            tokenEvent.Mode = HeroUpdateTokenEventMode.SwapItem;
-            tokenEvent.ItemId = itemId1;
-            tokenEvent.Parameter = itemId2;
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
+            {
+                tokenEvent.Mode = HeroUpdateTokenEventMode.SwapItem;
+                tokenEvent.ItemId = itemId1;
+                tokenEvent.Parameter = itemId2;
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
+            });
             return true;
         }
         else
@@ -1778,11 +1777,13 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
         if (CanPlaceItem(itemId, position) && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             HeroUpdateTokenEvent tokenEvent = CreateHeroUpdateTokenEvent();
-            tokenEvent.Mode = HeroUpdateTokenEventMode.PlaceItem;
-            tokenEvent.ItemId = itemId;
-            tokenEvent.Parameter = (int)position;
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
+            {
+                tokenEvent.Mode = HeroUpdateTokenEventMode.PlaceItem;
+                tokenEvent.ItemId = itemId;
+                tokenEvent.Parameter = (int)position;
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
+            });
             return true;
         }
         else
@@ -2162,10 +2163,12 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
                         if (players.MagicControl.Mana >= castingMana)
                         {
                             HeroUpdateTokenEvent tokenEvent = CreateHeroUpdateTokenEvent();
-                            tokenEvent.Mode = HeroUpdateTokenEventMode.StartCasting;
-                            tokenEvent.ItemId = spellId.Value;
-                            strategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
-                            _ = tokenEvent.Release();
+                            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
+                            {
+                                tokenEvent.Mode = HeroUpdateTokenEventMode.StartCasting;
+                                tokenEvent.ItemId = spellId.Value;
+                                strategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
+                            });
                             return true;
                         }
                         else
@@ -2252,9 +2255,11 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
         if (SpellIdExtensions.ToOriginal(CastingSpellId) != -1 && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             HeroUpdateTokenEvent tokenEvent = CreateHeroUpdateTokenEvent();
-            tokenEvent.Mode = HeroUpdateTokenEventMode.CancelCasting;
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
-            _ = tokenEvent.Release();
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
+            {
+                tokenEvent.Mode = HeroUpdateTokenEventMode.CancelCasting;
+                GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(tokenEvent);
+            });
             return true;
         }
         else

@@ -5,6 +5,7 @@ using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
@@ -36,18 +37,26 @@ public class Tornado : GlobalTargetSpell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TornadoTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-            eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-            eventValue.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-            ArmyHexSprite army = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
-            if (army is not null)
+            TokenControl eventValueControl = null;
+            TornadoTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new TornadoTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                    built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
+                    ArmyHexSprite army = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
+                    if (army is not null)
+                    {
+                        built.ArmyId = army.Army.CreateId(255);
+                    }
+                    eventValueControl = strategicMap.TokenManager.GetTokenControl(source.Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
             {
-                eventValue.ArmyId = army.Army.CreateId(255);
-            }
-
-            strategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-            // Original queues through AddEvent
-            _ = eventValue.Release();
+                eventValueControl.AddEvent(eventValue);
+                // Original queues through AddEvent
+            });
             return true;
         }
         else

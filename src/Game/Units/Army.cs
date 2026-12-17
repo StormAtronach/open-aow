@@ -577,17 +577,18 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Player, relation: IndependentRelation, behavior);
         if (group is not null)
         {
-            for (int i = 0, last = Units.Count - 1; i <= last; i++)
+            RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
             {
-                if ((selection & 1) != 0)
+                for (int i = 0, last = Units.Count - 1; i <= last; i++)
                 {
-                    _ = group.AddUnit(Units[i]);
+                    if ((selection & 1) != 0)
+                    {
+                        _ = group.AddUnit(Units[i]);
+                    }
+
+                    selection >>>= 1;
                 }
-
-                selection >>>= 1;
-            }
-
-            _ = group.Release();
+            });
         }
     }
 
@@ -933,57 +934,61 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             {
                 using (BeginUpdate())
                 {
-                    ArmyEventLog log = new(null, holder: CreationHolder())
-                    {
-                        Player = player
-                    };
-                    if (terrainType is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater)
-                    {
-                        log.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsDrownText);
-                        string unitsDrown = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsDrownText);
-                        _ = log.ArmyMessages.Add(unitsDrown);
-                        log.ArmyIcon = 3;
-                    }
-                    else
-                    {
-                        switch (terrainType)
+                    ArmyEventLog log = RefCountedInitialization.Run(
+                        () => new ArmyEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
                         {
-                            case (sbyte)TerrainType.Lava:
-                                log.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsBurnedText);
-                                string unitsBurned = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsBurnedText);
-                                _ = log.ArmyMessages.Add(unitsBurned);
-                                log.ArmyIcon = 0;
-                                break;
-                            default:
-                                log.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsCrushedText);
-                                string translatedText = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsCrushedText);
-                                _ = log.ArmyMessages.Add(translatedText);
-                                log.ArmyIcon = 2;
-                                break;
-                        }
-                    }
-
-                    log.ArmyView.Setup(this, selection: 255);
-                    for (int i = 0, last = Units.Count - 1; i <= last; i++)
+                            built.Player = player;
+                        });
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
                     {
-                        Troop? troop = Units.GetUnit(i);
-                        if (((selection >>> i) & 1) != 0)
+                        if (terrainType is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater)
                         {
-                            int hitPoints = troop.GetHitPoints();
-                            log.DamageValues.Add(hitPoints.TruncateToByte());
-                            log.DamageTypes.Add(9);
-                            troop.SetHitPoints(0);
+                            log.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsDrownText);
+                            string unitsDrown = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsDrownText);
+                            _ = log.ArmyMessages.Add(unitsDrown);
+                            log.ArmyIcon = 3;
                         }
                         else
                         {
-                            log.DamageValues.Add(0);
-                            log.DamageTypes.Add(9);
+                            switch (terrainType)
+                            {
+                                case (sbyte)TerrainType.Lava:
+                                    log.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsBurnedText);
+                                    string unitsBurned = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsBurnedText);
+                                    _ = log.ArmyMessages.Add(unitsBurned);
+                                    log.ArmyIcon = 0;
+                                    break;
+                                default:
+                                    log.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsCrushedText);
+                                    string translatedText = AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsCrushedText);
+                                    _ = log.ArmyMessages.Add(translatedText);
+                                    log.ArmyIcon = 2;
+                                    break;
+                            }
                         }
-                    }
 
-                    log.ValidateGameOver();
-                    EventLog.DistributeLocationEventLog(log, Player, Location.X, Location.Y, Location.MapLevel, execute: true);
-                    _ = log.Release();
+                        log.ArmyView.Setup(this, selection: 255);
+                        for (int i = 0, last = Units.Count - 1; i <= last; i++)
+                        {
+                            Troop? troop = Units.GetUnit(i);
+                            if (((selection >>> i) & 1) != 0)
+                            {
+                                int hitPoints = troop.GetHitPoints();
+                                log.DamageValues.Add(hitPoints.TruncateToByte());
+                                log.DamageTypes.Add(9);
+                                troop.SetHitPoints(0);
+                            }
+                            else
+                            {
+                                log.DamageValues.Add(0);
+                                log.DamageTypes.Add(9);
+                            }
+                        }
+
+                        log.ValidateGameOver();
+                        EventLog.DistributeLocationEventLog(log, Player, Location.X, Location.Y, Location.MapLevel, execute: true);
+                    });
                 }
             }
 
@@ -2318,76 +2323,79 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             DelphiList<Troop> units = [];
             int count = SelectionCount(selection);
             ArmyInfoEventLog log = new(null, holder: CreationHolder());
-            log.ArmyView.Setup(this, selection: 255);
-            log.Selection = selection;
-            log.Player = Player;
-            log.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertionText);
-            log.Triggers = ExecuteTriggers.User;
-            if (strategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.Rebellion))
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
             {
-                log.Triggers |= ExecuteTriggers.Event;
-                if (strategicMap.RequestCombatType)
+                log.ArmyView.Setup(this, selection: 255);
+                log.Selection = selection;
+                log.Player = Player;
+                log.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertionText);
+                log.Triggers = ExecuteTriggers.User;
+                if (strategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.Rebellion))
                 {
-                    log.Triggers |= ExecuteTriggers.NewTurn;
+                    log.Triggers |= ExecuteTriggers.Event;
+                    if (strategicMap.RequestCombatType)
+                    {
+                        log.Triggers |= ExecuteTriggers.NewTurn;
+                    }
                 }
-            }
 
-            if (strategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.Rebellion))
-            {
-                log.Triggers |= ExecuteTriggers.Event | ExecuteTriggers.NewTurn;
-            }
-
-            log.Description = AbilityRules.TranslateResourceString(GetEngine(), S: s_leaderOfPartyStepsForwardText);
-            log.Text = count == 1
-                ? AbilityRules.TranslateResourceString(GetEngine(), S: s_oneUnitDesertedText)
-                : AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsDesertedFormat), arguments: [count.ToString(CultureInfo.InvariantCulture)]);
-
-            StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-            if (engineStrategicMap.Players.GetPlayers(Player).Gems == 0 && engineStrategicMap.Players.GetPlayers(Player).GetUpkeep() > engineStrategicMap.Players.GetPlayers(Player).Income)
-            {
-                if (count == 1)
+                if (strategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.Rebellion))
                 {
-                    string desertUnitNoUpkeep = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitNoUpkeepText);
-                    log.Messages.Text = desertUnitNoUpkeep;
+                    log.Triggers |= ExecuteTriggers.Event | ExecuteTriggers.NewTurn;
                 }
-                else
-                {
-                    string desertUnitsNoUpkeep = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsNoUpkeepText);
-                    log.Messages.Text = desertUnitsNoUpkeep;
-                }
-            }
-            else
-            {
-                if (ValidateSelection(255) == selection)
+
+                log.Description = AbilityRules.TranslateResourceString(GetEngine(), S: s_leaderOfPartyStepsForwardText);
+                log.Text = count == 1
+                    ? AbilityRules.TranslateResourceString(GetEngine(), S: s_oneUnitDesertedText)
+                    : AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsDesertedFormat), arguments: [count.ToString(CultureInfo.InvariantCulture)]);
+
+                StrategicMap engineStrategicMap = GetEngine().StrategicMap;
+                if (engineStrategicMap.Players.GetPlayers(Player).Gems == 0 && engineStrategicMap.Players.GetPlayers(Player).GetUpkeep() > engineStrategicMap.Players.GetPlayers(Player).Income)
                 {
                     if (count == 1)
                     {
-                        string desertUnitLowMorale = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitLowMoraleText);
-                        log.Messages.Text = desertUnitLowMorale;
+                        string desertUnitNoUpkeep = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitNoUpkeepText);
+                        log.Messages.Text = desertUnitNoUpkeep;
                     }
                     else
                     {
-                        string desertUnitsLowMorale = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsLowMoraleText);
-                        log.Messages.Text = desertUnitsLowMorale;
+                        string desertUnitsNoUpkeep = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsNoUpkeepText);
+                        log.Messages.Text = desertUnitsNoUpkeep;
                     }
                 }
                 else
                 {
-                    if (count == 1)
+                    if (ValidateSelection(255) == selection)
                     {
-                        string desertUnitLowMoraleSplit = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitLowMoraleSplitText);
-                        log.Messages.Text = desertUnitLowMoraleSplit;
+                        if (count == 1)
+                        {
+                            string desertUnitLowMorale = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitLowMoraleText);
+                            log.Messages.Text = desertUnitLowMorale;
+                        }
+                        else
+                        {
+                            string desertUnitsLowMorale = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsLowMoraleText);
+                            log.Messages.Text = desertUnitsLowMorale;
+                        }
                     }
                     else
                     {
-                        string desertUnitsLowMoraleSplit = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsLowMoraleSplitText);
-                        log.Messages.Text = desertUnitsLowMoraleSplit;
+                        if (count == 1)
+                        {
+                            string desertUnitLowMoraleSplit = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitLowMoraleSplitText);
+                            log.Messages.Text = desertUnitLowMoraleSplit;
+                        }
+                        else
+                        {
+                            string desertUnitsLowMoraleSplit = AbilityRules.TranslateResourceString(GetEngine(), S: s_desertUnitsLowMoraleSplitText);
+                            log.Messages.Text = desertUnitsLowMoraleSplit;
+                        }
                     }
                 }
-            }
 
-            EventLog.DistributeLocationEventLog(log, player: null, Location.X, Location.Y, Location.MapLevel, execute: true);
-            _ = log.Release();
+                EventLog.DistributeLocationEventLog(log, player: null, Location.X, Location.Y, Location.MapLevel, execute: true);
+            });
+
             for (int i = Units.Count - 1; i >= 0; i--)
             {
                 int bit = 1 << i;
@@ -2713,40 +2721,42 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                     {
                         offer.Mode |= NegotiateModes.MoveOnAccept;
                         ArmyInfoEventLog log = new(null, holder: CreationHolder());
-                        log.ArmyView.Setup(this, selection);
-                        log.Selection = 255;
-                        log.Description = "";
-                        log.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_partyJoinText);
-                        log.Triggers = ExecuteTriggers.User;
-                        Hero? hero = Hero(selection, types: HeroTypes.Hero);
-                        if (hero is null)
+                        RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
                         {
-                            if (joinCount == 1)
+                            log.ArmyView.Setup(this, selection);
+                            log.Selection = 255;
+                            log.Description = "";
+                            log.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_partyJoinText);
+                            log.Triggers = ExecuteTriggers.User;
+                            Hero? hero = Hero(selection, types: HeroTypes.Hero);
+                            if (hero is null)
                             {
-                                log.Text = AbilityRules.TranslateResourceString(GetEngine(), S: s_oneUnitJoinedText);
-                                string name = GetEngine().StrategicMap.Players.GetPlayers(offer.Player).GetName();
-                                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitJoinedForcesFormat), arguments: [name]);
-                                log.Messages.Text = format;
+                                if (joinCount == 1)
+                                {
+                                    log.Text = AbilityRules.TranslateResourceString(GetEngine(), S: s_oneUnitJoinedText);
+                                    string name = GetEngine().StrategicMap.Players.GetPlayers(offer.Player).GetName();
+                                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitJoinedForcesFormat), arguments: [name]);
+                                    log.Messages.Text = format;
+                                }
+                                else
+                                {
+                                    log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsJoinedFormat), arguments: [joinCount.ToString(CultureInfo.InvariantCulture)]);
+                                    int selectionCount = SelectionCount(selection);
+                                    string name = GetEngine().StrategicMap.Players.GetPlayers(offer.Player).GetName();
+                                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsJoinedForcesFormat), arguments: [selectionCount, name]);
+                                    log.Messages.Text = format;
+                                }
                             }
                             else
                             {
-                                log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsJoinedFormat), arguments: [joinCount.ToString(CultureInfo.InvariantCulture)]);
-                                int selectionCount = SelectionCount(selection);
+                                log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_joinedFormat), arguments: [hero.HeroName]);
                                 string name = GetEngine().StrategicMap.Players.GetPlayers(offer.Player).GetName();
-                                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_unitsJoinedForcesFormat), arguments: [selectionCount, name]);
+                                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_joinedForcesFormat), arguments: [hero.HeroName, name]);
                                 log.Messages.Text = format;
                             }
-                        }
-                        else
-                        {
-                            log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_joinedFormat), arguments: [hero.HeroName]);
-                            string name = GetEngine().StrategicMap.Players.GetPlayers(offer.Player).GetName();
-                            string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_joinedForcesFormat), arguments: [hero.HeroName, name]);
-                            log.Messages.Text = format;
-                        }
 
-                        EventLog.DistributeLocationEventLog(log, player: null, Location.X, Location.Y, Location.MapLevel, execute: false);
-                        _ = log.Release();
+                            EventLog.DistributeLocationEventLog(log, player: null, Location.X, Location.Y, Location.MapLevel, execute: false);
+                        });
                         if (ValidateSelection(255) != selection)
                         {
                             MapCoordinateList locations = [];
@@ -2842,55 +2852,60 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     public void TriggerFireDamage()
     {
         RandSeed = GetEngine().StrategicMap.Random(16777215);
-        ArmyEventLog log = new(null, holder: CreationHolder())
-        {
-            ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireDamageText),
-            Player = GetArmyHexSprite().Army.Player
-        };
-        string fireDamage = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireDamageText);
-        _ = log.ArmyMessages.Add(fireDamage);
-        log.ArmyIcon = 0;
-        ArmyHexSprite? armyHexSprite = GetArmyHexSprite();
-        log.ArmyView.Setup(armyHexSprite.Army, selection: 255);
-        using (BeginUpdate())
-        {
-            bool damaged = false;
-            for (int i = 0, last = Units.Count - 1; i <= last; i++)
+        ArmyEventLog log = RefCountedInitialization.Run(
+            () => new ArmyEventLog(null, holder: CreationHolder()),
+            initialize: built =>
             {
-                Troop? troop = Units.GetUnit(i);
-                if (!troop.GetImmunityTypes().Contains(DamageTypes.Fire))
-                {
-                    int damage = troop.ExecuteDamageRole(4, damage: 4, damageTypes: DamageTypes.Fire);
-                    if (damage > troop.GetHitPoints())
-                    {
-                        damage = troop.GetHitPoints();
-                    }
-
-                    if (damage != 0)
-                    {
-                        damaged = true;
-                        troop.SetHitPoints((sbyte)(troop.GetHitPoints() - (sbyte)damage));
-                    }
-
-                    log.DamageValues.Add(damage.TruncateToByte());
-                    log.DamageTypes.Add(((int)DamageType.Fire).TruncateToByte());
-                }
-                else
-                {
-                    log.DamageValues.Add(0);
-                    log.DamageTypes.Add(((int)DamageType.NonSpecific).TruncateToByte());
-                }
-            }
-
-            log.ValidateGameOver();
-            if (damaged)
+                built.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireDamageText);
+                built.Player = GetArmyHexSprite().Army.Player;
+            });
+        RefCountedInitialization.HandOffAndRelease(log, handOff: releaseLog =>
+        {
+            string fireDamage = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireDamageText);
+            _ = log.ArmyMessages.Add(fireDamage);
+            log.ArmyIcon = 0;
+            ArmyHexSprite? armyHexSprite = GetArmyHexSprite();
+            log.ArmyView.Setup(armyHexSprite.Army, selection: 255);
+            using (BeginUpdate())
             {
-                EventLog.DistributeLocationEventLog(log, player: null, Location.X, Location.Y, Location.MapLevel, execute: true);
-            }
+                bool damaged = false;
+                for (int i = 0, last = Units.Count - 1; i <= last; i++)
+                {
+                    Troop? troop = Units.GetUnit(i);
+                    if (!troop.GetImmunityTypes().Contains(DamageTypes.Fire))
+                    {
+                        int damage = troop.ExecuteDamageRole(4, damage: 4, damageTypes: DamageTypes.Fire);
+                        if (damage > troop.GetHitPoints())
+                        {
+                            damage = troop.GetHitPoints();
+                        }
 
-            _ = log.Release();
-            Validate();
-        }
+                        if (damage != 0)
+                        {
+                            damaged = true;
+                            troop.SetHitPoints((sbyte)(troop.GetHitPoints() - (sbyte)damage));
+                        }
+
+                        log.DamageValues.Add(damage.TruncateToByte());
+                        log.DamageTypes.Add(((int)DamageType.Fire).TruncateToByte());
+                    }
+                    else
+                    {
+                        log.DamageValues.Add(0);
+                        log.DamageTypes.Add(((int)DamageType.NonSpecific).TruncateToByte());
+                    }
+                }
+
+                log.ValidateGameOver();
+                if (damaged)
+                {
+                    EventLog.DistributeLocationEventLog(log, player: null, Location.X, Location.Y, Location.MapLevel, execute: true);
+                }
+
+                releaseLog();
+                Validate();
+            }
+        });
     }
 
     // Army.PAS:2508
@@ -2961,40 +2976,45 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     public void IncomingStorm(StormType storm, int distance, PlayerId? player)
     {
         RandSeed = GetEngine().StrategicMap.Random(16777215);
-        ArmyEventLog log = new(null, holder: CreationHolder())
-        {
-            ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.StormTypeTexts[(int)storm]),
-            Player = player
-        };
-        // { Original appends the storm message. }
-        string stormType = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.StormTypeTexts[(int)storm]);
-        _ = log.ArmyMessages.Add(stormType);
-        log.ArmyIcon = 2;
-        log.ArmyView.Setup(this, selection: 255);
-        using (BeginUpdate())
-        {
-            bool damaged = false;
-            for (int i = 0, last = Units.Count - 1; i <= last; i++)
+        ArmyEventLog log = RefCountedInitialization.Run(
+            () => new ArmyEventLog(null, holder: CreationHolder()),
+            initialize: built =>
             {
-                int damage = Units[i].ExecuteStormDamage(storm, distance);
-                if (damage != 0)
+                built.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.StormTypeTexts[(int)storm]);
+                built.Player = player;
+            });
+        RefCountedInitialization.HandOffAndRelease(log, handOff: releaseLog =>
+        {
+            // { Original appends the storm message. }
+            string stormType = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.StormTypeTexts[(int)storm]);
+            _ = log.ArmyMessages.Add(stormType);
+            log.ArmyIcon = 2;
+            log.ArmyView.Setup(this, selection: 255);
+            using (BeginUpdate())
+            {
+                bool damaged = false;
+                for (int i = 0, last = Units.Count - 1; i <= last; i++)
                 {
-                    damaged = true;
+                    int damage = Units[i].ExecuteStormDamage(storm, distance);
+                    if (damage != 0)
+                    {
+                        damaged = true;
+                    }
+
+                    log.DamageValues.Add(damage.TruncateToByte());
+                    log.DamageTypes.Add(((int)StormDamageType[(int)storm]).TruncateToByte());
                 }
 
-                log.DamageValues.Add(damage.TruncateToByte());
-                log.DamageTypes.Add(((int)StormDamageType[(int)storm]).TruncateToByte());
-            }
+                if (damaged)
+                {
+                    log.ValidateGameOver();
+                    EventLog.DistributeLocationEventLog(log, Player, Location.X, Location.Y, Location.MapLevel, execute: true);
+                }
 
-            if (damaged)
-            {
-                log.ValidateGameOver();
-                EventLog.DistributeLocationEventLog(log, Player, Location.X, Location.Y, Location.MapLevel, execute: true);
+                releaseLog();
+                Validate();
             }
-
-            _ = log.Release();
-            Validate();
-        }
+        });
     }
 
     // Army.PAS:2567

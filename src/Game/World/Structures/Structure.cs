@@ -428,12 +428,17 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         string reason = "";
         if (CanRaze(player, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy())
         {
-            StructureTokenEvent eventValue = CreateTokenEvent();
-            SetupTokenEvent(eventValue);
-            eventValue.Action = -1;
-            eventValue.Param = PlayerIdExtensions.ToOriginal(player);
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventControl = null;
+            StructureTokenEvent eventValue = RefCountedInitialization.Run(
+                CreateTokenEvent,
+                initialize: built =>
+                {
+                    SetupTokenEvent(built);
+                    built.Action = -1;
+                    built.Param = PlayerIdExtensions.ToOriginal(player);
+                    eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl.AddEvent(eventValue));
             return true;
         }
         else
@@ -447,21 +452,25 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     {
         int unitsToIndependentRelation = UnitList.UnitsToIndependentRelation(defenders, defaultRelation: 5);
         HuntAIGroup group = GetEngine().StrategicMap.AIGroupManager.CreateGroup<HuntAIGroup>(PlayerId.Independent, relation: unitsToIndependentRelation);
-        _ = group.AddUnits(defenders.Units);
-        for (int i = attackers.Count - 1; i >= 0; i--)
+        RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
         {
-            if (attackers.GetUnit(i).Player != PlayerId.Independent)
+            _ = group.AddUnits(defenders.Units);
+            for (int i = attackers.Count - 1; i >= 0; i--)
             {
-                Troop? troop = attackers.GetUnit(i);
-                group.TargetUnitIds.Add(troop.UnitId);
+                if (attackers.GetUnit(i).Player != PlayerId.Independent)
+                {
+                    Troop? troop = attackers.GetUnit(i);
+                    group.TargetUnitIds.Add(troop.UnitId);
+                }
             }
-        }
-
-        _ = group.Release();
+        });
     }
 
     // Structur.PAS:1130
-    public virtual StructureTokenEvent CreateTokenEvent() => new(null) { Holder = CreationHolder() };
+    public virtual StructureTokenEvent CreateTokenEvent()
+        => RefCountedInitialization.Run(
+            () => new StructureTokenEvent(null),
+            initialize: built => built.Holder = CreationHolder());
 
     // Structur.PAS:1135
     public virtual void SetupTokenEvent(StructureTokenEvent tokenEvent) => tokenEvent.Initialize(mapLevel: HexLevel, y: HexY, x: HexX, classId: EngineClass.ClassId);
@@ -591,23 +600,24 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     // Structur.PAS:1414
     public virtual void BuildingDone()
     {
-        LocationTextEventLog log = new(null, holder: CreationHolder())
-        {
-            Player = BuildingPlayer
-        };
-        if (GetRazed())
-        {
-            string editName = EditName();
-            log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_structureRebuiltFormat), arguments: [editName]);
-        }
-        else
-        {
-            string editName = EditName();
-            log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_structureBuiltFormat), arguments: [editName]);
-        }
-        log.SetLocation(level: HexLevel, y: HexY, x: HexX);
-        EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: BuildingPlayer, execute: false);
-        _ = log.Release();
+        LocationTextEventLog log = RefCountedInitialization.Run(
+            () => new LocationTextEventLog(null, holder: CreationHolder()),
+            initialize: built =>
+            {
+                built.Player = BuildingPlayer;
+                if (GetRazed())
+                {
+                    string editName = EditName();
+                    built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_structureRebuiltFormat), arguments: [editName]);
+                }
+                else
+                {
+                    string editName = EditName();
+                    built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_structureBuiltFormat), arguments: [editName]);
+                }
+                built.SetLocation(level: HexLevel, y: HexY, x: HexX);
+            });
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: BuildingPlayer, execute: false));
         SetRazed(false);
         BuildingPlayer = null;
         ApplyStoredTerrainImage();
@@ -676,7 +686,10 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     // Structur.PAS:1767
     public virtual bool PlaceRazeDefenders(PlayerId? player)
     {
-        UnitList defenders = new(null) { Holder = CreationHolder() };
+        UnitList defenders = new(null)
+        {
+            Holder = CreationHolder()
+        };
         UnitUserList placed = new(null) { Holder = CreationHolder() };
         UnitUserList attackers = new(null) { Holder = CreationHolder() };
         _ = GenerateRazeDefenders(player, units: defenders);
@@ -714,15 +727,16 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         if (CanRaze(player, ref reason))
         {
             BeginUpdate();
-            LocationTextEventLog log = new(null, holder: CreationHolder())
-            {
-                Player = player
-            };
-            string editName = EditName();
-            log.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_structureRazedFormat), arguments: [editName]);
-            log.SetLocation(level: HexLevel, y: HexY, x: HexX);
-            EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, log: log, player: player, x: HexX, execute: false);
-            _ = log.Release();
+            LocationTextEventLog log = RefCountedInitialization.Run(
+                () => new LocationTextEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.Player = player;
+                    string editName = EditName();
+                    built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_structureRazedFormat), arguments: [editName]);
+                    built.SetLocation(level: HexLevel, y: HexY, x: HexX);
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, log: log, player: player, x: HexX, execute: false));
             ImageSequenceAnimation animation;
             if (Resource.ImageSequenceList.GetImageSequence(20) is not null)
             {
@@ -931,12 +945,17 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         string reason = "";
         if (CanRebuild(troop, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(troop.Player).GetBusy())
         {
-            StructureTokenEvent eventValue = CreateTokenEvent();
-            SetupTokenEvent(eventValue);
-            eventValue.Action = -2;
-            eventValue.Param = troop.UnitId;
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventControl = null;
+            StructureTokenEvent eventValue = RefCountedInitialization.Run(
+                CreateTokenEvent,
+                initialize: built =>
+                {
+                    SetupTokenEvent(built);
+                    built.Action = -2;
+                    built.Param = troop.UnitId;
+                    eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl.AddEvent(eventValue));
             return true;
         }
         else
@@ -953,18 +972,22 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             if (GetEngine().StrategicMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
             {
-                RazeStructureEventLog log = new(null, holder: CreationHolder())
+                RazeStructureEventLog log = RefCountedInitialization.Run(
+                    () => new RazeStructureEventLog(null, holder: CreationHolder()),
+                    initialize: built =>
+                    {
+                        built.Structure = this;
+                        built.Buttons = MessageEventLogButtons.YesNo;
+                        built.Title = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WarningText);
+                    });
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
                 {
-                    Structure = this,
-                    Buttons = MessageEventLogButtons.YesNo,
-                    Title = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WarningText)
-                };
-                string razeStructureWarning = AbilityRules.TranslateResourceString(GetEngine(), S: s_razeStructureWarningText);
-                _ = log.Message.Add(razeStructureWarning);
-                string translatedText = AbilityRules.TranslateResourceString(GetEngine(), S: s_doYouWishToContinueText);
-                _ = log.Message.Add(translatedText);
-                _ = log.Execute(true, trigger: ExecuteTrigger.User, done: null);
-                _ = log.Release();
+                    string razeStructureWarning = AbilityRules.TranslateResourceString(GetEngine(), S: s_razeStructureWarningText);
+                    _ = log.Message.Add(razeStructureWarning);
+                    string translatedText = AbilityRules.TranslateResourceString(GetEngine(), S: s_doYouWishToContinueText);
+                    _ = log.Message.Add(translatedText);
+                    _ = log.Execute(true, trigger: ExecuteTrigger.User, done: null);
+                });
                 return true;
             }
             else
@@ -985,7 +1008,10 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         if (!GetRazed() && Razeable)
         {
             CombatPredictor predictor = new(this);
-            UnitList defenders = new(null) { Holder = CreationHolder() };
+            UnitList defenders = new(null)
+            {
+                Holder = CreationHolder()
+            };
             UnitUserList units = new(null) { Holder = CreationHolder() };
             _ = ListUnits(units);
             for (int i = 0, last = units.Count - 1; i <= last; i++)

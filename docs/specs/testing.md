@@ -6,7 +6,7 @@ frame comparison, and how they fit together. External verification tools live ou
 repository, while the xUnit projects under `src/` live with the product. Section 6, the strings
 checks of milestone 9.5, was added on 2026-11-05. Section 3.2 gained the comparison through the
 converter of milestone 9.7 on 2026-11-06. Section 7, the layout check of issue #192, was added on
-2026-11-12.
+2026-11-12. Section 8, the installed game root of issue #557, was added on 2026-12-13.
 
 ## 1. Layers
 
@@ -404,7 +404,8 @@ Beyond the probes, some tests need data only the Delphi build can produce: the e
 bytes of a save written by the original after a load (for the map round trip), the reference
 frames of section 4, and `initialization-order.json`. External fixture directories carry a
 `README.md` that names the command that produced each file. No shipped game data enters this
-repository.
+repository. That rule is about these oracle compiler fixtures. Played saves of the original
+game live in `testdata/saves` and section 8 describes them.
 
 ## 6. The strings checks
 
@@ -439,3 +440,45 @@ mapped to such a type at the I/O boundary. Two checks hold it.
 |---|---|---|
 | layout rule test | every struct of the product assemblies with explicit layout, field offsets, a pack or a size carries `[StoredLayout]`, and no class and no unmarked struct holds a `[StoredLayout]` type in a field. Inline arrays are natural layout. Two allowlists name today's offenders, and a listed type that no longer offends fails the test, so the lists only shrink | `LayoutRuleTests` in `Aow.Game.Tests` |
 | layout check | the same rule for the layout types, and every overlay call site (`Unsafe.As`, `Unsafe.BitCast`, `MemoryMarshal`, `Bytes.Of`, `BitConverter`, the `Ptr<T>` views) outside a `[StoredLayout]` type is listed in the allowlist with its count per member | external layout census checker, a step of the `product` layer after the strings check. It prints a `Layout census:` line with the counts and `Layout check: N findings`, and the layer fails unless N is 0 |
+
+## 8. The installed game root
+
+Tests that read the installed game take its directory from `AOW_GAME_ROOT`. When the
+variable is unset, a test that reads the game root says that it is unset. A test that reads
+only a played save does not read the game root.
+
+A gate is one of two kinds. An exact list names the files of one load whose open set is
+fixed, and a log of that load shape proves the list. The manifest names every file shipped
+with the GOG v1.36 reference install. An engine load of a save, a scenario, a campaign or
+a tactical map, a child process that runs such a load, and a main-form start whose settings
+or frames go past a logged run, all gate on the manifest. The opens of those loads depend
+on the data, so one run does not close the list. A test on the manifest does not also name
+a shorter file list.
+
+A skip names the missing file or directory. A manifest skip lists every missing shipped
+file, or the first ten and the count when more are missing, and it names the root. An
+install from another source or version can skip a manifest-gated test, and the skip names
+the files that install lacks.
+
+A theory whose rows read different files skips inside the row, and the reason names the
+file that row reads. The method names only a file every row reads.
+
+Dictionary tests name the `Dict` files they open, or the `Dict` directory when the case opens
+whichever dictionary the host needs. A test that loads a played save names that save under
+`testdata/saves`. `PersistCorpusTests` walks the shipped patterns and the four played saves.
+The gate names `Release/Release.hss`, the directory `Scenario/Custom`,
+`Release/Unitres.pfs` and each of the four saves. The direct unit-resource
+read is `Release/Unitres.pfs`. A missing member of the game-set loop is
+skipped inside the walk and is not on the gate.
+
+`CorpusTests` counts a GOG v1.36 install by pattern. `Scenario/Custom/*.hsm` is at least 23,
+`Scenario/Campaign/*.csm` at least 41, `Scenario/Campaign/*.cam` at least 2, `Release/*.ahl`
+at least 2, `Release/*.hss` at least 1 and `TCMaps/*.hsm` at least 59. A short pattern fails
+the test by name. The count runs when the game root directory exists, including when
+`Release/Release.hss` is absent.
+
+No installer ships the four played saves `After the Fall.asg`, `After the Fall 1.asg`,
+`After the Fall 2.asg` and `autosave.asg`. They live in `testdata/saves` and the tests read
+them from there. Saves and custom maps of the original game are allowed as test data. The
+game's graphics, sound and music and the original scenario, campaign and tutorial map files
+come only from the installed game.

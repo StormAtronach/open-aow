@@ -296,10 +296,13 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
 
     internal static CombatMoveTokenEvent? CreateCombatMoveTokenEvent(TacticalBattleUnit unitObject, MovePath path)
     {
-        CombatMoveTokenEvent result = new(null) { Holder = unitObject };
-        _ = (result?.Setup(unitObject, path));
-
-        return result;
+        return RefCountedInitialization.Run(
+            () => new CombatMoveTokenEvent(null),
+            initialize: built =>
+            {
+                built.Holder = unitObject;
+                _ = built.Setup(unitObject, path);
+            });
     }
 
     internal static bool MoveCombatUnit(TacticalBattleUnit unitObject, MovePath path)
@@ -334,9 +337,11 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 CombatMoveTokenEvent? eventValue = CreateCombatMoveTokenEvent(unitObject, path: newPath);
                 if (eventValue is not null)
                 {
-                    sbyte unitObjectPlayer = (sbyte)PlayerIdExtensions.ToOriginal(unitObject.GetPlayer());
-                    strategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(unitObjectPlayer)).AddEvent(eventValue);
-                    _ = eventValue.Release();
+                    RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+                    {
+                        sbyte unitObjectPlayer = (sbyte)PlayerIdExtensions.ToOriginal(unitObject.GetPlayer());
+                        strategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(unitObjectPlayer)).AddEvent(eventValue);
+                    });
                     result = true;
                 }
 

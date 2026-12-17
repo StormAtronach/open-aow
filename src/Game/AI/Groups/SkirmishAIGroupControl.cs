@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from BehaviorAG.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 
@@ -16,20 +17,24 @@ public class SkirmishAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(o
         {
             case 0:
                 Targets.Clear();
-                AIGroupTargetFinder finder = new(null) { Holder = CreationHolder() };
-                _ = finder.Setup(this);
-                if (Group.Transporter is null)
+                AIGroupTargetFinder finder = RefCountedInitialization.Run(
+                    () => new AIGroupTargetFinder(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
                 {
-                    Troop? availableTransporter = FindAvailableTransporter();
-                    finder.Selector.SetTransporter(availableTransporter);
-                }
-                else
-                {
-                    finder.Selector.SetTransporter(Group.Transporter);
-                }
+                    _ = finder.Setup(this);
+                    if (Group.Transporter is null)
+                    {
+                        Troop? availableTransporter = FindAvailableTransporter();
+                        finder.Selector.SetTransporter(availableTransporter);
+                    }
+                    else
+                    {
+                        finder.Selector.SetTransporter(Group.Transporter);
+                    }
 
-                ActivatePlugin(finder);
-                _ = finder.Release();
+                    ActivatePlugin(finder);
+                });
                 State += 1;
                 break;
             case 1:
@@ -86,8 +91,7 @@ public class SkirmishAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(o
 
                 GroupBehavior randomGroupBehavior = GetEngine().StrategicMap.Players.GetPlayers(Group.Player).AIControl.GetRandomGroupBehavior();
                 AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: 0, behavior: randomGroupBehavior);
-                _ = group.AddUnits(Group.Units);
-                _ = group.Release();
+                RefCountedInitialization.HandOffAndRelease(group, handOff: () => _ = group.AddUnits(Group.Units));
                 Done();
                 break;
             default:

@@ -13,6 +13,7 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Spells;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -2597,14 +2598,17 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     {
         if (CanDisband().Allowed && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
-            DisbandUnitTokenEvent eventValue = new(null)
-            {
-                Holder = CreationHolder(),
-                UnitId = UnitId,
-                Player = Player
-            };
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(Player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventValueControl = null;
+            DisbandUnitTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new DisbandUnitTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.UnitId = UnitId;
+                    built.Player = Player;
+                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
             return true;
         }
         else

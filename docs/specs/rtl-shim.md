@@ -623,9 +623,16 @@ public interface IRtlHost
 ```
 
 Paths. The game builds paths with `\` and the original root directory. `IFileSystem` accepts both
-separators, maps `\` to the platform separator, and resolves case-insensitively on case-sensitive
-file systems by directory listing, because the data files use mixed case (`Images/`, `IMAGES/`,
-`.ILB`, `.ilb`).
+separators and maps `\` to the platform separator. The stored spelling comes from the directory
+listing on a case-sensitive volume and on a case-insensitive volume. The operating system is not
+the case test. On Windows the physical service keeps the given spelling. The layered service asks
+each Windows directory whether it can hold two spellings, and every other host lists. It still
+picks the ordinal-first name when the caller spelled the other name exactly. A name compare folds
+to Unicode form C and then uses ordinal ignore case, so two canonically equivalent names are one
+name. The process runs with invariant globalization, and the runtime normalizer returns its input
+unchanged, so the fold is the Unicode 17.0.0 form C tables. Turkish dotless i and German sharp s
+follow the .NET ordinal case rule, and that rule can differ from a volume's own folding.
+The data files use mixed case (`Images/`, `IMAGES/`, `.ILB`, `.ilb`).
 
 ## 8. Testing
 

@@ -127,57 +127,60 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
     {
         int damaged = 0;
         RandSeed = GetEngine().StrategicMap.Random(16777215);
-        ArmyEventLog log = new(null, holder: CreationHolder())
-        {
-            ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_holyGroundDamageText)
-        };
-        string holyGroundDamage = AbilityRules.TranslateResourceString(GetEngine(), S: s_holyGroundDamageText);
-        _ = log.ArmyMessages.Add(holyGroundDamage);
-        log.ArmyIcon = 2;
-        log.Player = army.Army.Player;
-        log.ArmyView.Setup(army.Army, selection: 255);
-        Army armyLocal = army.Army;
-        for (int i = 0, last = armyLocal.Units.Count - 1; i <= last; i++)
-        {
-            Troop? troop = armyLocal.Units.GetUnit(i);
-            bool condition = troop.GetAlignment() != Alignment.Unaligned;
-            if (condition)
+        ArmyEventLog log = RefCountedInitialization.Run(
+            () => new ArmyEventLog(null, holder: CreationHolder()),
+            initialize: built =>
             {
-                Alignment alignment = troop.GetAlignment();
-                condition = AlignmentTables.PureEvilAlignments.Contains(alignment.ToFlag());
-            }
-
-            if (condition && !troop.GetAbilityEnabled(AbilityId.Flying))
+                built.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_holyGroundDamageText);
+            });
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
+        {
+            string holyGroundDamage = AbilityRules.TranslateResourceString(GetEngine(), S: s_holyGroundDamageText);
+            _ = log.ArmyMessages.Add(holyGroundDamage);
+            log.ArmyIcon = 2;
+            log.Player = army.Army.Player;
+            log.ArmyView.Setup(army.Army, selection: 255);
+            Army armyLocal = army.Army;
+            for (int i = 0, last = armyLocal.Units.Count - 1; i <= last; i++)
             {
-                int damage = troop.ExecuteDamageRole(3, damage: 4, damageTypes: DamageTypes.Holy);
-                if (damage > troop.GetHitPoints())
+                Troop? troop = armyLocal.Units.GetUnit(i);
+                bool condition = troop.GetAlignment() != Alignment.Unaligned;
+                if (condition)
                 {
-                    damage = troop.GetHitPoints();
+                    Alignment alignment = troop.GetAlignment();
+                    condition = AlignmentTables.PureEvilAlignments.Contains(alignment.ToFlag());
                 }
 
-                if (damage != 0)
+                if (condition && !troop.GetAbilityEnabled(AbilityId.Flying))
                 {
-                    troop.SetHitPoints((sbyte)(troop.GetHitPoints() - damage));
-                    damaged += 1;
+                    int damage = troop.ExecuteDamageRole(3, damage: 4, damageTypes: DamageTypes.Holy);
+                    if (damage > troop.GetHitPoints())
+                    {
+                        damage = troop.GetHitPoints();
+                    }
+
+                    if (damage != 0)
+                    {
+                        troop.SetHitPoints((sbyte)(troop.GetHitPoints() - damage));
+                        damaged += 1;
+                    }
+
+                    log.DamageValues.Add(damage.TruncateToByte());
+                    log.DamageTypes.Add(((int)DamageType.Holy).TruncateToByte());
                 }
-
-                log.DamageValues.Add(damage.TruncateToByte());
-                log.DamageTypes.Add(((int)DamageType.Holy).TruncateToByte());
+                else
+                {
+                    log.DamageValues.Add(0);
+                    log.DamageTypes.Add(((int)DamageType.NonSpecific).TruncateToByte());
+                }
             }
-            else
+
+            log.ValidateGameOver();
+            if (damaged != 0)
             {
-                log.DamageValues.Add(0);
-                log.DamageTypes.Add(((int)DamageType.NonSpecific).TruncateToByte());
+                EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: log.Player, execute: true);
             }
-        }
-
-        log.ValidateGameOver();
-        if (damaged != 0)
-        {
-            EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, x: HexX, log: log, player: log.Player, execute: true);
-        }
-
-        _ = log.Release();
+        });
         army.Army.Validate();
     }
 

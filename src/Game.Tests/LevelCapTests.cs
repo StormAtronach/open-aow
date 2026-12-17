@@ -182,7 +182,7 @@ public sealed class LevelCapTests(ITestOutputHelper output)
         }
     }
 
-    [InstalledFact]
+    [InstalledFact("Release/Unitres.pfs", "Release/Spells.pfs", "Release/Release.hss", "Release/HEROES.PFS")]
     public void ShippedUnitsSpellsAndCitiesStayInside1To4()
     {
         // The fixture enlists the engine's start classes. A unit child is created from the game

@@ -96,7 +96,24 @@ internal sealed class HeadlessHost : IRtlHost, IDialogService, IClock, IShellSer
 internal sealed class RunFiles(string gameRoot, string runDirectory, string? inputFile = null) : IFileSystem
 {
     private readonly LayeredFileSystem _files = new(gameRoot, userDirectory: runDirectory);
-    private readonly string? _input = inputFile is null ? null : Path.GetFullPath(inputFile);
+    private readonly string? _input = inputFile is null ? null : CanonicalInput(inputFile);
+
+    // The input file is canonicalized once, where it enters. A later query in
+    // another spelling of that path is the same file. A query whose lexical
+    // form already matches does not walk the path again. The final link is not
+    // followed, so a different final name is a different file and is not walked.
+    private static string CanonicalInput(string inputFile)
+    {
+        string full = Path.GetFullPath(inputFile);
+        try
+        {
+            return PhysicalFileSystem.Canonical(full, followFinalLink: false);
+        }
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
+        {
+            return full;
+        }
+    }
 
     private bool IsInput(string path)
     {
@@ -107,13 +124,27 @@ internal sealed class RunFiles(string gameRoot, string runDirectory, string? inp
 
         try
         {
-            return Path.IsPathFullyQualified(path) && string.Equals(Path.GetFullPath(path), _input, comparisonType: StringComparison.OrdinalIgnoreCase);
+            if (!Path.IsPathFullyQualified(path))
+            {
+                return false;
+            }
+
+            string full = Path.GetFullPath(path);
+            return string.Equals(full, _input, comparisonType: StringComparison.OrdinalIgnoreCase)
+                || (SameFinalName(full, _input)
+                    && string.Equals(PhysicalFileSystem.Canonical(full, followFinalLink: false), _input, comparisonType: StringComparison.OrdinalIgnoreCase));
         }
-        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
         {
             return false;
         }
     }
+
+    private static bool SameFinalName(string left, string right)
+        => string.Equals(
+            PhysicalFileSystem.FormC(Path.GetFileName(left)),
+            PhysicalFileSystem.FormC(Path.GetFileName(right)),
+            comparisonType: StringComparison.OrdinalIgnoreCase);
 
     public string? AutoSaveTarget { get; set; }
     public string CurrentDirectory => _files.CurrentDirectory;

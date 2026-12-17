@@ -5,6 +5,7 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
@@ -90,34 +91,37 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                     result = ArmyHexSprite.Army.Units.IndexOfId(fUnitIdsItem) != -1;
                 }
 
-                MoveControlSettings settings = new(null) { Holder = CreationHolder() };
-                settings.SetupArmy(ArmyHexSprite, Selection);
-                settings.Mode |= MoveModes.AI;
-                // A human move is checked on explored terrain only. A CPU move is not. A driven
-                // human is checked the way a CPU seat is.
-                StrategicMap strategicMap = GetEngine().StrategicMap;
-                if (!HeadlessHooks.HandSeatToAI(strategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).PlayerType) && strategicMap.ExplorationEnabled)
+                MoveControlSettings settings = RefCountedInitialization.Run(
+                    () => new MoveControlSettings(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
                 {
-                    settings.Mode |= MoveModes.ExploredTerrainOnly;
-                }
-
-                result = result && strategicMap.MoveControl.ValidPath(settings, Path);
-                result = result && ArmyHexSprite.Army.Player == _player;
-                sbyte targetPlayer = (sbyte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.MapContainer.GetField(Target.X, Target.Y, Target.MapLevel).GetPlayer());
-                result = result && (targetPlayer == PlayerIdExtensions.ToOriginal(TargetPlayer) || targetPlayer == PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player));
-                if (Mode.Contains(ArmyMoveModes.BuildRoads))
-                {
-                    bool condition = result;
-                    if (condition)
+                    settings.SetupArmy(ArmyHexSprite, Selection);
+                    settings.Mode |= MoveModes.AI;
+                    // A human move is checked on explored terrain only. A CPU move is not. A driven
+                    // human is checked the way a CPU seat is.
+                    StrategicMap strategicMap = GetEngine().StrategicMap;
+                    if (!HeadlessHooks.HandSeatToAI(strategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).PlayerType) && strategicMap.ExplorationEnabled)
                     {
-                        int movePoints = ArmyHexSprite.Army.MovePoints(Selection);
-                        condition = AbilityRules.RoadConstructionCost(_player, Path, movePoints, engine: GetEngine()!) <= GetEngine().StrategicMap.Players.GetPlayers(_player).Gems;
+                        settings.Mode |= MoveModes.ExploredTerrainOnly;
                     }
 
-                    result = condition;
-                }
+                    result = result && strategicMap.MoveControl.ValidPath(settings, Path);
+                    result = result && ArmyHexSprite.Army.Player == _player;
+                    sbyte targetPlayer = (sbyte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.MapContainer.GetField(Target.X, Target.Y, Target.MapLevel).GetPlayer());
+                    result = result && (targetPlayer == PlayerIdExtensions.ToOriginal(TargetPlayer) || targetPlayer == PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player));
+                    if (Mode.Contains(ArmyMoveModes.BuildRoads))
+                    {
+                        bool condition = result;
+                        if (condition)
+                        {
+                            int movePoints = ArmyHexSprite.Army.MovePoints(Selection);
+                            condition = AbilityRules.RoadConstructionCost(_player, Path, movePoints, engine: GetEngine()!) <= GetEngine().StrategicMap.Players.GetPlayers(_player).Gems;
+                        }
 
-                _ = settings.Release();
+                        result = condition;
+                    }
+                });
             }
         }
 

@@ -67,8 +67,8 @@ public sealed partial class PasswordDialog(UIContext ui) : UIModule(ui)
     {
         dialog.Reset();
         dialog._done = done;
+        _ = eventValue.AddRef();
         dialog._passwordEvent = eventValue;
-        _ = dialog._passwordEvent.AddRef();
         PasswordEventLog log = dialog._passwordEvent;
         dialog.TitleLabel.Text = log.Title;
         dialog.PasswordLabel.Text = log.Prompt;

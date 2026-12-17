@@ -2,6 +2,7 @@
 // Translated from MainAG.pas.
 using Aow.Engine.Nodes;
 
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 
@@ -26,16 +27,17 @@ public class PassiveAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 {
                     GroupBehavior randomGroupBehavior = GetEngine().StrategicMap.Players.GetPlayers(Group.Player).AIControl.GetRandomGroupBehavior();
                     AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior: randomGroupBehavior);
-                    for (int i = Group.Units.Count - 1; i >= 0; i--)
+                    RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
                     {
-                        Troop? troop = Group.Units.GetUnit(i);
-                        if (selector.Defenders.IndexOf(troop) == -1)
+                        for (int i = Group.Units.Count - 1; i >= 0; i--)
                         {
-                            _ = group.AddUnit(troop);
+                            Troop? troop = Group.Units.GetUnit(i);
+                            if (selector.Defenders.IndexOf(troop) == -1)
+                            {
+                                _ = group.AddUnit(troop);
+                            }
                         }
-                    }
-
-                    _ = group.Release();
+                    });
                 }
 
                 if (selector.DefenseLocation != MapCoordinate.None)

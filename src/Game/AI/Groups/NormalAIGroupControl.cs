@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from BehaviorAG.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 
@@ -15,33 +16,37 @@ public class NormalAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(own
         switch (State)
         {
             case 0:
-                AIGroupDefenseControl defense = new(null)
-                {
-                    Holder = CreationHolder(),
-                    DefendMode = AIGroupDefenseControl.GroupDefendMode.Split
-                };
-                ActivatePlugin(defense);
-                _ = defense.Release();
+                AIGroupDefenseControl defense = RefCountedInitialization.Run(
+                    () => new AIGroupDefenseControl(null)
+                    {
+                        DefendMode = AIGroupDefenseControl.GroupDefendMode.Split
+                    },
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(defense, handOff: () => ActivatePlugin(defense));
                 State += 1;
                 break;
             case 1:
                 if (Group.Units.Count > 0)
                 {
                     Targets.Clear();
-                    AIGroupTargetFinder finder = new(null) { Holder = CreationHolder() };
-                    _ = finder.Setup(this);
-                    if (Group.Transporter is null)
+                    AIGroupTargetFinder finder = RefCountedInitialization.Run(
+                        () => new AIGroupTargetFinder(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
                     {
-                        Troop? availableTransporter = FindAvailableTransporter();
-                        finder.Selector.SetTransporter(availableTransporter);
-                    }
-                    else
-                    {
-                        finder.Selector.SetTransporter(Group.Transporter);
-                    }
+                        _ = finder.Setup(this);
+                        if (Group.Transporter is null)
+                        {
+                            Troop? availableTransporter = FindAvailableTransporter();
+                            finder.Selector.SetTransporter(availableTransporter);
+                        }
+                        else
+                        {
+                            finder.Selector.SetTransporter(Group.Transporter);
+                        }
 
-                    ActivatePlugin(finder);
-                    _ = finder.Release();
+                        ActivatePlugin(finder);
+                    });
                     State += 1;
                 }
                 else
@@ -53,10 +58,14 @@ public class NormalAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(own
             case 2:
                 if (Targets.Count != 0)
                 {
-                    AIRecruitmentGroupFinder recruitment = new(null) { Holder = CreationHolder() };
-                    _ = recruitment.Setup(this);
-                    ActivatePlugin(recruitment);
-                    _ = recruitment.Release();
+                    AIRecruitmentGroupFinder recruitment = RefCountedInitialization.Run(
+                        () => new AIRecruitmentGroupFinder(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(recruitment, handOff: () =>
+                    {
+                        _ = recruitment.Setup(this);
+                        ActivatePlugin(recruitment);
+                    });
                     State += 1;
                 }
                 else
@@ -69,10 +78,14 @@ public class NormalAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(own
                 if (Targets.Count != 0)
                 {
                     ProductionLocations.Clear();
-                    AIProductionLocationFinder production = new(null) { Holder = CreationHolder() };
-                    _ = production.Setup(this);
-                    ActivatePlugin(production);
-                    _ = production.Release();
+                    AIProductionLocationFinder production = RefCountedInitialization.Run(
+                        () => new AIProductionLocationFinder(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(production, handOff: () =>
+                    {
+                        _ = production.Setup(this);
+                        ActivatePlugin(production);
+                    });
                     State += 1;
                 }
                 else
@@ -102,10 +115,14 @@ public class NormalAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(own
             case 5:
                 if (TargetSelector.TargetStatus == AIGroupTargetingStatus.TargetConquered)
                 {
-                    AIGroupRazeControl raze = new(null) { Holder = CreationHolder() };
-                    _ = raze.Setup(this);
-                    ActivatePlugin(raze);
-                    _ = raze.Release();
+                    AIGroupRazeControl raze = RefCountedInitialization.Run(
+                        () => new AIGroupRazeControl(null),
+                        initialize: built => built.Holder = CreationHolder());
+                    RefCountedInitialization.HandOffAndRelease(raze, handOff: () =>
+                    {
+                        _ = raze.Setup(this);
+                        ActivatePlugin(raze);
+                    });
                     State = 6;
                 }
                 else
@@ -134,10 +151,14 @@ public class NormalAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(own
 
                 break;
             case 10:
-                AIGroupDefendTargetSelector defend = new(null) { Holder = CreationHolder() };
-                _ = defend.Setup(this);
-                ActivatePlugin(defend);
-                _ = defend.Release();
+                AIGroupDefendTargetSelector defend = RefCountedInitialization.Run(
+                    () => new AIGroupDefendTargetSelector(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(defend, handOff: () =>
+                {
+                    _ = defend.Setup(this);
+                    ActivatePlugin(defend);
+                });
                 State = 11;
                 break;
             case 11:

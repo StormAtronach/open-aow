@@ -402,35 +402,45 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 case CombatSideIndex.Attacker:
                     if (!_attacker.GetLocked())
                     {
-                        result = new StrikeCombatAction(null) { Holder = Creator.CreationHolder() };
-                        if (Creator is IMeleeStrikeHolder holder)
+                        result = new StrikeCombatAction(null);
+                        _ = RefCountedInitialization.Run(result, initialize: hold =>
                         {
-                            holder.HoldStrike(result);
-                        }
+                            result.Holder = Creator.CreationHolder();
+                            if (Creator is IMeleeStrikeHolder holder)
+                            {
+                                holder.HoldStrike(result);
+                                hold.HandOff();
+                            }
 
-                        int damage = _attacker.GetDamage();
-                        int attack = _attacker.GetAttack();
-                        result.Generate(_attacker, target: _defender, attack: (attack + strike.AttackBonus).TruncateToSByte(), damage: (damage + strike.DamageBonus).TruncateToSByte(), damageTypes: AttackerDamageTypes);
-                        if (_attacker.GetAbilityEnabled(AbilityId.LifeStealing))
-                        {
-                            result.StrikeMode |= StrikeModes.LifeStealing;
-                        }
+                            int damage = _attacker.GetDamage();
+                            int attack = _attacker.GetAttack();
+                            result.Generate(_attacker, target: _defender, attack: (attack + _strikes[index].AttackBonus).TruncateToSByte(), damage: (damage + _strikes[index].DamageBonus).TruncateToSByte(), damageTypes: AttackerDamageTypes);
+                            if (_attacker.GetAbilityEnabled(AbilityId.LifeStealing))
+                            {
+                                result.StrikeMode |= StrikeModes.LifeStealing;
+                            }
+                        });
                     }
 
                     break;
                 case CombatSideIndex.Defender:
                     if (!_defender.GetLocked())
                     {
-                        result = new StrikeCombatAction(null) { Holder = Creator.CreationHolder() };
-                        if (Creator is IMeleeStrikeHolder holder)
+                        result = new StrikeCombatAction(null);
+                        _ = RefCountedInitialization.Run(result, initialize: hold =>
                         {
-                            holder.HoldStrike(result);
-                        }
+                            result.Holder = Creator.CreationHolder();
+                            if (Creator is IMeleeStrikeHolder holder)
+                            {
+                                holder.HoldStrike(result);
+                                hold.HandOff();
+                            }
 
-                        result.SetDefensive(true);
-                        int damage = _defender.GetDamage();
-                        int attack = _defender.GetAttack();
-                        result.Generate(_defender, target: _attacker, attack: (attack + strike.AttackBonus).TruncateToSByte(), damage: (damage + strike.DamageBonus).TruncateToSByte(), damageTypes: _defenderDamageTypes);
+                            result.SetDefensive(true);
+                            int damage = _defender.GetDamage();
+                            int attack = _defender.GetAttack();
+                            result.Generate(_defender, target: _attacker, attack: (attack + _strikes[index].AttackBonus).TruncateToSByte(), damage: (damage + _strikes[index].DamageBonus).TruncateToSByte(), damageTypes: _defenderDamageTypes);
+                        });
                     }
 
                     break;

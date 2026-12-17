@@ -265,7 +265,7 @@ public sealed class SetupHostTests
 
     // ValidateSendMap sends the map image to the remote player whose copy is invalid, and the
     // stream dies on the send. The map file is the installed save staged in the fixture root.
-    [InstalledFact]
+    [PlayedSaveFact]
     public void ValidateSendMapSendsTheMapImage()
     {
         string mapName = "islands.asg";

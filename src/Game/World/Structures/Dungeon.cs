@@ -110,33 +110,37 @@ public partial class Dungeon : ExplorationSite
         if (combatResult is CombatResult.Victory or CombatResult.NoDefenders)
         {
             ArmyHexSprite army = Owner.GetArmyHexSprite();
-            PrisonersJoinEventLog log = new(null, holder: CreationHolder())
+            PrisonersJoinEventLog log = RefCountedInitialization.Run(
+                () => new PrisonersJoinEventLog(null, holder: CreationHolder()),
+                initialize: built =>
+                {
+                    built.Location = new MapCoordinate(HexX, HexY, HexLevel);
+                    built.Player = army.Army.Player;
+                    built.Selection = 255;
+                    built.Gold = 0;
+                    built.JoinMode = JoinMode.Default;
+                    built.FirstUnitId = Prisoners.Units.GetUnit(0).UnitId;
+                });
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
             {
-                Location = new MapCoordinate(HexX, HexY, HexLevel),
-                Player = army.Army.Player,
-                Selection = 255,
-                Gold = 0,
-                JoinMode = JoinMode.Default,
-                FirstUnitId = Prisoners.Units.GetUnit(0).UnitId
-            };
-            foreach (Troop? troop in Prisoners.Units)
-            {
-                log.UnitIds.Add(troop.UnitId);
-            }
+                foreach (Troop? troop in Prisoners.Units)
+                {
+                    log.UnitIds.Add(troop.UnitId);
+                }
 
-            if (Prisoners.Units.Count == 1)
-            {
-                string liberatePrisonerMessage = AbilityRules.TranslateResourceString(GetEngine(), S: s_liberatePrisonerMessageText);
-                log.JoinMessage.Text = liberatePrisonerMessage;
-            }
-            else
-            {
-                string liberatePrisonersMessage = AbilityRules.TranslateResourceString(GetEngine(), S: s_liberatePrisonersMessageText);
-                log.JoinMessage.Text = liberatePrisonersMessage;
-            }
+                if (Prisoners.Units.Count == 1)
+                {
+                    string liberatePrisonerMessage = AbilityRules.TranslateResourceString(GetEngine(), S: s_liberatePrisonerMessageText);
+                    log.JoinMessage.Text = liberatePrisonerMessage;
+                }
+                else
+                {
+                    string liberatePrisonersMessage = AbilityRules.TranslateResourceString(GetEngine(), S: s_liberatePrisonersMessageText);
+                    log.JoinMessage.Text = liberatePrisonersMessage;
+                }
 
-            _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
-            _ = log.Release();
+                _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+            });
         }
     }
 
@@ -166,56 +170,59 @@ public partial class Dungeon : ExplorationSite
     // Dungeon.pas:178
     public void LiberatePrisoners(PlayerId? player)
     {
-        LocationTextEventLog locationLog = new(null, holder: CreationHolder())
-        {
-            Player = GetPlayer()
-        };
-        string name = GetName();
-        locationLog.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_exploredFormat), args: [name]);
-        locationLog.SetLocation(level: HexLevel, y: HexY, x: HexX);
-        EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, log: locationLog, player: player, x: HexX, execute: false);
-        _ = locationLog.Release();
-        ArmyInfoEventLog armyLog = new(null, holder: CreationHolder());
-        armyLog.ArmyView.Setup(Prisoners, selection: 255);
-        int hexX = HexX;
-        armyLog.ArmyView.Location = armyLog.ArmyView.Location with { X = (sbyte)hexX };
-        int hexY3 = HexY;
-        armyLog.ArmyView.Location = armyLog.ArmyView.Location with { Y = (sbyte)hexY3 };
-        int hexLevel3 = HexLevel;
-        armyLog.ArmyView.Location = armyLog.ArmyView.Location with { MapLevel = (sbyte)hexLevel3 };
-        armyLog.Selection = 255;
-        armyLog.Player = GetPlayer();
-        armyLog.Title = AbilityRules.TranslateResourceString(GetEngine(), S: PrisonerLiberationText);
-        armyLog.Description = "";
-        Hero? hero = Prisoners.Hero(255, types: HeroTypes.Hero);
-        if (hero is null)
-        {
-            if (Prisoners.Units.Count == 1)
+        LocationTextEventLog locationLog = RefCountedInitialization.Run(
+            () => new LocationTextEventLog(null, holder: CreationHolder()),
+            initialize: built =>
             {
-                armyLog.Text = AbilityRules.TranslateResourceString(GetEngine(), S: s_onePrisonerLiberatedText);
-                string name2 = GetEngine().StrategicMap.Players.GetPlayers(player).GetName();
-                string format = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_afterLiberationOneUnitJoinedForcesFormat), args: [name2]);
-                armyLog.Messages.Text = format;
+                built.Player = GetPlayer();
+                string name = GetName();
+                built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_exploredFormat), args: [name]);
+                built.SetLocation(level: HexLevel, y: HexY, x: HexX);
+            });
+        RefCountedInitialization.HandOffAndRelease(locationLog, handOff: () => EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, log: locationLog, player: player, x: HexX, execute: false));
+        ArmyInfoEventLog armyLog = new(null, holder: CreationHolder());
+        RefCountedInitialization.HandOffAndRelease(armyLog, handOff: () =>
+        {
+            armyLog.ArmyView.Setup(Prisoners, selection: 255);
+            int hexX = HexX;
+            armyLog.ArmyView.Location = armyLog.ArmyView.Location with { X = (sbyte)hexX };
+            int hexY3 = HexY;
+            armyLog.ArmyView.Location = armyLog.ArmyView.Location with { Y = (sbyte)hexY3 };
+            int hexLevel3 = HexLevel;
+            armyLog.ArmyView.Location = armyLog.ArmyView.Location with { MapLevel = (sbyte)hexLevel3 };
+            armyLog.Selection = 255;
+            armyLog.Player = GetPlayer();
+            armyLog.Title = AbilityRules.TranslateResourceString(GetEngine(), S: PrisonerLiberationText);
+            armyLog.Description = "";
+            Hero? hero = Prisoners.Hero(255, types: HeroTypes.Hero);
+            if (hero is null)
+            {
+                if (Prisoners.Units.Count == 1)
+                {
+                    armyLog.Text = AbilityRules.TranslateResourceString(GetEngine(), S: s_onePrisonerLiberatedText);
+                    string name2 = GetEngine().StrategicMap.Players.GetPlayers(player).GetName();
+                    string format = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_afterLiberationOneUnitJoinedForcesFormat), args: [name2]);
+                    armyLog.Messages.Text = format;
+                }
+                else
+                {
+                    int count = Prisoners.Units.Count;
+                    armyLog.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_prisonersLiberatedFormat), args: [count.ToString(CultureInfo.InvariantCulture)]);
+                    int fPrisonersCount = Prisoners.Units.Count;
+                    string name2 = GetEngine().StrategicMap.Players.GetPlayers(player).GetName();
+                    string format = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_afterLiberationUnitsJoinedForcesFormat), args: [fPrisonersCount, name2]);
+                    armyLog.Messages.Text = format;
+                }
             }
             else
             {
-                int count = Prisoners.Units.Count;
-                armyLog.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_prisonersLiberatedFormat), args: [count.ToString(CultureInfo.InvariantCulture)]);
-                int fPrisonersCount = Prisoners.Units.Count;
+                armyLog.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_liberatedFormat), args: [hero.HeroName]);
                 string name2 = GetEngine().StrategicMap.Players.GetPlayers(player).GetName();
-                string format = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_afterLiberationUnitsJoinedForcesFormat), args: [fPrisonersCount, name2]);
+                string format = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_afterLiberationJoinedForcesFormat), args: [hero.HeroName, name2]);
                 armyLog.Messages.Text = format;
             }
-        }
-        else
-        {
-            armyLog.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_liberatedFormat), args: [hero.HeroName]);
-            string name2 = GetEngine().StrategicMap.Players.GetPlayers(player).GetName();
-            string format = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_afterLiberationJoinedForcesFormat), args: [hero.HeroName, name2]);
-            armyLog.Messages.Text = format;
-        }
-        EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, log: armyLog, player: null, x: HexX, execute: false);
-        _ = armyLog.Release();
+            EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, log: armyLog, player: null, x: HexX, execute: false);
+        });
         ArmyHexSprite army = new(null) { Holder = CreationHolder() };
         using (army.Army.BeginUpdate())
         {

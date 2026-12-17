@@ -39,7 +39,7 @@ public static class FileSearch
                 .OrderBy(entry => entry.Name.ToUpperInvariant(), comparer: StringComparer.Ordinal)
                 .ThenBy(entry => entry.Name, comparer: StringComparer.Ordinal)];
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or ArgumentException or NotSupportedException or PathTooLongException or OverflowException)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             return [];

@@ -2,7 +2,7 @@
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
-
+using Aow.Game.Combat;
 using Aow.Game.Units;
 
 namespace Aow.Game.AI.Groups;
@@ -13,11 +13,19 @@ public class AIGroupDefenseControl : AIGroupTask
     // AIGroup.pas:1807
     public AIGroupDefenseControl(CustomNode? owner) : base(owner)
     {
-        _selector = new GroupDefenseSelector(this);
-        // AIGroup.pas:1811. AoWEPACK.dpl 0x55739F70 holds 0x05 (Produce | OptimizeLocation).
-        _mode = Modes.Produce | Modes.OptimizeLocation;
-        DefendMode = GroupDefendMode.Wait;
-        State = 0;
+        try
+        {
+            _selector = new GroupDefenseSelector(this);
+            // AIGroup.pas:1811. AoWEPACK.dpl 0x55739F70 holds 0x05 (Produce | OptimizeLocation).
+            _mode = Modes.Produce | Modes.OptimizeLocation;
+            DefendMode = GroupDefendMode.Wait;
+            State = 0;
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
     }
 
     [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
@@ -68,7 +76,10 @@ public class AIGroupDefenseControl : AIGroupTask
                     switch (DefendMode)
                     {
                         case GroupDefendMode.Split:
-                            UnitUserList units = new(null) { Holder = CreationHolder() };
+                            UnitUserList units = new(null)
+                            {
+                                Holder = CreationHolder()
+                            };
                             {
                                 AIGroupControl aiGroupControl = GroupControl;
                                 _ = _selector.GetDefenders(aiGroupControl.Group.Player, aiGroupControl.Location.X, aiGroupControl.Location.Y, L: aiGroupControl.Location.MapLevel, units);
@@ -79,9 +90,11 @@ public class AIGroupDefenseControl : AIGroupTask
                             if (index == -1)
                             {
                                 group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(GroupControl.Group.Player, relation: GroupControl.Group.IndependentRelation, behavior: GroupBehavior.Passive);
-                                _ = group.AddUnits(_selector.Defenders.Units);
-                                _ = group.SetupTarget(GroupControl.Location, movePoints: 0, targetType: AIGroupTargetStatus.None, mode: 2, transporterId: -1, gold: 0, mana: 0);
-                                _ = group.Release();
+                                RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
+                                {
+                                    _ = group.AddUnits(_selector.Defenders.Units);
+                                    _ = group.SetupTarget(GroupControl.Location, movePoints: 0, targetType: AIGroupTargetStatus.None, mode: 2, transporterId: -1, gold: 0, mana: 0);
+                                });
                             }
                             else
                             {

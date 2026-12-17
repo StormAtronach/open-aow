@@ -49,15 +49,37 @@ public sealed class FilesAndStreamsTests
             // twins sit inside Inner and the asserted part is the intermediate
             // one, with a tail that does not exist, so the exact hit in the
             // walk decides and the result holds in any listing order. On a
-            // case-insensitive volume the two creates name one folder and the
-            // exact hit still gives that folder.
+            // case-insensitive volume the two creates name one folder, and
+            // every spelling returns the case that folder has on disk.
             _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner", "Twin"));
             _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner", "twin"));
-            Assert.Equal(Path.Combine(mixed, "twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\twin\NewFile.txt"));
-            Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\Twin\NewFile.txt"));
-            // A third spelling over the two twins takes the ordinal-first one,
-            // as the layered host does.
-            Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\TWIN\NewFile.txt"));
+            int twinCount = 0;
+            string? storedTwin = null;
+            foreach (string entry in Directory.EnumerateFileSystemEntries(Path.Combine(root, "MiXeD", "Inner")))
+            {
+                string? name = Path.GetFileName(entry);
+                if (name is not null && name.Equals("twin", comparisonType: StringComparison.OrdinalIgnoreCase))
+                {
+                    twinCount++;
+                    storedTwin = name;
+                }
+            }
+
+            if (twinCount == 1 && storedTwin is string stored)
+            {
+                Assert.Equal(Path.Combine(mixed, stored, "NewFile.txt"), files.ExpandPath(@"mixed\inner\twin\NewFile.txt"));
+                Assert.Equal(Path.Combine(mixed, stored, "NewFile.txt"), files.ExpandPath(@"mixed\inner\Twin\NewFile.txt"));
+                Assert.Equal(Path.Combine(mixed, stored, "NewFile.txt"), files.ExpandPath(@"mixed\inner\TWIN\NewFile.txt"));
+            }
+            else
+            {
+                Assert.Equal(2, twinCount);
+                Assert.Equal(Path.Combine(mixed, "twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\twin\NewFile.txt"));
+                Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\Twin\NewFile.txt"));
+                // A third spelling over the two twins takes the ordinal-first one,
+                // as the layered host does.
+                Assert.Equal(Path.Combine(mixed, "Twin", "NewFile.txt"), files.ExpandPath(@"mixed\inner\TWIN\NewFile.txt"));
+            }
 
             // A folder with no read permission keeps the given spelling and the
             // probe returns instead of throwing.
@@ -74,6 +96,134 @@ public sealed class FilesAndStreamsTests
                 File.SetUnixFileMode(locked, mode: UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
             }
         }
+    }
+
+    // The listing is the case source. An exact spelling wins. A spelling that
+    // matches only by ignoring case takes the ordinal-first stored name. A
+    // missing part keeps the spelling the caller gave. The test passes the
+    // listing in, so Windows, Linux, macOS and a case-sensitive or
+    // case-insensitive volume follow one rule.
+    [Fact]
+    public void ListedNameTakesTheStoredSpellingFromTheListing()
+    {
+        Assert.Equal("File.TXT", PhysicalFileSystem.ListedName("file.txt", names: ["File.TXT"]));
+        Assert.Equal("File.TXT", PhysicalFileSystem.ListedName("File.TXT", names: ["File.TXT"]));
+        Assert.Equal("twin", PhysicalFileSystem.ListedName("twin", names: ["Twin", "twin"]));
+        Assert.Equal("Twin", PhysicalFileSystem.ListedName("Twin", names: ["twin", "Twin"]));
+        // 'T' precedes 't' in ordinal order, so Twin is the stored twin of TWIN.
+        Assert.Equal("Twin", PhysicalFileSystem.ListedName("TWIN", names: ["twin", "Twin"]));
+        Assert.Equal("Twin", PhysicalFileSystem.ListedName("TWIN", names: ["Twin", "twin"]));
+        Assert.Equal("NewFile.txt", PhysicalFileSystem.ListedName("NewFile.txt", names: ["File.TXT"]));
+        Assert.Equal("File.TXT", PhysicalFileSystem.ListedName("file.txt", names: [null, "File.TXT"]));
+    }
+
+    // A precomposed Latin-1 letter and the same letter with one combining mark
+    // are one name. The compare composes that pair, then uses the ordinal rule.
+    // Ordinal ignore case stays the case rule.
+    [Fact]
+    public void ListedNameFoldsPrecomposedAndDecomposedAccentedLetters()
+    {
+        string composed = "caf\u00e9.txt";
+        string decomposed = "cafe\u0301.txt";
+        Assert.Equal(decomposed, PhysicalFileSystem.ListedName(composed, names: [decomposed]));
+        Assert.Equal(composed, PhysicalFileSystem.ListedName(decomposed, names: [composed]));
+        Assert.Equal(decomposed, PhysicalFileSystem.ListedName("CAF\u00c9.txt", names: [decomposed]));
+        Assert.Equal("caf\u00e9.txt", PhysicalFileSystem.ListedName("caf\u00e9.txt", names: ["cafe\u0301.txt", "caf\u00e9.txt"]));
+    }
+
+    // Unicode canonical equivalents are one name. The pairs are the ones a
+    // normalization-insensitive volume stores as one file: a letter outside
+    // Latin-1, a Hangul syllable, and a two-mark sequence whose marks are not
+    // in canonical order. U+00F8 has no canonical decomposition in Unicode, so
+    // o followed by U+0338 stays a different name.
+    [Fact]
+    public void ListedNameFoldsCanonicalEquivalents()
+    {
+        AssertFold(composed: "\u0105", decomposed: "a\u0328");
+        AssertFold(composed: "\u03AC", decomposed: "\u03B1\u0301");
+        AssertFold(composed: "\u0451", decomposed: "\u0435\u0308");
+        AssertFold(composed: "\u1EBF", decomposed: "e\u0302\u0301");
+        AssertFold(composed: "\uD55C", decomposed: "\u1112\u1161\u11AB");
+        string reordered = "\u0044\u0307\u0323";
+        string ordered = "\u0044\u0323\u0307";
+        string foldedMarks = "\u1E0C\u0307";
+        Assert.Equal(foldedMarks, PhysicalFileSystem.FormC(reordered));
+        Assert.Equal(foldedMarks, PhysicalFileSystem.FormC(ordered));
+        Assert.Equal(ordered, PhysicalFileSystem.ListedName(reordered, names: [ordered]));
+        Assert.Equal(foldedMarks, PhysicalFileSystem.ListedName(reordered, names: [foldedMarks]));
+        Assert.NotEqual(PhysicalFileSystem.FormC("\u00F8"), PhysicalFileSystem.FormC("o\u0338"));
+        Assert.Equal("\u00F8", PhysicalFileSystem.ListedName("\u00F8", names: ["o\u0338"]));
+        Assert.Equal("o\u0338", PhysicalFileSystem.ListedName("o\u0338", names: ["\u00F8"]));
+    }
+
+    [Fact]
+    public void HostNameComparerTreatsCanonicalEquivalentsAsOneName()
+    {
+        HostNameComparer comparer = HostNameComparer.OrdinalIgnoreCase;
+        Dictionary<string, int> names = [with(comparer)];
+        names["a\u0328"] = 1;
+        Assert.Equal(1, names["\u0105"]);
+        Assert.True(comparer.Equals("\u03B1\u0301", "\u03AC"));
+        Assert.True(comparer.Equals("\u0435\u0308", "\u0451"));
+        Assert.True(comparer.Equals("e\u0302\u0301", "\u1EBF"));
+        Assert.True(comparer.Equals("\u1112\u1161\u11AB", "\uD55C"));
+        Assert.True(comparer.Equals("\u0044\u0307\u0323", "\u1E0C\u0307"));
+        Assert.Equal(comparer.GetHashCode("a\u0328"), comparer.GetHashCode("\u0105"));
+        Assert.False(comparer.Equals("\u00F8", "o\u0338"));
+    }
+
+    private static void AssertFold(string composed, string decomposed)
+    {
+        Assert.Equal(composed, PhysicalFileSystem.FormC(decomposed));
+        Assert.Equal(composed, PhysicalFileSystem.FormC(composed));
+        Assert.Equal(decomposed, PhysicalFileSystem.ListedName(composed, names: [decomposed]));
+        Assert.Equal(composed, PhysicalFileSystem.ListedName(decomposed, names: [composed]));
+    }
+
+    // Off Windows the listing is the spelling ExpandPath returns. A file stored
+    // under the decomposed name comes back under that name when the query uses
+    // the composed letter. Windows keeps the given spelling, which is the
+    // physical rule, so this fact checks that spelling there.
+    [Fact]
+    public void ExpandPathReturnsTheStoredDecomposedSpelling()
+    {
+        using ProbeDirectory directory = new();
+        string decomposed = "a\u0328.txt";
+        string composed = "\u0105.txt";
+        File.WriteAllText(Path.Combine(directory.Root, decomposed), contents: "x");
+        string? stored = null;
+        foreach (string entry in Directory.EnumerateFileSystemEntries(directory.Root))
+        {
+            stored = Path.GetFileName(entry);
+        }
+
+        IFileSystem files = new PhysicalFileSystem();
+        _ = files.SetCurrentDirectory(directory.Root);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal(Path.GetFullPath(composed), files.ExpandPath(composed));
+            return;
+        }
+
+        Assert.Equal(decomposed, stored);
+        Assert.Equal(Path.Combine(directory.Root, decomposed), files.ExpandPath(composed));
+    }
+
+    // Windows keeps the given spelling, so this fact skips there. A host whose
+    // volume stores both spellings skips with that reason. On a case-insensitive
+    // volume the three spellings come back as the one name the directory stores.
+    [CaseInsensitiveVolumeFact]
+    public void ExpandPathReturnsTheStoredCaseOnACaseInsensitiveVolume()
+    {
+        using ProbeDirectory directory = new();
+        string root = directory.Root;
+        _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner"));
+        File.WriteAllText(Path.Combine(root, "MiXeD", "Inner", "File.TXT"), contents: "x");
+        IFileSystem files = new PhysicalFileSystem();
+        _ = files.SetCurrentDirectory(root);
+        string stored = Path.Combine(root, "MiXeD", "Inner", "File.TXT");
+        Assert.Equal(stored, files.ExpandPath(@"mixed\inner\file.txt"));
+        Assert.Equal(stored, files.ExpandPath(@"MIXED\INNER\FILE.TXT"));
     }
 
     [Fact]

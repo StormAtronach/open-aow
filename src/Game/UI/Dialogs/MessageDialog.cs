@@ -119,8 +119,8 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     {
         ResetMessageDialog(dialog);
         dialog._done = done;
+        _ = eventValue.AddRef();
         dialog._event = eventValue;
-        _ = dialog._event.AddRef();
         MessageEventLog log = dialog._event;
         dialog.TitleLabel.Text = log.Title;
         switch (log.Layout)

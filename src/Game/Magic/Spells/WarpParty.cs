@@ -2,6 +2,7 @@
 // Translated from GlobalSpells.pas.
 
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
@@ -32,7 +33,7 @@ public class WarpParty : Spell
     {
         string reason = "";
         _ = base.Activate(source);
-        bool result;
+        bool result = false;
         if (CanActivate(source, messageText: ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             // Without an army the source has no party to move.
@@ -41,23 +42,26 @@ public class WarpParty : Spell
                 return false;
             }
 
-            WarpPartyTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-            eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-            eventValue.ArmyId = armyOwner.CreateId(255);
-            MapCoordinate warpLocation = CalculateWarpLocation(armyOwner.GetArmyHexSprite());
-            eventValue.WarpLocation = warpLocation;
-            GetEngine().StrategicMap.SelectedArmy.Unselect();
-            if (eventValue.WarpLocation != MapCoordinate.None)
+            WarpPartyTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new WarpPartyTokenEvent(null),
+                initialize: built => built.Holder = CreationHolder());
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
             {
-                GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-                result = true;
-            }
-            else
-            {
-                result = false;
-            }
-
-            _ = eventValue.Release();
+                eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                eventValue.ArmyId = armyOwner.CreateId(255);
+                MapCoordinate warpLocation = CalculateWarpLocation(armyOwner.GetArmyHexSprite());
+                eventValue.WarpLocation = warpLocation;
+                GetEngine().StrategicMap.SelectedArmy.Unselect();
+                if (eventValue.WarpLocation != MapCoordinate.None)
+                {
+                    GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
+                    result = true;
+                }
+                else
+                {
+                    result = false;
+                }
+            });
         }
         else
         {

@@ -33,8 +33,8 @@ public sealed class UnitSelectionActivation(CustomNode? owner) : AbilityActivati
             _ = (old?.Release());
 
             old = value;
-            UnitSelector = old;
             _ = (old?.AddRef());
+            UnitSelector = old;
         }
     }
 }

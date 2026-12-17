@@ -536,7 +536,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
             ReleaseStrike(failureEnd);
             RunStep(failureEnd, done: ref selectionCleared, body: () =>
             {
-                if (Unit is not null && Unit.GetEnabled())
+                if (TacticalArithmetic.ReadEnabled(Unit, failureEnd))
                 {
                     Unit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.Move);
                     Unit.UnitHexSprite.SelectedAbility = -1;

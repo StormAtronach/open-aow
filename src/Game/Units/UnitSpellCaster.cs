@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
@@ -11,7 +12,18 @@ namespace Aow.Game.Units;
 public partial class UnitSpellCaster : SpellCaster
 {
     // Spells.PAS:859
-    public UnitSpellCaster(CustomNode? owner) : base(owner) => TargetUnits = new UnitUserList(null) { Holder = CreationHolder() };
+    public UnitSpellCaster(CustomNode? owner) : base(owner)
+    {
+        try
+        {
+            TargetUnits = new UnitUserList(null) { Holder = CreationHolder() };
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
+    }
 
     public override SpellCasterView InputView => SpellCasterView.UnitTargets;
 
@@ -95,7 +107,10 @@ public partial class UnitSpellCaster : SpellCaster
             Troop? source = GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId);
             if (source is not null)
             {
-                UnitUserList targets = new(null) { Holder = CreationHolder() };
+                UnitUserList targets = new(null)
+                {
+                    Holder = CreationHolder()
+                };
                 for (int i = 0, last = TargetUnits.Count - 1; i <= last; i++)
                 {
                     if (((1 << i) & SelectionMask) != 0)

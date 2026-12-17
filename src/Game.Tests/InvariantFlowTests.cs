@@ -30,7 +30,7 @@ public sealed class InvariantFlowTests
 {
     // The stored set name takes the Delphi form on every platform, as the
     // startup directory does, and the install guard passes over the session.
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void InstalledSessionStoresTheSetNameInDelphiForm()
     {
         using InstalledSession session = new();
@@ -38,7 +38,7 @@ public sealed class InvariantFlowTests
         Assert.DoesNotContain(expected: '/', collection: session.Engine.HssFileName);
     }
 
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void AcceptingAHeroOfferThroughNegotiateTokenEventKeepsAllInvariants()
     {
         using InstalledSession session = new();
@@ -96,7 +96,7 @@ public sealed class InvariantFlowTests
             restoreState: () => _ = buyer.Heroes.AddChild(hero));
     }
 
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void DisbandingAUnitAndAnArmyThroughDisbandUnitTokenEventKeepsAllInvariants()
     {
         using InstalledSession session = new();
@@ -140,7 +140,7 @@ public sealed class InvariantFlowTests
             restoreState: () => _ = player.Armies.RemoveChild(singleArmy));
     }
 
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void SplittingAndMergingArmiesThroughMoveTokenEventsKeepsAllInvariants()
     {
         using InstalledSession session = new();
@@ -192,7 +192,7 @@ public sealed class InvariantFlowTests
             restoreState: () => mergedArmy.Location = origin);
     }
 
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void AUnitDesertingThroughEndTurnTokenEventKeepsAllInvariants()
     {
         using InstalledSession session = new();
@@ -233,7 +233,7 @@ public sealed class InvariantFlowTests
             restoreState: () => soloUnit.Player = PlayerId.Independent);
     }
 
-    [InstalledFact]
+    [InstalledManifestFact(playedSave: true)]
     public void SimultaneousTurnsThroughEndTurnTokenEventsKeepAllInvariants()
     {
         using InstalledSession session = new();
@@ -545,7 +545,7 @@ public sealed class InvariantFlowTests
             Engine = Startup.CreateEngine(PlayerInput.Unattended);
             CombatClasses.Register(Engine);
             Engine.Registry.SetAutoSave(false);
-            Engine.LoadHsm(InstalledSave.Save, edit: false, progress: null!, profile: GameProfile.WorldMap);
+            Engine.LoadHsm(InstalledSave.Stage(_userDirectory.FullName), edit: false, progress: null!, profile: GameProfile.WorldMap);
             Map = (StrategicMap)Engine.HexSpriteMap!;
             Viewer = new HexSpriteMapViewer(null) { HexSpriteMap = Map, SceneWidth = 1024, SceneHeight = 768 };
             Map.ExecutingEventLog += (_, e) =>

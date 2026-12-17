@@ -2,6 +2,7 @@
 // Translated from NetworkE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Combat;
 
 namespace Aow.Game.Net;
 
@@ -19,7 +20,18 @@ public sealed class TokenPackage : DataPackage
     }
 
     // NetworkE.pas:1088
-    public TokenPackage(CustomNode? owner) : base(owner) => TokenEvents = new TokenEventList(null) { Holder = CreationHolder() };
+    public TokenPackage(CustomNode? owner) : base(owner)
+    {
+        try
+        {
+            TokenEvents = new TokenEventList(null) { Holder = CreationHolder() };
+        }
+        catch
+        {
+            RefCountedInitialization.ReleaseOnFailure(this);
+            throw;
+        }
+    }
 
     // NetworkE.pas:1094
     public override void Dispose()

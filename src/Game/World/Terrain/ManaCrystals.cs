@@ -5,6 +5,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
 using Aow.Game.Audio;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
@@ -148,16 +149,20 @@ public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner
         Player? player = GetEngine().StrategicMap.Players.GetPlayers(armyHexSprite.Army.Player);
         player.MagicControl.SetMana(player.MagicControl.Mana + _amount);
 
-        LocationTextEventLog log = new(null, holder: CreationHolder())
-        {
-            Player = PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player)),
-            Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_manaCrystalsFoundFormat), args: [_amount.ToString(CultureInfo.InvariantCulture)])
-        };
-        log.SetLocation(level: HexLevel, y: HexY, x: HexX);
-        // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-        StrategicMap eventLogMap = GetEngine().StrategicMap;
-        eventLogMap.Players.GetPlayers(armyHexSprite.Army.Player).EventLogbook.AddEvent(log);
-        _ = log.Release();
+        EventLogbook logControl = null;
+        StrategicMap eventLogMap = null;
+        LocationTextEventLog log = RefCountedInitialization.Run(
+            () => new LocationTextEventLog(null, holder: CreationHolder()),
+            initialize: built =>
+            {
+                eventLogMap = GetEngine().StrategicMap;
+                built.Player = PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player));
+                built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_manaCrystalsFoundFormat), args: [_amount.ToString(CultureInfo.InvariantCulture)]);
+                built.SetLocation(level: HexLevel, y: HexY, x: HexX);
+                // The built reads the day and player of its creator engine, so it lands on that engine's map too.
+                logControl = eventLogMap.Players.GetPlayers(armyHexSprite.Army.Player).EventLogbook;
+            });
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
         Dispose();
     }
 

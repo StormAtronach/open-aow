@@ -35,8 +35,8 @@ public partial class MoveControl
         }
 
         _status |= Statuses.Activated;
+        _ = settings.AddRef();
         Settings = settings;
-        _ = Settings.AddRef();
         if (Settings.Status == MoveControlSettingsStatus.Idle)
         {
             MapContainer? container = Map.MapContainer;

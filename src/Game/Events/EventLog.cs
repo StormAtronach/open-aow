@@ -5,7 +5,7 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Audio;
-
+using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
@@ -15,7 +15,7 @@ namespace Aow.Game.Events;
 
 // { ot=1 }
 // day, unique ID, player, reference count
-public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<EventLogList>
+public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<EventLogList>, IRefCounted
 {
     [SuppressMessage("Style", "IDE0290", Justification = "EventLogList.cs:87 calls AddRef during AddChild. Delphi sees a count of 0, SetOwner skips its own AddRef and Release, and the count after construction is 1.")]
     public EventLog(CustomNode? owner, EngineObject holder) : base(null)
@@ -51,9 +51,17 @@ public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<E
     {
         if (RefCount != 0)
         {
+            // The pin ends in a finally, so a throw from the owner change does not keep it. The
+            // original ends the pin only after a change that returns.
             _ = AddRef();
-            base.SetOwner(owner);
-            _ = Release();
+            try
+            {
+                base.SetOwner(owner);
+            }
+            finally
+            {
+                _ = Release();
+            }
         }
         else
         {
@@ -197,13 +205,14 @@ public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<E
             if (player.Status == PlayerStatus.Playing)
             {
                 EventLog copyLog = log.Copy<EventLog>(log.GetEngine());
-                player.EventLogbook.AddEvent(copyLog);
-                if (i == PlayerIdExtensions.ToOriginal(log.GetEngine().StrategicMap.SeatedPlayer) && execute)
+                RefCountedInitialization.HandOffAndRelease(copyLog, handOff: () =>
                 {
-                    _ = copyLog.Execute(false, trigger: ExecuteTrigger.Event, done: null);
-                }
-
-                _ = copyLog.Release();
+                    player.EventLogbook.AddEvent(copyLog);
+                    if (i == PlayerIdExtensions.ToOriginal(log.GetEngine().StrategicMap.SeatedPlayer) && execute)
+                    {
+                        _ = copyLog.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                    }
+                });
             }
         }
     }
@@ -217,14 +226,15 @@ public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<E
             if (targetPlayer.Status == PlayerStatus.Playing && (i == PlayerIdExtensions.ToOriginal(player) || !strategicMap.FoggedForPlayer(x, y, L: level, player: PlayerId.FromOriginal((sbyte)i))))
             {
                 EventLog copyLog = log.Copy<EventLog>(log.GetEngine());
-                targetPlayer.EventLogbook.AddEvent(copyLog);
-                StrategicMap engineStrategicMap = log.GetEngine().StrategicMap;
-                if (i == PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) && engineStrategicMap.Players.GetPlayers(i).PlayerType == PlayerType.Human && execute)
+                RefCountedInitialization.HandOffAndRelease(copyLog, handOff: () =>
                 {
-                    _ = copyLog.Execute(false, trigger: ExecuteTrigger.Event, done: null);
-                }
-
-                _ = copyLog.Release();
+                    targetPlayer.EventLogbook.AddEvent(copyLog);
+                    StrategicMap engineStrategicMap = log.GetEngine().StrategicMap;
+                    if (i == PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) && engineStrategicMap.Players.GetPlayers(i).PlayerType == PlayerType.Human && execute)
+                    {
+                        _ = copyLog.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                    }
+                });
             }
         }
     }

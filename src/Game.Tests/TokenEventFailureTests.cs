@@ -1,6 +1,9 @@
 using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
+using Aow.Formats;
+using Aow.Formats.Json;
+using Aow.Formats.Tree;
 using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
 using Aow.Game.Commands;
@@ -62,7 +65,7 @@ public sealed class TokenEventFailureTests
             DialogRequest shown = Assert.Single(dialogs.Requests);
             Assert.Equal("Error during Token Start", shown.Text);
             Assert.Contains("10000", shown.Caption, comparisonType: StringComparison.Ordinal);
-            Assert.Contains(errors.Entries, entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is IndexOutOfRangeException);
+            Assert.Contains(errors.Entries, filter: entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is IndexOutOfRangeException);
             Assert.Equal(0, unit.MovePoints);
             Assert.Empty(arena.Map.Effects);
         }
@@ -100,7 +103,7 @@ public sealed class TokenEventFailureTests
             Assert.Equal(0, executor.Events.Count);
             Assert.Equal(1, passes);
             Assert.Contains("ThrowingToken", shown, comparisonType: StringComparison.Ordinal);
-            Assert.Contains(errors.Entries, entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is InvalidOperationException);
+            Assert.Contains(errors.Entries, filter: entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is InvalidOperationException);
         }
         finally
         {
@@ -124,7 +127,7 @@ public sealed class TokenEventFailureTests
         {
             control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
             Assert.Equal("Exception occurred during MapChanged event (TAoWMapControl)", shown);
-            Assert.Contains(errors.Entries, entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is InvalidOperationException && entry.Message.Contains("MapChanged", comparisonType: StringComparison.Ordinal));
+            Assert.Contains(errors.Entries, filter: entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is InvalidOperationException && entry.Message.Contains("MapChanged", comparisonType: StringComparison.Ordinal));
         }
         finally
         {
@@ -618,11 +621,14 @@ public sealed class TokenEventFailureTests
         TokenExecutor executor = new(null);
         executor.Events.Add(RangedPastTheTable(x: 3, y: 4));
         executor.Events.Add(RangedPastTheTable(x: 5, y: 6));
+        // The failure end stores the last hex when the unit is the current player. An empty
+        // player list throws there, and that throw is a debug entry. One player keeps the count at zero.
+        _ = new TacticalBattlePlayer(arena.Map.Combat!.CombatData.Players);
         RecordingDialogs dialogs = new();
         IDialogService? previous = RtlHost.Dialogs;
         RtlHost.Dialogs = dialogs;
-        ErrorList errors = new();
-        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(errors));
+        ErrorList errors = new(minimum: LogLevel.Debug);
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(errors));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         try
         {
@@ -647,9 +653,10 @@ public sealed class TokenEventFailureTests
         }
     }
 
-    // Replacing the map clears the site guard. The next failure of the same site is an error again.
+    // Assigning the map does not clear the site guard. A game load does, and the next failure
+    // of the same site is an error again.
     [Fact]
-    public void AReplacedMapLogsTheFirstFailureOfASiteAtErrorAgain()
+    public void AGameLoadLogsTheFirstFailureOfASiteAtErrorAgain()
     {
         HostLog.ResetCaughtFailureSites();
         MapControl control = new(null!);
@@ -670,15 +677,19 @@ public sealed class TokenEventFailureTests
             control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
             EngineFixture.Engine.SetHexSpriteMap(created);
             control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
+            EngineFixture.Engine.NoteInstalledGame();
+            control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
             Assert.Equal("Exception occurred during MapChanged event (TAoWMapControl)", shown);
             ErrorList.Entry[] hits = [.. errors.Entries.Where(entry => entry.Error is SiteReset)];
-            Assert.Equal(3, hits.Length);
+            Assert.Equal(4, hits.Length);
             Assert.Equal(LogLevel.Error, hits[0].Level);
             Assert.Equal(35_521, hits[0].EventId);
             Assert.Equal(LogLevel.Debug, hits[1].Level);
             Assert.Equal(35_522, hits[1].EventId);
-            Assert.Equal(LogLevel.Error, hits[2].Level);
-            Assert.Equal(35_521, hits[2].EventId);
+            Assert.Equal(LogLevel.Debug, hits[2].Level);
+            Assert.Equal(35_522, hits[2].EventId);
+            Assert.Equal(LogLevel.Error, hits[3].Level);
+            Assert.Equal(35_521, hits[3].EventId);
         }
         finally
         {
@@ -690,7 +701,235 @@ public sealed class TokenEventFailureTests
         }
     }
 
+    // A detached read swaps the current map and then restores it. The running game keeps the guard.
+    [Fact]
+    public void ARunningGameKeepsTheSiteGuardAcrossADetachedRead()
+    {
+        HostLog.ResetCaughtFailureSites();
+        MapControl control = new(null!);
+        control.MapChanged += ThrowSiteReset;
+        ErrorList errors = new(minimum: LogLevel.Debug);
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(errors));
+        using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
+        GameEngine engine = EngineFixture.Engine;
+        GameMap? previousMap = engine.HexSpriteMap;
+        StrategicMap? previousStrategic = engine.StrategicMap;
+        StrategicMap? previousCurrent = StrategicMap.Current;
+        using StrategicMap running = new(null, holder: engine);
+        engine.SetHexSpriteMap(running);
+        try
+        {
+            control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
+            control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
+            byte[] bytes = GameFiles.Write(PreviewDocument());
+            using MemoryStream stream = new(bytes);
+            List<DroppedObject> dropped = [];
+            GameMap? preview = engine.ReadDetachedMap(stream, dropped: dropped, fileName: "preview.oasg");
+            preview?.Dispose();
+            Assert.Same(running, engine.HexSpriteMap);
+            control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
+            ErrorList.Entry[] hits = [.. errors.Entries.Where(entry => entry.Error is SiteReset)];
+            Assert.Equal(3, hits.Length);
+            Assert.Equal(LogLevel.Error, hits[0].Level);
+            Assert.Equal(35_521, hits[0].EventId);
+            Assert.Equal(LogLevel.Debug, hits[1].Level);
+            Assert.Equal(35_522, hits[1].EventId);
+            Assert.Equal(LogLevel.Debug, hits[2].Level);
+            Assert.Equal(35_522, hits[2].EventId);
+        }
+        finally
+        {
+            engine.SetHexSpriteMap(previousMap);
+            engine.StrategicMap = previousStrategic;
+            StrategicMap.Current = previousCurrent;
+            control.Dispose();
+        }
+    }
+
+    private static JsonObject PreviewDocument()
+    {
+        JsonObject level = new JsonObject()
+            .Add("$class", new JsonString("MapLevel"))
+            .Add("$slot", new JsonInteger(0))
+            .Add("Width", new JsonInteger(1))
+            .Add("Height", new JsonInteger(1))
+            .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
+        JsonObject container = new JsonObject()
+            .Add("$class", new JsonString("MapContainer"))
+            .Add("$slot", new JsonInteger(6))
+            .Add("Width", new JsonInteger(48))
+            .Add("Height", new JsonInteger(1))
+            .Add("LevelCount", new JsonInteger(1))
+            .Add("Children", new JsonArray().Add(level));
+        JsonObject players = new JsonObject().Add("Children", new JsonArray()
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(0)).Add("PlayerIndex", new JsonInteger(0)))
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(1)).Add("PlayerIndex", new JsonInteger(1))));
+        JsonObject root = new JsonObject()
+            .Add("$class", new JsonString("StrategicMap"))
+            .Add("Day", new JsonInteger(4))
+            .Add("Players", players)
+            .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(2)))
+            .Add("Children", new JsonArray().Add(container));
+        return new JsonObject()
+            .Add("$format", new JsonString(OwnFormat.FormatName))
+            .Add("$version", new JsonInteger(OwnFormat.CurrentVersion))
+            .Add("$kind", new JsonString("save"))
+            .Add("$container", new JsonObject().Add("profile", new JsonString("world-hsm")).Add("compression", new JsonString("cfs")).Add("level", new JsonInteger(2)))
+            .Add("root", root);
+    }
+
+    // GetEnabled throws after the unit is bound. The failure end still unselects, clears both
+    // selection fields, stores the last hex and logs the throw at debug.
+    [Fact]
+    public void AMeleeGetEnabledThrowClearsTheSelection()
+    {
+        using Arena arena = new();
+        arena.Map.ExplorationEnabled = false;
+        using StrategicMap strategicMap = new(null, holder: EngineFixture.Engine);
+        using IDisposable worldScope = EngineFixture.UseMap(strategicMap);
+        (SecondEnabledThrows unit, CountingSprite sprite, TacticalBattlePlayer player) = PlaceThrowingUnit(arena);
+        unit.SetUnit(new GuardedTroop { Holder = EngineFixture.Engine, ThrowOnDamage = true });
+        _ = arena.PlaceUnit(x: 4, y: 4);
+        TacticalBattleMeleeMoveTokenEvent token = new(null) { Holder = EngineFixture.Engine };
+        _ = token.Path.Add(new PathStep(new MapCoordinate(4, 4, 0), MoveCost: 0));
+        _ = token.Path.Add(new PathStep(new MapCoordinate(3, 4, 0), MoveCost: 0));
+        RunLogged(errors =>
+        {
+            TokenExecutor executor = new(null);
+            _ = token.Execute(executor);
+            AssertSelectionCleared(sprite, player: player, unselectCount: 1, errors: errors);
+        });
+    }
+
+    [Fact]
+    public void ATouchGetEnabledThrowClearsTheSelection()
+    {
+        using Arena arena = new();
+        arena.Map.ExplorationEnabled = false;
+        using StrategicMap strategicMap = new(null, holder: EngineFixture.Engine);
+        using IDisposable worldScope = EngineFixture.UseMap(strategicMap);
+        (_, CountingSprite sprite, TacticalBattlePlayer player) = PlaceThrowingUnit(arena);
+        CombatAbilityTouchMoveTokenEvent token = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            AbilityId = AbilityId.FromInt32(10_000),
+        };
+        _ = token.Path.Add(new PathStep(new MapCoordinate(4, 4, 0), MoveCost: 0));
+        _ = token.Path.Add(new PathStep(new MapCoordinate(3, 4, 0), MoveCost: 0));
+        RunLogged(errors =>
+        {
+            TokenExecutor executor = new(null);
+            _ = token.Execute(executor);
+            AssertSelectionCleared(sprite, player: player, unselectCount: 1, errors: errors);
+        });
+    }
+
+    [Fact]
+    public void ARangedGetEnabledThrowClearsTheSelection()
+    {
+        using Arena arena = new();
+        arena.Map.ExplorationEnabled = false;
+        (_, CountingSprite sprite, TacticalBattlePlayer player) = PlaceThrowingUnit(arena);
+        CombatAbilityRangedTokenEvent token = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            AbilityId = AbilityId.SpellCasting,
+            SpellId = 10_000,
+            SourceX = 3,
+            SourceY = 4,
+        };
+        RunLogged(errors =>
+        {
+            TokenExecutor executor = new(null);
+            executor.Events.Add(token);
+            _ = executor.ExecuteTokenEvent(executor.Events[0]);
+            AssertSelectionCleared(sprite, player: player, unselectCount: 2, errors: errors);
+        });
+    }
+
+    [Fact]
+    public void ACombatMoveGetEnabledThrowClearsTheSelection()
+    {
+        using Arena arena = new();
+        arena.Map.ExplorationEnabled = false;
+        using StrategicMap strategicMap = new(null, holder: EngineFixture.Engine);
+        using IDisposable worldScope = EngineFixture.UseMap(strategicMap);
+        (_, CountingSprite sprite, TacticalBattlePlayer player) = PlaceThrowingUnit(arena);
+        CombatMoveTokenEvent token = new(null) { Holder = EngineFixture.Engine };
+        _ = token.Path.Add(new PathStep(new MapCoordinate(4, 4, 0), MoveCost: 0));
+        _ = token.Path.Add(new PathStep(new MapCoordinate(3, 4, 0), MoveCost: 0));
+        RunLogged(errors =>
+        {
+            TokenExecutor executor = new(null);
+            _ = token.Execute(executor);
+            AssertSelectionCleared(sprite, player: player, unselectCount: 1, errors: errors);
+        });
+    }
+
+    private static (SecondEnabledThrows Unit, CountingSprite Sprite, TacticalBattlePlayer Player) PlaceThrowingUnit(Arena arena)
+    {
+        RegisterCountingSprite();
+        HostLog.ResetCaughtFailureSites();
+        SecondEnabledThrows unit = new(null) { Holder = EngineFixture.Engine };
+        unit.SetUnit(new Troop(null) { Holder = EngineFixture.Engine });
+        unit.SetCombatPlayer(0);
+        CountingSprite sprite = new(null) { Holder = EngineFixture.Engine };
+        arena.PlaceExisting(unit, x: 3, y: 4, sprite: sprite);
+        sprite.SelectedAbility = 7;
+        sprite.SelectedSpell = 9;
+        TacticalBattlePlayer player = new(arena.Map.Combat!.CombatData.Players)
+        {
+            LastX = 99,
+            LastY = 99,
+        };
+        return (unit, sprite, player);
+    }
+
+    private static void RunLogged(Action<ErrorList> body)
+    {
+        RecordingDialogs dialogs = new();
+        IDialogService? previous = RtlHost.Dialogs;
+        RtlHost.Dialogs = dialogs;
+        ErrorList errors = new(minimum: LogLevel.Debug);
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(errors));
+        using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
+        try
+        {
+            body(errors);
+        }
+        finally
+        {
+            RtlHost.Dialogs = previous;
+        }
+    }
+
+    private static void AssertSelectionCleared(CountingSprite sprite, TacticalBattlePlayer player, int unselectCount, ErrorList errors)
+    {
+        Assert.Equal(-1, sprite.SelectedAbility);
+        Assert.Equal(-1, sprite.SelectedSpell);
+        Assert.Equal(unselectCount, sprite.UnselectCount);
+        Assert.Equal(sprite.HexX, player.LastX);
+        Assert.Equal(sprite.HexY, player.LastY);
+        Assert.NotEqual(99, player.LastX);
+        Assert.Contains(errors.Entries, filter: entry => entry.Level == LogLevel.Debug && entry.EventId == 35_522 && entry.Error is InvalidOperationException);
+    }
+
     private static bool s_unselectThrowsRegistered;
+
+    private static bool s_countingSpriteRegistered;
+
+    // FindOwnedChild reads every child's engine class. The counting sprite shares the tactical
+    // unit sprite class id, so that walk still returns it.
+    private static void RegisterCountingSprite()
+    {
+        if (s_countingSpriteRegistered)
+        {
+            return;
+        }
+
+        _ = EngineClass.Register(TacticalBattleUnitHexSprite.ClassId, static owner => new CountingSprite(owner));
+        s_countingSpriteRegistered = true;
+    }
 
     // FindOwnedChild reads every child's engine class. The throwing sprite shares the tactical
     // unit sprite class id, so that walk still returns it.
@@ -1056,6 +1295,13 @@ public sealed class TokenEventFailureTests
     private sealed class SecondEnabledThrows(CustomNode? owner) : TacticalBattleUnit(owner)
     {
         public override bool GetEnabled() => throw new InvalidOperationException("enabled");
+    }
+
+    private sealed class CountingSprite(CustomNode? owner) : TacticalBattleUnitHexSprite(owner)
+    {
+        public int UnselectCount { get; private set; }
+
+        public override void Unselect() => UnselectCount += 1;
     }
 
     private sealed class GuardedTroop : Troop

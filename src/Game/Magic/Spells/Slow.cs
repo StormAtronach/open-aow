@@ -29,25 +29,24 @@ public class Slow : CombatSpell
     // CombatSpells.pas:1313
     public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
     {
-        SlowCombatAction action = new(null)
+        SlowCombatAction action = new(null);
+        return RefCountedInitialization.Run(action, initialize: () =>
         {
-            Holder = CreationHolder(),
-            SourceId = source.Id,
-            TargetId = target.Id,
-            SpellId = SpellId
-        };
-        if (chargeMana)
-        {
-            action.ManaCost = BaseManaCost;
-        }
+            action.Holder = CreationHolder();
+            action.SourceId = source.Id;
+            action.TargetId = target.Id;
+            action.SpellId = SpellId;
+            if (chargeMana)
+            {
+                action.ManaCost = BaseManaCost;
+            }
 
-        if (!target.GetAbilityEnabled(AbilityId.Slow))
-        {
-            int resistance = target.GetResistance();
-            action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance);
-        }
-
-        return action;
+            if (!target.GetAbilityEnabled(AbilityId.Slow))
+            {
+                int resistance = target.GetResistance();
+                action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance);
+            }
+        });
     }
 
     // CombatSpells.pas:1300

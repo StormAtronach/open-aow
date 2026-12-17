@@ -99,7 +99,7 @@ public sealed class TranslateTextStreamTests
 
     // Every installed dictionary, every language column. The game pack reaches the line-feed
     // branch for Release.mld 313 (German, Spanish), 763 (Spanish) and 778 (Italian).
-    [InstalledFact]
+    [InstalledDictionaryFact("Release.mld", "ResStr.mld", "AoW.mld", "Campaign.mld", "CampMaps.mld", "CustMaps.mld", "AoWSetup.mld", "AoWEd.mld")]
     public void InstalledDictionaryLineFeedsDropTheAdjacentCarriageReturn()
     {
         using InstalledFiles files = new();
@@ -145,7 +145,7 @@ public sealed class TranslateTextStreamTests
     // The installed scenario set, with the registry language on Italian, loads through
     // GamePack.MainPersist and Release.mld. Entry 778 is the realm overview list.
     // The lines are the ones the port gives. A TextControl item after that entry is translated too.
-    [InstalledFact]
+    [InstalledManifestFact]
     public void ItalianGamePackLoadSplitsEntry778WithoutATrailingCarriageReturn()
     {
         using ItalianPack pack = new();
@@ -181,7 +181,8 @@ public sealed class TranslateTextStreamTests
     }
 
     // The fixture changes host globals before the load. A thrown load puts them back.
-    [InstalledFact]
+    // The pack setup creates an engine on the installed root, so the gate is the manifest.
+    [InstalledManifestFact]
     public void AFailedPackLoadRestoresTheHostGlobals()
     {
         IFileSystem files = RtlHost.Files;

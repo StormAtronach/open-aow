@@ -1,3 +1,4 @@
+using System.Reflection;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Graphics;
@@ -8,11 +9,23 @@ public sealed class GlyphIndexTests
 {
     // strings.md section 4: for every byte b, TextWidth and the glyph ShowText draws for the one-char
     // string of b equal glyph b, for every installed font.
-    [InstalledFontsFact]
+    [InstalledFact(
+        "Int/Fonts/Age10.ILB",
+        "Int/Fonts/Age10b.ILB",
+        "Int/Fonts/Age10bs.ILB",
+        "Int/Fonts/Age10LB.ILB",
+        "Int/Fonts/Age10s.ILB",
+        "Int/Fonts/Age10tb.ILB",
+        "Int/Fonts/Age14G.ILB",
+        "Int/Fonts/Age15BlBr.ILB",
+        "Int/Fonts/Age15WhGr.ILB",
+        "Int/Fonts/Age15WhIn.ILB",
+        "Int/Fonts/Age16s.ILB",
+        "Int/Fonts/Age8.ILB",
+        "Int/Fonts/Age8s.ILB")]
     public void EveryByteDrawsAndMeasuresItsOwnGlyphInEveryInstalledFont()
     {
-        string[] files = InstalledLibraryFiles.FromFolder(InstalledFontsFactAttribute.Fonts);
-        Assert.Equal(13, files.Length);
+        string[] files = NamedFontFiles();
         List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
         string previousBase = ImageLibraries.BaseImageLibraryPath;
         // Shadowed fonts draw through the blend tables that GFXE.Initialize builds at game start.
@@ -22,7 +35,7 @@ public sealed class GlyphIndexTests
         GraphicsState.InitializeBlendTables(5, count: 31);
         ImageLibraries.LibraryImageClasses = [];
         // The game keeps library names relative to the install, as UIFonts does with Int\Fonts.
-        ImageLibraries.BaseImageLibraryPath = InstalledFontsFactAttribute.Root + Path.DirectorySeparatorChar;
+        ImageLibraries.BaseImageLibraryPath = InstalledGamePaths.Root + Path.DirectorySeparatorChar;
         try
         {
             ImageLibraries.RegisterLibraryImageClasses([
@@ -50,6 +63,16 @@ public sealed class GlyphIndexTests
             GraphicsState.LinearAlphaBlendTable?.Dispose();
             (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) = previousTables;
         }
+    }
+
+    // The body reads the files named on the gate. An extra font in the folder is not part of the test.
+    private static string[] NamedFontFiles()
+    {
+        MethodInfo method = typeof(GlyphIndexTests).GetMethod(nameof(EveryByteDrawsAndMeasuresItsOwnGlyphInEveryInstalledFont))
+            ?? throw new InvalidOperationException("The glyph test method is missing.");
+        InstalledFactAttribute fact = method.GetCustomAttribute<InstalledFactAttribute>()
+            ?? throw new InvalidOperationException("The glyph test names its fonts on InstalledFact.");
+        return [.. fact.Shipped.Select(relative => Path.Combine(InstalledGamePaths.Root, relative.Replace('/', Path.DirectorySeparatorChar)))];
     }
 
     private static int CheckFont(string file)

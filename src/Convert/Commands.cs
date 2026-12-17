@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using Aow.Formats;
 using Aow.Formats.Original;
+using Aow.Rtl.Host;
 
 namespace Aow.Convert;
 
@@ -141,7 +142,7 @@ internal static class Commands
 
     private static Dictionary<string, (string? Kind, string? Profile)> Manifest(string? path)
     {
-        Dictionary<string, (string?, string?)> result = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, (string?, string?)> result = [with(HostNameComparer.OrdinalIgnoreCase)];
         if (path is null)
         {
             return result;
@@ -221,7 +222,7 @@ internal static class Commands
         }
 
         int done = 0, failed = 0, skipped = 0;
-        Dictionary<string, string> sources = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, string> sources = [with(HostNameComparer.OrdinalIgnoreCase)];
         foreach (string relative in Enumerate(o.Directory!))
         {
             string input = Path.Combine(o.Directory!, relative);

@@ -1,14 +1,13 @@
 #nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
-
 using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-
 using Aow.Game.World.Structures;
 using Aow.Rtl;
 
@@ -41,11 +40,17 @@ public class FreezeWater : GlobalTargetSpell
     // GlobalTargetSpells.pas:823
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        FreezeWaterTokenEvent eventValue = new(null) { Holder = CreationHolder() };
-        eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-        eventValue.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-        GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
-        _ = eventValue.Release();
+        TokenControl eventValueControl = null;
+        FreezeWaterTokenEvent eventValue = RefCountedInitialization.Run(
+            () => new FreezeWaterTokenEvent(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+                built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
+                eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+            });
+        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
         return true;
     }
 

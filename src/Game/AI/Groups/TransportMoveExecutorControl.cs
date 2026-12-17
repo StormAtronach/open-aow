@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
@@ -35,19 +36,25 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                 {
                     if (aiMoveExecutorArmyList.GetArmies(i).TransportStatus == AIMoveExecutorTransportStatus.Idle)
                     {
-                        AIMoveControlSettings settings = new(null, done: CalculateTransportPathCallback) { Holder = CreationHolder() };
-                        aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out ArmyHexSprite armyHexSprite, armySelection: out selection);
-                        settings.Setup(armyHexSprite, selection, Executor.Destination.X, Executor.Destination.Y, L: Executor.Destination.MapLevel);
-                        settings.Transporter = Executor.Transporter.Troop;
-                        settings.MoveMode = MoveModes.AI;
-                        MoveControl.Reset();
-                        _ = MoveControl.CanMove(settings);
-                        if (MoveControl.Status != AIMoveControlStatus.Processing)
+                        AIMoveControlSettings settings = RefCountedInitialization.Run(
+                            () => new AIMoveControlSettings(null, done: CalculateTransportPathCallback),
+                            initialize: built =>
+                            {
+                                built.Holder = CreationHolder();
+                                aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out ArmyHexSprite armyHexSprite, armySelection: out selection);
+                                built.Setup(armyHexSprite, selection, Executor.Destination.X, Executor.Destination.Y, L: Executor.Destination.MapLevel);
+                                built.Transporter = Executor.Transporter.Troop;
+                                built.MoveMode = MoveModes.AI;
+                                MoveControl.Reset();
+                            });
+                        RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
                         {
-                            timeLeft = GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft;
-                        }
-
-                        _ = settings.Release();
+                            _ = MoveControl.CanMove(settings);
+                            if (MoveControl.Status != AIMoveControlStatus.Processing)
+                            {
+                                timeLeft = GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft;
+                            }
+                        });
                     }
 
                     i += 1;
@@ -350,7 +357,10 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
     public AIMoveExecutorMove? CreateTransporterMove(int X, int Y, int L, bool queue)
     {
         AIMoveExecutorMove? move = null;
-        AIMoveExecutorArmy army = new(null) { Holder = CreationHolder() };
+        AIMoveExecutorArmy army = new(null)
+        {
+            Holder = CreationHolder()
+        };
         army.Setup(Executor.Transporter);
         for (int i = 0, last = Executor.Units.Count - 1; i <= last; i++)
         {
@@ -364,59 +374,64 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
         AIMoveExecutorUnit? aiMoveExecutorUnit = Executor.Transporter;
         ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(aiMoveExecutorUnit.Location.X, aiMoveExecutorUnit.Location.Y, aiMoveExecutorUnit.Location.MapLevel).GetArmyHexSprite();
 
-        MoveControlSettings settings = new(null) { Holder = CreationHolder() };
-        settings.SetupArmy(armyHexSprite, selection: 255);
-        settings.SetDestinationPosition(X, Y, L);
-        GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
-        if (settings.Path.Count != 0)
+        MoveControlSettings settings = RefCountedInitialization.Run(
+            () => new MoveControlSettings(null),
+            initialize: built => built.Holder = CreationHolder());
+        RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
         {
-            int movePoints = armyHexSprite.Army.MovePoints(255);
-            int position = settings.Path.MovePointsToPosition(movePoints);
-            if (position < settings.Path.Count - 1)
+            settings.SetupArmy(armyHexSprite, selection: 255);
+            settings.SetDestinationPosition(X, Y, L);
+            GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
+            if (settings.Path.Count != 0)
             {
-                while (true)
-                {
-                    bool condition = position != settings.Path.Count - 1;
-                    if (condition)
-                    {
-                        PathStep item = settings.Path[position];
-                        PathStep fPathItem = settings.Path[position];
-                        condition = CanMoveTo(army, selection: 255, settings.Path[position].Location.X, item.Location.Y, fPathItem.Location.MapLevel) != 255;
-                    }
-
-                    if (!condition)
-                    {
-                        break;
-                    }
-
-                    position += 1;
-                }
-
+                int movePoints = armyHexSprite.Army.MovePoints(255);
+                int position = settings.Path.MovePointsToPosition(movePoints);
                 if (position < settings.Path.Count - 1)
                 {
-                    move = new AIMoveExecutorMove(null) { Holder = CreationHolder() };
-                    move.AddUnits(army, selection: 255);
-                    for (int i = position, last = settings.Path.Count - 1; i <= last; i++)
+                    while (true)
                     {
-                        PathStep item = settings.Path[i];
-                        _ = move.Path.Add(item);
+                        bool condition = position != settings.Path.Count - 1;
+                        if (condition)
+                        {
+                            PathStep item = settings.Path[position];
+                            PathStep fPathItem = settings.Path[position];
+                            condition = CanMoveTo(army, selection: 255, settings.Path[position].Location.X, item.Location.Y, fPathItem.Location.MapLevel) != 255;
+                        }
+
+                        if (!condition)
+                        {
+                            break;
+                        }
+
+                        position += 1;
                     }
 
-                    move.MovePoints = movePoints;
-                    move.Moves = armyHexSprite.Army.Moves(255);
-                    move.Source = new MapCoordinate(armyHexSprite.HexX, armyHexSprite.HexY, armyHexSprite.HexLevel);
-                    move.Destination = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
-                    if (queue)
+                    if (position < settings.Path.Count - 1)
                     {
-                        move.Owner = Executor.Moves;
-                        move.SetUnitStatus(AIMoveExecutorUnitStatus.Queued);
+                        move = new AIMoveExecutorMove(null) { Holder = CreationHolder() };
+                        move.AddUnits(army, selection: 255);
+                        for (int i = position, last = settings.Path.Count - 1; i <= last; i++)
+                        {
+                            PathStep item = settings.Path[i];
+                            _ = move.Path.Add(item);
+                        }
+
+                        move.MovePoints = movePoints;
+                        move.Moves = armyHexSprite.Army.Moves(255);
+                        move.Source = new MapCoordinate(armyHexSprite.HexX, armyHexSprite.HexY, armyHexSprite.HexLevel);
+                        move.Destination = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
+                        if (queue)
+                        {
+                            move.Owner = Executor.Moves;
+                            move.SetUnitStatus(AIMoveExecutorUnitStatus.Queued);
+                        }
                     }
                 }
             }
-        }
 
-        army?.Dispose();
-        _ = settings.Release();
+            army?.Dispose();
+        });
+
         return move;
     }
 
@@ -451,98 +466,110 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
         bool found;
         if (transporting != 0)
         {
-            settings = new MoveControlSettings(null) { Holder = CreationHolder() };
             army.RetrieveArmy(transporting, army: out armyHexSprite, armySelection: out selection);
-            settings.SetupArmy(armyHexSprite, selection);
-            settings.MovePointsMax = armyHexSprite.Army.Moves(selection);
-            settings.Mode |= MoveModes.LogProcessedMapFields;
-            GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
-            DelphiList<MapField> fields = settings.ProcessedMapFields;
-            found = false;
-            i = 0;
-            field = null;
-            while (!found && i != fields.Count)
-            {
-                field = fields.List[i];
-                if (army.Location.X != field.HexX || army.Location.Y != field.HexY || army.Location.MapLevel != field.HexLevel)
+            settings = RefCountedInitialization.Run(
+                () => new MoveControlSettings(null),
+                initialize: built =>
                 {
-                    found = CanMoveTo(army, selection: transporting, field.HexX, field.HexY, field.HexLevel) == transporting;
+                    built.Holder = CreationHolder();
+                    built.SetupArmy(armyHexSprite, selection);
+                    built.MovePointsMax = armyHexSprite.Army.Moves(selection);
+                    built.Mode |= MoveModes.LogProcessedMapFields;
+                });
+            RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
+            {
+                GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
+                DelphiList<MapField> fields = settings.ProcessedMapFields;
+                found = false;
+                i = 0;
+                field = null;
+                while (!found && i != fields.Count)
+                {
+                    field = fields.List[i];
+                    if (army.Location.X != field.HexX || army.Location.Y != field.HexY || army.Location.MapLevel != field.HexLevel)
+                    {
+                        found = CanMoveTo(army, selection: transporting, field.HexX, field.HexY, field.HexLevel) == transporting;
+                    }
+
+                    if (!found)
+                    {
+                        i += 1;
+                    }
                 }
 
-                if (!found)
+                if (found)
                 {
-                    i += 1;
-                }
-            }
-
-            if (found)
-            {
-                (AIMoveExecutorMove move, _) = CreateMove(army, selection: transporting, field.HexX, field.HexY, field.HexLevel, mode: CreateMoveModes.None);
-                if (move is not null)
-                {
-                    Executor.ExecuteMoves();
-                    army.SetStatus(transporting, status: AIMoveExecutorUnitStatus.Done);
-                    army.SetTransportStatus(transporting, status: AIMoveExecutorTransportStatus.Dumped);
+                    (AIMoveExecutorMove move, _) = CreateMove(army, selection: transporting, field.HexX, field.HexY, field.HexLevel, mode: CreateMoveModes.None);
+                    if (move is not null)
+                    {
+                        Executor.ExecuteMoves();
+                        army.SetStatus(transporting, status: AIMoveExecutorUnitStatus.Done);
+                        army.SetTransportStatus(transporting, status: AIMoveExecutorTransportStatus.Dumped);
+                    }
+                    else
+                    {
+                        Executor.Status = AIMoveExecutorStatus.OutOfMovePoints;
+                    }
                 }
                 else
                 {
-                    Executor.Status = AIMoveExecutorStatus.OutOfMovePoints;
+                    army.SetTransportStatus(transporting, status: AIMoveExecutorTransportStatus.Guarding);
                 }
-            }
-            else
-            {
-                army.SetTransportStatus(transporting, status: AIMoveExecutorTransportStatus.Guarding);
-            }
-
-            _ = settings.Release();
+            });
         }
 
         if (transporting == 0 && others != 0)
         {
-            settings = new MoveControlSettings(null) { Holder = CreationHolder() };
             army.RetrieveArmy(others, army: out armyHexSprite, armySelection: out selection);
-            settings.SetupArmy(armyHexSprite, selection);
-            settings.MovePointsMax = armyHexSprite.Army.Moves(selection);
-            settings.Mode |= MoveModes.LogProcessedMapFields;
-            GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
-            field = null;
-            DelphiList<MapField> otherFields = settings.ProcessedMapFields;
-            found = false;
-            i = 0;
-            while (!found && i != otherFields.Count)
-            {
-                field = otherFields.List[i];
-                if (army.Location.X != field.HexX || army.Location.Y != field.HexY || army.Location.MapLevel != field.HexLevel)
+            settings = RefCountedInitialization.Run(
+                () => new MoveControlSettings(null),
+                initialize: built =>
                 {
-                    found = CanMoveTo(army, selection: others, field.HexX, field.HexY, field.HexLevel) == others;
+                    built.Holder = CreationHolder();
+                    built.SetupArmy(armyHexSprite, selection);
+                    built.MovePointsMax = armyHexSprite.Army.Moves(selection);
+                    built.Mode |= MoveModes.LogProcessedMapFields;
+                });
+            RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
+            {
+                GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
+                field = null;
+                DelphiList<MapField> otherFields = settings.ProcessedMapFields;
+                found = false;
+                i = 0;
+                while (!found && i != otherFields.Count)
+                {
+                    field = otherFields.List[i];
+                    if (army.Location.X != field.HexX || army.Location.Y != field.HexY || army.Location.MapLevel != field.HexLevel)
+                    {
+                        found = CanMoveTo(army, selection: others, field.HexX, field.HexY, field.HexLevel) == others;
+                    }
+
+                    if (!found)
+                    {
+                        i += 1;
+                    }
                 }
 
-                if (!found)
+                if (found)
                 {
-                    i += 1;
-                }
-            }
-
-            if (found)
-            {
-                (AIMoveExecutorMove move, _) = CreateMove(army, selection: others, field.HexX, field.HexY, field.HexLevel, mode: CreateMoveModes.None);
-                if (move is not null)
-                {
-                    Executor.ExecuteMoves();
-                    army.SetStatus(others, status: AIMoveExecutorUnitStatus.Done);
-                    army.SetTransportStatus(others, status: AIMoveExecutorTransportStatus.Dumped);
+                    (AIMoveExecutorMove move, _) = CreateMove(army, selection: others, field.HexX, field.HexY, field.HexLevel, mode: CreateMoveModes.None);
+                    if (move is not null)
+                    {
+                        Executor.ExecuteMoves();
+                        army.SetStatus(others, status: AIMoveExecutorUnitStatus.Done);
+                        army.SetTransportStatus(others, status: AIMoveExecutorTransportStatus.Dumped);
+                    }
+                    else
+                    {
+                        Executor.Status = AIMoveExecutorStatus.OutOfMovePoints;
+                    }
                 }
                 else
                 {
-                    Executor.Status = AIMoveExecutorStatus.OutOfMovePoints;
+                    army.SetTransportStatus(others, status: AIMoveExecutorTransportStatus.Guarding);
                 }
-            }
-            else
-            {
-                army.SetTransportStatus(others, status: AIMoveExecutorTransportStatus.Guarding);
-            }
-
-            _ = settings.Release();
+            });
         }
     }
 
@@ -584,29 +611,32 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
 
             if (found)
             {
-                MoveControlSettings settings = new(null) { Holder = CreationHolder() };
-                aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out ArmyHexSprite armyHexSprite, armySelection: out int selection);
-                settings.SetupArmy(armyHexSprite, selection);
-                settings.SetSourcePosition(_meetingPoint.Location);
-                settings.SetDestinationPosition(Executor.Destination);
-                GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
-                if (settings.Path.Count > 4)
+                MoveControlSettings settings = RefCountedInitialization.Run(
+                    () => new MoveControlSettings(null),
+                    initialize: built => built.Holder = CreationHolder());
+                RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
                 {
-                    _meetingPoint = settings.Path[^2];
-                }
-
-                foreach (AIMoveExecutorArmy armies in aiMoveExecutorArmyList)
-                {
-                    if (armies.TransportStatus is (>= AIMoveExecutorTransportStatus.Boarding and <= AIMoveExecutorTransportStatus.Arriving) or AIMoveExecutorTransportStatus.Done)
+                    aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out ArmyHexSprite armyHexSprite, armySelection: out int selection);
+                    settings.SetupArmy(armyHexSprite, selection);
+                    settings.SetSourcePosition(_meetingPoint.Location);
+                    settings.SetDestinationPosition(Executor.Destination);
+                    GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
+                    if (settings.Path.Count > 4)
                     {
-                        foreach (AIMoveExecutorUnit unit in armies)
+                        _meetingPoint = settings.Path[^2];
+                    }
+
+                    foreach (AIMoveExecutorArmy armies in aiMoveExecutorArmyList)
+                    {
+                        if (armies.TransportStatus is (>= AIMoveExecutorTransportStatus.Boarding and <= AIMoveExecutorTransportStatus.Arriving) or AIMoveExecutorTransportStatus.Done)
                         {
-                            unit.ArrivalPoint = _meetingPoint;
+                            foreach (AIMoveExecutorUnit unit in armies)
+                            {
+                                unit.ArrivalPoint = _meetingPoint;
+                            }
                         }
                     }
-                }
-
-                _ = settings.Release();
+                });
             }
 
             aiMoveExecutorArmyList?.Dispose();

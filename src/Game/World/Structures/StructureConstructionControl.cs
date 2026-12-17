@@ -1,11 +1,10 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Combat;
 using Aow.Game.Commands;
-
 using Aow.Game.Magic.Abilities;
-
+using Aow.Game.Net;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
@@ -24,15 +23,18 @@ public class StructureConstructionControl(CustomNode owner) : ConstructionContro
         string reason = "";
         if (CanConstruct(troop, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(troop.Player).GetBusy())
         {
-            ConstructStructureTokenEvent eventValue = new(null)
-            {
-                Holder = CreationHolder(),
-                UnitId = troop.UnitId,
-                Player = troop.Player,
-                ControlId = Id()
-            };
-            GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player).AddEvent(eventValue);
-            _ = eventValue.Release();
+            TokenControl eventValueControl = null;
+            ConstructStructureTokenEvent eventValue = RefCountedInitialization.Run(
+                () => new ConstructStructureTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.UnitId = troop.UnitId;
+                    built.Player = troop.Player;
+                    built.ControlId = Id();
+                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player);
+                });
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
             return true;
         }
         else
