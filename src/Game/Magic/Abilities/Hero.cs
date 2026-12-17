@@ -19,6 +19,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Graphics;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
@@ -750,7 +751,8 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             Player = null;
         }
 
-        if (Owner is null && GroupId != 0)
+        // The original clears a detached hero's group before activation. A load keeps the id when that group is already in the manager.
+        if (Owner is null && GroupId != 0 && ClearsDetachedGroupId())
         {
             GroupId = 0;
         }
@@ -778,6 +780,24 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             Inventory.Items.RegisterItems();
             HeroItems.Items.RegisterItems();
         }
+    }
+
+    // Play still clears. A load clears when the group is missing, and the emulation switch always clears.
+    private bool ClearsDetachedGroupId()
+    {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            return true;
+        }
+
+        GameEngine engine = GetEngine();
+        if (engine is null || (engine.Status & HexSpriteEngineStatuses.LoadingHsm) == HexSpriteEngineStatuses.None)
+        {
+            return true;
+        }
+
+        AIGroupManager manager = engine.StrategicMap?.AIGroupManager;
+        return manager is null || manager.Groups.FindId(GroupId) is null;
     }
 
     // Hero.PAS:993

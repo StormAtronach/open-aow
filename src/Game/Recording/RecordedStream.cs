@@ -17,9 +17,11 @@ public sealed record RecordedInput
 
     public required TokenEventOrigin Origin { get; init; }
 
-    public required int Counter { get; init; }
+    public bool Executed { get; init; } = true;
 
-    public required int Round { get; init; }
+    public int? Counter { get; init; }
+
+    public int? Round { get; init; }
 
     public required int AddCounter { get; init; }
 
@@ -29,7 +31,9 @@ public sealed record RecordedInput
 
     public required long AddIndex { get; init; }
 
-    public required int Day { get; init; }
+    public required int AddFrames { get; init; }
+
+    public int? Day { get; init; }
 
     public required string ClassName { get; init; }
 
@@ -64,6 +68,8 @@ public sealed record RecordedHostAction
     public required long AddsAtStart { get; init; }
 
     public required long Adds { get; init; }
+
+    public required int AddFrames { get; init; }
 
     public int? Step { get; init; }
 
@@ -153,6 +159,7 @@ public sealed class RecordedStream(IReadOnlyList<RecordedInput> inputs, IReadOnl
             Day = RequireInt(entry, name: "day", lineNumber: lineNumber),
             AddsAtStart = RequireLong(entry, name: "addsAtStart", lineNumber: lineNumber),
             Adds = RequireLong(entry, name: "adds", lineNumber: lineNumber),
+            AddFrames = RequireAddPlaceField(entry, name: "addFrames", fieldDescription: "the add-frames field", lineNumber: lineNumber),
             Step = step,
         };
     }
@@ -161,6 +168,7 @@ public sealed class RecordedStream(IReadOnlyList<RecordedInput> inputs, IReadOnl
     {
         int? seatNumber = OptionalInt(entry, name: "seat", lineNumber: lineNumber);
         PlayerId? seat = seatNumber is int value ? PlayerId.FromOriginal(value) : null;
+        bool executed = OptionalBool(entry, name: "executed", defaultValue: true, lineNumber: lineNumber);
         JsonObject document = entry["event"] as JsonObject
             ?? throw new InvalidDataException($"events.jsonl line {lineNumber} has no event object.");
 
@@ -170,13 +178,15 @@ public sealed class RecordedStream(IReadOnlyList<RecordedInput> inputs, IReadOnl
             Seat = seat,
             Queue = ParseQueue(RequireString(entry, name: "queue", lineNumber: lineNumber), lineNumber: lineNumber),
             Origin = ParseOrigin(RequireString(entry, name: "origin", lineNumber: lineNumber), lineNumber: lineNumber),
-            Counter = RequireInt(entry, name: "counter", lineNumber: lineNumber),
-            Round = RequireInt(entry, name: "round", lineNumber: lineNumber),
+            Executed = executed,
+            Counter = executed ? RequireInt(entry, name: "counter", lineNumber: lineNumber) : OptionalInt(entry, name: "counter", lineNumber: lineNumber),
+            Round = executed ? RequireInt(entry, name: "round", lineNumber: lineNumber) : OptionalInt(entry, name: "round", lineNumber: lineNumber),
             AddCounter = RequireAddPlaceField(entry, name: "addCounter", fieldDescription: "the add-counter field", lineNumber: lineNumber),
             AddRound = RequireInt(entry, name: "addRound", lineNumber: lineNumber),
             AddDay = RequireAddPlaceField(entry, name: "addDay", fieldDescription: "the add-day field", lineNumber: lineNumber),
             AddIndex = RequireLong(entry, name: "addIndex", lineNumber: lineNumber),
-            Day = RequireInt(entry, name: "day", lineNumber: lineNumber),
+            AddFrames = RequireAddPlaceField(entry, name: "addFrames", fieldDescription: "the add-frames field", lineNumber: lineNumber),
+            Day = executed ? RequireInt(entry, name: "day", lineNumber: lineNumber) : OptionalInt(entry, name: "day", lineNumber: lineNumber),
             ClassName = RequireString(entry, name: "class", lineNumber: lineNumber),
             EventDocument = document,
             Step = step,
@@ -233,5 +243,13 @@ public sealed class RecordedStream(IReadOnlyList<RecordedInput> inputs, IReadOnl
             null or JsonNull => null,
             JsonInteger number => checked((int)number.Value),
             _ => throw new InvalidDataException($"events.jsonl line {lineNumber} has non-integer '{name}'."),
+        };
+
+    private static bool OptionalBool(JsonObject entry, string name, bool defaultValue, int lineNumber)
+        => entry[name] switch
+        {
+            null => defaultValue,
+            JsonBoolean flag => flag.Value,
+            _ => throw new InvalidDataException($"events.jsonl line {lineNumber} has non-boolean '{name}'."),
         };
 }

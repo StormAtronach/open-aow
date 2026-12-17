@@ -4,7 +4,7 @@ The persistence layer is the tree in `src/Formats/Tree`, namespace `Aow.Formats.
 
 Own loads and saves of the in-scope profiles use the document backend (section 12). Import, export and the packet adapter use the original backend (sections 12, 15 and 16). The game set files, the system hero and item libraries and the e-mail game index stay original files (section 13). Port-only state lives in the own document (section 17). The public surface of the tree is the interface in section 18.
 
-The own document is version 9. A document of any other version is refused. There is no migration from an older own document.
+The own document is version 11. A document of any other version is refused. There is no migration from an older own document.
 
 Steps 1 to 4 of the exit (`own-formats.md` 6.3) are done. Step 5 is done for port-only state, one extended array, validation through the document backend, and the inventory of section 18. The migration chain is dropped. Own formats are not stable yet, so there is no chain to keep. There is no pinned schema and no `versions.json` history for a migration.
 
@@ -220,14 +220,16 @@ keep, so a transfer is a lambda such as `static (IItemSlot slot, int item) => sl
 `BitList` moves a bit list (Delphi `TBitList`, stored by `rwStreamProc`) as its image: the
 default byte, the count and the bit bytes, bits past the count kept. It is always stored. On load
 a present member returns the stored image and an absent one returns null, so the caller leaves
-its list. A load takes the stored bits only. The count is raised to the capacity, a multiple
-of 32, because `TBitList.SetCapacity` puts the default into each new bit through `Put` and `Put`
-past the count raises the count, as on every growth of the list (`Engine.pas` 4743 to 4789). The
-bits past the stored ones keep the default, and a save after the load stores the raised count. A
-first `Put` on an empty list leaves a short count (the index plus one), and the original game
-writes it, so a short count is in original files and in the port's saves. The schema has three
-bit lists: `Sign.TextSeen` (property 8), `PlayerStructure.VictoryLocations` (property 6) and
-`Player.AIValidAttackPlayers` (property 53).
+its list. A load takes the stored bits only. With the emulation switch off, the count stays the
+stored count. `SetCapacity` and `Put` still raise the count on a growth in play. With the switch
+on, the load raises the count to the capacity, a multiple of 32, because `TBitList.SetCapacity`
+puts the default into each new bit through `Put` and `Put` past the count raises the count
+(`Engine.pas` 4743 to 4789). The bits past the stored ones keep the default on the game's load,
+and a save after that load stores the stored count. A save after an emulated load stores the
+raised count. A first `Put` on an empty list leaves a short count (the index plus one), and the
+original game writes it, so a short count is in original files and in the port's saves. The
+schema has three bit lists: `Sign.TextSeen` (property 8), `PlayerStructure.VictoryLocations`
+(property 6) and `Player.AIValidAttackPlayers` (property 53).
 
 The original's `LoadFromStream` reads the bit bytes of the raised count, `(FCount + 7) shr 3`,
 so a short list takes up to 3 bytes the stream holds after it, inside the owner or outside it,
@@ -244,7 +246,9 @@ it.
 The original backend's bit list codec always puts the bytes the image stores after the stored
 bits on the node (`BitListNode.ReadPast`), a read-only copy of up to 3 bytes, and
 `IPersister.BitList` returns them in the image (`BitListImage.ReadPast`). `PersistSupport.BitList`
-hands them to `BitList.LoadImage` only under the switch. `ReadPast` is load state: no backend
+hands them to `BitList.LoadImage`, and raises the count, only under the switch. The flag on
+`LoadImage` defaults to the raise, so a direct caller that omits it keeps the old count.
+`ReadPast` is load state: no backend
 writes it, and neither `BitListNode.ValueEquals` nor `BitListImage` equality compares it
 (`BitListImage` equality compares the default, the count and the content of the bit bytes). The
 image is the original file's payload as G1 rebuilds it, the payload of a campaign map (from an
@@ -391,7 +395,7 @@ The parser accepts `list`, `record`, `bit-array`, `raw-bool`, `raw` on an intege
 
 ## 6. Direct document backend
 
-The backend reads and writes version 9 only. An older or a newer `$version` is refused with `Codes.Version`. The notes below name the version that introduced each shape. Version 9 keeps those shapes and renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). The hashes named with each version are the schema hashes of that step. `versions.json` now holds version 9 and the hash of the current schema. It holds no migration history.
+The backend reads and writes version 11 only. An older or a newer `$version` is refused with `Codes.Version`. The notes below name the version that introduced each shape. Version 9 keeps those shapes and renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). The hashes named with each version are the schema hashes of that step. `versions.json` now holds version 11 and the hash of the current schema. It holds no migration history.
 
 ```csharp
 public static class DocumentBackend
@@ -967,7 +971,9 @@ a present member in that range. `DocumentValidation.Run` reads the document thro
 `DocumentBackend` after the profile checks the root class, so a document that holds the member
 is valid. `GameFiles.Export`, the disk image and the packet image refuse the member when it
 holds state, with `E_UNREPRESENTABLE` and the member's path. A load accepts the member's
-absence. An own save written before this step has no port-only member and still loads.
+absence. A document whose `$version` is not the current version does not load.
+
+Version 10 stores four more members. `AIGroup.Status` is id `1073741825`, the set `AIGroupStatusElement`. `HeroControl.HeroOrder` is id `1073741826`. `Player.StructureOrder` is id `1073741827`. `AIGroup.UnitOrder` is id `1073741828`. Each has projection `drop`. Strict export still refuses a present one. `--allow-lossy` drops it, names `Class.Member` and returns exit code 3. An empty id list is absent. `Player.HeroesOrder` is the exception. Version 11 writes it for every player, and an empty list is stored. A stored empty list and an absent member differ. `Status` is stored even when empty. Ids `1073741829` and `1073741830` are reserved in version 10 and that version does not write them. Version 11 writes them, plus `UnitControl.UnitOrder` (`1073741831`), `Player.GroupOrder` (`1073741832`), `Player.ArmyOrder` (`1073741833`) and `Army.IndependentRelation` (`1073741834`). The relation is absent at default -1, and `Army.Clear` restores that default before assignment into a reused army. A document whose `$version` is not 11 does not load.
 
 The first member is `PrisonersArmy.Items` (Delphi `TPrisonersArmy`), id `1073741824`
 (`0x40000000`), an `ItemList`. A dungeon combat leaves leftover items there. No stored property

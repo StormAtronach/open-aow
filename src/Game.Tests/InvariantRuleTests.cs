@@ -1067,8 +1067,8 @@ public sealed class InvariantRuleTests
     public void TokenRecorderRecordsForbidEqualsAndGetHashCode()
     {
         using TokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
-        AssertObserverRecordForbidsEqualityAndHash("InputEvent", arguments: [tokenEvent, default(TokenEventQueue), PlayerId.Player1, TokenEventOrigin.Host, 0, 0, 0, 0L, null]);
-        AssertObserverRecordForbidsEqualityAndHash("HostAction", arguments: ["end-turn", false, false, 0, 0, 1, 0L, null]);
+        AssertObserverRecordForbidsEqualityAndHash("InputEvent", arguments: [tokenEvent, default(TokenEventQueue), PlayerId.Player1, TokenEventOrigin.Host, 0, 0, 0, 0L, 0, "SyncTokenEvent", (Func<JsonObject>)(static () => new JsonObject()), null]);
+        AssertObserverRecordForbidsEqualityAndHash("HostAction", arguments: ["end-turn", false, false, 0, 0, 1, 0L, 0, null]);
         AssertObserverRecordForbidsEqualityAndHash("DerivedEvent", arguments: [typeof(TokenEvent), default(TokenEventQueue), PlayerId.Player1, null]);
     }
 
@@ -1087,6 +1087,7 @@ public sealed class InvariantRuleTests
             AddRound = 0,
             AddDay = 1,
             AddIndex = 0,
+            AddFrames = 0,
             Day = 1,
             ClassName = "SyncTokenEvent",
             EventDocument = new JsonObject(),
@@ -1105,6 +1106,7 @@ public sealed class InvariantRuleTests
             Day = 1,
             AddsAtStart = 0,
             Adds = 1,
+            AddFrames = 0,
         };
         _ = Assert.Throws<NotSupportedException>(() => recordedHostAction.GetHashCode());
         _ = Assert.Throws<NotSupportedException>(() => recordedHostAction.Equals((object)recordedHostAction));

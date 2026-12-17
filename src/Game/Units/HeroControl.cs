@@ -33,6 +33,9 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
 
     internal HeroList Heroes => _heroes;
 
+    // The stored hero order of a load. ApplyStoredLoad writes it after activation.
+    private int[] _pendingHeroOrder;
+
     // Hero.PAS:2421
     public override void Dispose()
     {
@@ -68,7 +71,35 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
                 _heroes.GetHero(i).Registered = true;
             }
         }
+
+        int[] heroIds = new int[_heroes.GetCount()];
+        for (int index = 0; index < heroIds.Length; index++)
+        {
+            heroIds[index] = _heroes[index].UnitId;
+        }
+
+        _pendingHeroOrder = persister.PortIdList("HeroOrder", liveIds: heroIds);
     }
+
+    /// <summary>Moves the stored hero ids to the front. An absent list leaves the live order.</summary>
+    internal void ApplyStoredLoad()
+    {
+        int[] order = _pendingHeroOrder;
+        _pendingHeroOrder = null;
+        if (order is null)
+        {
+            return;
+        }
+
+        StoredOrder.MoveToFront(
+            count: _heroes.GetCount(),
+            idAt: index => _heroes[index].UnitId,
+            move: _heroes.MoveChild,
+            storedIds: order);
+    }
+
+    /// <summary>Stages a stored hero order for a reorder test.</summary>
+    internal void StageStoredLoad(int[] heroOrder) => _pendingHeroOrder = heroOrder;
 
     // Hero.PAS:2567
     public void AttachToEngineAfterChildren(GameEngine engine)

@@ -1,9 +1,11 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 
+using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
+using Aow.Game.Net;
 using Aow.Game.Recording;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -44,6 +46,8 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     private int _watchPlayer;
     private int _manaBefore;
     private int _manaDrop;
+    private int? _manaAfterDispel;
+    private bool _dispelManaSampleArmed;
     private int _watchEnchantment;
     private int _castDay = -1;
     private bool _drawFailed;
@@ -172,8 +176,15 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     }
 
     /// <summary>Prepares target seat ids for replay without executing any outside-stream action yet.</summary>
-    public void PrepareReplay()
+    public void PrepareReplay(bool isSegmentResume = false)
     {
+        if (isSegmentResume)
+        {
+            _replayedCasterResearch = true;
+            _replayedDispellerResearch = true;
+            _replayedInitialCast = true;
+        }
+
         if (spell is SpellId requestedGlobalSpell)
         {
             _ = RequireRegisteredSpell(requestedGlobalSpell, option: "--global-spell");
@@ -288,8 +299,10 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
 
     public void DaySaved()
     {
-        // NewTurn adds income before the dispeller acts again. The day save is the
-        // last point where mana still equals the cast snapshot minus the drop.
+        // The dispel token spends its mana when it executes. A later token in that
+        // day can spend more once a stored pick draws on the game seed. The sample
+        // is the mana at the end of that dispel token. The day save still checks
+        // that the enchantment is gone.
         if (_dispelled && HasEnchantment(_watchEnchantment))
         {
             throw new InvalidOperationException($"enchantment {_watchEnchantment} is active on day {map.Day} after dispel removed it");
@@ -377,10 +390,31 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         }
     }
 
+    private void ArmDispelManaSample()
+    {
+        if (_dispelManaSampleArmed)
+        {
+            return;
+        }
+
+        TokenExecutor.TokenEventExecuted += OnTokenExecuted;
+        _dispelManaSampleArmed = true;
+    }
+
+    private void OnTokenExecuted(object sender, TokenEventExecutedEventArgs args)
+    {
+        if (!_watchMana || _manaAfterDispel is not null || args.TokenEvent is not DisjunctionTokenEvent)
+        {
+            return;
+        }
+
+        _manaAfterDispel = map.Players.GetPlayers(_watchPlayer).MagicControl.Mana;
+    }
+
     private void ObserveDispel()
     {
         _watchMana = false;
-        int after = map.Players.GetPlayers(_watchPlayer).MagicControl.Mana;
+        int after = _manaAfterDispel ?? map.Players.GetPlayers(_watchPlayer).MagicControl.Mana;
         bool gone = !HasEnchantment(_watchEnchantment);
         if (gone)
         {
@@ -473,6 +507,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
             _watchPlayer = _dispeller;
             _manaBefore = manaBefore;
             _manaDrop = dispelMana + (channelReady ? 0 : spellObject.BaseManaCost);
+            ArmDispelManaSample();
             _watchEnchantment = target.EnchantmentId;
             _castDay = map.Day;
         }

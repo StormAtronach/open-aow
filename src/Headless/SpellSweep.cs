@@ -2910,11 +2910,13 @@ internal static class SpellSweep
     // A spell resolves on the turn it is asked only when the hero can pay its cost at once.
     // The caster is a living hero already standing in an activated army on the surface.
     // One with an enemy on a neighboring hex can also open the tactical battle.
+    // Day 1 of a non-campaign map with unfixed leaders clears Leader.Owner, so the sweep stacks that leader again.
     private static bool TryChooseCaster(StrategicMap map, [NotNullWhen(true)] out Player? player, [NotNullWhen(true)] out Hero? hero, out string? reason)
     {
         player = null;
         hero = null;
         reason = null;
+        RestackDetachedLeaders(map);
         // The loaded map keeps its only hero on the independent seat. A cast from that seat
         // explores nothing, so the hero's army moves to a playing seat before the search.
         AdoptPlayingSeat(map);
@@ -2964,8 +2966,75 @@ internal static class SpellSweep
             }
         }
 
-        reason = "the map has no living hero of a playing seat in an activated army on the surface";
+        reason = "the map has no living hero of a playing seat in an activated army on the surface.";
         return false;
+    }
+
+    // Day 1 start leaves the leader out of every army and out of the hero list.
+    // A cast needs a location, and the player-heroes rule needs the list, so the leader joins both again.
+    private static void RestackDetachedLeaders(StrategicMap map)
+    {
+        for (int i = 0; i < map.Players.Count; i++)
+        {
+            Player? player = map.Players.GetPlayers(i);
+            if (!IsPlayingSeat(player) || player.Leader is not Leader leader || leader.Owner is not null || leader.UnitStatus.Contains(UnitStatuses.Killed))
+            {
+                continue;
+            }
+
+            Army? army = ArmyForDetachedLeader(map, player: player, leader: leader);
+            if (army is null)
+            {
+                continue;
+            }
+
+            if (!army.AddUnit(leader))
+            {
+                if (leader.Owner == army && FirstLivingHero(army) is null)
+                {
+                    leader.SetOwner(null);
+                }
+
+                continue;
+            }
+
+            if (player.Heroes.IndexOfChild(leader) < 0)
+            {
+                _ = player.Heroes.AddChild(leader);
+                _ = player.MagicControl.RegisterPowerSource(leader.PowerSource);
+            }
+        }
+    }
+
+    // An army beside an enemy opens the tactical casts. Otherwise the fullest surface army still gives the hero a location.
+    private static Army? ArmyForDetachedLeader(StrategicMap map, Player player, Leader leader)
+    {
+        Army? besideEnemy = null;
+        int besideEnemyCount = -1;
+        Army? fullest = null;
+        int fullestCount = -1;
+        for (int armyIndex = 0; armyIndex < player.Armies.Count; armyIndex++)
+        {
+            Army army = player.Armies[armyIndex];
+            if (!army.Status.Contains(ArmyStatuses.Activated) || army.GetLocation().MapLevel != 0 || !army.CanAddUnit(leader) || !leader.CanActivate())
+            {
+                continue;
+            }
+
+            if (army.Units.Count > fullestCount)
+            {
+                fullest = army;
+                fullestCount = army.Units.Count;
+            }
+
+            if (AdjacentEnemy(map, casterArmy: army) is not null && army.Units.Count > besideEnemyCount)
+            {
+                besideEnemy = army;
+                besideEnemyCount = army.Units.Count;
+            }
+        }
+
+        return besideEnemy ?? fullest;
     }
 
     // Seat 0 holds the independents, and this map's only hero stands there. SetPlayer moves that

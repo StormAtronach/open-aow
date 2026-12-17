@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -13,6 +14,7 @@ using Aow.Game.Events;
 using Aow.Game.Host;
 using Aow.Game.Invariants;
 using Aow.Game.Magic.Spells;
+using Aow.Game.Net;
 using Aow.Game.Recording;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -81,6 +83,7 @@ internal static class Program
         StrategicMap playedMap = null;
         RunEnd end = null;
         StreamWriter? fileLog = null;
+        StreamWriter? loadProbeLog = null;
         RandomTrace? randomTrace = null;
         StreamWriter? recordedEvents = null, recordedTrace = null;
         TokenRecorder? recorder = null;
@@ -88,6 +91,15 @@ internal static class Program
         string? replayTokensPath = null;
         TokenReplayMode replayMode = TokenReplayMode.Injected;
         int? replayStep = null;
+        SegmentStart? resumeSegment = null;
+        List<SegmentStart> recordedSegments = [];
+        SegmentStateSnapshot pbemLoadedState = null;
+        MoveSfxDrawTracker moveSfxTracker = new();
+        List<(long AddIndex, int Seat, int GroupFrames, int StructureFrames, int GroupSeedDraws, int StructureSeedDraws)> aiActionFrames = [];
+        List<int[]> heroEmerges = [];
+        EventHandler<TokenEventAddedEventArgs>? diagnosticAddHandler = null;
+        bool recordDiagnostics = false;
+        object? segmentDiagnostics = null;
         string? recordingClose = null;
         try
         {
@@ -129,6 +141,11 @@ internal static class Program
             replayTokensPath = request.ReplayTokensPath;
             replayMode = request.ReplayMode;
             replayStep = request.ReplayStep;
+            if (request.ResumeSegmentPath is not null)
+            {
+                resumeSegment = SegmentStart.LoadFile(request.ResumeSegmentPath);
+            }
+
             if (replayStep is not null && replayTokensPath is null)
             {
                 throw new ArgumentException("--replay-step requires --replay-tokens.");
@@ -198,6 +215,16 @@ internal static class Program
                 {
                     log.WriteLine(record.ToJson());
                     log.Flush();
+                };
+            }
+            if (Environment.GetEnvironmentVariable("AOW_LOAD_PROBE_LOG") is { Length: > 0 } loadProbePath)
+            {
+                string resolvedLoadProbePath = loadProbePath.Replace("{pid}", Environment.ProcessId.ToString(CultureInfo.InvariantCulture), comparisonType: StringComparison.Ordinal);
+                loadProbeLog = new StreamWriter(Path.GetFullPath(resolvedLoadProbePath), append: false, encoding: new UTF8Encoding(false)) { NewLine = "\n" };
+                HeadlessHooks.LoadProbe = text =>
+                {
+                    loadProbeLog.WriteLine(text);
+                    loadProbeLog.Flush();
                 };
             }
             if (randomTracePath is not null)
@@ -293,7 +320,7 @@ internal static class Program
                         AcceptLoad();
                         if (campaignVictoryRequested)
                         {
-                            campaignVictory = new(engine, seatType: campaignSeatType ?? throw new ArgumentException("--campaign-victory needs --campaign-seat-type."));
+                            campaignVictory = new(engine, seatType: campaignSeatType ?? throw new ArgumentException("--campaign-victory needs --campaign-seat-type."), resumedSeat: resumeSegment?.CampaignVictorySeat);
                             HeadlessHooks.BeforeStartLoadedMap = campaignVictory.BeforeStartLoadedMap;
                             HeadlessHooks.BeforeSetGameOverStatus = campaignVictory.BeforeSetGameOverStatus;
                         }
@@ -343,14 +370,25 @@ internal static class Program
                 }
 
                 _ = map.SetViewPort(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel, 0, 0);
-                DelphiRandom.RandSeed = seed;
+                DelphiRandom.RandSeed = resumeSegment?.RandSeed ?? seed;
                 DelphiRandom.SuppressRandomize = true;
                 HeadlessHooks.Tactical = tactical;
                 HeadlessHooks.TacticalBattles = tacticalBattles;
+                HeadlessHooks.TacticalSelections = resumeSegment?.TacticalSelections ?? 0;
+                HeadlessHooks.TacticalExecutions = resumeSegment?.TacticalExecutions ?? 0;
                 directed = new(map, items: exerciseItems, spell: globalSpell, dispel: dispel, endEnchantment: endEnchantment, leaderAttack: leaderAttack, captureLocations: captureLocations, recorder: recorder);
                 if (replayTokensPath is not null)
                 {
-                    injector = TokenInjector.FromFile(map, path: replayTokensPath, step: replayStep, runHostAction: directed.TryReplayAction, mode: replayMode);
+                    injector = TokenInjector.FromFile(
+                        map,
+                        path: replayTokensPath,
+                        step: replayStep,
+                        runHostAction: directed.TryReplayAction,
+                        mode: replayMode,
+                        initialAddCount: resumeSegment?.AddIndex ?? 0,
+                        endAddIndexExclusive: resumeSegment?.EndAddIndex,
+                        startHostActionIndex: resumeSegment?.HostActionIndex ?? 0,
+                        endHostActionIndexExclusive: resumeSegment?.EndHostActionIndex);
                 }
                 else if (directed.HasTurnInputs)
                 {
@@ -372,7 +410,7 @@ internal static class Program
                 {
                     // The native harness stops at TriggerGameTerminatedEvent and saves once more as
                     // final-day-NN. The port saves at the same event.
-                    if (!ended && saves.Count != 0)
+                    if (!ended && (saves.Count != 0 || resumeSegment is not null))
                     {
                         FinalSave(map.PlayerControl);
                     }
@@ -400,7 +438,39 @@ internal static class Program
                     }
                     info.Done?.Invoke(info.Log);
                 };
-                void Save(PlayerControl control)
+                void RecordSegment(string file, string boundary)
+                {
+                    if (recorder is null)
+                    {
+                        return;
+                    }
+
+                    TokenExecutor executor = map.TokenManager.TokenExecutor;
+                    int pendingComplete = executor.Executing ? 1 : 0;
+                    recordedSegments.Add(new SegmentStart
+                    {
+                        File = file,
+                        Day = map.Day,
+                        Boundary = boundary,
+                        RandSeed = DelphiRandom.RandSeed,
+                        DefendersSeed = map.DefendersSeed,
+                        TokenCounter = executor.TokenCounter + pendingComplete,
+                        Round = executor.Round,
+                        ExecuteCount = pendingComplete != 0 ? 0 : executor.ExecuteCount,
+                        AddIndex = recorder.AddCount,
+                        HostActionIndex = recorder.HostActionCount,
+                        TraceLine = recorder.ExecutedCount + pendingComplete,
+                        TacticalSelections = HeadlessHooks.TacticalSelections,
+                        TacticalExecutions = HeadlessHooks.TacticalExecutions,
+                        CampaignVictorySeat = CampaignSeatMode.StoredSeat(
+                            victorySeat: campaignVictory is { Seat: >= 0 } victory ? victory.Seat : null,
+                            transferSeat: campaignSeat),
+                        ViewPixel = [map.ViewPixelX, map.ViewPixelY, map.ViewMapLevel],
+                        State = SegmentStateSnapshot.Capture(map),
+                    });
+                }
+
+                void Save(PlayerControl control, string boundary)
                 {
                     // An ended campaign opens the next day in the same frame, after the end
                     // event. The native campaign harness stops at that event, so the later day
@@ -442,6 +512,7 @@ internal static class Program
                         throw new IOException($"AutoSave did not write {name}");
                     }
 
+                    RecordSegment(name, boundary: boundary);
                     saves.Add(new { day, file = name, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) });
                     HostLog.Information(logger, text: $"day {day}: {name}, frame {frames}, viewport {map.ViewWidth}x{map.ViewHeight}");
                 }
@@ -459,6 +530,12 @@ internal static class Program
                         throw new IOException($"AutoSave did not write {name}");
                     }
 
+                    if (name == "pbem-loaded.asg")
+                    {
+                        pbemLoadedState = SegmentStateSnapshot.Capture(map);
+                    }
+
+                    RecordSegment(name, boundary: name == "pbem-handoff.asg" ? "pbem-handoff" : "pbem-loaded");
                     saves.Add(new { day = map.Day, file = name, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) });
                     HostLog.Information(logger, text: $"PBEM save on day {map.Day}: {name}, frame {frames}");
                 }
@@ -474,10 +551,13 @@ internal static class Program
                         throw new IOException($"AutoSave did not write {name}");
                     }
 
+                    RecordSegment(name, boundary: "game-ended");
                     saves.Add(new { day = map.Day, file = name, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) });
                     HostLog.Information(logger, text: $"game ended on day {map.Day}: {name}, frame {frames}");
                 }
-                HeadlessHooks.AfterNewDay = Save;
+                HeadlessHooks.AfterNewDay = control => Save(
+                    control,
+                    boundary: map.TokenManager.TokenExecutor.Executing ? "after-new-day-turn" : "after-new-day-start");
                 // AoWWinMan.StartGame gives the map viewer the map and its scene size before
                 // map.Activate (AoWWinMan.pas:587 to 615), on every path that starts play: a map or
                 // campaign load (AoWFileDialog.pas:148 and 160), the world map's next scenario
@@ -495,12 +575,250 @@ internal static class Program
                 void PlaceScene()
                 {
                     map.UpdateFPS(animationFps);
-                    viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel);
+                    if (resumeSegment?.ViewPixel is { Length: 3 } targetView)
+                    {
+                        viewer.ChangeScene(targetView[0], targetView[1], mapLevel: targetView[2]);
+                    }
+                    else
+                    {
+                        viewer.ChangeScene(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel);
+                    }
                 }
 
-                if (pbemTurn is not null)
+                if (pbemTurn is not null || resumeSegment?.Boundary == "after-new-day-turn")
                 {
                     PlaceScene();
+                }
+
+                string? resumeStall = null;
+                int pendingGroupFrames = 0;
+                int pendingStructureFrames = 0;
+                int pendingGroupSeedDraws = 0;
+                int pendingStructureSeedDraws = 0;
+                int aiFrameDay = -1;
+                int aiFrameCounter = -1;
+                int aiFrameRound = -1;
+                long aiFrameAddCount = -1;
+                bool addOccurredThisFrame = false;
+                bool groupActionThisFrame = false;
+                bool structureActionThisFrame = false;
+                if (recordTokens || resumeSegment is not null)
+                {
+                    recordDiagnostics = true;
+                    HeadlessHooks.HeroEmerged = (seat, heroUnitId, hexX, hexY, hexLevel) =>
+                        heroEmerges.Add([recorder?.ExecutedCount ?? 0, PlayerIdExtensions.ToOriginal(seat), heroUnitId, hexX, hexY, hexLevel]);
+                    HeadlessHooks.MoveSfxOpportunity = (seatedPlayer, viewHexX, viewHexY, viewWidthHex, viewHeightHex, viewMapLevel) =>
+                    {
+                        TokenExecutor executor = map.TokenManager.TokenExecutor;
+                        if (executor.Executing)
+                        {
+                            moveSfxTracker.RecordOpportunity(
+                                traceLine: recorder?.ExecutedCount ?? 0,
+                                counter: executor.TokenCounter,
+                                executeCount: executor.ExecuteCount,
+                                seatedPlayer: seatedPlayer,
+                                viewHexX: viewHexX,
+                                viewHexY: viewHexY,
+                                viewWidthHex: viewWidthHex,
+                                viewHeightHex: viewHeightHex,
+                                viewMapLevel: viewMapLevel);
+                        }
+                    };
+                    HeadlessHooks.MoveSfxPlayed = (sfxIndex, childCount) =>
+                    {
+                        TokenExecutor executor = map.TokenManager.TokenExecutor;
+                        if (executor.Executing)
+                        {
+                            moveSfxTracker.RecordPlay(
+                                traceLine: recorder?.ExecutedCount ?? 0,
+                                counter: executor.TokenCounter,
+                                executeCount: executor.ExecuteCount,
+                                sfxIndex: sfxIndex,
+                                childCount: childCount);
+                        }
+                    };
+                    DelphiRandom.SeedAssigned = () =>
+                    {
+                        if (map.TokenManager?.TokenExecutor is not { Executing: true } executor)
+                        {
+                            return;
+                        }
+
+                        moveSfxTracker.OnSeedAssigned(
+                            traceLine: recorder?.ExecutedCount ?? 0,
+                            counter: executor.TokenCounter);
+                    };
+                    void SyncAIFrameWindow()
+                    {
+                        TokenExecutor executor = map.TokenManager.TokenExecutor;
+                        long currentAdds = recorder?.AddCount ?? 0;
+                        if (map.Day != aiFrameDay || executor.TokenCounter != aiFrameCounter || executor.Round != aiFrameRound || currentAdds != aiFrameAddCount)
+                        {
+                            aiFrameDay = map.Day;
+                            aiFrameCounter = executor.TokenCounter;
+                            aiFrameRound = executor.Round;
+                            aiFrameAddCount = currentAdds;
+                            pendingGroupFrames = 0;
+                            pendingStructureFrames = 0;
+                            pendingGroupSeedDraws = 0;
+                            pendingStructureSeedDraws = 0;
+                        }
+                    }
+
+                    HeadlessHooks.AIActionProcessed = (_, ranGroupAction, ranStructureAction) =>
+                    {
+                        if (addOccurredThisFrame)
+                        {
+                            return;
+                        }
+
+                        SyncAIFrameWindow();
+                        if (ranGroupAction && !groupActionThisFrame)
+                        {
+                            groupActionThisFrame = true;
+                            pendingGroupFrames += 1;
+                        }
+
+                        if (ranStructureAction && !structureActionThisFrame)
+                        {
+                            structureActionThisFrame = true;
+                            pendingStructureFrames += 1;
+                        }
+                    };
+                    HeadlessHooks.AIActionSeedDrawn = (actionKind, draws) =>
+                    {
+                        SyncAIFrameWindow();
+                        if (actionKind == 1)
+                        {
+                            pendingGroupSeedDraws += draws;
+                        }
+                        else if (actionKind == 2)
+                        {
+                            pendingStructureSeedDraws += draws;
+                        }
+                    };
+                    diagnosticAddHandler = (sender, e) =>
+                    {
+                        TokenExecutor executor = map.TokenManager.TokenExecutor;
+                        if (!ReferenceEquals(sender, executor) || executor.Executing)
+                        {
+                            return;
+                        }
+
+                        addOccurredThisFrame = true;
+                        if (map.Day != aiFrameDay || executor.TokenCounter != aiFrameCounter || executor.Round != aiFrameRound)
+                        {
+                            aiFrameDay = map.Day;
+                            aiFrameCounter = executor.TokenCounter;
+                            aiFrameRound = executor.Round;
+                            pendingGroupFrames = 0;
+                            pendingStructureFrames = 0;
+                            pendingGroupSeedDraws = 0;
+                            pendingStructureSeedDraws = 0;
+                        }
+
+                        int activeKind = HeadlessHooks.ActiveAIActionKind;
+                        if (activeKind is 1 or 2 && map.DefendersSeed != HeadlessHooks.ActiveAIActionSeedBefore)
+                        {
+                            int midDraws = CountDefendersSeedSteps(HeadlessHooks.ActiveAIActionSeedBefore, afterSeed: map.DefendersSeed);
+                            HeadlessHooks.ActiveAIActionSeedBefore = map.DefendersSeed;
+                            if (activeKind == 1)
+                            {
+                                pendingGroupSeedDraws += midDraws;
+                            }
+                            else
+                            {
+                                pendingStructureSeedDraws += midDraws;
+                            }
+                        }
+
+                        long currentAdds = recorder?.AddCount ?? 1;
+                        aiFrameAddCount = currentAdds;
+                        long addIndex = currentAdds - 1;
+                        if (pendingGroupFrames > 0 || pendingStructureFrames > 0 || pendingGroupSeedDraws > 0 || pendingStructureSeedDraws > 0)
+                        {
+                            aiActionFrames.Add((addIndex, PlayerIdExtensions.ToOriginal(e.Player), pendingGroupFrames, pendingStructureFrames, pendingGroupSeedDraws, pendingStructureSeedDraws));
+                            pendingGroupFrames = 0;
+                            pendingStructureFrames = 0;
+                            pendingGroupSeedDraws = 0;
+                            pendingStructureSeedDraws = 0;
+                        }
+                    };
+                    TokenExecutor.TokenEventAdded += diagnosticAddHandler;
+                }
+
+                int? liveRestoredRandSeed = null;
+                int? liveRestoredDefendersSeed = null;
+                SegmentStateSnapshot boundaryState = null;
+                void RestoreCampaignSeat(StrategicMap loadedMap)
+                {
+                    int? seat = resumeSegment?.CampaignVictorySeat;
+                    CampaignSeatMode.RestoreLocal(loadedMap, seat: seat);
+                    CampaignSeatMode.SeatCheck check = CampaignSeatMode.Check(
+                        loadedMap,
+                        restoredSeat: seat,
+                        recordedLocalSeat: resumeSegment?.RecordedLocalSeat);
+                    if (check.Line.Length != 0)
+                    {
+                        HostLog.Information(logger, text: check.Line);
+                    }
+
+                    if (!check.Matches)
+                    {
+                        throw new InvalidOperationException(check.Line);
+                    }
+                }
+
+                if (resumeSegment?.Boundary is "after-new-day-start" or "after-new-day-turn")
+                {
+                    bool isInitialDay = resumeSegment.Boundary == "after-new-day-start";
+                    (int X, int Y, int Level)? targetView = resumeSegment.ViewPixel is { Length: 3 } viewPixel
+                        ? (viewPixel[0], viewPixel[1], viewPixel[2])
+                        : null;
+                    HeadlessHooks.TryResumeLoadedMap = loadedMap =>
+                    {
+                        if (loadedMap.PlayerControl is not TurnPlayerControl turnControl)
+                        {
+                            return false;
+                        }
+
+                        // The campaign seat is local in continuous play. Setup has already marked the
+                        // loaded CPU type global. Put the mode back and check the recorded seat
+                        // before the boundary snapshot.
+                        RestoreCampaignSeat(loadedMap);
+                        // A continued day observes the seat the previous seating left. The save does
+                        // not store that seat. FirstLocalHuman is that rule: the first local human,
+                        // Independent under the switch when the list is empty, and no write when the
+                        // port has no local human. Write the property directly so the view PlaceScene
+                        // already set stays put. Day 1 still has the constructor seat, because seating
+                        // runs after NewDay.
+                        if (!isInitialDay)
+                        {
+                            PlayerId? seated = loadedMap.Players.FirstLocalHuman();
+                            if (seated is not null)
+                            {
+                                loadedMap.SeatedPlayer = seated;
+                            }
+                        }
+
+                        // The seat is final, including day 1 where it is still the constructor seat.
+                        // Rebuild before the snapshot so the boundary records this seat's fog.
+                        loadedMap.RebuildSeatedFog();
+
+                        // Sample live seeds and the boundary snapshot before ResumeAfterNewDay runs
+                        // NewTurn, which clears Done and Split and can draw from StrategicMap.Random.
+                        // seatedPlayer and viewRect are part of this same NewDay moment.
+                        liveRestoredRandSeed = DelphiRandom.RandSeed;
+                        liveRestoredDefendersSeed = loadedMap.DefendersSeed;
+                        boundaryState = SegmentStateSnapshot.Capture(loadedMap);
+                        (bool resumed, string? stallReason) = turnControl.ResumeAfterNewDay(isInitialDay: isInitialDay, viewPixel: targetView);
+                        if (!resumed)
+                        {
+                            resumeStall = stallReason ?? "cannot resume after NewDay";
+                        }
+
+                        return true;
+                    };
                 }
 
                 HostLog.Information(logger, text: "activating map");
@@ -513,6 +831,19 @@ internal static class Program
                 }
 
                 map.Activate();
+                HeadlessHooks.TryResumeLoadedMap = null;
+                if (resumeStall is not null)
+                {
+                    if (injector is not null)
+                    {
+                        injector.Stall(resumeStall);
+                    }
+                    else
+                    {
+                        error = resumeStall;
+                    }
+                }
+
                 if (cpuHumans && !HeadlessHooks.SuppressAI)
                 {
                     CpuSeats.Apply(map);
@@ -529,15 +860,66 @@ internal static class Program
                 }
                 else
                 {
-                    // A PBEM turn saves at its own points. The loaded state is the first one.
-                    if (saves.Count == 0 && pbemTurn is null)
+                    if (resumeSegment is not null)
                     {
-                        Save(map.PlayerControl);
+                        TokenExecutor restoredExecutor = map.TokenManager.TokenExecutor;
+                        restoredExecutor.RestoreCounters(
+                            tokenCounter: resumeSegment.TokenCounter,
+                            round: resumeSegment.Round,
+                            executeCount: resumeSegment.ExecuteCount);
+                        recorder?.RestoreAddCount(resumeSegment.AddIndex);
+                        directed.PrepareReplay(isSegmentResume: true);
+                        firstDay = map.Day;
+                        day = map.Day;
+                    }
+                    // A PBEM turn saves at its own points. The loaded state is the first one.
+                    else if (saves.Count == 0 && pbemTurn is null)
+                    {
+                        Save(map.PlayerControl, boundary: "loaded-map");
                     }
 
-                    if (pbemTurn is null)
+                    if (pbemTurn is null && resumeSegment?.Boundary != "after-new-day-turn")
                     {
                         PlaceScene();
+                        // The day-1 pixel viewport is the scene PlaceScene just set. The snapshot stays
+                        // the NewDay capture. Seating and the scene size are later than that moment.
+                        if (resumeSegment is null && recordedSegments.Count == 1)
+                        {
+                            recordedSegments[0].ViewPixel = [map.ViewPixelX, map.ViewPixelY, map.ViewMapLevel];
+                        }
+                    }
+
+                    if (resumeSegment is not null)
+                    {
+                        TokenExecutor restoredExecutor = map.TokenManager.TokenExecutor;
+                        // A loaded-map campaign resume never enters the after-new-day hook. Setup
+                        // has returned, so the seat goes back to local before this snapshot.
+                        if (boundaryState is null)
+                        {
+                            RestoreCampaignSeat(map);
+                        }
+
+                        SegmentStateSnapshot resumedState = boundaryState ?? SegmentStateSnapshot.Capture(map);
+                        // Measure live post-restore game state rather than echoing resumeSegment fields.
+                        segmentDiagnostics = new
+                        {
+                            restored_rand_seed = liveRestoredRandSeed ?? DelphiRandom.RandSeed,
+                            restored_defenders_seed = liveRestoredDefendersSeed ?? map.DefendersSeed,
+                            restored_token_counter = restoredExecutor.TokenCounter,
+                            restored_round = restoredExecutor.Round,
+                            restored_execute_count = restoredExecutor.ExecuteCount,
+                            restored_add_index = recorder?.AddCount ?? injector?.AddCount,
+                            restored_host_action_index = injector?.StartHostActionIndex,
+                            restored_tactical_selections = HeadlessHooks.TacticalSelections,
+                            restored_tactical_executions = HeadlessHooks.TacticalExecutions,
+                            restored_campaign_victory_seat = CampaignSeatMode.RestoredSeat(
+                                storedSeat: resumeSegment.CampaignVictorySeat,
+                                victorySeat: campaignVictory?.Seat),
+                            restored_seated_player = resumedState.SeatedPlayer,
+                            restored_view_rect = resumedState.ViewRect,
+                            restored_view_pixel = new[] { map.ViewPixelX, map.ViewPixelY, map.ViewMapLevel },
+                            resumed_state = resumedState.ToDiagnosticsObject(),
+                        };
                     }
 
                     TacticalInput.Install(map, viewer);
@@ -546,6 +928,9 @@ internal static class Program
                     while (!ended && (injector is null || !injector.IsStalled) && (pbemTurn is null ? map.Day < firstDay + turns : !pbemTurn.IsHandedOff))
                     {
                         frames++;
+                        addOccurredThisFrame = false;
+                        groupActionThisFrame = false;
+                        structureActionThisFrame = false;
                         if (frames <= 3 || frames % 1000000 == 0)
                         {
                             Player player = map.Players.GetPlayers(map.CurrentPlayer);
@@ -592,7 +977,15 @@ internal static class Program
                             throw new TimeoutException($"no day transition for five minutes at day {map.Day}, frame {frames}{waiting}");
                         }
                     }
-                    if (injector is null)
+                    if (injector is not null)
+                    {
+                        injector.VerifyComplete();
+                        if (injector.IsStalled)
+                        {
+                            HostLog.Information(logger, text: $"replay stalled: {injector.StallReason}");
+                        }
+                    }
+                    else
                     {
                         directed?.AssertKnownResults(turns);
                     }
@@ -613,7 +1006,10 @@ internal static class Program
                         HostLog.Information(logger, text: $"campaign seat {campaignVictory.Seat} won on day {campaignVictory.Day}: {finishedName} as {name}");
                     }
 
-                    complete = pbemTurn is null ? ended || saves.Count >= turns + 1 : pbemTurn.IsHandedOff;
+                    complete = pbemTurn is null
+                        ? ended || saves.Count >= (resumeSegment is not null ? turns : turns + 1)
+                        : pbemTurn.IsHandedOff;
+
                 }
 
                 HostLog.Information(logger, text: $"complete: {complete}, day {day}, turns {day - firstDay}, frames {frames}, TODOs reached {todos.Count}, dialogs {host.DialogCount}, game ended {ended}, invariant checks {InvariantChecks.CheckCount} in {InvariantChecks.CheckTime.TotalMilliseconds:F1} ms, violations {invariantViolations.Count}");
@@ -640,6 +1036,10 @@ internal static class Program
                 recorder?.Dispose();
                 recordedEvents?.Dispose();
                 recordedTrace?.Dispose();
+                if (recorder is not null && output is not null && Directory.Exists(output))
+                {
+                    SegmentStart.WriteAll(Path.Combine(output, "segments.jsonl"), entries: recordedSegments);
+                }
             }
             catch (Exception recordingError)
             {
@@ -680,6 +1080,7 @@ internal static class Program
                     cpu_humans = cpuHumans,
                     next_scenario = nextScenario,
                     pbem = pbemTurn?.Record,
+                    pbem_loaded_state = pbemLoadedState?.ToDiagnosticsObject(),
                     outcome,
                     between_maps = betweenMaps,
                     game_result = end?.GameResult,
@@ -704,6 +1105,7 @@ internal static class Program
                     token_recording = recorder is null ? null : new
                     {
                         inputs = recorder.InputCount,
+                        unexecuted_inputs = recorder.UnexecutedInputCount,
                         executed = recorder.ExecutedCount,
                         derived = recorder.DerivedCount,
                         nested = recorder.NestedCount,
@@ -720,12 +1122,19 @@ internal static class Program
                         inputs_injected = injector.InjectedCount,
                         host_actions_total = injector.TotalScheduledHostActions,
                         host_actions_run = injector.HostActionsRun,
+                        ai_inputs_kept = injector.KeptAICount,
+                        ai_inputs_seen = injector.SeenAICount,
                         max_no_progress_frames = injector.MaxNoProgressFrames,
                         max_active_no_progress_frames = injector.MaxActiveNoProgressFrames,
                         exhausted = injector.IsExhausted,
                         stalled = injector.IsStalled,
                         stall_reason = injector.StallReason,
                     },
+                    segment_diagnostics = segmentDiagnostics,
+                    move_sfx_post_reseed_draws = recordDiagnostics ? moveSfxTracker.ExportPostReseedDraws() : null,
+                    move_sfx_opportunities = recordDiagnostics ? moveSfxTracker.ExportOpportunities() : null,
+                    ai_action_frames = recordDiagnostics ? aiActionFrames.Select(static item => new long[] { item.AddIndex, item.Seat, item.GroupFrames, item.StructureFrames, item.GroupSeedDraws, item.StructureSeedDraws }).ToArray() : null,
+                    hero_emerges = recordDiagnostics ? heroEmerges.ToArray() : null,
                     complete,
                     game_ended = ended,
                     first_day = firstDay,
@@ -750,7 +1159,10 @@ internal static class Program
 
             FileBoundary.Log = null;
             fileLog?.Dispose();
+            HeadlessHooks.LoadProbe = null;
+            loadProbeLog?.Dispose();
             DelphiRandom.RandomTrace = null;
+            DelphiRandom.SeedAssigned = null;
             DelphiRounding.TraceRound = null;
             HeadlessHooks.DriveHumanSeats = false;
             HeadlessHooks.SuppressAI = false;
@@ -758,12 +1170,48 @@ internal static class Program
             HeadlessHooks.BeforeAIPlayerProcess = null;
             HeadlessHooks.BeforeSetGameOverStatus = null;
             HeadlessHooks.BeforeStartLoadedMap = null;
+            HeadlessHooks.TryResumeLoadedMap = null;
+            HeadlessHooks.TacticalSelections = 0;
+            HeadlessHooks.TacticalExecutions = 0;
             DelphiList<EngineObject>.TraceSort = null;
             HeadlessHooks.ProcessCost = null;
             HeadlessHooks.MoveLine = null;
+            HeadlessHooks.MoveSfxOpportunity = null;
+            HeadlessHooks.MoveSfxPlayed = null;
+            HeadlessHooks.AIActionProcessed = null;
+            HeadlessHooks.AIActionSeedDrawn = null;
+            HeadlessHooks.ActiveAIActionKind = 0;
+            HeadlessHooks.ActiveAIActionSeedBefore = 0;
+            HeadlessHooks.HeroEmerged = null;
+            if (diagnosticAddHandler is not null)
+            {
+                TokenExecutor.TokenEventAdded -= diagnosticAddHandler;
+            }
+
             randomTrace?.Dispose();
         }
         return RunOutcome.Succeeds(complete, failed: error is not null || invariantViolations.Count != 0 || debugFailures.Count != 0, transfer: nextScenario is not null, droppedChildren: dropped.Count != 0) ? 0 : 1;
+    }
+
+    private static int CountDefendersSeedSteps(int beforeSeed, int afterSeed)
+    {
+        if (beforeSeed == afterSeed)
+        {
+            return 0;
+        }
+
+        uint current = unchecked((uint)beforeSeed);
+        uint target = unchecked((uint)afterSeed);
+        for (int step = 1; step <= 1_024; step++)
+        {
+            current = unchecked((current * 0x0808_8405u) + 1u);
+            if (current == target)
+            {
+                return step;
+            }
+        }
+
+        return 0;
     }
 
     // A campaign map's AutoSave writes the campaign (PlayerC.PAS:133), and the native harness

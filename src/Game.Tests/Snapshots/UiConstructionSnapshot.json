@@ -262,6 +262,7 @@
             "SetupControl.PlayerSetupCompleted": null,
             "SetupControl.RemotePlayer": {
               "$type": "Aow.Game.Session.RemotePlayer",
+              "EngineObject.ConstructionHolder": null,
               "EngineObject._owner": null,
               "RemotePlayer.MapValidation": 0,
               "RemotePlayer.Name": "",
@@ -273,6 +274,7 @@
             "SetupControl.SettingChanged": null,
             "SetupControl.Settings": {
               "$type": "Aow.Game.Session.SetupSettings",
+              "EngineObject.ConstructionHolder": null,
               "EngineObject._owner": null,
               "OwningNode._children": {
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
@@ -297,6 +299,7 @@
               "SetupSettings.RandomSeed": 0,
               "SetupSettings.RemotePlayers": {
                 "$type": "Aow.Game.Session.RemotePlayerList",
+                "EngineObject.ConstructionHolder": null,
                 "EngineObject._owner": null,
                 "OwningNode._children": {
                   "$type": "Aow.Engine.Nodes.EngineObjectList",
@@ -360,6 +363,7 @@
             "SetupControl.PlayerSetupCompleted": null,
             "SetupControl.RemotePlayer": {
               "$type": "Aow.Game.Session.RemotePlayer",
+              "EngineObject.ConstructionHolder": null,
               "EngineObject._owner": null,
               "RemotePlayer.MapValidation": 0,
               "RemotePlayer.Name": "",
@@ -371,6 +375,7 @@
             "SetupControl.SettingChanged": null,
             "SetupControl.Settings": {
               "$type": "Aow.Game.Session.SetupSettings",
+              "EngineObject.ConstructionHolder": null,
               "EngineObject._owner": null,
               "OwningNode._children": {
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
@@ -395,6 +400,7 @@
               "SetupSettings.RandomSeed": 0,
               "SetupSettings.RemotePlayers": {
                 "$type": "Aow.Game.Session.RemotePlayerList",
+                "EngineObject.ConstructionHolder": null,
                 "EngineObject._owner": null,
                 "OwningNode._children": {
                   "$type": "Aow.Engine.Nodes.EngineObjectList",

@@ -35,7 +35,7 @@ public sealed class TokenRecorderTests
         recorded.Drain();
 
         string line = Assert.Single(recorded.EventLines());
-        Assert.Equal("""{"seat":2,"queue":"player","origin":"human","counter":0,"round":0,"addCounter":0,"addRound":0,"addDay":4,"addIndex":0,"day":4,"class":"TokenRecorderTests.ProbeTokenEvent","event":{"name":"order"}}""", line);
+        Assert.Equal("""{"seat":2,"queue":"player","origin":"human","counter":0,"round":0,"addCounter":0,"addRound":0,"addDay":4,"addIndex":0,"addFrames":0,"day":4,"class":"TokenRecorderTests.ProbeTokenEvent","event":{"name":"order"}}""", line);
         using JsonDocument trace = JsonDocument.Parse(Assert.Single(recorded.TraceLines()));
         JsonElement root = trace.RootElement;
         Assert.Equal(["counter", "round", "day", "seat", "class", "input", "result", "attempts", "randSeed", "defendersSeed", "derived"],
@@ -201,7 +201,7 @@ public sealed class TokenRecorderTests
 
         Assert.True(calls >= 1);
         List<string> lines = recorded.EventLines();
-        Assert.Equal("""{"host":"directed","outsideStream":false,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1}""", lines[0]);
+        Assert.Equal("""{"host":"directed","outsideStream":false,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1,"addFrames":0}""", lines[0]);
         Assert.Equal(["decided:ai", "directed:host"], lines.Skip(1).Select(static line =>
         {
             using JsonDocument input = JsonDocument.Parse(line);
@@ -450,8 +450,8 @@ public sealed class TokenRecorderTests
         List<string> lines = recorded.EventLines();
         Assert.Equal(5, lines.Count);
         Assert.Equal("before", Name(lines[0]));
-        Assert.Equal($$"""{"host":"capture","outsideStream":true,{{at}},"addsAtStart":1,"adds":0}""", lines[1]);
-        Assert.Equal($$"""{"host":"order","outsideStream":false,{{at}},"addsAtStart":1,"adds":2}""", lines[2]);
+        Assert.Equal($$"""{"host":"capture","outsideStream":true,{{at}},"addsAtStart":1,"adds":0,"addFrames":0}""", lines[1]);
+        Assert.Equal($$"""{"host":"order","outsideStream":false,{{at}},"addsAtStart":1,"adds":2,"addFrames":0}""", lines[2]);
         Assert.Equal(["ordered:host:1", "ordered too:host:2"], lines.Skip(3).Select(static line =>
         {
             using JsonDocument input = JsonDocument.Parse(line);
@@ -481,8 +481,8 @@ public sealed class TokenRecorderTests
 
         List<string> lines = recorded.EventLines();
         Assert.Equal(4, lines.Count);
-        Assert.Equal("""{"host":"outer","outsideStream":true,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1}""", lines[0]);
-        Assert.Equal("""{"host":"inner","outsideStream":false,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1}""", lines[1]);
+        Assert.Equal("""{"host":"outer","outsideStream":true,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1,"addFrames":0}""", lines[0]);
+        Assert.Equal("""{"host":"inner","outsideStream":false,"counter":0,"round":0,"day":0,"addsAtStart":1,"adds":1,"addFrames":0}""", lines[1]);
         using JsonDocument prior = JsonDocument.Parse(lines[2]);
         using JsonDocument inside = JsonDocument.Parse(lines[3]);
         Assert.Equal(0, prior.RootElement.GetProperty("addIndex").GetInt64());
@@ -594,6 +594,139 @@ public sealed class TokenRecorderTests
         {
             using JsonDocument parsed = JsonDocument.Parse(line);
             Assert.Equal(JsonValueKind.Number, parsed.RootElement.GetProperty("hashSample").ValueKind);
+        }
+    }
+
+    [Fact]
+    public void DroppedInputClearedBeforeExecutionIsWrittenAsUnexecutedAtClose()
+    {
+        using RecordedMap recorded = new(isDefaultCapture: true);
+        recorded.Map.Day = 3;
+        recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 10 });
+        // Mirrors TacticalBattle.Initialize (TacticalBattle.cs:84) clearing queued events before execution.
+        recorded.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!.ClearEvents();
+        recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 20 });
+
+        recorded.Drain();
+
+        List<string> lines = recorded.EventLines();
+        Assert.Equal(2, lines.Count);
+        Assert.Equal(2, recorded.Recorder.InputCount);
+        Assert.Equal(1, recorded.Recorder.UnexecutedInputCount);
+        _ = Assert.Single(recorded.TraceLines());
+
+        using JsonDocument executed = JsonDocument.Parse(lines[0]);
+        Assert.Equal(1, executed.RootElement.GetProperty("addIndex").GetInt64());
+        Assert.Equal(20, executed.RootElement.GetProperty("event").GetProperty("SyncValue").GetInt32());
+        Assert.False(executed.RootElement.TryGetProperty("executed", value: out _));
+
+        using JsonDocument dropped = JsonDocument.Parse(lines[1]);
+        Assert.False(dropped.RootElement.GetProperty("executed").GetBoolean());
+        Assert.Equal(0, dropped.RootElement.GetProperty("addIndex").GetInt64());
+        Assert.Equal(3, dropped.RootElement.GetProperty("addDay").GetInt32());
+        Assert.Equal(JsonValueKind.Null, dropped.RootElement.GetProperty("counter").ValueKind);
+        Assert.Equal(JsonValueKind.Null, dropped.RootElement.GetProperty("round").ValueKind);
+        Assert.Equal(JsonValueKind.Null, dropped.RootElement.GetProperty("day").ValueKind);
+        Assert.Equal(10, dropped.RootElement.GetProperty("event").GetProperty("SyncValue").GetInt32());
+    }
+
+    [Fact]
+    public void ReAddingSameTokenEventKeepsBothAddIndices()
+    {
+        using RecordedMap recorded = new();
+        recorded.Map.Day = 2;
+        ProbeTokenEvent probe = recorded.Probe("duplicate");
+        TokenControl control = recorded.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!;
+        control.AddEvent(probe);
+        control.AddEvent(probe);
+        _ = probe.Release();
+        control.ClearEvents();
+
+        List<string> lines = recorded.EventLines();
+        Assert.Equal(2, lines.Count);
+        Assert.Equal(2, recorded.Recorder.UnexecutedInputCount);
+        using JsonDocument first = JsonDocument.Parse(lines[0]);
+        using JsonDocument second = JsonDocument.Parse(lines[1]);
+        Assert.Equal(0, first.RootElement.GetProperty("addIndex").GetInt64());
+        Assert.Equal(1, second.RootElement.GetProperty("addIndex").GetInt64());
+    }
+
+    [Fact]
+    public void IdleFramesAtHeldPlaceAreRecordedInAddFrames()
+    {
+        using RecordedMap recorded = new();
+        recorded.Map.Day = 2;
+        recorded.Map.TokenManager!.TokenExecutor.HoldTacticalBattle = true;
+        recorded.Map.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerId.Player1.Value);
+
+        // Three idle Process calls at a fixed place before the first input.
+        recorded.Map.TokenManager.Process();
+        recorded.Map.TokenManager.Process();
+        recorded.Map.TokenManager.Process();
+        recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("late"));
+
+        // Adding changed the place, so a second co-queued input on the same frame records addFrames 0.
+        recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("co-queued"));
+
+        // Execute both (changes counter -> resets frames), then two idle Process calls before a host marker.
+        recorded.Map.TokenManager.Process();
+        recorded.Map.TokenManager.Process();
+        recorded.Map.TokenManager.Process();
+        using (recorded.Recorder.HostInput("delayed-marker", alwaysMarks: true, outsideStream: true))
+        {
+        }
+
+        List<string> lines = recorded.EventLines();
+        Assert.Equal(3, lines.Count);
+        using JsonDocument first = JsonDocument.Parse(lines[0]);
+        using JsonDocument second = JsonDocument.Parse(lines[1]);
+        using JsonDocument marker = JsonDocument.Parse(lines[2]);
+        Assert.Equal(3, first.RootElement.GetProperty("addFrames").GetInt32());
+        Assert.Equal(0, second.RootElement.GetProperty("addFrames").GetInt32());
+        Assert.Equal(2, marker.RootElement.GetProperty("addFrames").GetInt32());
+    }
+
+    [Fact]
+    public void StalePrefetchAndConnectionModeNoneAndRunEndFlushAsUnexecuted()
+    {
+        // Stale prefetch drop (TokenCounter >= 0 and < TokenExecutor.TokenCounter) and run end
+        // with an unexecuted input still queued both flush as executed: false on Dispose.
+        using (RecordedMap stale = new(isDefaultCapture: true))
+        {
+            stale.Map.Day = 2;
+            stale.Map.TokenManager!.TokenExecutor.RestoreCounters(tokenCounter: 5, round: 0, executeCount: 0);
+            SyncTokenEvent staleEvent = new(null!) { Holder = EngineFixture.Engine, TokenCounter = 1, SyncValue = 33 };
+            stale.Map.TokenManager.GetTokenControl(PlayerId.Player1)!.AddEvent(staleEvent);
+            _ = staleEvent.Release();
+            stale.Map.TokenManager.Process();
+
+            List<string> staleLines = stale.EventLines();
+            _ = Assert.Single(staleLines);
+            Assert.Empty(stale.TraceLines());
+            Assert.Equal(1, stale.Recorder.UnexecutedInputCount);
+            using JsonDocument parsed = JsonDocument.Parse(staleLines[0]);
+            Assert.False(parsed.RootElement.GetProperty("executed").GetBoolean());
+            Assert.Equal(33, parsed.RootElement.GetProperty("event").GetProperty("SyncValue").GetInt32());
+        }
+
+        // An inactive TokenControl leaves its queued event unprefetched across Process, and Dispose flushes it.
+        using (RecordedMap inactive = new(isDefaultCapture: true))
+        {
+            inactive.Map.Day = 2;
+            TokenControl playerControl = inactive.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!;
+            playerControl.Active = false;
+            SyncTokenEvent queuedEvent = new(null!) { Holder = EngineFixture.Engine, SyncValue = 44 };
+            playerControl.AddEvent(queuedEvent);
+            _ = queuedEvent.Release();
+            inactive.Map.TokenManager.Process();
+
+            List<string> lines = inactive.EventLines();
+            _ = Assert.Single(lines);
+            Assert.Empty(inactive.TraceLines());
+            Assert.Equal(1, inactive.Recorder.UnexecutedInputCount);
+            using JsonDocument parsed = JsonDocument.Parse(lines[0]);
+            Assert.False(parsed.RootElement.GetProperty("executed").GetBoolean());
+            Assert.Equal(44, parsed.RootElement.GetProperty("event").GetProperty("SyncValue").GetInt32());
         }
     }
 

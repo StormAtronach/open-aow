@@ -20,6 +20,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiStrings;
@@ -758,6 +759,13 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     // Unit.PAS:171
     public override AbilitySelectionTypes GetAbilitySelectionTypes() => TroopConstants.DefaultAbilitySelectionTypes;
 
+    public virtual void RefreshStrengthCache()
+    {
+        UpdateOffensiveStrength();
+        UpdateDefensiveStrength();
+        UpdateEnchanted();
+    }
+
     // Unit.PAS:1411
     public override void Changed()
     {
@@ -1387,6 +1395,11 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         ResetEarthMasteryStoneSkin();
         ResetFireMasteryProtection();
         UnregisterEnchantments();
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            DetachEnchantmentsFromSource();
+        }
+
         AIGroup? group = Group;
         _ = (group?.DeleteUnit(this));
 
@@ -1580,6 +1593,20 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 {
                     _ = GetEngine().StrategicMap.Players.GetPlayers(data.Enchantment.Source).MagicControl.RegisterEnchantment(data.Enchantment);
                 }
+            }
+        }
+    }
+
+    private void DetachEnchantmentsFromSource()
+    {
+        AbilityTypeList list = GetEngine().GamePack.AbilityControl.AbilitiesByType[4];
+        for (int i = list.Count - 1; i >= 0; i--)
+        {
+            Ability? ability = list.GetAbility(i);
+            if (ability is UnitEnchantmentAbility && GetAbilityEnabled(ability.AbilityId))
+            {
+                UnitEnchantmentAbilityData data = GetAbilityData<UnitEnchantmentAbilityData>(ability.AbilityId);
+                data.Enchantment.Source = -1;
             }
         }
     }

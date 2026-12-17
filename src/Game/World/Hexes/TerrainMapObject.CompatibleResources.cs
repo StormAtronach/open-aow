@@ -27,7 +27,7 @@ public partial class TerrainMapObject
                 _ = candidates.Add(resource);
             }
         }
-        TerrainMapObjectResource? result = candidates.Count == 0 ? null : candidates[DelphiRandom.Random(candidates.Count)];
+        TerrainMapObjectResource? result = candidates.Count == 0 ? null : candidates[TerrainResourcePick(candidates.Count)];
         return result;
     }
 
@@ -67,7 +67,14 @@ public partial class TerrainMapObject
                 _ = candidates.Add(resource);
             }
         }
-        TerrainMapObjectResource? result = candidates.Count == 0 ? null : candidates[DelphiRandom.Random(candidates.Count)];
+        TerrainMapObjectResource? result = candidates.Count == 0 ? null : candidates[TerrainResourcePick(candidates.Count)];
         return result;
+    }
+
+    // A caller with no engine or no map draws the direct game seed. Play draws through the map.
+    private int TerrainResourcePick(int count)
+    {
+        StrategicMap map = Resource.Engine?.StrategicMap;
+        return map is null ? DelphiRandom.Random(count) : map.PortRandom(count);
     }
 }

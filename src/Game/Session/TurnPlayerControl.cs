@@ -415,6 +415,8 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         else
         {
             SeatFirstLocalHuman();
+            // The seat is final here. Activation left the constructor seat's fog.
+            GetEngine().StrategicMap.RebuildSeatedFog();
             GetEngine().StrategicMap.ResetSeatedPlayerView();
             StrategicMap playersStrategicMap = GetEngine().StrategicMap;
             if (playersStrategicMap.Players.GetPlayers(playersStrategicMap.CurrentPlayer).PlayerType == PlayerType.Human && playersStrategicMap.CurrentPlayer == playersStrategicMap.SeatedPlayer)

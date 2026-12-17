@@ -19,12 +19,12 @@ namespace Aow.Headless;
 /// TPlayer.SetGameOverStatus (--campaign-victory). <see cref="Finish"/> reads what
 /// FinishScenario and Retrieve left behind, after they ran.
 /// </summary>
-internal sealed class CampaignVictory(GameEngine engine, PlayerType seatType)
+internal sealed class CampaignVictory(GameEngine engine, PlayerType seatType, int? resumedSeat = null)
 {
     private bool _finishedSaveExisted;
 
     /// <summary>The campaign seat, found at the start as FinishScenario finds it. -1 until the map starts.</summary>
-    public int Seat { get; private set; } = -1;
+    public int Seat { get; private set; } = resumedSeat ?? -1;
 
     /// <summary>The seat's CPU type during play.</summary>
     public PlayerType SeatType => seatType;

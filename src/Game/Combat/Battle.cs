@@ -5,6 +5,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat.Actions;
 using Aow.Game.Draw;
+using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -637,9 +638,31 @@ public class Battle : EngineObject
         return (byte)(CombatData.Players.Count - 1);
     }
 
+    private void ProbeCombatArmy(Army army, CombatSideIndex side)
+    {
+        if (HeadlessHooks.LoadProbe is not { } probe)
+        {
+            return;
+        }
+
+        List<string> defenders = [];
+        for (int index = 0; index < army.Units.Count; index++)
+        {
+            Troop troop = army.Units[index];
+            defenders.Add($"{troop.UnitId}:{troop.GetRace()}:{troop.GetAlignment()}");
+        }
+
+        MapCoordinate location = army.Location;
+        int fieldRelation = location.X < 0
+            ? -999
+            : GetEngine().StrategicMap.MapContainer.GetField(location.X, location.Y, location.MapLevel).GetIndependentRelation();
+        probe($"combat-army day={GetEngine().StrategicMap.Day} side={side} player={PlayerIdExtensions.ToOriginal(army.Player)} relation={army.IndependentRelation} location={location.X},{location.Y},{location.MapLevel} fieldRelation={fieldRelation} defenders={string.Join(",", values: defenders)}");
+    }
+
     // Combat.pas:6303
     public CombatParty AddArmy(Army? army, CombatSideIndex side, int X, int Y, int L)
     {
+        ProbeCombatArmy(army, side);
         CombatParty party;
         using (army.BeginUpdate())
         {
@@ -690,6 +713,7 @@ public class Battle : EngineObject
     // Combat.pas:6345
     public CombatParty AddArmy(Army army, CombatSideIndex side, int X, int Y, int L, byte position)
     {
+        ProbeCombatArmy(army, side);
         CombatParty party;
         using (army.BeginUpdate())
         {

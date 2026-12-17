@@ -7,6 +7,38 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.Host;
 
+public delegate void AIActionProcessedHandler(
+    PlayerId? seat,
+    bool ranGroupAction,
+    bool ranStructureAction);
+
+public delegate void AIActionSeedDrawnHandler(int actionKind, int draws);
+
+/// <summary>
+/// Fires inside <see cref="Player.MakeHeroEmerge"/> after a hero is placed near a player city,
+/// reporting the seat, hero unit id and chosen city coordinates.
+/// </summary>
+public delegate void HeroEmergedHandler(PlayerId? seat, int heroUnitId, int hexX, int hexY, int hexLevel);
+
+/// <summary>
+/// Fires inside <c>PlayMoveSfx</c> after a move passes the seated-player or watching check and
+/// finds a non-null animation sequence, before <c>GetFrameIndex</c> draws the animation frame.
+/// </summary>
+public delegate void MoveSfxOpportunityHandler(
+    int seatedPlayer,
+    int viewHexX,
+    int viewHexY,
+    int viewWidthHex,
+    int viewHeightHex,
+    int viewMapLevel);
+
+/// <summary>
+/// Fires after a move-sound play. The second argument is the found sequence's child count.
+/// A count above zero is a draw, the one case where the play calls <c>Random</c>. Headless
+/// audio returns no sample after that draw, so the count is the outcome.
+/// </summary>
+public delegate void MoveSfxPlayedHandler(int sfxIndex, int childCount);
+
 public static class HeadlessHooks
 {
     /// <summary>
@@ -55,11 +87,28 @@ public static class HeadlessHooks
     /// </summary>
     public static Action<StrategicMap>? BeforeStartLoadedMap { get; set; }
 
+    /// <summary>
+    /// Optional resumption hook called by <see cref="StrategicMap.StartLoadedMap"/> when replaying
+    /// a segment saved inside <see cref="TurnPlayerControl.NewDay"/> (issue 343, step 3). Returns
+    /// true when it completes the pending turn start in place of the default loaded-map path.
+    /// </summary>
+    public static Func<StrategicMap, bool>? TryResumeLoadedMap { get; set; }
+
     public static Action<PlayerControl>? AfterNewDay { get; set; }
     public static Action? BeforeAIPlayerProcess { get; set; }
     public static Action<int, int>? ProcessCost { get; set; }
     public static Action<MoveTokenEvent>? BeforeMove { get; set; }
     public static Action<MapCoordinate, int, int, int>? MoveLine { get; set; }
+    public static MoveSfxOpportunityHandler? MoveSfxOpportunity { get; set; }
+    public static MoveSfxPlayedHandler? MoveSfxPlayed { get; set; }
+    public static AIActionProcessedHandler? AIActionProcessed { get; set; }
+    public static AIActionSeedDrawnHandler? AIActionSeedDrawn { get; set; }
+    public static int ActiveAIActionKind { get; set; }
+    public static int ActiveAIActionSeedBefore { get; set; }
+    public static HeroEmergedHandler? HeroEmerged { get; set; }
+
+    /// <summary>Test-only load-fidelity trace. Null emits no output.</summary>
+    public static Action<string>? LoadProbe { get; set; }
     public static int TacticalBattles { get; set; }
     public static bool Tactical { get; set; }
     public static int TacticalSelections { get; set; }

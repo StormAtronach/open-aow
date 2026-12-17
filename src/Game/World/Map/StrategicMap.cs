@@ -26,6 +26,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.DelphiRandom;
@@ -837,6 +838,11 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             }
             else
             {
+                if (!GateSwitches.EmulateOriginalBugs)
+                {
+                    ApplyStoredMembers();
+                }
+
                 StartLoadedMap();
             }
 
@@ -849,6 +855,33 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
 
         SynchronizeEnd();
+    }
+
+    // A loaded map applies the stored group status and the stored orders after activation and
+    // before the loaded-map start. Day 0 builds the order itself. The emulation switch leaves
+    // the activation order in place.
+    private void ApplyStoredMembers()
+    {
+        if (AIGroupManager is not null)
+        {
+            AIGroupCollection groups = AIGroupManager.Groups;
+            for (int index = 0; index < groups.Count; index++)
+            {
+                groups[index].ApplyStoredLoad();
+            }
+        }
+
+        HeroControl?.ApplyStoredLoad();
+        UnitControl?.ApplyStoredLoad();
+        for (int index = 0; index < Players.Count; index++)
+        {
+            Player player = Players.GetPlayers(index);
+            player.ApplyStoredLoad();
+            for (int armyIndex = player.Armies.Count - 1; armyIndex >= 0; armyIndex--)
+            {
+                player.Armies[armyIndex].ApplyStoredLoad();
+            }
+        }
     }
 
     // AoWHSMap.PAS:2326
@@ -986,11 +1019,64 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         PlayerControl.StartNewMap();
     }
 
+    /// <summary>
+    /// Rebuilds fog for the player who is seated. A load attaches under the constructor seat,
+    /// so the plane holds that seat's sight. With the emulation switch off, this forgets every
+    /// remembered radius, clears each level and runs the visibility walk for the current seat.
+    /// The switch keeps the constructor-seat plane.
+    /// </summary>
+    internal bool PreserveExploredDuringFogRebuild { get; private set; }
+
+    public void RebuildSeatedFog()
+    {
+        if (GateSwitches.EmulateOriginalBugs || MapContainer is null)
+        {
+            return;
+        }
+
+        PreserveExploredDuringFogRebuild = true;
+        try
+        {
+            ISeatedPlayerView.WalkForgetRememberedUnfogBelow(this);
+            for (int level = 0, last = MapContainer.LevelCount - 1; level <= last; level++)
+            {
+                MapContainer.GetMapLevel(level).ResetFog();
+            }
+
+            if (!Status.Contains(HexSpriteMapStatuses.Destroying))
+            {
+                LockMapChangedEvent();
+                ISeatedPlayerView.WalkUpdateVisibilityBelow(this);
+                UnlockMapChangedEvent();
+                InvalidateMap();
+            }
+
+            ISeatedPlayerView.WalkUpdateForSeatedPlayerBelow(MapContainer);
+            ISeatedPlayerView.WalkUpdateVisibleForSeatedPlayerBelow(MapContainer);
+        }
+        finally
+        {
+            PreserveExploredDuringFogRebuild = false;
+        }
+    }
+
     // AoWHSMap.PAS:2615
     public void StartLoadedMap()
     {
         HeadlessHooks.BeforeStartLoadedMap?.Invoke(this);
-        PlayerControl.StartLoadedMap();
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            UnitControl?.RefreshStrengthCaches();
+            for (int index = Players.Count - 1; index >= 0; index--)
+            {
+                Players.GetPlayers(index)?.RefreshCropIncome();
+            }
+        }
+
+        if (HeadlessHooks.TryResumeLoadedMap?.Invoke(this) != true)
+        {
+            PlayerControl.StartLoadedMap();
+        }
     }
 
     // AoWHSMap.PAS:1996
@@ -2071,8 +2157,21 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             return DelphiRandom.Random(range);
         }
 
+        if (HeadlessHooks.LoadProbe is { } randomProbe)
+        {
+            System.Reflection.MethodBase? caller = new System.Diagnostics.StackFrame(1).GetMethod();
+            randomProbe($"random day={Day} range={range} result={result} seed={DefendersSeed} caller={caller?.DeclaringType?.FullName}.{caller?.Name}");
+        }
+
         return result;
     }
+
+    /// <summary>
+    /// A stored pick. Port mode draws through <see cref="Random"/> so the value follows
+    /// <see cref="DefendersSeed"/>. The emulation switch keeps the direct game-seed draw.
+    /// </summary>
+    public int PortRandom(int range)
+        => GateSwitches.EmulateOriginalBugs ? DelphiRandom.Random(range) : Random(range);
 
     // AoWHSMap.PAS:2723
     public void GenerateNewTurnOrder()

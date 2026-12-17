@@ -33,11 +33,13 @@ namespace Aow.Game.Recording;
 /// both seeds, and changes none of them.
 /// </para>
 /// <para>
-/// An input's document node comes from the tree its persistence writes when it first executes,
-/// with its token counter back at -1, the value of an added event. The recorder maps the trees to
-/// document nodes and writes <c>events.jsonl</c> when it stops, after the game, because the
-/// document backend fills caches the first time it maps a class (<see cref="TokenEventDocument"/>).
-/// Reflection and the tree writer run on an <see cref="IsolatedThread"/> for the same reason.
+/// An input's document node comes from the tree its persistence writes when it is added,
+/// with its token counter back at -1, the value of an added event. Inputs the game drops before
+/// they execute keep their add-time capture and are written as unexecuted lines when the recorder
+/// closes. The recorder maps the trees to document nodes and writes <c>events.jsonl</c> when it
+/// stops, after the game, because the document backend fills caches the first time it maps a class
+/// (<see cref="TokenEventDocument"/>). Reflection and the tree writer run on an
+/// <see cref="IsolatedThread"/> for the same reason.
 /// </para>
 /// <para>
 /// A fault of the recorder leaves the game state alone. Every handler catches it, the recorder
@@ -67,7 +69,12 @@ public sealed class TokenRecorder : IDisposable
     private readonly Stack<Execution> _executing = [];
     private readonly Stack<HostAction> _hostActions = [];
     private long _executionsBegun;
-    private long _adds;
+    private bool _hasPlace;
+    private int _placeDay;
+    private int _placeCounter;
+    private long _placeAdds;
+    private int _placeRound;
+    private int _framesAtPlace;
     private bool _isSubscribed;
     private bool _disposed;
 
@@ -108,10 +115,13 @@ public sealed class TokenRecorder : IDisposable
         _site = site;
         _sampleHash = sampleHash;
         _isolated = new IsolatedThread("Token recorder");
+        _ = SyncFramesAtPlace();
         TokenExecutor.TokenEventAdded += OnAdded;
         TokenExecutor.TokenEventExecuting += OnExecuting;
         TokenExecutor.TokenEventExecuted += OnExecuted;
         TokenExecutor.TokenEventValidated += OnValidated;
+        TokenExecutor.ProcessStarting += OnProcessStarting;
+        TokenExecutor.ProcessCompleted += OnProcessCompleted;
         _isSubscribed = true;
     }
 
@@ -119,6 +129,12 @@ public sealed class TokenRecorder : IDisposable
 
     /// <summary>The input events recorded for <c>events.jsonl</c>.</summary>
     public int InputCount { get; private set; }
+
+    /// <summary>The input events written as unexecuted when the recorder closed.</summary>
+    public int UnexecutedInputCount { get; private set; }
+
+    /// <summary>Total token event adds observed so far (the 0-based add clock).</summary>
+    public long AddCount { get; private set; }
 
     /// <summary>The executed events written to <c>trace.jsonl</c>.</summary>
     public int ExecutedCount { get; private set; }
@@ -139,18 +155,32 @@ public sealed class TokenRecorder : IDisposable
     public string? Fault { get; private set; }
 
     /// <summary>
+    /// Restores the add clock when resuming a recorded segment from a mid-game save (issue 343,
+    /// step 3) so re-recorded <c>addIndex</c> values align with the source recording.
+    /// </summary>
+    public void RestoreAddCount(long addCount)
+    {
+        AddCount = addCount;
+        _hasPlace = false;
+        _framesAtPlace = 0;
+        _ = SyncFramesAtPlace();
+    }
+
+    /// <summary>
     /// Marks a host action until the scope ends: a directed input of the headless host that stands
     /// in for a player. The events added in the scope have the origin
     /// <see cref="TokenEventOrigin.Host"/>, even when the action runs inside the AI's processing.
     /// A marker slot is reserved at scope start, so nested scopes keep their outer marker before
     /// their inner marker in <c>events.jsonl</c>. The marker records the action, whether it changes
     /// state outside the token stream (<paramref name="outsideStream"/>), the executor's counter,
-    /// round, the day and add clock (<c>addsAtStart</c>) at its start, and the count of adds in
-    /// the scope. Passing <paramref name="alwaysMarks"/> or <paramref name="outsideStream"/> writes
-    /// the marker even with no add. Otherwise an action with no add leaves no marker.
+    /// round, the day, add clock (<c>addsAtStart</c>) and frames at that place (<c>addFrames</c>)
+    /// at its start, and the count of adds in the scope. Passing <paramref name="alwaysMarks"/> or
+    /// <paramref name="outsideStream"/> writes the marker even with no add. Otherwise an action
+    /// with no add leaves no marker.
     /// </summary>
     public HostInputScope HostInput(string action, bool alwaysMarks, bool outsideStream = false)
     {
+        int addFrames = SyncFramesAtPlace();
         PendingLine? placeholder = null;
         if (_isSubscribed)
         {
@@ -158,7 +188,7 @@ public sealed class TokenRecorder : IDisposable
             _pending.Add(placeholder);
         }
 
-        _hostActions.Push(new HostAction(action, AlwaysMarks: alwaysMarks, OutsideStream: outsideStream, Counter: _executor.TokenCounter, Round: _executor.Round, Day: _map.Day, AddsAtStart: _adds, Placeholder: placeholder));
+        _hostActions.Push(new HostAction(action, AlwaysMarks: alwaysMarks, OutsideStream: outsideStream, Counter: _executor.TokenCounter, Round: _executor.Round, Day: _map.Day, AddsAtStart: AddCount, AddFrames: addFrames, Placeholder: placeholder));
         return new HostInputScope(this);
     }
 
@@ -175,7 +205,7 @@ public sealed class TokenRecorder : IDisposable
             return;
         }
 
-        long adds = _adds - action.AddsAtStart;
+        long adds = AddCount - action.AddsAtStart;
         if (adds == 0 && !action.AlwaysMarks && !action.OutsideStream)
         {
             RemovePending(action.Placeholder);
@@ -189,7 +219,8 @@ public sealed class TokenRecorder : IDisposable
             .Add("round", new JsonInteger(action.Round))
             .Add("day", new JsonInteger(action.Day))
             .Add("addsAtStart", new JsonInteger(action.AddsAtStart))
-            .Add("adds", new JsonInteger(adds));
+            .Add("adds", new JsonInteger(adds))
+            .Add("addFrames", new JsonInteger(action.AddFrames));
         HostActionCount += 1;
     }
 
@@ -269,6 +300,62 @@ public sealed class TokenRecorder : IDisposable
         TokenExecutor.TokenEventExecuting -= OnExecuting;
         TokenExecutor.TokenEventExecuted -= OnExecuted;
         TokenExecutor.TokenEventValidated -= OnValidated;
+        TokenExecutor.ProcessStarting -= OnProcessStarting;
+        TokenExecutor.ProcessCompleted -= OnProcessCompleted;
+    }
+
+    private void OnProcessStarting(object? sender, EventArgs e)
+    {
+        if (ReferenceEquals(sender, _executor))
+        {
+            Record(where: "frame start", action: () => _ = SyncFramesAtPlace());
+        }
+    }
+
+    private void OnProcessCompleted(object? sender, EventArgs e)
+    {
+        if (ReferenceEquals(sender, _executor))
+        {
+            Record(where: "frame", action: ProcessCompleted);
+        }
+    }
+
+    private int SyncFramesAtPlace()
+    {
+        int day = _map.Day;
+        int counter = _executor.TokenCounter;
+        int round = _executor.Round;
+        if (!_hasPlace || _placeDay != day || _placeCounter != counter || _placeAdds != AddCount || _placeRound != round)
+        {
+            _hasPlace = true;
+            _placeDay = day;
+            _placeCounter = counter;
+            _placeAdds = AddCount;
+            _placeRound = round;
+            _framesAtPlace = 0;
+        }
+
+        return _framesAtPlace;
+    }
+
+    private void ProcessCompleted()
+    {
+        int day = _map.Day;
+        int counter = _executor.TokenCounter;
+        int round = _executor.Round;
+        if (_hasPlace && _placeDay == day && _placeCounter == counter && _placeAdds == AddCount && _placeRound == round)
+        {
+            _framesAtPlace += 1;
+        }
+        else
+        {
+            _hasPlace = true;
+            _placeDay = day;
+            _placeCounter = counter;
+            _placeAdds = AddCount;
+            _placeRound = round;
+            _framesAtPlace = 0;
+        }
     }
 
     private void OnAdded(object? sender, TokenEventAddedEventArgs e)
@@ -305,8 +392,15 @@ public sealed class TokenRecorder : IDisposable
 
     private void Added(TokenEventAddedEventArgs e)
     {
-        long addIndex = _adds;
-        _adds += 1;
+        int addFrames = SyncFramesAtPlace();
+        long addIndex = AddCount;
+        AddCount += 1;
+        _hasPlace = true;
+        _placeDay = _map.Day;
+        _placeCounter = _executor.TokenCounter;
+        _placeAdds = AddCount;
+        _placeRound = _executor.Round;
+        _framesAtPlace = 0;
         string? site = _site?.Invoke();
         if (_executor.Executing)
         {
@@ -318,8 +412,26 @@ public sealed class TokenRecorder : IDisposable
         }
         else
         {
-            _ = _inputs.RemoveAll(input => ReferenceEquals(input.TokenEvent, e.TokenEvent));
-            _inputs.Add(new InputEvent(TokenEvent: e.TokenEvent, Queue: e.Queue, Player: e.Player, Origin: Origin(e.Player), AddCounter: _executor.TokenCounter, AddRound: _executor.Round, AddDay: _map.Day, AddIndex: addIndex, Site: site));
+            Type eventType = e.TokenEvent.GetType();
+            (string ClassName, Func<JsonObject> Document)? captured = Isolated<(string, Func<JsonObject>)?>(where: "capture", work: () => (NameTable.Stored(eventType), _capture(e.TokenEvent)));
+            if (captured is not { } input)
+            {
+                return;
+            }
+
+            _inputs.Add(new InputEvent(
+                TokenEvent: e.TokenEvent,
+                Queue: e.Queue,
+                Player: e.Player,
+                Origin: Origin(e.Player),
+                AddCounter: _executor.TokenCounter,
+                AddRound: _executor.Round,
+                AddDay: _map.Day,
+                AddIndex: addIndex,
+                AddFrames: addFrames,
+                ClassName: input.ClassName,
+                Document: input.Document,
+                Site: site));
         }
     }
 
@@ -353,11 +465,7 @@ public sealed class TokenRecorder : IDisposable
             if (added is not null)
             {
                 _inputs.RemoveAt(index);
-                CaptureInput(execution, added);
-                if (!_isSubscribed)
-                {
-                    return;
-                }
+                AppendExecutedInput(execution, added: added);
             }
         }
 
@@ -392,14 +500,8 @@ public sealed class TokenRecorder : IDisposable
         }
     }
 
-    private void CaptureInput(Execution execution, InputEvent added)
+    private void AppendExecutedInput(Execution execution, InputEvent added)
     {
-        (string ClassName, Func<JsonObject> Document)? captured = Isolated<(string, Func<JsonObject>)?>(where: "capture", work: () => (NameTable.Stored(execution.EventType), _capture(execution.TokenEvent)));
-        if (captured is not { } input)
-        {
-            return;
-        }
-
         JsonObject line = new JsonObject()
             .Add("seat", Seat(added.Player, queue: added.Queue))
             .Add("queue", new JsonString(QueueName(added.Queue)))
@@ -410,10 +512,32 @@ public sealed class TokenRecorder : IDisposable
             .Add("addRound", new JsonInteger(added.AddRound))
             .Add("addDay", new JsonInteger(added.AddDay))
             .Add("addIndex", new JsonInteger(added.AddIndex))
+            .Add("addFrames", new JsonInteger(added.AddFrames))
             .Add("day", new JsonInteger(execution.Day))
-            .Add("class", new JsonString(input.ClassName));
-        _pending.Add(new PendingLine(line: line, document: input.Document, site: added.Site));
+            .Add("class", new JsonString(added.ClassName));
+        _pending.Add(new PendingLine(line: line, document: added.Document, site: added.Site));
         InputCount += 1;
+    }
+
+    private void AppendUnexecutedInput(InputEvent added)
+    {
+        JsonObject line = new JsonObject()
+            .Add("seat", Seat(added.Player, queue: added.Queue))
+            .Add("queue", new JsonString(QueueName(added.Queue)))
+            .Add("origin", new JsonString(OriginName(added.Origin)))
+            .Add("executed", new JsonBoolean(false))
+            .Add("counter", new JsonNull())
+            .Add("round", new JsonNull())
+            .Add("addCounter", new JsonInteger(added.AddCounter))
+            .Add("addRound", new JsonInteger(added.AddRound))
+            .Add("addDay", new JsonInteger(added.AddDay))
+            .Add("addIndex", new JsonInteger(added.AddIndex))
+            .Add("addFrames", new JsonInteger(added.AddFrames))
+            .Add("day", new JsonNull())
+            .Add("class", new JsonString(added.ClassName));
+        _pending.Add(new PendingLine(line: line, document: added.Document, site: added.Site));
+        InputCount += 1;
+        UnexecutedInputCount += 1;
     }
 
     // After the game, one line at a time: the document backend maps an input's tree and the line
@@ -542,6 +666,11 @@ public sealed class TokenRecorder : IDisposable
             {
                 Record(where: "unfinished trace", action: () => WriteTrace(execution, result: "unfinished"));
             }
+
+            foreach (InputEvent remaining in _inputs)
+            {
+                Record(where: "unexecuted input", action: () => AppendUnexecutedInput(remaining));
+            }
         }
 
         _running.Clear();
@@ -571,7 +700,7 @@ public sealed class TokenRecorder : IDisposable
 
     // Holds a PendingLine reference on the game thread, so Equals and GetHashCode throw instead of
     // synthesizing an identity hash (issue 417).
-    private sealed record HostAction(string Name, bool AlwaysMarks, bool OutsideStream, int Counter, int Round, int Day, long AddsAtStart, PendingLine? Placeholder)
+    private sealed record HostAction(string Name, bool AlwaysMarks, bool OutsideStream, int Counter, int Round, int Day, long AddsAtStart, int AddFrames, PendingLine? Placeholder)
     {
         public bool Equals(HostAction? other)
             => throw new NotSupportedException("TokenRecorder.HostAction does not support value equality or identity hashing (issue 417).");
@@ -582,7 +711,7 @@ public sealed class TokenRecorder : IDisposable
 
     // Holds a live TokenEvent on the game thread, so Equals and GetHashCode throw instead of
     // synthesizing an identity hash over TokenEvent (issue 417).
-    private sealed record InputEvent(TokenEvent TokenEvent, TokenEventQueue Queue, PlayerId? Player, TokenEventOrigin Origin, int AddCounter, int AddRound, int AddDay, long AddIndex, string? Site)
+    private sealed record InputEvent(TokenEvent TokenEvent, TokenEventQueue Queue, PlayerId? Player, TokenEventOrigin Origin, int AddCounter, int AddRound, int AddDay, long AddIndex, int AddFrames, string ClassName, Func<JsonObject> Document, string? Site)
     {
         public bool Equals(InputEvent? other)
             => throw new NotSupportedException("TokenRecorder.InputEvent does not support value equality or identity hashing (issue 417).");

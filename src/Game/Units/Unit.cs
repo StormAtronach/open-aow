@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -26,9 +27,16 @@ public class Unit(CustomNode? owner) : Troop(owner)
     public UnitResource? UnitResource { get; set; }
     public int AbilityAttack { get; set; }
 
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private int _abilityDefense;
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private int _abilityResistance;
+    [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
     private int _abilityDamage;
+
+    internal int AbilityDefense => _abilityDefense;
+    internal int AbilityResistance => _abilityResistance;
+    internal int AbilityDamage => _abilityDamage;
 
     // Unit.PAS:2132
     // The original ReadWrite stores the resource index as a signed 16-bit value through the unsigned stream
@@ -72,6 +80,15 @@ public class Unit(CustomNode? owner) : Troop(owner)
             short resourceIndex = UnitResource is not null ? (short)UnitResource.UnitResourceIndex() : (short)-1;
             _ = (ushort)persister.UInt16("UnitResourceIndex", value: unchecked((ushort)resourceIndex));
         }
+    }
+
+    public override void RefreshStrengthCache()
+    {
+        base.RefreshStrengthCache();
+        AbilityAttack = GetAbilityAttackAll();
+        _abilityDefense = GetAbilityDefenseAll();
+        _abilityResistance = GetAbilityResistanceAll();
+        _abilityDamage = GetAbilityDamageAll();
     }
 
     // Unit.PAS:2067

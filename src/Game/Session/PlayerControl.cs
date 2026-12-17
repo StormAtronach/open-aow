@@ -11,6 +11,7 @@ using Aow.Game.Net;
 using Aow.Game.Saves;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
@@ -141,6 +142,14 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         unlockRelationsChangedStrategicMap.UnlockRelationsChanged();
         unlockRelationsChangedStrategicMap.TriggerRelationsChanged();
         GetEngine().StrategicMap.Players.EndUpdate();
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            strategicMap.UnitControl?.RefreshStrengthCaches();
+            for (int index = strategicMap.Players.Count - 1; index >= 0; index--)
+            {
+                strategicMap.Players.GetPlayers(index)?.RefreshCropIncome();
+            }
+        }
     }
 
     // PlayerC.PAS:177
@@ -149,6 +158,12 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.Day != 1)
         {
+            // The gold credit reads Income. Port mode refreshes the crop cache first.
+            if (!GateSwitches.EmulateOriginalBugs)
+            {
+                strategicMap.Players.GetPlayers(player).RefreshCropIncome();
+            }
+
             Player? players = strategicMap.Players.GetPlayers(player);
             Player? fPlayersPlayers = strategicMap.Players.GetPlayers(player);
             int upkeep = strategicMap.Players.GetPlayers(player).GetUpkeep();

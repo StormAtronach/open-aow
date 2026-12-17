@@ -1,8 +1,11 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using Aow.Engine;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+
+using Aow.Game.Host;
 
 using Aow.Game.Magic.Abilities;
 
@@ -15,6 +18,9 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
 {
 
     private int _nextUnitId = 1;
+
+    // The stored registration order of a load. ApplyStoredLoad writes it after activation.
+    private int[] _pendingUnitOrder;
 
     public Dictionary<int, Troop?> UnitTable { get; internal set; } = [];
     public List<Troop> Units { get; } = [];
@@ -35,6 +41,41 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
         {
             _nextUnitId = 1;
         }
+
+        int[] unitIds = new int[Units.Count];
+        for (int index = 0; index < unitIds.Length; index++)
+        {
+            unitIds[index] = Units[index].UnitId;
+        }
+
+        _pendingUnitOrder = persister.PortIdList("UnitOrder", liveIds: unitIds);
+    }
+
+    /// <summary>Moves the stored unit ids to the front. An absent list leaves the live order.</summary>
+    internal void ApplyStoredLoad()
+    {
+        int[] order = _pendingUnitOrder;
+        _pendingUnitOrder = null;
+        if (order is null)
+        {
+            return;
+        }
+
+        StoredOrder.MoveToFront(
+            count: Units.Count,
+            idAt: index => Units[index].UnitId,
+            move: MoveUnit,
+            storedIds: order);
+    }
+
+    /// <summary>Stages a stored unit order for a reorder test.</summary>
+    internal void StageStoredLoad(int[] unitOrder) => _pendingUnitOrder = unitOrder;
+
+    private void MoveUnit(int current, int target)
+    {
+        Troop troop = Units[current];
+        Units.RemoveAt(current);
+        Units.Insert(index: target, item: troop);
     }
 
     // Unit.PAS:20
@@ -45,7 +86,22 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
     {
         for (int i = Units.Count - 1; i >= 0; i--)
         {
-            Units[i].Changed();
+            Troop troop = Units[i];
+            int offensiveBefore = troop.MaxOffensiveStrength;
+            int defensiveBefore = troop.DefensiveStrength;
+            troop.Changed();
+            if (HeadlessHooks.LoadProbe is { } probe)
+            {
+                probe($"unit-changed id={troop.UnitId} before={offensiveBefore},{defensiveBefore} after={troop.MaxOffensiveStrength},{troop.DefensiveStrength} stats={troop.GetDefense()},{troop.GetResistance()},{troop.GetHitPoints()},{troop.GetDamage()} activated={troop.UnitStatus.Contains(UnitStatuses.Activated)}");
+            }
+        }
+    }
+
+    public void RefreshStrengthCaches()
+    {
+        for (int index = Units.Count - 1; index >= 0; index--)
+        {
+            Units[index].RefreshStrengthCache();
         }
     }
 

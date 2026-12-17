@@ -44,9 +44,9 @@ public sealed class TokenExecutor : IDisposable
 
     internal TokenManager? TokenManager { get; }
 
-    // The four token stream events below are a port addition for the recordings of issue 343. They
+    // The six token stream events below are a port addition for the recordings of issue 343. They
     // are static, with the executor as the sender, so an executor keeps the fields of the original
-    // (the construction snapshots compare them). A fault in any of the four events or the execute
+    // (the construction snapshots compare them). A fault in any of the six events or the execute
     // callback is logged through HostLog.FallbackAtCallSite and the event still executes and is
     // deleted, so no subscriber stops the game through them. The invariant checker
     // (InvariantChecks.BeginTokenEvent and EndTokenEvent) is the one barrier.
@@ -70,6 +70,12 @@ public sealed class TokenExecutor : IDisposable
     /// (Structur.PAS:3077) and a negotiation at its one execution (Diplomacy.pas:247).
     /// </summary>
     public static event EventHandler<TokenEventValidatedEventArgs>? TokenEventValidated;
+
+    /// <summary>Raised once before each <see cref="Process"/> call begins.</summary>
+    public static event EventHandler? ProcessStarting;
+
+    /// <summary>Raised once after each <see cref="Process"/> call completes.</summary>
+    public static event EventHandler? ProcessCompleted;
 
     internal void ReportValidated(TokenEvent tokenEvent, bool isValid)
     {
@@ -226,6 +232,17 @@ public sealed class TokenExecutor : IDisposable
         TokenCounter = 0;
     }
 
+    /// <summary>
+    /// Restores executor counters when resuming a recorded segment from a mid-game save (issue 343,
+    /// step 3). Leaves the active token controls and queues untouched.
+    /// </summary>
+    public void RestoreCounters(int tokenCounter, int round, int executeCount)
+    {
+        TokenCounter = tokenCounter;
+        Round = round;
+        ExecuteCount = executeCount;
+    }
+
     // NetworkE.pas:1416
     // { Numbers an event that has no token counter yet (or an old one) and queues it }
     public void PrefetchTokenEvent(TokenEvent tokenEvent)
@@ -363,6 +380,15 @@ public sealed class TokenExecutor : IDisposable
     //   control, for at most one round of token controls }
     public void Process()
     {
+        try
+        {
+            ProcessStarting?.Invoke(this, e: EventArgs.Empty);
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
+
         if (ActiveTacticalBattle is not null && !ProcessSystemTokenEvents())
         {
             int i = 0;
@@ -414,6 +440,15 @@ public sealed class TokenExecutor : IDisposable
                     }
                 }
             }
+        }
+
+        try
+        {
+            ProcessCompleted?.Invoke(this, e: EventArgs.Empty);
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
         }
     }
 

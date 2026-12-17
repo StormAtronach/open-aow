@@ -1673,6 +1673,7 @@ public sealed partial class PersistEquivalenceTests
             byte[] image = Image(objectValue);
             JsonObject expected = PilotImage.Decode(image, className);
             ObjectNode tree = TreeWriter.Write(objectValue, Factory);
+            ProjectedMembers.Omit(tree, classValue, s_schema);
             EqualJson(actual: DocumentBackend.Write(tree, classValue, s_schema, engine: "game"), expected: expected, label: $"{className} write");
             EqualBytes(image, OriginalBackend.Write(tree, classValue, s_schema, engine: "game"), label: $"{className} original");
             viaReadWrite = Blank(className);
@@ -1774,6 +1775,7 @@ public sealed partial class PersistEquivalenceTests
     {
         ObjectNode root = TreeWriter.Write(objectValue, factory: Factory);
         SchemaClass classValue = s_schema.Get(Factory.ClassName(objectValue));
+        ProjectedMembers.Omit(root, classValue, s_schema);
         return OriginalBackend.Write(root, classValue: classValue, schema: s_schema, engine: GameBoundary.PacketClassTable(classValue));
     }
 

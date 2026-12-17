@@ -89,10 +89,9 @@ internal static class Commands
         try
         {
             ReadResult read = GameFiles.Read(File.ReadAllBytes(input), fileName: input);
-            ExportResult exported = GameFiles.Export(read.Document, fileName: input);
+            ExportResult exported = ExportDocument(o, read.Document, fileName: input);
             SafeOutput.Replace(target, exported.Bytes);
-            output.WriteLine($"{input}: {Describe(read.Document)} -> {target}, 0 losses");
-            return Program.Success;
+            return ReportLosses(output, prefix: $"{input}: {Describe(read.Document)} -> {target}", losses: exported.Losses);
         }
         catch (ConversionException error)
         {
@@ -221,7 +220,7 @@ internal static class Commands
             return Fail(errors, message: "The input and output directory trees overlap.");
         }
 
-        int done = 0, failed = 0, skipped = 0;
+        int done = 0, failed = 0, skipped = 0, losses = 0;
         Dictionary<string, string> sources = [with(HostNameComparer.OrdinalIgnoreCase)];
         foreach (string relative in Enumerate(o.Directory!))
         {
@@ -236,7 +235,7 @@ internal static class Commands
             try
             {
                 ReadResult read = GameFiles.Read(bytes, fileName: input);
-                ExportResult exported = GameFiles.Export(read.Document, fileName: input);
+                ExportResult exported = ExportDocument(o, read.Document, fileName: input);
                 // A derived output name takes the kind's original extension (own-formats.md 3.2).
                 string target = Path.Combine(o.Out, DerivedName(relative, read.Document, own: false));
                 // Foo.asg and Foo.oasg both export to Foo.asg: the second is refused by name.
@@ -255,7 +254,9 @@ internal static class Commands
                 }
 
                 SafeOutput.Replace(target, exported.Bytes);
-                output.WriteLine($"{relative}: {Describe(read.Document)}, 0 losses");
+                WriteDropped(output, exported.Losses);
+                output.WriteLine($"{relative}: {Describe(read.Document)}, {exported.Losses.Count} losses");
+                losses += exported.Losses.Count;
                 done++;
             }
             catch (ConversionException error)
@@ -264,8 +265,28 @@ internal static class Commands
                 failed++;
             }
         }
-        output.WriteLine($"to-original: {done} converted, {failed} failed, {skipped} skipped, 0 losses");
-        return failed > 0 ? Program.Error : Program.Success;
+        output.WriteLine($"to-original: {done} converted, {failed} failed, {skipped} skipped, {losses} losses");
+        return failed > 0 ? Program.Error : losses > 0 ? Program.Lossy : Program.Success;
+    }
+
+    private static ExportResult ExportDocument(Options o, Formats.Json.JsonObject document, string fileName)
+        => o.AllowLossy
+            ? GameFiles.ExportAllowingProjections(document, fileName: fileName)
+            : GameFiles.Export(document, fileName: fileName);
+
+    private static int ReportLosses(TextWriter output, string prefix, IReadOnlyList<string> losses)
+    {
+        WriteDropped(output, losses);
+        output.WriteLine($"{prefix}, {losses.Count} losses");
+        return losses.Count > 0 ? Program.Lossy : Program.Success;
+    }
+
+    private static void WriteDropped(TextWriter output, IReadOnlyList<string> losses)
+    {
+        foreach (string loss in losses)
+        {
+            output.WriteLine($"dropped {loss}");
+        }
     }
 
     /// <summary>
