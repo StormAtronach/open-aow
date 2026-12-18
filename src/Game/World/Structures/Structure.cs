@@ -103,6 +103,14 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     {
     }
 
+    /// <summary>
+    /// Drops a remembered unfog radius. The fog plane stays as it is. A kind that stores a radius overrides this.
+    /// The walk calls this through <see cref="ISeatedPlayerView"/>, so the implementing type has to declare it.
+    /// </summary>
+    public virtual void ForgetRememberedUnfog()
+    {
+    }
+
     // Structur.PAS:1635
     public virtual void ValidateMapAfterChildren(MapValidationReport report)
     {

@@ -303,6 +303,20 @@ public sealed class ObjectNode(string? className, int? slot) : TreeValue
 
     internal void Add(string name, TreeValue value) => _members.Add((name, value));
 
+    internal bool Remove(string name)
+    {
+        for (int index = 0; index < _members.Count; index++)
+        {
+            if (_members[index].Name == name)
+            {
+                _members.RemoveAt(index);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public TreeValue? Find(string name)
     {
         foreach ((string? member, TreeValue? value) in _members)

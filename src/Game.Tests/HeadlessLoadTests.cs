@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Aow.Formats;
 using Aow.Formats.Tree;
 using Aow.Game.Host;
 using Aow.Game.Session;
@@ -162,7 +163,7 @@ public sealed class HeadlessLoadTests
         return System.Text.Encoding.UTF8.GetBytes($$"""
             {
               "$format": "OpenAoW",
-              "$version": 9,
+              "$version": {{OwnFormat.CurrentVersion}},
               "$kind": "{{kind}}",
               "$container": { "profile": "{{profile}}" },
               "root": {}

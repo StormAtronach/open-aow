@@ -143,8 +143,9 @@ public sealed class ResourcePayloadTests
     // TBitList.SetCapacity does through Put, so a stored list loads whole only at a count of a
     // multiple of 32. TBitList.SaveToStream (Engine.pas:4791) writes the default byte, the count and
     // the bytes of the bits: a list of count 13 saves 2 bytes of bits. The stream methods went with
-    // the last ReadWrite that called them (issue 185 PE-3-i), so the images are spelled out. Count
-    // 32 with the default byte 2 loads the stored image through both backends.
+    // the last ReadWrite that called them (issue 185 PE-3-i), so the images are spelled out. The
+    // direct LoadImage call omits the flag, so the count still rises to the capacity. Count 32
+    // with the default byte 2 loads the stored image through both backends.
     [Fact]
     public void ABitListLoadsTheImageTheStreamLoads()
     {

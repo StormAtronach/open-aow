@@ -12,7 +12,6 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.AI;
 
@@ -181,13 +180,13 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
         Player player = Player;
         if (Player.PlayerIndex == PlayerId.Independent)
         {
-            int random = Random(10);
+            int random = GetEngine().StrategicMap.PortRandom(10);
             StrategicMapIndependentAIMode independentAIMode = GetEngine().StrategicMap.IndependentAIMode;
             return s_independentGroupBehaviorTable[(int)independentAIMode][random];
         }
         else
         {
-            int random = Random(10);
+            int random = GetEngine().StrategicMap.PortRandom(10);
             return s_player2GroupBehaviorTable[(int)player.Behavior][random];
         }
     }

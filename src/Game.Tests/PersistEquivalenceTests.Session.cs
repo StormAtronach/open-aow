@@ -77,11 +77,12 @@ public sealed partial class PersistEquivalenceTests
     }
 
     // Issue 396: the original's load of a short AIValidAttackPlayers takes the start of the
-    // PbemSettings image into the bits past the stored ones. The port fixes that bug
-    // (deviations.md): the game's loads from an image and from a document take the stored bits
-    // only. A load that emulates the original takes the bytes from the image, and the owner rebuild
-    // of PersistSupport.BitListOverRead gives a document load the same bytes. A node whose read
-    // past differs from those members shows that an emulated image load takes the image's bytes.
+    // PbemSettings image into the bits past the stored ones and raises the count to the capacity.
+    // The port fixes that bug (deviations.md). The game's loads from an image and from a document
+    // keep the stored count and the stored bits. A load that emulates the original raises the count
+    // and takes the bytes from the image, and the owner rebuild of PersistSupport.BitListOverRead
+    // gives a document load the same bytes. A node whose read past differs from those members shows
+    // that an emulated image load takes the image's bytes.
     [Fact]
     public void APlayerLoadTakesTheAttackPlayersReadPastOnlyWhenItEmulatesTheOriginal()
     {
@@ -101,7 +102,8 @@ public sealed partial class PersistEquivalenceTests
             {
                 using Player normal = NewPlayer(index: 1);
                 TreeReader.Read(read, objectValue: normal, factory: Factory);
-                Assert.Equal(32, normal.AIValidAttackPlayers.Count);
+                Assert.Equal(13, normal.AIValidAttackPlayers.Count);
+                Assert.Equal(32, normal.AIValidAttackPlayers.Capacity);
                 Assert.Equal(new byte[2], normal.AIValidAttackPlayers.List.Span[2..4].ToArray());
                 using Player emulated = NewPlayer(index: 1);
                 TreeReader.Read(read, objectValue: emulated, factory: emulating);
@@ -303,6 +305,7 @@ public sealed partial class PersistEquivalenceTests
                     return;
                 }
 
+                ProjectedMembers.Omit(tree, classValue, s_schema);
                 EqualJson(PilotImage.Decode(image, className: className, engine: engine), actual: DocumentBackend.Write(tree, classValue: classValue, schema: s_schema, engine: engine), label: $"{className} write");
                 EqualBytes(image, actual: OriginalBackend.Write(tree, classValue: classValue, schema: s_schema, engine: engine), label: $"{className} original");
                 EngineObject stream = viaReadWrite = Blank(className);

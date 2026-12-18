@@ -214,7 +214,7 @@ public sealed class AsmStubsProbeTests
     // are the load and save of the stored image, which the port keeps as LoadImage and SaveImage
     // (the stream methods went with the last ReadWrite that called them, issue 185 PE-3-i). The
     // load reads the bits after SetCapacity has raised the count, so the read ends at the stored
-    // header and the bits of the raised count.
+    // header and the bits of the raised count. The call omits the flag, so that raise stays.
     private static List<string> BitListStreamLines()
     {
         List<string> lines = [];

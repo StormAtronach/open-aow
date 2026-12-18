@@ -156,6 +156,7 @@ public sealed partial class PersistEquivalenceTests
             string engine = GameBoundary.PacketClassTable(classValue);
             byte[] image = Image(objectValue);
             ObjectNode tree = TreeWriter.Write(objectValue, factory: Factory);
+            ProjectedMembers.Omit(tree, classValue, s_schema);
             EqualBytes(image, actual: OriginalBackend.Write(tree, classValue: classValue, schema: s_schema, engine: engine), label: $"{className} original");
             EqualJson(PilotImage.Decode(image, className: className, engine: engine), actual: DocumentBackend.Write(tree, classValue: classValue, schema: s_schema, engine: engine), label: $"{className} write");
             byte[] packet = GameBoundary.WritePacket(tree, classId: objectValue.EngineClass.ClassId, className: Factory.ClassName(objectValue));

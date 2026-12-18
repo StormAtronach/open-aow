@@ -1,6 +1,8 @@
 {
   "format": "OpenAoW-schema",
-  "version": 9,
+  "version": 11,
+  "reservedPortIds": [],
+  "reservedPortNote": "Version 11 writes Player.HeroesOrder (1073741829), PlayerMagicControl.EnchantmentOrder (1073741830), UnitControl.UnitOrder (1073741831), Player.GroupOrder (1073741832), Player.ArmyOrder (1073741833) and Army.IndependentRelation (1073741834). No port id is reserved.",
   "note": "Hand-owned from 9.7-1. Generated once from the 9.7-0 census, the class baseline, registration reachability and corpus order evidence.",
   "legacyShapes": [
     {
@@ -114,7 +116,9 @@
         {"name": "GoldBudget", "id": 29, "codec": "i32"},
         {"name": "ManaBudget", "id": 30, "codec": "i32"},
         {"name": "TargetMovePoints", "id": 31, "codec": "i32"},
-        {"name": "TargetMode", "id": 32, "codec": "u8", "raw": true}
+        {"name": "TargetMode", "id": 32, "codec": "u8", "raw": true},
+        {"name": "Status", "id": 1073741825, "codec": "set", "set": "AIGroupStatusElement", "width": 1, "projection": "drop"},
+        {"name": "UnitOrder", "id": 1073741828, "codec": "int-list", "domain": "unit-id", "projection": "drop"}
       ]
     },
     {
@@ -1023,7 +1027,8 @@
         {"name": "Destination", "id": 8, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 8}, {"name": "Y", "id": 9}, {"name": "MapLevel", "id": 10}] },
         {"name": "UserMode", "id": 13, "codec": "set", "set": "ArmyUserModeElement", "width": 1},
         {"name": "OldAIBehavior", "id": 11, "codec": "enum", "enum": "GroupBehavior", "width": 1, "signed": false},
-        {"name": "Mode", "id": 12, "codec": "set", "set": "ArmyModeElement", "width": 1}
+        {"name": "Mode", "id": 12, "codec": "set", "set": "ArmyModeElement", "width": 1},
+        {"name": "IndependentRelation", "id": 1073741834, "codec": "i32", "projection": "drop"}
       ]
     },
     {
@@ -3518,7 +3523,8 @@
       "parent": "EngineObject",
       "id": 80,
       "properties": [
-        {"name": "Heroes", "id": 20, "codec": "object", "class": "HeroList"}
+        {"name": "Heroes", "id": 20, "codec": "object", "class": "HeroList"},
+        {"name": "HeroOrder", "id": 1073741826, "codec": "int-list", "domain": "unit-id", "projection": "drop"}
       ]
     },
     {
@@ -4730,7 +4736,11 @@
         {"name": "PbemSettings", "id": 54, "codec": "object", "class": "PbemPlayerSettings"},
         {"name": "HeroEmerging", "id": 56, "codec": "bool"},
         {"name": "BaseHeroJoinDay", "id": 57, "codec": "i32"},
-        {"name": "DiplomaticRelations", "id": 58, "codec": "object", "class": "PlayerDiplomaticRelations"}
+        {"name": "DiplomaticRelations", "id": 58, "codec": "object", "class": "PlayerDiplomaticRelations"},
+        {"name": "StructureOrder", "id": 1073741827, "codec": "int-list", "domain": "structure-id", "projection": "drop"},
+        {"name": "HeroesOrder", "id": 1073741829, "codec": "int-list", "domain": "unit-id", "projection": "drop"},
+        {"name": "GroupOrder", "id": 1073741832, "codec": "int-list", "domain": "group-id", "projection": "drop"},
+        {"name": "ArmyOrder", "id": 1073741833, "codec": "int-list", "domain": "army-key", "projection": "drop"}
       ]
     },
     {
@@ -4810,7 +4820,8 @@
         {"name": "ExternalMana", "id": 27, "codec": "i32"},
         {"name": "ExternalPower", "id": 28, "codec": "i32"},
         {"name": "CheatEnabled", "id": 29, "codec": "bool"},
-        {"name": "NextEnchantmentId", "id": 30, "codec": "i32"}
+        {"name": "NextEnchantmentId", "id": 30, "codec": "i32"},
+        {"name": "EnchantmentOrder", "id": 1073741830, "codec": "int-list", "domain": "enchantment-id", "projection": "drop"}
       ]
     },
     {
@@ -6536,7 +6547,8 @@
       "parent": "EngineObject",
       "id": 80,
       "properties": [
-        {"name": "NextUnitId", "id": 10, "codec": "i32"}
+        {"name": "NextUnitId", "id": 10, "codec": "i32"},
+        {"name": "UnitOrder", "id": 1073741831, "codec": "int-list", "domain": "unit-id", "projection": "drop"}
       ]
     },
     {

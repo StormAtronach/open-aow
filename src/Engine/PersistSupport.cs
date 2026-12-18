@@ -216,12 +216,12 @@ public static class PersistSupport
 
     /// <summary>
     /// A TBitList stream. The save writes what <c>SaveToStream</c> writes. A present member loads
-    /// its stored bits, with the count raised to the capacity as <c>LoadFromStream</c> raises it,
-    /// and an absent member leaves the list as it was. The bits past the stored ones keep the
-    /// default: the port does not read the bytes the original reads past the stored bits (issue
-    /// 396, deviations.md). A load that emulates the original's bugs takes those bytes
-    /// (<see cref="BitListImage.ReadPast"/>, <see cref="BitListOverRead"/>). A load returns the
-    /// stored image, for <see cref="BitListOverRead"/>, and null when the member is absent.
+    /// its stored bits. With the emulation switch off, the count stays the stored count. With the
+    /// switch on, the count is raised to the capacity as <c>LoadFromStream</c> raises it, and the
+    /// load takes the bytes past the stored bits (<see cref="BitListImage.ReadPast"/>,
+    /// <see cref="BitListOverRead"/>, deviations.md). An absent member leaves the list as it was.
+    /// A load returns the stored image, for <see cref="BitListOverRead"/>, and null when the member
+    /// is absent.
     /// </summary>
     public static BitListImage? BitList(this IPersister persister, string name, BitList? list)
     {
@@ -230,8 +230,9 @@ public static class PersistSupport
             return null;
         }
 
-        BitListImage loaded = persister.EmulatesOriginalBugs() ? stored : stored with { ReadPast = null };
-        LoadPayload(() => list.LoadImage(loaded));
+        bool emulateOriginalBugs = persister.EmulatesOriginalBugs();
+        BitListImage loaded = emulateOriginalBugs ? stored : stored with { ReadPast = null };
+        LoadPayload(() => list.LoadImage(loaded, raiseCountToCapacity: emulateOriginalBugs));
         return stored;
     }
 
@@ -240,6 +241,115 @@ public static class PersistSupport
     /// the original (<see cref="IEnginePersistableFactory.EmulateOriginalBugs"/>, deviations.md).
     /// </summary>
     public static bool EmulatesOriginalBugs(this IPersister persister) => (persister.Factory as IEnginePersistableFactory)?.EmulateOriginalBugs ?? false;
+
+    /// <summary>
+    /// A port-only set. A save with the emulation switch off stores <paramref name="live"/>, including
+    /// the empty set. A save with the switch on stores nothing. A load with the switch off returns the
+    /// stored set through <paramref name="loaded"/> and leaves the live field alone. A load with the
+    /// switch on skips a present member. An absent member returns false.
+    /// </summary>
+    public static bool PortSet<F>(this IPersister persister, string name, F live, out F loaded) where F : unmanaged, Enum
+    {
+        loaded = default;
+        if (persister.Loading)
+        {
+            if (!persister.Has(name))
+            {
+                return false;
+            }
+
+            if (persister.EmulatesOriginalBugs())
+            {
+                persister.Skip(name);
+                return false;
+            }
+
+            loaded = persister.Set(name, value: default(F));
+            return true;
+        }
+
+        if (!persister.EmulatesOriginalBugs())
+        {
+            _ = persister.Set(name, value: live);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// A port-only integer. A save with the emulation switch off stores <paramref name="live"/>.
+    /// A load with the switch off returns the stored value and leaves the live field alone. A load
+    /// with the switch on skips a present member. An absent member returns false. <paramref name="storeWhen"/>
+    /// is the value-level presence rule, and a false value omits the member.
+    /// </summary>
+    public static bool PortInt32(this IPersister persister, string name, int live, out int loaded, bool storeWhen = true)
+    {
+        loaded = 0;
+        if (persister.Loading)
+        {
+            if (!persister.Has(name))
+            {
+                return false;
+            }
+
+            if (persister.EmulatesOriginalBugs())
+            {
+                persister.Skip(name);
+                return false;
+            }
+
+            loaded = persister.Int32(name, value: 0);
+            return true;
+        }
+
+        if (storeWhen && !persister.EmulatesOriginalBugs())
+        {
+            _ = persister.Int32(name, value: live);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// A port-only id list. A save with the emulation switch off stores <paramref name="liveIds"/> when
+    /// it holds an id. An empty list is absent unless <paramref name="storeEmpty"/> is true, and then
+    /// the empty list is stored. A save with the switch on stores nothing. A load with the switch off
+    /// returns the stored ids, and an explicit empty list returns an empty array. A load with the
+    /// switch on skips a present member. An absent member returns null.
+    /// </summary>
+    public static int[] PortIdList(this IPersister persister, string name, IReadOnlyList<int> liveIds, bool storeEmpty = false)
+    {
+        if (persister.Loading)
+        {
+            if (!persister.Has(name))
+            {
+                return null;
+            }
+
+            if (persister.EmulatesOriginalBugs())
+            {
+                persister.Skip(name);
+                return null;
+            }
+
+            List<int> ids = [];
+            _ = persister.Int32List(name, items: ids, defaultValue: 0);
+            return [.. ids];
+        }
+
+        if (!persister.EmulatesOriginalBugs() && (storeEmpty || liveIds.Count > 0))
+        {
+            int[] ids = new int[liveIds.Count];
+            for (int index = 0; index < ids.Length; index++)
+            {
+                ids[index] = liveIds[index];
+            }
+
+            _ = persister.Int32List(name, items: ids, defaultValue: 0);
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// The bytes <c>TBitList.LoadFromStream</c> reads past a stored bit list. <c>SetCapacity</c> puts

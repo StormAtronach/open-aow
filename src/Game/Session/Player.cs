@@ -12,12 +12,14 @@ using Aow.Game.Commands;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
 using Aow.Game.Host;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
@@ -118,6 +120,12 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public event EventHandler? LogbookChanged;
 
     public PlayerStructureList Structures { get; }
+
+    // The stored orders of a load. ApplyStoredLoad writes them after activation.
+    private int[] _pendingStructureOrder;
+    private int[] _pendingGroupOrder;
+    private int[] _pendingHeroesOrder;
+    private int[] _pendingArmyOrder;
 
     private readonly PlayerStructureList _victoryLocations;
 
@@ -511,11 +519,199 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             });
         }
 
+        int[] structureIds = new int[Structures.GetCount()];
+        for (int index = 0; index < structureIds.Length; index++)
+        {
+            structureIds[index] = Structures[index].StructureId;
+        }
+
+        _pendingStructureOrder = persister.PortIdList("StructureOrder", liveIds: structureIds);
+        _pendingGroupOrder = persister.PortIdList("GroupOrder", liveIds: GroupIds());
+        // HeroesOrder is membership. An empty list is stored, so a later load can tell it from an absent member.
+        _pendingHeroesOrder = persister.PortIdList("HeroesOrder", liveIds: HeroIds(), storeEmpty: true);
+        _pendingArmyOrder = persister.PortIdList("ArmyOrder", liveIds: ArmyIds());
+
         if (PlayerIndex == PlayerId.Independent)
         {
             PlayerType = PlayerType.Independent;
         }
     }
+
+    /// <summary>
+    /// Drops heroes a stored hero list does not name, then moves each stored id list to the front
+    /// and lines production controls up with the structures. An absent list leaves that live order.
+    /// A stored hero list is membership, and an empty one drops every rebuilt hero.
+    /// </summary>
+    internal void ApplyStoredLoad()
+    {
+        DropHeroesTheStoredListOmits();
+        MovePending(order: _pendingStructureOrder, count: Structures.GetCount(), idAt: index => Structures[index].StructureId, move: Structures.MoveChild);
+        _pendingStructureOrder = null;
+        MovePending(order: _pendingGroupOrder, count: AIGroups.Count, idAt: index => AIGroups[index].GroupId, move: AIGroups.MoveChild);
+        _pendingGroupOrder = null;
+        MovePending(order: _pendingHeroesOrder, count: Heroes.Count, idAt: index => Heroes[index].UnitId, move: Heroes.MoveChild);
+        _pendingHeroesOrder = null;
+        MovePending(order: _pendingArmyOrder, count: _armies.Count, idAt: index => ArmyKey(_armies[index]), move: _armies.MoveChild);
+        _pendingArmyOrder = null;
+        RestoreProductionControls();
+        MagicControl.ApplyStoredLoad();
+    }
+
+    // Hero.Activate registers a hero whose player and owner are both set. An emerged hero who has
+    // not joined has that shape and is still absent from Player.Heroes. The stored list is the
+    // membership play held. The power source is unregistered with the hero.
+    private void DropHeroesTheStoredListOmits()
+    {
+        int[] stored = _pendingHeroesOrder;
+        if (stored is null)
+        {
+            return;
+        }
+
+        for (int index = Heroes.Count - 1; index >= 0; index--)
+        {
+            Hero hero = Heroes[index];
+            if (StoredListNames(stored, unitId: hero.UnitId))
+            {
+                continue;
+            }
+
+            _ = MagicControl.UnregisterPowerSource(hero.PowerSource);
+            _ = Heroes.RemoveChild(hero);
+        }
+    }
+
+    private static bool StoredListNames(int[] stored, int unitId)
+    {
+        for (int index = 0; index < stored.Length; index++)
+        {
+            if (stored[index] == unitId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Stages stored orders for a reorder test. A null argument leaves that pending list.</summary>
+    internal void StageStoredLoad(int[] structureOrder = null, int[] groupOrder = null, int[] heroesOrder = null, int[] armyOrder = null)
+    {
+        if (structureOrder is not null)
+        {
+            _pendingStructureOrder = structureOrder;
+        }
+
+        if (groupOrder is not null)
+        {
+            _pendingGroupOrder = groupOrder;
+        }
+
+        if (heroesOrder is not null)
+        {
+            _pendingHeroesOrder = heroesOrder;
+        }
+
+        if (armyOrder is not null)
+        {
+            _pendingArmyOrder = armyOrder;
+        }
+    }
+
+    private static void MovePending(int[] order, int count, Func<int, int> idAt, Action<int, int> move)
+    {
+        if (order is null)
+        {
+            return;
+        }
+
+        StoredOrder.MoveToFront(count: count, idAt: idAt, move: move, storedIds: order);
+    }
+
+    internal int[] GroupIds()
+    {
+        int[] ids = new int[AIGroups.Count];
+        for (int index = 0; index < ids.Length; index++)
+        {
+            ids[index] = AIGroups[index].GroupId;
+        }
+
+        return ids;
+    }
+
+    private int[] HeroIds()
+    {
+        int[] ids = new int[Heroes.Count];
+        for (int index = 0; index < ids.Length; index++)
+        {
+            ids[index] = Heroes[index].UnitId;
+        }
+
+        return ids;
+    }
+
+    internal int[] ArmyIds()
+    {
+        int[] ids = new int[_armies.Count];
+        for (int index = 0; index < ids.Length; index++)
+        {
+            ids[index] = ArmyKey(_armies[index]);
+        }
+
+        return ids;
+    }
+
+    // A unit id when the army has a unit. An empty army uses a negative packed location, which
+    // does not collide with a unit id. Two empty armies on one hex share a key.
+    private static int ArmyKey(Army army)
+    {
+        if (army.Units.Count > 0)
+        {
+            return army.Units[0].UnitId;
+        }
+
+        MapCoordinate location = army.Location;
+        return unchecked((int)0x8000_0000)
+            | ((location.X & 0xFF) << 16)
+            | ((location.Y & 0xFF) << 8)
+            | (location.MapLevel & 0xFF);
+    }
+
+    // Play appends a structure and its control in the same call. The load walk reverses both,
+    // and the stored structure order puts the structures back. The controls follow that order.
+    private void RestoreProductionControls()
+    {
+        int place = 0;
+        for (int index = 0; index < Structures.GetCount(); index++)
+        {
+            ProductionControl control = ControlOf(Structures[index]);
+            if (control is null)
+            {
+                continue;
+            }
+
+            int found = ProductionControls.IndexOf(control);
+            if (found < 0)
+            {
+                continue;
+            }
+
+            if (found != place)
+            {
+                ProductionControls.Move(current: found, target: place);
+            }
+
+            place++;
+        }
+    }
+
+    private static ProductionControl ControlOf(PlayerStructure structure)
+        => structure switch
+        {
+            City city => city.Production,
+            ProductionPlace place when place.GetMagicSphere() == MagicSphere.None => place.ProductionControl,
+            _ => null,
+        };
 
     // Player.PAS:974. The relations come before this player's own handling, the magic control,
     // AI, budget and logbook after it.
@@ -561,8 +757,9 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 {
                     Leader.Owner = null;
                     _ = MagicControl.UnregisterPowerSource(Leader.PowerSource);
-                    // { Original removes the player, not the leader. }
-                    _ = Heroes.RemoveChild(this);
+                    // HeroList admits a Hero only, so the original call passes the player and drops nothing.
+                    // The port passes the leader. A reload already lacks that leader (deviations.md).
+                    _ = Heroes.RemoveChild(GateSwitches.EmulateOriginalBugs ? this : Leader);
                 }
 
                 UpdateAlliedPlayersSeen();
@@ -926,6 +1123,35 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         }
     }
 
+    // A load recomputes crop income during activation. Continuous play still holds the
+    // merchandise bonus after the city has left trade or an idle action. NewTurn credits
+    // gold from Income, so port mode refreshes each crop structure and then the sum.
+    // PlayerControl calls this only while the emulation switch is off.
+    internal void RefreshCropIncome()
+    {
+        int previousIncome = Income;
+        if (HeadlessHooks.LoadProbe is { } incomeStartProbe)
+        {
+            incomeStartProbe($"income-refresh begin seat={PlayerIdExtensions.ToOriginal(PlayerIndex)} type={PlayerType}");
+        }
+
+        for (int i = Structures.Count - 1; i >= 0; i--)
+        {
+            if (Structures[i] is PlayerCropStructure crop)
+            {
+                HeadlessHooks.LoadProbe?.Invoke($"crop-update start seat={PlayerIdExtensions.ToOriginal(PlayerIndex)} location={crop.HexX},{crop.HexY},{crop.HexLevel} kind={crop.GetType().Name}");
+                crop.UpdateIncome();
+            }
+        }
+
+        HeadlessHooks.LoadProbe?.Invoke($"income-sum start seat={PlayerIdExtensions.ToOriginal(PlayerIndex)}");
+        UpdateIncome();
+        if (HeadlessHooks.LoadProbe is { } incomeProbe)
+        {
+            incomeProbe($"income-refresh day={GetEngine().StrategicMap.Day} seat={PlayerIdExtensions.ToOriginal(PlayerIndex)} type={PlayerType} before={previousIncome} after={Income}");
+        }
+    }
+
     // Player.PAS:614
     public void RegisterIncomeSource(IncomeSource source)
     {
@@ -1193,6 +1419,17 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 MapCoordinate item = locations[i];
                 MapCoordinate locationsItem = locations[i];
                 _ = hero.Place(locations[i].X, locationsItem.Y, L: item.MapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy);
+                if (HeadlessHooks.HeroEmerged is { } heroEmerged)
+                {
+                    try
+                    {
+                        heroEmerged(PlayerIndex, heroUnitId: hero.UnitId, hexX: item.X, hexY: item.Y, hexLevel: item.MapLevel);
+                    }
+                    catch (Exception error)
+                    {
+                        HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+                    }
+                }
                 MapCoordinate item2 = locations[i];
                 MapCoordinate item3 = locations[i];
                 MapCoordinate item4 = locations[i];

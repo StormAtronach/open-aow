@@ -28,12 +28,17 @@ outside the owner. The three stored bit lists are `Sign.TextSeen`, `PlayerStruct
 and `Player.AIValidAttackPlayers`. A spurious attack bit changes later AI decisions. A spurious
 seen bit changes the sign animation of the seated player.
 
-**Port.** A load takes the stored bits. The count is raised to the capacity as `SetCapacity`
-raises it on every growth, and the bits past the stored ones keep the default
-(`persistence-tree.md`, `BitList`). The own format stores the count and the bits a list holds
-(`own-formats.md`). Under the switch the load takes the bytes the original takes: from the image
-on an image load (`BitListNode.ReadPast`), and from the owner's following members for
-`Player.AIValidAttackPlayers` on a document load (`PersistSupport.BitListOverRead`).
+**Port.** A load takes the stored bits and keeps the stored count. `BitList.LoadImage` takes a
+flag that defaults to the capacity raise a direct call still does, so a caller that omits it
+keeps that raise. The game's load passes the emulation flag from `PersistSupport.BitList`. With
+the switch off, the count stays the stored count. The bytes after the stored bits stay the next
+member's data. They are not bits and they are not part of the count. `SetCapacity` and `Put`
+still raise the count on a growth in play. With the switch on, the load raises the count to the
+capacity and takes the bytes the original takes: from the image on an image load
+(`BitListNode.ReadPast`), and from the owner's following members for
+`Player.AIValidAttackPlayers` on a document load (`PersistSupport.BitListOverRead`). The three
+lists share this load. The own format stores the count and the bits a list holds
+(`own-formats.md`, `persistence-tree.md`).
 
 **Census (2026-11-26).** Short lists are in 3 saves of the installed game (13 attack lists in
 `Save/After the Fall.asg`, one sign in each of `Save/After the Fall 1.asg` and `2.asg`), in the
@@ -43,7 +48,7 @@ in 54 files, 50 attack lists in 15 files). No `VictoryLocations` has a short cou
 
 | layer | handling |
 |---|---|
-| product tests | The tests pin the game's load (stored bits only) for all three lists and the emulated load with a factory that sets the switch (`PersistEquivalenceTests`, `ListShapeTests`). The persistence equivalence and corpus tests compare two port paths that share `PersistSupport.BitList`, so they run without the switch and prove the game's load |
+| product tests | `PersistEquivalenceTests` pins the stored count on the game's load for all three lists, and the raised count and the stolen bytes on the emulated load. `ListShapeTests` pins the document's stored count and the image bytes past a short list. The persistence equivalence and corpus tests compare two port paths that share `PersistSupport.BitList`, so they run without the switch and prove the game's load |
 | persistence | unaffected: G1, G2, the own round trip and the converter check move the stored count and bits, never a load's raised list |
 | oracle | emulated: the oracle runner starts each headless host with the switch, so the scenario runs and the own resumptions load as the original does. The play-by-email and campaign transfer starts hold short lists, and their later days depend on the attack bits. The campaign victory and campaign heroes starts store the sign at count 32, so those two load alike with or without the switch |
 | scenarios, frames | emulated: the frame verification harness starts each game host with the switch, because the fixtures compare state with the original's |
@@ -438,7 +443,7 @@ Two picture bytes differ from emulation by design. `ImageSequence._imageIndex` i
 
 A draw whose value sets an effect path point count, a spawn count, an effect `Done` or `Frame`, the emptying of an effect list that gates a token, an action or a rule draw, or the count of a later game-seed draw, stays on the game seed. That list is the combat effect list. The original call is `Random` on `RandSeed`. An angle, a horizontal speed, an offset or a colour that sets no count stays on the picture seed. Path geometry sets `Done` and token release for every ranged strike. The `ActionDone` pulse fires once per completed strike animation. The spell delay draw runs once per delay cycle of four to six executions during the tail wait after the last strike, and path geometry sets that draw count only in the spell tail. The effect frame handler runs once per game frame, on the same thread as `Present`. Token order stays the queue order. The strategic effect list is the exception. Its readers are the disposal sweep in `StrategicMap.UpdateEffects`, `Dispose` and `AddEffect`. No token, action or rule draw waits on that list, so a world-effect spawn count or vertical speed stays on the picture seed.
 
-The AI does not follow drawing, frame rate or effect sprites. A resumed game still differs from continuous play while `RandSeed` is not persisted and `GetRandomGroupBehavior` draws without reseeding. That difference is outside this issue. Issue 343's segment replay is measuring it.
+The AI does not follow drawing, frame rate or effect sprites. In port mode a pick that writes a stored field draws through `StrategicMap.Random`, and `GetRandomGroupBehavior` does the same, so the draw consumes `DefendersSeed`. The emulation switch keeps the direct `RandSeed` draw.
 
 | layer | handling |
 |---|---|
@@ -1272,3 +1277,173 @@ A built combat action is executed inside `HandOffAndRelease`, and the lookup of 
 | product tests | `CombatActionFactoryReleaseTests` covers the release shapes above. It does not have one test for each wrapped factory. `MeleeRoundHolderKeepsTheStrikeWhenGenerateThrows` leaves the refcount at 1. `BlessCreateCombatActionReachesTheUnitSpellBody` reaches the `UnitSpell` body. `NetworkTroopHoldTests.Fold559DiplomaticSendToARemoteControlReleasesTheEvent` reads refcount 0 on a diplomatic token event that a remote token control refused. `NetworkTroopHoldTests.Fold559NewDayLogbookAddThatThrowsReleasesTheEvent` reads refcount 0 on a day event whose logbook add asserted |
 | oracle, scenarios, frames | unaffected. A compared run does not throw inside these factories |
 | persistence | unaffected. The helper writes no save field |
+
+## 64. Day 1 drops the detached leader from the heroes list (issue 343)
+
+**Original.** On day 1 of a non-campaign game whose leaders are not fixed, `Player.StartDayAfterChildren` sets `Leader.Owner` to null and calls `Heroes.RemoveChild` with the player (`Player.PAS` 983 to 1011, the port at `Player.cs`). `HeroList` admits a `Hero` only, so the remove drops nothing. Continuous play keeps the detached leader in `Player.Heroes`. The save writes `Leader` and does not write `Heroes`. `Hero.Activate` inserts a hero into that list only when the player and the owner are both set, so a reload of the detached leader leaves the list empty.
+
+**Port.** The same day-1 path passes the leader to `RemoveChild`. Continuous play drops the leader, and a reload already lacks it. The leader field stays. A campaign, a game with fixed leaders, and any later day leave the list alone. Under the emulation switch the call still passes the player, so the leader stays in the list.
+
+| layer | handling |
+|---|---|
+| product tests | `Day1LeaderRemovalTests` pins the drop on day 1 and the kept leader under the switch. A later day, fixed leaders and a campaign keep the leader |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so day 1 leaves the detached leader in the list as the original does |
+| persistence | unaffected. The save writes `Leader` and does not write `Heroes`. The load path does not run this day-1 call |
+
+## 65. A load keeps a detached hero in its saved group (issue 343)
+
+**Original.** `Hero.Activate` clears `GroupId` when `Owner` is null, before `Troop.Activate` (`Hero.PAS` 761, the port at `Hero.cs`). `Troop.Activate` adds the unit to `AIGroupManager` only when `GroupId` is not 0 and that group is already stored. A detached leader and a released hero therefore load outside the group. Continuous play left the saved id in place, and the unit stayed in the group.
+
+**Port.** While the engine is loading a map and the emulation switch is off, the clear is skipped when `AIGroupManager` already holds that group. `Troop.Activate` then adds the unit. A missing group still clears the id. An activation in play, with the load bit clear, still clears it. Under the emulation switch the clear stays.
+
+| layer | handling |
+|---|---|
+| product tests | `DetachedHeroGroupTests` pins the kept group on a load, the cleared id under the switch, the cleared id in play, and the cleared id when the group is missing |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a load still clears a detached hero's group |
+| persistence | unaffected. The save already writes `GroupId`. This path changes activation only |
+
+## 66. An army activates its units from the first index up (issue 343)
+
+**Original.** `Army.Activate` walks `Units` from the last index down to 0 and activates each unit that is not yet activated (`Army.PAS` 870, the port at `Army.cs`). `Troop.Activate` appends the unit to its AI group and to `UnitControl`. A reload of one army therefore stores that army's units in reverse. `Unit.Activate` disposes a unit that has no resource (`Unit.PAS` 2110). Removing that unit from the live list skips the unit after it.
+
+**Port.** With the emulation switch off, `Army.Activate` copies the units in index order and activates that copy from the first index up. The copy still holds every unit, including the one after a unit that disposes itself. `Army.SetBehavior` and `AIGroup.AddUnits` keep their own loops. With the switch on, the live descending loop stays.
+
+| layer | handling |
+|---|---|
+| product tests | `ArmyActivationWalkTests` pins the ascending group order, the descending order under the switch, and the unit after a disposed unit on both paths |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so an army still activates from the last unit down |
+| persistence | unaffected. The save writes the army's children in stored order. This path changes activation only |
+
+## 67. A load keeps an empty AI group (issue 343)
+
+**Original.** `AttachToEngineAfterChildren` calls `Activate` and then `ValidateEmpty` (`AIGroup.PAS` 515, the port at `AIGroup.cs`). `ValidateEmpty` sets `Empty` and calls `Release` when the group has no units and no transporter. `Release` drops the reference count to 0 and disposes the group. A reload therefore drops an empty group that continuous play still holds.
+
+**Port.** While the engine is loading a map and the emulation switch is off, the attach skips `ValidateEmpty`. The `Empty` flag stays unset and the reference count stays 1. A later `AddUnit` does not add a second reference. An attach with the load bit clear still validates, and so does an attach under the emulation switch. `AddUnit`, `DeleteUnit`, `Army.SetBehavior` and `AIGroupManager.CreateGroup` are unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `EmptyAIGroupLoadTests` pins the kept group on a load, the release under the switch, the release in play, the reference count after a later `AddUnit`, and the release when `DeleteUnit` empties the group after the load |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a load still releases an empty group |
+| persistence | unaffected. The save already writes the group. This path changes the load attach only |
+
+## 68. A load keeps the stored group status and the stored orders (issue 343)
+
+**Original.** The save does not write `AIGroup.Status`, `AIGroup.UnitOrder`, `HeroControl.HeroOrder` or `Player.StructureOrder`. A reload rebuilds them. The attach sets `Activated` on a group. Activation appends units, heroes and structures in the order it walks them. `Done` and `Split` from the previous day are gone.
+
+**Port.** Own format version 10 stores the four members when the emulation switch is off. `Status` is stored even when it is empty. An id list is stored only when it holds an id. A load keeps each present member and does not write the live field during the read. `StrategicMap.Activate` applies them after `base.Activate` and before `StartLoadedMap`, only when the switch is off and the day is not 0. The stored ids move to the front through `MoveChild`. An id the live list does not hold is skipped. A live id the stored list omits stays after the stored ids. The stored status is assigned after the move, so the move does not leave `Changed` in place of the stored status. The schema set name is `AIGroupStatusElement`, the stored name, the same way `Army.Mode` binds `ArmyModeElement`. The original image cannot carry a present member. `--allow-lossy` drops each one and returns exit code 3. `PrisonersArmy.Items` has no projection and stays a hard refusal. Ids `1073741829` and `1073741830` were reserved for the `Player.Heroes` order remainder and the enchantment-order remainder. Version 10 does not write them. Version 11 writes them, and section 70 records that set. Under the emulation switch the writer omits the members and a load skips a present one.
+
+| layer | handling |
+|---|---|
+| product tests | `StoredMemberLoadTests` pins the status and the three orders, the pending holder, the reorder edges and the emulating skip. `PortProjectionTests` pins the reserved ids, the lossy drop and the strict refusal |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a save omits the members |
+| persistence | qualified. The own document stores the members. Strict export still refuses a present one |
+
+## 69. A played-save load keeps a missing savings budget (issue 343)
+
+**Original.** `AIBudgetManager.AttachToEngineAfterChildren` constructs an `AISavingsBudget` whenever the player is not human and the budget list has none. A played save that never had one gains one on the next load.
+
+**Port.** With the emulation switch off, a load whose day is not 0 does not construct a savings budget the loaded list lacks. `FindChild` still assigns `DefaultBudget` when the list has one. A day-0 load still constructs one, and so does an attach while `LoadingHsm` is clear. With the switch on, the attach constructs one as before. `RequestBudgetExpense` and `BudgetExpenseMade` already leave a null budget alone and spend the pool.
+
+| layer | handling |
+|---|---|
+| product tests | `SavingsBudgetLoadTests` pins the played-save skip, the kept budget, the day-0 construct, the play construct and the emulating construct |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a load still constructs the budget |
+| persistence | unaffected. The save already writes the budget list. This path changes the load attach only |
+
+## 70. A load keeps the orders activation rebuilds (issue 343)
+
+**Original.** Several player lists are filled by `AddChild` or `Add` during activation. The engine walks children from the last down, so a load appends those lists in the reverse of the stored child order. `Player.AIGroups` is that reverse of the manager list, and a later `SortOnProcessPriority` plus a new group leaves an order the manager list does not hold. `Player.Heroes` is filled from `Hero.Activate` and from `Hero.SetPlayer`, which does not follow `HeroControl.HeroOrder`. `Player.Armies` is filled from `Army.Activate`. `UnitControl.Units` is append order from `RegisterUnit`, and a load registers units in the activation walk. `PlayerMagicControl.Enchantments` is a stored child list, and the resume order still differs from play, so the child list alone does not keep the play order. `OutOfMana` walks that list from the end and keeps the higher index on an equal upkeep. `UpdateSkirmishGroups` walks `Player.AIGroups` from the end and sorts candidates with a compare that exchanges equals. `FindAvailableTransporter` walks `Player.Armies` from the end and returns the first free transporter. `CastSpellAIPlayerAction` walks `Player.Heroes` from the first index.
+
+**Port.** Own format version 11 stores `Player.HeroesOrder` (`1073741829`), `PlayerMagicControl.EnchantmentOrder` (`1073741830`), `UnitControl.UnitOrder` (`1073741831`), `Player.GroupOrder` (`1073741832`) and `Player.ArmyOrder` (`1073741833`) when the emulation switch is off. An empty list is absent, except `Player.HeroesOrder`. That member is written for every player, Independent included, and an empty list is written as an empty list. A present list is membership. With the switch off, the stored-load fixup removes from `Player.Heroes` every rebuilt hero the stored list does not name and unregisters that hero's power source, then applies the order. An absent list is not membership. An older document omitted the empty list, and a load of that document leaves the rebuilt heroes in place. A load keeps each present member and does not write the live field during the read. `StrategicMap.Activate` applies them in `ApplyStoredMembers`, beside the version 10 orders, after `base.Activate` and before `StartLoadedMap`, only when the switch is off and the day is not 0. An army key is the first unit id, or a negative packed location when the army has no unit. `Player.ProductionControls` is not stored. Play appends a structure and its control in the same `Activate` or `SetPlayer` call, so the control order is the relative structure order. After the stored structure order is applied, the load moves each structure's control to that position. Income is a sum. Power is a sum. Neither scan reads those lists for a first match.
+
+`Troop.Deactivate` unregisters a troop from `UnitControl` and from enchantments while the save tree keeps the troop. `Army.Deactivate` removes an army from its player list while the tree keeps that army. A save taken in that state gains rebuilt members on a load, and an order remainder leaves them after the stored prefix. The corpus boundaries follow `NewDay` and hold no such deactivated troop. Hero order stays safe because its stored list is membership.
+
+| layer | handling |
+|---|---|
+| product tests | `StoredMemberLoadTests` pins the five orders, the emulating omission, the production-control rebuild, an explicit empty hero list and a named Independent hero. `PortProjectionTests` pins the drop projection. `StoredNameBindingTests` lists the pending fields |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a save omits the members |
+| persistence | qualified. The own document stores the members. Strict export still refuses a present one |
+
+## 71. A load rebuilds fog for the seated player (issue 343)
+
+**Original.** `FogCount` is byte 2 of a field's flags. No save stores it. A load builds the plane while the map is still seated on Player1, the constructor seat. The playing seat is written afterwards, and a seat that did not change does not walk. The plane keeps Player1's sight. The seated player's fog answer reads that plane. Another player's answer walks sight and does not.
+
+**Port.** With the emulation switch off, once the loaded seat is final, the map forgets every remembered unfog radius, clears the fog on each level and runs the visibility walk for that seat. The turn loaded-map start and the simultaneous loaded-map start do this after they seat the local human. A resumed day does it after the boundary seat is written and before the boundary snapshot. Day 1 keeps the constructor seat and rebuilds that seat, which is the sight activation already built. This rebuild writes only the unstored fog plane. Its visibility walk leaves every stored explored bit as the save held it. With the switch on, the plane stays as the load built it and the original visibility walk can set explored bits.
+
+| layer | handling |
+|---|---|
+| product tests | `SeatedFogLoadTests` pins a reload seated on Player2 against continuous play, the emulating load that keeps the constructor plane, and preserved explored bits during the rebuild |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a load keeps the constructor-seat plane |
+| persistence | unaffected. The save still omits `FogCount`. The rebuild reads armies, structures and watchers the save already stores |
+
+## 72. An original-format save cannot carry hero membership (issue 343)
+
+**Original.** The image does not write `Player.Heroes`. `Hero.Activate` adds a hero to that list and registers its power source when `Player` and `Owner` are both set. Play's emerge path does not take that add. `MakeHeroEmerge` places the hero as Independent, and `SetPlayer` returns without adding when the player is already Independent. From day 16 of the `large` port recording, the save no longer holds `EmergingHeroId` 252 and the emerge log for Borak is gone. Continuous play still leaves unit 252 out of every hero list. A load of that image has nothing that separates him from a map-placed Independent hero.
+
+**Port.** Option A applies a load fix to an original-format save when the image holds the state the fix reads. Hero membership is not in that image. The own document stores it, and section 70 records the fix. The document version stays 11. An absent `HeroesOrder` and a stored empty list are different shapes of that version. A new version refuses every existing version 11 document, and this repository loads version 11 only. An original-format load still registers the emerged hero. The widened `large` resume is the count. Day 11 starts at seat 0 heroes `[]` and 7 power sources, and the load resumes at `[252]` and 8. Each later day through day 20 adds one power source for each extra Independent hero. The day-16 load adds 7 heroes and 7 power sources.
+
+| layer | handling |
+|---|---|
+| product tests | `StoredMemberLoadTests` pins the own-document cases. No test claims an original-format load drops Borak |
+| oracle, scenarios, frames | an own-format resume uses the stored list. An original-format load keeps the activation registration |
+| persistence | known limit of option A. The original image has no membership member |
+
+## 73. A new day refreshes troop strength caches (issue 343)
+
+**Original.** `Troop.Changed` recomputes `AbilityAttack`, the ability defense, resistance and damage values, the offensive strength bytes and the defensive strength. Activation calls it. Play also changes morale, abilities and hit points without calling it on every path. The cached values then stay from an earlier state while a load recomputes them from the save. `Player.UpdateTurnInfo` reads those caches through `GetStrengthMax`, and `AIGroupProductionControl` remaining strength reads them through the AI strength comparisons.
+
+**Port.** With the emulation switch off, `PlayerControl.NewDay` calls `UnitControl.RefreshStrengthCaches` after `Players.EndUpdate`, just before it returns. `StrategicMap.StartLoadedMap` calls it after activation, stored-member fixups and `BeforeStartLoadedMap`, and before the resume hook. `Troop.RefreshStrengthCache` recomputes the offensive and defensive strengths and the enchanted flag. `Unit.RefreshStrengthCache` also recomputes the four ability-stat caches. These calls update no morale or visibility state and send no change notifications. Continuous play and a load therefore rebuild every cache from the same unit state before the next turn and before the segment boundary snapshot. This is a boundary fix. A writer that skips `Changed` leaves the cache stale until the next `NewDay`, so a save taken mid-day can still diverge when `StartLoadedMap` refreshes it. That limit is a later item. With the switch on, the day start leaves the caches stale as the original does.
+
+| layer | handling |
+|---|---|
+| product tests | `TokenInjectorTests.NewDayRefreshesStaleStrengthCaches` pins the refresh, `LoadedMapRefreshesStaleStrengthCachesBeforeTheResumeHook` pins the loaded-map path, and `EmulatingNewDayKeepsStaleStrengthCaches` pins the original stale values |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so their saves and AI decisions keep the original cache behavior |
+| persistence | unaffected. These are runtime caches, and the save still omits them |
+
+## 74. A killed troop's unit enchantments lose their source (issue 343)
+
+**Original.** `Troop.Killed` unregisters each enabled unit enchantment from its source player but leaves the ability and its `Source` on the troop. Continuous play no longer charges that player upkeep. A later load activates the stored ability and registers it again, so the resumed game charges upkeep before the same death path runs. In the `magic` recording, unit 116 leaves enchantment id 33554433 on player 2 in this state.
+
+**Port.** With the emulation switch off, `Troop.Killed` sets each unit enchantment's `Source` to -1 after the unregister walk. The dead troop keeps its enabled ability and combat behavior, but a later activation has no source player to register. With the switch on, the ability and its source remain, and a load repeats the original registration.
+
+| layer | handling |
+|---|---|
+| product tests | `FiveSiteTroopDisposalTests.KilledDetachesUnitEnchantmentsFromTheDeadTroop` checks the kept ability and detached source, and `EmulatingKilledKeepsUnitEnchantmentsOnTheDeadTroop` checks the emulated retention |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a dead troop keeps its stored enchantment and a load registers it |
+| persistence | qualified. A port-mode save of the dead troop keeps the ability and stores source -1. An emulated save keeps the original source |
+
+## 75. A production control belongs to a player's list once (issue 343)
+
+**Original.** Owner changes can add the same production control to one player's `ProductionControls` more than once. `ProductionControlList.Remove` deletes only the first copy, so a later owner change can leave another copy on the old player's list. `AIBudgetManager.UpdateProductionUpkeep` then charges production upkeep to both players, while a load registers the control only on its current player. In the `small` recording, Mandora at (23, 24) changes owners and holds a duplicate registration from day 16.
+
+**Port.** With the emulation switch off, `ProductionControlList.Add` returns the existing slot when the control is already present. `Remove` deletes every copy and returns the first slot it found. With the switch on, an add appends a duplicate and a remove deletes only the first copy, as the original does. The production-control list is runtime state and no save member changes.
+
+| layer | handling |
+|---|---|
+| product tests | `StoredMemberLoadTests.ProductionControlListKeepsSingleMembershipAndRemovesEveryDuplicate` pins a duplicate add, removal of all copies, and both original behaviors under the switch |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so duplicate production registrations and their upkeep remain |
+| persistence | unaffected. The list is rebuilt by activation and is not stored |
+
+## 76. A day boundary refreshes crop income (issue 343)
+
+**Original.** `PlayerCropStructure.UpdateIncome` removes the merchandise bonus when a city starts an upgrade. Continuous play can hold the previous bonus until a later update, while a load recomputes income during activation. `Player.UpdateTurnInfo` and `AIBudgetManager.UpdateBudgets` then read different `Player.Income` values on a resume. On `large`, the difference is 4, 8, 10 or 6 gold on six boundaries. The campaign cases also hold income from before a player-type change, so a load applies the CPU5 multiplier to a different cache.
+
+**Port.** With the emulation switch off, `PlayerControl.NewDay` calls `RefreshCropIncome` for every player beside the troop-cache refresh. `StrategicMap.StartLoadedMap` does it after `BeforeStartLoadedMap`, so a campaign host's final player type also decides the income. The next turn and the boundary snapshot use income from the current production state. The existing per-player `NewTurn` refresh remains. With the switch on, the stale bonus remains until the original update paths run.
+
+| layer | handling |
+|---|---|
+| product tests | `TurnIncomeRefreshTests.NewDayRefreshesCropIncomeBeforeTheNextTurn` pins the day-boundary value, `NewDayAppliesTheCurrentPlayerTypeToRefreshedIncome` pins a player-type change, and the existing `NewTurn` tests pin the credit under both switch states |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so their saves and AI budgets keep the original income cache behavior |
+| persistence | unaffected. `Income` is a runtime cache and is not stored |
+
+## 77. An own save keeps the army's independent relation (issue 343)
+
+**Original.** `Army.IndependentRelation` is runtime state and is not in the save. `Army.UpdateIndependentRelation` derives it from the unit races and alignments, with the map field's relation as the fallback when the units have no shared race. The field in turn reads the army's current relation. A load starts that field without the old value and derives -3 for the mixed Unaligned defenders on `underground`, while continuous play holds 6 in the traced combat. The own save therefore cannot rebuild the play value from stored state alone.
+
+**Port.** Own format version 11 stores `Army.IndependentRelation` as port member 1073741834 when the emulation switch is off and the relation is not the default -1. `StrategicMap.ApplyStoredMembers` applies it after activation and the player order fixups. Copy and assignment apply it at their completion, so a copied army keeps the relation instead of falling back to the default. `Army.Clear` resets the relation to -1, so assignment into a reused army does not retain the target's relation when the source omits the member. An absent member on a fresh load leaves the recomputed relation, so an original-format load keeps its previous behavior. With the switch on, a save omits the member and a load skips a present one. Strict export drops the member through the existing port projection and reports the loss.
+
+| layer | handling |
+|---|---|
+| product tests | `StoredMemberLoadTests.ArmyIndependentRelationRoundTripsTheStoredValue` pins storage, application, and the emulating omission and skip. `ArmyAssignmentUsesTheDefaultWhenTheRelationIsAbsent` pins the reused-army default. `PortProjectionTests` pins the drop projection |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a load recomputes the relation as the original does |
+| persistence | qualified. The own document stores the member. Strict export still refuses a present one |

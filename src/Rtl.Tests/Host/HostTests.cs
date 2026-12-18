@@ -60,6 +60,31 @@ public sealed class HostTests
         }
     }
 
+    [Fact]
+    public void SeedAssignedFiresOnlyOnExplicitSeedWritesAndIsolatesHandlerFaults()
+    {
+        int seed = DelphiRandom.RandSeed;
+        Action? previous = DelphiRandom.SeedAssigned;
+        int writes = 0;
+        try
+        {
+            DelphiRandom.SeedAssigned = () => writes++;
+            DelphiRandom.RandSeed = 123_456_789;
+            _ = DelphiRandom.Random(20);
+            _ = DelphiRandom.Random();
+            Assert.Equal(1, writes);
+
+            DelphiRandom.SeedAssigned = () => throw new InvalidOperationException("seed hook fault");
+            DelphiRandom.RandSeed = 987_654_321;
+            Assert.Equal(987_654_321, DelphiRandom.RandSeed);
+        }
+        finally
+        {
+            DelphiRandom.SeedAssigned = previous;
+            DelphiRandom.RandSeed = seed;
+        }
+    }
+
     [Theory]
     [InlineData(4, 6)]
     [InlineData(0x104, 7)]

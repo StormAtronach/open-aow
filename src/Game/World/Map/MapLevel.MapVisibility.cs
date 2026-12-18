@@ -55,7 +55,7 @@ public partial class MapLevel
 
     private bool Explore(MapField field, PlayerId? player)
     {
-        if (field.GetExplored(player))
+        if (field.GetExplored(player) || Map is StrategicMap { PreserveExploredDuringFogRebuild: true })
         {
             return false;
         }

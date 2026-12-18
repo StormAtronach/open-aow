@@ -8,6 +8,8 @@ public static class DelphiRandom
 
     public static Action<RandomTraceEvent>? RandomTrace { get; set; }
 
+    public static Action? SeedAssigned { get; set; }
+
     public static int RandSeed
     {
         get => randomSeed;
@@ -16,6 +18,18 @@ public static class DelphiRandom
         {
             int before = randomSeed;
             randomSeed = value;
+            if (SeedAssigned is { } seedAssigned)
+            {
+                try
+                {
+                    seedAssigned();
+                }
+                catch (Exception error)
+                {
+                    HostLog.FallbackAtCallSite(Logger, error: error);
+                }
+            }
+
             RandomTrace?.Invoke(new("seed", Argument: null, Result: value, before, After: value));
         }
     }

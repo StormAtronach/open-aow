@@ -35,7 +35,7 @@ public sealed class HeadlessSpellBoundaryTests
             Assert.Contains("--global-spell spell 500 is not registered", initialError.Message);
             Assert.Empty(player.MagicControl.Spells);
 
-            InvalidOperationException replayError = Assert.Throws<InvalidOperationException>(inputs.PrepareReplay);
+            InvalidOperationException replayError = Assert.Throws<InvalidOperationException>(() => inputs.PrepareReplay());
             Assert.Contains("--global-spell spell 500 is not registered", replayError.Message);
             Assert.Empty(player.MagicControl.Spells);
         }
@@ -63,7 +63,7 @@ public sealed class HeadlessSpellBoundaryTests
             InvalidOperationException initialError = Assert.Throws<InvalidOperationException>(inputs.Initial);
             Assert.Contains("--dispel spell 51 is not registered", initialError.Message);
 
-            InvalidOperationException replayError = Assert.Throws<InvalidOperationException>(inputs.PrepareReplay);
+            InvalidOperationException replayError = Assert.Throws<InvalidOperationException>(() => inputs.PrepareReplay());
             Assert.Contains("--dispel spell 51 is not registered", replayError.Message);
         }
         finally

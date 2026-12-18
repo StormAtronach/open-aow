@@ -309,12 +309,12 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
 
     /// <summary>
     /// <c>TBitList.LoadFromStream</c> (Engine.pas:4782) from a stored image. A default byte other
-    /// than 0 and 1 stays that byte. <c>SetCapacity</c> raises the count to the capacity, and the
-    /// stream read takes the bytes of the raised count: the stored bits, then the bytes the image
-    /// holds past them (<see cref="BitListImage.ReadPast"/>). An image without them leaves the bits
-    /// past the stored ones at the default, as the port's own loads do (deviations.md).
+    /// than 0 and 1 stays that byte. <paramref name="raiseCountToCapacity"/> defaults to the raise
+    /// <c>SetCapacity</c> does through <c>Put</c>, so a caller that omits it keeps that count.
+    /// The game's load passes the emulation flag. With the flag clear, the count stays the stored
+    /// count. The bytes after the stored bits stay out of the count (deviations.md).
     /// </summary>
-    internal void LoadImage(BitListImage image)
+    internal void LoadImage(BitListImage image, bool raiseCountToCapacity = true)
     {
         Clear();
         _default = image.Default;
@@ -326,7 +326,15 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
         {
             readPast.Span[..Math.Min(readPast.Length, bits.Length - image.Bits.Length)].CopyTo(bits[image.Bits.Length..]);
         }
+
+        if (!raiseCountToCapacity)
+        {
+            RestoreStoredCount(image.Count);
+        }
     }
+
+    // SetCapacity has raised the count through Put. The game's load puts the stored count back.
+    private void RestoreStoredCount(int storedCount) => SetCount(storedCount);
 
     public int Capacity { get => _capacity; set => SetCapacity(value); }
     public int Count { get => _count; internal set => SetCount(value); }

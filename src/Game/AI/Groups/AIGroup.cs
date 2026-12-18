@@ -10,6 +10,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 
 namespace Aow.Game.AI.Groups;
@@ -61,6 +62,11 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     }
 
     public AIGroupStatuses Status { get; set; }
+
+    // The stored status and unit order of a load. ApplyStoredLoad writes them after activation.
+    private bool _hasPendingStatus;
+    private AIGroupStatuses _pendingStatus;
+    private int[] _pendingUnitOrder;
 
     private int _refCount;
 
@@ -139,6 +145,47 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         ManaBudget = persister.Int32("ManaBudget", value: ManaBudget);
         TargetMovePoints = persister.Int32("TargetMovePoints", value: TargetMovePoints);
         TargetMode = persister.RawByte("TargetMode", value: TargetMode);
+        _hasPendingStatus = persister.PortSet("Status", live: Status, loaded: out _pendingStatus);
+        int[] unitIds = new int[Units.Count];
+        for (int index = 0; index < unitIds.Length; index++)
+        {
+            unitIds[index] = Units[index].UnitId;
+        }
+
+        _pendingUnitOrder = persister.PortIdList("UnitOrder", liveIds: unitIds);
+    }
+
+    /// <summary>
+    /// Writes the stored status and unit order after activation. The move runs first, then the
+    /// stored status replaces it, so a move does not leave <see cref="AIGroupStatuses.Changed"/>
+    /// in place of the stored status.
+    /// </summary>
+    internal void ApplyStoredLoad()
+    {
+        int[] order = _pendingUnitOrder;
+        _pendingUnitOrder = null;
+        if (order is not null)
+        {
+            StoredOrder.MoveToFront(
+                count: Units.Count,
+                idAt: index => Units[index].UnitId,
+                move: MoveChild,
+                storedIds: order);
+        }
+
+        if (_hasPendingStatus)
+        {
+            Status = _pendingStatus;
+            _hasPendingStatus = false;
+        }
+    }
+
+    /// <summary>Stages a stored load for a reorder test. A null order leaves the live order.</summary>
+    internal void StageStoredLoad(int[] unitOrder, bool hasStatus, AIGroupStatuses status)
+    {
+        _pendingUnitOrder = unitOrder;
+        _hasPendingStatus = hasStatus;
+        _pendingStatus = status;
     }
 
     private static MapCoordinate? ReadTargetLocation(int stored) => stored == -1
@@ -232,8 +279,16 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     public virtual void AttachToEngineAfterChildren(GameEngine engine)
     {
         Activate();
-        ValidateEmpty();
+        if (!KeepsEmptyGroupOnLoad(engine))
+        {
+            ValidateEmpty();
+        }
     }
+
+    // Play still validates. A load keeps an empty group, and the emulation switch still validates.
+    private bool KeepsEmptyGroupOnLoad(GameEngine engine)
+        => !GateSwitches.EmulateOriginalBugs
+            && (engine.Status & HexSpriteEngineStatuses.LoadingHsm) != HexSpriteEngineStatuses.None;
 
     // AIGroup.pas:365
     public virtual bool AddUnit(Troop? troop)

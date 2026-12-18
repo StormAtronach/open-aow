@@ -367,6 +367,7 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
                 byte[] rewritten = Image(loaded, engine: engine);
                 JsonObject expected = PilotImage.Decode(rewritten, className: classValue.Name, engine);
                 ObjectNode tree = TreeWriter.Write(loaded, factory);
+                ProjectedMembers.Omit(tree, classValue, schema);
                 EqualJson(actual: DocumentBackend.Write(tree, classValue, schema, engine), expected: expected, label: $"{file} {classValue.Name} write");
                 byte[] direct;
                 try
@@ -663,7 +664,10 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
     private static byte[] Image(EngineObject objectValue, string engine)
     {
         EnginePersistableFactory factory = new(EngineFixture.Engine);
-        return OriginalBackend.Write(TreeWriter.Write(objectValue, factory: factory), classValue: FormatSchema.Current.Get(factory.ClassName(objectValue)), schema: FormatSchema.Current, engine: engine);
+        ObjectNode root = TreeWriter.Write(objectValue, factory: factory);
+        SchemaClass classValue = FormatSchema.Current.Get(factory.ClassName(objectValue));
+        ProjectedMembers.Omit(root, classValue, schema: FormatSchema.Current);
+        return OriginalBackend.Write(root, classValue: classValue, schema: FormatSchema.Current, engine: engine);
     }
 
     private static void EqualJson(JsonObject expected, JsonObject actual, string label)

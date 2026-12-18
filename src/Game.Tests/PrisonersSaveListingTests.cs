@@ -14,10 +14,12 @@ using Aow.Game.World.Structures;
 namespace Aow.Game.Tests;
 
 /// <summary>
-/// PE-5-a. A save whose prisoners army holds an item has no engine image. The load dialog
-/// lists it from the preview tree, and opening it returns the item. A campaign save nests that
-/// map, and loading the campaign returns the item. The image load and the map transfer do not
-/// return the file bytes.
+/// PE-5-a. A save whose prisoners army holds an item has no engine image. The strict image
+/// refuses the stored hero list first, because every player writes that list and an empty list
+/// is stored. A lossy export drops that list and still refuses PrisonersArmy.Items. The load
+/// dialog lists the save from the preview tree, and opening it returns the item. A campaign
+/// save nests that map, and loading the campaign returns the item. The image load and the map
+/// transfer do not return the file bytes.
 /// </summary>
 [Collection("Engine")]
 [EngineState]
@@ -112,14 +114,21 @@ public sealed class PrisonersSaveListingTests
             Assert.Null(prepared.Bytes);
             Assert.NotNull(prepared.ImageRefusal);
             Assert.Equal(Codes.Unrepresentable, prepared.ImageRefusal.Code);
-            Assert.EndsWith(".Items", prepared.ImageRefusal.Path);
+            Assert.EndsWith(".HeroesOrder", prepared.ImageRefusal.Path);
+            Assert.Equal("1073741829", prepared.ImageRefusal.Value);
+            Assert.Contains("Player.HeroesOrder", prepared.ImageRefusal.Message);
             byte[] canonical = GameFiles.Write(prepared.Document);
             Assert.Equal(EngineServices.GetCrc32(canonical, size: canonical.Length), FileBoundary.ImageCrc32(saved, profile: GameProfile.WorldMap));
             ConversionException refused = Assert.Throws<ConversionException>(() => FileBoundary.LoadOrRaise(saved, profile: GameProfile.WorldMap));
             Assert.Equal(Codes.Unrepresentable, refused.Diagnostic.Code);
-            Assert.EndsWith(".Items", refused.Diagnostic.Path);
-            Assert.Equal("1073741824", refused.Diagnostic.Value);
-            Assert.Contains("PrisonersArmy.Items", refused.Diagnostic.Message);
+            Assert.EndsWith(".HeroesOrder", refused.Diagnostic.Path);
+            Assert.Equal("1073741829", refused.Diagnostic.Value);
+            Assert.Contains("Player.HeroesOrder", refused.Diagnostic.Message);
+            ConversionException items = Assert.Throws<ConversionException>(() => GameFiles.ExportAllowingProjections(prepared.Document));
+            Assert.Equal(Codes.Unrepresentable, items.Diagnostic.Code);
+            Assert.EndsWith(".Items", items.Diagnostic.Path);
+            Assert.Equal("1073741824", items.Diagnostic.Value);
+            Assert.Contains("PrisonersArmy.Items", items.Diagnostic.Message);
         }
         finally
         {
@@ -216,12 +225,17 @@ public sealed class PrisonersSaveListingTests
             Assert.Null(prepared.Bytes);
             Assert.NotNull(prepared.ImageRefusal);
             Assert.Equal(Codes.Unrepresentable, prepared.ImageRefusal.Code);
-            Assert.EndsWith(".Items", prepared.ImageRefusal.Path);
-            Assert.Equal("1073741824", prepared.ImageRefusal.Value);
-            Assert.Contains("PrisonersArmy.Items", prepared.ImageRefusal.Message);
+            Assert.EndsWith(".HeroesOrder", prepared.ImageRefusal.Path);
+            Assert.Equal("1073741829", prepared.ImageRefusal.Value);
+            Assert.Contains("Player.HeroesOrder", prepared.ImageRefusal.Message);
             ConversionException exported = Assert.Throws<ConversionException>(() => GameFiles.Export(prepared.Document));
             Assert.Equal(prepared.ImageRefusal.Path, exported.Diagnostic.Path);
             Assert.Equal(Codes.Unrepresentable, exported.Diagnostic.Code);
+            ConversionException items = Assert.Throws<ConversionException>(() => GameFiles.ExportAllowingProjections(prepared.Document));
+            Assert.Equal(Codes.Unrepresentable, items.Diagnostic.Code);
+            Assert.EndsWith(".Items", items.Diagnostic.Path);
+            Assert.Equal("1073741824", items.Diagnostic.Value);
+            Assert.Contains("PrisonersArmy.Items", items.Diagnostic.Message);
 
             engine.LoadCampaign(saved);
             Assert.True(GameFiles.IsJsonCandidate(engine.Campaign.Stream.GetBuffer().AsSpan(0, length: (int)engine.Campaign.Stream.Length)));

@@ -13,6 +13,7 @@ using Aow.Game.Draw.Animations;
 using Aow.Game.Draw.Images;
 
 using Aow.Game.Events;
+using Aow.Game.Host;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
@@ -806,9 +807,15 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         {
             Production.PlayerChanged();
             ResetEnchantments();
+            int removedProduction = -999;
             if (Player is not null)
             {
-                _ = GetEngine().StrategicMap.Players.GetPlayers(Player).ProductionControls.Remove(Production);
+                removedProduction = GetEngine().StrategicMap.Players.GetPlayers(Player).ProductionControls.Remove(Production);
+            }
+
+            if (HeadlessHooks.LoadProbe is { } playerProbe)
+            {
+                playerProbe($"city-player day={GetEngine().StrategicMap.Day} city={HexX},{HexY},{HexLevel} from={PlayerIdExtensions.ToOriginal(Player)} to={PlayerIdExtensions.ToOriginal(player)} removed={removedProduction}");
             }
 
             base.SetPlayer(player);
@@ -822,7 +829,11 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
             UpdateAIMigration();
             if (Player is not null)
             {
-                _ = GetEngine().StrategicMap.Players.GetPlayers(Player).ProductionControls.Add(Production);
+                int addedProduction = GetEngine().StrategicMap.Players.GetPlayers(Player).ProductionControls.Add(Production);
+                if (HeadlessHooks.LoadProbe is { } addProbe)
+                {
+                    addProbe($"city-add day={GetEngine().StrategicMap.Day} city={HexX},{HexY},{HexLevel} player={PlayerIdExtensions.ToOriginal(Player)} slot={addedProduction}");
+                }
             }
         }
     }
@@ -2328,6 +2339,18 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
 
         // { Original uses the race index as the default relation. }
         int result = UnitList.UnitsToIndependentRelation(units, defaultRelation: Race);
+        if (HeadlessHooks.LoadProbe is { } combatProbe)
+        {
+            List<string> defenders = [];
+            for (int index = 0; index < units.Count; index++)
+            {
+                Troop defender = units[index];
+                defenders.Add($"{defender.UnitId}:{defender.GetRace()}:{defender.GetAlignment()}");
+            }
+
+            combatProbe($"combat-relation day={GetEngine().StrategicMap.Day} cityRace={Race} attacker={PlayerIdExtensions.ToOriginal(player)} relation={result} defenders={string.Join(",", values: defenders)}");
+        }
+
         units?.Dispose();
         return result;
     }

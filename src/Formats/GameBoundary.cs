@@ -321,6 +321,19 @@ public static class GameBoundary
     }
 
     /// <summary>
+    /// True when <paramref name="root"/> holds a member whose schema projection is drop.
+    /// The class lookup matches <see cref="WriteImage"/>. Callers that store the own
+    /// document instead check this before the image write, so the refusal is not thrown.
+    /// </summary>
+    public static bool HoldsDroppedMember(ObjectNode root, string className, GameProfile use)
+    {
+        FormatSchema schema = FormatSchema.Current;
+        FileProfile profile = use.Profile;
+        SchemaClass classValue = profile.RootHasClass ? schema.Get(className) : schema.Get(profile.RootFamily);
+        return ProjectedMembers.HoldsDrop(root, classValue, schema);
+    }
+
+    /// <summary>
     /// The tree of an object image the engine writes without a class id (<c>TEngine.WriteEObject</c>):
     /// the outer table with the root at id 0, then the object of <paramref name="className"/>. The
     /// game set files, the system hero and item libraries and the e-mail game index hold such an
@@ -346,6 +359,9 @@ public static class GameBoundary
         FormatSchema schema = FormatSchema.Current;
         WrittenObjectProfile profile = WrittenObject(className, classTable: classTable);
         SchemaClass classValue = schema.Get(className);
+        // The original image cannot carry a member whose projection is drop. The engine copy
+        // writes that image, so those members are left out here. File export stays a strict refusal.
+        ProjectedMembers.Omit(root, classValue, schema);
         return profile.WrapRootImage(context: new EncodeContext(schema, engine: classTable, profile: profile.Name, file: null, limits: FormatLimits.Default), rootImage: OriginalBackend.Write(root, classValue: classValue, schema: schema, engine: classTable), classValue: classValue);
     }
 

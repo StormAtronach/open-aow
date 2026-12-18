@@ -1,9 +1,12 @@
 #nullable disable warnings
 
+using Aow.Game.Audio;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
+using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
+using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
 
@@ -214,10 +217,45 @@ public partial class ArmyHexSprite
 
             if (sequence is not null)
             {
+                if (HeadlessHooks.MoveSfxOpportunity is { } moveSfxOpportunity)
+                {
+                    try
+                    {
+                        StrategicMap currentMap = StrategicMap.Current;
+                        moveSfxOpportunity(
+                            PlayerIdExtensions.ToOriginal(currentMap.SeatedPlayer),
+                            viewHexX: currentMap.ViewHexX,
+                            viewHexY: currentMap.ViewHexY,
+                            viewWidthHex: currentMap.ViewWidthHex,
+                            viewHeightHex: currentMap.ViewHeightHex,
+                            viewMapLevel: currentMap.ViewMapLevel);
+                    }
+                    catch (Exception error)
+                    {
+                        HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+                    }
+                }
+
                 int frame = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (sequence.SpeedCount == sequence.SequenceSpeed)
                 {
-                    _ = UnitGraphicsResource.SfxLibraries[1].Play(frame % 100);
+                    int sfxId = frame % 100;
+                    SfxSequence? sfxSequence = UnitGraphicsResource.SfxLibraries[1].Find(sfxId);
+                    int childCount = sfxSequence?.Count ?? 0;
+                    _ = sfxSequence?.Play();
+                    if (HeadlessHooks.MoveSfxPlayed is { } moveSfxPlayed)
+                    {
+                        try
+                        {
+                            // The draw is SoundRandom.Pick inside Play, and it runs only for a sequence that holds children.
+                            // Headless audio returns no sample after that draw, so the hook reports the child count.
+                            moveSfxPlayed(sfxId, childCount: childCount);
+                        }
+                        catch (Exception error)
+                        {
+                            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+                        }
+                    }
                 }
             }
         }

@@ -74,9 +74,9 @@ internal static class ImageTree
             DocumentNodePath memberPath = path.Member(prop.Name);
             // Every original image refuses a member whose stored id sits in the port range or the
             // mod range. The own document keeps that member. Absence is not state.
-            if (!TransportProfile.Carries(context.Profile, property: prop))
+            if (TransportProfile.Dropped(context, classValue, property: prop, path: memberPath))
             {
-                throw TransportProfile.Unrepresentable(context, classValue, property: prop, path: memberPath);
+                continue;
             }
 
             if (prop.IsDynamic)

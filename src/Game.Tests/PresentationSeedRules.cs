@@ -35,8 +35,10 @@ internal static class PresentationSeedRules
     {
         ["PresentationSeedGuard.ProtectGameSeed"] = 2,
         ["FrameFixture.Run"] = 1,
-        // Main writes the host seed, then writes the requested seed again on the spell sweep path before activation.
-        ["Program.Main"] = 2,
+        // Headless Main keeps the committed RandSeed assignment, writes the requested seed again
+        // on the spell sweep path before activation, and reads RandSeed three more times for the
+        // resume sample and the restored diagnostics.
+        ["Program.Main"] = 5,
         ["SetupControl.PickMap"] = 2,
         ["TokenRecorder.WriteTrace"] = 1,
         ["AbilityRules.ExecuteDamageRole"] = 1,
@@ -45,7 +47,6 @@ internal static class PresentationSeedRules
         ["AbstractRoad.ChangeTerrain"] = 1,
         ["AIGroupProductionControl.Process"] = 1,
         ["AIGroupWanderControl.Process"] = 1,
-        ["AIPlayerControl.GetRandomGroupBehavior"] = 2,
         ["AnimateHero.ExecuteTokenEvent"] = 1,
         ["AnimateRuins.ExecuteTokenEvent"] = 2,
         ["Army.IncomingStorm"] = 2,
@@ -176,9 +177,9 @@ internal static class PresentationSeedRules
         ["Terrain.ValidateDeadTreeRegrow"] = 2,
         ["Terrain.ValidateDenseVegetationBurned"] = 1,
         ["TerrainMapObject.ChangeTerrain"] = 1,
-        ["TerrainMapObject.FindCompatibleResource"] = 1,
         ["TerrainMapObject.FindDecorationResource"] = 1,
-        ["TerrainMapObject.FindTerrainResource"] = 1,
+        // The branch with no map draws the direct game seed. The mapped branch is the synchronized count.
+        ["TerrainMapObject.TerrainResourcePick"] = 1,
         ["Tornado.CalculateWarpLocation"] = 1,
         ["TornadoTokenEvent.Process"] = 1,
         ["TownQuake.ExecuteTokenEvent"] = 1,
@@ -192,6 +193,14 @@ internal static class PresentationSeedRules
         ["EmailGameControl.GenerateSecurityId"] = 1,
         ["ResourceCollection.ValidateResourceId"] = 1,
         ["ResourceEditSettings.GetUniqueEditorName"] = 1,
+    };
+
+    // Draws that go through StrategicMap.PortRandom. The emulation branch stays inside that
+    // method, so these counts are the port-mode calls and not game-seed operations.
+    internal static readonly Dictionary<string, int> SynchronizedOps = new()
+    {
+        ["AIPlayerControl.GetRandomGroupBehavior"] = 2,
+        ["TerrainMapObject.TerrainResourcePick"] = 1,
     };
 
     private static (string Site, string Reason)[] Build()
@@ -355,9 +364,8 @@ internal static class PresentationSeedRules
             "Terrain.ValidateDeadTreeRegrow",
             "Terrain.ValidateDenseVegetationBurned",
             "TerrainMapObject.ChangeTerrain",
-            "TerrainMapObject.FindCompatibleResource",
             "TerrainMapObject.FindDecorationResource",
-            "TerrainMapObject.FindTerrainResource",
+            "TerrainMapObject.TerrainResourcePick",
             "Tornado.CalculateWarpLocation",
             "TornadoTokenEvent.Process",
             "TownQuake.ExecuteTokenEvent",

@@ -76,6 +76,7 @@ public sealed partial class PersistEquivalenceTests
             using MapContainer source = new(map) { Holder = EngineFixture.Engine };
             byte[] image = Image(source);
             ObjectNode tree = TreeWriter.Write(source, Factory);
+            ProjectedMembers.Omit(tree, classValue, s_schema);
             EqualJson(PilotImage.Decode(image, className: "MapContainer"), DocumentBackend.Write(tree, classValue, s_schema, engine: "game"), label: "MapContainer write");
             EqualBytes(image, OriginalBackend.Write(tree, classValue, s_schema, engine: "game"), label: "MapContainer original");
             using MapContainer viaReadWrite = new(map) { Holder = EngineFixture.Engine };
@@ -102,6 +103,7 @@ public sealed partial class PersistEquivalenceTests
         Assert.Same(container, map.GetChild(5));
         SchemaClass classValue = s_schema.Get("GameMap");
         ObjectNode tree = TreeWriter.Write(map, Factory);
+        ProjectedMembers.Omit(tree, classValue, s_schema);
         Assert.Equal([6], ChildSlots(tree));
         ObjectNode read = OriginalBackend.Read(OriginalBackend.Write(tree, classValue, s_schema, engine: "game"), classValue: classValue, schema: s_schema, engine: "game");
         Assert.Equal([6], ChildSlots(read));
@@ -143,10 +145,11 @@ public sealed partial class PersistEquivalenceTests
         });
     }
 
-    // The game's loads take the stored bits only, for each of the three stored bit lists (issue
-    // 396, deviations.md). The count is raised to the capacity as TBitList.SetCapacity raises it on
-    // every growth, and the bits past the stored ones keep the default. The image after the list
-    // holds bytes the original load would take, and the document of the same tree loads alike.
+    // The game's loads take the stored bits and the stored count, for each of the three stored bit
+    // lists (issue 396, deviations.md). SetCapacity still rounds the capacity. A later Put in play
+    // still raises the count. The bits past the stored ones keep the default. An emulated load
+    // raises the count and takes the bytes the image holds after the list. The document of the
+    // same tree loads alike.
     [Theory]
     [InlineData("Sign", "TextSeen")]
     [InlineData("PlayerStructure", "VictoryLocations")]
@@ -162,14 +165,19 @@ public sealed partial class PersistEquivalenceTests
         Assert.False(Factory.EmulateOriginalBugs);
         BitListProbe fromImage = new(member);
         TreeReader.Read(tree, objectValue: fromImage, Factory);
-        Assert.Equal(32, fromImage.List.Count);
+        Assert.Equal(2, fromImage.List.Count);
+        Assert.Equal(32, fromImage.List.Capacity);
         Assert.Equal([1], SetBits(fromImage.List));
+        fromImage.List[31] = true;
+        Assert.Equal(32, fromImage.List.Count);
         BitListProbe fromDocument = new(member);
         TreeReader.Read(DocumentBackend.Read(DocumentBackend.Write(tree, classValue, s_schema, engine: "game"), classValue, s_schema, engine: "game"), objectValue: fromDocument, Factory);
-        Assert.Equal(32, fromDocument.List.Count);
+        Assert.Equal(2, fromDocument.List.Count);
+        Assert.Equal(32, fromDocument.List.Capacity);
         Assert.Equal([1], SetBits(fromDocument.List));
         BitListProbe emulated = new(member);
         TreeReader.Read(tree, objectValue: emulated, factory: EmulatingFactory);
+        Assert.Equal(32, emulated.List.Count);
         Assert.Equal([1, 8, 9, 24, 25, 26, 27, 28], SetBits(emulated.List));
     }
 
@@ -405,6 +413,7 @@ public sealed partial class PersistEquivalenceTests
                     return;
                 }
 
+                ProjectedMembers.Omit(tree, classValue, s_schema);
                 EqualJson(PilotImage.Decode(image, className), DocumentBackend.Write(tree, classValue, s_schema, engine: "game"), label: $"{className} write");
                 EqualBytes(image, OriginalBackend.Write(tree, classValue, s_schema, engine: "game"), label: $"{className} original");
                 EngineObject stream = viaReadWrite = Blank(className);
