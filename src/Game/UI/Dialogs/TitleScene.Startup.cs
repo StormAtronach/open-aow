@@ -19,7 +19,7 @@ public sealed partial class TitleScene
         }
         UI.General.Manager.OverlayPriority = 0;
         TitleSceneImages.LoadDiscardableImageData();
-        UI.VideoDialog.SetSceneSize(640, H: 480);
+        UI.VideoDialog.SetTitleScene();
         VideoDialog.SetVideoMode(UI.VideoDialog, fullScreen: VideoDialog.ScreenMode.Title);
         UI.VideoDialog.ApplyMode();
         GameHost.MainForm.Display.SetFrameRate(30);

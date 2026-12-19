@@ -16,7 +16,7 @@ public sealed partial class MultiWindow
             _ = songs.Songs.Add("SONGS\\TITLE.IT");
             _ = songs.Play(0);
         }
-        UI.VideoDialog.SetSceneSize(640, H: 480);
+        UI.VideoDialog.SetTitleScene();
         _pendingMap = mapName;
         GDPlay directPlay = UI.SetupEvents.DirectPlay;
         if (directPlay.Connected)

@@ -20,18 +20,24 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
 
     private DisplayModeList _displayModes;
     private ScreenMode _fullScreen;
+    private ScreenMode _lastFullscreenMode;
 
     public bool ModeChanged { get; set; }
 
     private int _sceneWidth;
     private int _sceneHeight;
 
+    // True when the scene is the title. The size is computed at the read, from the desktop then.
+    private bool _isTitleScene;
+
     public int DisplayWidth { get; private set; }
     public int DisplayHeight { get; private set; }
 
-    // AoWVideoDlg.pas:366
+    // AoWVideoDlg.pas:366. An explicit size clears the title mark. The pyre, the splash and the
+    // start of play store a size. The title stores the mark instead, through SetTitleScene.
     public void SetSceneSize(int W, int H)
     {
+        _isTitleScene = false;
         _sceneWidth = W;
         _sceneHeight = H;
         if (_fullScreen == ScreenMode.Title)
@@ -40,11 +46,64 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    // AoWVideoDlg.pas:416
+    // The scene is the title. FullscreenSize and ApplyMode compute the size when they read it.
+    public void SetTitleScene()
+    {
+        _isTitleScene = true;
+        if (_fullScreen == ScreenMode.Title)
+        {
+            ModeChanged = true;
+        }
+    }
+
+    // AoWVideoDlg.pas:416. The list is rebuilt from the desktop now, so an entry the desktop no
+    // longer offers is not shown.
     public void ShowModes()
     {
+        RebuildDisplayModes();
         Window.Visible = true;
         UpdateModes();
+    }
+
+    // The desktop, or the display under the window, changed. An open list is rebuilt here. Full
+    // screen marks the mode only when the size ApplyMode applies differs from the current back
+    // surface, so a desktop event that leaves the size unchanged does not run ResetLayout and
+    // close open windows.
+    public void DesktopChanged()
+    {
+        if (Window is { Visible: true })
+        {
+            RebuildDisplayModes();
+            UpdateModes();
+        }
+
+        if (GameHost.MainForm is { } form && form.Display.Host.Fullscreen && _fullScreen != ScreenMode.Windowed)
+        {
+            (int width, int height) = FullscreenApplySize();
+            if (width != form.Display.BackSurfaceWidth || height != form.Display.BackSurfaceHeight)
+            {
+                ModeChanged = true;
+            }
+        }
+    }
+
+    // Restores the full screen mode after a swap back from a window, so a later DesktopChanged
+    // keeps full screen instead of seeing ScreenMode.Windowed in ApplyMode.
+    internal void RestoreFullscreenMode()
+    {
+        if (_fullScreen == ScreenMode.Windowed)
+        {
+            _fullScreen = _lastFullscreenMode != ScreenMode.Windowed
+                ? _lastFullscreenMode
+                : _isTitleScene ? ScreenMode.Title : ScreenMode.Game;
+        }
+    }
+
+    private void RebuildDisplayModes()
+    {
+        _displayModes?.Dispose();
+        _displayModes = new DisplayModeList();
+        ListDisplayModes(_displayModes, 0, 0, pixelFormatId: 16);
     }
 
     // AoWVideoDlg.pas:172
@@ -73,12 +132,8 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    // AoWVideoDlg.pas:195
-    public void VideoDialogCreate()
-    {
-        _displayModes = new DisplayModeList();
-        ListDisplayModes(_displayModes, 0, 0, pixelFormatId: 16);
-    }
+    // AoWVideoDlg.pas:195. ShowModes builds the list again from the desktop at the open.
+    public void VideoDialogCreate() => RebuildDisplayModes();
 
     // AoWVideoDlg.pas:201
     public void VideoDialogDestroy() => _displayModes?.Dispose();
@@ -101,7 +156,8 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         ApplySelectedMode();
     }
 
-    // Applies the selected list entry. The splash calls this, and that call is not a player choice.
+    // Applies the selected list entry. The static TitleWindow.ShowSplash calls this, and nothing
+    // calls that method. ApplyBtnClick is the player choice.
     internal void ApplySelectedMode()
     {
         UI.General.PlayButtonSound(0);
@@ -112,8 +168,13 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
             {
                 DisplayWidth = _displayModes.Items[i].Width;
                 DisplayHeight = _displayModes.Items[i].Height;
-                ChangeResolution(DisplayWidth, DisplayHeight);
+                // The chosen entry is the play scene. The original keeps the scene from the start
+                // of the game, and the swap then takes that stored size (AoWUnit.pas:448).
+                SetSceneSize(DisplayWidth, H: DisplayHeight);
+                (int width, int height) = FitToDesktop(DisplayWidth, DisplayHeight);
+                ChangeResolution(width, height);
                 _fullScreen = ScreenMode.Game;
+                _lastFullscreenMode = ScreenMode.Game;
             }
             else
             {
@@ -193,6 +254,11 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
 
     internal static void SetVideoMode(VideoDialog dialog, ScreenMode fullScreen)
     {
+        if (fullScreen != ScreenMode.Windowed)
+        {
+            dialog._lastFullscreenMode = fullScreen;
+        }
+
         if (fullScreen != dialog._fullScreen)
         {
             dialog._fullScreen = fullScreen;

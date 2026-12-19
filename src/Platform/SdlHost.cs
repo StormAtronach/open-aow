@@ -14,10 +14,12 @@ public sealed class SdlHost : IRtlHost, IDisposable
         LayeredFileSystem files = new(GameRoot, userDirectory: userDirectory ?? DefaultUserDirectory());
         Files = files;
         Settings = new JsonSettingsStore(files.UserDirectory);
-        Display = new SdlDisplayHost("OpenAoW", scale: scale, hidden: hidden)
+        // Full screen is set while the window is hidden. MainForm shows the window, then presents the first frame.
+        Display = new SdlDisplayHost("OpenAoW", scale: scale, hidden: true)
         {
             DisplayModeForced = displayModeForced,
             ReportInputExceptions = reportInputExceptions,
+            CanRevealWhenAsked = !hidden,
         };
         try
         {

@@ -102,9 +102,12 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         FormCreate();
         _created = true;
         _ = Display.ActivateDisplayController(WinDisplayController);
-        Display.PresentInitialFrame();
         // The game reads its command line as a path on its own drive, so a host path becomes the file system's public path.
         FormShow(ExpandCommandLine(argument));
+        // SDL drops a present made while the window is hidden. Show the window, then present the
+        // cleared title-size frame, so nothing stretches a smaller image across the desktop.
+        _host.Reveal();
+        Display.PresentInitialFrame();
     }
 
     private void FormCreate()
@@ -145,8 +148,24 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             AudioPlayback.SetMusicVolume(UI.SoundDialog.MusicVolumeSlider.Position);
             AudioPlayback.SetSfxVolume(UI.SoundDialog.EffectsVolumeSlider.Position);
         }
-        VideoDialog.SetVideoSize(UI.VideoDialog, UI.Engine.Registry.GetDisplayWidth(), UI.Engine.Registry.GetDisplayHeight());
+        int displayWidth = UI.Engine.Registry.GetDisplayWidth();
+        int displayHeight = UI.Engine.Registry.GetDisplayHeight();
+        if (displayWidth <= 0 || displayHeight <= 0)
+        {
+            // A non-positive stored size takes the original's absent-setting default (AoWReg.pas:353,
+            // 364). Every reader of the chosen size then sees a valid pair.
+            displayWidth = 640;
+            displayHeight = 480;
+        }
+        VideoDialog.SetVideoSize(UI.VideoDialog, displayWidth, displayHeight);
         VideoDialog.SetVideoMode(UI.VideoDialog, fullScreen: _host.Fullscreen ? VideoDialog.ScreenMode.Game : VideoDialog.ScreenMode.Windowed);
+        if (_host.Fullscreen)
+        {
+            (int titleWidth, int titleHeight) = UI.VideoDialog.FullscreenTitleSize();
+            _host.ResizeImage(titleWidth, titleHeight);
+            Display.ResizeBackSurfaces(titleWidth, titleHeight);
+        }
+
         UI.General.Manager.WinWidth = Display.BackSurfaceWidth;
         UI.General.Manager.WinHeight = Display.BackSurfaceHeight;
         UI.General.Manager.Aligned = false;
@@ -218,6 +237,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
     {
         if (_host.Fullscreen)
         {
+            UI.VideoDialog.RestoreFullscreenMode();
             (int width, int height) = UI.VideoDialog.FullscreenSize();
             Display.ResizeBackSurfaces(width, height);
         }
@@ -489,7 +509,26 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
     }
 
-    public void Resize(int width, int height) => Display.Resize();
+    public void Resize(int width, int height)
+    {
+        // In full screen, Display.Resize reads ClientSize (the current image) and runs
+        // DisplayResizeBackSurface without changing the size. Windowed, skip Display.Resize when
+        // ClientSize already matches the back surface (such as a 1-pixel drag at scale > 1 or a
+        // clamp at the minimum), so General.ResetLayout does not close open windows.
+        if (!_host.Fullscreen)
+        {
+            (int clientWidth, int clientHeight) = _host.ClientSize;
+            if (clientWidth != Display.BackSurfaceWidth || clientHeight != Display.BackSurfaceHeight)
+            {
+                Display.Resize();
+            }
+        }
+
+        // A pixel-size change, including a density change. Full screen reads the desktop again.
+        UI.VideoDialog.DesktopChanged();
+    }
+
+    public void DesktopChanged() => UI.VideoDialog.DesktopChanged();
 
     public void FocusChanged(bool active)
     {

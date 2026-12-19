@@ -260,16 +260,26 @@ public sealed class GraphicsConstructionTests
     [Fact]
     public void FastLoadStreamUsesOneReadOnlyManagedFile()
     {
-        string directory = TestData.RepositoryRoot ?? throw new DirectoryNotFoundException(TestData.MissingRootMessage);
+        // An earlier test installs the game file system, which refuses a path outside the game.
+        IFileSystem previous = RtlHost.Files;
+        RtlHost.Files = new PhysicalFileSystem();
+        try
+        {
+            string directory = TestData.RepositoryRoot ?? throw new DirectoryNotFoundException(TestData.MissingRootMessage);
 
-        string path = Path.Combine(directory, "AGENTS.md");
-        FastLoadFileStream stream = new(path);
-        Span<byte> bytes = stackalloc byte[6];
-        Assert.Equal(6, stream.Read(bytes));
-        Assert.Equal("# Rule", System.Text.Encoding.UTF8.GetString(bytes));
-        Assert.Equal(0L, stream.Seek(0, origin: SeekOrigin.Begin));
-        stream.Dispose();
-        _ = Assert.Throws<FileNotFoundException>(() => new FastLoadFileStream($"{path}.absent"));
+            string path = Path.Combine(directory, "AGENTS.md");
+            FastLoadFileStream stream = new(path);
+            Span<byte> bytes = stackalloc byte[6];
+            Assert.Equal(6, stream.Read(bytes));
+            Assert.Equal("# Rule", System.Text.Encoding.UTF8.GetString(bytes));
+            Assert.Equal(0L, stream.Seek(0, origin: SeekOrigin.Begin));
+            stream.Dispose();
+            _ = Assert.Throws<FileNotFoundException>(() => new FastLoadFileStream($"{path}.absent"));
+        }
+        finally
+        {
+            RtlHost.Files = previous;
+        }
     }
 
     [Fact]

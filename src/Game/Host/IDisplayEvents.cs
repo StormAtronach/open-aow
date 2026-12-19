@@ -24,6 +24,10 @@ public interface IDisplayEvents
 
     void Resize(int width, int height) { }
 
+    /// <summary>The desktop changed, or the window moved onto another display. Full screen sizes
+    /// and the video dialog's full screen list are read from the desktop again.</summary>
+    void DesktopChanged() { }
+
     void FocusChanged(bool active) { }
 
     bool CloseRequested() => true;

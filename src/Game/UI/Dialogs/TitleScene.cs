@@ -255,10 +255,15 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
             frame = 0;
         }
 
-        frame = -((frame + 490) % TitleSceneImages[0].Width);
-        TitleSceneImages[0].Show(frame, y, lockedSurface: surface);
-        LibraryImage? titleSceneImageLibraryWidth = TitleSceneImages[0];
-        TitleSceneImages[0].Show(frame + titleSceneImageLibraryWidth.Width, y, lockedSurface: surface);
+        int imageWidth = TitleSceneImages[0].Width;
+        int origin = imageWidth > 0 ? -((frame + 490) % imageWidth) : 0;
+        if (imageWidth > 0)
+        {
+            for (int column = origin; column < surface.Width; column += imageWidth)
+            {
+                TitleSceneImages[0].Show(column, y, lockedSurface: surface);
+            }
+        }
         int x;
         if (!_showCredits && _frame > 25)
         {

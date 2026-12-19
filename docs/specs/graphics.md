@@ -561,29 +561,82 @@ scale that fits, at least 1, once at start, and logs the change. The minimum win
 comes from `SDL_GetWindowBordersSize`. Where the platform cannot answer it at start (X11 and Wayland
 decorate a window late), the frame is unknown, not zero: the host subtracts an allowance of 64
 points at the top and 16 points at each other edge, and the log line names which path the run took.
-The window is created hidden, takes its size at the scale, is centered with its frame in the usable
-area of the display the scale was fitted to, and shows only then. On a high-density display the
-window's pixel size is what is divided, and the window's sizes in points follow from the pixel
-density. A resize reaches the game in the event pump after the frame is presented, so the frame at a
-resize boundary shows the previous image in the new window, cropped or padded, and the next frame
-has the new size. The port accepts that one frame.
+The window is created hidden, takes its size at the scale, and is centered with its frame in the
+usable area of the display the scale was fitted to. The playable host sets full screen while the
+window is still hidden, runs `FormCreate` and `FormShow`, shows the window with `Reveal`, and only
+then presents the first frame. SDL drops a present made while a window is hidden. The first
+visible frame is the cleared back surface at the title size, drawn at the whole-number scale with
+the letterbox. The first frame-loop present draws the title scene on the same back surface at the
+same scale and letterbox. A message box raised before `Reveal` has no owner window (null parent),
+so Windows gives it a taskbar button. On a high-density display the window's pixel size is what
+is divided, and the window's sizes in points follow from the pixel density. A resize reaches the
+game in the event pump after the frame is presented, so the frame at a resize boundary shows the
+previous image in the new window, cropped or padded, and the next frame has the new size. The
+port accepts that one frame. On Wayland, setting full screen calls `SDL_SyncWindow` on the hidden
+window (`SdlDisplayHost`). X11 and macOS set full screen on that hidden window and then call
+`Reveal`, and neither path waits on `SDL_SyncWindow`. No run exercises the Wayland, X11 or macOS
+start. The Linux test image unsets `DISPLAY` and `WAYLAND_DISPLAY`, and the playtest build is
+Windows.
 
 Fullscreen uses the desktop mode (`SDL_WINDOW_FULLSCREEN` with the borderless desktop size), draws
 the back surface centered with the largest integer scale that fits, and letterboxes the rest in
-black. The display's own video mode never changes. The game's own resolution logic (`VideoDialog`:
-`FDisplayWidth`, `FDisplayHeight` for play, 640 by 480 for the title scene when
-`AllowResolutionSwitches` is set, `ChangeResolution` in `ApplyVideoSettings`) is kept and acts on
-the back surface size: `ChangeResolution(W, H)` resizes the back surfaces in full screen and
-switches the window to full screen, `ChangeResolution(0, 0)` switches full screen to the window and
-sizes the back surfaces to it (`AoWVideoDlg.pas:150`). A switch to full screen takes the size the
-original's `DisplaySwapDC` gave its full screen controller: the scene size when resolution switches
-are allowed, else the chosen display size. A switch to the window marks the windowed mode, as
-`DisplayActivateDC` did. In full screen `ChangeResolution` switches when either dimension differs,
-as the original's `ChangeResolution` tests (`AoW.exe` 0x40b2d3). The original's
-`TDDrawFullScrDC.SwitchResolution` then changed the mode only when both dimensions differed
-(`DisplayC.pas`), a bug the port does not keep: a size that shares one dimension with the current
-one switches too. The registry's `DisplayMode` (0 windowed, 1 full screen) maps to the fullscreen
-flag. The game clamps the toolkit's layout to at least 640 by 480 (`DisplayResizeBackSurface`).
+black. The display's own video mode never changes. The game's own resolution logic (`VideoDialog`,
+`ChangeResolution` in `ApplyVideoSettings`) is kept and acts on the back surface size.
+`ChangeResolution(W, H)` resizes the back surfaces in full screen and switches the window to full
+screen. `ChangeResolution(0, 0)` switches full screen to the window and sizes the back surfaces to
+it (`AoWVideoDlg.pas:150`).
+
+The original title rule, kept for the record: with `AllowResolutionSwitches` set, the title scene
+is 640 by 480 (`SetSceneSize` in `ShowTitleScene`). With the option clear, the title uses the
+chosen display size (`FDisplayWidth`, `FDisplayHeight`), the same size play uses. The original
+wrote that display size onto the back surfaces in `FormCreate`, before the first paint, while the
+mode was still the game mode (`AoWUnit.pas:297-308`), so the original showed the chosen size from
+startup on. The port's earlier first frame, a cleared 640 by 480 presented before the resize, was a
+port bug, now fixed. The original intro forced 640 by 480 for its own frames
+(`AoWIntroScene.pas` `Execute`) and the title that followed returned to the rule above.
+
+Port addition (issue 579, owner 2026-12-15). With `AllowResolutionSwitches` set, the full screen
+title scene is W by 480. The scale s is the largest whole number, at least 1, such that 480 times s
+is no larger than the desktop height and 640 times s is no larger than the desktop width, and W is
+the desktop width divided by s, rounded down. The desktop is the physical screen (`DesktopSize`).
+W is therefore at least 640 on every desktop at least 640 wide. Bands stay at the top and the
+bottom where the desktop height is not a multiple of 480. The side remainder is the part of the
+desktop width under one game pixel. A desktop narrower than 640 or lower than 480 is outside
+the rule. The scale stays 1 and the title is the desktop width by 480, at least 1 wide. The
+presenter crops the top and the bottom where the image is taller than the desktop, and it does
+not crop the sides, because the width is the desktop width. The manager stays 640 wide
+(`DisplayResizeBackSurface`), so the menus overflow a surface narrower than 640. Nothing crops
+those menus. The scrolling title image repeats across the full width, from 640 up to the
+widest size in the display list. `General.ResetLayout` places the menu windows on that width. With
+the option clear, full screen title uses the chosen display size fitted to the desktop at startup
+and on every return. A windowed title follows the window in both option states.
+
+A stored display width or height that is not positive falls back to 640 by 480 where `FormCreate`
+reads the registry, matching the original's default when the setting is absent
+(`AoWReg.pas:353`, `364`). Because the port never changes the monitor's video mode, every full
+screen read of a stored display size or explicit scene size is fitted to the current desktop
+(`VideoDialog.FitToDesktop`, deviation 79): if the stored size fits the current desktop it is used
+as is, otherwise the largest listed full screen size that fits the desktop is used, otherwise the
+title rule size (W by 480) is used. The stored setting is not rewritten, so the player's chosen
+size applies again when the larger desktop returns.
+
+`ShowTitleScene` records that the scene is the title, in a window and in full screen. A switch
+to full screen then computes the title size from the desktop at that moment when resolution
+switches are allowed. The same desktop check runs whenever the desktop changes while the host is
+full screen, on the title and during play: a pixel-size change, a desktop mode change, an
+orientation or density change, or a move onto another display. An explicit scene is fitted to the
+desktop at the read. Those scenes are the pyre, the splash, the size stored when play starts, and
+the full screen entry chosen in the video dialog (deviation 78). A choice made from a window and a
+choice made while already full screen both stay across an Alt+Enter round trip. With the option
+clear, the switch uses the chosen display size fitted to the desktop. A switch to the window marks
+the windowed mode, as `DisplayActivateDC` did, and a switch back to full screen restores the last
+full screen mode so a later desktop change stays full screen. In full screen `ChangeResolution`
+switches when either dimension differs, as the original's `ChangeResolution` tests (`AoW.exe`
+0x40b2d3). The original's `TDDrawFullScrDC.SwitchResolution` then changed the mode only when both
+dimensions differed (`DisplayC.pas`), a bug the port does not keep. A size that shares one
+dimension with the current one switches too. The registry's `DisplayMode` (0 windowed, 1 full
+screen) maps to the fullscreen flag. The game clamps the toolkit's layout to at least 640 by 480
+(`DisplayResizeBackSurface`).
 
 Mouse coordinates are mapped back through the same scale and offset to back-surface pixels, so
 `GetMousePosition` returns what the original returned on a 1:1 window. A position in the margin

@@ -18,16 +18,84 @@ public sealed partial class VideoDialog
         {
             ChangeResolution(0, 0);
         }
-        else if (_fullScreen == ScreenMode.Title && UI.Engine.Registry.GetAllowResolutionSwitches())
-        {
-            ChangeResolution(_sceneWidth, _sceneHeight);
-        }
         else
         {
-            ChangeResolution(DisplayWidth, DisplayHeight);
+            (int width, int height) = FullscreenApplySize();
+            ChangeResolution(width, height);
         }
 
         ModeChanged = false;
+    }
+
+    private (int Width, int Height) FullscreenApplySize()
+        => _fullScreen == ScreenMode.Title && UI.Engine.Registry.GetAllowResolutionSwitches()
+            ? _isTitleScene
+                ? FullscreenTitleSize()
+                : FitToDesktop(_sceneWidth, _sceneHeight)
+            : FitToDesktop(DisplayWidth, DisplayHeight);
+
+    /// <summary>The full screen title scene's back surface, computed from the desktop at the call.
+    /// With resolution switches it is W by 480 (issue 579, a port addition): s is the largest whole
+    /// number with 480 times s no larger than the desktop height and 640 times s no larger than the
+    /// desktop width, at least 1, and W is the desktop width divided by s, rounded down. With the
+    /// option clear it is the chosen display size fitted to the desktop. A window's back surface
+    /// follows the client instead, and this method is not that size.</summary>
+    public (int Width, int Height) FullscreenTitleSize()
+    {
+        if (GameHost.MainForm is not { } form)
+        {
+            return (640, 480);
+        }
+
+        if (!UI.Engine.Registry.GetAllowResolutionSwitches())
+        {
+            return FitToDesktop(DisplayWidth, DisplayHeight);
+        }
+
+        (int desktopWidth, int desktopHeight) = form.Display.Host.DesktopSize;
+        return TitleRuleSize(desktopWidth, desktopHeight);
+    }
+
+    private static (int Width, int Height) TitleRuleSize(int desktopWidth, int desktopHeight)
+    {
+        int scale = Math.Max(1, Math.Min(desktopWidth / 640, desktopHeight / 480));
+        return (Math.Max(1, desktopWidth / scale), 480);
+    }
+
+    // Fits a stored full screen size to the current desktop without changing the stored setting.
+    // A size that fits is kept as is, otherwise the largest full screen size that fits is used,
+    // otherwise the title rule size.
+    private static (int Width, int Height) FitToDesktop(int width, int height)
+    {
+        if (GameHost.MainForm is not { } form)
+        {
+            return (width, height);
+        }
+
+        IDisplayHost host = form.Display.Host;
+        (int desktopWidth, int desktopHeight) = host.DesktopSize;
+        if (width > 0 && height > 0 && width <= desktopWidth && height <= desktopHeight)
+        {
+            return (width, height);
+        }
+
+        IReadOnlyList<(int Width, int Height)> sizes = host.FullscreenSizes ?? s_fixedSizes;
+        (int Width, int Height)? best = null;
+        long bestArea = -1;
+        foreach ((int candidateWidth, int candidateHeight) in sizes)
+        {
+            if (candidateWidth > 0 && candidateHeight > 0 && candidateWidth <= desktopWidth && candidateHeight <= desktopHeight)
+            {
+                long area = (long)candidateWidth * candidateHeight;
+                if (area >= bestArea)
+                {
+                    bestArea = area;
+                    best = (candidateWidth, candidateHeight);
+                }
+            }
+        }
+
+        return best ?? TitleRuleSize(desktopWidth, desktopHeight);
     }
 
     // AoWVideoDlg.pas:150. A size switches the full screen to it, or switches the window to full
@@ -76,12 +144,19 @@ public sealed partial class VideoDialog
         UI.General.ResetLayout();
     }
 
-    /// <summary>The size a switch to full screen takes (AoWUnit.pas:448 `DisplaySwapDC`): the scene
-    /// size when resolution switches are allowed, else the chosen display size.</summary>
+    /// <summary>The size a switch to full screen takes (AoWUnit.pas:448 `DisplaySwapDC`). With
+    /// resolution switches, a title scene computes <see cref="FullscreenTitleSize"/> from the
+    /// desktop now, and any other scene uses its stored size fitted to the desktop. With the option
+    /// clear, or with no positive stored size, the result is the chosen display size fitted to the
+    /// desktop.</summary>
     public (int Width, int Height) FullscreenSize()
-        => UI.Engine.Registry.GetAllowResolutionSwitches() && _sceneWidth > 0 && _sceneHeight > 0
-            ? (_sceneWidth, _sceneHeight)
-            : (DisplayWidth, DisplayHeight);
+        => !UI.Engine.Registry.GetAllowResolutionSwitches()
+            ? FitToDesktop(DisplayWidth, DisplayHeight)
+            : _isTitleScene
+                ? FullscreenTitleSize()
+                : _sceneWidth > 0 && _sceneHeight > 0
+                    ? FitToDesktop(_sceneWidth, _sceneHeight)
+                    : FitToDesktop(DisplayWidth, DisplayHeight);
 
     public int CurrentMode()
     {
