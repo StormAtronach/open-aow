@@ -215,19 +215,25 @@ public sealed class WindowedFlagRunTests
     }
 
     [InstalledManifestWindowFact]
-    public async Task AStartupSwapFromAStoredWidthOfZeroDoesNotMark()
-        => await Isolate(nameof(AStartupSwapFromAStoredWidthOfZeroDoesNotMark), () => RunFold(
-            name: "width-zero",
+    public async Task ASwapNotChosenByThePlayerDoesNotMark()
+        => await Isolate(nameof(ASwapNotChosenByThePlayerDoesNotMark), () => RunFold(
+            name: "unmarked-swap",
             fullscreen: true,
             displayModeForced: true,
             savedMode: 1,
-            width: 0,
+            width: null,
             height: null,
-            play: (_, host) => Assert.False(host.Display.Fullscreen),
+            play: (form, host) =>
+            {
+                Assert.True(host.Display.Fullscreen);
+                _ = form.Display.SwapDisplayController();
+                Assert.False(host.Display.Fullscreen);
+            },
             check: directory =>
             {
                 Assert.Equal(1, ReadDisplayMode(directory));
-                Assert.Equal(0, Assert.IsType<int>(ReadSetting(directory, key: "Video/Display Width")));
+                object? storedWidth = ReadSetting(directory, key: "Video/Display Width");
+                Assert.True(storedWidth is null, userMessage: $"Display Width {storedWidth}");
                 object? storedHeight = ReadSetting(directory, key: "Video/Display Height");
                 Assert.True(storedHeight is null, userMessage: $"Display Height {storedHeight}");
             }));

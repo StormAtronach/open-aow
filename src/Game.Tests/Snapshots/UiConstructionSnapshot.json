@@ -12999,6 +12999,8 @@
             "VideoDialog._displayModes": null,
             "VideoDialog._fullScreen": 0,
             "VideoDialog._hasLayout": false,
+            "VideoDialog._isTitleScene": false,
+            "VideoDialog._lastFullscreenMode": 0,
             "VideoDialog._sceneHeight": 0,
             "VideoDialog._sceneWidth": 0
           }

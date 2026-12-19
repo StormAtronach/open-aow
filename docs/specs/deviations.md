@@ -1447,3 +1447,27 @@ A built combat action is executed inside `HandOffAndRelease`, and the lookup of 
 | product tests | `StoredMemberLoadTests.ArmyIndependentRelationRoundTripsTheStoredValue` pins storage, application, and the emulating omission and skip. `ArmyAssignmentUsesTheDefaultWhenTheRelationIsAbsent` pins the reused-army default. `PortProjectionTests` pins the drop projection |
 | oracle, scenarios, frames | emulated. The hosts start with the switch, so a load recomputes the relation as the original does |
 | persistence | qualified. The own document stores the member. Strict export still refuses a present one |
+
+## 78. A full screen size chosen in the video dialog replaces the play scene (issue 579)
+
+**Original.** `TVideoDialog.ApplyBtnClick` stores the selected list entry in `FDisplayWidth` and `FDisplayHeight` and calls `ChangeResolution` with that size (`AoWVideoDlg.pas` 212 to 224). From a window, `ChangeResolution` writes that size onto `DXDC` and then calls `SwapDC` (`AoWVideoDlg.pas` 163 to 166). `SwapDC` raises `OnSwapDC` before it activates the new controller (`DisplayC.pas` 1767 to 1778). `TMainForm.DisplaySwapDC` then, when resolution switches are allowed, replaces the `DXDC` size with `FSceneWidth` and `FSceneHeight` (`AoWUnit.pas` 448 to 460). Play stores that scene once, from the display size at the start of the game (`AoWWinMan.pas` 641). The chosen entry is ignored. Already in full screen, the same button calls `SwitchResolution` with the chosen size (`AoWVideoDlg.pas` 156 to 160), so the entry does take effect there. A later Alt+Enter still reads the scene stored at the start of the game (`AoWUnit.pas` 448 to 460), so that choice does not survive the round trip. The window path is not a restart rule. The next launch reads the saved display size.
+
+**Port.** `ApplySelectedMode` stores the chosen entry as the play scene before `ChangeResolution` (`VideoDialog.cs`), from a window and from full screen. The swap reads that scene. A later Alt+Enter keeps the entry on both paths. The title scene is a mark, not a stored size, and a read computes it from the desktop (`FullscreenTitleSize`). That part is the port addition in `graphics.md` section 7.4, not this deviation.
+
+| layer | handling |
+|---|---|
+| product tests | `TitleSceneSizeTests.ChosenFullScreenEntryFromAWindowReplacesTheStartupScene` pins a choice made from a window over the scene stored at the start, and the same size on the next Alt+Enter. `ChosenFullScreenEntryWhileFullScreenStaysAcrossAltEnter` pins a choice made while already full screen, and the same size after two Alt+Enter presses |
+| oracle, scenarios, frames | unaffected. Those runs do not open the video dialog |
+| persistence | unaffected. The display size is a setting. The exit write already stored the chosen entry |
+
+## 79. A stored full screen size is fitted to the current desktop (issue 579)
+
+**Original.** `TMainForm.FormCreate` writes the registry display size onto `DXDC` (`AoWUnit.pas` 297 to 308), and `TVideoDialog.ApplyMode` and `TMainForm.DisplaySwapDC` pass `FDisplayWidth` by `FDisplayHeight` or `FSceneWidth` by `FSceneHeight` directly to DirectDraw (`AoWVideoDlg.pas` 372 to 388, `AoWUnit.pas` 448 to 460). DirectDraw changes the monitor's video mode to that size.
+
+**Port.** The port uses borderless desktop full screen and never changes the monitor's video mode (`graphics.md` section 7.4). Applying a stored size larger than the current desktop without fitting shows it at scale 1 and crops every side, which happens when a display changes, a laptop undocks, or the desktop resolution drops. Every full screen read of a stored display size or explicit scene size goes through `VideoDialog.FitToDesktop`: a size that fits the current desktop is used as is, otherwise the largest full screen size offered for that desktop that fits is used, otherwise the title rule size (`W` by 480) is used. `VideoDialog.DesktopChanged` marks the mode changed whenever the host is full screen, not only on the title scene, and `DisplaySwapDisplayController` restores the last full screen mode on a swap back from a window so a subsequent desktop change stays full screen. The stored `DisplayWidth`, `DisplayHeight`, `_sceneWidth` and `_sceneHeight` are not rewritten, so the player's choice stays in settings and applies again when the larger desktop returns.
+
+| layer | handling |
+|---|---|
+| product tests | `TitleSceneSizeTests.FullScreenStartWithStoredSizeLargerThanTheDesktopFitsTheDesktop` pins full screen startup with stored 1920 by 1080 on a 1280 by 720 desktop. `PlaySceneFitsWhenTheDesktopShrinksWhileFullScreen` pins a desktop shrink during full screen play. `PlaySceneFitsOnAltEnterAfterTheDesktopShrinksWhileWindowed` pins a desktop shrink while windowed followed by Alt+Enter. `StoredDisplaySizeSurvivesShrinkAndAppliesWhenTheDesktopGrowsBack` pins that the stored setting is untouched and applies again when the larger desktop returns. `FullScreenOptionOffOnTinyDesktopFallsBackToTitleRuleSize` pins the title rule fallback when no listed full screen size fits. `FullScreenAfterAltEnterRoundTripStaysFullScreenOnDesktopChange` pins that a desktop change after an Alt+Enter round trip stays full screen |
+| oracle, scenarios, frames | unaffected. Those runs do not run on a smaller desktop than their stored size |
+| persistence | unaffected. The stored setting keeps the player's chosen size |

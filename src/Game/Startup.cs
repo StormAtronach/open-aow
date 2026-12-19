@@ -24,6 +24,12 @@ public static class Startup
 
     private static readonly bool[] s_initialized = new bool[Units.Length];
 
+    internal static bool IsUnitInitialized(int index) => s_initialized[index];
+
+    internal static void SetUnitInitialized(int index, bool value) => s_initialized[index] = value;
+
+    internal static bool[] SnapshotInitialized() => (bool[])s_initialized.Clone();
+
     public static void InitializeAll() => InitializeSelected(null);
 
     /// <summary>Creates the game engine the host owns, after the units. The engine registers the

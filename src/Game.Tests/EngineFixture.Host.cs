@@ -19,6 +19,18 @@ public sealed partial class EngineFixture
 
     internal sealed class RecordingHost : IRtlHost, IFileSystem, ISettingsStore, IDialogService, IDisposable
     {
+        private static readonly Type[] s_snapshotTypes =
+        [
+            typeof(GameTables), typeof(AbilityRules), typeof(GameText),
+            typeof(MovementTables), typeof(CombatAbilityTables), typeof(TroopConstants),
+            typeof(AlignmentTables), typeof(RankTables), typeof(RosterTables),
+            typeof(EngineServices), typeof(GameEngine),
+            typeof(HexGeometry), typeof(HexText),
+            typeof(ImageLibraries), typeof(AudioHost),
+        ];
+
+        internal static IReadOnlyList<Type> SnapshotTypes => s_snapshotTypes;
+
         private readonly string _fault;
         private readonly PhysicalFileSystem _files = new();
         private readonly Dictionary<FieldInfo, object?> _globals = [];
@@ -31,21 +43,14 @@ public sealed partial class EngineFixture
         private readonly Action<string> _previousMessage = LegacyApplication.MessageHandler;
         private readonly string _previousLocalization = LocalizationRuntime.StartupDirectory;
         private readonly MemorySettingsStore _settings = new();
+        private readonly bool[] _startupMarks;
 
         internal List<Entry> Events { get; } = [];
 
         internal RecordingHost(string fault)
         {
             _fault = fault;
-            foreach (Type type in new[]
-            {
-                typeof(GameTables), typeof(AbilityRules), typeof(GameText),
-                typeof(MovementTables), typeof(CombatAbilityTables), typeof(TroopConstants),
-                typeof(AlignmentTables),                 typeof(RankTables), typeof(RosterTables),
-                typeof(EngineServices), typeof(GameEngine),
-                typeof(HexGeometry), typeof(HexText),
-                typeof(ImageLibraries), typeof(AudioHost),
-            })
+            foreach (Type type in s_snapshotTypes)
             {
                 foreach (FieldInfo field in type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
                 {
@@ -55,6 +60,10 @@ public sealed partial class EngineFixture
                     }
                 }
             }
+
+            // Taken with the field snapshot. Dispose restores every unit mark whose Initialize
+            // owner belongs to s_snapshotTypes and leaves every other unit mark alone.
+            _startupMarks = Startup.SnapshotInitialized();
 
             _ = Directory.CreateDirectory(GameRoot);
             foreach (string directory in new[] { "IMAGES", "SFX", "Dict" })
@@ -249,9 +258,22 @@ public sealed partial class EngineFixture
                 pair.Key.SetValue(null, pair.Value);
             }
 
+            RestoreStartupMarks();
             LocalizationRuntime.StartupDirectory = _previousLocalization;
             RestoreServices();
             Directory.Delete(GameRoot, recursive: true);
+        }
+
+        private void RestoreStartupMarks()
+        {
+            for (int index = 0; index < Startup.Units.Length; index++)
+            {
+                if (Startup.Units[index].Initialize?.Method.DeclaringType is { } owner
+                    && Array.IndexOf(s_snapshotTypes, value: owner) >= 0)
+                {
+                    Startup.SetUnitInitialized(index, value: _startupMarks[index]);
+                }
+            }
         }
     }
 }

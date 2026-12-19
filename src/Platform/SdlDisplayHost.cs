@@ -57,6 +57,10 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     private readonly int _minimumWidth, _minimumHeight;
     private readonly InputMapper _input = new();
     private bool _disposed;
+    private bool _isShown;
+
+    /// <summary>True when <see cref="Reveal"/> shows the window. The constructor shows immediately when it is not created hidden.</summary>
+    internal bool CanRevealWhenAsked { get; init; }
 
     public bool IsClosed { get; private set; }
 
@@ -115,6 +119,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             if (!hidden)
             {
                 Check(SDL_ShowWindow(_window));
+                _isShown = true;
             }
 
             Check(SDL_SetRenderDrawColor(_renderer, r: 0, g: 0, b: 0, a: 255));
@@ -330,6 +335,18 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         }
     }
 
+    public void Reveal()
+    {
+        if (_isShown || !CanRevealWhenAsked || _disposed || _window is null)
+        {
+            return;
+        }
+
+        OnThread();
+        Check(SDL_ShowWindow(_window));
+        _isShown = true;
+    }
+
     public void ResizeImage(int newWidth, int newHeight)
     {
         OnThread();
@@ -426,7 +443,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     /// <summary>The VCL message box as a modal SDL message box (platform.md 9). The buttons follow
     /// `MB_*` in the low four bits of the flags and return their `ID*` value, the icon follows
-    /// `MB_ICON*`. Fullscreen leaves for the box and returns after, as the original's dialogs did.</summary>
+    /// `MB_ICON*`. Fullscreen leaves for the box and returns after, as the original's dialogs did.
+    /// Before the window is shown the box has no owner window, so Windows gives it a taskbar button.</summary>
     public int ShowMessageBox(DialogRequest request)
     {
         OnThread();
@@ -486,7 +504,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             SDL_MessageBoxData box = new()
             {
                 flags = kind | SDL_MessageBoxFlags.SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT,
-                window = _window,
+                window = _isShown ? _window : null,
                 title = (byte*)title,
                 message = (byte*)text,
                 numbuttons = buttons.Length,
@@ -773,6 +791,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     break;
                 case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                     // Every resize that changes the pixels comes here, a change of pixel density too.
+                    // Resize asks full screen to read the desktop again.
                     SetMinimumWindowSize();
                     (int width, int height) = ClientSize;
                     CallHandler(() => sink.Resize(width, height));
@@ -837,6 +856,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 case SDL_EVENT_SYSTEM_THEME_CHANGED:
                     break;
                 case SDL_EVENT_DISPLAY_ORIENTATION:
+                    // Orientation changes the desktop that full screen reads.
+                    CallHandler(sink.DesktopChanged);
                     break;
                 case SDL_EVENT_DISPLAY_ADDED:
                     break;
@@ -845,10 +866,14 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 case SDL_EVENT_DISPLAY_MOVED:
                     break;
                 case SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED:
+                    // The desktop mode changed. Full screen and the video list read it again.
+                    CallHandler(sink.DesktopChanged);
                     break;
                 case SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:
                     break;
                 case SDL_EVENT_DISPLAY_CONTENT_SCALE_CHANGED:
+                    // Pixel density changes the desktop size that full screen reads.
+                    CallHandler(sink.DesktopChanged);
                     break;
                 case SDL_EVENT_DISPLAY_USABLE_BOUNDS_CHANGED:
                     break;
@@ -877,8 +902,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 case SDL_EVENT_WINDOW_ICCPROF_CHANGED:
                     break;
                 case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+                    // The window moved onto another display. Full screen reads that display.
+                    CallHandler(sink.DesktopChanged);
                     break;
                 case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+                    // The window's display density changed. Full screen reads the desktop again.
+                    CallHandler(sink.DesktopChanged);
                     break;
                 case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
                     break;

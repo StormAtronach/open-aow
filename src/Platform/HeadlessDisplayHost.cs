@@ -9,7 +9,25 @@ namespace Aow.Platform;
 /// <summary>Records the same completed surfaces as SDL without initializing video or audio.</summary>
 public sealed class HeadlessDisplayHost(string directory, int width = 640, int height = 480, long captureFrame = 0) : IDisplayHost
 {
+    private (int Width, int Height)? _desktopSize;
+    private readonly List<PresentedView> _presented = [];
+
     public (int Width, int Height) ClientSize { get; private set; } = (width, height);
+
+    /// <summary>The desktop the full screen letterbox is fitted to. Unset, it follows the client, as the interface default does. A test sets it after construction when the desktop changes.</summary>
+    public (int Width, int Height) DesktopSize
+    {
+        get => _desktopSize ?? ClientSize;
+        set => _desktopSize = value;
+    }
+
+    /// <summary>Integer-scale sizes of a set desktop. Unset, the video dialog keeps its fixed list.</summary>
+    public IReadOnlyList<(int Width, int Height)>? FullscreenSizes
+        => _desktopSize is null ? null : PixelFormats.IntegerScaleSizes(_desktopSize.Value.Width, _desktopSize.Value.Height);
+
+    /// <summary>Each present, in order, with the scale and letterbox of the SDL host.</summary>
+    public IReadOnlyList<PresentedView> Presented => _presented;
+
     public bool Fullscreen { get; set; }
     public bool HasFocus { get; } = true;
     public long Frame { get; private set; }
@@ -45,6 +63,15 @@ public sealed class HeadlessDisplayHost(string directory, int width = 640, int h
             throw new ArgumentException("The presenter requires 555 rows with a valid pitch.", paramName: nameof(surface));
         }
 
+        // Read the output before the present stores the image size as the client. Full screen fits
+        // the desktop. A window that holds the image uses scale 1, centered, the same rule as SDL.
+        (int outputWidth, int outputHeight) = Fullscreen ? DesktopSize : ClientSize;
+        bool isScaledToFit = Fullscreen || outputWidth < surface.Width || outputHeight < surface.Height;
+        DisplayViewport viewport = isScaledToFit
+            ? DisplayViewport.Fit(surface.Width, surface.Height, outputWidth, outputHeight)
+            : new(surface.Width, surface.Height, Scale: 1, Left: (outputWidth - surface.Width) / 2, Top: (outputHeight - surface.Height) / 2, OutputWidth: outputWidth, OutputHeight: outputHeight);
+        _presented.Add(new PresentedView(surface.Width, SourceHeight: surface.Height, Scale: viewport.Scale, Left: viewport.Left, Top: viewport.Top, OutputWidth: viewport.OutputWidth, OutputHeight: viewport.OutputHeight));
+
         ClientSize = (surface.Width, surface.Height);
         Frame++;
         if (CaptureWhen is not null ? !CaptureWhen() : captureFrame != 0 && Frame != captureFrame)
@@ -75,6 +102,9 @@ public sealed class HeadlessDisplayHost(string directory, int width = 640, int h
         AfterPresent?.Invoke();
     }
 }
+
+/// <summary>One presented frame: the image size, the whole-number scale and the letterbox on the output.</summary>
+public readonly record struct PresentedView(int SourceWidth, int SourceHeight, int Scale, int Left, int Top, int OutputWidth, int OutputHeight);
 
 public sealed class FixtureClock(DateTime now) : IClock
 {

@@ -18,6 +18,10 @@ public interface IDisplayHost
     void NoteDisplayModeChosenByPlayer() { }
 
     void Present(in LockedSurface backSurface);
+
+    /// <summary>Shows a window that stayed hidden through startup. The first frame is presented after this returns. A host with nothing to show does nothing.</summary>
+    void Reveal() { }
+
     (int X, int Y, bool Inside) PointerPosition();
 
     bool HasFocus { get; }
