@@ -120,10 +120,10 @@ public sealed class MapNetSoundFailureTests
     {
         SampleList oldSamples = AudioHost.SampleList;
         SampleDataList oldData = AudioHost.SampleDataList;
-        AudioHost.SampleList = [];
-        AudioHost.SampleDataList = [];
         try
         {
+            AudioHost.SampleList = [];
+            AudioHost.SampleDataList = [];
             SampleData data = SampleData.Create("reference");
             Assert.Equal(1, data.RefCount);
             _ = Assert.Throws<InvalidDataException>(() => new SampleClass("FailingSample", FailingSample.Create).CreateInstance(data));
@@ -150,9 +150,6 @@ public sealed class MapNetSoundFailureTests
         SoundSystemList oldSystems = AudioHost.SoundSystems;
         string oldPath = AudioHost.BaseSoundEnginePath;
         IFileSystem oldFiles = RtlHost.Files;
-        AudioHost.SampleList = [];
-        AudioHost.SampleDataList = [];
-        AudioHost.SoundSystems = [];
         string path = Path.Combine(AppContext.BaseDirectory, "9.3b-8-corrupt.wav");
         if (corrupt)
         {
@@ -163,11 +160,14 @@ public sealed class MapNetSoundFailureTests
             path += ".missing";
         }
 
-        AudioHost.BaseSoundEnginePath = "";
         ObservingFiles files = new(oldFiles, name: path);
-        RtlHost.Files = files;
         try
         {
+            AudioHost.SampleList = [];
+            AudioHost.SampleDataList = [];
+            AudioHost.SoundSystems = [];
+            AudioHost.BaseSoundEnginePath = "";
+            RtlHost.Files = files;
             SdlSoundSystem.Install(mute: true, audioOutput: false);
             SampleDataClass meta = SdlSoundSystem.SampleData;
             SampleData? previous = null;

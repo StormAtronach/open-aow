@@ -116,81 +116,89 @@ public sealed class ForcedTacticalCityTests
             Map = new StrategicMap(null, holder: EngineFixture.Engine);
             _restore = EngineFixture.UseMap(Map);
             _sound = AudioHost.SoundSystem;
-            AudioHost.SoundSystem = null;
             _tactical = HeadlessHooks.Tactical;
             _tacticalBattles = HeadlessHooks.TacticalBattles;
             _tacticalSelections = HeadlessHooks.TacticalSelections;
             _tacticalExecutions = HeadlessHooks.TacticalExecutions;
             _fixtureTactical = FrameFixtureInputs.Tactical;
-            HeadlessHooks.Tactical = tactical;
-            HeadlessHooks.TacticalBattles = 1;
-            HeadlessHooks.TacticalSelections = selections;
-            HeadlessHooks.TacticalExecutions = 0;
-            FrameFixtureInputs.Tactical = fixtureTactical;
             EngineClass tacticalClass = EngineClass.Of<TacticalBattle>();
             _addedTacticalClass = !EngineFixture.Engine.ClassTable.ContainsKey(tacticalClass.ClassId);
-            if (_addedTacticalClass)
+            try
             {
-                EngineFixture.Engine.RegisterEngineClasses([tacticalClass]);
-            }
-
-            LocalPlayerCommunicationControl communication = new(EngineFixture.Engine);
-            communication.Setup(Map.Players.Count);
-            for (int i = 0; i < Map.Players.Count; i++)
-            {
-                Player? seated = Map.Players.GetPlayers(i);
-                communication.SetConnectionMode(
-                    mode: seated?.PlayerType == PlayerType.Human ? ConnectionMode.Local : ConnectionMode.Global,
-                    index: PlayerId.FromInt32(i));
-            }
-
-            _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
-            communication.Release();
-            Map.Players.GetPlayers(PlayerId.Player1)!.Status = PlayerStatus.Playing;
-            Map.Players.GetPlayers(PlayerId.Player2)!.Status = PlayerStatus.Playing;
-            Map.Players.GetPlayers(PlayerId.Player1)!.DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
-            Map.Players.GetPlayers(PlayerId.Player2)!.DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
-
-            MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = Map };
-            MapLevel level = new(container);
-            level.CreateMapFieldList(3, 3);
-            container.Width = 3;
-            container.Height = 3;
-            container.LevelCount = 1;
-            Map.MapContainer = container;
-            IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
-            for (int x = 0; x < 3; x++)
-            {
-                for (int y = 0; y < 3; y++)
+                AudioHost.SoundSystem = null;
+                HeadlessHooks.Tactical = tactical;
+                HeadlessHooks.TacticalBattles = 1;
+                HeadlessHooks.TacticalSelections = selections;
+                HeadlessHooks.TacticalExecutions = 0;
+                FrameFixtureInputs.Tactical = fixtureTactical;
+                if (_addedTacticalClass)
                 {
-                    container.GetField(x, y, level: 0).SetTerrain(TerrainType.Grass);
+                    EngineFixture.Engine.RegisterEngineClasses([tacticalClass]);
+                }
+
+                LocalPlayerCommunicationControl communication = new(EngineFixture.Engine);
+                communication.Setup(Map.Players.Count);
+                for (int i = 0; i < Map.Players.Count; i++)
+                {
+                    Player? seated = Map.Players.GetPlayers(i);
+                    communication.SetConnectionMode(
+                        mode: seated?.PlayerType == PlayerType.Human ? ConnectionMode.Local : ConnectionMode.Global,
+                        index: PlayerId.FromInt32(i));
+                }
+
+                _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
+                communication.Release();
+                Map.Players.GetPlayers(PlayerId.Player1)!.Status = PlayerStatus.Playing;
+                Map.Players.GetPlayers(PlayerId.Player2)!.Status = PlayerStatus.Playing;
+                Map.Players.GetPlayers(PlayerId.Player1)!.DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+                Map.Players.GetPlayers(PlayerId.Player2)!.DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+
+                MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = Map };
+                MapLevel level = new(container);
+                level.CreateMapFieldList(3, 3);
+                container.Width = 3;
+                container.Height = 3;
+                container.LevelCount = 1;
+                Map.MapContainer = container;
+                IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
+                for (int x = 0; x < 3; x++)
+                {
+                    for (int y = 0; y < 3; y++)
+                    {
+                        container.GetField(x, y, level: 0).SetTerrain(TerrainType.Grass);
+                    }
+                }
+
+                Resource resource = new(null!) { Holder = EngineFixture.Engine };
+                resource.TerrainList.SetTerrain(0, value: 1);
+                IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
+                City = new City(null!, holder: EngineFixture.Engine);
+                City.SetResource(resource);
+                City.WallType = (int)WallType.Wood;
+                // A structure answers its own terrain on the hexes its resource covers (Structur.PAS:1281). The
+                // wall query and the battle's wall find the city only through that answer.
+                typeof(ImageLibraryTerrainMapObject).GetProperty(nameof(ImageLibraryTerrainMapObject.TerrainType))!.SetValue(City, value: (int)TerrainType.Grass);
+                MemberNames.Field(typeof(MultiHexMapObject), name: "StoredHexX")!.SetValue(City, value: 1);
+                MemberNames.Field(typeof(MultiHexMapObject), name: "StoredHexY")!.SetValue(City, value: 1);
+                CityField = container.GetField(1, 1, level: 0);
+                City.SetOwnerWithoutNotify(CityField);
+                _ = CityField.AddHexSprite(City, hexNumber: 0);
+                CityField.UpdateMapField();
+                City.SetPlayer(PlayerId.Player2);
+
+                // A played turn is synchronized. The combat log refuses an event on a map that is not.
+                Map.SynchronizeBegin();
+                Troop attackingTroop = attacker?.Invoke() ?? FixedTroop.With(AbilityId.HurlBoulder);
+                Attacker = Place(PlayerId.Player1, x: 2, y: 1, troop: attackingTroop);
+                if (defender)
+                {
+                    _ = Place(player: PlayerId.Player2, x: 1, y: 1, troop: FixedTroop.With(ability: null));
                 }
             }
-
-            Resource resource = new(null!) { Holder = EngineFixture.Engine };
-            resource.TerrainList.SetTerrain(0, value: 1);
-            IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
-            City = new City(null!, holder: EngineFixture.Engine);
-            City.SetResource(resource);
-            City.WallType = (int)WallType.Wood;
-            // A structure answers its own terrain on the hexes its resource covers (Structur.PAS:1281). The
-            // wall query and the battle's wall find the city only through that answer.
-            typeof(ImageLibraryTerrainMapObject).GetProperty(nameof(ImageLibraryTerrainMapObject.TerrainType))!.SetValue(City, value: (int)TerrainType.Grass);
-            MemberNames.Field(typeof(MultiHexMapObject), name: "StoredHexX")!.SetValue(City, value: 1);
-            MemberNames.Field(typeof(MultiHexMapObject), name: "StoredHexY")!.SetValue(City, value: 1);
-            CityField = container.GetField(1, 1, level: 0);
-            City.SetOwnerWithoutNotify(CityField);
-            _ = CityField.AddHexSprite(City, hexNumber: 0);
-            CityField.UpdateMapField();
-            City.SetPlayer(PlayerId.Player2);
-
-            // A played turn is synchronized. The combat log refuses an event on a map that is not.
-            Map.SynchronizeBegin();
-            Troop attackingTroop = attacker?.Invoke() ?? FixedTroop.With(AbilityId.HurlBoulder);
-            Attacker = Place(PlayerId.Player1, x: 2, y: 1, troop: attackingTroop);
-            if (defender)
+            catch
             {
-                _ = Place(player: PlayerId.Player2, x: 1, y: 1, troop: FixedTroop.With(ability: null));
+                ConstructionUndo.Call(Dispose);
+                throw;
             }
         }
 

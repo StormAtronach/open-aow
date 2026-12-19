@@ -22,13 +22,13 @@ public sealed class TacticalBattleEndTurnTokenEventTests
         IDisposable mapScope = EngineFixture.UseMap(EngineFixture.GlobalMap);
         IDisposable combatScope = EngineFixture.UseCombatMap(EngineFixture.GlobalCombatMap);
         SoundSystem? previousSystem = AudioHost.SoundSystem;
-        AudioHost.SoundSystem = null;
         StrategicMap? strategicMap = null;
         CombatMap? combatMap = null;
         TacticalBattle? battle = null;
         bool isSynchronized = false;
         try
         {
+            AudioHost.SoundSystem = null;
             strategicMap = new StrategicMap(null, holder: EngineFixture.Engine);
             EngineFixture.SetMap(strategicMap);
             Player? independentPlayer = strategicMap.Players.GetPlayers(0);

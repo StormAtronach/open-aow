@@ -60,11 +60,10 @@ public sealed class StructureBorderTests
         const int height = 20;
         ImageLibrary library = new(null!);
         Dib16Surface target = new(Width, height, pixelFormatId: PixelFormat.Rgb565);
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
-        ImageLibraries.LibraryImageClasses = [];
-        ImageLibraries.RegisterLibraryImageClasses([LibraryImageClass.Of<Picture16>()]);
         try
         {
+            using IDisposable imageClasses = ImageClassListRestore.Replace([]);
+            ImageLibraries.RegisterLibraryImageClasses([LibraryImageClass.Of<Picture16>()]);
             BorderStructure structure = new(Grab(library, height: 1, color: TopColor), middle: Grab(library, height: 4, color: MiddleColor), bottom: Grab(library, height: 5, color: BottomColor));
             LockedSurface lockedSurface = default;
             Assert.Equal(GraphicsResult.Ok, target.Clear(Color.Black));
@@ -90,8 +89,6 @@ public sealed class StructureBorderTests
         {
             _ = target.Unlock();
             library.Dispose();
-            ImageLibraries.LibraryImageClasses.Clear();
-            ImageLibraries.LibraryImageClasses = previousClasses;
         }
     }
 }

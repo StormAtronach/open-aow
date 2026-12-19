@@ -231,21 +231,25 @@ public sealed class ShowInfoTests(ITestOutputHelper output)
     private static void WithBlendTables(Action body)
     {
         (LookupBlendTableCollection100 AlphaBlendTable, LookupBlendTableCollection100 IntensityBlendTable, LookupBlendTableCollection100 BrightenBlendTable, LookupBlendTableCollection100 ShadowBlendTable, LookupBlendTableCollection100 LinearAlphaBlendTable) previous = (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable);
-        (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
-            (new(), new(), new(), new(), new());
         try
         {
+            (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
+                (new(), new(), new(), new(), new());
             GraphicsState.InitializeBlendTables(5, count: 31);
             body();
         }
         finally
         {
-            GraphicsState.AlphaBlendTable?.Dispose();
-            GraphicsState.IntensityBlendTable?.Dispose();
-            GraphicsState.BrightenBlendTable?.Dispose();
-            GraphicsState.ShadowBlendTable?.Dispose();
-            GraphicsState.LinearAlphaBlendTable?.Dispose();
-            (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) = previous;
+            // The saved tables stay installed until the new tables replace them.
+            if (!ReferenceEquals(GraphicsState.AlphaBlendTable, previous.AlphaBlendTable))
+            {
+                GraphicsState.AlphaBlendTable?.Dispose();
+                GraphicsState.IntensityBlendTable?.Dispose();
+                GraphicsState.BrightenBlendTable?.Dispose();
+                GraphicsState.ShadowBlendTable?.Dispose();
+                GraphicsState.LinearAlphaBlendTable?.Dispose();
+                (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) = previous;
+            }
         }
     }
 
@@ -266,10 +270,8 @@ public sealed class ShowInfoTests(ITestOutputHelper output)
     public void EveryInstalledImageWritesItsShowInfoBackAsTheFileHoldsIt()
     {
         string[] files = InstalledLibraryFiles.Libraries();
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
-        ImageLibraries.LibraryImageClasses = [];
         Tally tally = new();
-        try
+        using (ImageClassListRestore.Replace([]))
         {
             ImageLibraries.RegisterLibraryImageClasses([LibraryImageClass.Of<Picture08>(), LibraryImageClass.Of<RleSprite08>()]);
             ImageLibraries.RegisterLibraryImageClasses([
@@ -280,11 +282,6 @@ public sealed class ShowInfoTests(ITestOutputHelper output)
             {
                 CheckLibrary(file, tally);
             }
-        }
-        finally
-        {
-            ImageLibraries.LibraryImageClasses.Clear();
-            ImageLibraries.LibraryImageClasses = previousClasses;
         }
 
         output.WriteLine($"{tally.Libraries} libraries, {tally.Images} images, {tally.WithoutShowInfo} without a show info record, {tally.User} bmUser images, {tally.Blended} blended images");

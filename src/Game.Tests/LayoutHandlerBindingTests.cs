@@ -41,19 +41,19 @@ public sealed class LayoutHandlerBindingTests(LayoutHandlerBindingTests.Host hos
     public void FileDialogClicksReachOpenbutClick()
     {
         string previousImagePath = ImageLibraries.BaseImageLibraryPath;
-        ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
         SoundSystem? system = AudioHost.SoundSystem;
         bool muted = false;
-        if (system is not null && system.SfxEnabled)
-        {
-            _ = system.SetSfxEnabled(false);
-            muted = true;
-        }
-
         FileDialogWindow? dialog = null;
         DelphiStringList? previousDirectories = FileDialogWindow.Directories;
         try
         {
+            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
+            if (system is not null && system.SfxEnabled)
+            {
+                _ = system.SetSfxEnabled(false);
+                muted = true;
+            }
+
             dialog = Load(new LayoutSession(), module: new FileDialogWindow(_host.UI), publish: static module => { _ = module; });
             Assert.NotNull(Handler(dialog.OpenButton, declaring: typeof(Button), name: nameof(Button.Clicked)));
             Assert.NotNull(Handler(dialog.FileList, declaring: typeof(ListBox), name: nameof(ListBox.DoubleClicked)));
@@ -135,10 +135,10 @@ public sealed class LayoutHandlerBindingTests(LayoutHandlerBindingTests.Host hos
         public Host()
         {
             string previousImagePath = ImageLibraries.BaseImageLibraryPath;
-            LegacyApplication.MessageHandler = _ => { };
-            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
             try
             {
+                LegacyApplication.MessageHandler = _ => { };
+                ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
                 LayoutSession session = new();
                 _ = UI.Load(session, module: new UIGraphics());
                 _ = UI.Load(session, module: new UIFonts());

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Aow.Engine.Collections;
@@ -1508,22 +1507,7 @@ public sealed class InvariantRuleTests
         _ = list.Add(child);
     }
 
-    private static IDisposable WithRecordingListener(List<string> failures)
-    {
-        TraceListener[] saved = new TraceListener[Trace.Listeners.Count];
-        Trace.Listeners.CopyTo(saved, index: 0);
-        RecordingTraceListener.Install(record: failures.Add);
-        return new ListenerRestoreScope(saved);
-    }
-
-    private sealed class ListenerRestoreScope(TraceListener[] saved) : IDisposable
-    {
-        public void Dispose()
-        {
-            Trace.Listeners.Clear();
-            Trace.Listeners.AddRange(saved);
-        }
-    }
+    private static IDisposable WithRecordingListener(List<string> failures) => TraceListenerRestore.Install(failures.Add);
 
     // The element for a carrier whose element parameter is IStableOrdered of int. No product
     // type implements IStableOrdered yet, so the carrier walk offers this probe as a candidate.

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -305,17 +304,15 @@ public sealed class UncheckedBoundTests
     {
         (_, _, MapLevel level) = CreateMap(width: 4, height: 4);
         List<string> failures = [];
-        TraceListener[] saved = new TraceListener[Trace.Listeners.Count];
-        Trace.Listeners.CopyTo(saved, index: 0);
-        RecordingTraceListener.Install(record: failures.Add);
+        IDisposable? listeners = null;
         try
         {
+            listeners = TraceListenerRestore.Install(failures.Add);
             _ = Assert.Throws<IndexOutOfRangeException>(() => level.GetField(-1, 0));
         }
         finally
         {
-            Trace.Listeners.Clear();
-            Trace.Listeners.AddRange(saved);
+            listeners?.Dispose();
         }
 
 #if DEBUG

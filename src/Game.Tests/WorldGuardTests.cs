@@ -83,9 +83,9 @@ public sealed class WorldGuardTests
         StrategicMap unslottedMap = new(null, holder: otherEngine);
         int countBefore = unslottedMap.AIPlayerActionManager.GetCount();
         StrategicMap? previousMap = StrategicMap.Current;
-        StrategicMap.Current = unslottedMap;
         try
         {
+            StrategicMap.Current = unslottedMap;
             CityRegistrar.MapLoaded(null, e: new GameMapEventArgs(unslottedMap));
             GameMap detachedMap = new(null);
             Assert.Null(detachedMap.GetEngine());

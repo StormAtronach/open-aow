@@ -65,6 +65,7 @@ public sealed class MapFieldCombatStrikeTests
     {
         private readonly SpellControl _control = EngineFixture.Engine.GamePack.SpellControl;
         private readonly List<Spell> _spells;
+        private readonly ConstructionUndo _undo = new();
 
         public CombatSpellRegistration()
         {
@@ -82,9 +83,18 @@ public sealed class MapFieldCombatStrikeTests
                 new Shockwave(null!, holder: engine),
                 new SacrificialFlame(null!, holder: engine),
             ];
-            foreach (Spell spell in _spells)
+            try
             {
-                _control.RegisterSpell(spell);
+                foreach (Spell spell in _spells)
+                {
+                    _control.RegisterSpell(spell);
+                    _undo.Keep(() => _control.UnregisterSpell(spell));
+                }
+            }
+            catch
+            {
+                ConstructionUndo.Call(_undo.Dispose);
+                throw;
             }
         }
 
@@ -95,13 +105,7 @@ public sealed class MapFieldCombatStrikeTests
             return spell;
         }
 
-        public void Dispose()
-        {
-            foreach (Spell spell in _spells)
-            {
-                _control.UnregisterSpell(spell);
-            }
-        }
+        public void Dispose() => _undo.Dispose();
     }
 
     [Fact]

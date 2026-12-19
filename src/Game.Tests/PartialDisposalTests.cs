@@ -35,10 +35,10 @@ public sealed class PartialDisposalTests
     {
         SampleList? savedSamples = AudioHost.SampleList;
         SampleDataList? savedData = AudioHost.SampleDataList;
-        AudioHost.SampleList = [];
-        AudioHost.SampleDataList = [];
         try
         {
+            AudioHost.SampleList = [];
+            AudioHost.SampleDataList = [];
             ThrowingSampleData data = new();
             ThrowingSampleData.ThrowOnAddRef = true;
             try

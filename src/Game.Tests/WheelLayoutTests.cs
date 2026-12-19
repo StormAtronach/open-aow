@@ -1,5 +1,7 @@
 #nullable disable warnings
 
+using System.Collections.Immutable;
+using Aow.Game.Draw.Images;
 using Aow.Game.Layout;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
@@ -22,9 +24,7 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
     public sealed class Host : IDisposable
     {
         private readonly Action<string> _previousMessage = LegacyApplication.MessageHandler;
-        private readonly DelphiStringList? _previousDirectories = FileDialogWindow.Directories;
-        private readonly DelphiStringList<FileTime>? _previousFileList = FileDialogWindow.Files;
-        private readonly DelphiStringList? _previousDrives = FileDialogWindow.Drives;
+        private readonly Saved _saved = Saved.Capture();
 
         internal UIContext UI { get; } = new(EngineFixture.Engine);
         internal SpellBook? Spell { get; } = null;
@@ -34,9 +34,9 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
 
         public Host()
         {
-            LegacyApplication.MessageHandler = _ => { };
             try
             {
+                LegacyApplication.MessageHandler = _ => { };
                 LayoutSession session = new();
                 _ = UI.Load(session, module: new UIGraphics());
                 _ = UI.Load(session, module: new UIFonts());
@@ -50,7 +50,7 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
             }
             catch
             {
-                Dispose();
+                ConstructionUndo.Call(Dispose);
                 throw;
             }
             finally
@@ -59,26 +59,155 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
             }
         }
 
-        public void Dispose()
+        // The process values the host replaces while it loads the dialogs.
+        internal sealed record Saved(
+            Action<string> Message,
+            string ImagePath,
+            List<LibraryImageClass> ImageClasses,
+            DelphiStringList? Directories,
+            DelphiStringList<FileTime>? FileList,
+            DelphiStringList? Drives)
         {
-            try
-            {
-                UI.SpellBook?.Dispose();
-                UI.WorldMap?.Dispose();
-                UI.FileDialogWindow?.Dispose();
-                UI.RealmWindow?.Dispose();
-                UI.TitleWindow?.Dispose();
-                UI.UnitBanner?.Dispose();
-                UI.General?.Dispose();
-                UI.Dispose();
-            }
-            finally
-            {
-                FileDialogWindow.Directories = _previousDirectories;
-                FileDialogWindow.Files = _previousFileList;
-                FileDialogWindow.Drives = _previousDrives;
-                LegacyApplication.MessageHandler = _previousMessage;
-            }
+            internal static Saved Capture() => new(
+                LegacyApplication.MessageHandler,
+                ImagePath: ImageLibraries.BaseImageLibraryPath,
+                ImageClasses: ImageLibraries.LibraryImageClasses,
+                Directories: FileDialogWindow.Directories,
+                FileList: FileDialogWindow.Files,
+                Drives: FileDialogWindow.Drives);
+        }
+
+        // The windows the host loads, disposed in this order ahead of the statics.
+        internal static ImmutableArray<(string Name, Func<UIContext, IDisposable?> Window)> Windows { get; } =
+        [
+            ("spell book", static ui => ui.SpellBook),
+            ("world map", static ui => ui.WorldMap),
+            ("file dialog", static ui => ui.FileDialogWindow),
+            ("realm", static ui => ui.RealmWindow),
+            ("title", static ui => ui.TitleWindow),
+            ("unit banner", static ui => ui.UnitBanner),
+            ("general", static ui => ui.General),
+            ("context", static ui => ui),
+        ];
+
+        public void Dispose() => Release(
+            [.. Windows.Select(window => (window.Name, (Action)(() => window.Window(UI)?.Dispose())))],
+            saved: _saved,
+            hook: static _ => { },
+            clearImageMark: static () => Startup.FinalizeSelected(["ImageLib"]));
+
+        // Each window disposes in its own step, then each static restores in its own step, so a
+        // window that throws leaves the other windows and every static to run.
+        internal static void Release((string Name, Action Restore)[] windows, Saved saved, Action<string> hook, Action clearImageMark)
+            => RestoreSteps.Run(hook, steps: [.. windows, .. StaticSteps(saved, clearImageMark: clearImageMark)]);
+
+        internal static void Restore(Saved saved, Action<string> hook, Action clearImageMark)
+            => RestoreSteps.Run(hook, steps: StaticSteps(saved, clearImageMark: clearImageMark));
+
+        // LayoutSession marks ImageLib initialized and replaces the class list. Restoring the
+        // previous list while that mark stays set leaves the next startup with the old list and
+        // no second initialize. The mark clears first, then the previous list goes back.
+        private static (string Name, Action Restore)[] StaticSteps(Saved saved, Action clearImageMark)
+        {
+            return
+            [
+                ("image mark", clearImageMark),
+                ("image path", () => ImageLibraries.BaseImageLibraryPath = saved.ImagePath),
+                ("image classes", () => ImageLibraries.LibraryImageClasses = saved.ImageClasses),
+                ("directories", () => FileDialogWindow.Directories = saved.Directories),
+                ("files", () => FileDialogWindow.Files = saved.FileList),
+                ("drives", () => FileDialogWindow.Drives = saved.Drives),
+                ("message", () => LegacyApplication.MessageHandler = saved.Message),
+            ];
+        }
+    }
+
+    // A restore step that throws leaves every later step to run.
+    [Theory]
+    [InlineData("image mark")]
+    [InlineData("image path")]
+    [InlineData("image classes")]
+    [InlineData("directories")]
+    [InlineData("files")]
+    [InlineData("drives")]
+    [InlineData("message")]
+    public void AFailedRestoreStepStillRunsTheOtherSteps(string failingStep)
+    {
+        Host.Saved saved = Host.Saved.Capture();
+        bool markCleared = false;
+        try
+        {
+            LegacyApplication.MessageHandler = _ => { };
+            ImageLibraries.BaseImageLibraryPath = "changed";
+            ImageLibraries.LibraryImageClasses = [];
+            FileDialogWindow.Directories = [];
+            FileDialogWindow.Files = [];
+            FileDialogWindow.Drives = [];
+            _ = Assert.Throws<InvalidOperationException>(() => Host.Restore(
+                saved,
+                hook: step =>
+                {
+                    if (step == failingStep)
+                    {
+                        throw new InvalidOperationException("Restore fails at " + step + ".");
+                    }
+                },
+                clearImageMark: () => markCleared = true));
+            Assert.Equal(failingStep != "image mark", actual: markCleared);
+            Assert.Equal(failingStep != "image path", actual: saved.ImagePath == ImageLibraries.BaseImageLibraryPath);
+            Assert.Equal(failingStep != "image classes", actual: ReferenceEquals(saved.ImageClasses, ImageLibraries.LibraryImageClasses));
+            Assert.Equal(failingStep != "directories", actual: ReferenceEquals(saved.Directories, FileDialogWindow.Directories));
+            Assert.Equal(failingStep != "files", actual: ReferenceEquals(saved.FileList, FileDialogWindow.Files));
+            Assert.Equal(failingStep != "drives", actual: ReferenceEquals(saved.Drives, FileDialogWindow.Drives));
+            Assert.Equal(failingStep != "message", actual: ReferenceEquals(saved.Message, LegacyApplication.MessageHandler));
+        }
+        finally
+        {
+            Host.Restore(saved, hook: static _ => { }, clearImageMark: static () => { });
+        }
+    }
+
+    // A window dispose that throws leaves the other windows and every static restore to run.
+    [Theory]
+    [InlineData("spell book")]
+    [InlineData("world map")]
+    [InlineData("file dialog")]
+    [InlineData("realm")]
+    [InlineData("title")]
+    [InlineData("unit banner")]
+    [InlineData("general")]
+    [InlineData("context")]
+    public void AFailedWindowDisposeStillRunsTheOtherSteps(string failingWindow)
+    {
+        Host.Saved saved = Host.Saved.Capture();
+        List<string> disposed = [];
+        bool markCleared = false;
+        try
+        {
+            ImageLibraries.BaseImageLibraryPath = "changed";
+            FileDialogWindow.Drives = [];
+            (string Name, Action Restore)[] windows =
+            [
+                .. Host.Windows.Select(window => (window.Name, (Action)(() =>
+                {
+                    if (window.Name == failingWindow)
+                    {
+                        throw new InvalidOperationException("Dispose fails at " + window.Name + ".");
+                    }
+
+                    disposed.Add(window.Name);
+                }))),
+            ];
+            _ = Assert.Throws<InvalidOperationException>(() => Host.Release(windows, saved: saved, hook: static _ => { }, clearImageMark: () => markCleared = true));
+            Assert.Equal([.. Host.Windows.Select(window => window.Name).Where(name => name != failingWindow)], actual: disposed);
+            Assert.True(markCleared);
+            Assert.Equal(saved.ImagePath, actual: ImageLibraries.BaseImageLibraryPath);
+            Assert.Same(saved.Drives, actual: FileDialogWindow.Drives);
+            Assert.Same(saved.Message, actual: LegacyApplication.MessageHandler);
+        }
+        finally
+        {
+            Host.Restore(saved, hook: static _ => { }, clearImageMark: static () => { });
         }
     }
 

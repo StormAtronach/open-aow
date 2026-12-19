@@ -47,16 +47,26 @@ public sealed class RelationBandTests
     private sealed class DialogScope : IDisposable
     {
         private readonly SoundSystem? previousSound = AudioHost.SoundSystem;
+        private readonly ConstructionUndo _undo = new();
 
         public DialogScope()
         {
-            AudioHost.SoundSystem = null;
-            UI.Add(new General(UI)).Manager = new WindowManager(null);
+            try
+            {
+                AudioHost.SoundSystem = null;
+                _undo.Keep(() => AudioHost.SoundSystem = previousSound);
+                UI.Add(new General(UI)).Manager = new WindowManager(null);
+            }
+            catch
+            {
+                _undo.Dispose();
+                throw;
+            }
         }
 
         public UIContext UI { get; } = new(EngineFixture.Engine);
 
-        public void Dispose() => AudioHost.SoundSystem = previousSound;
+        public void Dispose() => _undo.Dispose();
     }
 
     private static RecordingRelWindow CreateWindow(UIContext ui)
