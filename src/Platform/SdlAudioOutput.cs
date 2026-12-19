@@ -24,6 +24,8 @@ public sealed unsafe class SdlAudioOutput : IDisposable
 
     public SdlAudioOutput(AudioMixer mixer, in SoundSettings settings, bool muted)
     {
+        // The game leaves the guard unset and pays one null check here. A test throws before any device opens.
+        SdlTestStartGuard.Guard?.Invoke(SdlSubsystemStart.Audio);
         _mixer = mixer;
         _channels = settings.OutputMode.Contains(SoundOutputModes.Mono) ? 1 : 2;
         _bytesPerSample = settings.OutputMode.Contains(SoundOutputModes.Bits8) ? 1 : 2;

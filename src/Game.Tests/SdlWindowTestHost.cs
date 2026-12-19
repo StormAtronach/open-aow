@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using Aow.Platform;
+using Aow.Testing;
 using SDL;
 using Xunit.Abstractions;
 using static SDL.SDL3;
@@ -18,8 +20,6 @@ namespace Aow.Game.Tests;
 /// </summary>
 public static class SdlWindowTestHost
 {
-    private const string DispatchKeyVariable = "AOW_SDL_WINDOW_TEST";
-
     // TerminateProcess uses this exit code.
     private const int WindowsTerminateExitCode = -1;
 
@@ -35,6 +35,12 @@ public static class SdlWindowTestHost
     {
         ProcessSafety.Initialize();
         ProcessMainThread.Remember();
+        SdlVideoGuard.RecordChildEntryThread();
+        if (args.Length == 1 && args[0] == "--record-entry-twice")
+        {
+            return SecondEntryRecord();
+        }
+
         if (args.Length < 3 || args[0] != "--sdl-window-test")
         {
             Console.WriteLine("Usage: Aow.Game.Tests --sdl-window-test <type> <method> [arguments]");
@@ -51,6 +57,32 @@ public static class SdlWindowTestHost
         }
     }
 
+    // The first record already ran on this thread. A second record from another thread throws.
+    private static int SecondEntryRecord()
+    {
+        Exception? found = null;
+        Thread thread = new(() =>
+        {
+            try
+            {
+                SdlVideoGuard.RecordChildEntryThread();
+            }
+            catch (Exception exception)
+            {
+                found = exception;
+            }
+        });
+        thread.Start();
+        if (!thread.Join(TimeSpan.FromSeconds(5)) || found is null)
+        {
+            Console.WriteLine("The second entry record did not throw.");
+            return 1;
+        }
+
+        Console.WriteLine(found.Message);
+        return 0;
+    }
+
     /// <summary>
     /// Runs the calling test method in the window-test process when the caller is the xUnit worker.
     /// Returns true when the caller hands the work off and returns. Returns false when this process
@@ -61,7 +93,7 @@ public static class SdlWindowTestHost
         string key = Key(type, methodName: methodName, arguments: arguments);
         if (s_onHostMainThread)
         {
-            return Environment.GetEnvironmentVariable(DispatchKeyVariable) == key
+            return Environment.GetEnvironmentVariable(SdlDisplayHost.WindowTestProcessVariable) == key
                 ? false
                 : throw new InvalidOperationException($"The SDL window test host was asked for {type.FullName}.{methodName} and the dispatch key does not match.");
         }
@@ -88,7 +120,7 @@ public static class SdlWindowTestHost
             start.ArgumentList.Add(Serialize(argument));
         }
 
-        start.Environment[DispatchKeyVariable] = key;
+        start.Environment[SdlDisplayHost.WindowTestProcessVariable] = key;
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("The SDL window test host did not start.");
         Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
         Task<string> errorTask = process.StandardError.ReadToEndAsync();
@@ -169,6 +201,8 @@ public static class SdlWindowTestHost
 
     private static int Run(string typeName, string methodName, string[] values)
     {
+        // Before type lookup and the display skip, so a parent call fails with no display and no window.
+        SdlTestStartGuard.Guard?.Invoke(SdlSubsystemStart.Video);
         Type type = typeof(SdlWindowTestHost).Assembly.GetType(typeName, throwOnError: false)
             ?? throw new InvalidOperationException($"SDL window test type {typeName} was not found.");
         MethodInfo method = RequireMethod(type, methodName: methodName, argumentCount: values.Length);
@@ -199,6 +233,8 @@ public static class SdlWindowTestHost
 
     private static bool TryInitializeVideo(out string sdlError)
     {
+        // The same guard SdlDisplayHost runs. A parent call fails here, before SDL_Init.
+        SdlTestStartGuard.Guard?.Invoke(SdlSubsystemStart.Video);
         if (SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO))
         {
             SDL_Quit();

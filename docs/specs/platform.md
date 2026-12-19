@@ -106,6 +106,34 @@ and a configured display that fails is a failure the run shows. A display that i
 whose video init fails is a test failure. The failure names SDL's error, the platform and whether
 the caller is the process main thread.
 
+Every window test runs through that child process. The build installs a guard in every test project
+whose resolved reference closure contains `Aow.Platform`, including a reference that arrives through
+another project. A project whose name ends in `.Tests` gets `IsTestProject` from
+`Directory.Build.props`, and a final value that is not true fails the build. The guard runs when
+`SdlDisplayHost` starts SDL video and when `SdlWindowTestHost` initializes video for the child. It
+passes only on the thread that ran the child process entry point. The child records that thread
+from `Main` when the entry assembly is the test assembly. An environment variable does not pass the
+guard. The same guard refuses `SdlAudioOutput` in every test process, the child included, so a test
+does not open an audio device. The hook accepts one install and refuses a clear or a second
+install. A test call to `SDL_Init`, `SDL_InitSubSystem`, `SDL_VideoInit`, `SDL_AudioInit`,
+`SDL_CreateWindow`, `SDL_CreateWindowWithProperties`, `SDL_CreatePopupWindow`,
+`SDL_CreateWindowAndRenderer`, `SDL_CreateRenderer`, `SDL_CreateRendererWithProperties`,
+`SDL_CreateGPURenderer`, `SDL_ShowMessageBox`, `SDL_ShowSimpleMessageBox`, `SDL_OpenAudioDevice`,
+`SDL_OpenAudioDeviceStream`, `SDL_LoadObject`, `SDL_LoadFunction` or `SDL_UnloadObject` on
+SDL.SDL3 in the assembly SDL3-CS is a build error outside the type
+`Aow.Game.Tests.SdlWindowTestHost` in the assembly `Aow.Game.Tests`. A window-test attribute does not allow a call.
+
+In test code outside SdlWindowTestHost, every authored DllImport and every authored LibraryImport on any declaration (methods, local functions, operators, conversion operators, and any other member) is refused unless its library and its entry point are in the allow set. The entry point is the EntryPoint argument, or else the declared method symbol name. A DllImport whose ExactSpelling is not true also matches the A and W forms of an allow-set entry. A LibraryImport matches the exact entry point. The allow set is GetCurrentThreadId and SetErrorMode on kernel32.dll, gettid and getpid and pthread_main_np on libc, GetSystemMetrics on user32.dll, and CGGetOnlineDisplayList on /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics. An entry that differs in any way, including a leading underscore, an ordinal, or another library spelling, is outside the set and is refused. That underscore refusal closes the macOS binder spelling with no Mac run. A library whose text contains SDL is refused in every test, including inside SdlWindowTestHost. A ComImport attribute in System.Runtime.InteropServices on any type declaration is refused outside SdlWindowTestHost. A call to any NativeLibrary member, a call or a method reference to Marshal.GetDelegateForFunctionPointer or Marshal.GetFunctionPointerForDelegate, an invocation of an unmanaged function pointer, and an override or a call of AssemblyLoadContext.LoadUnmanagedDll or a call of LoadUnmanagedDllFromPath, are refused outside SdlWindowTestHost. Those three framework names match every carrier of that metadata name in the compilation and its reference set, so an ambiguous metadata name refuses a call on any carrier. The accepted limits are code a source generator emits, an authored file under a generated name (.g.cs, .generated.cs, .designer.cs, or an auto-generated header), an UnsafeAccessor onto a binding entry, reflection, dynamic code (Reflection.Emit, compiled expressions, a dynamically loaded assembly), and a native file renamed so that its name lacks SDL (or planted under an allow-set library name).
+
+A managed function pointer is allowed. A library or entry name that is not a compile-time constant is not a separate limit. Every attribute argument is a compile-time constant.
+
+A failure names
+the test. When no test method is on the stack, it names the thread,
+whether that thread is the process main thread, and the process id. On Windows the parent has not
+recorded a main thread, and that sentence says the main thread is not known. The message says to
+use `[SdlWindowFact]`. The game leaves the hook unset. A game run pays one null check at each window
+and one at each audio output.
+
 `--fullscreen` forces full screen for that run and `--windowed` forces a window. With neither
 flag the saved `Display Mode` decides (section 8). The two flags together are refused. The
 process prints the usage text and exits with code 1.
