@@ -740,6 +740,102 @@ public sealed class LayeredFileSystem : IFileSystem
         }
     }
 
+    // A name in either layer is where it is. A missing name is where a write puts it, in the user
+    // layer. A name the layer refuses is the user-layer place of that name.
+    public string HostPath(string path)
+    {
+        if (!TryRelative(path, out string relative))
+        {
+            return path;
+        }
+
+        try
+        {
+            return ReadLocation(relative) ?? WriteLocation(relative);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return relative.Length == 0 ? UserDirectory : Path.Combine(UserDirectory, relative);
+        }
+    }
+
+    // The setting is a host path, or a path relative to the user directory. Adoption is
+    // AdoptExternal, the same walk every other host path takes. The folder is accepted only
+    // when that walk resolves it to the stored user directory or a place inside it. A link
+    // the layer refuses is not a folder, and the caller shows the message. The result is
+    // the game path of that folder.
+    public string? UserFolder(string path)
+    {
+        try
+        {
+            string host = path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+            if (OperatingSystem.IsWindows() && host.Length >= 2 && host[1] == ':' && !Path.IsPathFullyQualified(host))
+            {
+                return null;
+            }
+
+            string qualified = Path.IsPathFullyQualified(host)
+                ? host
+                : Path.Combine(UserDirectory, host.TrimStart(Path.DirectorySeparatorChar));
+            string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(qualified));
+            string adopted = AdoptExternal(full);
+            string? relative = RemainderInUserDirectory(adopted);
+            if (relative is null)
+            {
+                return null;
+            }
+
+            // A missing folder is still the folder. A refused link throws here.
+            _ = ReadLocation(relative);
+            return PublicPath(Relative(adopted));
+        }
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
+        {
+            return null;
+        }
+    }
+
+    // The adopted path uses the stored spelling, so the tail after that spelling is exact.
+    // A form whose length differs from the stored text is taken by parts, the same cut
+    // ListedWithin uses.
+    private string? RemainderInUserDirectory(string adopted)
+    {
+        if (!Same(adopted, UserDirectory) && !Within(UserDirectory, child: adopted))
+        {
+            return null;
+        }
+
+        if (Same(adopted, UserDirectory))
+        {
+            return "";
+        }
+
+        if (adopted.Length > UserDirectory.Length
+            && adopted.StartsWith(UserDirectory, comparisonType: StringComparison.Ordinal)
+            && IsSeparator(adopted[UserDirectory.Length]))
+        {
+            return adopted[(UserDirectory.Length + 1)..];
+        }
+
+        string[] storedParts = PartsAfterRoot(UserDirectory);
+        string[] adoptedParts = PartsAfterRoot(adopted);
+        if (adoptedParts.Length < storedParts.Length)
+        {
+            return null;
+        }
+
+        string[] tail = adoptedParts[storedParts.Length..];
+        return tail.Length == 0 ? "" : Path.Combine(tail);
+    }
+
+    private static string[] PartsAfterRoot(string path)
+    {
+        string root = Path.GetPathRoot(path) ?? "";
+        return path.Length <= root.Length
+            ? []
+            : path[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
+    }
+
     public bool CreateDirectory(string path) => !DirectoryExists(path) && Mutate(() => EnsureDirectory(WriteLocation(Relative(path))));
 
     public bool RemoveDirectory(string path) => Mutate(() =>

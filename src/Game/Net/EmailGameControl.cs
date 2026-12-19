@@ -134,6 +134,9 @@ public sealed class EmailGameControl : EngineObject
 
     // Diplomacy.pas:2576
     public string ValidateIncomingGame(string fileName, string destination)
+        => ValidateIncomingGame(fileName, destination: destination, onFailure: null);
+
+    internal string ValidateIncomingGame(string fileName, string destination, Action<Exception>? onFailure)
     {
         // { Addressability survives elimination of this assignment. }
         try
@@ -217,7 +220,14 @@ public sealed class EmailGameControl : EngineObject
         }
         catch (Exception error)
         {
-            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            if (onFailure is not null)
+            {
+                onFailure(error);
+            }
+            else
+            {
+                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            }
         }
         return destination;
     }

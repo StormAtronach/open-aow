@@ -135,15 +135,18 @@ public sealed class OwnExtensionNameTests : IDisposable
         Assert.Equal(Root(@"Save\notes.txt"), FileBoundary.WriteName(Root(@"Save\notes.txt")));
     }
 
-    // The play-by-e-mail exchange keeps the original names under EmailIn.
+    // The play-by-e-mail exchange keeps the original names under EmailIn and EmailOut.
     [Fact]
     public void AnEmailGameKeepsItsName()
     {
         Assert.Equal(Root(@"EmailIn\Duel.asg"), FileBoundary.WriteName(Root(@"EmailIn\Duel.asg")));
+        Assert.Equal(Root(@"EmailOut\Duel.asg"), FileBoundary.WriteName(Root(@"EmailOut\Duel.asg")));
         Assert.True(FileBoundary.IsEmailExchange(Root(@"emailin\Duel.asg")));
+        Assert.True(FileBoundary.IsEmailExchange(Root(@"EMAILOUT\Duel.asg")));
         Assert.False(FileBoundary.IsEmailExchange(Root(@"Save\Duel.asg")));
         // A relative name decides by the directory it is given, not the current one.
         Assert.Equal("Duel.asg", FileBoundary.WriteName("Duel.asg", directory: Root(@"EmailIn\")));
+        Assert.Equal("Duel.asg", FileBoundary.WriteName("Duel.asg", directory: Root(@"EmailOut\")));
         Assert.Equal("Duel.oasg", FileBoundary.WriteName("Duel.asg", directory: Root(@"Save\")));
     }
 

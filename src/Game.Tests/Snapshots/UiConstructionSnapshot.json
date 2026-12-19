@@ -109,12 +109,22 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
-            "MailMessage.Attachments": null,
+            "MailMessage.Attachments": {
+              "$type": "Aow.Game.Net.MailAttachmentList",
+              "MailAttachmentList._fileNames": []
+            },
+            "MailMessage.Body": [],
             "MailMessage.ContentType": "",
             "MailMessage.Encode": false,
-            "MailMessage.Header": null,
+            "MailMessage.Header": {
+              "$type": "Aow.Game.Net.MailHeader",
+              "MailHeader.From": ""
+            },
             "MailMessage.IncludeHeader": false,
-            "MailMessage.Recipients": null,
+            "MailMessage.Recipients": {
+              "$type": "Aow.Game.Net.MailAddressList",
+              "MailAddressList._addresses": []
+            },
             "MailMessage.ReturnReceipt": false,
             "MailMessage.Subject": ""
           }
@@ -137,12 +147,22 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
-            "MailMessage.Attachments": null,
+            "MailMessage.Attachments": {
+              "$type": "Aow.Game.Net.MailAttachmentList",
+              "MailAttachmentList._fileNames": []
+            },
+            "MailMessage.Body": [],
             "MailMessage.ContentType": "",
             "MailMessage.Encode": false,
-            "MailMessage.Header": null,
+            "MailMessage.Header": {
+              "$type": "Aow.Game.Net.MailHeader",
+              "MailHeader.From": ""
+            },
             "MailMessage.IncludeHeader": false,
-            "MailMessage.Recipients": null,
+            "MailMessage.Recipients": {
+              "$type": "Aow.Game.Net.MailAddressList",
+              "MailAddressList._addresses": []
+            },
             "MailMessage.ReturnReceipt": false,
             "MailMessage.Subject": ""
           }
@@ -160,12 +180,22 @@
               "Component.Tag": 0,
               "Component.children": [],
               "Component.freeNotifies": null,
-              "MailMessage.Attachments": null,
+              "MailMessage.Attachments": {
+                "$type": "Aow.Game.Net.MailAttachmentList",
+                "MailAttachmentList._fileNames": []
+              },
+              "MailMessage.Body": [],
               "MailMessage.ContentType": "",
               "MailMessage.Encode": false,
-              "MailMessage.Header": null,
+              "MailMessage.Header": {
+                "$type": "Aow.Game.Net.MailHeader",
+                "MailHeader.From": ""
+              },
               "MailMessage.IncludeHeader": false,
-              "MailMessage.Recipients": null,
+              "MailMessage.Recipients": {
+                "$type": "Aow.Game.Net.MailAddressList",
+                "MailAddressList._addresses": []
+              },
               "MailMessage.ReturnReceipt": false,
               "MailMessage.Subject": ""
             }
@@ -12147,6 +12177,7 @@
             "SmtpDialog.SendingGameLabel": null,
             "SmtpDialog.SmtpSender": null,
             "SmtpDialog.Window": null,
+            "SmtpDialog._done": null,
             "SmtpDialog._event": null,
             "SmtpDialog._finished": false,
             "SmtpDialog._progress": 0,

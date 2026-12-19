@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWSMTPDlg.pas.
-using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Events;
 
 using Aow.Game.Magic.Abilities;
@@ -8,6 +7,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
+using static Aow.Rtl.LegacyApplication;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -23,14 +23,23 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
     public MailMessage MailMessage { get; private set; }
     public SmtpSender SmtpSender { get; private set; }
 
+    private ExecuteDoneEvent? _done;
     private SmtpEventLog _event;
     private int _progress;
     private bool _finished;
 
-    // AoWSMTPDlg.pas:115
+    // AoWSMTPDlg.pas:115. The original also frees its send thread here. The port sends on no
+    // thread (StartSending), so there is none to free.
     public void FinishDialog()
-        /* TODO: Implement Classes.Destroy in the platform or editor service. */
-        => throw new NotImplementedException();
+    {
+        Window.Visible = false;
+        ExecuteDoneEvent? done = _done;
+        SmtpEventLog? eventValue = _event;
+        _done = null;
+        _event = null;
+        done?.Invoke(eventValue);
+        _ = eventValue?.Release();
+    }
 
     // AoWSMTPDlg.pas:134
     public void ResetProgress()
@@ -45,10 +54,28 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
         ExitButton.Visible = false;
     }
 
-    // AoWSMTPDlg.pas:145
+    // AoWSMTPDlg.pas:145. The original sends on a thread (TIMSSendThread) and ends in
+    // IMSThreadTerminatedEvent. The port has no mail service (design.md open question 7), so the
+    // send fails at once, the player is told why, and the dialog ends as after a failed send.
     public void StartSending()
-        /* TODO: Implement Classes.Create in the platform or editor service. */
-        => throw new NotImplementedException();
+    {
+        ResetProgress();
+        string smtpServer = UI.Engine.Registry.GetSmtpServer();
+        SmtpSender.Host = smtpServer;
+        ShowMessage(SmtpSender.NotAvailableText);
+        SendThreadTerminated(success: false);
+    }
+
+    // AoWSMTPDlg.pas:156
+    private void SendThreadTerminated(bool success)
+    {
+        _event.Success = success;
+        _finished = true;
+        if (_event.Success)
+        {
+            _progress = 100;
+        }
+    }
 
     // AoWSMTPDlg.pas:161
     public void DlgHide() => FinishDialog();
@@ -111,10 +138,11 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
 
     private static readonly string s_sendingEmailGameText = "Sending email game...";
 
-    [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "Event renderer callbacks share a uniform signature taking done.")]
+    // E3EventDialogs.pas:786
     internal static void ShowSmtpEvent(SmtpDialog dialog, SmtpEventLog eventValue, ExecuteDoneEvent done)
     {
         dialog.ResetProgress();
+        dialog._done = done;
         // The dialog takes its reference before it stores the event. The original stored first.
         _ = eventValue.AddRef();
         dialog._event = eventValue;

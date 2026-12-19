@@ -208,6 +208,28 @@ Saves and settings go to a separate user directory, never into the install:
 `~/.local/share/openaow`) on Linux, and `~/Library/Application Support/OpenAoW` on macOS.
 `--user-data "<directory>"` picks another one.
 
+## Play by e-mail
+
+This version sends no mail itself. Turn files go between players as attachments that each player
+sends and saves with their own mail program. Both folders the game uses for this lie inside the
+user directory named in the section above.
+
+Sending a turn. At the end of your turn the send dialog asks how to send the game. Automated
+sending says that sending by e-mail (SMTP) is not available and asks again. Choose the manual send:
+the game saves the turn file to the `EmailOut` folder inside the user directory, and its message
+names the full path of the file. Attach that file to an e-mail to the next player.
+
+Receiving a turn. Check E-mail reads turn files only from a folder inside the user directory.
+Create a folder there, for example `Attachments`, and set your mail program to save turn
+attachments into it. In the game, open the e-mail settings and enter `Attachments` as the
+attachment directory. The full path of the same folder, the user directory followed by
+`Attachments`, works as well. Check E-mail then moves each turn file for your address from that
+folder to `EmailIn` and lists the game. A folder outside the user directory, or no folder, gets a
+message that names the user directory. A file the game cannot open for writing or cannot delete
+stays in the folder and is not listed.
+
+Check E-mail and the attachment folder on iOS wait for iOS host support.
+
 ## Linux
 
 The game ships as a Windows installer. On GOG, the game page has "Download offline backup game

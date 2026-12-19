@@ -857,7 +857,7 @@ item lists (`User/*.oahl`, `User/*.oail`) and the debug saves under `DEBUG`. Sav
 of an original (`Foo.asg`) writes `Foo.oasg` beside it and leaves the original untouched. The
 default name of the save dialog and the "save game to" question name the file the save writes
 (`FileBoundary.WriteName`). Original-game files come from explicit export. The files that stay
-original keep their names: the play-by-e-mail game files under `EmailIn` (`FileBoundary.IsEmailExchange`)
+original keep their names: the play-by-e-mail game files under `EmailIn` and `EmailOut` (`FileBoundary.IsEmailExchange`)
 and the PFS files of 1.1.
 
 A read of a name the game derives (the tutorial, the campaign definitions and their maps by

@@ -39,6 +39,43 @@ public sealed class HeadlessPbemRequestTests
     }
 
     [Theory]
+    [InlineData("exit", 2)]
+    [InlineData("manual", 1)]
+    [InlineData("automated", 0)]
+    public void TheSendChoiceNamesAButtonOfTheSendDialog(string text, int mode)
+    {
+        PbemSendChoice choice = (PbemSendChoice)mode;
+        HostRequest request = HostRequest.Parse(["--game-root", "game", "--load", "turn.asg", "--pbem", "--pbem-send", text, "--turns", "0", "--out", "out"]);
+
+        Assert.Equal(choice, request.PbemSend);
+        Assert.Equal(text, choice.Name());
+    }
+
+    [Fact]
+    public void ThePbemSendModesAreTheDialogsModes()
+    {
+        Assert.Equal(0, (int)PbemSendChoice.Automated);
+        Assert.Equal(1, (int)PbemSendChoice.Manual);
+        Assert.Equal(2, (int)PbemSendChoice.Exit);
+    }
+
+    [Fact]
+    public void ASendChoiceNeedsAPbemRun()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "turn.asg", "--pbem-send", "exit", "--turns", "0", "--out", "out"]));
+
+        Assert.Equal("--pbem-send needs --pbem", error.Message);
+    }
+
+    [Fact]
+    public void AnUnknownSendChoiceIsRefused()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => HostRequest.Parse(["--game-root", "game", "--load", "turn.asg", "--pbem", "--pbem-send", "smtp", "--turns", "0", "--out", "out"]));
+
+        Assert.Contains("exit, manual or automated", error.Message);
+    }
+
+    [Theory]
     [InlineData("203")]
     [InlineData("0:243")]
     [InlineData("203:0")]

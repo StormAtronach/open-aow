@@ -63,7 +63,7 @@ public class SaveGameTokenEvent(CustomNode? owner) : TokenEvent(owner)
                 {
                     // { Original leaves the turn timer disabled after a save failure. }
                     HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
-                    string formattedText = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_errorSavingFormat), arguments: [FileName]);
+                    string formattedText = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_errorSavingFormat), arguments: [RtlHost.Files.HostPath(FileName)]);
                     GetEngine().StrategicMap.ShowMessage(formattedText);
                 }
 

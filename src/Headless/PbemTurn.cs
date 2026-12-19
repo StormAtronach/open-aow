@@ -1,10 +1,12 @@
 using System.Globalization;
+using Aow.Formats;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Recording;
+using Aow.Game.Saves;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -19,8 +21,9 @@ namespace Aow.Headless;
 /// the seat's turn the way the end turn button does (TAoWHSMap.EndTurn). The send dialog for the
 /// next seat belongs to the host. It replaces the dialog, writes the game state with AutoSave at
 /// the send event and ends the run. The native harness stops at the same points during a PBEM turn.
+/// With a send choice the host presses that button and plays the send through (TryHandOff).
 /// </summary>
-internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder? recorder = null, bool replay = false)
+internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder? recorder = null, bool replay = false, PbemSendChoice? sendChoice = null)
 {
     private readonly PlayerId? _seat = map.CurrentPlayer;
 
@@ -31,6 +34,8 @@ internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder
     private int? _seatedPlayer;
 
     private readonly List<string> _eventLogs = [];
+
+    private readonly List<string> _messages = [];
 
     public SideWindowsLayout Layout { get; } = new();
 
@@ -50,6 +55,18 @@ internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder
     public int? HandoffMode { get; private set; }
 
     public int? HandoffDay { get; private set; }
+
+    /// <summary>The button the host pressed in the send dialog, or null when the run ended there.</summary>
+    public PbemSendChoice? SendMode { get; private set; }
+
+    /// <summary>The name the host gave the save dialog of a manual send.</summary>
+    public string? ManualFile { get; private set; }
+
+    /// <summary>The mode of the second send dialog, which follows a failed automated send.</summary>
+    public int? RetryMode { get; private set; }
+
+    /// <summary>Whether the game exited after the send (TPBEMPlayerControl.TerminateEmailGame).</summary>
+    public bool IsExited { get; private set; }
 
     /// <summary>
     /// Why the host refuses --pbem for a loaded game, or null. Activation sets up the PBEM control
@@ -134,21 +151,51 @@ internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder
 
     /// <summary>
     /// The send dialog of TPBEMPlayerControl.NewTurn (PlayerC.PAS:984) for the next seat: save
-    /// the turn file and end the run. Any other event log returns false.
+    /// the turn file and end the run. With a send choice the host presses that button instead,
+    /// and the game's callback runs (TPBEMPlayerControl.SendEmailGameCallBack, PlayerC.PAS:938).
+    /// The run then ends when the game exits, or at a second send dialog, which follows a failed
+    /// automated send (PlayerC.PAS:893). The save dialog of the manual send is answered with its
+    /// default name. Any other event log returns false, and so does a dialog the host answers.
     /// </summary>
     public bool TryHandOff(EventLog log, Action saveHandoff)
     {
+        if (log is SaveGameEventLog save && SendMode == PbemSendChoice.Manual && ManualFile is null)
+        {
+            // TFileDlgWindow's OK in save mode with the default name typed: the name with the
+            // save extension, in the event's directory (FileDialogWindow, case 1).
+            ManualFile = save.Directory + FileBoundary.WriteName(save.DefaultName + DocumentKind.Save.OriginalExtension, directory: save.Directory);
+            save.FileName = ManualFile;
+            return false;
+        }
+
         if (log is not SendEmailGameEventLog send)
         {
             return false;
+        }
+
+        if (HandoffPlayer is not null)
+        {
+            RetryMode = send.Mode;
+            IsHandedOff = true;
+            return true;
         }
 
         HandoffPlayer = PlayerIdExtensions.ToOriginal(send.SendPlayer);
         HandoffMode = send.Mode;
         HandoffDay = map.Day;
         saveHandoff();
-        IsHandedOff = true;
-        return true;
+        if (sendChoice is not { } choice)
+        {
+            IsHandedOff = true;
+            return true;
+        }
+
+        SendMode = choice;
+        send.Mode = (int)choice;
+        map.ExitingGame += (_, _) => IsHandedOff = IsExited = true;
+        // The headless host has no map screen, so these messages have no other reader.
+        map.ShowingMessage += (_, e) => _messages.Add(e.Info.Text);
+        return false;
     }
 
     // MoveT.PAS:3181 MoveArmyXYL, the map UI's move order, with the selection bits of every slot
@@ -224,6 +271,11 @@ internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder
         handoff_player = HandoffPlayer,
         handoff_mode = HandoffMode,
         handoff_day = HandoffDay,
+        send = SendMode?.Name(),
+        manual_file = ManualFile,
+        retry_mode = RetryMode,
+        exited = IsExited,
+        messages = _messages,
     };
 }
 
@@ -285,6 +337,37 @@ internal sealed class SideWindowsLayout
 
     /// <summary>The map view width, from the width with the side windows shown.</summary>
     public int Width(int width) => _isNarrow ? width : width + SideWindowsWidth;
+}
+
+/// <summary>
+/// The button the host presses in the send dialog (TSendEmailGameDlg, AoWSendEmailGameDlg.pas:107
+/// and 114). Each value is the mode the dialog leaves in the event log: OK with Automated checked
+/// gives 0, OK with Manual checked gives 1, Exit gives 2.
+/// </summary>
+internal enum PbemSendChoice
+{
+    Automated = 0,
+    Manual = 1,
+    Exit = 2,
+}
+
+internal static class PbemSendChoices
+{
+    public static PbemSendChoice Parse(string text) => text switch
+    {
+        "automated" => PbemSendChoice.Automated,
+        "manual" => PbemSendChoice.Manual,
+        "exit" => PbemSendChoice.Exit,
+        _ => throw new ArgumentException("--pbem-send takes exit, manual or automated"),
+    };
+
+    public static string Name(this PbemSendChoice choice) => choice switch
+    {
+        PbemSendChoice.Automated => "automated",
+        PbemSendChoice.Manual => "manual",
+        PbemSendChoice.Exit => "exit",
+        _ => throw new ArgumentOutOfRangeException(nameof(choice)),
+    };
 }
 
 /// <summary>A human seat's directed order: the army of a unit moves against the army of another unit.</summary>

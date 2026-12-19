@@ -138,6 +138,12 @@ public sealed partial class EngineFixture
 
         public string Layer(string path) => _files.Layer(path);
 
+        public string? UserDirectory => ((IFileSystem)_files).UserDirectory;
+
+        public string HostPath(string path) => ((IFileSystem)_files).HostPath(path);
+
+        public string? UserFolder(string path) => ((IFileSystem)_files).UserFolder(path);
+
         private string Checked(string path)
         {
             string full = _files.ExpandPath(path);

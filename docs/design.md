@@ -512,8 +512,10 @@ path, and C# assemblies stay desktop only.
    complete (79 for `AoW.exe`, 84 for `AoWEd.exe`), keep every property with binary ones as hex
    blocks, and convert back byte-identically for all 79 game forms.
 7. Play-by-email. Decided on 2026-10-25: wanted, and out of scope for the first release. The
-   `ims` components get stand-ins that load from the form files and fail every operation
-   (`specs/platform.md` section 9). When it comes into scope the internet suite is replaced with
+   `ims` components get stand-ins that load from the form files. The message stand-in keeps its
+   data, and every send fails with a message that names the missing service
+   (`specs/platform.md` section 9). The manual send and Check E-mail work through files in the
+   user directory. When it comes into scope the internet suite is replaced with
    the .NET mail classes behind the two dialogs.
 8. Editor. Decided on 2026-10-25: wanted, and out of scope for the first release. Whether it keeps
    the VCL form layout or moves onto the game's UI toolkit is decided when it is scheduled.

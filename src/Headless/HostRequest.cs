@@ -108,6 +108,12 @@ internal sealed record HostRequest
     public PbemOrder? PbemAttack { get; init; }
 
     /// <summary>
+    /// The button the host presses in the send dialog for the next seat (PbemTurn). Null ends the
+    /// run at the dialog without a choice.
+    /// </summary>
+    public PbemSendChoice? PbemSend { get; init; }
+
+    /// <summary>
     /// Whether the invariant checker runs (issue 404). On by default. Only a measurement of the
     /// checker's cost turns it off.
     /// </summary>
@@ -312,6 +318,9 @@ internal sealed record HostRequest
                 case "--pbem-attack":
                     request = request with { PbemAttack = PbemOrder.Parse(Value()) };
                     break;
+                case "--pbem-send":
+                    request = request with { PbemSend = PbemSendChoices.Parse(Value()) };
+                    break;
                 case "--next-scenario":
                     string nextScenario = Value();
                     if (nextScenario.Length == 0)
@@ -326,8 +335,10 @@ internal sealed record HostRequest
             }
         }
 
-        return request.Input.Length == 0 || request.Output.Length == 0 || request.Turns < 0
-            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--game-root <dir>] [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>]] [--file-log <path>] [--record-tokens] [--record-sites] [--record-hash-samples] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--resume-segment <segment.json>] [--no-invariant-checks] [--spell-sweep [--spell-from <index>]]")
+        return request.PbemSend is not null && !request.Pbem
+            ? throw new ArgumentException("--pbem-send needs --pbem")
+            : request.Input.Length == 0 || request.Output.Length == 0 || request.Turns < 0
+            ? throw new ArgumentException("--load <save> --seed <n> --turns <n> --out <dir> [--game-root <dir>] [--cpu-humans] [--next-scenario <node>] [--tactical] [--global-spell <id>] [--dispel 51] [--end-enchantment remove|upkeep] [--leader-attack <player>:<unit>[:army]] [--campaign-seat-type <cpu type>] [--campaign-victory] [--capture-locations <player>] [--pbem [--pbem-attack <unit>:<target>] [--pbem-send exit|manual|automated]] [--file-log <path>] [--record-tokens] [--record-sites] [--record-hash-samples] [--replay-tokens <events.jsonl> [--replay-mode injected|live-ai] [--replay-step <n>]] [--resume-segment <segment.json>] [--no-invariant-checks] [--spell-sweep [--spell-from <index>]]")
             : request.Root.Length == 0
                 ? throw new ArgumentException(ConfiguredPaths.MissingGameRootOptionMessage)
                 : request;

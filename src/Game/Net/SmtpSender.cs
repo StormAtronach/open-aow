@@ -4,21 +4,26 @@ using Aow.Rtl;
 
 namespace Aow.Game.Net;
 
-// Declaration-only field type from ims.dpl
+// Declaration-only field type from ims.dpl. The port has no mail service yet (design.md open
+// question 7), so this stand-in keeps the component's settings and fails every send.
 public sealed partial class SmtpSender(Component owner) : Component(owner)
 {
+    /// <summary>
+    /// What the player is told in place of a send by SMTP, as MultiWindow tells of network
+    /// play (platform.md section 9).
+    /// </summary>
+    public const string NotAvailableText = "Sending games by e-mail (SMTP) is not available in this version.";
+
     public string Host { get; set; } = "";
     public MailMessage Message { get; set; }
 
-    // AoWSMTPDlg.pas:29
-    public void SetWinsockLoaded(bool value)
-        /* TODO: Implement TmsSMTP.SetWinsockLoaded. */
-        => throw new NotImplementedException();
-
-    public bool WinsockLoaded { set => SetWinsockLoaded(value); }
+    // AoWSMTPDlg.pas:29, TagSocket.SetWinsockLoaded. .NET sockets need no Winsock loading, so the
+    // setting does nothing.
+    public bool WinsockLoaded
+    {
+        set { }
+    }
 
     // AoWSMTPDlg.pas:30
-    public void Send()
-        /* TODO: Implement TmsSMTP.Send. */
-        => throw new NotImplementedException();
+    public void Send() => throw new NotSupportedException(NotAvailableText);
 }

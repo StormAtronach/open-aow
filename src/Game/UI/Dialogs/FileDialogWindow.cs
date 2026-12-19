@@ -257,20 +257,50 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         FileLogRecord failure = FileBoundary.LastFailure;
         if (!ReferenceEquals(failure, objB: previousFailure) && failure is not null)
         {
-            string text = failure.ToString();
-            bool namesTheFile = fileName.Length > 0 && Pos(AnsiUpperCase(fileName), haystack: AnsiUpperCase(text)) > 0;
-            return namesTheFile ? text : $"{fileName}\n{text}";
+            (string text, bool namesTheFile) = ShownRecordText(fileName, record: failure);
+            return namesTheFile ? text : $"{RtlHost.Files.HostPath(fileName)}\n{text}";
         }
 
-        return $"{fileName}\nThe open did not read the file.";
+        return $"{RtlHost.Files.HostPath(fileName)}\nThe open did not read the file.";
     }
 
     private static string DropNotice(string name, FileLogRecord failure)
     {
         string notice = DroppedObjectReport.DroppedObjectText;
-        string text = failure.ToString();
-        bool namesTheFile = name.Length > 0 && Pos(AnsiUpperCase(name), haystack: AnsiUpperCase(text)) > 0;
-        return namesTheFile ? $"{notice}\n{text}" : $"{name}\n{notice}\n{text}";
+        (string text, bool namesTheFile) = ShownRecordText(name, record: failure);
+        return namesTheFile ? $"{notice}\n{text}" : $"{RtlHost.Files.HostPath(name)}\n{notice}\n{text}";
+    }
+
+    // The record names the file by its game path. The text the player reads names the host path
+    // where the file really is (platform.md section 9). The second item says whether the text names
+    // the file at all.
+    private static (string, bool NamesTheFile) ShownRecordText(string fileName, FileLogRecord record)
+    {
+        string text = record.ToString();
+        if (fileName.Length == 0)
+        {
+            return (text, false);
+        }
+
+        string expanded;
+        try
+        {
+            expanded = RtlHost.Files.ExpandPath(fileName);
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            expanded = fileName;
+        }
+
+        // Pos is one-based, and the upper-case forms keep the lengths of the cp1252 text.
+        int position = Pos(AnsiUpperCase(expanded), haystack: AnsiUpperCase(text));
+        if (position > 0)
+        {
+            string shown = RtlHost.Files.HostPath(fileName);
+            return ($"{text[..(position - 1)]}{shown}{text[(position - 1 + expanded.Length)..]}", true);
+        }
+
+        return (text, Pos(AnsiUpperCase(fileName), haystack: AnsiUpperCase(text)) > 0);
     }
 
     // The stat cells sit in a 310 by 60 strip. A refusal hides those cells and draws the error
