@@ -181,18 +181,6 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void SetSceneSize(VideoDialog dialog, int width, int height)
-    {
-        dialog._sceneWidth = width;
-        dialog._sceneHeight = height;
-        if (dialog._fullScreen == ScreenMode.Title)
-        {
-            dialog.ModeChanged = true;
-        }
-    }
-
-    internal static void ApplyVideoSettings(VideoDialog dialog) => dialog.ApplyMode();
-
     internal static void SetVideoSize(VideoDialog dialog, int width, int height)
     {
         dialog.DisplayWidth = width;
@@ -201,12 +189,6 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         {
             dialog.ModeChanged = true;
         }
-    }
-
-    internal static void ShowVideoSettings(VideoDialog dialog)
-    {
-        dialog.Window.Visible = true;
-        dialog.UpdateModes();
     }
 
     internal static void SetVideoMode(VideoDialog dialog, ScreenMode fullScreen)

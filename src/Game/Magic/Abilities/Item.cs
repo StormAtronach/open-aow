@@ -312,7 +312,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
                     {
                         _ = AudioPlayback.PlaySample("SFX\\ATTACK\\MAGICB01.WAV");
                         Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_spellId))];
-                        string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_itemSpellResearchedFormat), arguments: [spell.SpellName]);
+                        string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ResearchedFormat), arguments: [spell.SpellName]);
                         GetEngine().StrategicMap.ShowMessage(format);
                     }
 
@@ -414,7 +414,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
             result = LibraryName;
             if (IsEmpty(result))
             {
-                return AbilityRules.TranslateResourceString(GetEngine(), S: s_itemSystemLibraryText);
+                return AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SystemText);
             }
         }
 
@@ -507,10 +507,8 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         }
     }
 
-    private static readonly string s_itemSpellResearchedFormat = "%s researched";
     private static readonly string s_itemSpellAlreadyResearchedFormat = "%s already researched";
     private static readonly string s_itemNotUsableText = "This is not an usable item";
-    private static readonly string s_itemSystemLibraryText = "System";
 }
 
 public enum ItemAvailability : byte

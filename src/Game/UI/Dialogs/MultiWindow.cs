@@ -287,9 +287,4 @@ public sealed partial class MultiWindow(UIContext ui) : UIModule(ui)
     private static readonly string s_playerGameFormat = "%s's Game";
 
     internal const string NetworkPlayNotAvailableText = "Network play is not available in this version.";
-
-    internal static void ShowMultiplayer(MultiWindow dialog, string name)
-        /* TODO: Implement aowDPlayComp.DisConnect in the platform or editor service. */
-        => throw new NotImplementedException();
-
 }

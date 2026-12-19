@@ -233,13 +233,4 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
 
         window.UI.ResultsWindow.ResultsPanel.Visible = true;
     }
-
-    internal static void ClearPyre(PyreScreen dialog)
-    {
-        if (dialog._animation is not null)
-        {
-            (dialog._animation as IDisposable)?.Dispose();
-            dialog._animation = null;
-        }
-    }
 }

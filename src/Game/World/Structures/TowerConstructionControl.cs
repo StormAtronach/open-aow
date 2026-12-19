@@ -35,7 +35,7 @@ public class TowerConstructionControl(CustomNode owner) : StructureConstructionC
         else
         {
             string tower = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TowerText);
-            reason = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_cannotBuildInUndergroundFormat), args: [tower]);
+            reason = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CannotBuildUndergroundFormat), args: [tower]);
         }
 
         return false;
@@ -46,7 +46,5 @@ public class TowerConstructionControl(CustomNode owner) : StructureConstructionC
 
     // Tower.pas:130
     public override int Id() => 3;
-
-    private static readonly string s_cannotBuildInUndergroundFormat = "Cannot build %s underground";
 
 }

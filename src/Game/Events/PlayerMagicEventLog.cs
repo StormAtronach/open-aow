@@ -47,7 +47,7 @@ public partial class PlayerMagicEventLog(CustomNode owner, EngineObject holder) 
         {
             case EventMode.SpellResearched:
                 Spell spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
-                return AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_researchedFormat), arguments: [spell.SpellName]);
+                return AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ResearchedFormat), arguments: [spell.SpellName]);
             case EventMode.OutOfMana:
                 return GetEngine().StrategicMap.SeatedPlayer == Player
                     ? AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_removedOutOfManaFormat), arguments: [EnchantmentName])
@@ -86,7 +86,6 @@ public partial class PlayerMagicEventLog(CustomNode owner, EngineObject holder) 
         }
     }
 
-    private static readonly string s_researchedFormat = "%s researched";
     private static readonly string s_removedOutOfManaFormat = "%s removed (out of mana)";
 
     public enum EventMode : byte

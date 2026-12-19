@@ -58,7 +58,7 @@ public sealed partial class PowerDialog(UIContext ui) : UIModule(ui)
         }
         else
         {
-            string none = UI.Engine.TranslateResourceString(GameTables.NoneText);
+            string none = UI.Engine.TranslateResourceString(GameText.NoneText);
             SpellNameLabel.Text = none;
             ResearchLeftLabel.Text = "-";
         }

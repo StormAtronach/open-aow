@@ -185,7 +185,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                 MainButton2.Visible = false;
                 PreviousButton.Visible = !MainButton2.Visible;
                 NextButton.Visible = !MainButton2.Visible;
-                string exit = UI.Engine.TranslateResourceString(GameText.ExitText);
+                string exit = UI.Engine.TranslateResourceString(LayerText.ExitText);
                 MainButton3.Text = exit;
                 QueueList.Selected = -1;
                 break;
@@ -500,7 +500,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                 string defaultText = UI.Engine.TranslateResourceString(GameText.DefaultText);
                 ActiveActionTurnsLabel.Text = $"({LowerCase(defaultText)})";
                 ActiveActionTurnsLabel.TextColor = new Color(118, 131, 103);
-                if (CompareText(b: UI.Engine.TranslateResourceString(GameTables.NoneText), a: ActiveActionLabel.Text) != 0)
+                if (CompareText(b: UI.Engine.TranslateResourceString(GameText.NoneText), a: ActiveActionLabel.Text) != 0)
                 {
                     ActiveActionTurnsLabel.Visible = true;
                     int activityImage = new Trade(0).ActivityImage(_place);
@@ -1050,7 +1050,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
             Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (a is not null)
             {
-                InfoBanner.SetInfoBanner(caption: a.GetName(null), banner: UI.InfoBanner, description: a.Description);
+                UI.InfoBanner.ShowInfo(a.GetName(null), description: a.Description);
             }
         }
     }

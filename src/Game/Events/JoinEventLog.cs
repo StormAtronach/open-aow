@@ -121,7 +121,7 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
         }
         else
         {
-            errorText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TributeNotEnoughGoldText);
+            errorText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NotEnoughGoldText);
         }
 
         return false;

@@ -698,7 +698,6 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
     internal static string UnlimitedText { get; } = "Unlimited";
 
     private static readonly string s_upkeepText = "Upkeep";
-    private static readonly string s_itemBagText = "Item Bag";
 
     private static void ShowStructureInfo(InfoWindow dialog, Structure structure)
     {
@@ -733,7 +732,7 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
     private static void ShowItemSelection(InfoWindow dialog, ItemHexSprite items)
     {
         ResetStructureInfo(dialog);
-        string text = dialog.UI.Engine.TranslateResourceString(s_itemBagText);
+        string text = dialog.UI.Engine.TranslateResourceString(GameText.ItemBagText);
         dialog.TitleLabel.Text = text;
         dialog.ItemBag = items;
         dialog.ItemPanel.Visible = true;

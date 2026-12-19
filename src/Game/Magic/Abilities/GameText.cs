@@ -109,8 +109,6 @@ internal static class GameText
 
     internal static string ExecuteText { get; } = "Execute";
 
-    internal static string ExitText { get; } = "Exit";
-
     internal static string ExploredText { get; } = "Explored";
 
     internal static string FearlessText { get; } = "Fearless";
@@ -353,10 +351,6 @@ internal static class GameText
 
     internal static string ProducedFormat { get; } = "%0:s produced at %1:s";
 
-    internal static ImmutableArray<string> PlayModeTexts { get; } = ["None", "Classic", "Simultaneous"];
-
-    internal static string[] AlignmentTexts { get; } = ["Pure Good", "Good", "Pure Neutral", "Neutral", "Evil", "Pure Evil", "None"];
-
     internal static string CouldNotSaveFormat { get; } = "Could not save %s";
 
     internal static string InfoText { get; } = "Info";
@@ -409,7 +403,7 @@ internal static class GameText
 
     internal static string StoneWallText { get; } = "Stone Wall";
 
-    internal static string UndefinedWallText { get; } = "Undefined";
+    internal static string UndefinedText { get; } = "Undefined";
 
     internal static string RemovedFormat { get; } = "%s removed";
 
@@ -425,12 +419,66 @@ internal static class GameText
 
     internal static string DurationEntireCombatText { get; } = "(combat only)";
 
-    internal static string TributeNotEnoughGoldText { get; } = "Not enough gold.";
-
     internal static string DeclareWarText { get; } = "Declare war";
 
     internal static string BreakAllianceText { get; } = "Break alliance";
 
-    internal static string DiplomaticMessageText { get; } = "Message";
+    internal static string PlayerIsMovingFormat { get; } = "%s is moving";
+
+    internal static string IndependentsAreMovingText { get; } = "Independents are moving";
+
+    internal static string ResearchedFormat { get; } = "%s researched";
+
+    internal static string CannotBuildUndergroundFormat { get; } = "Cannot build %s underground";
+
+    internal static string FireBreathText { get; } = "Fire Breath";
+
+    internal static string ColdBreathText { get; } = "Cold Breath";
+
+    internal static string CallFlamesText { get; } = "Call Flames";
+
+    internal static string PartyJoinText { get; } = "Party Join";
+
+    internal static string MadeLevelFormat { get; } = "%s made a level";
+
+    internal static string MadeLevelsFormat { get; } = "%s made %d levels";
+
+    internal static string ItemBagText { get; } = "Item Bag";
+
+    internal static string UndeadText { get; } = "Undead";
+
+    internal static string UndeadPluralText { get; } = "Undead(plural)";
+
+    internal static string IndependentsText { get; } = "Independents";
+
+    internal static string ColdText { get; } = "Cold";
+
+    internal static string LightningText { get; } = "Lightning";
+
+    internal static string MagicText { get; } = "Magic";
+
+    internal static string PoisonText { get; } = "Poison";
+
+    internal static string HolyText { get; } = "Holy";
+
+    internal static string PhysicalText { get; } = "Physical";
+
+    internal static string WallText { get; } = "Wall";
+
+    internal static string ClassicText { get; } = "Classic";
+
+    internal static string SimultaneousText { get; } = "Simultaneous";
+
+    internal static string GoodText { get; } = "Good";
+
+    internal static string EvilText { get; } = "Evil";
+
+    internal static string NoneText { get; } = "None";
+
+    internal static string NeutralText { get; } = "Neutral";
+
+    internal static ImmutableArray<string> PlayModeTexts { get; } = [NoneText, ClassicText, SimultaneousText];
+
+    internal static string[] AlignmentTexts { get; } = ["Pure Good", GoodText, "Pure Neutral", NeutralText, EvilText, "Pure Evil", NoneText];
 
 }

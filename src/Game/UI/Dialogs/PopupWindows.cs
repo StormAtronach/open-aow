@@ -169,7 +169,7 @@ public sealed partial class PopupWindows(UIContext ui) : UIModule(ui)
     }
 
     // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E8240 to 558E824C).
-    private static readonly ImmutableArray<string> s_victoryConditionTexts = ["None", "Conquer locations", "Accumulate gold", "Accumulate mana"];
+    private static readonly ImmutableArray<string> s_victoryConditionTexts = [GameText.NoneText, "Conquer locations", "Accumulate gold", "Accumulate mana"];
     // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E821C to 558E8224).
     private static readonly ImmutableArray<string> s_playerConnectionTypeTexts = ["Single Computer", "Internet/Lan", "Play by email"];
     private static readonly string s_alliedVictoryFormat = "Allied victory: %s";

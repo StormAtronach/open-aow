@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using Aow.Game.Audio;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
@@ -25,7 +24,7 @@ public sealed class GameStartTests
     public void TutorialStartUsesTheExecutableGameStart()
     {
         using StartHarness harness = StartHarness.Open();
-        InvokeTutorialStart(harness.General);
+        General.StartGame(harness.General);
 
         DelphiStringList overviews = harness.PopupItems;
         Assert.Equal(1, overviews.Count);
@@ -58,7 +57,7 @@ public sealed class GameStartTests
         HoldVisible(harness.TaskBar.AutoCombatCheckBox);
         Assert.Equal(autoCombatSentinel, actual: harness.TaskBar.AutoCombatCheckBox.Visible);
 
-        InvokeTutorialStart(harness.General);
+        General.StartGame(harness.General);
 
         Assert.Equal(imageVisible, actual: harness.TaskBar.CurrentPlayerImage.Visible);
         Assert.Equal(autoCombatSentinel, actual: harness.TaskBar.AutoCombatCheckBox.Visible);
@@ -268,25 +267,6 @@ public sealed class GameStartTests
             _owner.Dispose();
             AudioHost.SoundSystem = _sound;
             AudioHost.SongPlayer = _songPlayer;
-        }
-    }
-
-    private static void InvokeTutorialStart(General general)
-    {
-        MethodInfo method = typeof(TitleScene).GetMethod(
-                name: "StartGame",
-                bindingAttr: BindingFlags.NonPublic | BindingFlags.Static,
-                binder: null,
-                types: [typeof(General)],
-                modifiers: null)
-            ?? throw new InvalidOperationException("TitleScene.StartGame is missing.");
-        try
-        {
-            _ = method.Invoke(obj: null, parameters: [general]);
-        }
-        catch (TargetInvocationException failure) when (failure.InnerException is not null)
-        {
-            ExceptionDispatchInfo.Capture(failure.InnerException).Throw();
         }
     }
 

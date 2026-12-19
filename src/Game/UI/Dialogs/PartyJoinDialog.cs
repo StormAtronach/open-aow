@@ -222,7 +222,7 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         dialog.LeftButton.Visible = true;
         dialog.MiddleButton.Visible = true;
         dialog.RightButton.Visible = true;
-        string partyJoin = dialog.UI.Engine.TranslateResourceString(ScenarioText.PartyJoinText);
+        string partyJoin = dialog.UI.Engine.TranslateResourceString(GameText.PartyJoinText);
         dialog.TitleLabel.Text = partyJoin;
     }
 

@@ -12,8 +12,6 @@ public static class GameTables
 
     internal static string UnknownText { get; } = "Unknown";
 
-    internal static string NoneText { get; } = "None";
-
     private static readonly string s_aggressorText = "Aggressor";
 
     private static readonly string s_airText = "Air";
@@ -112,9 +110,7 @@ public static class GameTables
 
     private static readonly string s_movementText = "Movement";
 
-    internal static string NeutralText { get; } = "Neutral";
-
-    private static readonly string s_normalText = "Normal";
+    internal static string NormalText { get; } = "Normal";
 
     private static readonly string s_orcPluralText = "Orcs";
 
@@ -144,21 +140,15 @@ public static class GameTables
 
     internal static string[] StatusTexts { get; } = ["", "", "", "", ""];
 
-    private static readonly string s_undeadText = "Undead";
+    internal static string[] RaceNamesPluralTexts { get; } = [s_humanPluralText, s_azracPluralText, s_lizardPluralText, s_frostlingPluralText, s_elfPluralText, s_halflingPluralText, s_dwarfPluralText, s_highmanPluralText, s_darkElfPluralText, s_orcPluralText, s_goblinPluralText, GameText.UndeadPluralText, GameText.IndependentsText];
 
-    private static readonly string s_undeadPluralText = "Undead(plural)";
-
-    internal static string IndependentsText { get; } = "Independents";
-
-    internal static string[] RaceNamesPluralTexts { get; } = [s_humanPluralText, s_azracPluralText, s_lizardPluralText, s_frostlingPluralText, s_elfPluralText, s_halflingPluralText, s_dwarfPluralText, s_highmanPluralText, s_darkElfPluralText, s_orcPluralText, s_goblinPluralText, s_undeadPluralText, IndependentsText];
-
-    internal static string[] RaceNames { get; } = [HumanText, s_azracText, s_lizardText, s_frostlingText, s_elfText, s_halflingText, s_dwarfText, s_highmanText, s_darkElfText, s_orcText, s_goblinText, s_undeadText, s_independentText];
+    internal static string[] RaceNames { get; } = [HumanText, s_azracText, s_lizardText, s_frostlingText, s_elfText, s_halflingText, s_dwarfText, s_highmanText, s_darkElfText, s_orcText, s_goblinText, GameText.UndeadText, s_independentText];
 
     internal static string WaterText { get; } = "Water";
 
     internal static string EarthText { get; } = "Earth";
 
-    internal static ImmutableArray<string> StormTypeTexts { get; } = [NoneText, FireStormText, DeathStormText, DivineStormText, IceStormText, LightningStormText, PestilenceStormText];
+    internal static ImmutableArray<string> StormTypeTexts { get; } = [GameText.NoneText, FireStormText, DeathStormText, DivineStormText, IceStormText, LightningStormText, PestilenceStormText];
 
     internal static string WarText { get; } = "War";
 
@@ -182,13 +172,13 @@ public static class GameTables
         MagicSphereTexts[(int)MagicSphere.Fire] = FireText;
         MagicSphereTexts[(int)MagicSphere.Water] = WaterText;
         MagicSphereTexts[(int)MagicSphere.Secret] = s_secretText;
-        MagicSphereTexts[(int)MagicSphere.None] = NoneText;
+        MagicSphereTexts[(int)MagicSphere.None] = GameText.NoneText;
         StatusTexts[(int)Status.Hostile] = s_hostileText;
         StatusTexts[(int)Status.Wary] = s_waryText;
-        StatusTexts[(int)Status.Neutral] = NeutralText;
+        StatusTexts[(int)Status.Neutral] = GameText.NeutralText;
         StatusTexts[(int)Status.Polite] = s_politeText;
         StatusTexts[(int)Status.Friendly] = s_friendlyText;
-        PlayerBehaviorTexts[(int)PlayerBehavior.Normal] = s_normalText;
+        PlayerBehaviorTexts[(int)PlayerBehavior.Normal] = NormalText;
         PlayerBehaviorTexts[(int)PlayerBehavior.Aggressor] = s_aggressorText;
         PlayerBehaviorTexts[(int)PlayerBehavior.Defender] = s_defenderText;
         PlayerBehaviorTexts[(int)PlayerBehavior.Expander] = s_expanderText;

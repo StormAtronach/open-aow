@@ -130,7 +130,7 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
         {
             UI.ScenarioSetup.ExitGameClick();
             MessageDialog.ResetMessageDialog(UI.MessageDialog);
-            string warning = UI.Engine.TranslateResourceString(s_warningText);
+            string warning = UI.Engine.TranslateResourceString(GameText.WarningText);
             UI.MessageDialog.TitleLabel.Text = warning;
             _ = UI.MessageDialog.MessageMemo.Items.Add("");
             string youWereEjectedByTheHost = UI.Engine.TranslateResourceString(s_youWereEjectedByHostText);
@@ -303,8 +303,6 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
     private static readonly string s_youWereEjectedByHostText = "You were ejected by the host.";
 
     private static readonly Guid s_applicationGuid = new("3205D060-4FF5-11D3-811F-0050042E6D24");
-
-    private static readonly string s_warningText = "Warning";
 
     internal static bool StartLobby(SetupEvents events)
         /* TODO: Implement aowDPlayComp.CheckLobby in the platform or editor service. */

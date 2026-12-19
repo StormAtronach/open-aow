@@ -245,9 +245,11 @@ public partial class Cave(CustomNode owner) : Structure(owner)
         int hexY = HexY;
         int hexX = HexX;
         MapField field = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, l);
+        // Cave.pas returns the Integer from MoveOnMovePoints. A blank destination is impassable.
+        // The original indexes that terrain and reads off the table.
         return field.TerrainNumber < 0
             ? -1
-            : army.MoveOnMovePoints(selection, terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()).TruncateToSByte();
+            : army.MoveOnMovePoints(selection, terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal());
     }
 
     // Cave.pas:300

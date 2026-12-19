@@ -174,7 +174,7 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             CustomizeLeadersLabel.TextColor = Color.Gray;
             CustomizeLeadersCheckBox.CaptureInput = false;
             PlayModeComboBox.Items.Clear();
-            string classic = UI.Engine.TranslateResourceString(s_classicText);
+            string classic = UI.Engine.TranslateResourceString(GameText.ClassicText);
             _ = PlayModeComboBox.Items.AddObject(classic, item: IntToObject(1));
         }
         else
@@ -182,9 +182,9 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             CustomizeLeadersLabel.TextColor = AlliedVictoryLabel.TextColor;
             CustomizeLeadersCheckBox.CaptureInput = true;
             PlayModeComboBox.Items.Clear();
-            string simultaneous = UI.Engine.TranslateResourceString(s_simultaneousText);
+            string simultaneous = UI.Engine.TranslateResourceString(GameText.SimultaneousText);
             _ = PlayModeComboBox.Items.AddObject(simultaneous, item: IntToObject(2));
-            string classic = UI.Engine.TranslateResourceString(s_classicText);
+            string classic = UI.Engine.TranslateResourceString(GameText.ClassicText);
             _ = PlayModeComboBox.Items.AddObject(classic, item: IntToObject(1));
         }
 
@@ -564,93 +564,11 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
     // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E8234 to 558E823C).
     internal static ImmutableArray<string> TacticalCombatAvailabilityTexts { get; } = ["Never", "Between Humans", "Always"];
 
-    private static readonly string s_classicText = "Classic";
-
     private static readonly string s_noLimitText = "No Limit";
 
     private static readonly string s_noTimerText = "No Timer";
 
-    private static readonly string s_simultaneousText = "Simultaneous";
-
     private static readonly string s_minutesFormat = "%s minutes";
-
-    internal static void HideScenarioSetup(ScenarioSetup setup)
-    {
-        setup.ScenarioSetupPanel.Visible = false;
-        setup.SetupControl = null;
-    }
-
-    internal static void InitializeScenarioSetup(ScenarioSetup setup, SetupControl control)
-    {
-        setup.SetupControl = control;
-        setup.UI.TitleWindow.MainWindow.Visible = true;
-        setup.ScenarioSetupPanel.Visible = true;
-        setup.ChatMemo.Items.Clear();
-        setup.ChatEdit.Text = "";
-        bool remote = setup.SetupControl.GetRemote();
-        setup.ChatFogImage.Visible = !remote;
-        bool fSetupControlRemote = setup.SetupControl.GetRemote();
-        setup.ChatMemo.CaptureInput = fSetupControlRemote;
-        bool remote2 = setup.SetupControl.GetRemote();
-        setup.ChatEdit.CaptureInput = remote2;
-        if (setup.SetupControl.GetHost() && IsEmpty(setup.SetupControl.Settings.MapName))
-        {
-            setup.PickMap();
-        }
-
-        if (setup.SetupControl.GetRemote())
-        {
-            setup.TacticalCombatComboBox.Visible = true;
-            setup.TacticalCombatLabel.Visible = true;
-            setup.TacticalCombatComboBox.Items.Clear();
-            for (int bOrdinal = 0; bOrdinal <= 2; bOrdinal++)
-            {
-                int b = bOrdinal.TruncateToByte();
-                string tacticalBattleAvailability = setup.UI.Engine.TranslateResourceString(TacticalCombatAvailabilityTexts[b]);
-                _ = setup.TacticalCombatComboBox.Items.AddObject(tacticalBattleAvailability, item: IntToObject(b));
-            }
-        }
-        else
-        {
-            setup.TacticalCombatComboBox.Visible = false;
-            setup.TacticalCombatLabel.Visible = false;
-        }
-
-        if (setup.SetupControl.Settings.ConnectionType == 2)
-        {
-            setup.CustomizeLeadersLabel.TextColor = Color.Gray;
-            setup.CustomizeLeadersCheckBox.CaptureInput = false;
-            setup.PlayModeComboBox.Items.Clear();
-            string classic = setup.UI.Engine.TranslateResourceString(s_classicText);
-            _ = setup.PlayModeComboBox.Items.AddObject(classic, item: IntToObject(1));
-        }
-        else
-        {
-            setup.CustomizeLeadersLabel.TextColor = setup.AlliedVictoryLabel.TextColor;
-            setup.CustomizeLeadersCheckBox.CaptureInput = true;
-            setup.PlayModeComboBox.Items.Clear();
-            string simultaneous = setup.UI.Engine.TranslateResourceString(s_simultaneousText);
-            _ = setup.PlayModeComboBox.Items.AddObject(simultaneous, item: IntToObject(2));
-            string classic = setup.UI.Engine.TranslateResourceString(s_classicText);
-            _ = setup.PlayModeComboBox.Items.AddObject(classic, item: IntToObject(1));
-        }
-
-        bool condition = AudioHost.SongPlayer.CurrentIndex != -1;
-        if (condition)
-        {
-            int count = AudioHost.SongPlayer.Songs.Count;
-            condition = AudioHost.SongPlayer.CurrentIndex < count;
-        }
-
-        if (!(condition && AudioHost.SongPlayer.Songs[AudioHost.SongPlayer.CurrentIndex] == "SONGS\\TITLE.IT"))
-        {
-            AudioHost.SongPlayer.Songs.Clear();
-            _ = AudioHost.SongPlayer.Songs.Add("SONGS\\TITLE.IT");
-            _ = AudioHost.SongPlayer.Play(0);
-        }
-
-        UpdateScenarioSetup(setup);
-    }
 
     internal static void UpdateScenarioSetup(ScenarioSetup setup)
     {
@@ -671,7 +589,7 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
                 }
                 else
                 {
-                    string none = setup.UI.Engine.TranslateResourceString(GameTables.NoneText);
+                    string none = setup.UI.Engine.TranslateResourceString(GameText.NoneText);
                     _ = setup.PreferredRaceList.Items.Add(none);
                 }
 
@@ -711,7 +629,7 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             if (setup.PreferredRaceComboBox.Visible)
             {
                 setup.PreferredRaceComboBox.Items.Clear();
-                string none = setup.UI.Engine.TranslateResourceString(GameTables.NoneText);
+                string none = setup.UI.Engine.TranslateResourceString(GameText.NoneText);
                 _ = setup.PreferredRaceComboBox.Items.AddObject(none, item: IntToObject(-1));
                 for (int i = 0, last = setup.SetupControl.Settings.Count - 1; i <= last; i++)
                 {

@@ -369,7 +369,6 @@ type,SampleClass,Aow.Game.Audio.SampleClass
 type,SampleDataClass,Aow.Game.Audio.SampleDataClass
 type,SavedSong,Aow.Platform.SdlSoundSystem.SavedSong
 type,ScenarioSetProfile,Aow.Formats.Original.ScenarioSetProfile
-type,ScenarioText,Aow.Game.UI.Dialogs.ScenarioText
 type,SchemaCase,Aow.Formats.Schema.SchemaCase
 type,SchemaClass,Aow.Formats.Schema.SchemaClass
 type,SchemaMapping,Aow.Formats.Schema.SchemaMapping

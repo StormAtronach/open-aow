@@ -591,7 +591,7 @@ public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
                 }
                 else
                 {
-                    string none = dialog.UI.Engine.TranslateResourceString(GameTables.NoneText);
+                    string none = dialog.UI.Engine.TranslateResourceString(GameText.NoneText);
                     _ = dialog.ActiveActionMemo.Items.Add(none);
                 }
             }

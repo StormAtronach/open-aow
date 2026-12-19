@@ -116,24 +116,4 @@ public sealed partial class TitleWindow(UIContext ui) : UIModule(ui)
 
     // AOWTitleWindow.pas:131
     public void SplashPnlMouseDown(MouseButton button, ShiftStates shift, int X, int Y) => NextSplash();
-
-    internal static void ShowExitSplash(TitleWindow dialog)
-    {
-        ShowSplash(dialog);
-        dialog.SplashPanel.ImageLibraryIndexTexture = 2;
-        dialog._splashTimer = 300;
-    }
-
-    internal static void ShowSplash(TitleWindow dialog)
-    {
-        VideoDialog.SetVideoSize(dialog.UI.VideoDialog, 640, 480);
-        VideoDialog.SetVideoMode(dialog.UI.VideoDialog, fullScreen: VideoDialog.ScreenMode.Title);
-        dialog.UI.VideoDialog.ApplySelectedMode();
-        dialog.MainWindow.Visible = true;
-        dialog.TitlePanel.Visible = false;
-        dialog.SplashPanel.ImageLibraryTexture = dialog.DemoImages;
-        dialog.SplashPanel.ImageLibraryIndexTexture = 0;
-        dialog.SplashPanel.Visible = true;
-        dialog._splashTimer = 450;
-    }
 }

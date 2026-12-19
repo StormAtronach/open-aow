@@ -58,12 +58,12 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
                         built.DialogStyle = NewTurnEventLogDialogStyles.None;
                         if (player == PlayerId.Independent)
                         {
-                            built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: s_independentsAreMovingText);
+                            built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.IndependentsAreMovingText);
                         }
                         else
                         {
                             string name = GetEngine().StrategicMap.Players.GetPlayers(player).GetName();
-                            built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_playerIsMovingFormat), arguments: [name]);
+                            built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.PlayerIsMovingFormat), arguments: [name]);
                         }
                     });
                 RefCountedInitialization.HandOffAndRelease(log, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate: true, done: null));
@@ -114,7 +114,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
             _ = activatePlayerStrategicMap.AIExecutor.ActivatePlayer(player);
             if (player == PlayerId.Independent)
             {
-                string independents = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.IndependentsText);
+                string independents = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.IndependentsText);
                 string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_areMovingFormat), arguments: [independents]);
                 GetEngine().StrategicMap.ShowMessage(format);
             }
@@ -400,13 +400,13 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
                         built.DialogStyle = NewTurnEventLogDialogStyles.None;
                         if (currentPlayerStrategicMap.CurrentPlayer == PlayerId.Independent)
                         {
-                            built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: s_independentsAreMovingText);
+                            built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.IndependentsAreMovingText);
                         }
                         else
                         {
                             StrategicMap getNameStrategicMap = GetEngine().StrategicMap;
                             string name = getNameStrategicMap.Players.GetPlayers(getNameStrategicMap.CurrentPlayer).GetName();
-                            built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_playerIsMovingFormat), arguments: [name]);
+                            built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.PlayerIsMovingFormat), arguments: [name]);
                         }
                     });
                 RefCountedInitialization.HandOffAndRelease(log, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate: true, done: null));
@@ -490,7 +490,5 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     }
 
     private static readonly string s_itsYourTurnText = "It's your turn!";
-    private static readonly string s_independentsAreMovingText = "Independents are moving";
-    private static readonly string s_playerIsMovingFormat = "%s is moving";
     private static readonly string s_areMovingFormat = "%s are moving";
 }

@@ -75,7 +75,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
             return data.Enchantment.Source <= 0
                 ? AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.UnknownText)
                 : source is not null && PlayerIdExtensions.ToOriginal(source.Player) == data.Enchantment.Source
-                    ? AbilityRules.TranslateResourceString(GetEngine(), S: s_manaText)
+                    ? AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ManaText)
                     : GetEngine().StrategicMap.Players.GetPlayers(data.Enchantment.Source).Leader.HeroName;
         }
         else
@@ -234,7 +234,5 @@ public class UnitEnchantmentAbility : AdjustableAbility
 
     // AoWAb.PAS:658
     public override EngineClass AbilityDataClass() => EngineClass.Of<UnitEnchantmentAbilityData>();
-
-    private static readonly string s_manaText = "Mana";
 
 }

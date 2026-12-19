@@ -75,10 +75,10 @@ public sealed partial class TitleScene
                     {
                         string tutorial = FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Custom\\TUTORIAL.HSM");
                         FileLogRecord previousFailure = FileBoundary.LastFailure;
-                        if (LoadGame(UI.General, fileName: tutorial) && UI.Engine.StrategicMap is { } map)
+                        if (General.LoadGame(UI.General, name: tutorial) && UI.Engine.StrategicMap is { } map)
                         {
                             map.FixedLeaders = true;
-                            StartGame(UI.General);
+                            General.StartGame(UI.General);
                             Window.Visible = false;
                         }
                         else

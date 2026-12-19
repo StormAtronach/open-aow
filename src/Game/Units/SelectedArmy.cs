@@ -374,7 +374,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                         sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
                         Player? players = Creator.GetEngine().StrategicMap.Players.GetPlayers(player);
                         string raceNamesPlural = AbilityRules.TranslateResourceString(Creator.GetEngine(), S: GameTables.RaceNamesPluralTexts[players.PlayerRace]);
-                        string format = AbilityRules.Format(AbilityRules.TranslateResourceString(Creator.GetEngine(), S: s_armyNotAtWarFormat), arguments: [raceNamesPlural]);
+                        string format = AbilityRules.Format(AbilityRules.TranslateResourceString(Creator.GetEngine(), S: GameText.NoWarDeclaredFormat), arguments: [raceNamesPlural]);
                         Creator.GetEngine().StrategicMap.ShowMessage(format);
                     }
                 }
@@ -860,11 +860,10 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     }
 
     // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E8154 to 558E819C).
-    private static readonly ImmutableArray<string> s_groupBehaviorTexts = ["None", "Patrol", "Guard", "Guard Area", "Scout", "Refuge", "Raid", "Aggressive", "Defensive", "Fortify", "Suicidal", "Passive", "Undefined", "Hunt", "Expand", "Scorch", "Normal", "Skirmish", "Transport"];
+    private static readonly ImmutableArray<string> s_groupBehaviorTexts = [GameText.NoneText, "Patrol", "Guard", "Guard Area", "Scout", "Refuge", "Raid", "Aggressive", "Defensive", GameText.FortifyText, "Suicidal", "Passive", GameText.UndefinedText, "Hunt", "Expand", "Scorch", GameTables.NormalText, "Skirmish", "Transport"];
     private static readonly string s_selectRoadConstructionPathText = "Select road construction path";
     private static readonly string s_armyNotEnoughMovePointsText = "Not enough move points";
     private static readonly string s_armyRoadConstructionCostFormat = "Constructing road will cost %s gold";
-    private static readonly string s_armyNotAtWarFormat = "Not at war with the %s";
 
     private static bool ExecuteMultiArmyMove(MoveSettingsList moves)
     {

@@ -556,7 +556,7 @@ public sealed class GlobalEnchantmentLifetimeTests
         Assert.True(first.Activate(PlayerId.Player1));
         Assert.True(second.Activate(PlayerId.Player1));
 
-        MagicWindow.ShowMagic(host.UI.MagicWindow);
+        TaskBar.ShowMagicWindow(host.UI.MagicWindow);
         Assert.True(host.UI.MagicWindow.Window.Visible);
         Assert.Equal(2, host.UI.MagicWindow.GlobalEnchantmentList.Items.Count);
 
@@ -577,12 +577,12 @@ public sealed class GlobalEnchantmentLifetimeTests
         MagicWindow.RefreshGlobalMagic(host.UI.MagicWindow);
         Assert.Equal(2, host.UI.MagicWindow.GlobalEnchantmentList.Items.Count);
 
-        General.HideGameWindows(host.UI.General);
+        host.UI.General.HideWindows();
         Assert.False(host.UI.MagicWindow.Window.Visible);
         Assert.True(scope.Map.GlobalMagicControl.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: second.EnchantmentId));
         Assert.True(second.IsDisposed);
 
-        General.RestoreGameWindows(host.UI.General);
+        host.UI.General.ShowWindows();
         Assert.True(host.UI.MagicWindow.Window.Visible);
         Assert.Equal(1, host.UI.MagicWindow.GlobalEnchantmentList.Items.Count);
         GlobalEnchantment restoredAfterRestore = Assert.IsType<GlobalEnchantment>(host.UI.MagicWindow.GlobalEnchantmentList.Items.Objects[0], exactMatch: false);
@@ -617,14 +617,31 @@ public sealed class GlobalEnchantmentLifetimeTests
         Assert.Equal(1, host.UI.RealmWindow.CityNameList.Items.Count);
         Assert.Same(second, host.UI.RealmWindow.CityNameList.Items.Objects[0]);
 
-        General.HideGameWindows(host.UI.General);
+        host.UI.General.HideWindows();
         Assert.False(host.UI.RealmWindow.Window.Visible);
         second.SetPlayer(null);
         second.Dispose();
 
-        General.RestoreGameWindows(host.UI.General);
+        host.UI.General.ShowWindows();
         Assert.True(host.UI.RealmWindow.Window.Visible);
         Assert.Equal(0, host.UI.RealmWindow.CityNameList.Items.Count);
+    }
+
+    // AoWWinMan.pas HideWindows at 00455A34. RealmVisible stores the control window, and MagicVisible stores the unit window.
+    [Fact]
+    public void HideWindowsRecordsTheOriginalWindowFlags()
+    {
+        using UiHost host = new();
+        host.UI.General.WindowsHidden = false;
+        host.UI.ControlWindow.MainWindow.Visible = false;
+        host.UI.RealmWindow.Window.Visible = true;
+        host.UI.UnitWindow.MainWindow.Visible = false;
+        host.UI.MagicWindow.Window.Visible = true;
+        host.UI.General.HideWindows();
+        Assert.False(host.UI.General.RealmVisible);
+        Assert.False(host.UI.General.MagicVisible);
+        Assert.True(host.UI.General.UnitVisible);
+        Assert.True(host.UI.General.TargetVisible);
     }
 
     [Fact]

@@ -115,7 +115,7 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
     public string GetName()
     {
         string result = Name;
-        return IsEmpty(result) ? AbilityRules.TranslateResourceString(GetEngine(), S: s_systemItemLibraryText) : result;
+        return IsEmpty(result) ? AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SystemText) : result;
     }
 
     // Army.PAS:4897
@@ -155,8 +155,6 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
 
     // Army.PAS:4962
     public void SaveToFile(string fileName) => GetEngine().WriteToFile(fileName, this, progress: null, profile: GameProfile.ItemList);
-
-    private static readonly string s_systemItemLibraryText = "System";
 
     Item IReadOnlyList<Item>.this[int index] => Items[index];
 }

@@ -34,7 +34,7 @@ public class WallCombatant(CustomNode owner) : Troop(owner)
         {
             WallType.Wood => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WoodenWallText),
             WallType.Stone => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneWallText),
-            WallType.None => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.UndefinedWallText),
+            WallType.None => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.UndefinedText),
             _ => "",
         };
     }

@@ -109,8 +109,11 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
 
                 if (condition)
                 {
+                    // AIGroup.pas TTransportMEC.CalculateMoves state 2. TimeLeft starts at 5 and the loop keeps TimeLeft > 2.
+                    // The loop does not lower TimeLeft, so the guard stays true.
                     i = 0;
-                    while (i < aiMoveExecutorArmyList.Count && MoveControl.Status != AIMoveControlStatus.Processing)
+                    timeLeft = 5;
+                    while (i < aiMoveExecutorArmyList.Count && MoveControl.Status != AIMoveControlStatus.Processing && timeLeft > 2)
                     {
                         if (aiMoveExecutorArmyList.GetArmies(i).TransportStatus == AIMoveExecutorTransportStatus.Dumping)
                         {

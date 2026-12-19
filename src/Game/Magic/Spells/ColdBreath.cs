@@ -13,7 +13,7 @@ public class ColdBreath : CombatSpell
     // CombatSpells.pas:1241
     public ColdBreath(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.ColdBreath)
     {
-        SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_coldBreathText);
+        SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ColdBreathText);
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 6;
         spellCombatInfo.Damage = 5;
@@ -25,6 +25,4 @@ public class ColdBreath : CombatSpell
     }
 
     public override StrikeTargets StrikeReach => StrikeTargets.Units;
-
-    private static readonly string s_coldBreathText = "Cold Breath";
 }

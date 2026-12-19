@@ -226,15 +226,4 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
     public void DefaultFacePnlMouseDown(int sender, int button, int shift, int X, int Y)
     {
     }
-
-    internal static void InitializeCampaignJoin(CampaignJoinDialog dialog)
-    {
-        dialog.CharacterGenerationPanel.Visible = true;
-        dialog.LeaderTypePanel.Visible = false;
-        dialog.UI.TitleWindow.MainWindow.Visible = true;
-        dialog.ScrollTextView.Visible = true;
-        dialog._scrollDelay = 0;
-        dialog._scrollPosition = 0;
-        dialog.ScrollText.Clear();
-    }
 }

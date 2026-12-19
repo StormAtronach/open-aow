@@ -1148,7 +1148,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
             Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (ability is not null)
             {
-                InfoBanner.SetInfoBanner(caption: ability.GetName(null), banner: UI.InfoBanner, description: ability.Description);
+                UI.InfoBanner.ShowInfo(ability.GetName(null), description: ability.Description);
             }
         }
     }
@@ -1162,7 +1162,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
             Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (ability is not null)
             {
-                InfoBanner.SetInfoBanner(caption: ability.GetName(null), banner: UI.InfoBanner, description: ability.Description);
+                UI.InfoBanner.ShowInfo(ability.GetName(null), description: ability.Description);
             }
         }
     }

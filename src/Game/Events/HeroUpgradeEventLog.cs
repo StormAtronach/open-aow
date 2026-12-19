@@ -41,12 +41,12 @@ public partial class HeroUpgradeEventLog(CustomNode owner, EngineObject holder) 
             if (NewLevel - OldLevel == 1)
             {
                 string name = hero.GetName();
-                return AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_madeLevelFormat), arguments: [name]);
+                return AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.MadeLevelFormat), arguments: [name]);
             }
             else
             {
                 string name = hero.GetName();
-                return AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_madeLevelsFormat), arguments: [name, (NewLevel - OldLevel)]);
+                return AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.MadeLevelsFormat), arguments: [name, (NewLevel - OldLevel)]);
             }
         }
 
@@ -107,8 +107,6 @@ public partial class HeroUpgradeEventLog(CustomNode owner, EngineObject holder) 
         }
     }
 
-    private static readonly string s_madeLevelFormat = "%s made a level";
-    private static readonly string s_madeLevelsFormat = "%s made %d levels";
     private static readonly string s_canOnlyUpgradeHeroOnceText = "Can only upgrade hero once";
     private static readonly string s_canOnlyUpgradeOnDayLevelIsMadeText = "Can only upgrade on the day a level is made";
 

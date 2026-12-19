@@ -115,7 +115,7 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
                     Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
                     if (ability is not null)
                     {
-                        InfoBanner.SetInfoBanner(caption: ability.GetName(UI.General.CombatUnit.Unit.Troop), banner: UI.InfoBanner, description: ability.Description);
+                        UI.InfoBanner.ShowInfo(ability.GetName(UI.General.CombatUnit.Unit.Troop), description: ability.Description);
                     }
                 }
             }
