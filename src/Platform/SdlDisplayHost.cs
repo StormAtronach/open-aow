@@ -28,6 +28,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     internal Action? BeforePresentForTests { get; set; }
 
     /// <summary>
+    /// The environment variable that carries the dispatch key of the window-test process.
+    /// The guard does not read it. The game never sets the variable.
+    /// </summary>
+    internal const string WindowTestProcessVariable = "AOW_SDL_WINDOW_TEST";
+
+    /// <summary>
     /// The playable host reports an exception that leaves a pumped handler and keeps running.
     /// A test window leaves this false, so a defect still fails the run.
     /// </summary>
@@ -60,6 +66,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         {
             throw new ArgumentOutOfRangeException(nameof(width));
         }
+
+        // The game leaves the guard unset and pays one null check here.
+        SdlTestStartGuard.Guard?.Invoke(SdlSubsystemStart.Video);
 
         if (Interlocked.CompareExchange(ref s_owned, value: 1, comparand: 0) != 0)
         {

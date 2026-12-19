@@ -1,6 +1,6 @@
 # OpenAoW analyzers
 
-Four Roslyn analyzers check rules of AGENTS.md and of the design that the .editorconfig style
+Five Roslyn analyzers check rules of AGENTS.md and of the design that the .editorconfig style
 rules do not cover. The first two come with code fixes. `Aow.Analyzers.csproj` builds them. `Tests/` holds their
 tests, which run with the product's `dotnet test OpenAow.slnx`.
 
@@ -10,6 +10,7 @@ tests, which run with the product's `dotnet test OpenAow.slnx`.
 | AOW0002 | Integer-to-enum conversions only in read and write code (issues 333 and 357) | warning | a constant cast becomes the enum member of that value |
 | AOW0003 | Engine code refers only to the engine, Aow.Rtl and Aow.Formats (issue 311) | warning | none |
 | AOW0004 | No identity hash outside the sites the allow list names (issue 417) | warning | none |
+| AOW0005 | SDL starts in test code stay in SdlWindowTestHost, and an SDL native entry is refused (issue 572) | error | none |
 
 ## Where the analyzers live and how builds load them
 
@@ -281,3 +282,18 @@ three fields as malformed.
 
 The tests of `src` are opted out in .editorconfig: they run on threads of their own, never on
 the game thread of a run.
+
+## AOW0005: SDL starts in test code
+
+A test project refuses a listed SDL video or audio start on the SDL3 binding outside
+`SdlWindowTestHost` (issue 572). The starts are `SDL_Init`, `SDL_InitSubSystem`, `SDL_VideoInit`,
+`SDL_AudioInit`, `SDL_CreateWindow`, `SDL_CreateWindowWithProperties`, `SDL_CreatePopupWindow`,
+`SDL_CreateWindowAndRenderer`, `SDL_CreateRenderer`, `SDL_CreateRendererWithProperties`,
+`SDL_CreateGPURenderer`, `SDL_ShowMessageBox`, `SDL_ShowSimpleMessageBox`, `SDL_OpenAudioDevice`,
+`SDL_OpenAudioDeviceStream`, `SDL_LoadObject`, `SDL_LoadFunction` and `SDL_UnloadObject` on
+SDL.SDL3 in the assembly SDL3-CS. Those calls stay only in the type `Aow.Game.Tests.SdlWindowTestHost`
+in the assembly `Aow.Game.Tests`. A window-test attribute does not allow a call.
+
+In test code outside SdlWindowTestHost, every authored DllImport and every authored LibraryImport on any declaration (methods, local functions, operators, conversion operators, and any other member) is refused unless its library and its entry point are in the allow set. The entry point is the EntryPoint argument, or else the declared method symbol name. A DllImport whose ExactSpelling is not true also matches the A and W forms of an allow-set entry. A LibraryImport matches the exact entry point. The allow set is GetCurrentThreadId and SetErrorMode on kernel32.dll, gettid and getpid and pthread_main_np on libc, GetSystemMetrics on user32.dll, and CGGetOnlineDisplayList on /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics. An entry that differs in any way, including a leading underscore, an ordinal, or another library spelling, is outside the set and is refused. That underscore refusal closes the macOS binder spelling with no Mac run. A library whose text contains SDL is refused in every test, including inside SdlWindowTestHost. A ComImport attribute in System.Runtime.InteropServices on any type declaration is refused outside SdlWindowTestHost. A call to any NativeLibrary member, a call or a method reference to Marshal.GetDelegateForFunctionPointer or Marshal.GetFunctionPointerForDelegate, an invocation of an unmanaged function pointer, and an override or a call of AssemblyLoadContext.LoadUnmanagedDll or a call of LoadUnmanagedDllFromPath, are refused outside SdlWindowTestHost. Those three framework names match every carrier of that metadata name in the compilation and its reference set, so an ambiguous metadata name refuses a call on any carrier. The accepted limits are code a source generator emits, an authored file under a generated name (.g.cs, .generated.cs, .designer.cs, or an auto-generated header), an UnsafeAccessor onto a binding entry, reflection, dynamic code (Reflection.Emit, compiled expressions, a dynamically loaded assembly), and a native file renamed so that its name lacks SDL (or planted under an allow-set library name).
+
+A managed function pointer is allowed. A library or entry name that is not a compile-time constant is not a separate limit. Every attribute argument is a compile-time constant. Test code has the SDL3 binding and needs no SDL P/Invoke of its own. A call on the binding that is not a listed start stays. The diagnostic states the host for a listed SDL name and the native import refusal. Its severity is error. The analyzer reads `IsTestProject` and reports nothing in product code.

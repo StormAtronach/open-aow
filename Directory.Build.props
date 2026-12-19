@@ -20,10 +20,38 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <NoWarn>$(NoWarn);EnableGenerateDocumentationFile</NoWarn>
   </PropertyGroup>
+  <!-- A project whose name ends in .Tests is a test project. The body of the project can set
+       IsTestProject again. A final value that is not true fails the build below, so omitting the
+       property does not leave the SDL video guard off. -->
+  <PropertyGroup Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Tests'))">
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
   <!-- The OpenAoW analyzers (analyzers/README.md): named arguments and enum conversions. -->
   <Import Project="$(MSBuildThisFileDirectory)analyzers/Aow.Analyzers.props" />
   <ItemGroup>
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="ProjectDir" />
+    <CompilerVisibleProperty Include="IsTestProject" />
   </ItemGroup>
+  <!-- The SDL video guard. A test project compiles it when the resolved reference closure
+       contains Aow.Platform, including a reference that comes through another project.
+       The game is not a test project, so it does not compile the guard. References are
+       resolved by the time this target runs. The guard file declares the names it uses. -->
+  <Target Name="AddSdlVideoGuard"
+          BeforeTargets="CoreCompile"
+          DependsOnTargets="ResolveAssemblyReferences"
+          Condition="'$(IsTestProject)' == 'true'">
+    <ItemGroup>
+      <_AowPlatformReference Include="@(ReferencePath)" Condition="'%(Filename)' == 'Aow.Platform'" />
+      <_SdlVideoGuardAlready Include="@(Compile)" Condition="'%(Filename)' == 'SdlVideoGuard'" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_AowPlatformReference)' != '' and '@(_SdlVideoGuardAlready)' == ''">
+      <Compile Include="$(MSBuildThisFileDirectory)src/Testing/SdlVideoGuard.cs" Link="SdlVideoGuard.cs" />
+    </ItemGroup>
+  </Target>
+  <Target Name="RequireTestProjectFlag"
+          BeforeTargets="CoreCompile"
+          Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Tests')) and '$(IsTestProject)' != 'true'">
+    <Error Text="Project $(MSBuildProjectName) ends in .Tests and IsTestProject is not true. The SDL video guard installs only in a test project. Leave the property unset so Directory.Build.props sets it, or set IsTestProject to true." />
+  </Target>
 </Project>

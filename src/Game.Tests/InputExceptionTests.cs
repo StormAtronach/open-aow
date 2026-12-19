@@ -11,14 +11,20 @@ namespace Aow.Game.Tests;
 /// <summary>
 /// Issue 528. The playable SDL host catches an exception that leaves a pumped handler, writes a
 /// postmortem file, shows a message, and runs the next frame. A host that leaves the flag false
-/// stays fail-fast. The window is hidden and no sound is opened.
+/// stays fail-fast. The window is hidden and no sound is opened. The window work runs in the
+/// window-test process, on that process's main thread.
 /// </summary>
 [Collection("SDL window")]
 public sealed class InputExceptionTests
 {
-    [Fact]
+    [SdlWindowFact]
     public void AClickThatThrowsIsLoggedAndTheFrameLoopContinues()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(InputExceptionTests), methodName: nameof(AClickThatThrowsIsLoggedAndTheFrameLoopContinues), output: null))
+        {
+            return;
+        }
+
         using IDisposable isolation = InputFault.IsolateForTests();
         RememberingLogger logger = new();
         using IDisposable logs = RtlHost.IsolateLoggerFactory(new RememberingFactory(logger));
@@ -49,9 +55,14 @@ public sealed class InputExceptionTests
         Assert.False(Path.GetFileName(file).Contains("autosave", comparisonType: StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
+    [SdlWindowFact]
     public void AClickWhosePostmortemSaveThrowsKeepsTheFrameLoop()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(InputExceptionTests), methodName: nameof(AClickWhosePostmortemSaveThrowsKeepsTheFrameLoop), output: null))
+        {
+            return;
+        }
+
         using IDisposable isolation = InputFault.IsolateForTests();
         RememberingLogger logger = new();
         using IDisposable logs = RtlHost.IsolateLoggerFactory(new RememberingFactory(logger));
@@ -71,9 +82,14 @@ public sealed class InputExceptionTests
         Assert.DoesNotContain(Directory.EnumerateFiles(probe, searchPattern: "*", searchOption: SearchOption.AllDirectories), path => Path.GetFileName(path).Contains("autosave", comparisonType: StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
+    [SdlWindowFact]
     public void ATestHostLeavesAThrowingClickUncaught()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(InputExceptionTests), methodName: nameof(ATestHostLeavesAThrowingClickUncaught), output: null))
+        {
+            return;
+        }
+
         using IDisposable isolation = InputFault.IsolateForTests();
         using Session session = new(report: false);
         session.PushClick();
@@ -83,9 +99,14 @@ public sealed class InputExceptionTests
         Assert.False(InputFault.StateUnknown);
     }
 
-    [Fact]
+    [SdlWindowFact]
     public void AMessageThatReentersDoesNotWriteASecondPostmortem()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(InputExceptionTests), methodName: nameof(AMessageThatReentersDoesNotWriteASecondPostmortem), output: null))
+        {
+            return;
+        }
+
         using IDisposable isolation = InputFault.IsolateForTests();
         RememberingLogger logger = new();
         using IDisposable logs = RtlHost.IsolateLoggerFactory(new RememberingFactory(logger));
@@ -111,9 +132,14 @@ public sealed class InputExceptionTests
         Assert.Contains(logger.Entries, entry => entry.Error is InvalidOperationException { Message: "box" });
     }
 
-    [Fact]
+    [SdlWindowFact]
     public void AFaultFlagStaysSetAndTheCapturedFrameHasNoBorder()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(InputExceptionTests), methodName: nameof(AFaultFlagStaysSetAndTheCapturedFrameHasNoBorder), output: null))
+        {
+            return;
+        }
+
         using IDisposable isolation = InputFault.IsolateForTests();
         InputFault.WritePostmortem = () => "Postmortem-border.oasg";
         InputFault.ShowMessage = static _ => { };
@@ -146,9 +172,14 @@ public sealed class InputExceptionTests
     }
 
     // The presenter reads the output back. The edge is not red before a fault, and it is red after one.
-    [Fact]
+    [SdlWindowFact]
     public void AReadBackShowsNoFaultBorderBeforeTheFaultAndARedEdgeAfterIt()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(InputExceptionTests), methodName: nameof(AReadBackShowsNoFaultBorderBeforeTheFaultAndARedEdgeAfterIt), output: null))
+        {
+            return;
+        }
+
         using IDisposable isolation = InputFault.IsolateForTests();
         InputFault.WritePostmortem = () => "Postmortem-pixels.oasg";
         InputFault.ShowMessage = static _ => { };
@@ -180,9 +211,14 @@ public sealed class InputExceptionTests
 
     // One pump drain writes one postmortem and shows one message. A second throwing event in
     // that drain keeps the mark and logs the error.
-    [Fact]
+    [SdlWindowFact]
     public void TwoQueuedThrowsWriteOnePostmortem()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(InputExceptionTests), methodName: nameof(TwoQueuedThrowsWriteOnePostmortem), output: null))
+        {
+            return;
+        }
+
         using IDisposable isolation = InputFault.IsolateForTests();
         RememberingLogger logger = new();
         using IDisposable logs = RtlHost.IsolateLoggerFactory(new RememberingFactory(logger));
@@ -206,9 +242,14 @@ public sealed class InputExceptionTests
     }
 
     // The move the display sends when the pointer leaves the surface is a handler call.
-    [Fact]
+    [SdlWindowFact]
     public void ASyntheticLeaveGoesThroughTheHandlerCall()
     {
+        if (SdlWindowTestHost.Dispatch(typeof(InputExceptionTests), methodName: nameof(ASyntheticLeaveGoesThroughTheHandlerCall), output: null))
+        {
+            return;
+        }
+
         using IDisposable isolation = InputFault.IsolateForTests();
         InputFault.WritePostmortem = () => "Postmortem-leave.oasg";
         InputFault.ShowMessage = static _ => { };
