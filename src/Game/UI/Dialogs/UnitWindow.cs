@@ -659,7 +659,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
             Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (a is not null)
             {
-                InfoBanner.SetInfoBanner(caption: a.GetName(null), banner: UI.InfoBanner, description: a.Description);
+                UI.InfoBanner.ShowInfo(a.GetName(null), description: a.Description);
             }
         }
     }
@@ -728,7 +728,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
 
     private static readonly string s_moraleFormat = "Morale: %s";
     private static readonly string s_useFormat = "Use %s";
-    private static readonly ImmutableArray<string> s_moraleTexts = ["Terrible", "Poor", "Okay", "Good", "High"];
+    private static readonly ImmutableArray<string> s_moraleTexts = ["Terrible", "Poor", "Okay", GameText.GoodText, "High"];
     private static CheckBox? s_selectedItem;
     private static readonly string s_abilitiesText = "Abilities";
     private static readonly string s_infoText = "Info";

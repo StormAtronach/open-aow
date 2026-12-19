@@ -247,15 +247,7 @@ public class MoveSelector : IDisposable
                         HexGeometry.HexToPixel(mapField.HexX, mapField.HexY, out pixelX, out pixelY);
                         pixelX = pixelX - Map.ViewPixelX - 8;
                         pixelY = pixelY - Map.ViewPixelY - 8;
-                        if (settings.MovePoints < settings.PathMovePoints)
-                        {
-                            imageIndex = 48;
-                            Creator.GetEngine().GamePack.CursorImages[imageIndex].Show(pixelX, pixelY, lockedSurface: surface);
-                            // { Original sets the font color before checking the font for nil. }
-                            Creator.GetEngine().CombatFont.Color = Color.Black;
-                            Creator.GetEngine().CombatFont?.SetTextCentered(pixelX + 25, pixelY + 9, text: (((settings.PathMovePoints - settings.MovePoints - 1) / settings.Moves) + 1).ToString(CultureInfo.InvariantCulture), lockedSurface: surface);
-                        }
-                        else
+                        if (settings.PathMovePoints <= settings.MovePoints)
                         {
                             imageIndex = 41;
                             if (CurrentMove == i || CurrentMove == -1)
@@ -266,6 +258,15 @@ public class MoveSelector : IDisposable
                             {
                                 Creator.GetEngine().GamePack.CursorImages[imageIndex].ShowTransparent(pixelX, pixelY, lockedSurface: surface);
                             }
+                        }
+                        else
+                        {
+                            imageIndex = 48;
+                            Creator.GetEngine().GamePack.CursorImages[imageIndex].Show(pixelX, pixelY, lockedSurface: surface);
+                            // Structur.PAS ShowMovePaths. The original sets the font color and divides before it tests the font for nil.
+                            Creator.GetEngine().CombatFont.Color = Color.Black;
+                            int turns = ((settings.PathMovePoints - settings.MovePoints - 1) / settings.Moves) + 1;
+                            Creator.GetEngine().CombatFont?.SetTextCentered(pixelX + 25, pixelY + 9, text: turns.ToString(CultureInfo.InvariantCulture), lockedSurface: surface);
                         }
                     }
 

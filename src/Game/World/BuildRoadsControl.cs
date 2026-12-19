@@ -35,7 +35,7 @@ public class BuildRoadsControl(CustomNode owner) : ConstructionControl(owner)
         else
         {
             string roads = AbilityRules.TranslateResourceString(GetEngine(), S: s_roadsText);
-            reason = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_cannotBuildUndergroundFormat), arguments: [roads]);
+            reason = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CannotBuildUndergroundFormat), arguments: [roads]);
         }
 
         return false;
@@ -60,7 +60,6 @@ public class BuildRoadsControl(CustomNode owner) : ConstructionControl(owner)
     public override int Id() => 2;
 
     private static readonly string s_buildRoadText = "Build Roads";
-    private static readonly string s_cannotBuildUndergroundFormat = "Cannot build %s underground";
     private static readonly string s_roadsText = "Roads";
 
 }

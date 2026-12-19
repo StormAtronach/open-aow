@@ -307,7 +307,7 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
     }
 
     private static readonly string s_partyOwnerFormat = "Party Owner: %s";
-    private static readonly ImmutableArray<string> s_partyStatusTexts = ["Unruly", "Unrest", "Stable", "Content", "Cheerful"];
+    private static readonly ImmutableArray<string> s_partyStatusTexts = [LayerText.UnrulyText, LayerText.UnrestText, LayerText.StableText, LayerText.ContentText, LayerText.CheerfulText];
     private static readonly string s_partyActionText = "Party Action:";
     private static readonly string s_patrollingText = "Patrolling";
     private static readonly string s_guardingText = "Guarding";

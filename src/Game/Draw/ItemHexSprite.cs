@@ -93,7 +93,7 @@ public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
     public override bool CanSelect(int pixelX, int pixelY) => Owner.FogCount != 0 || !StrategicMap.Current.FogEnabled;
 
     // Army.PAS:5255
-    public override string EditName() => AbilityRules.TranslateResourceString(GetEngine(), S: s_itemBagText);
+    public override string EditName() => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ItemBagText);
 
     // Army.PAS:5297
     public override bool CanPlace(MapContainer? map, int hexX, int hexY, int hexLevel) => base.CanPlace(map, hexX, hexY, hexLevel);
@@ -135,8 +135,6 @@ public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
             ItemsChanged(Items);
         }
     }
-
-    private static readonly string s_itemBagText = "Item Bag";
 }
 
 public enum ItemHexSpriteGenerateMode : byte

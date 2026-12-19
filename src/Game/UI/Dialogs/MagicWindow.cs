@@ -483,17 +483,6 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowMagic(MagicWindow window)
-    {
-        if (!window.Window.Visible)
-        {
-            RefreshMagicWindow(window);
-            RefreshGlobalMagic(window);
-        }
-
-        window.Window.Visible = true;
-    }
-
     internal static void RestoreMagic(MagicWindow window, bool visible)
     {
         if (visible && window.UI.Engine.StrategicMap is not null && window.UI.Engine.StrategicMap.GlobalMagicControl is not null)

@@ -369,7 +369,7 @@ public sealed class DiplomaticProposalTests
             9 => Answer(Translate(Player.SuggestWarDeclaration.DeclareWarSuggestionText), subject: Translate(GameText.DeclareWarText), accepted: FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(GameText.DeclareWarText)), otherwise: ""),
             8 => Answer(Translate(Player.SuggestAllianceBreak.BreakAllianceSuggestionText), subject: Translate(GameText.BreakAllianceText), accepted: FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(GameText.BreakAllianceText)), otherwise: ""),
             6 => Translate(BreakAlliance.AllianceBrokenText),
-            3 or 7 => Translate(GameText.DiplomaticMessageText),
+            3 or 7 => Translate(GameText.MessageText),
             4 => Translate(Player.ThreatenToAttack.ThreatText),
             _ => "TDiplomaticActionEventLog",
         };

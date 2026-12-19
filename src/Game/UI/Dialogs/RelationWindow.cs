@@ -464,19 +464,19 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         switch (race)
         {
             case >= 0 and <= 3:
-                string neutral = UI.Engine.TranslateResourceString(GameTables.NeutralText);
+                string neutral = UI.Engine.TranslateResourceString(GameText.NeutralText);
                 string format = AbilityRules.Format(UI.Engine.TranslateResourceString(GameText.AlignmentFormat), arguments: [neutral]);
                 AlignmentLabel.Text = format;
                 AlignmentImage.CurrentImage = 33;
                 break;
             case >= 4 and <= 7:
-                string good = UI.Engine.TranslateResourceString(s_goodText);
+                string good = UI.Engine.TranslateResourceString(GameText.GoodText);
                 string formattedText = AbilityRules.Format(UI.Engine.TranslateResourceString(GameText.AlignmentFormat), arguments: [good]);
                 AlignmentLabel.Text = formattedText;
                 AlignmentImage.CurrentImage = 31;
                 break;
             case >= 8 and <= 11:
-                string evil = UI.Engine.TranslateResourceString(s_evilText);
+                string evil = UI.Engine.TranslateResourceString(GameText.EvilText);
                 string format2 = AbilityRules.Format(UI.Engine.TranslateResourceString(GameText.AlignmentFormat), arguments: [evil]);
                 AlignmentLabel.Text = format2;
                 AlignmentImage.CurrentImage = 35;
@@ -1063,10 +1063,6 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             MainWindow.Visible = false;
         }
     }
-
-    private static readonly string s_evilText = "Evil";
-
-    private static readonly string s_goodText = "Good";
 
     private static readonly string s_noContactText = "No Contact";
 

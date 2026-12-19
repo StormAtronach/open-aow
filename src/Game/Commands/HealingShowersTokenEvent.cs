@@ -84,26 +84,24 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                             }
 
                             army.Army.Update();
-                            bool healed = healed2;
-                            if (healed)
+                            if (healed2)
                             {
+                                // GlobalTargetSpells.pas THealingShowersTE.Process. Visibility updates the sound only.
+                                // The animation and PlaceHex run for every healed army.
                                 int hexY = army.HexY;
                                 int hexX = army.HexX;
                                 StrategicMap visibleForPlayerStrategicMap = GetEngine().StrategicMap;
-                                healed = visibleForPlayerStrategicMap.VisibleForPlayer(hexX, hexY, army.HexLevel, player: visibleForPlayerStrategicMap.SeatedPlayer);
-                            }
-
-                            if (healed)
-                            {
-                                bool condition = playSound || (byte)PlayerIdExtensions.ToOriginal(army.Army.Player) == (byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer);
-                                if (!condition)
+                                if (visibleForPlayerStrategicMap.VisibleForPlayer(hexX, hexY, army.HexLevel, player: visibleForPlayerStrategicMap.SeatedPlayer))
                                 {
-                                    int hexY = army.HexY;
-                                    int hexX = army.HexX;
-                                    condition = GetEngine().StrategicMap.Watching(hexX, hexY, L: army.HexLevel, radius: 1);
+                                    bool condition = playSound || (byte)PlayerIdExtensions.ToOriginal(army.Army.Player) == (byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer);
+                                    if (!condition)
+                                    {
+                                        condition = GetEngine().StrategicMap.Watching(hexX, hexY, L: army.HexLevel, radius: 1);
+                                    }
+
+                                    playSound = condition;
                                 }
 
-                                playSound = condition;
                                 ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
                                 animation.SetImageSequence(GetEngine().GamePack.AbilityControl[AbilityId.Healing].ImageSequences.ImageSequences[0]);
                                 animation.AnimationLevel = 27;

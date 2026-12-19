@@ -430,7 +430,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                         () => new MessageEventLog(null, holder: CreationHolder()),
                         initialize: built =>
                         {
-                            built.Title = AbilityRules.TranslateResourceString(GetEngine(), S: ConfirmText);
+                            built.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_confirmText);
                             built.Buttons = MessageEventLogButtons.YesNoCancel;
                             built.Layout = MessageEventLogLayout.Normal;
                             string yourAboutToExitAMultiPlayerGame = AbilityRules.TranslateResourceString(GetEngine(), S: s_yourAboutToExitMultiPlayerGameText);
@@ -482,7 +482,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                                 () => new MessageEventLog(null, holder: CreationHolder()),
                                 initialize: built =>
                                 {
-                                    built.Title = AbilityRules.TranslateResourceString(GetEngine(), S: ConfirmText);
+                                    built.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_confirmText);
                                     built.Buttons = MessageEventLogButtons.YesNoCancel;
                                     built.Layout = MessageEventLogLayout.Normal;
                                     if (namedFile is not null)
@@ -875,9 +875,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
 
     private static readonly string s_newDayFormat = "Day %d dawns";
     private static readonly string s_turnLimitReachedText = "Sorry, turn limit reached!";
-
-    internal static string ConfirmText { get; } = "Confirm";
-
+    private static readonly string s_confirmText = "Confirm";
     private static readonly string s_yourAboutToExitMultiPlayerGameText = "You're about to exit a multi-player game!";
     private static readonly string s_doYouWantToContinueExitingText = "Do you want to continue exiting?";
     private static readonly string s_pleaseWaitTillItIsYourTurnText = "Please, wait till it is your turn.";

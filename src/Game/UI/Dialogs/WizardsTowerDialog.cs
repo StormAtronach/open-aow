@@ -120,7 +120,7 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
         else
         {
             dialog.PriceLabel.Text = "";
-            string none = dialog.UI.Engine.TranslateResourceString(GameTables.NoneText);
+            string none = dialog.UI.Engine.TranslateResourceString(GameText.NoneText);
             dialog.SpellNameLabel.Text = none;
             dialog.SpellClassLabel.Text = "";
             dialog.SpellCostLabel.Text = "";

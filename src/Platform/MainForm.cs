@@ -321,7 +321,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             UI.General.ReturnToTitle();
         }
 
-        VideoDialog.ApplyVideoSettings(UI.VideoDialog);
+        UI.VideoDialog.ApplyMode();
     }
 
     private int CursorIndex => FCursor == 9999 && UI.Engine.StrategicMap is not null ? UI.Engine.StrategicMap.Mouse.Cursor : FCursor;
@@ -512,7 +512,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             strategicMap.ExitGame(ExitGameMode.Terminate, (_, exited) => IsClosed |= exited);
             return IsClosed |= UI.Engine.StrategicMap.ExitPending;
         }
-        UI.ConfirmationDialog.Confirm(UI.Engine.TranslateResourceString(PlayerControl.ConfirmText), text: UI.Engine.TranslateResourceString(PopupWindows.QuitCombatText),
+        UI.ConfirmationDialog.Confirm(UI.Engine.TranslateResourceString(LobbyText.ConfirmText), text: UI.Engine.TranslateResourceString(PopupWindows.QuitCombatText),
             onConfirmed: UI.PopupWindows.SurrenderCombat);
         return false;
     }

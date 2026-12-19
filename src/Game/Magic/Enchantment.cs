@@ -33,10 +33,10 @@ public class Enchantment(CustomNode owner) : EngineObject(owner)
     }
 
     // Spells.PAS:1700
-    public virtual string GetName() => AbilityRules.TranslateResourceString(GetEngine(), S: s_undefinedText);
+    public virtual string GetName() => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.UndefinedText);
 
     // Spells.PAS:1702
-    public virtual string GetBinding() => AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.NoneText);
+    public virtual string GetBinding() => AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NoneText);
 
     // Spells.PAS:1734
     public virtual void SetUpkeep(int value)
@@ -122,6 +122,4 @@ public class Enchantment(CustomNode owner) : EngineObject(owner)
 
         return result > 90 ? 90 : result;
     }
-
-    private static readonly string s_undefinedText = "Undefined";
 }

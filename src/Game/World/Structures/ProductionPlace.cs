@@ -197,8 +197,8 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
                     ? GetPower() != 0 ? AbilityRules.TranslateResourceString(GetEngine(), S: GameText.GeneratingExtraPowerText) : "-"
                     : BaseIncome != 0
                         ? AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ProducingMerchandiseText)
-                        : AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.NoneText)
-                : LowerCase(AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.NoneText));
+                        : AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NoneText)
+                : LowerCase(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NoneText));
         }
         else
         {

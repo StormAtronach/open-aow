@@ -43,7 +43,7 @@ public class RebuildConstructionControl(CustomNode? owner) : ConstructionControl
         }
         else
         {
-            string structureLocal = AbilityRules.TranslateResourceString(GetEngine(), S: s_structureText);
+            string structureLocal = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StructureText);
             text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_rebuildFormat), arguments: [structureLocal]);
             gold = 0;
             days = 0;
@@ -75,7 +75,6 @@ public class RebuildConstructionControl(CustomNode? owner) : ConstructionControl
     public override int Id() => 1;
 
     private static readonly string s_rebuildFormat = "Rebuild %s";
-    private static readonly string s_structureText = "Structure";
     private static readonly string s_noRazedStructuresText = "No razed structure found";
 
 }

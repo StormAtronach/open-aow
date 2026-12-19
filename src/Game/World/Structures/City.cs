@@ -665,7 +665,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         bool result = base.ValidateMap(messages);
         if (CompareText(b: AbilityRules.TranslateResourceString(GetEngine(), S: s_noNameText), a: Name) == 0 || IsEmpty(Name))
         {
-            _ = messages.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: s_cityWarningText)}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_noNameSpecifiedText)}");
+            _ = messages.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WarningText)}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_noNameSpecifiedText)}");
             return false;
         }
 
@@ -1192,12 +1192,12 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         _ = list.Add(Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_upgradeLevelFormat), args: [UpgradeLevel.ToString(CultureInfo.InvariantCulture)]));
         if (WallType == 1)
         {
-            _ = list.Add(AbilityRules.TranslateResourceString(GetEngine(), S: s_cityWoodenWallText));
+            _ = list.Add(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WoodenWallText));
         }
 
         if (WallType == 2)
         {
-            _ = list.Add(AbilityRules.TranslateResourceString(GetEngine(), S: s_cityStoneWallText));
+            _ = list.Add(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneWallText));
         }
 
         if (Enchantments.Contains(CityEnchantmentIds.FountainOfLife))
@@ -2521,9 +2521,6 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     private static ReadOnlySpan<byte> WoodWallPrices => [20, 40, 60, 80];
     private static ReadOnlySpan<byte> StoneWallPrices => [20, 40, 60, 80];
 
-    private static readonly string s_cityWarningText = "Warning";
-    private static readonly string s_cityWoodenWallText = "Wooden Wall";
-    private static readonly string s_cityStoneWallText = "Stone Wall";
     private static City s_sortingCity;
 
     private static bool RaceInCity(int race, PlayerId? player, StrategicMap strategicMap)

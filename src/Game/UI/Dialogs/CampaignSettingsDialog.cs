@@ -50,5 +50,5 @@ public sealed partial class CampaignSettingsDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignSettings.pas:66
     public void CancelBtnClick() => Window.Visible = false;
 
-    private static readonly ImmutableArray<string> s_campaignDifficultyLevelTexts = ["Easy", "Normal", "Hard"];
+    private static readonly ImmutableArray<string> s_campaignDifficultyLevelTexts = ["Easy", GameTables.NormalText, "Hard"];
 }

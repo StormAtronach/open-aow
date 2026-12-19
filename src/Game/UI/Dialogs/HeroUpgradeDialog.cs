@@ -524,7 +524,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
             Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (ability is not null)
             {
-                InfoBanner.SetInfoBanner(caption: ability.GetName(null), banner: UI.InfoBanner, description: ability.Description);
+                UI.InfoBanner.ShowInfo(ability.GetName(null), description: ability.Description);
             }
         }
     }
@@ -538,7 +538,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
             Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (ability is not null)
             {
-                InfoBanner.SetInfoBanner(caption: ability.GetName(null), banner: UI.InfoBanner, description: ability.Description);
+                UI.InfoBanner.ShowInfo(ability.GetName(null), description: ability.Description);
             }
         }
     }
@@ -568,12 +568,12 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
             dialog.LevelLabel.Text = $"{levelText} {level.ToString(CultureInfo.InvariantCulture)}";
             if (dialog._referencedHero.NewLevel - dialog._referencedHero.OldLevel > 1)
             {
-                string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(ScenarioText.MadeLevelsFormat), arguments: [dialog._hero.HeroName, (dialog._referencedHero.NewLevel - dialog._referencedHero.OldLevel)]);
+                string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.MadeLevelsFormat), arguments: [dialog._hero.HeroName, (dialog._referencedHero.NewLevel - dialog._referencedHero.OldLevel)]);
                 dialog.HeaderLabel.Text = $"{format}!";
             }
             else
             {
-                string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(ScenarioText.MadeLevelFormat), arguments: [dialog._hero.HeroName]);
+                string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.MadeLevelFormat), arguments: [dialog._hero.HeroName]);
                 dialog.HeaderLabel.Text = $"{format}!";
             }
 

@@ -1224,7 +1224,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         }
         else
         {
-            return AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.IndependentsText);
+            return AbilityRules.TranslateResourceString(GetEngine(), S: GameText.IndependentsText);
         }
 
         return result;
@@ -2101,7 +2101,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             return AbilityRules.Format(AbilityRules.TranslateResourceString(action.GetEngine(), S: s_sendMessageFormat), arguments: [name]);
         }
 
-        public override string LogText(DiplomaticAction action) => AbilityRules.TranslateResourceString(action.GetEngine(), S: GameText.DiplomaticMessageText);
+        public override string LogText(DiplomaticAction action) => AbilityRules.TranslateResourceString(action.GetEngine(), S: GameText.MessageText);
 
         public override void Sent(DiplomaticAction action) => Deliver(action);
 

@@ -424,7 +424,7 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                                     int random = PresentationRandom.Draw(10);
                                     double mathPI = Math.PI;
                                     Point3DList path6 = effect.Path;
-                                    EffectPaths.MakeArcPathXY(Round((double)Math.Cos((double)(((i * 12) + (Frame * 5)) * mathPI) / 180) * (radiusX + PresentationRandom.Draw(10))).TruncateToInt16(), (Round((double)sin * (radiusY + random)) / 2).TruncateToInt16(), 0, -150, stepSize: 100, height: 10, list: path6);
+                                    EffectPaths.MakeArcPathXY(Round((double)Math.Cos((double)(((i * 12) + (Frame * 5)) * mathPI) / 180) * (radiusX + PresentationRandom.Draw(10))).TruncateToInt16(), (Round((double)sin * (radiusY + random)) / 2).TruncateToInt16(), 0, -150, stepSize: 10, height: 100, list: path6);
                                     effect.Path = path6;
                                     for (int j = 0, last = effect.Path.Count - 1; j <= last; j++)
                                     {
@@ -526,7 +526,7 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
         catch (Exception error)
         {
             HostLog.CaughtFailureAtSite(Logger, error: error, text: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}");
-            _ = MessageBox(0, text: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}", caption: "Error during NewFrame", flags: 0);
+            _ = MessageBox(0, text: "Error during NewFrame", caption: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}", flags: 0);
         }
     }
 }

@@ -1,13 +1,7 @@
 #nullable disable warnings
 // Translated from AoWTitleScene.pas.
-using Aow.Formats;
-
-using Aow.Game.Audio;
-
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-
-using Aow.Game.Host;
 
 using Aow.Game.Magic.Abilities;
 
@@ -16,7 +10,6 @@ using Aow.Game.UI.Windows;
 using Aow.Graphics;
 
 using Aow.Rtl;
-using static Aow.Rtl.DelphiPaths;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -625,123 +618,5 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         dialog.Fade = -1;
         dialog.FactionPanel.ImageLibraryIndexTexture = 0;
         dialog.SelectionFlags[0] = 0;
-    }
-
-    private static void HideGameWindows(General controller)
-    {
-        if (!controller.WindowsHidden)
-        {
-            controller.WindowsHidden = true;
-            controller.InfoVisible = controller.UI.PlayerInfoWindow.MainWindow.Visible;
-            controller.RealmVisible = controller.UI.RealmWindow.Window.Visible;
-            controller.MagicVisible = controller.UI.MagicWindow.Window.Visible;
-            controller.UnitVisible = controller.UI.ControlWindow.MainWindow.Visible;
-            controller.TargetVisible = controller.UI.ChatWindow.MainWindow.Visible;
-            controller.ScannerVisible = controller.UI.ScannerWindow.MainWindow.Visible;
-            controller.ControlVisible = controller.UI.UnitWindow.MainWindow.Visible;
-            controller.ChatVisible = controller.UI.InfoWindow.MainWindow.Visible;
-            controller.MapVisible = controller.UI.MapWindow.MainWindow.Visible;
-            for (int i = 0, last = controller.UI.General.Manager.Children.Count - 1; i <= last; i++)
-            {
-                if (controller.UI.General.Manager.Children[i] != controller.UI.TaskBar.TaskWindow)
-                {
-                    controller.UI.General.Manager.Children[i].Visible = false;
-                }
-            }
-        }
-    }
-
-    private static bool LoadGame(General controller, string fileName)
-    {
-        if (controller.UI.Engine.StrategicMap is not null)
-        {
-            controller.UI.Engine.CloseHsm(null);
-        }
-
-        string loading = controller.UI.Engine.TranslateResourceString(s_loadingText);
-        string fileNameLocal = ExtractFileName(fileName);
-        controller.UI.ProgressDialog.TitleLabel.Text = $"{loading}: {fileNameLocal}...";
-        controller.UI.ProgressDialog.StatusLabel.Text = "";
-        controller.UI.ProgressDialog.ProgressBar.Position = 0;
-        controller.UI.ProgressDialog.ProgressBar.Max = 100;
-        controller.UI.ProgressDialog.Window.Visible = true;
-        if (!controller.UI.TitleScene.Window.Visible)
-        {
-            controller.Manager.OverlayPriority = 5_000;
-        }
-
-        _ = AudioHost.SongPlayer.Stop(false);
-        AudioHost.SongPlayer.Songs.Clear();
-        _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
-        bool loaded = false;
-        _ = DroppedObjectReport.Load(controller.UI, fileName: fileName, load: dropped =>
-        {
-            controller.UI.Engine.LoadHsm(fileName, edit: false, progress: (_, message, progression) => controller.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
-            if (controller.UI.Engine.Demo && controller.UI.Engine.StrategicMap is not null && !controller.UI.Engine.StrategicMap.ShowAllPlayers)
-            {
-                CloseGame(controller);
-            }
-
-            loaded = controller.UI.Engine.StrategicMap is not null;
-            controller.Manager.OverlayPriority = 0;
-            controller.UI.ProgressDialog.Window.Visible = false;
-        });
-        return loaded;
-    }
-
-    // The tutorial button reaches the one game start. AoW.exe has one StartGame, at 0x454D2C.
-    private static void StartGame(General controller) => General.StartGame(controller);
-
-    private static void CloseGame(General controller)
-    {
-        controller.UI.Engine.CloseHsm(null);
-        controller.UI.Engine.CloseCampaign();
-        controller.UI.ScannerWindow.Scanner.SetMap(null);
-        controller.UI.CombatScanner.Scanner.SetMap(null);
-        _ = AudioHost.SongPlayer.Stop(false);
-        AudioHost.SongPlayer.Songs.Clear();
-        _ = RtlHost.Files.SetCurrentDirectory(controller.UI.Engine.StartupDirectory);
-        HideGameWindows(controller.UI.General);
-        controller.UI.TaskBar.TaskWindow.Visible = false;
-        controller.UI.TitleWindow.MainWindow.Visible = false;
-        controller.UI.TitleScene.ResetScene();
-        controller.UI.TitleScene.ShowScene(true);
-    }
-
-    private static readonly string s_loadingText = "Loading";
-
-    internal static void ShowTitleScene(TitleScene scene, bool music)
-    {
-        if (music)
-        {
-            bool condition = AudioHost.SongPlayer.CurrentIndex == -1;
-            if (!condition)
-            {
-                int count = AudioHost.SongPlayer.Songs.Count;
-                condition = AudioHost.SongPlayer.CurrentIndex >= count;
-            }
-
-            if (condition || AudioHost.SongPlayer.Songs[AudioHost.SongPlayer.CurrentIndex] != "SONGS\\TITLE.IT")
-            {
-                AudioHost.SongPlayer.Songs.Clear();
-                _ = AudioHost.SongPlayer.Songs.Add("SONGS\\TITLE.IT");
-                _ = AudioHost.SongPlayer.Play(0);
-            }
-        }
-
-        scene.UI.General.Manager.OverlayPriority = 0;
-        scene.TitleSceneImages.LoadDiscardableImageData();
-        scene.UI.VideoDialog.SetSceneSize(640, H: 480);
-        VideoDialog.SetVideoMode(scene.UI.VideoDialog, fullScreen: VideoDialog.ScreenMode.Title);
-        scene.UI.VideoDialog.ApplyMode();
-        GameHost.MainForm.Display.FrameRate = 30;
-        GameHost.MainForm.DisplayController.UseVerticalBlank = true;
-        scene._redrawBackground = true;
-        scene._pressedButton = -1;
-        scene._hoverButton = -1;
-        scene._font = scene.UI.Fonts.Age15WhiteOnGrey;
-        scene._creditsFont = scene.UI.Fonts.Age15WhiteOnGrey;
-        scene.Window.WindowManager.SetImageLibraryIndex(4);
-        scene.Window.Visible = true;
     }
 }

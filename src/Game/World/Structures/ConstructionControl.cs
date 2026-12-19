@@ -23,7 +23,7 @@ public class ConstructionControl(CustomNode owner) : EngineObject(owner)
         GetInfo(troop, text: out _, out int gold, days: out _);
         if (GetEngine().StrategicMap.Players.GetPlayers(troop.Player).Gems < gold)
         {
-            reason = AbilityRules.TranslateResourceString(GetEngine(), S: s_notEnoughGoldText);
+            reason = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NotEnoughGoldText);
             return false;
         }
         else
@@ -37,7 +37,5 @@ public class ConstructionControl(CustomNode owner) : EngineObject(owner)
 
     // AoWAb.PAS:5517
     public virtual int Id() => 0;
-
-    private static readonly string s_notEnoughGoldText = "Not enough gold.";
 
 }

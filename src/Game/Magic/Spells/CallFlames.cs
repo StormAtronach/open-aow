@@ -13,7 +13,7 @@ public class CallFlames : CombatSpell
     // CombatSpells.pas:1421
     public CallFlames(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.CallFlames)
     {
-        SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_callFlamesText);
+        SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CallFlamesText);
         SpellCombatInfo spellCombatInfo = CombatInfo;
         spellCombatInfo.Attack = 9;
         spellCombatInfo.Damage = 3;
@@ -26,6 +26,4 @@ public class CallFlames : CombatSpell
     }
 
     public override StrikeTargets StrikeReach => StrikeTargets.Units | StrikeTargets.WoodenWalls | StrikeTargets.Structures | StrikeTargets.Terrain;
-
-    private static readonly string s_callFlamesText = "Call Flames";
 }

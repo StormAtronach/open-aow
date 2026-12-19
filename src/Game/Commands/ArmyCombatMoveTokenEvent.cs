@@ -279,13 +279,13 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                 built.DialogStyle = NewTurnEventLogDialogStyles.None;
                 if (strategicMap.CurrentPlayer == PlayerId.Independent)
                 {
-                    built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: s_independentsAreMovingText);
+                    built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.IndependentsAreMovingText);
                 }
                 else
                 {
                     StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                     string name = engineStrategicMap.Players.GetPlayers(engineStrategicMap.CurrentPlayer).GetName();
-                    built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_playerIsMovingFormat), arguments: [name]);
+                    built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.PlayerIsMovingFormat), arguments: [name]);
                 }
             });
         RefCountedInitialization.HandOffAndRelease(log, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate: true, done: null));
@@ -817,8 +817,6 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
         return MoveStatus.Done;
     }
 
-    private static readonly string s_independentsAreMovingText = "Independents are moving";
-    private static readonly string s_playerIsMovingFormat = "%s is moving";
     private static readonly string s_youAreBeingAttackedText = "You're being attacked!";
 
     private static void DistributeCombatEvent(CombatLogbook? logbook, bool execute)

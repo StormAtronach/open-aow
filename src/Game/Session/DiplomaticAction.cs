@@ -217,13 +217,13 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
             else
             {
                 result = false;
-                errorText = AbilityRules.TranslateResourceString(GetEngine(), S: s_notEnoughManaText);
+                errorText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NotEnoughManaText);
             }
         }
         else
         {
             result = false;
-            errorText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TributeNotEnoughGoldText);
+            errorText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NotEnoughGoldText);
         }
 
         return result;
@@ -340,8 +340,6 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
             });
         }
     }
-
-    private static readonly string s_notEnoughManaText = "Not enough mana.";
 
     private static void RetrieveDefaultDiplomaticActionMessage(PlayerId? source, PlayerId? target, int other, DiplomaticProposal proposal, DiplomaticActionReaction reaction, DelphiStringCollection text, GameEngine? engine)
     {

@@ -236,7 +236,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 CityButton2.Visible = false;
                 PreviousCityButton.Visible = !CityButton2.Visible;
                 NextCityButton.Visible = !CityButton2.Visible;
-                string exit = UI.Engine.TranslateResourceString(GameText.ExitText);
+                string exit = UI.Engine.TranslateResourceString(LayerText.ExitText);
                 CityButton3.Text = exit;
                 QueueList.Selected = -1;
                 LeftPillar.Visible = true;
@@ -1411,7 +1411,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
             if (a is not null)
             {
-                InfoBanner.SetInfoBanner(caption: a.GetName(null), banner: UI.InfoBanner, description: a.Description);
+                UI.InfoBanner.ShowInfo(a.GetName(null), description: a.Description);
             }
         }
     }
@@ -1493,5 +1493,5 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     private static readonly string s_relationMinusFormat = "%s Relation %d";
     private static readonly string s_relationPlusFormat = "%s Relation +%d";
 
-    internal static ImmutableArray<string> CivilStatusTexts { get; } = ["Unruly", "Unrest", "Stable", "Content", "Cheerful", "Oppressed", "Slavery"];
+    internal static ImmutableArray<string> CivilStatusTexts { get; } = [LayerText.UnrulyText, LayerText.UnrestText, LayerText.StableText, LayerText.ContentText, LayerText.CheerfulText, "Oppressed", "Enslaved"];
 }

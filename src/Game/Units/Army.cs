@@ -1084,7 +1084,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                 {
                     level = unitLevel;
                     sourceName = troop.GetAbilityOwner(AbilityId.Leadership).GetOwnerName();
-                    if (sourceName == AbilityRules.TranslateResourceString(GetEngine(), S: s_armyInherentText))
+                    if (sourceName == AbilityRules.TranslateResourceString(GetEngine(), S: GameText.InherentText))
                     {
                         sourceName = troop.GetName();
                     }
@@ -2795,7 +2795,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                             log.ArmyView.Setup(this, selection);
                             log.Selection = 255;
                             log.Description = "";
-                            log.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_partyJoinText);
+                            log.Title = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.PartyJoinText);
                             log.Triggers = ExecuteTriggers.User;
                             Hero? hero = Hero(selection, types: HeroTypes.Hero);
                             if (hero is null)
@@ -3232,7 +3232,6 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     private static readonly string s_unitsDrownText = "Units Drowned";
     private static readonly string s_unitsBurnedText = "Units Burned";
     private static readonly string s_unitsCrushedText = "Units Crushed";
-    private static readonly string s_armyInherentText = "Inherent";
     private static readonly string s_desertionText = "Desertion";
     private static readonly string s_leaderOfPartyStepsForwardText = "The leader of the party steps forward";
     private static readonly string s_oneUnitDesertedText = "1 unit deserted";
@@ -3244,7 +3243,6 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     private static readonly string s_desertUnitLowMoraleSplitText = "Lacking faith, this one abandons your ranks";
     private static readonly string s_desertUnitsLowMoraleSplitText = "Troubled and weary, these abandon your ranks.";
     private static readonly string s_partyJoinHeaderText = "The leader of the party steps forward:";
-    private static readonly string s_partyJoinText = "Party Join";
     private static readonly string s_oneUnitJoinedText = "1 unit joined";
     private static readonly string s_unitJoinedForcesFormat = "A unit joined the forces of %s";
     private static readonly string s_unitsJoinedFormat = "%s units joined";

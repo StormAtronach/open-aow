@@ -638,7 +638,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
             int raceIndex;
             if (combat.CombatData.Players.GetPlayers(combat.CombatData.AttackerPlayer).Player == 0)
             {
-                string independents = dialog.UI.Engine.TranslateResourceString(ScenarioText.IndependentsText);
+                string independents = dialog.UI.Engine.TranslateResourceString(GameText.IndependentsText);
                 dialog.LeftSideLabel.Text = independents;
             }
             else
@@ -651,7 +651,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
 
             if (combat.CombatData.Players.GetPlayers(combat.CombatData.DefenderPlayer).Player == 0)
             {
-                string independents = dialog.UI.Engine.TranslateResourceString(ScenarioText.IndependentsText);
+                string independents = dialog.UI.Engine.TranslateResourceString(GameText.IndependentsText);
                 dialog.RightSideLabel.Text = independents;
             }
             else

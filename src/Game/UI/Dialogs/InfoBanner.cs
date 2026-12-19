@@ -27,11 +27,4 @@ public sealed partial class InfoBanner(UIContext ui) : UIModule(ui)
             BannerMenu.Visible = false;
         }
     }
-
-    internal static void SetInfoBanner(InfoBanner banner, string caption, DelphiStringCollection description)
-    {
-        banner.HeaderLabel.Text = caption;
-        string text = description.Text;
-        banner.InfoMemo.Items.Text = text;
-    }
 }

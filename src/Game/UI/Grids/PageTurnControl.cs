@@ -486,15 +486,26 @@ public sealed class PageTurnControl
         }
     }
 
-    private static void BlitColumn(ReadOnlySpan<byte> sourceMemory, int source, int sourcePitch, Span<byte> destinationMemory, int destination, int destinationPitch, int height)
+    // PageTurnCtrl.pas BltColumn at 5580ACC8. Height is unsigned, so a count of 0 still copies one pixel.
+    // BlitVerticalScanLine is the only caller. It calls this only when height is positive (PageTurnControl.cs:107, PageTurnCtrl.pas:160).
+    // The pair loop and the trailing pixel write the same words. One copy site is what the layout census allows.
+    // Internal so a test can pass height 0 and record the routine. The zero case is not a frame the game draws.
+    internal static void BlitColumn(ReadOnlySpan<byte> sourceMemory, int source, int sourcePitch, Span<byte> destinationMemory, int destination, int destinationPitch, int height)
     {
-        while (height > 0)
+        uint count = (uint)height;
+        if (count == 0)
         {
-            ushort number = MemoryMarshal.Read<ushort>(sourceMemory.Slice(source, length: 2));
-            MemoryMarshal.Write(destinationMemory.Slice(destination, length: 2), value: in number);
+            count = 1;
+        }
+
+        do
+        {
+            ushort pixel = MemoryMarshal.Read<ushort>(sourceMemory.Slice(source, length: 2));
+            MemoryMarshal.Write(destinationMemory.Slice(destination, length: 2), value: in pixel);
             source += sourcePitch;
             destination += destinationPitch;
-            height--;
+            count--;
         }
+        while (count != 0);
     }
 }

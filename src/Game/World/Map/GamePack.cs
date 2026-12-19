@@ -133,7 +133,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         _ = OverlayTypes.Add(lightVegetation);
         string solid = AbilityRules.TranslateResourceString(GetEngine(), S: s_solidText);
         _ = OverlayTypes.Add(solid);
-        string none = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.NoneText);
+        string none = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NoneText);
         _ = DecorationTypes.Add(none);
         string rocks = AbilityRules.TranslateResourceString(GetEngine(), S: s_rocksText);
         _ = DecorationTypes.Add(rocks);
