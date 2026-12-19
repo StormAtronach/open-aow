@@ -486,12 +486,18 @@ variable is unset, a test that reads the game root says that it is unset. A test
 only a played save does not read the game root.
 
 A gate is one of two kinds. An exact list names the files of one load whose open set is
-fixed, and a log of that load shape proves the list. The manifest names every file shipped
-with the GOG v1.36 reference install. An engine load of a save, a scenario, a campaign or
-a tactical map, a child process that runs such a load, and a main-form start whose settings
-or frames go past a logged run, all gate on the manifest. The opens of those loads depend
-on the data, so one run does not close the list. A test on the manifest does not also name
-a shorter file list.
+fixed, and a log of that load shape proves the list. The manifest names the game content
+of the GOG v1.36 reference install. Install-time files of the installer stay out of it,
+and so do the files of the GOG store package: the launcher, the compatibility copy of
+the game executable and the Visual C runtime folder (named as GOG additions in the
+recovery project's binary inventory), the `goggame` store metadata files, the GOG
+installer's registry script (`regs.cmd`, written for Vista and later `reg.exe`) and the
+2010 quick-start PDF (`QuickStart.pdf`). An install made by extracting the GOG installer
+passes the gate, and so does an install that lacks the store package. An engine load of
+a save, a scenario, a campaign or a tactical map, a child process that runs such a load,
+and a main-form start whose settings or frames go past a logged run, all gate on the
+manifest. The opens of those loads depend on the data, so one run does not close the
+list. A test on the manifest does not also name a shorter file list.
 
 A skip names the missing file or directory. A manifest skip lists every missing shipped
 file, or the first ten and the count when more are missing, and it names the root. An
