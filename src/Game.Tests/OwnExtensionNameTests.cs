@@ -20,29 +20,100 @@ public sealed class OwnExtensionNameTests : IDisposable
     private readonly Action<FileLogRecord>? _previousLog = FileBoundary.Log;
     private readonly bool _previousOwn = RtlHost.WritesOwnExtensions;
     private readonly List<FileLogRecord> _log = [];
+    private readonly ConstructionUndo _undo = new();
 
     // The shipped hosts write own extensions.
     public OwnExtensionNameTests()
+        : this(static _ => { })
     {
-        RtlHost.WritesOwnExtensions = true;
-        foreach (string? name in new[] { "Save", "User", "EmailIn" })
+    }
+
+    // The step runs at each point of construction that can throw, so a fact can throw there.
+    // Each write records its undo at once, and the previews clear after the last point that
+    // can throw.
+    internal OwnExtensionNameTests(Action<string> step)
+    {
+        try
         {
-            _ = Directory.CreateDirectory(Path.Combine(_directory, "root", name));
+            RtlHost.WritesOwnExtensions = true;
+            _undo.Keep(() => RtlHost.WritesOwnExtensions = _previousOwn);
+            step("own extensions");
+            _undo.Keep(DeleteDirectory);
+            foreach (string? name in new[] { "Save", "User", "EmailIn" })
+            {
+                _ = Directory.CreateDirectory(Path.Combine(_directory, "root", name));
+            }
+
+            _ = Directory.CreateDirectory(Path.Combine(_directory, "user"));
+            step("directories");
+            Install();
+            _undo.Keep(() => RtlHost.Files = _previous);
+            step("install");
+            FileBoundary.Log = _log.Add;
+            _undo.Keep(() => FileBoundary.Log = _previousLog);
+            step("log");
+        }
+        catch
+        {
+            ConstructionUndo.Call(_undo.Dispose);
+            throw;
         }
 
-        _ = Directory.CreateDirectory(Path.Combine(_directory, "user"));
-        Install();
-        FileBoundary.Log = _log.Add;
         FileBoundary.Previews.Clear();
+    }
+
+    // A throw at any point of construction leaves the file service, the own extension switch,
+    // the file log, the previews and the temporary directory as they were.
+    [Theory]
+    [InlineData("own extensions")]
+    [InlineData("directories")]
+    [InlineData("install")]
+    [InlineData("log")]
+    public void AThrowInConstructionRestoresTheFileState(string failingStep)
+    {
+        IFileSystem files = RtlHost.Files;
+        Action<FileLogRecord>? log = FileBoundary.Log;
+        bool own = RtlHost.WritesOwnExtensions;
+        int previewCount = FileBoundary.Previews.Count;
+        RtlHost.WritesOwnExtensions = false;
+        try
+        {
+            _ = Assert.Throws<InvalidOperationException>(() => new OwnExtensionNameTests(step =>
+            {
+                if (step == failingStep)
+                {
+                    throw new InvalidOperationException("Construction fails at " + step + ".");
+                }
+            }));
+            Assert.Same(files, RtlHost.Files);
+            Assert.Same(log, FileBoundary.Log);
+            Assert.False(RtlHost.WritesOwnExtensions);
+            Assert.Equal(previewCount, FileBoundary.Previews.Count);
+        }
+        finally
+        {
+            RtlHost.WritesOwnExtensions = own;
+        }
     }
 
     public void Dispose()
     {
-        RtlHost.Files = _previous;
-        RtlHost.WritesOwnExtensions = _previousOwn;
-        FileBoundary.Log = _previousLog;
-        FileBoundary.Previews.Clear();
-        Directory.Delete(_directory, recursive: true);
+        try
+        {
+            _undo.Dispose();
+        }
+        finally
+        {
+            FileBoundary.Previews.Clear();
+        }
+    }
+
+    private void DeleteDirectory()
+    {
+        if (Directory.Exists(_directory))
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
     }
 
     // The layered file service caches its listings, so a case installs it again after it writes

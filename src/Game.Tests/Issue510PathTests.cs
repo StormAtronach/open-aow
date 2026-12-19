@@ -98,9 +98,9 @@ public sealed class Issue510PathTests
         Assert.Equal(-1, scope.PlayerAt(0).PlayerRace);
         IFileSystem previous = RtlHost.Files;
         TokenLogFiles files = new(previous);
-        RtlHost.Files = files;
         try
         {
+            RtlHost.Files = files;
             scope.Map.StartTokenEventLogging();
         }
         finally
@@ -318,39 +318,58 @@ public sealed class Issue510PathTests
         private readonly bool _previousAutoSave = EngineFixture.Engine.Registry.GetAutoSave();
         private readonly SoundSystem? _previousSound = AudioHost.SoundSystem;
 
+        private readonly ConstructionUndo _undo = new();
+
         public QuietStart()
         {
-            AudioHost.SoundSystem = null;
-            EngineFixture.Engine.Registry.SetAutoSave(false);
+            try
+            {
+                AudioHost.SoundSystem = null;
+                _undo.Keep(() => AudioHost.SoundSystem = _previousSound);
+                EngineFixture.Engine.Registry.SetAutoSave(false);
+                _undo.Keep(() => EngineFixture.Engine.Registry.SetAutoSave(_previousAutoSave));
+            }
+            catch
+            {
+                _undo.Dispose();
+                throw;
+            }
         }
 
-        public void Dispose()
-        {
-            AudioHost.SoundSystem = _previousSound;
-            EngineFixture.Engine.Registry.SetAutoSave(_previousAutoSave);
-        }
+        public void Dispose() => _undo.Dispose();
     }
 
     private sealed class SeatScope : IDisposable
     {
         private readonly IDisposable _restore;
         private readonly LocalPlayerCommunicationControl _communication;
+        private readonly ConstructionUndo _undo = new();
 
         public SeatScope(PlayMode playMode)
         {
-            Map = new StrategicMap(null, holder: EngineFixture.Engine);
-            _restore = EngineFixture.UseMap(Map);
-            Map.MapContainer = new MapContainer(null) { Holder = EngineFixture.Engine };
-            _communication = new LocalPlayerCommunicationControl(EngineFixture.Engine);
-            _communication.Setup(Map.Players.Count);
-            for (int i = 0; i < Map.Players.Count; i++)
+            try
             {
-                _communication.SetConnectionMode(mode: ConnectionMode.Global, index: PlayerId.FromInt32(i));
-            }
+                Map = new StrategicMap(null, holder: EngineFixture.Engine);
+                _restore = EngineFixture.UseMap(Map);
+                _undo.Keep(() => _restore.Dispose());
+                Map.MapContainer = new MapContainer(null) { Holder = EngineFixture.Engine };
+                _communication = new LocalPlayerCommunicationControl(EngineFixture.Engine);
+                _communication.Setup(Map.Players.Count);
+                for (int i = 0; i < Map.Players.Count; i++)
+                {
+                    _communication.SetConnectionMode(mode: ConnectionMode.Global, index: PlayerId.FromInt32(i));
+                }
 
-            _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(_communication);
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
-            Map.SetupPlayerControl(playMode, connection: PlayerConnectionType.Local);
+                _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(_communication);
+                _undo.Keep(() => _communication.Release());
+                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.SetupPlayerControl(playMode, connection: PlayerConnectionType.Local);
+            }
+            catch
+            {
+                _undo.Dispose();
+                throw;
+            }
         }
 
         public StrategicMap Map { get; }
@@ -371,8 +390,7 @@ public sealed class Issue510PathTests
 
         public void Dispose()
         {
-            _communication.Release();
-            _restore.Dispose();
+            _undo.Dispose();
             Map.Dispose();
         }
     }
@@ -381,26 +399,36 @@ public sealed class Issue510PathTests
     {
         private readonly IDisposable _restore;
         private readonly LocalPlayerCommunicationControl _communication;
+        private readonly ConstructionUndo _undo = new();
 
         public DriveScope(byte playerCount = 2)
         {
-            Map = new StrategicMap(null, holder: EngineFixture.Engine);
-            _restore = EngineFixture.UseMap(Map);
-            if (playerCount != 2)
+            try
             {
-                Map.Players.SetNumberOfPlayers(playerCount);
-            }
+                Map = new StrategicMap(null, holder: EngineFixture.Engine);
+                _restore = EngineFixture.UseMap(Map);
+                _undo.Keep(() => _restore.Dispose());
+                if (playerCount != 2)
+                {
+                    Map.Players.SetNumberOfPlayers(playerCount);
+                }
 
-            _communication = new LocalPlayerCommunicationControl(EngineFixture.Engine);
-            _communication.Setup(Map.Players.Count);
-            for (int i = 0; i < Map.Players.Count; i++)
+                _communication = new LocalPlayerCommunicationControl(EngineFixture.Engine);
+                _communication.Setup(Map.Players.Count);
+                for (int i = 0; i < Map.Players.Count; i++)
+                {
+                    _communication.SetConnectionMode(mode: ConnectionMode.Global, index: PlayerId.FromInt32(i));
+                }
+
+                _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(_communication);
+                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+            }
+            catch
             {
-                _communication.SetConnectionMode(mode: ConnectionMode.Global, index: PlayerId.FromInt32(i));
+                _undo.Dispose();
+                throw;
             }
-
-            _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(_communication);
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
-            Map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
         }
 
         public StrategicMap Map { get; }
@@ -423,7 +451,7 @@ public sealed class Issue510PathTests
 
         public void Dispose()
         {
-            _restore.Dispose();
+            _undo.Dispose();
             Map.Dispose();
         }
     }

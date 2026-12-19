@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using Aow.Engine.Nodes;
@@ -232,18 +231,17 @@ public sealed class PreparedUnitSpellCastTests
             }
 
             List<string> failures = [];
-            TraceListener[] saved = new TraceListener[Trace.Listeners.Count];
-            Trace.Listeners.CopyTo(saved, index: 0);
-            RecordingTraceListener.Install(record: failures.Add);
             Action<string> previousMessage = LegacyApplication.MessageHandler;
             string? hostMessage = null;
-            LegacyApplication.MessageHandler = message => hostMessage = message;
             string? shown = null;
             Map.ShowingMessage += (_, args) => shown = args.Info.Text;
             bool previousChecks = InvariantChecks.IsEnabled;
-            InvariantChecks.IsEnabled = false;
+            IDisposable? listeners = null;
             try
             {
+                LegacyApplication.MessageHandler = message => hostMessage = message;
+                InvariantChecks.IsEnabled = false;
+                listeners = TraceListenerRestore.Install(failures.Add);
                 ExecuteResult result = spellEvent.Execute(executor);
                 string? problem = failures.Count == 0 ? hostMessage ?? shown : string.Join(separator: "\n", values: failures);
                 string detail = " targets=" + spellEvent.TargetUnitIds.Count.ToString(CultureInfo.InvariantCulture)
@@ -254,8 +252,7 @@ public sealed class PreparedUnitSpellCastTests
             {
                 InvariantChecks.IsEnabled = previousChecks;
                 LegacyApplication.MessageHandler = previousMessage;
-                Trace.Listeners.Clear();
-                Trace.Listeners.AddRange(saved);
+                listeners?.Dispose();
             }
         }
 
@@ -753,12 +750,12 @@ public sealed class PreparedUnitSpellCastTests
     private static string SpellEntryCost(PreparedCast prepared)
     {
         Action<string> previousMessage = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = static _ => { };
         string previousImagePath = ImageLibraries.BaseImageLibraryPath;
-        ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
         using UIContext ui = new(EngineFixture.Engine);
         try
         {
+            LegacyApplication.MessageHandler = static _ => { };
+            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
             LayoutSession session = new();
             _ = ui.Load(session, module: new UIGraphics());
             _ = ui.Load(session, module: new UIFonts());
@@ -827,9 +824,7 @@ public sealed class PreparedUnitSpellCastTests
         bool loseAirDoubling = false)
     {
         Action<string> previousMessage = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = static _ => { };
         string previousImagePath = ImageLibraries.BaseImageLibraryPath;
-        ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
         using PreparedCast prepared = PreparedCast.Channel(baseManaCost, doubleAir: doubleAir);
         if (loseAirDoubling)
         {
@@ -845,6 +840,8 @@ public sealed class PreparedUnitSpellCastTests
         CastUnitSpellDialog? dialog = null;
         try
         {
+            LegacyApplication.MessageHandler = static _ => { };
+            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
             LayoutSession session = new();
             _ = ui.Load(session, module: new UIGraphics());
             _ = ui.Load(session, module: new UIFonts());

@@ -263,10 +263,10 @@ public sealed class DroppedObjectReportTests
         {
             string previousImagePath = ImageLibraries.BaseImageLibraryPath;
             Action<string> previousMessage = LegacyApplication.MessageHandler;
-            LegacyApplication.MessageHandler = static _ => { };
-            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
             try
             {
+                LegacyApplication.MessageHandler = static _ => { };
+                ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
                 LayoutSession session = new();
                 _ = UI.Load(session, module: new UIGraphics());
                 _ = UI.Load(session, module: new UIFonts());
@@ -346,16 +346,16 @@ public sealed class DroppedObjectReportTests
             _resources = new UnitResourceList(null) { Holder = Engine };
             UnitResource resource = new(null) { Holder = Engine };
             resource.SetArrayOwner(_resources, index: 73);
-            Engine.GamePack.UnitResources = _resources;
-            _isRegistered = !Engine.ClassTable.ContainsKey(CampaignClass.ClassId);
-            if (_isRegistered)
-            {
-                Engine.RegisterEngineClasses([CampaignClass]);
-            }
-
             Saved = "";
             try
             {
+                Engine.GamePack.UnitResources = _resources;
+                _isRegistered = !Engine.ClassTable.ContainsKey(CampaignClass.ClassId);
+                if (_isRegistered)
+                {
+                    Engine.RegisterEngineClasses([CampaignClass]);
+                }
+
                 Engine.NewCampaign(CampaignClass.ClassId);
                 WorldMapCampaign? campaign = Engine.Campaign;
                 Assert.NotNull(campaign);
@@ -377,7 +377,7 @@ public sealed class DroppedObjectReportTests
             }
             catch
             {
-                Dispose();
+                ConstructionUndo.Call(Dispose);
                 throw;
             }
         }

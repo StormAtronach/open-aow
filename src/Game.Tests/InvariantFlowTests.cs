@@ -537,28 +537,36 @@ public sealed class InvariantFlowTests
             // The same shape as every real host: the installed root reads, and
             // every write lands in a temporary user directory.
             _userDirectory = Directory.CreateTempSubdirectory("openaow-installed-");
-            LayeredFileSystem layered = new(InstalledSave.Root, userDirectory: _userDirectory.FullName);
-            _ = layered.SetCurrentDirectory(InstalledSave.Root);
-            RtlHost.Files = layered;
-            LegacyApplication.Application.ExeName = Path.Combine(InstalledSave.Root, "AoW.exe");
-            Startup.InitializeAll();
-            Engine = Startup.CreateEngine(PlayerInput.Unattended);
-            CombatClasses.Register(Engine);
-            Engine.Registry.SetAutoSave(false);
-            Engine.LoadHsm(InstalledSave.Stage(_userDirectory.FullName), edit: false, progress: null!, profile: GameProfile.WorldMap);
-            Map = (StrategicMap)Engine.HexSpriteMap!;
-            Viewer = new HexSpriteMapViewer(null) { HexSpriteMap = Map, SceneWidth = 1024, SceneHeight = 768 };
-            Map.ExecutingEventLog += (_, e) =>
+            try
             {
-                if (e.Info.Log is MessageEventLog message)
+                LayeredFileSystem layered = new(InstalledSave.Root, userDirectory: _userDirectory.FullName);
+                _ = layered.SetCurrentDirectory(InstalledSave.Root);
+                RtlHost.Files = layered;
+                LegacyApplication.Application.ExeName = Path.Combine(InstalledSave.Root, "AoW.exe");
+                Startup.InitializeAll();
+                Engine = Startup.CreateEngine(PlayerInput.Unattended);
+                CombatClasses.Register(Engine);
+                Engine.Registry.SetAutoSave(false);
+                Engine.LoadHsm(InstalledSave.Stage(_userDirectory.FullName), edit: false, progress: null!, profile: GameProfile.WorldMap);
+                Map = (StrategicMap)Engine.HexSpriteMap!;
+                Viewer = new HexSpriteMapViewer(null) { HexSpriteMap = Map, SceneWidth = 1024, SceneHeight = 768 };
+                Map.ExecutingEventLog += (_, e) =>
                 {
-                    _ = message.Ok();
-                }
+                    if (e.Info.Log is MessageEventLog message)
+                    {
+                        _ = message.Ok();
+                    }
 
-                e.Info.Done?.Invoke(e.Info.Log);
-            };
-            InvariantChecks.Violated += OnViolation;
-            Map.Activate();
+                    e.Info.Done?.Invoke(e.Info.Log);
+                };
+                InvariantChecks.Violated += OnViolation;
+                Map.Activate();
+            }
+            catch
+            {
+                ConstructionUndo.Call(Dispose);
+                throw;
+            }
         }
 
         public GameEngine Engine { get; }
@@ -587,33 +595,29 @@ public sealed class InvariantFlowTests
 
         public void Dispose()
         {
-            InvariantChecks.Violated -= OnViolation;
-            try
-            {
-                Viewer.Dispose();
-                Engine.Dispose();
-                _guard.Verify();
-            }
-            finally
-            {
-                // The restores run even when the engine disposal or the guard
-                // throws, so a failed session leaves no host state behind.
-                Directory.Delete(_userDirectory.FullName, recursive: true);
-                DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
-                DelphiRandom.RandSeed = _savedRandSeed;
-                Directory.SetCurrentDirectory(_savedCurrentDirectory);
-                RtlHost.Files = _savedFiles;
-                LegacyApplication.Application.ExeName = _savedExeName;
-                ImageLibraries.BaseImageLibraryPath = _savedImagePath;
-                AudioHost.BaseSoundEnginePath = _savedSoundPath;
-                LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory;
-                EngineFixture.Engine.StrategicMap = _savedEngineMap!;
-                StrategicMap.Current = _savedGlobalMap!;
-                EngineFixture.Engine.GamePack = _savedEnginePack!;
-                GamePack.Current = _savedGlobalPack!;
-                EngineFixture.Engine.CombatMap = _savedEngineCombatMap!;
-                CombatMap.Current = _savedGlobalCombatMap!;
-            }
+            // Each restore runs in its own step, so a failed engine disposal or guard check
+            // leaves no host state behind.
+            RestoreSteps.Run(
+                static _ => { },
+                ("violations", () => InvariantChecks.Violated -= OnViolation),
+                ("viewer", () => Viewer?.Dispose()),
+                ("engine", () => Engine?.Dispose()),
+                ("guard", _guard.Verify),
+                ("user directory", () => Directory.Delete(_userDirectory.FullName, recursive: true)),
+                ("randomize", () => DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed),
+                ("rand seed", () => DelphiRandom.RandSeed = _savedRandSeed),
+                ("current directory", () => Directory.SetCurrentDirectory(_savedCurrentDirectory)),
+                ("files", () => RtlHost.Files = _savedFiles),
+                ("executable", () => LegacyApplication.Application.ExeName = _savedExeName),
+                ("image path", () => ImageLibraries.BaseImageLibraryPath = _savedImagePath),
+                ("sound path", () => AudioHost.BaseSoundEnginePath = _savedSoundPath),
+                ("localization", () => LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory),
+                ("engine map", () => EngineFixture.Engine.StrategicMap = _savedEngineMap!),
+                ("map", () => StrategicMap.Current = _savedGlobalMap!),
+                ("engine pack", () => EngineFixture.Engine.GamePack = _savedEnginePack!),
+                ("pack", () => GamePack.Current = _savedGlobalPack!),
+                ("engine combat map", () => EngineFixture.Engine.CombatMap = _savedEngineCombatMap!),
+                ("combat map", () => CombatMap.Current = _savedGlobalCombatMap!));
         }
     }
 }

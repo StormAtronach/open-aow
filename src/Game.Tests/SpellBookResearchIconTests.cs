@@ -41,7 +41,7 @@ public sealed class SpellBookResearchIconTests
     public void ResearchIcnDrawAfterResearchCompletionUsesResearchedSpellWithoutIndexingSlotZero()
     {
         Action<string> previousMessage = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = static _ => { };
+        string previousImagePath = ImageLibraries.BaseImageLibraryPath;
 
         using ImageLibraryManager imageLibraryManager = new(null);
         GamePack pack = EngineFixture.CreateGamePack(imageLibraryManager);
@@ -60,6 +60,8 @@ public sealed class SpellBookResearchIconTests
 
         try
         {
+            LegacyApplication.MessageHandler = static _ => { };
+            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
             Flood researchedSpell = new(null, holder: EngineFixture.Engine);
             RecordingLibraryImage researchedImage = new(researchedLibrary);
             researchedLibrary.Add(researchedImage);
@@ -140,6 +142,7 @@ public sealed class SpellBookResearchIconTests
             ui.MagicWindow?.Dispose();
             ui.General?.Dispose();
             map.Dispose();
+            ImageLibraries.BaseImageLibraryPath = previousImagePath;
             LegacyApplication.MessageHandler = previousMessage;
         }
     }

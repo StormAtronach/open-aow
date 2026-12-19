@@ -35,24 +35,23 @@ public sealed class ImageLibraryTruncationTests
     {
         MemoryStream stream = new();
         ImageLibrary library = new(null!);
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
-        ImageLibraries.LibraryImageClasses = [];
-        ImageLibraries.RegisterLibraryImageClasses([LibraryImageClass.Of<Picture16>()]);
         try
         {
-            stream.WriteBuffer(contents);
-            stream.Position = 0;
-            Task load = Task.Run(() => library.LoadFromStream(stream));
-            Assert.True(((IAsyncResult)load).AsyncWaitHandle.WaitOne(s_hangTimeout), userMessage: $"{name}: the load did not end within {s_hangTimeout}");
-            _ = Assert.IsType<EndOfStreamException>(load.Exception?.InnerException);
-            Assert.Equal(0, library.Count);
+            using (ImageClassListRestore.Replace([]))
+            {
+                ImageLibraries.RegisterLibraryImageClasses([LibraryImageClass.Of<Picture16>()]);
+                stream.WriteBuffer(contents);
+                stream.Position = 0;
+                Task load = Task.Run(() => library.LoadFromStream(stream));
+                Assert.True(((IAsyncResult)load).AsyncWaitHandle.WaitOne(s_hangTimeout), userMessage: $"{name}: the load did not end within {s_hangTimeout}");
+                _ = Assert.IsType<EndOfStreamException>(load.Exception?.InnerException);
+                Assert.Equal(0, library.Count);
+            }
         }
         finally
         {
             library.Dispose();
             stream.Dispose();
-            ImageLibraries.LibraryImageClasses.Clear();
-            ImageLibraries.LibraryImageClasses = previousClasses;
         }
     }
 }

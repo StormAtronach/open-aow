@@ -60,9 +60,9 @@ public sealed class PrisonersSaveListingTests
         IFileSystem recordedFiles = RtlHost.Files;
         PhysicalFileSystem physical = new();
         _ = physical.SetCurrentDirectory(EngineFixture.Root);
-        RtlHost.Files = physical;
         try
         {
+            RtlHost.Files = physical;
             _ = resources.AddChild(resource);
             File.WriteAllBytes(source, bytes: GameFiles.Write(Document()));
             engine.LoadHsm(source, edit: false, progress: null, profile: GameProfile.WorldMap);
@@ -201,9 +201,9 @@ public sealed class PrisonersSaveListingTests
         IFileSystem recordedFiles = RtlHost.Files;
         PhysicalFileSystem physical = new();
         _ = physical.SetCurrentDirectory(EngineFixture.Root);
-        RtlHost.Files = physical;
         try
         {
+            RtlHost.Files = physical;
             _ = resources.AddChild(resource);
             File.WriteAllBytes(source, bytes: GameFiles.Write(Document()));
             engine.LoadHsm(source, edit: false, progress: null, profile: GameProfile.WorldMap);

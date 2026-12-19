@@ -214,15 +214,24 @@ public sealed class RefusedNameTests
     {
         private readonly ProbeDirectory _probe = new();
 
+        // The probe changed the process directory, so a throw here disposes it before it rethrows.
         internal TwoLayers()
         {
-            Root = Path.Combine(_probe.Root, "root");
-            User = Path.Combine(_probe.Root, "user");
-            _ = Directory.CreateDirectory(Path.Combine(Root, "Images"));
-            File.WriteAllText(Path.Combine(Root, "Images", "a.ilb"), contents: "ilb");
-            _ = Directory.CreateDirectory(Path.Combine(User, "Save"));
-            File.WriteAllText(Path.Combine(User, "Save", "old.asg"), contents: "old");
-            Files = new LayeredFileSystem(Root, userDirectory: User);
+            try
+            {
+                Root = Path.Combine(_probe.Root, "root");
+                User = Path.Combine(_probe.Root, "user");
+                _ = Directory.CreateDirectory(Path.Combine(Root, "Images"));
+                File.WriteAllText(Path.Combine(Root, "Images", "a.ilb"), contents: "ilb");
+                _ = Directory.CreateDirectory(Path.Combine(User, "Save"));
+                File.WriteAllText(Path.Combine(User, "Save", "old.asg"), contents: "old");
+                Files = new LayeredFileSystem(Root, userDirectory: User);
+            }
+            catch
+            {
+                ConstructionUndo.Call(_probe.Dispose);
+                throw;
+            }
         }
 
         internal string Root { get; }

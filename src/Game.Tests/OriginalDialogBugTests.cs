@@ -158,10 +158,10 @@ public sealed class OriginalDialogBugTests
         _ = scope.Register(nonHero);
         string previousImagePath = ImageLibraries.BaseImageLibraryPath;
         Action<string> previousMessage = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = static _ => { };
-        ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
         try
         {
+            LegacyApplication.MessageHandler = static _ => { };
+            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
             using UIContext ui = new(EngineFixture.Engine);
             LayoutSession session = new();
             _ = ui.Load(session, module: new UIGraphics());
@@ -248,10 +248,10 @@ public sealed class OriginalDialogBugTests
         _ = scope.Register(troop);
         string previousImagePath = ImageLibraries.BaseImageLibraryPath;
         Action<string> previousMessage = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = static _ => { };
-        ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
         try
         {
+            LegacyApplication.MessageHandler = static _ => { };
+            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
             using UIContext ui = new(EngineFixture.Engine);
             LayoutSession session = new();
             _ = ui.Load(session, module: new UIGraphics());

@@ -234,11 +234,11 @@ public sealed class ObjectCastCrashTests
     {
         using MapScope scope = new();
         SoundSystem? previousSound = AudioHost.SoundSystem;
-        AudioHost.SoundSystem = null;
-        UIContext ui = new(EngineFixture.Engine);
-        ui.Add(new General(ui)).Manager = new WindowManager(null);
         try
         {
+            AudioHost.SoundSystem = null;
+            UIContext ui = new(EngineFixture.Engine);
+            ui.Add(new General(ui)).Manager = new WindowManager(null);
             RecordingRelationWindow window = new(ui)
             {
                 Player1Image = new Image(null),

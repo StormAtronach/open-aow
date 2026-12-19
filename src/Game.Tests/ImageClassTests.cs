@@ -36,13 +36,12 @@ public sealed class ImageClassTests
         // Captured from the public image-class registry at b635b9f before the descriptor edits.
         using Stream baselineStream = typeof(ImageClassTests).Assembly.GetManifestResourceStream("Aow.Game.Tests.ImageClassSnapshot.json")!;
         Baseline[] baseline = JsonSerializer.Deserialize<Baseline[]>(baselineStream)!;
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
-        ImageLibraries.LibraryImageClasses = [];
         ImageLibrary source = new(null!);
         ImageLibrary loaded = new(null!);
         MemoryStream stream = new();
         try
         {
+            using IDisposable imageClasses = ImageClassListRestore.Replace([]);
             ImageLibraries.RegisterLibraryImageClasses([
                 LibraryImageClass.Of<Picture08>(), LibraryImageClass.Of<RleSprite08>(),
                 LibraryImageClass.Of<Picture16>(), LibraryImageClass.Of<TransparentPicture16>(),
@@ -93,8 +92,6 @@ public sealed class ImageClassTests
             stream.Dispose();
             loaded.Dispose();
             source.Dispose();
-            ImageLibraries.LibraryImageClasses.Clear();
-            ImageLibraries.LibraryImageClasses = previousClasses;
         }
     }
 
@@ -142,27 +139,26 @@ public sealed class ImageClassTests
     {
         ImageLibrary library = new(null!);
         DataSurface surface = new(2, 3, pixelFormatId: PixelFormat.Rgb555, palette: null!);
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
-        ImageLibraries.LibraryImageClasses = [];
-        ImageLibraries.RegisterLibraryImageClasses([LibraryImageClass.Of<Picture16>()]);
         LockedSurface lockedSurface = default;
-        Assert.Equal(GraphicsResult.Ok, surface.Lock(ref lockedSurface));
         GrabInfo grab = new() { FileName = "grab.bmp", FindRectangles = false };
         try
         {
-            Assert.Equal(GraphicsResult.Ok, LibraryImageClass.Of<Picture16>().GrabImages(lockedSurface, grabInfo: grab, imageLibrary: library, onProgress: null!));
-            Picture16 image = Assert.IsType<Picture16>(library[0]);
-            Assert.Equal(2, image.Width);
-            Assert.Equal(3, image.Height);
-            Assert.Same(library, image.Owner);
-            Assert.Equal("grab.bmp", image.FileName);
+            using (ImageClassListRestore.Replace([]))
+            {
+                ImageLibraries.RegisterLibraryImageClasses([LibraryImageClass.Of<Picture16>()]);
+                Assert.Equal(GraphicsResult.Ok, surface.Lock(ref lockedSurface));
+                Assert.Equal(GraphicsResult.Ok, LibraryImageClass.Of<Picture16>().GrabImages(lockedSurface, grabInfo: grab, imageLibrary: library, onProgress: null!));
+                Picture16 image = Assert.IsType<Picture16>(library[0]);
+                Assert.Equal(2, image.Width);
+                Assert.Equal(3, image.Height);
+                Assert.Same(library, image.Owner);
+                Assert.Equal("grab.bmp", image.FileName);
+            }
         }
         finally
         {
             _ = surface.Unlock();
             library.Dispose();
-            ImageLibraries.LibraryImageClasses.Clear();
-            ImageLibraries.LibraryImageClasses = previousClasses;
         }
     }
 }

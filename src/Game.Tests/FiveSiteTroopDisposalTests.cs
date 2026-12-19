@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -6571,13 +6570,7 @@ public sealed class FiveSiteTroopDisposalTests
         return null;
     }
 
-    private static IDisposable WithRecordingListener(List<string> failures)
-    {
-        TraceListener[] saved = new TraceListener[Trace.Listeners.Count];
-        Trace.Listeners.CopyTo(saved, index: 0);
-        RecordingTraceListener.Install(record: failures.Add);
-        return new ListenerRestoreScope(saved);
-    }
+    private static IDisposable WithRecordingListener(List<string> failures) => TraceListenerRestore.Install(failures.Add);
 
     private sealed class ProbeDestroyedCallbackAbility : Ability
     {
@@ -6616,23 +6609,6 @@ public sealed class FiveSiteTroopDisposalTests
         public override sbyte HexLevel => 0;
     }
 
-    private sealed class ListenerRestoreScope(TraceListener[] saved) : IDisposable
-    {
-        public bool IsDisposed { get; private set; }
-
-        public void Dispose()
-        {
-            if (IsDisposed)
-            {
-                return;
-            }
-
-            IsDisposed = true;
-            Trace.Listeners.Clear();
-            Trace.Listeners.AddRange(saved);
-        }
-    }
-
     private static void AssertDisposedTroopThrowsOnUse(Troop disposed, Army army)
     {
         Assert.True(disposed.IsDisposed);
@@ -6669,8 +6645,8 @@ public sealed class FiveSiteTroopDisposalTests
 
     private sealed class DisposalWorld : IDisposable
     {
-        private readonly IDisposable _packScope;
-        private readonly IDisposable _mapScope;
+        private readonly IDisposable? _packScope;
+        private readonly IDisposable? _mapScope;
         private readonly SoundSystem? _previousSound;
         private readonly ISettingsStore? _previousSettings;
         private readonly GameSettings _previousRegistry;
@@ -6704,135 +6680,143 @@ public sealed class FiveSiteTroopDisposalTests
         internal DisposalWorld()
         {
             _previousSound = AudioHost.SoundSystem;
-            AudioHost.SoundSystem = null;
             _previousSettings = RtlHost.Settings;
             _previousRegistry = EngineFixture.Engine.Registry;
-            RtlHost.Settings = new MemorySettingsStore();
-            EngineFixture.Engine.Registry = new GameSettings();
-            EngineFixture.Engine.Registry.SetAutoSave(false);
-
-            _pack = new GamePack(null, holder: EngineFixture.Engine);
-            _packScope = EngineFixture.UsePack(_pack);
-            while (_pack.RaceResources.Count < 2)
+            try
             {
-                _ = new RaceResource(_pack.RaceResources);
-            }
+                AudioHost.SoundSystem = null;
+                RtlHost.Settings = new MemorySettingsStore();
+                EngineFixture.Engine.Registry = new GameSettings();
+                EngineFixture.Engine.Registry.SetAutoSave(false);
 
-            UnitGraphicsResource unitGraphics = new(null) { Holder = EngineFixture.Engine, Name = "TestUnit" };
-            _ = _pack.UnitGraphicsResources!.AddChild(unitGraphics);
-            _heroResourceIndex = _pack.HeroResources.AddChild(_heroResource);
-            _pack.AbilityControl.RegisterAbility(PassiveAbilities.CreateMovementAbility(AbilityId.Walking, name: "Walking", moveTypes: MoveTypes.Walking, engine: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new LeadershipAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new TransportAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new VisionAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.TrueVision, name: "TrueVision", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new SpellCastingAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new SummonedAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new CrusaderAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new DispelMagicAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new BlessedEnchantment(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new StunnedAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new SeduceAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new SeducedAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new DominateAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new DominatedAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new CharmAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new CharmedAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new DecayAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new PossessAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new PossessedAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new HealingAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new EntangleAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new EntangledAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new WebAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new WebbedAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new SlowEnchantmentAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new TurnUndeadAbility(null, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new TurnedUndeadAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new BurningAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new PanickedAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(new HighPrayerBlessingAbility(null!, holder: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Resurrected, name: "Resurrected", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Animated, name: "Animated", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Cursed, name: "Cursed", selectionTypes: AbilitySelectionTypes.None, engine: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Vertigo, name: "Vertigo", selectionTypes: AbilitySelectionTypes.None, engine: EngineFixture.Engine));
-            _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.HolyFear, name: "HolyFear", selectionTypes: AbilitySelectionTypes.None, engine: EngineFixture.Engine));
-            _pack.SpellControl.RegisterSpell(new DispelMagic(null, holder: EngineFixture.Engine));
-            _unitResource = new UnitResource(null) { Holder = EngineFixture.Engine, Attack = 4, Level = 1, Race = -1 };
-            _ = _unitResource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Walking);
-            _unitResource.SetOwner(_pack.UnitResources);
-
-            Map = new StrategicMap(null, holder: EngineFixture.Engine)
-            {
-                Day = 3,
-                ConnectionType = PlayerConnectionType.Local,
-            };
-            _mapScope = EngineFixture.UseMap(Map);
-            while (Map.Races.Count < 2)
-            {
-                _ = new Race(Map.Races);
-            }
-
-            MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = Map };
-            MapLevel level = new(container);
-            level.CreateMapFieldList(5, 5);
-            container.Width = 5;
-            container.Height = 5;
-            container.LevelCount = 1;
-            Map.MapContainer = container;
-            IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
-            for (int x = 0; x < 5; x++)
-            {
-                for (int y = 0; y < 5; y++)
+                _pack = new GamePack(null, holder: EngineFixture.Engine);
+                _packScope = EngineFixture.UsePack(_pack);
+                while (_pack.RaceResources.Count < 2)
                 {
-                    bool isBorder = x is 0 or 4 || y is 0 or 4;
-                    container.GetField(x, y, level: 0).SetTerrain(isBorder ? TerrainType.Border : TerrainType.Grass);
+                    _ = new RaceResource(_pack.RaceResources);
                 }
-            }
 
-            while (Map.Players.Count < 3)
-            {
-                Player added = new(null) { Holder = EngineFixture.Engine };
-                added.SetOwner(Map.Players);
-            }
+                UnitGraphicsResource unitGraphics = new(null) { Holder = EngineFixture.Engine, Name = "TestUnit" };
+                _ = _pack.UnitGraphicsResources!.AddChild(unitGraphics);
+                _heroResourceIndex = _pack.HeroResources.AddChild(_heroResource);
+                _pack.AbilityControl.RegisterAbility(PassiveAbilities.CreateMovementAbility(AbilityId.Walking, name: "Walking", moveTypes: MoveTypes.Walking, engine: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new LeadershipAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new TransportAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new VisionAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.TrueVision, name: "TrueVision", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SpellCastingAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SummonedAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new CrusaderAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new DispelMagicAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new BlessedEnchantment(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new StunnedAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SeduceAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SeducedAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new DominateAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new DominatedAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new CharmAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new CharmedAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new DecayAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new PossessAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new PossessedAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new HealingAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new EntangleAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new EntangledAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new WebAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new WebbedAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SlowEnchantmentAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new TurnUndeadAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new TurnedUndeadAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new BurningAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new PanickedAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new HighPrayerBlessingAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Resurrected, name: "Resurrected", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Animated, name: "Animated", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Cursed, name: "Cursed", selectionTypes: AbilitySelectionTypes.None, engine: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Vertigo, name: "Vertigo", selectionTypes: AbilitySelectionTypes.None, engine: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.HolyFear, name: "HolyFear", selectionTypes: AbilitySelectionTypes.None, engine: EngineFixture.Engine));
+                _pack.SpellControl.RegisterSpell(new DispelMagic(null, holder: EngineFixture.Engine));
+                _unitResource = new UnitResource(null) { Holder = EngineFixture.Engine, Attack = 4, Level = 1, Race = -1 };
+                _ = _unitResource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Walking);
+                _unitResource.SetOwner(_pack.UnitResources);
 
-            for (int slot = 0; slot < Map.Players.Count; slot++)
-            {
-                Player player = Map.Players[slot];
-                player.PlayerIndex = PlayerId.FromInt32(slot);
-                player.SetGems(1_000);
-                player.Status = slot <= 2 ? PlayerStatus.Playing : PlayerStatus.Terminated;
-                player.PlayerType = slot switch
+                Map = new StrategicMap(null, holder: EngineFixture.Engine)
                 {
-                    0 => PlayerType.Independent,
-                    1 or 2 => PlayerType.Human,
-                    _ => PlayerType.Cpu3,
+                    Day = 3,
+                    ConnectionType = PlayerConnectionType.Local,
                 };
-                if (slot is 1 or 2)
+                _mapScope = EngineFixture.UseMap(Map);
+                while (Map.Races.Count < 2)
                 {
-                    player.PlayerRace = (sbyte)(slot - 1);
+                    _ = new Race(Map.Races);
                 }
 
-                if (slot >= 1)
+                MapContainer container = new(null) { Holder = EngineFixture.Engine, Map = Map };
+                MapLevel level = new(container);
+                level.CreateMapFieldList(5, 5);
+                container.Width = 5;
+                container.Height = 5;
+                container.LevelCount = 1;
+                Map.MapContainer = container;
+                IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
+                for (int x = 0; x < 5; x++)
                 {
-                    player.DiplomaticRelations.ValidateHistory();
+                    for (int y = 0; y < 5; y++)
+                    {
+                        bool isBorder = x is 0 or 4 || y is 0 or 4;
+                        container.GetField(x, y, level: 0).SetTerrain(isBorder ? TerrainType.Border : TerrainType.Grass);
+                    }
                 }
+
+                while (Map.Players.Count < 3)
+                {
+                    Player added = new(null) { Holder = EngineFixture.Engine };
+                    added.SetOwner(Map.Players);
+                }
+
+                for (int slot = 0; slot < Map.Players.Count; slot++)
+                {
+                    Player player = Map.Players[slot];
+                    player.PlayerIndex = PlayerId.FromInt32(slot);
+                    player.SetGems(1_000);
+                    player.Status = slot <= 2 ? PlayerStatus.Playing : PlayerStatus.Terminated;
+                    player.PlayerType = slot switch
+                    {
+                        0 => PlayerType.Independent,
+                        1 or 2 => PlayerType.Human,
+                        _ => PlayerType.Cpu3,
+                    };
+                    if (slot is 1 or 2)
+                    {
+                        player.PlayerRace = (sbyte)(slot - 1);
+                    }
+
+                    if (slot >= 1)
+                    {
+                        player.DiplomaticRelations.ValidateHistory();
+                    }
+                }
+
+                Map.TurnOrder.Clear();
+                Map.TurnOrder.Add(0);
+                Map.TurnOrder.Add(1);
+                Map.TurnOrder.Add(2);
+                PlayerCommunicationControl localComm = new(EngineFixture.Engine);
+                _ = localComm.Setup(Map.Players.Count);
+                _ = Map.PlayerCommunicator!.ActivatePlayerCommunicationControl(localComm);
+                localComm.Release();
+                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
+                Map.Players.Update();
+                Map.CurrentPlayer = PlayerId.Player1;
+                Map.SeatedPlayer = PlayerId.Player1;
+                Map.TokenManager.TokenExecutor.ActivateTacticalBattle(1);
             }
-
-            Map.TurnOrder.Clear();
-            Map.TurnOrder.Add(0);
-            Map.TurnOrder.Add(1);
-            Map.TurnOrder.Add(2);
-            PlayerCommunicationControl localComm = new(EngineFixture.Engine);
-            _ = localComm.Setup(Map.Players.Count);
-            _ = Map.PlayerCommunicator!.ActivatePlayerCommunicationControl(localComm);
-            localComm.Release();
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
-            Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
-            Map.Players.Update();
-            Map.CurrentPlayer = PlayerId.Player1;
-            Map.SeatedPlayer = PlayerId.Player1;
-            Map.TokenManager.TokenExecutor.ActivateTacticalBattle(1);
+            catch
+            {
+                ConstructionUndo.Call(Dispose);
+                throw;
+            }
         }
 
         internal MapField Field(int x, int y)
@@ -6963,8 +6947,8 @@ public sealed class FiveSiteTroopDisposalTests
 
             try
             {
-                Map.Dispose();
-                _pack.Dispose();
+                Map?.Dispose();
+                _pack?.Dispose();
             }
             finally
             {
@@ -6972,8 +6956,14 @@ public sealed class FiveSiteTroopDisposalTests
                 EngineFixture.Engine.Registry = _previousRegistry;
                 RtlHost.Settings = _previousSettings;
                 AudioHost.SoundSystem = _previousSound;
-                _mapScope.Dispose();
-                _packScope.Dispose();
+                try
+                {
+                    _mapScope?.Dispose();
+                }
+                finally
+                {
+                    _packScope?.Dispose();
+                }
             }
         }
     }

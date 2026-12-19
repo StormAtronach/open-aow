@@ -758,18 +758,17 @@ public sealed class FileDialogPreviewErrorTests
     public void ARefusedSelectionDrawsTheInlineError()
     {
         string fontFile = Path.Combine(InstalledGamePaths.Fonts, "Age10.ILB");
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
         string previousBase = ImageLibraries.BaseImageLibraryPath;
         (LookupBlendTableCollection100 Alpha, LookupBlendTableCollection100 Intensity, LookupBlendTableCollection100 Brighten, LookupBlendTableCollection100 Shadow, LookupBlendTableCollection100 Linear) previousTables =
             (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable);
-        (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
-            (new(), new(), new(), new(), new());
-        GraphicsState.InitializeBlendTables(5, count: 31);
-        ImageLibraries.LibraryImageClasses = [];
-        ImageLibraries.BaseImageLibraryPath = InstalledGamePaths.Root + Path.DirectorySeparatorChar;
         ImageLibraryFont font = new(null!);
         try
         {
+            (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
+                (new(), new(), new(), new(), new());
+            GraphicsState.InitializeBlendTables(5, count: 31);
+            ImageLibraries.BaseImageLibraryPath = InstalledGamePaths.Root + Path.DirectorySeparatorChar;
+            using IDisposable imageClasses = ImageClassListRestore.Replace([]);
             ImageLibraries.RegisterLibraryImageClasses([
                 LibraryImageClass.Of<Picture08>(), LibraryImageClass.Of<RleSprite08>(),
                 LibraryImageClass.Of<Picture16>(), LibraryImageClass.Of<TransparentPicture16>(),
@@ -839,16 +838,11 @@ public sealed class FileDialogPreviewErrorTests
         }
         finally
         {
-            font.Dispose();
-            ImageLibraries.LibraryImageClasses.Clear();
-            ImageLibraries.LibraryImageClasses = previousClasses;
-            ImageLibraries.BaseImageLibraryPath = previousBase;
-            GraphicsState.AlphaBlendTable?.Dispose();
-            GraphicsState.IntensityBlendTable?.Dispose();
-            GraphicsState.BrightenBlendTable?.Dispose();
-            GraphicsState.ShadowBlendTable?.Dispose();
-            GraphicsState.LinearAlphaBlendTable?.Dispose();
-            (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) = previousTables;
+            RestoreSteps.Run(
+                static _ => { },
+                ("font", font.Dispose),
+                ("image path", () => ImageLibraries.BaseImageLibraryPath = previousBase),
+                ("blend tables", () => BlendTableRestore.Restore(previousTables)));
         }
     }
 
@@ -929,10 +923,10 @@ public sealed class FileDialogPreviewErrorTests
         }
 
         string previousStartup = EngineFixture.Engine.StartupDirectory;
-        EngineFixture.Engine.StartupDirectory = rootDirectory;
         EngineClass campaignClass = EngineClass.Of<WorldMapCampaign>();
         try
         {
+            EngineFixture.Engine.StartupDirectory = rootDirectory;
             Assert.True(RtlHost.Files.SetCurrentDirectory(rootDirectory));
             Assert.True(RtlHost.Files.CreateDirectory(@"Scenario\Campaign"));
             SaveCampaignWithoutTheLiveMap(run, name: @"Scenario\Campaign\fold.ocam");
@@ -1060,16 +1054,17 @@ public sealed class FileDialogPreviewErrorTests
         using DialogRun run = new();
         MultiWindow multi = run.InstallPendingHost();
         run.WriteJson("drop.oasg", document: DroppedMapDocument());
-        string previousStartup = PointStartupAtTheSaveParent();
+        string previousStartup = EngineFixture.Engine.StartupDirectory;
         string previousSetFileName = EngineFixture.Engine.HssFileName;
         MethodInfo setName = typeof(GameEngine).GetProperty(nameof(GameEngine.HssFileName))?.GetSetMethod(nonPublic: true)
             ?? throw new InvalidOperationException("HssFileName has no setter.");
-        // The pick joins the startup directory to the map's empty set name and expands that path
-        // before the compare. The engine holds the expanded path, so the pick does not open a set.
-        string heldSetFileName = DelphiPaths.ExpandFileName(EngineFixture.Engine.StartupDirectory).Replace('/', '\\');
-        _ = setName.Invoke(obj: EngineFixture.Engine, parameters: [heldSetFileName]);
         try
         {
+            previousStartup = PointStartupAtTheSaveParent();
+            // The pick joins the startup directory to the map's empty set name and expands that path
+            // before the compare. The engine holds the expanded path, so the pick does not open a set.
+            string heldSetFileName = DelphiPaths.ExpandFileName(EngineFixture.Engine.StartupDirectory).Replace('/', '\\');
+            _ = setName.Invoke(obj: EngineFixture.Engine, parameters: [heldSetFileName]);
             FieldInfo field = typeof(MultiWindow).GetField("_pendingMap", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
                 ?? throw new InvalidOperationException("The pending map field is missing.");
             field.SetValue(obj: multi, value: @"Save\drop.oasg");
@@ -1093,9 +1088,10 @@ public sealed class FileDialogPreviewErrorTests
         using DialogRun run = new();
         run.InstallScenarioPick();
         run.WriteJson("drop.oasg", document: DroppedMapDocument());
-        string previousStartup = PointStartupAtTheSaveParent();
+        string previousStartup = EngineFixture.Engine.StartupDirectory;
         try
         {
+            previousStartup = PointStartupAtTheSaveParent();
             SetupControl control = run.Ui.SetupEvents.SetupControl;
             control.Settings.HostRemoteId = 4;
             Assert.False(control.GetHost());
@@ -1121,10 +1117,11 @@ public sealed class FileDialogPreviewErrorTests
         using DialogRun run = new();
         run.InstallScenarioPick();
         run.WriteJson("drop.oasg", document: DroppedMapDocument());
-        string previousStartup = PointStartupAtTheSaveParent();
-        EngineFixture.Engine.FailPreviewRead = _ => throw new IOException("preview stopped");
+        string previousStartup = EngineFixture.Engine.StartupDirectory;
         try
         {
+            previousStartup = PointStartupAtTheSaveParent();
+            EngineFixture.Engine.FailPreviewRead = _ => throw new IOException("preview stopped");
             SetupControl control = run.Ui.SetupEvents.SetupControl;
             FileLogRecord? previousFailure = FileBoundary.LastFailure;
             bool picked = control.PickMap(@"Save\drop.oasg");
@@ -1150,17 +1147,18 @@ public sealed class FileDialogPreviewErrorTests
         using DialogRun run = new();
         run.InstallScenarioPick();
         run.WriteDocument("crc.oasg");
-        string previousStartup = PointStartupAtTheSaveParent();
+        string previousStartup = EngineFixture.Engine.StartupDirectory;
         string previousSetFileName = EngineFixture.Engine.HssFileName;
         MethodInfo setName = typeof(GameEngine).GetProperty(nameof(GameEngine.HssFileName))?.GetSetMethod(nonPublic: true)
             ?? throw new InvalidOperationException("HssFileName has no setter.");
-        // Same expanded empty set name as the dropped-child pick, so this pick does not open a set.
-        string heldSetFileName = DelphiPaths.ExpandFileName(EngineFixture.Engine.StartupDirectory).Replace('/', '\\');
-        _ = setName.Invoke(obj: EngineFixture.Engine, parameters: [heldSetFileName]);
         IFileSystem previousFiles = RtlHost.Files;
-        RtlHost.Files = new SecondOpenFails(previousFiles, name: "crc.oasg", failAfter: 1);
         try
         {
+            previousStartup = PointStartupAtTheSaveParent();
+            // Same expanded empty set name as the dropped-child pick, so this pick does not open a set.
+            string heldSetFileName = DelphiPaths.ExpandFileName(EngineFixture.Engine.StartupDirectory).Replace('/', '\\');
+            _ = setName.Invoke(obj: EngineFixture.Engine, parameters: [heldSetFileName]);
+            RtlHost.Files = new SecondOpenFails(previousFiles, name: "crc.oasg", failAfter: 1);
             SetupControl control = run.Ui.SetupEvents.SetupControl;
             Assert.True(control.GetHost());
             FileLogRecord? previousFailure = FileBoundary.LastFailure;
@@ -1332,12 +1330,13 @@ public sealed class FileDialogPreviewErrorTests
         StrategicMap map = run.InstallGame();
         WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
         SaveCampaignWithoutTheLiveMap(run, name: "kept.oacg");
-        string previousStartup = PointStartupAtTheSaveParent();
+        string previousStartup = EngineFixture.Engine.StartupDirectory;
         string dictionaryDirectory = Path.Combine(run.User, "Dict");
         _ = Directory.CreateDirectory(dictionaryDirectory);
         File.WriteAllText(Path.Combine(dictionaryDirectory, "Campaign.mld"), contents: "not a dictionary");
         try
         {
+            previousStartup = PointStartupAtTheSaveParent();
             run.List("kept.oacg");
             run.Dialog.SaveFileNameEdit.Text = "kept.oacg";
             run.Dialog.FileNameEdit.Text = "kept.oacg";
@@ -1362,9 +1361,10 @@ public sealed class FileDialogPreviewErrorTests
         StrategicMap map = run.InstallGame();
         WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
         string saveDirectory = RtlHost.Files.CurrentDirectory;
-        string previousStartup = PointStartupAtTheSaveParent();
+        string previousStartup = EngineFixture.Engine.StartupDirectory;
         try
         {
+            previousStartup = PointStartupAtTheSaveParent();
             Assert.True(RtlHost.Files.SetCurrentDirectory(EngineFixture.Engine.StartupDirectory));
             Assert.True(RtlHost.Files.CreateDirectory(@"Scenario\Campaign"));
             SaveCampaignWithoutTheLiveMap(run, name: @"Scenario\Campaign\Keepers.ocam");
@@ -1395,12 +1395,13 @@ public sealed class FileDialogPreviewErrorTests
         using DialogRun run = new();
         _ = run.InstallGame();
         string saveDirectory = RtlHost.Files.CurrentDirectory;
-        string previousStartup = PointStartupAtTheSaveParent();
+        string previousStartup = EngineFixture.Engine.StartupDirectory;
         List<EngineClass> added = [];
-        EnsureClass(added, engineClass: EngineClass.Of<WorldMapCampaignScenario>());
-        EnsureClass(added, engineClass: EngineClass.Of<CampaignScenarioPage>());
         try
         {
+            previousStartup = PointStartupAtTheSaveParent();
+            EnsureClass(added, engineClass: EngineClass.Of<WorldMapCampaignScenario>());
+            EnsureClass(added, engineClass: EngineClass.Of<CampaignScenarioPage>());
             Assert.True(RtlHost.Files.SetCurrentDirectory(EngineFixture.Engine.StartupDirectory));
             Assert.True(RtlHost.Files.CreateDirectory(@"Scenario\Campaign"));
             WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
@@ -1522,7 +1523,7 @@ public sealed class FileDialogPreviewErrorTests
         using DialogRun run = new();
         StrategicMap map = run.InstallGame();
         string saveDirectory = RtlHost.Files.CurrentDirectory;
-        string previousStartup = PointStartupAtTheSaveParent();
+        string previousStartup = EngineFixture.Engine.StartupDirectory;
         string directory = Path.Combine(run.User, "TCMaps");
         _ = Directory.CreateDirectory(directory);
         File.WriteAllBytes(Path.Combine(directory, "bad.HSM"), bytes: [1, 2, 3, 4]);
@@ -1531,6 +1532,7 @@ public sealed class FileDialogPreviewErrorTests
         map.CombatMapCreated += OnCreated;
         try
         {
+            previousStartup = PointStartupAtTheSaveParent();
             bool loaded = map.InitializeCombatMap(combat: null!, fileName: @"TCMaps\bad.HSM");
             Assert.False(loaded);
             Assert.False(created);
@@ -2188,43 +2190,51 @@ public sealed class FileDialogPreviewErrorTests
             _previousMessages = LegacyApplication.MessageHandler;
             _sound = AudioHost.SoundSystem;
             _songs = AudioHost.SongPlayer;
-            AudioHost.SoundSystem = null;
-            AudioHost.SongPlayer = new SongPlayer();
             GameEngine engine = EngineFixture.Engine;
             _parkedHex = engine.HexSpriteMap;
             _parkedMap = engine.StrategicMap;
             _parkedCampaign = engine.Campaign;
-            engine.SetHexSpriteMapWithoutCurrentMap(null);
-            EngineFixture.SetMap(null);
-            SetCampaign(engine, campaign: null);
-            _ = Directory.CreateDirectory(root);
-            _ = Directory.CreateDirectory(Path.Combine(User, "Save"));
-            RtlHost.Files = new LayeredFileSystem(root, userDirectory: User);
-            FileDialogWindow.Directories = [];
-            FileDialogWindow.Files = [];
-            FileDialogWindow.Drives = [];
-            Shown = [];
-            LegacyApplication.MessageHandler = Shown.Add;
-            Owner = new Component();
-            Ui = new UIContext(engine);
-            _ = Ui.Add(new General(Ui));
-            Dialog = Ui.Add(new FileDialogWindow(Ui));
-            Dialog.Mode = 0;
-            Dialog.FileList = new ListBox<FileTime>(Owner);
-            Dialog.SaveList = new ListBox<FileTime>(Owner);
-            Dialog.DateList = new ListBox<FileTime>(Owner);
-            Dialog.PathEdit = new Edit(Owner);
-            Dialog.SaveFileNameEdit = new Edit(Owner);
-            Dialog.FileNameEdit = new Edit(Owner);
-            Dialog.ScenarioPlayersLabel = new Label(Owner);
-            Dialog.ScenarioSizeLabel = new Label(Owner);
-            Dialog.ScenarioTownsLabel = new Label(Owner);
-            Dialog.SavedPlayersLabel = new Label(Owner);
-            Dialog.SavedSizeLabel = new Label(Owner);
-            Dialog.SavedTownsLabel = new Label(Owner);
-            Dialog.SavedTurnsLabel = new Label(Owner);
-            SetMember(Dialog, nameof(FileDialogWindow.Window), new Window(Owner));
-            Assert.True(RtlHost.Files.SetCurrentDirectory("Save"));
+            try
+            {
+                AudioHost.SoundSystem = null;
+                AudioHost.SongPlayer = new SongPlayer();
+                engine.SetHexSpriteMapWithoutCurrentMap(null);
+                EngineFixture.SetMap(null);
+                SetCampaign(engine, campaign: null);
+                _ = Directory.CreateDirectory(root);
+                _ = Directory.CreateDirectory(Path.Combine(User, "Save"));
+                RtlHost.Files = new LayeredFileSystem(root, userDirectory: User);
+                FileDialogWindow.Directories = [];
+                FileDialogWindow.Files = [];
+                FileDialogWindow.Drives = [];
+                Shown = [];
+                LegacyApplication.MessageHandler = Shown.Add;
+                Owner = new Component();
+                Ui = new UIContext(engine);
+                _ = Ui.Add(new General(Ui));
+                Dialog = Ui.Add(new FileDialogWindow(Ui));
+                Dialog.Mode = 0;
+                Dialog.FileList = new ListBox<FileTime>(Owner);
+                Dialog.SaveList = new ListBox<FileTime>(Owner);
+                Dialog.DateList = new ListBox<FileTime>(Owner);
+                Dialog.PathEdit = new Edit(Owner);
+                Dialog.SaveFileNameEdit = new Edit(Owner);
+                Dialog.FileNameEdit = new Edit(Owner);
+                Dialog.ScenarioPlayersLabel = new Label(Owner);
+                Dialog.ScenarioSizeLabel = new Label(Owner);
+                Dialog.ScenarioTownsLabel = new Label(Owner);
+                Dialog.SavedPlayersLabel = new Label(Owner);
+                Dialog.SavedSizeLabel = new Label(Owner);
+                Dialog.SavedTownsLabel = new Label(Owner);
+                Dialog.SavedTurnsLabel = new Label(Owner);
+                SetMember(Dialog, nameof(FileDialogWindow.Window), new Window(Owner));
+                Assert.True(RtlHost.Files.SetCurrentDirectory("Save"));
+            }
+            catch
+            {
+                ConstructionUndo.Call(Dispose);
+                throw;
+            }
         }
 
         internal string User { get; }
@@ -2444,9 +2454,9 @@ public sealed class FileDialogPreviewErrorTests
                 SetCampaign(engine, campaign: _parkedCampaign);
                 engine.SetHexSpriteMapWithoutCurrentMap(_parkedHex);
                 EngineFixture.SetMap(_parkedMap);
-                Dialog.FileDialogWindowDestroy();
-                Dialog.Dispose();
-                Owner.Dispose();
+                Dialog?.FileDialogWindowDestroy();
+                Dialog?.Dispose();
+                Owner?.Dispose();
             }
             finally
             {

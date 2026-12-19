@@ -16,14 +16,14 @@ public sealed class SongRetryTests
         SilentSongs songs = new();
         SoundSystem? previousSoundSystem = AudioHost.SoundSystem;
         string previousBase = AudioHost.BaseSoundEnginePath;
-        AudioHost.SoundSystem = songs;
-        AudioHost.BaseSoundEnginePath = EngineFixture.Root + Path.DirectorySeparatorChar;
         string missingSongPath = Path.Combine(EngineFixture.Root, "missing.mod");
         string otherSongPath = Path.Combine(EngineFixture.Root, "other.mod");
         File.WriteAllBytes(missingSongPath, bytes: []);
         File.WriteAllBytes(otherSongPath, bytes: []);
         try
         {
+            AudioHost.SoundSystem = songs;
+            AudioHost.BaseSoundEnginePath = EngineFixture.Root + Path.DirectorySeparatorChar;
             SongPlayer player = new();
             _ = player.Songs.Add("missing.mod");
             Assert.Equal(0, songs.Opens);

@@ -26,18 +26,17 @@ public sealed class GlyphIndexTests
     public void EveryByteDrawsAndMeasuresItsOwnGlyphInEveryInstalledFont()
     {
         string[] files = NamedFontFiles();
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
         string previousBase = ImageLibraries.BaseImageLibraryPath;
         // Shadowed fonts draw through the blend tables that GFXE.Initialize builds at game start.
         (LookupBlendTableCollection100 AlphaBlendTable, LookupBlendTableCollection100 IntensityBlendTable, LookupBlendTableCollection100 BrightenBlendTable, LookupBlendTableCollection100 ShadowBlendTable, LookupBlendTableCollection100 LinearAlphaBlendTable) previousTables = (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable);
-        (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
-            (new(), new(), new(), new(), new());
-        GraphicsState.InitializeBlendTables(5, count: 31);
-        ImageLibraries.LibraryImageClasses = [];
-        // The game keeps library names relative to the install, as UIFonts does with Int\Fonts.
-        ImageLibraries.BaseImageLibraryPath = InstalledGamePaths.Root + Path.DirectorySeparatorChar;
         try
         {
+            (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
+                (new(), new(), new(), new(), new());
+            GraphicsState.InitializeBlendTables(5, count: 31);
+            // The game keeps library names relative to the install, as UIFonts does with Int\Fonts.
+            ImageLibraries.BaseImageLibraryPath = InstalledGamePaths.Root + Path.DirectorySeparatorChar;
+            using IDisposable imageClasses = ImageClassListRestore.Replace([]);
             ImageLibraries.RegisterLibraryImageClasses([
                 LibraryImageClass.Of<Picture08>(), LibraryImageClass.Of<RleSprite08>(),
                 LibraryImageClass.Of<Picture16>(), LibraryImageClass.Of<TransparentPicture16>(),
@@ -53,15 +52,10 @@ public sealed class GlyphIndexTests
         }
         finally
         {
-            ImageLibraries.LibraryImageClasses.Clear();
-            ImageLibraries.LibraryImageClasses = previousClasses;
-            ImageLibraries.BaseImageLibraryPath = previousBase;
-            GraphicsState.AlphaBlendTable?.Dispose();
-            GraphicsState.IntensityBlendTable?.Dispose();
-            GraphicsState.BrightenBlendTable?.Dispose();
-            GraphicsState.ShadowBlendTable?.Dispose();
-            GraphicsState.LinearAlphaBlendTable?.Dispose();
-            (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) = previousTables;
+            RestoreSteps.Run(
+                static _ => { },
+                ("image path", () => ImageLibraries.BaseImageLibraryPath = previousBase),
+                ("blend tables", () => BlendTableRestore.Restore(previousTables)));
         }
     }
 

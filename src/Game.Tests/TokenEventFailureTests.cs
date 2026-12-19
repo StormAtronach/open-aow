@@ -83,12 +83,12 @@ public sealed class TokenEventFailureTests
         executor.Events.Add(new ThrowingToken());
         string shown = "";
         Action<string> saved = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = message => shown = message;
         ErrorList errors = new(minimum: LogLevel.Warning);
         using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(errors));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         try
         {
+            LegacyApplication.MessageHandler = message => shown = message;
             int passes = 0;
             for (int i = 0; i < 4 && executor.Events.Count > 0; i++)
             {
@@ -119,12 +119,12 @@ public sealed class TokenEventFailureTests
         control.MapChanged += ThrowOnMapChanged;
         string shown = "";
         Action<string> saved = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = message => shown = message;
         ErrorList errors = new(minimum: LogLevel.Warning);
         using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(errors));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         try
         {
+            LegacyApplication.MessageHandler = message => shown = message;
             control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
             Assert.Equal("Exception occurred during MapChanged event (TAoWMapControl)", shown);
             Assert.Contains(errors.Entries, filter: entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is InvalidOperationException && entry.Message.Contains("MapChanged", comparisonType: StringComparison.Ordinal));
@@ -283,12 +283,12 @@ public sealed class TokenEventFailureTests
         control.MapChanged += ThrowSiteRepeat;
         string shown = "";
         Action<string> saved = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = message => shown = message;
         ErrorList errors = new(minimum: LogLevel.Debug);
         using ILoggerFactory factory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(errors));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         try
         {
+            LegacyApplication.MessageHandler = message => shown = message;
             control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
             control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
             Assert.Equal("Exception occurred during MapChanged event (TAoWMapControl)", shown);
@@ -663,7 +663,6 @@ public sealed class TokenEventFailureTests
         control.MapChanged += ThrowSiteReset;
         string shown = "";
         Action<string> saved = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = message => shown = message;
         ErrorList errors = new(minimum: LogLevel.Debug);
         using ILoggerFactory factory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(errors));
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
@@ -673,6 +672,7 @@ public sealed class TokenEventFailureTests
         using StrategicMap created = new(null, holder: EngineFixture.Engine);
         try
         {
+            LegacyApplication.MessageHandler = message => shown = message;
             control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
             control.StrategicMap_MapChanged(sender: null, e: new MapChangedEventArgs(default));
             EngineFixture.Engine.SetHexSpriteMap(created);

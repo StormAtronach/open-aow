@@ -57,22 +57,32 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         private readonly int _tacticalExecutions = HeadlessHooks.TacticalExecutions;
         private readonly bool _wasDrivingHumanSeats = HeadlessHooks.DriveHumanSeats;
 
+        // Dispose restores every hook to its value from before construction and disposes the
+        // session, so a throw here runs it before it rethrows.
         public Siege()
         {
-            HeadlessHooks.Tactical = true;
-            HeadlessHooks.TacticalBattles = 0;
-            HeadlessHooks.TacticalSelections = 0;
-            HeadlessHooks.TacticalExecutions = 0;
-            HeadlessHooks.DriveHumanSeats = true;
-            // As the headless host's TacticalInput does: the viewer shows the battle, and the turn banner
-            // ends at once, so the battle AI takes each turn (TTBWindow.TCTurnButtonAnimDone).
-            Map.CombatMapCreated += (_, _) =>
+            try
             {
-                CombatMap combat = Map.CombatMap!;
-                _session.Viewer.HexSpriteMap = combat;
-                combat.TurnChanged += (_, _) => combat.EndTurnPending = true;
-            };
-            Map.CombatMapDestroyed += (_, _) => _session.Viewer.HexSpriteMap = Map;
+                HeadlessHooks.Tactical = true;
+                HeadlessHooks.TacticalBattles = 0;
+                HeadlessHooks.TacticalSelections = 0;
+                HeadlessHooks.TacticalExecutions = 0;
+                HeadlessHooks.DriveHumanSeats = true;
+                // As the headless host's TacticalInput does: the viewer shows the battle, and the turn banner
+                // ends at once, so the battle AI takes each turn (TTBWindow.TCTurnButtonAnimDone).
+                Map.CombatMapCreated += (_, _) =>
+                {
+                    CombatMap combat = Map.CombatMap!;
+                    _session.Viewer.HexSpriteMap = combat;
+                    combat.TurnChanged += (_, _) => combat.EndTurnPending = true;
+                };
+                Map.CombatMapDestroyed += (_, _) => _session.Viewer.HexSpriteMap = Map;
+            }
+            catch
+            {
+                ConstructionUndo.Call(Dispose);
+                throw;
+            }
         }
 
         public StrategicMap Map => _session.Map;

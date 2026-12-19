@@ -234,10 +234,10 @@ public sealed class AtomicReplacementTests : IDisposable
         string previousStartup = engine.StartupDirectory;
         string hss = Path.Combine(_directory, "user", "RELEASE.HSS");
         File.WriteAllText(hss, contents: "x");
-        _ = setter.Invoke(engine, parameters: [hss]);
-        engine.StartupDirectory = Path.Combine(_directory, "user") + "\\";
         try
         {
+            _ = setter.Invoke(engine, parameters: [hss]);
+            engine.StartupDirectory = Path.Combine(_directory, "user") + "\\";
             using HeroLibraryManager manager = new(null) { Holder = engine };
             FieldInfo librariesField = typeof(HeroLibraryManager).GetField("_libraries", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
                 ?? throw new InvalidOperationException("The library list is missing.");

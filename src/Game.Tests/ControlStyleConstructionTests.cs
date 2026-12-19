@@ -157,13 +157,13 @@ public sealed class ControlStyleConstructionTests
             _ = Directory.CreateDirectory(Path.Combine(_root, "IMAGES"));
             _ = Directory.CreateDirectory(Path.Combine(_root, "SFX"));
             Files = new FlagFiles(_root);
-            RtlHost.Files = Files;
-            EngineFixture.Engine.SetStartupDirectory(_root + Path.DirectorySeparatorChar);
-            AudioHost.BaseSoundEnginePath = _root + Path.DirectorySeparatorChar;
-            ImageLibraries.BaseImageLibraryPath = _root + Path.DirectorySeparatorChar;
-            LegacyApplication.Application.ExeName = Path.Combine(_root, "fixture.exe");
             try
             {
+                RtlHost.Files = Files;
+                EngineFixture.Engine.SetStartupDirectory(_root + Path.DirectorySeparatorChar);
+                AudioHost.BaseSoundEnginePath = _root + Path.DirectorySeparatorChar;
+                ImageLibraries.BaseImageLibraryPath = _root + Path.DirectorySeparatorChar;
+                LegacyApplication.Application.ExeName = Path.Combine(_root, "fixture.exe");
                 Owner = new FlagOwner();
                 Field(typeof(GamePack), name: "ImageLibraryManager").SetValue(Owner, value: _manager);
                 Field(typeof(ImageLibraryManager), name: "SearchPath").SetValue(_manager, value: "9.3b-2-missing/");
@@ -329,7 +329,6 @@ public sealed class ControlStyleConstructionTests
     public void CorruptFlagFileDiscoveredByImageSearchRestoresPublication(bool imageClassesInitialized)
     {
         string directory = Path.Combine(Path.GetTempPath(), $"aow-cf4-flags-{Guid.NewGuid():N}");
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
         List<LibraryImageClass>? classes = imageClassesInitialized ? [] : null;
         _ = Directory.CreateDirectory(directory);
         try
@@ -338,23 +337,25 @@ public sealed class ControlStyleConstructionTests
             ImageLibraryHeader header = new() { Id = "ILB", Version = 4, HeaderSize = 24, IndexEnd = 28, Size = 28 };
             string path = Path.Combine(directory, "FLAGS.ILB");
             File.WriteAllBytes(path, bytes: Bytes.Of(ref header, count: 24).ToArray());
-            ImageLibraries.LibraryImageClasses = classes!;
-            using FlagFixture fixture = new(loaded: false, directory);
-            using (ImageLibrary library = new(null!))
+            using (ImageClassListRestore.Replace(classes))
+            using (FlagFixture fixture = new(loaded: false, directory))
             {
-                _ = Assert.Throws<EndOfStreamException>(() => library.LoadFromFile(path));
+                using (ImageLibrary library = new(null!))
+                {
+                    _ = Assert.Throws<EndOfStreamException>(() => library.LoadFromFile(path));
+                }
+
+                fixture.Files.OpenedPaths.Clear();
+                IOException error = Assert.Throws<IOException>(() => FlagControl.Create(fixture.Owner));
+                Assert.Contains("Error loading:", error.Message, comparisonType: StringComparison.Ordinal);
+                Assert.Equal(path.ToUpperInvariant(), Assert.Single(fixture.Files.OpenedPaths).ToUpperInvariant());
+                Assert.Contains(fixture.Files.EnumeratedDirectories, entry => entry.Equals(directory, comparisonType: StringComparison.OrdinalIgnoreCase));
+                Assert.Equal(0, fixture.Entry.RefCount);
+                Assert.Empty(fixture.Owner.Members);
             }
-            fixture.Files.OpenedPaths.Clear();
-            IOException error = Assert.Throws<IOException>(() => FlagControl.Create(fixture.Owner));
-            Assert.Contains("Error loading:", error.Message, comparisonType: StringComparison.Ordinal);
-            Assert.Equal(path.ToUpperInvariant(), Assert.Single(fixture.Files.OpenedPaths).ToUpperInvariant());
-            Assert.Contains(fixture.Files.EnumeratedDirectories, entry => entry.Equals(directory, comparisonType: StringComparison.OrdinalIgnoreCase));
-            Assert.Equal(0, fixture.Entry.RefCount);
-            Assert.Empty(fixture.Owner.Members);
         }
         finally
         {
-            ImageLibraries.LibraryImageClasses = previousClasses;
             classes?.Clear();
             Directory.Delete(directory, recursive: true);
         }

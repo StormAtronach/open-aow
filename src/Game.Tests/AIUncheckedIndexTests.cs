@@ -372,38 +372,55 @@ public sealed class AIUncheckedIndexTests
         private readonly ILoggerFactory _factory;
         private readonly IDisposable _loggerScope;
         private readonly List<string> _shown = [];
+        private readonly ConstructionUndo _undo = new();
 
         public TurnHarness(Action<string>? dialog = null)
         {
-            Map = new StrategicMap(null, holder: EngineFixture.Engine);
-            _restore = EngineFixture.UseMap(Map);
-            LocalPlayerCommunicationControl communication = new(EngineFixture.Engine);
-            communication.Setup(Map.Players.Count);
-            for (int i = 0; i < Map.Players.Count; i++)
+            try
             {
-                communication.SetConnectionMode(mode: ConnectionMode.Global, index: PlayerId.FromInt32(i));
-            }
+                Map = new StrategicMap(null, holder: EngineFixture.Engine);
+                _restore = EngineFixture.UseMap(Map);
+                _undo.Keep(() => _restore.Dispose());
+                LocalPlayerCommunicationControl communication = new(EngineFixture.Engine);
+                communication.Setup(Map.Players.Count);
+                for (int i = 0; i < Map.Players.Count; i++)
+                {
+                    communication.SetConnectionMode(mode: ConnectionMode.Global, index: PlayerId.FromInt32(i));
+                }
 
-            _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
-            communication.Release();
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
-            Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
-            Map.CurrentPlayer = PlayerId.Player1;
-            Assert.True(Map.AIExecutor.ActivatePlayer(PlayerId.Player1));
-            Control = Map.Players[PlayerId.Player1].AIControl;
-            Control.Actions!.Clear();
-            _previousMessage = LegacyApplication.MessageHandler;
-            LegacyApplication.MessageHandler = message =>
+                _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
+                communication.Release();
+                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
+                Map.CurrentPlayer = PlayerId.Player1;
+                Assert.True(Map.AIExecutor.ActivatePlayer(PlayerId.Player1));
+                Control = Map.Players[PlayerId.Player1].AIControl;
+                Control.Actions!.Clear();
+                _undo.Keep(() => Map.AIExecutor.DeactivatePlayer(PlayerId.Player1));
+                _previousMessage = LegacyApplication.MessageHandler;
+                LegacyApplication.MessageHandler = message =>
+                {
+                    _shown.Add(message);
+                    dialog?.Invoke(message);
+                };
+                _undo.Keep(() => LegacyApplication.MessageHandler = _previousMessage);
+                _factory = LoggerFactory.Create(builder =>
+                {
+                    _ = builder.SetMinimumLevel(LogLevel.Debug);
+                    _ = builder.AddProvider(new RecordedLog(Lines));
+                });
+                _loggerScope = RtlHost.IsolateLoggerFactory(_factory);
+                _undo.Keep(() =>
+                {
+                    _loggerScope.Dispose();
+                    _factory.Dispose();
+                });
+            }
+            catch
             {
-                _shown.Add(message);
-                dialog?.Invoke(message);
-            };
-            _factory = LoggerFactory.Create(builder =>
-            {
-                _ = builder.SetMinimumLevel(LogLevel.Debug);
-                _ = builder.AddProvider(new RecordedLog(Lines));
-            });
-            _loggerScope = RtlHost.IsolateLoggerFactory(_factory);
+                _undo.Dispose();
+                throw;
+            }
         }
 
         public StrategicMap Map { get; }
@@ -444,11 +461,7 @@ public sealed class AIUncheckedIndexTests
 
         public void Dispose()
         {
-            LegacyApplication.MessageHandler = _previousMessage;
-            Map.AIExecutor.DeactivatePlayer(PlayerId.Player1);
-            _loggerScope.Dispose();
-            _factory.Dispose();
-            _restore.Dispose();
+            _undo.Dispose();
             Map.Dispose();
         }
     }

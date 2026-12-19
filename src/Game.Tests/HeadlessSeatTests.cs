@@ -198,9 +198,9 @@ public sealed class HeadlessSeatTests
         IFileSystem recorded = RtlHost.Files;
         PhysicalFileSystem physical = new();
         _ = physical.SetCurrentDirectory(EngineFixture.Root);
-        RtlHost.Files = physical;
         try
         {
+            RtlHost.Files = physical;
             // An earlier test on this engine can leave the world map classes installed. The host
             // registers its own copy, so this test removes that copy and lets CampaignPlay.Register
             // install the classes the load uses.
@@ -700,19 +700,27 @@ public sealed class HeadlessSeatTests
         private readonly bool _previousAutoSave;
         private readonly SoundSystem? _previousSound;
 
+        private readonly ConstructionUndo _undo = new();
+
         public QuietTurn()
         {
             _previousAutoSave = EngineFixture.Engine.Registry.GetAutoSave();
             _previousSound = AudioHost.SoundSystem;
-            AudioHost.SoundSystem = null;
-            EngineFixture.Engine.Registry.SetAutoSave(false);
+            try
+            {
+                AudioHost.SoundSystem = null;
+                _undo.Keep(() => AudioHost.SoundSystem = _previousSound);
+                EngineFixture.Engine.Registry.SetAutoSave(false);
+                _undo.Keep(() => EngineFixture.Engine.Registry.SetAutoSave(_previousAutoSave));
+            }
+            catch
+            {
+                _undo.Dispose();
+                throw;
+            }
         }
 
-        public void Dispose()
-        {
-            AudioHost.SoundSystem = _previousSound;
-            EngineFixture.Engine.Registry.SetAutoSave(_previousAutoSave);
-        }
+        public void Dispose() => _undo.Dispose();
     }
 
     private sealed class RecordingMoveControl(GameMap owner) : MoveControl(owner)

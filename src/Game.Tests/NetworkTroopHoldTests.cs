@@ -1128,7 +1128,7 @@ public sealed class NetworkTroopHoldTests
         internal const int LocalSystemId = 10;
         internal const int RemoteSystemId = 20;
 
-        private readonly IDisposable _mapScope;
+        private readonly IDisposable? _mapScope;
         private readonly SoundSystem? _previousSound;
         private readonly ISettingsStore? _previousSettings;
         private readonly GameSettings _previousRegistry;
@@ -1155,123 +1155,131 @@ public sealed class NetworkTroopHoldTests
         internal NetworkWorld(PlayMode playMode, PlayerId seatedPlayer, int day = 3, PlayerId? currentPlayer = null)
         {
             _previousSound = AudioHost.SoundSystem;
-            AudioHost.SoundSystem = null;
             _previousSettings = RtlHost.Settings;
             _previousRegistry = EngineFixture.Engine.Registry;
-            RtlHost.Settings = new MemorySettingsStore();
-            EngineFixture.Engine.Registry = new GameSettings();
-            EngineFixture.Engine.Registry.SetAutoSave(false);
             _previousUnitGraphics = EngineFixture.GamePack.UnitGraphicsResources;
-            _unitGraphicsResources = new UnitGFXResourceList(null) { Holder = EngineFixture.Engine };
-            UnitGraphicsResource unitGraphics = new(null) { Holder = EngineFixture.Engine, Name = "TestUnit" };
-            _ = _unitGraphicsResources.AddChild(unitGraphics);
-            EngineFixture.GamePack.UnitGraphicsResources = _unitGraphicsResources;
             _raceResourcesStartedEmpty = EngineFixture.GamePack.RaceResources.Count == 0;
-            for (int raceIndex = 0; raceIndex < 2; raceIndex++)
+            try
             {
-                if (EngineFixture.GamePack.RaceResources.GetRaceResource(raceIndex) is null)
+                AudioHost.SoundSystem = null;
+                RtlHost.Settings = new MemorySettingsStore();
+                EngineFixture.Engine.Registry = new GameSettings();
+                EngineFixture.Engine.Registry.SetAutoSave(false);
+                _unitGraphicsResources = new UnitGFXResourceList(null) { Holder = EngineFixture.Engine };
+                UnitGraphicsResource unitGraphics = new(null) { Holder = EngineFixture.Engine, Name = "TestUnit" };
+                _ = _unitGraphicsResources.AddChild(unitGraphics);
+                EngineFixture.GamePack.UnitGraphicsResources = _unitGraphicsResources;
+                for (int raceIndex = 0; raceIndex < 2; raceIndex++)
                 {
-                    RaceResource raceResource = new(null!) { Holder = EngineFixture.Engine };
-                    EngineFixture.GamePack.RaceResources.SetChild(raceIndex, child: raceResource);
-                    _addedRaceResources.Add((raceIndex, raceResource));
+                    if (EngineFixture.GamePack.RaceResources.GetRaceResource(raceIndex) is null)
+                    {
+                        RaceResource raceResource = new(null!) { Holder = EngineFixture.Engine };
+                        EngineFixture.GamePack.RaceResources.SetChild(raceIndex, child: raceResource);
+                        _addedRaceResources.Add((raceIndex, raceResource));
+                    }
                 }
-            }
 
-            HeroResourceIndex = EngineFixture.GamePack.HeroResources.AddChild(HeroResource);
+                HeroResourceIndex = EngineFixture.GamePack.HeroResources.AddChild(HeroResource);
 
-            Map = new StrategicMap(null, holder: EngineFixture.Engine)
-            {
-                Day = day,
-                ConnectionType = PlayerConnectionType.Network,
-            };
-            _mapScope = EngineFixture.UseMap(Map);
-            while (Map.Races.Count < 2)
-            {
-                _ = new Race(Map.Races);
-            }
-
-            MapContainer container = new(Map) { Holder = EngineFixture.Engine, Map = Map };
-            MapLevel level = new(container);
-            level.CreateMapFieldList(5, 5);
-            container.Width = 5;
-            container.Height = 5;
-            container.LevelCount = 1;
-            Map.MapContainer = container;
-            IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
-            for (int x = 0; x < 5; x++)
-            {
-                for (int y = 0; y < 5; y++)
+                Map = new StrategicMap(null, holder: EngineFixture.Engine)
                 {
-                    bool isBorder = x is 0 or 4 || y is 0 or 4;
-                    container.GetField(x, y, level: 0).SetTerrain(isBorder ? TerrainType.Border : TerrainType.Grass);
-                }
-            }
-
-            InitializeResource(_cityResource);
-            InitializeResource(_mineResource);
-            InitializeResource(_dungeonResource);
-
-            // Configure Independent (0), Player 1 (human on local system), Player 2 (human on remote system).
-            while (Map.Players.Count < 3)
-            {
-                Player added = new(null) { Holder = EngineFixture.Engine };
-                added.SetOwner(Map.Players);
-            }
-
-            for (int slot = 0; slot < Map.Players.Count; slot++)
-            {
-                Player player = Map.Players[slot];
-                player.PlayerIndex = PlayerId.FromInt32(slot);
-                player.SetGems(1_000);
-                player.Status = slot <= 2 ? PlayerStatus.Playing : PlayerStatus.Terminated;
-                player.PlayerType = slot switch
-                {
-                    0 => PlayerType.Independent,
-                    1 or 2 => PlayerType.Human,
-                    _ => PlayerType.Cpu3,
+                    Day = day,
+                    ConnectionType = PlayerConnectionType.Network,
                 };
-                if (slot is 1 or 2)
+                _mapScope = EngineFixture.UseMap(Map);
+                while (Map.Races.Count < 2)
                 {
-                    player.PlayerRace = (sbyte)(slot - 1);
+                    _ = new Race(Map.Races);
                 }
 
-                if (slot >= 1)
+                MapContainer container = new(Map) { Holder = EngineFixture.Engine, Map = Map };
+                MapLevel level = new(container);
+                level.CreateMapFieldList(5, 5);
+                container.Width = 5;
+                container.Height = 5;
+                container.LevelCount = 1;
+                Map.MapContainer = container;
+                IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
+                for (int x = 0; x < 5; x++)
                 {
-                    player.DiplomaticRelations.ValidateHistory();
+                    for (int y = 0; y < 5; y++)
+                    {
+                        bool isBorder = x is 0 or 4 || y is 0 or 4;
+                        container.GetField(x, y, level: 0).SetTerrain(isBorder ? TerrainType.Border : TerrainType.Grass);
+                    }
                 }
-            }
 
-            for (int raceIndex = 0; raceIndex < Map.Races.Count; raceIndex++)
+                InitializeResource(_cityResource);
+                InitializeResource(_mineResource);
+                InitializeResource(_dungeonResource);
+
+                // Configure Independent (0), Player 1 (human on local system), Player 2 (human on remote system).
+                while (Map.Players.Count < 3)
+                {
+                    Player added = new(null) { Holder = EngineFixture.Engine };
+                    added.SetOwner(Map.Players);
+                }
+
+                for (int slot = 0; slot < Map.Players.Count; slot++)
+                {
+                    Player player = Map.Players[slot];
+                    player.PlayerIndex = PlayerId.FromInt32(slot);
+                    player.SetGems(1_000);
+                    player.Status = slot <= 2 ? PlayerStatus.Playing : PlayerStatus.Terminated;
+                    player.PlayerType = slot switch
+                    {
+                        0 => PlayerType.Independent,
+                        1 or 2 => PlayerType.Human,
+                        _ => PlayerType.Cpu3,
+                    };
+                    if (slot is 1 or 2)
+                    {
+                        player.PlayerRace = (sbyte)(slot - 1);
+                    }
+
+                    if (slot >= 1)
+                    {
+                        player.DiplomaticRelations.ValidateHistory();
+                    }
+                }
+
+                for (int raceIndex = 0; raceIndex < Map.Races.Count; raceIndex++)
+                {
+                    Race race = Map.Races[raceIndex];
+                    race.SetRace(raceIndex);
+                    race.ResetPlayerRelations();
+                }
+
+                Map.TurnOrder.Clear();
+                Map.TurnOrder.Add(0);
+                Map.TurnOrder.Add(1);
+                Map.TurnOrder.Add(2);
+
+                Remote = new RemotePlayerCommunicationControl(EngineFixture.Engine, sendData: (_, _) => true);
+                Remote.Setup(Map.Players.Count, localSystemId: LocalSystemId);
+                Remote.SetConnectionMode(0, mode: ConnectionMode.Global);
+                Remote.SetSystemId(0, systemId: 0);
+                for (int slot = 1; slot < Map.Players.Count; slot++)
+                {
+                    bool isLocal = PlayerId.FromInt32(slot) == seatedPlayer;
+                    Remote.SetConnectionMode(slot, mode: slot <= 2 ? (isLocal ? ConnectionMode.Local : ConnectionMode.Remote) : ConnectionMode.Global);
+                    Remote.SetSystemId(slot, systemId: slot <= 2 ? (isLocal ? LocalSystemId : RemoteSystemId) : 0);
+                }
+
+                _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(Remote);
+                Remote.Release();
+                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.SetupPlayerControl(playMode, connection: PlayerConnectionType.Network);
+                Map.Players.Update();
+                Map.CurrentPlayer = currentPlayer ?? (playMode == PlayMode.Simultaneous ? PlayerId.Independent : seatedPlayer);
+                Map.SeatedPlayer = seatedPlayer;
+                Map.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(Map.CurrentPlayer));
+            }
+            catch
             {
-                Race race = Map.Races[raceIndex];
-                race.SetRace(raceIndex);
-                race.ResetPlayerRelations();
+                ConstructionUndo.Call(Dispose);
+                throw;
             }
-
-            Map.TurnOrder.Clear();
-            Map.TurnOrder.Add(0);
-            Map.TurnOrder.Add(1);
-            Map.TurnOrder.Add(2);
-
-            Remote = new RemotePlayerCommunicationControl(EngineFixture.Engine, sendData: (_, _) => true);
-            Remote.Setup(Map.Players.Count, localSystemId: LocalSystemId);
-            Remote.SetConnectionMode(0, mode: ConnectionMode.Global);
-            Remote.SetSystemId(0, systemId: 0);
-            for (int slot = 1; slot < Map.Players.Count; slot++)
-            {
-                bool isLocal = PlayerId.FromInt32(slot) == seatedPlayer;
-                Remote.SetConnectionMode(slot, mode: slot <= 2 ? (isLocal ? ConnectionMode.Local : ConnectionMode.Remote) : ConnectionMode.Global);
-                Remote.SetSystemId(slot, systemId: slot <= 2 ? (isLocal ? LocalSystemId : RemoteSystemId) : 0);
-            }
-
-            _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(Remote);
-            Remote.Release();
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
-            Map.SetupPlayerControl(playMode, connection: PlayerConnectionType.Network);
-            Map.Players.Update();
-            Map.CurrentPlayer = currentPlayer ?? (playMode == PlayMode.Simultaneous ? PlayerId.Independent : seatedPlayer);
-            Map.SeatedPlayer = seatedPlayer;
-            Map.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(Map.CurrentPlayer));
         }
 
         internal void SetCombatResolveMode(GameSettings.CombatResolveMode mode) => EngineFixture.Engine.Registry.SetCombatResolveMode(mode);
@@ -1392,7 +1400,8 @@ public sealed class NetworkTroopHoldTests
         {
             try
             {
-                Map.Dispose();
+                Map?.Dispose();
+
                 _cityResource.Dispose();
                 _mineResource.Dispose();
                 _dungeonResource.Dispose();
@@ -1411,7 +1420,7 @@ public sealed class NetworkTroopHoldTests
                 }
 
                 _unitResource.Dispose();
-                _unitGraphicsResources.Dispose();
+                _unitGraphicsResources?.Dispose();
             }
             finally
             {
@@ -1419,7 +1428,7 @@ public sealed class NetworkTroopHoldTests
                 EngineFixture.Engine.Registry = _previousRegistry;
                 RtlHost.Settings = _previousSettings;
                 AudioHost.SoundSystem = _previousSound;
-                _mapScope.Dispose();
+                _mapScope?.Dispose();
             }
         }
 

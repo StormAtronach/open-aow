@@ -100,11 +100,11 @@ public sealed class GlobalEnchantmentLifetimeTests
 
         public UiHost()
         {
-            LegacyApplication.MessageHandler = _ => { };
-            ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
             UI = new UIContext(EngineFixture.Engine);
             try
             {
+                LegacyApplication.MessageHandler = _ => { };
+                ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
                 LayoutSession session = new();
                 _ = UI.Load(session, module: new UIGraphics());
                 _ = UI.Load(session, module: new UIFonts());

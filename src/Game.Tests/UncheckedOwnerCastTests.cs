@@ -184,9 +184,9 @@ public sealed class UncheckedOwnerCastTests
         _ = Assert.Throws<NullReferenceException>(() => token.Execute(null));
         string shown = "";
         Action<string> saved = LegacyApplication.MessageHandler;
-        LegacyApplication.MessageHandler = message => shown = message;
         try
         {
+            LegacyApplication.MessageHandler = message => shown = message;
             TokenExecutor executor = new(null);
             Assert.Equal(ExecuteResult.Done, executor.ExecuteTokenEvent(token));
             Assert.Contains("Exception occured during ", shown);

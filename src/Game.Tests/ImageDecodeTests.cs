@@ -590,17 +590,16 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
     // The classes registered and the blend tables built, as at game start.
     private static void WithImageClasses(Action body)
     {
-        List<LibraryImageClass> previousClasses = ImageLibraries.LibraryImageClasses;
         // Engine startup sets the base to the startup directory, so a library stores its name
         // relative to it and loads its on-demand images from there.
         string previousBase = ImageLibraries.BaseImageLibraryPath;
-        ImageLibraries.BaseImageLibraryPath = (InstalledGamePaths.ConfiguredRoot ?? Path.GetTempPath()) + Path.DirectorySeparatorChar;
         (LookupBlendTableCollection100 AlphaBlendTable, LookupBlendTableCollection100 IntensityBlendTable, LookupBlendTableCollection100 BrightenBlendTable, LookupBlendTableCollection100 ShadowBlendTable, LookupBlendTableCollection100 LinearAlphaBlendTable) previousTables = (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable);
-        (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
-            (new(), new(), new(), new(), new());
-        ImageLibraries.LibraryImageClasses = [];
         try
         {
+            ImageLibraries.BaseImageLibraryPath = (InstalledGamePaths.ConfiguredRoot ?? Path.GetTempPath()) + Path.DirectorySeparatorChar;
+            (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =
+                (new(), new(), new(), new(), new());
+            using IDisposable imageClasses = ImageClassListRestore.Replace([]);
             GraphicsState.InitializeBlendTables(5, count: 31);
             ImageLibraries.RegisterLibraryImageClasses([
                 LibraryImageClass.Of<Picture08>(), LibraryImageClass.Of<RleSprite08>(),
@@ -612,15 +611,10 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
         }
         finally
         {
-            ImageLibraries.LibraryImageClasses.Clear();
-            ImageLibraries.LibraryImageClasses = previousClasses;
-            ImageLibraries.BaseImageLibraryPath = previousBase;
-            GraphicsState.AlphaBlendTable?.Dispose();
-            GraphicsState.IntensityBlendTable?.Dispose();
-            GraphicsState.BrightenBlendTable?.Dispose();
-            GraphicsState.ShadowBlendTable?.Dispose();
-            GraphicsState.LinearAlphaBlendTable?.Dispose();
-            (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) = previousTables;
+            RestoreSteps.Run(
+                static _ => { },
+                ("image path", () => ImageLibraries.BaseImageLibraryPath = previousBase),
+                ("blend tables", () => BlendTableRestore.Restore(previousTables)));
         }
     }
 

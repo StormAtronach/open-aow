@@ -96,26 +96,33 @@ public sealed class MapNetSoundDispatchTests
         private readonly SoundSystemList _systems = AudioHost.SoundSystems;
         private readonly SoundSystem _system = AudioHost.SoundSystem;
         private readonly SongPlayer _songs = AudioHost.SongPlayer;
+        private readonly ConstructionUndo _undo = new();
 
         internal SoundState()
         {
-            AudioHost.SampleList = [];
-            AudioHost.SampleDataList = [];
-            AudioHost.SoundSystems = [];
-            AudioHost.SoundSystem = null;
-            AudioHost.SongPlayer = null;
-            SdlSoundSystem.Install(mute: true, audioOutput: false);
+            try
+            {
+                AudioHost.SampleList = [];
+                _undo.Keep(() => AudioHost.SampleList = _samples);
+                AudioHost.SampleDataList = [];
+                _undo.Keep(() => AudioHost.SampleDataList = _data);
+                AudioHost.SoundSystems = [];
+                _undo.Keep(() => AudioHost.SoundSystems = _systems);
+                AudioHost.SoundSystem = null;
+                _undo.Keep(() => AudioHost.SoundSystem = _system);
+                AudioHost.SongPlayer = null;
+                _undo.Keep(() => AudioHost.SongPlayer = _songs);
+                _undo.Keep(AudioPlayback.ReleaseSoundSystem);
+                SdlSoundSystem.Install(mute: true, audioOutput: false);
+            }
+            catch
+            {
+                _undo.Dispose();
+                throw;
+            }
         }
 
-        public void Dispose()
-        {
-            AudioPlayback.ReleaseSoundSystem();
-            AudioHost.SampleList = _samples;
-            AudioHost.SampleDataList = _data;
-            AudioHost.SoundSystems = _systems;
-            AudioHost.SoundSystem = _system;
-            AudioHost.SongPlayer = _songs;
-        }
+        public void Dispose() => _undo.Dispose();
     }
 
     private sealed class CountingSoundSystem : SoundSystem

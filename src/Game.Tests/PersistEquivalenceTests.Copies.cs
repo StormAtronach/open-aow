@@ -283,12 +283,12 @@ public sealed partial class PersistEquivalenceTests
         _ = Directory.CreateDirectory(Path.Combine(root, "root"));
         _ = Directory.CreateDirectory(Path.Combine(root, "user"));
         IFileSystem previous = RtlHost.Files;
-        RtlHost.Files = new LayeredFileSystem(Path.Combine(root, "root"), userDirectory: Path.Combine(root, "user"));
         HeroResourceList resources = new(null) { Holder = EngineFixture.Engine };
         HeroResourceList loaded = new(null) { Holder = EngineFixture.Engine };
         HeroResourceList refused = new(null) { Holder = EngineFixture.Engine };
         try
         {
+            RtlHost.Files = new LayeredFileSystem(Path.Combine(root, "root"), userDirectory: Path.Combine(root, "user"));
             string file = Path.Combine(root, "root", "HERORES.PFS");
             _ = new HeroResource(resources) { Name = "Elf" };
             EngineFixture.Engine.WriteToFileCrc(file, objectValue: resources, progress: null);
