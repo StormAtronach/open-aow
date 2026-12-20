@@ -11358,6 +11358,30 @@
             "Pop3Dialog.StartExitPanel": null,
             "Pop3Dialog.Window": null,
             "Pop3Dialog._checkDelay": 0,
+            "Pop3Dialog._reportedFailures": {
+              "$type": "System.Collections.Generic.HashSet\u00601[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+              "HashSet\u00601._buckets": null,
+              "HashSet\u00601._comparer": {
+                "$type": "Aow.Rtl.Host.HostNameComparer"
+              },
+              "HashSet\u00601._count": 0,
+              "HashSet\u00601._entries": null,
+              "HashSet\u00601._fastModMultiplier": 0,
+              "HashSet\u00601._freeCount": 0,
+              "HashSet\u00601._freeList": 0,
+              "HashSet\u00601._version": 0
+            },
+            "Pop3Dialog._reportedStaged": {
+              "$type": "System.Collections.Generic.HashSet\u00601[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+              "HashSet\u00601._buckets": null,
+              "HashSet\u00601._comparer": "$ref:$.Pop3Dialog._reportedFailures.HashSet\u00601._comparer",
+              "HashSet\u00601._count": 0,
+              "HashSet\u00601._entries": null,
+              "HashSet\u00601._fastModMultiplier": 0,
+              "HashSet\u00601._freeCount": 0,
+              "HashSet\u00601._freeList": 0,
+              "HashSet\u00601._version": 0
+            },
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
