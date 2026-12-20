@@ -29,7 +29,10 @@ public class FleeLocation(CustomNode owner) : MapObject(owner)
         if (_alpha > 0)
         {
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
-            base.Resource.ImageLibrary.Get(0).ShowBlended(x - pixelXSurface - 8, y - pixelYSurface, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[_alpha]);
+            int difference3 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TFleeLocation.Show");
+            int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TFleeLocation.Show");
+            int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TFleeLocation.Show");
+            base.Resource.ImageLibrary.Get(0).ShowBlended(difference2, difference3, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[_alpha]);
         }
     }
 
@@ -117,7 +120,7 @@ public class FleeLocation(CustomNode owner) : MapObject(owner)
         {
             if ((_alpha > 0 && _alphaStep < 0) || (_alpha < 50 && _alphaStep > 0))
             {
-                _alpha += _alphaStep;
+                TacticalArithmetic.AddTo(ref _alpha, amount: _alphaStep, procedure: "TFleeLocation.NewFrame");
             }
         }
     }

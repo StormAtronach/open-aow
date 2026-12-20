@@ -308,8 +308,10 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        pixelXSurface = pixelX - pixelXSurface;
-        pixelYSurface = pixelY - pixelYSurface;
+        int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCityWall.Show");
+        pixelXSurface = difference;
+        int difference2 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCityWall.Show");
+        pixelYSurface = difference2;
         int hexY = HexY;
         int hexX = HexX;
         int terrainOffset = GetEngine().CombatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).TerrainNumber switch
@@ -318,7 +320,9 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
             5 or 7 or 12 => 20,
             _ => 0,
         };
-        ImageSequence? sequence = base.Resource.ImageSequenceList.GetImageSequence(WallIsIndex[WallType - 1] + terrainOffset + _damageImage);
+        int sum = TacticalArithmetic.Add(WallIsIndex[WallType - 1], right: terrainOffset, procedure: "TCityWall.Show");
+        int sum2 = TacticalArithmetic.Add(sum, right: _damageImage, procedure: "TCityWall.Show");
+        ImageSequence? sequence = base.Resource.ImageSequenceList.GetImageSequence(sum2);
         if (sequence is not null)
         {
             do
@@ -334,7 +338,13 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                             {
                                 int hexX2 = HexX;
                                 int hexY2 = HexY;
-                                GetEngine().GamePack.FlagControl.ShowFlag(pixelXSurface + 21 + sequence.OffsetX, pixelYSurface + sequence.OffsetY + 16, frameOffset: hexX2 + GetEngine().StrategicMap.Frame + (hexY2 * 100), flagId: (byte)_flagId, lockedSurface, showBase: false);
+                                int sum7 = TacticalArithmetic.Add(hexX2, right: GetEngine().StrategicMap.Frame, procedure: "TCityWall.Show");
+                                int sum8 = TacticalArithmetic.Add(sum7, right: hexY2 * 100, procedure: "TCityWall.Show");
+                                int sum5 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCityWall.Show");
+                                int sum6 = TacticalArithmetic.Add(sum5, right: 16, procedure: "TCityWall.Show");
+                                int sum3 = TacticalArithmetic.Add(pixelXSurface, right: 21, procedure: "TCityWall.Show");
+                                int sum4 = TacticalArithmetic.Add(sum3, right: sequence.OffsetX, procedure: "TCityWall.Show");
+                                GetEngine().GamePack.FlagControl.ShowFlag(sum4, sum6, frameOffset: sum8, flagId: (byte)_flagId, lockedSurface, showBase: false);
                             }
                         }
 
@@ -344,7 +354,9 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                             imageIndex = sequence.GetUnloopedFrameIndex(ImageIndex);
                             if (imageIndex != -1)
                             {
-                                sequence.ImageLibrary[imageIndex].Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
+                                int sum10 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCityWall.Show");
+                                int sum9 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "TCityWall.Show");
+                                sequence.ImageLibrary[imageIndex].Show(sum9, sum10, lockedSurface);
                             }
                         }
 

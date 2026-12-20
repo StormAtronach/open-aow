@@ -42,7 +42,11 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
-        _images[_imageIndex].ShowClipped(x - pixelXSurface - 8, y - pixelYSurface - 8, lockedSurface);
+        int difference3 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TUnitPositionHS.Show");
+        int difference4 = TacticalArithmetic.Subtract(difference3, right: 8, procedure: "TUnitPositionHS.Show");
+        int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TUnitPositionHS.Show");
+        int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TUnitPositionHS.Show");
+        _images[_imageIndex].ShowClipped(difference2, difference4, lockedSurface);
     }
 
     // AoWTC.pas:5031

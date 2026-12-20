@@ -1,11 +1,10 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from IsoCombatHex.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-
 using Aow.Game.Host;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Hexes;
@@ -23,8 +22,10 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
     public override void ShowDynamic(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        pixelX = pixelX - pixelXSurface - 8;
-        pixelY -= pixelYSurface;
+        int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TIsometricCombatHexagon.ShowDynamic");
+        int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TIsometricCombatHexagon.ShowDynamic");
+        pixelX = difference2;
+        TacticalArithmetic.SubtractFrom(ref pixelY, amount: pixelYSurface, procedure: "TIsometricCombatHexagon.ShowDynamic");
         CustomImageLibrary imageLibrary = ((MapObject)this).Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
         int variant = FrameFixtureInputs.CombatTextureVariant(this);
         if (variant == 3)
@@ -35,28 +36,40 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
         imageLibrary[(Sides >>> 6) + 40].Show(pixelX, pixelY, lockedSurface);
         if (OpenSides != 0)
         {
-            pixelY -= 38;
+            TacticalArithmetic.SubtractFrom(ref pixelY, amount: 38, procedure: "TIsometricCombatHexagon.ShowDynamic");
             if ((OpenSides & 1) != 0)
             {
                 if ((OpenSides & 0b0010_0000) == 0)
                 {
-                    imageLibrary[18].Show(pixelX - 19, pixelY - 48 - 16, lockedSurface);
+                    int difference4 = TacticalArithmetic.Subtract(pixelY, right: 48, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    int difference5 = TacticalArithmetic.Subtract(difference4, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    int difference3 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    imageLibrary[18].Show(difference3, difference5, lockedSurface);
                 }
 
                 if ((OpenSides & 0b0010) == 0)
                 {
-                    imageLibrary[19].Show(pixelX - 19, pixelY - 48 - 16, lockedSurface);
+                    int difference7 = TacticalArithmetic.Subtract(pixelY, right: 48, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    int difference8 = TacticalArithmetic.Subtract(difference7, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    int difference6 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    imageLibrary[19].Show(difference6, difference8, lockedSurface);
                 }
 
                 if ((OpenSides & 0b0010_0010) == 0b0010_0010)
                 {
-                    imageLibrary[23].Show(pixelX - 20, pixelY - 48 - 16, lockedSurface);
+                    int difference10 = TacticalArithmetic.Subtract(pixelY, right: 48, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    int difference11 = TacticalArithmetic.Subtract(difference10, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    int difference9 = TacticalArithmetic.Subtract(pixelX, right: 20, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    imageLibrary[23].Show(difference9, difference11, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0010_0010) == 0)
                     {
-                        imageLibrary[20].Show(pixelX - 20, pixelY - 50 - 16, lockedSurface);
+                        int difference13 = TacticalArithmetic.Subtract(pixelY, right: 50, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference14 = TacticalArithmetic.Subtract(difference13, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference12 = TacticalArithmetic.Subtract(pixelX, right: 20, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        imageLibrary[20].Show(difference12, difference14, lockedSurface);
                     }
                 }
             }
@@ -67,11 +80,18 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                 {
                     if ((OpenSides & 0b0010_0000) != 0)
                     {
-                        imageLibrary[17].Show(pixelX - 19 - 32, pixelY - 16, lockedSurface);
+                        int difference17 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference15 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference16 = TacticalArithmetic.Subtract(difference15, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        imageLibrary[17].Show(difference16, difference17, lockedSurface);
                     }
                     else
                     {
-                        imageLibrary[variant + 3].Show(pixelX - 19 - 32, pixelY - 16, lockedSurface);
+                        int sum = TacticalArithmetic.Add(variant, right: 3, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference20 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference18 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference19 = TacticalArithmetic.Subtract(difference18, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        imageLibrary[sum].Show(difference19, difference20, lockedSurface);
                     }
                 }
 
@@ -79,23 +99,33 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                 {
                     if ((OpenSides & 0b0010) != 0)
                     {
-                        imageLibrary[16].Show(pixelX - 19 + 16 + 16, pixelY - 16, lockedSurface);
+                        int difference22 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference21 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int sum2 = TacticalArithmetic.Add(difference21, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int sum3 = TacticalArithmetic.Add(sum2, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        imageLibrary[16].Show(sum3, difference22, lockedSurface);
                     }
                     else
                     {
-                        imageLibrary[variant + 0].Show(pixelX - 19 + 16 + 16, pixelY - 16, lockedSurface);
+                        int difference24 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference23 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int sum4 = TacticalArithmetic.Add(difference23, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int sum5 = TacticalArithmetic.Add(sum4, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        imageLibrary[variant + 0].Show(sum5, difference24, lockedSurface);
                     }
                 }
 
                 if ((OpenSides & 0b0001_0100) == 0b0001_0100)
                 {
-                    imageLibrary[13].Show(pixelX - 19, pixelY, lockedSurface);
+                    int difference25 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                    imageLibrary[13].Show(difference25, pixelY, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0001_0100) == 0)
                     {
-                        imageLibrary[6].Show(pixelX - 19, pixelY, lockedSurface);
+                        int difference26 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        imageLibrary[6].Show(difference26, pixelY, lockedSurface);
                     }
                 }
             }
@@ -105,17 +135,27 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                 {
                     if ((OpenSides & 0b0010_0000) == 0)
                     {
-                        imageLibrary[25].Show(pixelX - 19 - 32, pixelY - 16, lockedSurface);
+                        int difference29 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference27 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference28 = TacticalArithmetic.Subtract(difference27, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        imageLibrary[25].Show(difference28, difference29, lockedSurface);
                     }
                     else
                     {
                         if ((OpenSides & 1) != 0)
                         {
-                            imageLibrary[15].Show(pixelX - 19 - 32, pixelY - 16, lockedSurface);
+                            int difference32 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int difference30 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int difference31 = TacticalArithmetic.Subtract(difference30, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            imageLibrary[15].Show(difference31, difference32, lockedSurface);
                         }
                         else
                         {
-                            imageLibrary[variant + 10].Show(pixelX - 19 - 32, pixelY - 16, lockedSurface);
+                            int sum6 = TacticalArithmetic.Add(variant, right: 10, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int difference35 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int difference33 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int difference34 = TacticalArithmetic.Subtract(difference33, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            imageLibrary[sum6].Show(difference34, difference35, lockedSurface);
                         }
                     }
                 }
@@ -124,17 +164,27 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                 {
                     if ((OpenSides & 0b0010) == 0)
                     {
-                        imageLibrary[24].Show(pixelX - 19 + 32, pixelY - 16, lockedSurface);
+                        int difference37 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int difference36 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        int sum7 = TacticalArithmetic.Add(difference36, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                        imageLibrary[24].Show(sum7, difference37, lockedSurface);
                     }
                     else
                     {
                         if ((OpenSides & 1) != 0)
                         {
-                            imageLibrary[14].Show(pixelX - 19 + 32, pixelY - 16, lockedSurface);
+                            int difference39 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int difference38 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int sum8 = TacticalArithmetic.Add(difference38, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            imageLibrary[14].Show(sum8, difference39, lockedSurface);
                         }
                         else
                         {
-                            imageLibrary[variant + 7].Show(pixelX - 19 + 32, pixelY - 16, lockedSurface);
+                            int sum9 = TacticalArithmetic.Add(variant, right: 7, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int difference41 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int difference40 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            int sum10 = TacticalArithmetic.Add(difference40, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
+                            imageLibrary[sum9].Show(sum10, difference41, lockedSurface);
                         }
                     }
                 }
