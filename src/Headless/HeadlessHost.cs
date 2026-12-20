@@ -95,7 +95,7 @@ internal sealed class HeadlessHost : IRtlHost, IDialogService, IClock, IShellSer
 
 internal sealed class RunFiles(string gameRoot, string runDirectory, string? inputFile = null) : IFileSystem
 {
-    private readonly LayeredFileSystem _files = new(gameRoot, userDirectory: runDirectory);
+    private readonly IFileSystem _files = new LayeredFileSystem(gameRoot, userDirectory: runDirectory);
     private readonly string? _input = inputFile is null ? null : CanonicalInput(inputFile);
 
     // The input file is canonicalized once, where it enters. A later query in
@@ -202,6 +202,11 @@ internal sealed class RunFiles(string gameRoot, string runDirectory, string? inp
 
     public bool ReplaceFile(string source, string target) => _files.ReplaceFile(Target(source), target: Target(target));
     public string Layer(string path) => IsInput(path) ? "input" : _files.Layer(Target(path));
+
+    public string? UserDirectory => _files.UserDirectory;
+
+    public string HostPath(string path) => IsInput(path) ? _input! : _files.HostPath(Target(path));
+    public string? UserFolder(string path) => _files.UserFolder(path);
     public bool FileExists(string path) => IsInput(path) ? File.Exists(_input) : _files.FileExists(Target(path));
     public bool DirectoryExists(string path) => _files.DirectoryExists(path);
     public bool DeleteFile(string path) => _files.DeleteFile(Target(path));

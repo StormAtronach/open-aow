@@ -397,14 +397,14 @@ public static class FileBoundary
     /// <summary>
     /// The name a game write takes (own-formats.md 4.2). A name with an original extension takes
     /// its kind's own extension, so an original file of that name stays untouched beside the new
-    /// document. A file under EmailIn keeps its name, since the play-by-e-mail exchange names its
-    /// game files with the original extension. A host that writes original extensions
-    /// (IRtlHost.WritesOwnExtensions) keeps every name.
+    /// document. A file under EmailIn or EmailOut keeps its name, since the play-by-e-mail
+    /// exchange names its game files with the original extension. A host that writes original
+    /// extensions (IRtlHost.WritesOwnExtensions) keeps every name.
     /// </summary>
     public static string WriteName(string fileName) => WriteName(fileName, directory: "");
 
-    /// <summary>WriteName for a name relative to a directory the caller knows, so the EmailIn
-    /// decision does not rest on the current directory. The result stays relative.</summary>
+    /// <summary>WriteName for a name relative to a directory the caller knows, so the EmailIn and
+    /// EmailOut decision does not rest on the current directory. The result stays relative.</summary>
     public static string WriteName(string fileName, string directory)
     {
         if (!RtlHost.WritesOwnExtensions)
@@ -451,11 +451,17 @@ public static class FileBoundary
         return RtlHost.Files.FileExists(own) ? own : fileName;
     }
 
-    /// <summary>Whether a file lies directly in an EmailIn directory. The expanded
-    /// name takes the Delphi form first, as the stored set names do, because the
-    /// Delphi path routines split on a backslash and a colon only and a native
-    /// expanded name on a non-Windows host holds slashes.</summary>
-    public static bool IsEmailExchange(string fileName) => DelphiTextCompare.CompareText(DelphiPaths.ExtractFileName(DelphiPaths.ExtractFileDir(DelphiPaths.ExpandFileName(fileName).Replace('/', '\\'))), "EmailIn") == 0;
+    /// <summary>Whether a file lies directly in an EmailIn or EmailOut directory: a turn
+    /// file the play-by-e-mail exchange receives, or one it sends (the manual send,
+    /// PlayerC.PAS:938), which the receiving game finds by its original extension
+    /// (AoWPOP3Dlg.pas:87). The expanded name takes the Delphi form first, as the
+    /// stored set names do, because the Delphi path routines split on a backslash and
+    /// a colon only and a native expanded name on a non-Windows host holds slashes.</summary>
+    public static bool IsEmailExchange(string fileName)
+    {
+        string directory = DelphiPaths.ExtractFileName(DelphiPaths.ExtractFileDir(DelphiPaths.ExpandFileName(fileName).Replace('/', '\\')));
+        return DelphiTextCompare.CompareText(directory, "EmailIn") == 0 || DelphiTextCompare.CompareText(directory, "EmailOut") == 0;
+    }
 
     /// <summary>
     /// The names of the documents of a kind in a directory, for a listing that loads each one

@@ -703,7 +703,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             }
             catch
             {
-                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [log.FileName]);
+                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [RtlHost.Files.HostPath(log.FileName)]);
                 GetEngine().StrategicMap.ShowWarning(format);
             }
         }
@@ -763,7 +763,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                 }
                 catch
                 {
-                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [savedName]);
+                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [RtlHost.Files.HostPath(savedName)]);
                     engine.StrategicMap.ShowWarning(format);
                 }
 

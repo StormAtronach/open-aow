@@ -26,13 +26,19 @@ internal class DelegatingFileSystem(IFileSystem inner) : IFileSystem
 
     public bool DirectoryExists(string path) => Inner.DirectoryExists(path);
 
-    public bool DeleteFile(string path) => Inner.DeleteFile(path);
+    public virtual bool DeleteFile(string path) => Inner.DeleteFile(path);
 
-    public bool RenameFile(string source, string target) => Inner.RenameFile(source, target: target);
+    public virtual bool RenameFile(string source, string target) => Inner.RenameFile(source, target: target);
 
     public virtual bool ReplaceFile(string source, string target) => Inner.ReplaceFile(source, target: target);
 
     public string Layer(string path) => Inner.Layer(path);
+
+    public string? UserDirectory => Inner.UserDirectory;
+
+    public string HostPath(string path) => Inner.HostPath(path);
+
+    public string? UserFolder(string path) => Inner.UserFolder(path);
 
     public bool CreateDirectory(string path) => Inner.CreateDirectory(path);
 

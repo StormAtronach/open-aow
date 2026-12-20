@@ -7,6 +7,7 @@ using Aow.Formats;
 using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
+using Aow.Rtl;
 
 using static Aow.Rtl.DelphiStrings;
 
@@ -104,7 +105,7 @@ public class PlayerConnectionEventLog(CustomNode? owner, EngineObject holder) : 
             }
             catch
             {
-                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [log.FileName]);
+                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [RtlHost.Files.HostPath(log.FileName)]);
                 GetEngine().StrategicMap.ShowWarning(format);
                 return;
             }

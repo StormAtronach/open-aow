@@ -463,7 +463,43 @@ it. The headless host and the frame fixture host record the address and open not
 that supplies no shell service refuses the request.
 
 E-mail play. `ims.dpl`'s `TmsSMTP`, `TmsPOP3` and `TmsMessage` components get stand-ins that load
-from the form files and fail every operation, pending `../design.md` open question 7.
+from the form files, pending `../design.md` open question 7. The message stand-in keeps its
+recipients, attachments and body as data. Every send fails. The send dialog's automated send
+(mode 0 of `PbemPlayerControl.SendEmailGameCallback`) tells the player "Sending games by e-mail
+(SMTP) is not available in this version." (`SmtpSender.NotAvailableText`) through `ShowMessage`,
+as the networking stand-in does, and asks again for a manual send, as the original does after a
+failed send. The original shows the SMTP dialog before that question. The port skips the dialog,
+and no game path raises `SmtpEventLog` until open question 7 is decided. Only tests reach the SMTP
+dialog, whose send says the same message and shows its failure panel. The manual send (mode 1)
+saves the next seat's turn file to `EmailOut` in the user directory, and the game's "saved"
+message names the host path of that file. Exit (mode 2) ends the game.
+
+The Check E-mail dialog needs no mail service. It moves the local player's turn files from the
+attachment folder to `EmailIn` (`Pop3Dialog.CheckAttachments`). The attachment folder lies inside
+the user directory, whose place on each platform section 7 gives. The e-mail settings take the
+folder relative to the user directory, such as `Attachments`, or as its full host path, the user
+directory followed by `Attachments` (`IFileSystem.UserFolder`). The player sets the mail program
+to save turn attachments there. Any other setting, an empty one included, gets one message per
+opening of the dialog that names the user directory and says how to set the folder
+(`Pop3Dialog.AttachmentFolderText`), and the dialog's label names the folder by its host path.
+
+Check E-mail and the attachment folder on iOS wait for iOS host support.
+
+A move happens whole or not at all. The game skips a file it cannot open for writing, as the
+original does (AoWPOP3Dlg.pas:101), reads the file once, stages those bytes in `EmailIn` under
+its own `.openaow-incoming` suffix (distinct from `FileBoundary`'s `.openaow-tmp` save
+temporary), validates the staged copy, deletes the original and then gives the staged copy its
+turn file name. A refused delete removes the staged copy, so the file stays where the mail
+program saved it and nothing is listed or counted. A failed rename writes the bytes back to the
+original name and removes the staged copy. When that write fails too, the staged copy moves to a
+kept name staging never uses (`<file>.kept.asg`, with a free number when that name exists), or
+stays at the staged name if that rename also fails, and the game names its place. Check E-mail
+skips any later attachment whose staged name already exists, logs and shows both paths once per
+dialog opening, and tells the player to move the earlier copy out of `EmailIn`.
+
+Text shown to the player names a file by its host path (`IFileSystem.HostPath`): the place the file
+is, else the place a write of it lands. A name the layered service refuses is the user-layer
+place of that name. The game's own paths keep the Delphi form inside the game.
 
 ## 10. The headless host
 

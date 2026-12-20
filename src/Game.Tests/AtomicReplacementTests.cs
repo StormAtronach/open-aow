@@ -5,7 +5,6 @@ using Aow.Formats.Json;
 using Aow.Game.Saves;
 using Aow.Game.Units;
 using Aow.Platform;
-using Microsoft.Extensions.Logging;
 
 namespace Aow.Game.Tests;
 
@@ -145,7 +144,7 @@ public sealed class AtomicReplacementTests : IDisposable
     {
         using IDisposable isolation = InputFault.IsolateForTests();
         WarningLogger logger = new();
-        using IDisposable logs = RtlHost.IsolateLoggerFactory(new WarningFactory(logger));
+        using IDisposable logs = logger.Isolate();
         _ = Layers();
         using HeroLibrary list = HeroList(name: "After");
         FileBoundary.Save(Logical, profile: GameProfile.HeroList, root: list);
@@ -176,7 +175,7 @@ public sealed class AtomicReplacementTests : IDisposable
     {
         using IDisposable isolation = InputFault.IsolateForTests();
         WarningLogger logger = new();
-        using IDisposable logs = RtlHost.IsolateLoggerFactory(new WarningFactory(logger));
+        using IDisposable logs = logger.Isolate();
         _ = Layers();
         InputFault.MarkStateUnknownForTests();
         GameEngine engine = EngineFixture.Engine;
@@ -222,7 +221,7 @@ public sealed class AtomicReplacementTests : IDisposable
     {
         using IDisposable isolation = InputFault.IsolateForTests();
         WarningLogger logger = new();
-        using IDisposable logs = RtlHost.IsolateLoggerFactory(new WarningFactory(logger));
+        using IDisposable logs = logger.Isolate();
         _ = Layers();
         InputFault.MarkStateUnknownForTests();
         GameEngine engine = EngineFixture.Engine;
@@ -271,27 +270,6 @@ public sealed class AtomicReplacementTests : IDisposable
             _ = setter.Invoke(engine, parameters: [previous]);
             engine.StartupDirectory = previousStartup;
         }
-    }
-
-    private sealed class WarningLogger : ILogger
-    {
-        public List<string> Texts { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-            => Texts.Add(formatter(state, exception));
-    }
-
-    private sealed class WarningFactory(WarningLogger logger) : ILoggerFactory
-    {
-        public ILogger CreateLogger(string categoryName) => logger;
-
-        public void AddProvider(ILoggerProvider provider) { }
-
-        public void Dispose() { }
     }
 
     private sealed class FailingFiles(IFileSystem inner, bool failWrite = false, bool failReplace = false) : DelegatingFileSystem(inner)

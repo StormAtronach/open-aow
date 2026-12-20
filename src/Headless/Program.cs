@@ -71,6 +71,7 @@ internal static class Program
         DirectedInputs? directed = null;
         bool pbem = false;
         PbemOrder? pbemAttack = null;
+        PbemSendChoice? pbemSend = null;
         PbemTurn? pbemTurn = null;
         int viewportWidth = 1600, viewportHeight = 937, animationFps = 30;
         string? error = null, input = null;
@@ -163,6 +164,7 @@ internal static class Program
             nextScenario = request.NextScenario;
             pbem = request.Pbem;
             pbemAttack = request.PbemAttack;
+            pbemSend = request.PbemSend;
             checksInvariants = request.ChecksInvariants;
             HeadlessHooks.DriveHumanSeats = cpuHumans;
             HeadlessHooks.SuppressAI = replayTokensPath is not null && replayMode == TokenReplayMode.Injected;
@@ -403,7 +405,7 @@ internal static class Program
                         throw new ArgumentException(refusal);
                     }
 
-                    pbemTurn = new(map, order: pbemAttack, recorder: recorder, replay: injector is not null);
+                    pbemTurn = new(map, order: pbemAttack, recorder: recorder, replay: injector is not null, sendChoice: pbemSend);
                 }
 
                 map.GameEnded += (_, _) =>

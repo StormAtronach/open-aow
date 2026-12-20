@@ -54,6 +54,29 @@ public interface IFileSystem
     bool ReplaceFile(string source, string target) => false;
     // The layer a path resolves to, for file logs only.
     string Layer(string path) => "file";
+
+    // The folder that holds the player's own files (saves, EmailIn, EmailOut) as the host names
+    // it. A file service without a separate user folder returns null.
+    string? UserDirectory => null;
+
+    // The host path a player finds a name at: the file where it is, else the place a write of it
+    // lands. Text shown to the player names this path. The layered service returns the user-layer
+    // place of a name it refuses. A service without a user layer returns the name as given.
+    string HostPath(string path)
+    {
+        try
+        {
+            return ExpandPath(path);
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            return path;
+        }
+    }
+
+    // The game path of a folder inside the user directory, named by its host path or by a path
+    // relative to the user directory. Any other folder, and a name the service refuses, is null.
+    string? UserFolder(string path) => null;
     bool CreateDirectory(string path);
     bool RemoveDirectory(string path) => false;
     int GetAttributes(string path) => -1;

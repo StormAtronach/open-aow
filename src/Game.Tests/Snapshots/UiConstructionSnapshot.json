@@ -109,12 +109,22 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
-            "MailMessage.Attachments": null,
+            "MailMessage.Attachments": {
+              "$type": "Aow.Game.Net.MailAttachmentList",
+              "MailAttachmentList._fileNames": []
+            },
+            "MailMessage.Body": [],
             "MailMessage.ContentType": "",
             "MailMessage.Encode": false,
-            "MailMessage.Header": null,
+            "MailMessage.Header": {
+              "$type": "Aow.Game.Net.MailHeader",
+              "MailHeader.From": ""
+            },
             "MailMessage.IncludeHeader": false,
-            "MailMessage.Recipients": null,
+            "MailMessage.Recipients": {
+              "$type": "Aow.Game.Net.MailAddressList",
+              "MailAddressList._addresses": []
+            },
             "MailMessage.ReturnReceipt": false,
             "MailMessage.Subject": ""
           }
@@ -137,12 +147,22 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
-            "MailMessage.Attachments": null,
+            "MailMessage.Attachments": {
+              "$type": "Aow.Game.Net.MailAttachmentList",
+              "MailAttachmentList._fileNames": []
+            },
+            "MailMessage.Body": [],
             "MailMessage.ContentType": "",
             "MailMessage.Encode": false,
-            "MailMessage.Header": null,
+            "MailMessage.Header": {
+              "$type": "Aow.Game.Net.MailHeader",
+              "MailHeader.From": ""
+            },
             "MailMessage.IncludeHeader": false,
-            "MailMessage.Recipients": null,
+            "MailMessage.Recipients": {
+              "$type": "Aow.Game.Net.MailAddressList",
+              "MailAddressList._addresses": []
+            },
             "MailMessage.ReturnReceipt": false,
             "MailMessage.Subject": ""
           }
@@ -160,12 +180,22 @@
               "Component.Tag": 0,
               "Component.children": [],
               "Component.freeNotifies": null,
-              "MailMessage.Attachments": null,
+              "MailMessage.Attachments": {
+                "$type": "Aow.Game.Net.MailAttachmentList",
+                "MailAttachmentList._fileNames": []
+              },
+              "MailMessage.Body": [],
               "MailMessage.ContentType": "",
               "MailMessage.Encode": false,
-              "MailMessage.Header": null,
+              "MailMessage.Header": {
+                "$type": "Aow.Game.Net.MailHeader",
+                "MailHeader.From": ""
+              },
               "MailMessage.IncludeHeader": false,
-              "MailMessage.Recipients": null,
+              "MailMessage.Recipients": {
+                "$type": "Aow.Game.Net.MailAddressList",
+                "MailAddressList._addresses": []
+              },
               "MailMessage.ReturnReceipt": false,
               "MailMessage.Subject": ""
             }
@@ -11328,6 +11358,30 @@
             "Pop3Dialog.StartExitPanel": null,
             "Pop3Dialog.Window": null,
             "Pop3Dialog._checkDelay": 0,
+            "Pop3Dialog._reportedFailures": {
+              "$type": "System.Collections.Generic.HashSet\u00601[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+              "HashSet\u00601._buckets": null,
+              "HashSet\u00601._comparer": {
+                "$type": "Aow.Rtl.Host.HostNameComparer"
+              },
+              "HashSet\u00601._count": 0,
+              "HashSet\u00601._entries": null,
+              "HashSet\u00601._fastModMultiplier": 0,
+              "HashSet\u00601._freeCount": 0,
+              "HashSet\u00601._freeList": 0,
+              "HashSet\u00601._version": 0
+            },
+            "Pop3Dialog._reportedStaged": {
+              "$type": "System.Collections.Generic.HashSet\u00601[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+              "HashSet\u00601._buckets": null,
+              "HashSet\u00601._comparer": "$ref:$.Pop3Dialog._reportedFailures.HashSet\u00601._comparer",
+              "HashSet\u00601._count": 0,
+              "HashSet\u00601._entries": null,
+              "HashSet\u00601._fastModMultiplier": 0,
+              "HashSet\u00601._freeCount": 0,
+              "HashSet\u00601._freeList": 0,
+              "HashSet\u00601._version": 0
+            },
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -12147,6 +12201,7 @@
             "SmtpDialog.SendingGameLabel": null,
             "SmtpDialog.SmtpSender": null,
             "SmtpDialog.Window": null,
+            "SmtpDialog._done": null,
             "SmtpDialog._event": null,
             "SmtpDialog._finished": false,
             "SmtpDialog._progress": 0,
