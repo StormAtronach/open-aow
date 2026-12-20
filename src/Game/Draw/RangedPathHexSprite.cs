@@ -51,17 +51,23 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                 int first = 1;
                 for (int i = 0, last = Range - 2; i <= last; i++)
                 {
-                    first += count8;
-                    count8 += 6;
+                    TacticalArithmetic.AddTo(ref first, amount: count8, procedure: "TRangedPathHS.Show");
+                    TacticalArithmetic.AddTo(ref count8, amount: 6, procedure: "TRangedPathHS.Show");
                 }
 
-                int last2 = first + count8;
-                for (int i = first; i <= last2 - 1; i++)
+                int sum = TacticalArithmetic.Add(first, right: count8, procedure: "TRangedPathHS.Show");
+                int last2 = sum;
+                int difference = TacticalArithmetic.Subtract(last2, right: 1, procedure: "TRangedPathHS.Show");
+                for (int i = first; i <= difference; i++)
                 {
                     int yhx = Selection.TacticalBattleUnitHexSprite.HexY;
                     HexGeometry.CenterHexNumberToHex(Selection.TacticalBattleUnitHexSprite.HexX, yhx, hexNumber: i, ref hexX, ref hexY);
                     HexGeometry.HexToPixel(hexX, hexY, out pixelX, out pixelY);
-                    _targetImages[2].Show(pixelX - pixelXSurface - 8, pixelY - pixelYSurface + 2, lockedSurface);
+                    int difference4 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                    int sum2 = TacticalArithmetic.Add(difference4, right: 2, procedure: "TRangedPathHS.Show");
+                    int difference2 = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                    int difference3 = TacticalArithmetic.Subtract(difference2, right: 8, procedure: "TRangedPathHS.Show");
+                    _targetImages[2].Show(difference3, sum2, lockedSurface);
                 }
             }
 
@@ -97,18 +103,27 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                 {
                     case BattleEffectType.Breath:
                         int count = Selection.RangedPath.Count;
-                        Point3D? rangedPath = Selection.RangedPath[count - 1];
+                        int difference5 = TacticalArithmetic.Subtract(count, right: 1, procedure: "TRangedPathHS.Show");
+                        Point3D? rangedPath = Selection.RangedPath[difference5];
                         int fRangedPathCount = Selection.RangedPath.Count;
-                        HexGeometry.PixelToHex(Selection.RangedPath[fRangedPathCount - 1].X, vertical: rangedPath.Y, out x, out y);
+                        int difference6 = TacticalArithmetic.Subtract(fRangedPathCount, right: 1, procedure: "TRangedPathHS.Show");
+                        HexGeometry.PixelToHex(Selection.RangedPath[difference6].X, vertical: rangedPath.Y, out x, out y);
                         int markerHex = HexGeometry.DeltaHexToHexNumber(Selection.TacticalBattleUnitHexSprite.HexX, Selection.TacticalBattleUnitHexSprite.HexY, x, y);
                         if (TacticalTables.TryBreathMarker(markerHex))
                         {
                             for (int i = 0; i <= 11; i++)
                             {
                                 int hexY2 = Selection.TacticalBattleUnitHexSprite.HexY;
-                                HexGeometry.CenterHexNumberToHex(Selection.TacticalBattleUnitHexSprite.HexX, hexY2, hexNumber: TacticalTables.BreathHexNumber[(markerHex * 12) + i - 12], ref hexX, ref hexY);
+                                int product = TacticalArithmetic.Multiply(markerHex, right: 12, procedure: "TRangedPathHS.Show");
+                                int sum3 = TacticalArithmetic.Add(product, right: i, procedure: "TRangedPathHS.Show");
+                                int difference7 = TacticalArithmetic.Subtract(sum3, right: 12, procedure: "TRangedPathHS.Show");
+                                HexGeometry.CenterHexNumberToHex(Selection.TacticalBattleUnitHexSprite.HexX, hexY2, hexNumber: TacticalTables.BreathHexNumber[difference7], ref hexX, ref hexY);
                                 HexGeometry.HexToPixel(hexX, hexY, out pixelX, out pixelY);
-                                _targetImages[0].ShowClipped(pixelX - 8 - pixelXSurface, pixelY + 2 - pixelYSurface, lockedSurface);
+                                int sum4 = TacticalArithmetic.Add(pixelY, right: 2, procedure: "TRangedPathHS.Show");
+                                int difference10 = TacticalArithmetic.Subtract(sum4, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                                int difference8 = TacticalArithmetic.Subtract(pixelX, right: 8, procedure: "TRangedPathHS.Show");
+                                int difference9 = TacticalArithmetic.Subtract(difference8, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                                _targetImages[0].ShowClipped(difference9, difference10, lockedSurface);
                             }
                         }
 
@@ -176,12 +191,18 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                                             for (int i = 0; i <= 18; i++)
                                             {
                                                 int count2 = Selection.RangedPath.Count;
-                                                Point3D? rangedPathY = Selection.RangedPath[count2 - 1];
+                                                int difference11 = TacticalArithmetic.Subtract(count2, right: 1, procedure: "TRangedPathHS.Show");
+                                                Point3D? rangedPathY = Selection.RangedPath[difference11];
                                                 int count3 = Selection.RangedPath.Count;
-                                                HexGeometry.PixelToHex(Selection.RangedPath[count3 - 1].X, vertical: rangedPathY.Y, out x, out y);
+                                                int difference12 = TacticalArithmetic.Subtract(count3, right: 1, procedure: "TRangedPathHS.Show");
+                                                HexGeometry.PixelToHex(Selection.RangedPath[difference12].X, vertical: rangedPathY.Y, out x, out y);
                                                 HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref hexX, ref hexY);
                                                 HexGeometry.HexToPixel(hexX, hexY, out pixelX, out pixelY);
-                                                _targetImages[0].ShowClipped(pixelX - 8 - pixelXSurface, pixelY + 2 - pixelYSurface, lockedSurface);
+                                                int sum5 = TacticalArithmetic.Add(pixelY, right: 2, procedure: "TRangedPathHS.Show");
+                                                int difference15 = TacticalArithmetic.Subtract(sum5, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                                                int difference13 = TacticalArithmetic.Subtract(pixelX, right: 8, procedure: "TRangedPathHS.Show");
+                                                int difference14 = TacticalArithmetic.Subtract(difference13, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                                                _targetImages[0].ShowClipped(difference14, difference15, lockedSurface);
                                             }
                                         }
 
@@ -197,64 +218,101 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                                             for (int i = 0; i <= 6; i++)
                                             {
                                                 int count2 = Selection.RangedPath.Count;
-                                                Point3D? rangedPathY = Selection.RangedPath[count2 - 1];
+                                                int difference16 = TacticalArithmetic.Subtract(count2, right: 1, procedure: "TRangedPathHS.Show");
+                                                Point3D? rangedPathY = Selection.RangedPath[difference16];
                                                 int count3 = Selection.RangedPath.Count;
-                                                HexGeometry.PixelToHex(Selection.RangedPath[count3 - 1].X, vertical: rangedPathY.Y, out x, out y);
+                                                int difference17 = TacticalArithmetic.Subtract(count3, right: 1, procedure: "TRangedPathHS.Show");
+                                                HexGeometry.PixelToHex(Selection.RangedPath[difference17].X, vertical: rangedPathY.Y, out x, out y);
                                                 HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref hexX, ref hexY);
                                                 HexGeometry.HexToPixel(hexX, hexY, out pixelX, out pixelY);
-                                                _targetImages[0].ShowClipped(pixelX - 8 - pixelXSurface, pixelY + 2 - pixelYSurface, lockedSurface);
+                                                int sum6 = TacticalArithmetic.Add(pixelY, right: 2, procedure: "TRangedPathHS.Show");
+                                                int difference20 = TacticalArithmetic.Subtract(sum6, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                                                int difference18 = TacticalArithmetic.Subtract(pixelX, right: 8, procedure: "TRangedPathHS.Show");
+                                                int difference19 = TacticalArithmetic.Subtract(difference18, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                                                _targetImages[0].ShowClipped(difference19, difference20, lockedSurface);
                                             }
                                         }
 
                                         break;
                                     default:
                                         int count4 = Selection.RangedPath.Count;
-                                        Point3D? rangedPath2 = Selection.RangedPath[count4 - 1];
+                                        int difference21 = TacticalArithmetic.Subtract(count4, right: 1, procedure: "TRangedPathHS.Show");
+                                        int difference22 = TacticalArithmetic.Subtract(Selection.RangedPath[difference21].Y, right: 20, procedure: "TRangedPathHS.Show");
+                                        int difference23 = TacticalArithmetic.Subtract(difference22, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                                        int vertical4 = difference23;
                                         int count5 = Selection.RangedPath.Count;
-                                        Point3D? rangedPathX = Selection.RangedPath[count5 - 1];
-                                        _miscellaneousImages[_frame + 3].ShowClipped(rangedPathX.X - 21 - pixelXSurface, rangedPath2.Y - 20 - pixelYSurface, lockedSurface);
+                                        int difference24 = TacticalArithmetic.Subtract(count5, right: 1, procedure: "TRangedPathHS.Show");
+                                        int difference25 = TacticalArithmetic.Subtract(Selection.RangedPath[difference24].X, right: 21, procedure: "TRangedPathHS.Show");
+                                        int difference26 = TacticalArithmetic.Subtract(difference25, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                                        int horizontal4 = difference26;
+                                        int frame4 = _frame + 3;
+                                        _miscellaneousImages[frame4].ShowClipped(horizontal4, vertical4, lockedSurface);
                                         break;
                                 }
 
                                 break;
                             default:
                                 int count6 = Selection.RangedPath.Count;
-                                Point3D? rangedPath3 = Selection.RangedPath[count6 - 1];
+                                int difference27 = TacticalArithmetic.Subtract(count6, right: 1, procedure: "TRangedPathHS.Show");
+                                int difference28 = TacticalArithmetic.Subtract(Selection.RangedPath[difference27].Y, right: 20, procedure: "TRangedPathHS.Show");
+                                int difference29 = TacticalArithmetic.Subtract(difference28, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                                int vertical6 = difference29;
                                 int count7 = Selection.RangedPath.Count;
-                                Point3D? rangedPath4 = Selection.RangedPath[count7 - 1];
-                                _miscellaneousImages[_frame + 3].ShowClipped(rangedPath4.X - 21 - pixelXSurface, rangedPath3.Y - 20 - pixelYSurface, lockedSurface);
+                                int difference30 = TacticalArithmetic.Subtract(count7, right: 1, procedure: "TRangedPathHS.Show");
+                                int difference31 = TacticalArithmetic.Subtract(Selection.RangedPath[difference30].X, right: 21, procedure: "TRangedPathHS.Show");
+                                int difference32 = TacticalArithmetic.Subtract(difference31, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                                int horizontal6 = difference32;
+                                int frame6 = _frame + 3;
+                                _miscellaneousImages[frame6].ShowClipped(horizontal6, vertical6, lockedSurface);
                                 break;
                         }
 
                         break;
                 }
 
-                for (int i = 0, last = Selection.RangedPath.Count - 1; i <= last; i++)
+                int difference33 = TacticalArithmetic.Subtract(Selection.RangedPath.Count, right: 1, procedure: "TRangedPathHS.Show");
+                for (int i = 0, last = difference33; i <= last; i++)
                 {
                     Point3D? rangedPathY = Selection.RangedPath[i];
                     Point3D? rangedPathX = Selection.RangedPath[i];
-                    _miscellaneousImages[2].Show(rangedPathX.X - pixelXSurface, rangedPathY.Y - pixelYSurface, lockedSurface);
+                    int difference35 = TacticalArithmetic.Subtract(rangedPathY.Y, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                    int difference34 = TacticalArithmetic.Subtract(rangedPathX.X, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                    _miscellaneousImages[2].Show(difference34, difference35, lockedSurface);
                 }
 
-                for (int i = 0, last = Selection.RangedPath.Count - 1; i <= last; i++)
+                int difference36 = TacticalArithmetic.Subtract(Selection.RangedPath.Count, right: 1, procedure: "TRangedPathHS.Show");
+                for (int i = 0, last = difference36; i <= last; i++)
                 {
                     Point3D? rangedPathY = Selection.RangedPath[i];
                     Point3D? rangedPathZ = Selection.RangedPath[i];
                     Point3D? rangedPathX = Selection.RangedPath[i];
-                    _miscellaneousImages[0].Show(rangedPathX.X - pixelXSurface, rangedPathY.Y - rangedPathZ.Z - 8 - pixelYSurface, lockedSurface);
+                    int difference38 = TacticalArithmetic.Subtract(rangedPathY.Y, right: rangedPathZ.Z, procedure: "TRangedPathHS.Show");
+                    int difference39 = TacticalArithmetic.Subtract(difference38, right: 8, procedure: "TRangedPathHS.Show");
+                    int difference40 = TacticalArithmetic.Subtract(difference39, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                    int difference37 = TacticalArithmetic.Subtract(rangedPathX.X, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                    _miscellaneousImages[0].Show(difference37, difference40, lockedSurface);
                 }
 
-                for (int i = 0, last = Selection.Obstacles.Count - 1; i <= last; i++)
+                int difference41 = TacticalArithmetic.Subtract(Selection.Obstacles.Count, right: 1, procedure: "TRangedPathHS.Show");
+                for (int i = 0, last = difference41; i <= last; i++)
                 {
                     RangedObstacle? obstacle = Selection.Obstacles[i];
                     Point3D? rangedPath = Selection.RangedPath[obstacle.PathIndex];
                     RangedObstacle? obstacle2 = Selection.Obstacles[i];
                     HexGeometry.PixelToHex(Selection.RangedPath[obstacle2.PathIndex].X, vertical: rangedPath.Y, out hexX, out hexY);
                     HexGeometry.HexToPixel(hexX, hexY, out pixelX, out pixelY);
-                    _miscellaneousImages[1].Show(pixelX + 5 - pixelXSurface, pixelY + 5 - pixelYSurface, lockedSurface);
+                    int sum8 = TacticalArithmetic.Add(pixelY, right: 5, procedure: "TRangedPathHS.Show");
+                    int difference43 = TacticalArithmetic.Subtract(sum8, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                    int sum7 = TacticalArithmetic.Add(pixelX, right: 5, procedure: "TRangedPathHS.Show");
+                    int difference42 = TacticalArithmetic.Subtract(sum7, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                    _miscellaneousImages[1].Show(difference42, difference43, lockedSurface);
                     GetEngine().CombatFont.Color = Color.Black;
                     RangedObstacle? obstacle3 = Selection.Obstacles[i];
-                    GetEngine().CombatFont.SetTextCentered(pixelX + 16 - pixelXSurface, pixelY + 12 - pixelYSurface, text: obstacle3.Chance.ToString(CultureInfo.InvariantCulture), lockedSurface);
+                    int sum10 = TacticalArithmetic.Add(pixelY, right: 12, procedure: "TRangedPathHS.Show");
+                    int difference45 = TacticalArithmetic.Subtract(sum10, right: pixelYSurface, procedure: "TRangedPathHS.Show");
+                    int sum9 = TacticalArithmetic.Add(pixelX, right: 16, procedure: "TRangedPathHS.Show");
+                    int difference44 = TacticalArithmetic.Subtract(sum9, right: pixelXSurface, procedure: "TRangedPathHS.Show");
+                    GetEngine().CombatFont.SetTextCentered(difference44, difference45, text: obstacle3.Chance.ToString(CultureInfo.InvariantCulture), lockedSurface);
                 }
             }
         }

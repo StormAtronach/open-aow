@@ -1,9 +1,8 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWTC.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Combat;
 using Aow.Game.Draw.Images;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.Draw;
@@ -21,7 +20,12 @@ public sealed class TacticalBattleBloodHexSprite(CustomNode owner) : SingleHexSp
     public override int Level => 26;
 
     // AoWTC.pas:6398
-    public override int GetShowPriority() => 1_744_830_464 + (OffsetY << 13) + OffsetX;
+    public override int GetShowPriority()
+    {
+        int sum3 = TacticalArithmetic.Add(OffsetY << 13, right: 1_744_830_464, procedure: "TCBloodHS.GetShowPriority");
+        int sum4 = TacticalArithmetic.Add(sum3, right: OffsetX, procedure: "TCBloodHS.GetShowPriority");
+        return sum4;
+    }
 
     // AoWTC.pas:6403
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
@@ -31,7 +35,11 @@ public sealed class TacticalBattleBloodHexSprite(CustomNode owner) : SingleHexSp
         if (sequence is not null)
         {
             int frame = sequence.GetUnloopedFrameIndex(Frame);
-            sequence.ImageLibrary[frame].ShowClipped(x - pixelXSurface + OffsetX, y - pixelYSurface + OffsetY, lockedSurface);
+            int difference2 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TCBloodHS.Show");
+            int sum2 = TacticalArithmetic.Add(difference2, right: OffsetY, procedure: "TCBloodHS.Show");
+            int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCBloodHS.Show");
+            int sum = TacticalArithmetic.Add(difference, right: OffsetX, procedure: "TCBloodHS.Show");
+            sequence.ImageLibrary[frame].ShowClipped(sum, sum2, lockedSurface);
         }
     }
 

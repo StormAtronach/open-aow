@@ -1,9 +1,8 @@
 #nullable disable warnings
 // Translated from CombatILTer.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Combat;
 using Aow.Game.Draw;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Terrain;
@@ -60,8 +59,10 @@ public class CombatImageLibraryTerrain(CustomNode? owner) : ImageLibraryTerrainM
     public virtual void ShowShadow(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(StoredHexX, StoredHexY, out int pixelX, out int pixelY);
-        pixelXSurface = pixelX - pixelXSurface;
-        pixelYSurface = pixelY - pixelYSurface;
+        int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCombatILTerrain.ShowShadow");
+        pixelXSurface = difference;
+        int difference2 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCombatILTerrain.ShowShadow");
+        pixelYSurface = difference2;
         Resource.ShowComplexImage(pixelXSurface, pixelYSurface, lockedSurface, index: 40, offset: (uint)(Owner.HexX + (Owner.HexY << 4)));
     }
 

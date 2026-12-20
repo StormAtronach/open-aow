@@ -8,6 +8,7 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
+using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,7 @@ namespace Aow.Game.Tests;
 // Propagating sites let the exception leave. An overflow in a message-only handler skips the rest
 // of its try and writes one warning. Any other exception in that handler calls MessageBox.
 // A destination stored before the raise keeps the wrapped value.
+// Pass D covers a stored frame, a blit coordinate, a cloud puff and the tactical map seed.
 [Collection("Engine")]
 [EngineState]
 public sealed class BattleAIOverflowShapeTests
@@ -276,6 +278,310 @@ public sealed class BattleAIOverflowShapeTests
         }
     }
 
+    // EffectType is None. With unchecked arithmetic the case sets Frame to -1 and Done to true.
+    // After the fix the handler returns before the case, so Frame stays at the minimum value and Done stays false.
+    [Fact]
+    public void NewFrameOpeningAddOverflowWarnsAndSkipsTheCase()
+    {
+        using IDisposable combatScope = EngineFixture.UseCombatMap(null);
+        using CombatMap combat = new(null, holder: EngineFixture.Engine);
+        using BattleEffectSprite sprite = new(null) { Holder = EngineFixture.Engine, Cancelled = false, EffectType = BattleEffectType.None };
+        SetMember(sprite, name: "Frame", value: int.MaxValue);
+        List<LoggedLine> warnings = [];
+        using IDisposable listener = Listen(warnings);
+
+        sprite.NewFrame(null, e: EventArgs.Empty);
+
+        Assert.Equal(int.MinValue, actual: sprite.Frame);
+        Assert.False(sprite.Done);
+        Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "TfxHS.NewFrame add 2147483647 1");
+    }
+
+    // The entry frame survives the opening add of 1. AltArrow then adds 3 and Ray adds 12.
+    // The wrapped frame is below every path length, so the case tail changes no Frame and no Done.
+    // The fact pins the warning and the stored wrap.
+    [Fact]
+    public void NewFrameWiderAddsOverflowWarnsAndStoresTheWrap()
+    {
+        using IDisposable combatScope = EngineFixture.UseCombatMap(null);
+        using CombatMap combat = new(null, holder: EngineFixture.Engine);
+        using BattleEffectSprite altArrow = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.AltArrow };
+        SetMember(altArrow, name: "Frame", value: int.MaxValue - 1);
+        using BattleEffectSprite ray = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.Ray };
+        SetMember(ray, name: "Frame", value: int.MaxValue - 11);
+        List<LoggedLine> warnings = [];
+        using IDisposable listener = Listen(warnings);
+
+        altArrow.NewFrame(null, e: EventArgs.Empty);
+        ray.NewFrame(null, e: EventArgs.Empty);
+
+        Assert.Equal(unchecked(int.MaxValue + 3), actual: altArrow.Frame);
+        Assert.False(altArrow.Done);
+        Assert.Equal(unchecked(int.MaxValue + 2), actual: ray.Frame);
+        Assert.False(ray.Done);
+        Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "TfxHS.NewFrame add 2147483647 3");
+        Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "TfxHS.NewFrame add 2147483637 12");
+    }
+
+    // OffsetX at the maximum and a path X one pixel past the surface. The add raises and the blit does not run.
+    [Fact]
+    public void ShowMovingLoopOffsetXOverflowSkipsTheBlit() => AssertMovingLoopOffset(offsetX: int.MaxValue, offsetY: 0);
+
+    // The Y add is the same shape. It raises before the X add, and the blit does not run.
+    [Fact]
+    public void ShowMovingLoopOffsetYOverflowSkipsTheBlit() => AssertMovingLoopOffset(offsetX: 0, offsetY: int.MaxValue);
+
+    // Path X at the maximum and a positive rounded cosine. The add raises before the puff stores X.
+    [Fact]
+    public void MakeCloudXOverflowSkipsThePuffStore()
+    {
+        RunMakeCloud(seed: 1, x: int.MaxValue, y: 0, assert: (sprite, combat, warnings) =>
+        {
+            Assert.Equal(int.MaxValue, actual: sprite.Path[0]!.X);
+            Assert.Equal(0, actual: combat.Effects[0].Path[0]!.X);
+            Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "NewFrame.MakeCloud add 2147483647 1");
+        });
+    }
+
+    // The Y term is divided by 2, so a positive rounding at radius 4 becomes 0. A negative term of 1
+    // overflows when Y is the minimum value. The X store has already run.
+    [Fact]
+    public void MakeCloudYOverflowSkipsThePuffStore()
+    {
+        RunMakeCloud(seed: 18, x: 0, y: int.MinValue, assert: (sprite, combat, warnings) =>
+        {
+            Assert.Equal(int.MinValue, actual: sprite.Path[0]!.Y);
+            Assert.Equal(1, actual: combat.Effects[0].Path[0]!.X);
+            Assert.Equal(0, actual: combat.Effects[0].Path[0]!.Y);
+            Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "NewFrame.MakeCloud add -2147483648 -1");
+        });
+    }
+
+    // A frame table of 8388608 entries at speed 255 wraps the unchecked product to the minimum value.
+    // With unchecked arithmetic the subtract wraps to the maximum value and Frame >= that value is false at Frame 0, so the overflow changes no state.
+    // The fact pins the warning only.
+    [Fact]
+    public void FinishSequenceOverflowWarnsAndLeavesTheEffectRunning()
+    {
+        using IDisposable combatScope = EngineFixture.UseCombatMap(null);
+        using CombatMap combat = new(null, holder: EngineFixture.Engine);
+        ImageSequence sequence = new(null) { SequenceMode = SequenceMode.FrameTable, SequenceSpeed = 255 };
+        sequence.FrameTable.SetCount(8_388_608);
+        SetMember(sequence, name: "ImageLibrary", value: new CustomImageLibrary(null));
+        using ImageSequenceList list = new(null, imageLibrary: null);
+        list.SetImageSequence(5, value: sequence);
+        GamePack pack = EngineFixture.GamePack;
+        FieldInfo sequences = MemberNames.Field(typeof(GamePack), name: "ImageSequences") ?? throw new MissingFieldException("ImageSequences");
+        ImageSequenceList original = (ImageSequenceList)sequences.GetValue(pack)!;
+        GamePack? previous = GamePack.Current;
+        sequences.SetValue(obj: pack, value: list);
+        GamePack.Current = pack;
+        try
+        {
+            using BattleEffectSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.WallSmoke };
+            SetMember(sprite, name: "Frame", value: 0);
+            List<LoggedLine> warnings = [];
+            using IDisposable listener = Listen(warnings);
+
+            sprite.Show(0, pixelYSurface: 0, lockedSurface: default);
+
+            Assert.Equal(0, actual: sprite.Frame);
+            Assert.False(sprite.Done);
+            Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "Show.FinishSequence sub -2147483648 1");
+        }
+        finally
+        {
+            sequences.SetValue(obj: pack, value: original);
+            GamePack.Current = previous;
+        }
+    }
+
+    // A seed at the maximum overflows the add of InitialRandomSeed. Y is 1 and X and L are 0, inside the loader range.
+    // The add raises before RandSeed is stored, so the seed stays as it was.
+    [Fact]
+    public void RandomMapInitialRandomSeedAddLeavesTheSeed()
+    {
+        using StrategicMap map = new(null, holder: EngineFixture.Engine) { InitialRandomSeed = int.MaxValue };
+        using IDisposable mapScope = EngineFixture.UseMap(map);
+        using RandomBattleMapGenerator generator = new(EngineFixture.Engine);
+        int seed = DelphiRandom.RandSeed;
+        int combatX = CombatPlacement.CombatXLocation;
+        int combatY = CombatPlacement.CombatYLocation;
+        int combatL = CombatPlacement.CombatLLocation;
+        Exception? caught = null;
+        try
+        {
+            try
+            {
+                _ = generator.RandomMap(null, X: 0, Y: 1, L: 0);
+            }
+            catch (Exception error)
+            {
+                caught = error;
+            }
+
+            Assert.Equal(seed, actual: DelphiRandom.RandSeed);
+            OverflowException overflow = Assert.IsType<TacticalArithmeticOverflowException>(caught);
+            Assert.Equal("TRndTacHsm.RandomMap add 128 2147483647", actual: overflow.Message);
+        }
+        finally
+        {
+            DelphiRandom.RandSeed = seed;
+            CombatPlacement.CombatXLocation = combatX;
+            CombatPlacement.CombatYLocation = combatY;
+            CombatPlacement.CombatLLocation = combatL;
+        }
+    }
+
+    // Busy takes the arm PY - Y - 8 and leaves the OffsetY add unevaluated.
+    // OffsetY is the maximum value, so the other arm overflows, and the shadow still draws.
+    [Fact]
+    public void ShowShadowBusySkipsTheOffsetAddAndDraws()
+    {
+        GameEngine engine = EngineFixture.Engine;
+        StrategicMap map = new(null, holder: engine);
+        MapField field = new(null) { Holder = engine };
+        TacticalBattleUnitHexSprite sprite = new(field) { Holder = engine, Busy = true, OffsetY = int.MaxValue };
+        UnitGraphicsResource resource = new(null) { Holder = engine };
+        try
+        {
+            sprite.UnitGraphicsResource = resource;
+            CountedImage image = new();
+            ImageSequence sequence = new(null) { SequenceMode = SequenceMode.None };
+            CustomImageLibrary library = new(null) { Count = 1 };
+            CustomImageLibrary.ImageItem[] images = [new() { Image = image, Reference = -1 }];
+            SetMember(library, name: "Images", value: images);
+            SetMember(sequence, name: "ImageLibrary", value: library);
+            resource.Sequences.SetImageSequence(sprite.Direction + 23, value: sequence);
+            using IDisposable mapScope = EngineFixture.UseMap(map);
+
+            sprite.ShowShadow(0, Y: -9, lockedSurface: default);
+
+            Assert.Equal(1, actual: image.Shows);
+        }
+        finally
+        {
+            StrategicMap? previous = engine.StrategicMap;
+            StrategicMap destroying = new(null, holder: engine) { Status = HexSpriteMapStatuses.Destroying };
+            EngineFixture.SetMap(destroying);
+            SetMember(sprite, name: "Abilities", value: new List<CombatAbilityRef>());
+            sprite.SetOwner(null);
+            sprite.Dispose();
+            resource.Dispose();
+            field.Dispose();
+            map.Dispose();
+            EngineFixture.SetMap(previous);
+            destroying.Dispose();
+        }
+    }
+
+    private static void AssertMovingLoopOffset(int offsetX, int offsetY)
+    {
+        using StrategicMap map = new(null, holder: EngineFixture.Engine);
+        using IDisposable mapScope = EngineFixture.UseMap(map);
+        CountedImage image = new();
+        using ImageSequence sequence = new(null) { SequenceMode = SequenceMode.None, OffsetX = offsetX, OffsetY = offsetY };
+        CustomImageLibrary library = new(null) { Count = 1 };
+        CustomImageLibrary.ImageItem[] images = [new() { Image = image, Reference = -1 }];
+        SetMember(library, name: "Images", value: images);
+        SetMember(sequence, name: "ImageLibrary", value: library);
+        using IDisposable combatScope = EngineFixture.UseCombatMap(null);
+        using CombatMap combat = new(null, holder: EngineFixture.Engine);
+        using BattleEffectSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.Arrow };
+        SetMember(sprite, name: "Frame", value: 0);
+        sprite.Path.Add(new Point3D { X = 1, Y = 1, Z = 0 });
+        List<LoggedLine> warnings = [];
+        using IDisposable listener = Listen(warnings);
+
+        ShowThroughAbility(sprite, sequence, show: () => sprite.Show(0, pixelYSurface: 0, lockedSurface: default));
+
+        Assert.Equal(0, actual: image.Shows);
+        Assert.False(sprite.Done);
+        Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "Show.ShowMovingLoop add 1 2147483647");
+    }
+
+    private static void ShowThroughAbility(BattleEffectSprite sprite, ImageSequence sequence, Action show)
+    {
+        GamePack pack = EngineFixture.GamePack;
+        GamePack? previous = GamePack.Current;
+        GamePack.Current = pack;
+        int id = pack.AbilityControl.GetCount();
+        Ability ability = new(null, holder: EngineFixture.Engine, abilityId: AbilityId.FromInt32(id));
+        bool registered = false;
+        try
+        {
+            pack.AbilityControl.RegisterAbility(ability);
+            registered = true;
+            ImageSequence owned = new(ability.ImageSequences)
+            {
+                SequenceMode = sequence.SequenceMode,
+                OffsetX = sequence.OffsetX,
+                OffsetY = sequence.OffsetY,
+                ImageIndex = sequence.ImageIndex,
+            };
+            SetMember(owned, name: "ImageLibrary", value: sequence.ImageLibrary);
+            ability.ImageSequences.SetImageSequence(0, value: owned);
+            sprite.AbilityIndex = ability.AbilityId;
+            sprite.Variant = 0;
+            show();
+        }
+        finally
+        {
+            GamePack.Current = previous;
+            if (registered)
+            {
+                pack.AbilityControl.UnregisterAbility(ability);
+                if (pack.AbilityControl.GetCount() == id + 1)
+                {
+                    pack.AbilityControl.Abilities.RemoveAt(id);
+                }
+            }
+            else
+            {
+                ability.Dispose();
+            }
+        }
+    }
+
+    private static void RunMakeCloud(int seed, int x, int y, Action<BattleEffectSprite, CombatMap, List<LoggedLine>> assert)
+    {
+        using IDisposable combatScope = EngineFixture.UseCombatMap(null);
+        using CombatMap combat = new(null, holder: EngineFixture.Engine);
+        int presentationSeed = PresentationRandom.GetSeed(emulate: false);
+        int delphiSeed = DelphiRandom.RandSeed;
+        PresentationRandom.SetSeed(seed, emulate: false);
+        DelphiRandom.RandSeed = seed;
+        try
+        {
+            using BattleEffectSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.Cloud };
+            SetMember(sprite, name: "Frame", value: 3);
+            sprite.Path.Add(new Point3D { X = x, Y = y, Z = 0 });
+            List<LoggedLine> warnings = [];
+            using IDisposable listener = Listen(warnings);
+
+            sprite.NewFrame(null, e: EventArgs.Empty);
+
+            Assert.Equal(4, actual: sprite.Frame);
+            Assert.False(sprite.Done);
+            _ = Assert.Single(combat.Effects);
+            assert(sprite, combat, warnings);
+        }
+        finally
+        {
+            PresentationRandom.SetSeed(presentationSeed, emulate: false);
+            DelphiRandom.RandSeed = delphiSeed;
+        }
+    }
+
+    private static IDisposable Listen(List<LoggedLine> warnings)
+    {
+        ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
+        return new Listening(factory, scope: RtlHost.IsolateLoggerFactory(factory));
+    }
+
+    private static void SetMember(object target, string name, object? value)
+        => (MemberNames.Field(target.GetType(), name) ?? throw new MissingFieldException(name)).SetValue(obj: target, value: value);
+
     private static FieldInfo RequireField(Type type, string name)
     {
         FieldInfo? field = type.GetField(name, bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic);
@@ -443,6 +749,22 @@ public sealed class BattleAIOverflowShapeTests
             BattleAI.Dispose();
             _combatScope.Dispose();
             _packScope.Dispose();
+        }
+    }
+
+    private sealed class CountedImage() : LibraryImage(null!)
+    {
+        public int Shows { get; private set; }
+
+        public override void Show(int x, int y, in LockedSurface surface) => Shows += 1;
+    }
+
+    private sealed class Listening(ILoggerFactory factory, IDisposable scope) : IDisposable
+    {
+        public void Dispose()
+        {
+            scope.Dispose();
+            factory.Dispose();
         }
     }
 

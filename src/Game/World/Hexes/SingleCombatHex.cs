@@ -1,9 +1,9 @@
 #nullable disable warnings
 // Translated from SingleCombatHex.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-
 using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Hexes;
@@ -18,8 +18,10 @@ public class SingleCombatHex(CustomNode owner) : AbstractHexagon(owner)
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
-        x = x - pixelXSurface - 8;
-        y -= pixelYSurface;
+        int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TSingleCombatHexagon.Show");
+        int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TSingleCombatHexagon.Show");
+        x = difference2;
+        TacticalArithmetic.SubtractFrom(ref y, amount: pixelYSurface, procedure: "TSingleCombatHexagon.Show");
         ImageSequence? sequence = base.Resource.ImageSequenceList.GetImageSequence(0);
         sequence.ImageLibrary.Get(sequence.ImageIndex).Show(x, y, lockedSurface);
     }

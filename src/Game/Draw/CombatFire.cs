@@ -120,8 +120,10 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        pixelXSurface = pixelX - pixelXSurface;
-        pixelYSurface = pixelY - pixelYSurface;
+        int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCombatFire.Show");
+        pixelXSurface = difference;
+        int difference2 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCombatFire.Show");
+        pixelYSurface = difference2;
         ImageSequence sequence = GamePack.Current.ImageSequences.GetImageSequence(60);
         if (sequence is not null)
         {
@@ -130,7 +132,11 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
                 int imageIndex = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (imageIndex != -1)
                 {
-                    sequence.ImageLibrary.Get(imageIndex).Show(pixelXSurface + sequence.OffsetX + _xShift, pixelYSurface + sequence.OffsetY + _yShift, lockedSurface);
+                    int sum3 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCombatFire.Show");
+                    int sum4 = TacticalArithmetic.Add(sum3, right: _yShift, procedure: "TCombatFire.Show");
+                    int sum = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "TCombatFire.Show");
+                    int sum2 = TacticalArithmetic.Add(sum, right: _xShift, procedure: "TCombatFire.Show");
+                    sequence.ImageLibrary.Get(imageIndex).Show(sum2, sum4, lockedSurface);
                 }
 
                 sequence = sequence.Next;

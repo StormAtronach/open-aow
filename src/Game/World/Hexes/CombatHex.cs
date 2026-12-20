@@ -66,8 +66,10 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
         if (Owner.OverlayType != OverlayType.Road)
         {
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-            pixelX = pixelX - pixelXSurface - 8;
-            pixelY -= pixelYSurface;
+            int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCombatHexagon.Show");
+            int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TCombatHexagon.Show");
+            pixelX = difference2;
+            TacticalArithmetic.SubtractFrom(ref pixelY, amount: pixelYSurface, procedure: "TCombatHexagon.Show");
             CustomImageLibrary? images = base.Resource.ImageSequenceList.GetImageSequence(0).ImageLibrary;
             images[_imageVariant].Show(pixelX, pixelY, lockedSurface);
             images = GetResource<Resource>().TransitionLibrary;
@@ -75,7 +77,9 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
             {
                 if (_transitions[side - 1] != 255)
                 {
-                    images[_transitions[side - 1]].Show(pixelX - 8, pixelY - 16, lockedSurface);
+                    int difference4 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TCombatHexagon.Show");
+                    int difference3 = TacticalArithmetic.Subtract(pixelX, right: 8, procedure: "TCombatHexagon.Show");
+                    images[_transitions[side - 1]].Show(difference3, difference4, lockedSurface);
                 }
             }
         }

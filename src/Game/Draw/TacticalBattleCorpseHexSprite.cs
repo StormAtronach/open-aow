@@ -36,14 +36,23 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
     public override int Level => 26;
 
     // AoWTC.pas:4012
-    public override int GetShowPriority() => 1_744_830_464 + (OffsetY << 13) + OffsetX;
+    public override int GetShowPriority()
+    {
+        int sum6 = TacticalArithmetic.Add(OffsetY << 13, right: 1_744_830_464, procedure: "TCCorpseHS.GetShowPriority");
+        int sum7 = TacticalArithmetic.Add(sum6, right: OffsetX, procedure: "TCCorpseHS.GetShowPriority");
+        return sum7;
+    }
 
     // AoWTC.pas:3985
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
-        pixelXSurface = x - pixelXSurface - 15;
-        pixelYSurface = y - pixelYSurface - 25;
+        int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCCorpseHS.Show");
+        int difference2 = TacticalArithmetic.Subtract(difference, right: 15, procedure: "TCCorpseHS.Show");
+        pixelXSurface = difference2;
+        int difference3 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TCCorpseHS.Show");
+        int difference4 = TacticalArithmetic.Subtract(difference3, right: 25, procedure: "TCCorpseHS.Show");
+        pixelYSurface = difference4;
         int frame;
         ImageSequence? sequence;
         if (SequenceIndex > -1)
@@ -54,7 +63,11 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                 frame = sequence.GetUnloopedFrameIndex(_sequenceFrame);
                 if (frame != -1)
                 {
-                    sequence.ImageLibrary[frame].Show(pixelXSurface + OffsetX - 5, pixelYSurface + OffsetY + 10, lockedSurface);
+                    int sum2 = TacticalArithmetic.Add(pixelYSurface, right: OffsetY, procedure: "TCCorpseHS.Show");
+                    int sum3 = TacticalArithmetic.Add(sum2, right: 10, procedure: "TCCorpseHS.Show");
+                    int sum = TacticalArithmetic.Add(pixelXSurface, right: OffsetX, procedure: "TCCorpseHS.Show");
+                    int difference5 = TacticalArithmetic.Subtract(sum, right: 5, procedure: "TCCorpseHS.Show");
+                    sequence.ImageLibrary[frame].Show(difference5, sum3, lockedSurface);
                 }
 
                 sequence = sequence.Next;
@@ -67,7 +80,9 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
             frame = sequence.GetUnloopedFrameIndex(Frame);
             if (frame != -1)
             {
-                sequence.ImageLibrary[frame].Show(pixelXSurface + OffsetX, pixelYSurface + OffsetY, lockedSurface);
+                int sum5 = TacticalArithmetic.Add(pixelYSurface, right: OffsetY, procedure: "TCCorpseHS.Show");
+                int sum4 = TacticalArithmetic.Add(pixelXSurface, right: OffsetX, procedure: "TCCorpseHS.Show");
+                sequence.ImageLibrary[frame].Show(sum4, sum5, lockedSurface);
             }
 
             sequence = sequence.Next;

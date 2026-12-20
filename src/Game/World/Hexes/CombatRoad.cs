@@ -1,9 +1,9 @@
 #nullable disable warnings
 // Translated from CombatRoad.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
@@ -31,15 +31,19 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
-        x = x - pixelXSurface - 8;
-        y -= pixelYSurface;
+        int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCombatRoad.Show");
+        int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TCombatRoad.Show");
+        x = difference2;
+        TacticalArithmetic.SubtractFrom(ref y, amount: pixelYSurface, procedure: "TCombatRoad.Show");
         CustomImageLibrary? images = base.Resource.ImageSequenceList.GetImageSequence(0).ImageLibrary;
         images.Get(_images[0]).Show(x, y, lockedSurface);
         for (int i = 1; i <= 6; i++)
         {
             if (_images[i] != 255)
             {
-                images.Get(_images[i]).Show(x - 8, y - 16, lockedSurface);
+                int difference4 = TacticalArithmetic.Subtract(y, right: 16, procedure: "TCombatRoad.Show");
+                int difference3 = TacticalArithmetic.Subtract(x, right: 8, procedure: "TCombatRoad.Show");
+                images.Get(_images[i]).Show(difference3, difference4, lockedSurface);
             }
         }
     }
