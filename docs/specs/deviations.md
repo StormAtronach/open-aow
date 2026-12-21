@@ -1541,3 +1541,39 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `QuantityWrapTests` pins each load refusal, each clamp past the original byte, and a countdown inside the domain that reaches its end. `LevelCapTests` still pins 1 to 4 |
 | oracle, scenarios, frames | emulated. The hosts start with the switch, so a computed count still truncates. A shipped file stays inside every domain, and a value outside it is refused at load |
 | persistence | The own document stores the same key as before this change. An original file maps the byte as before, and the domain check then refuses a value outside it. No new member exists, so strict export is unchanged |
+
+## 84. Leadership reads the named package bytes (issue 580)
+
+**Original.** `TLeadershipAbility.GetAttack` and `GetDefense` (`AoWAb.PAS` 1216 and 1227) read one byte at `P4LeadershipAttack` and `P4LeadershipDefense` (`Combat.pas` 872 and 873). The shipping package `AoWEPACK.dpl` (image base `0x55700000`) places the attack bytes at VA `0x558E83E7` and the defense bytes at VA `0x558E83EB`. `GetAttack` is at VA `0x557661FC` and `GetDefense` at VA `0x55766210`. Each reader is `mov al, [eax+disp32]` and returns that byte. The nine named bytes from the attack base through the end of defense are 0, 1, 1, 2, 2, 0, 1, 1, 2. Attack level 5 reads 0. Attack levels 6, 7 and 8 read 1, 1 and 2. The next symbol starts at VA `0x558E83F0`. It is a 12-byte-stride table referenced at VA `0x5574CFC4`, and the recovered source does not name it. `GetLevel` returns a byte or 0. Level 0 returns 0 without a read. `AoW.exe` holds neither these tables nor these readers.
+
+**Port.** A level of 0 or below returns 0. `GetLevel` does not return a negative level. A level from 1 through 4 reads that table's entry. With the switch off, a level above 4 uses the last entry of that table, which is 2. With the switch on, a read that lands on one of the nine named bytes returns that byte, so attack level 5 returns 0 and attack levels 6, 7 and 8 return 1, 1 and 2. An attack level of 9 or more, and a defense level of 5 or more, lands past the named bytes. The port does not reproduce that read. It uses the last entry of the table under the switch as well.
+
+| layer | handling |
+|---|---|
+| product tests | `LeadershipTableTests` reads attack and defense at levels 5 and 9 with the switch off and on, and the named attack bytes at levels 6, 7 and 8 with the switch on. `PublishedCustomMapTests` loads TheRiverlandWars.hsm. That map stores a leadership level past the table, and activation completes |
+| oracle, scenarios, frames | emulated for a named byte. A level past the named bytes uses the last entry, which is the same value the switch-off path uses |
+| persistence | unaffected. The stored level is unchanged |
+
+## 85. Day 1 rebuilds abilities and then updates the formation (issue 580)
+
+**Original.** `TUnit.NewDay` (`Unit.PAS` 2120) runs when the day becomes 1. It clears the ability count and copies the abilities of the unit resource. That walk happens after `TArmy.Activate` has called `Update`, and `Update` calls `UpdateFormation` (`Army.PAS` 841 and 852). `TArmy.NewDay` (`Army.PAS` 2245) resets the destination, explores and initializes group behavior. It does not call `Update` or `UpdateFormation`. A new game therefore keeps the formation from before the ability rebuild, and external leadership applied by the first update is gone. A loaded game calls `Update` from activation after the abilities are already the stored day-1 set, so the leader bonus is present.
+
+**Port.** After `StartNewMap` returns, each army calls `Update` again. That call is the whole `TArmy.Update` (`Army.PAS` 841). It sorts the units, updates visibility, fog, upkeep, concealment and the independent relation, calls `UpdateFormation`, and raises the update event. The pass runs after every day-1 ability rebuild, including a rebuild that runs later in the same walk than the army that owns the unit. The leader bonus matches a game that was saved and loaded. Under the switch the second call is left out, and a new game keeps the original gap. `TArmy.Activate` adds an army to a player army list only when the army has a player, so an army with no player is not in this pass.
+
+| layer | handling |
+|---|---|
+| product tests | `DayOneLeadershipTests` takes an army with a leader through `Activate` and the day-1 `NewDay`, with the switch off and on. `PublishedCustomMapTests.OwnFormatSaveRoundTrips` starts each published map and compares the two own-format saves. TheRiverlandWars.hsm showed the leadership chain move to the front on the loaded start and stay there |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a new game leaves the formation stale as the original does |
+| persistence | unaffected. The stored ability data is the data the running game holds |
+
+## 86. An own load keeps equal-priority sprites in stored order (issue 580)
+
+**Original.** `TMapField.AddHS` (`HSEngine.pas` 2092) inserts a sprite before every sprite of equal show priority. A save writes the live list. A later load inserts that list again, so a run of equal priorities reverses. `msComparing` (`HSEngine.pas` 2884) is set only while a comparison load is prepared, and that load appends instead.
+
+**Port.** An own-format load appends each stored hex sprite in document order. The first load of an original map still inserts before equals, so the stack matches the original. Under the switch an own-format load inserts before equals as well.
+
+| layer | handling |
+|---|---|
+| product tests | `EqualPrioritySpriteOrderTests` saves a field with two equal-priority sprites and loads the own document, the original image, the own document under the switch, and a document written in a known stored order. `PublishedCustomMapTests.OwnFormatSaveRoundTrips` starts each published map and compares the two own-format saves. Athendore.hsm and Coming of the Dread Lord.hsm store several flag messages of one resource on one hex, and the second save keeps that order |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, and an original-format load keeps the insert either way |
+| persistence | The own document stores the live list. A load of that document keeps the list order |

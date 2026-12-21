@@ -29,6 +29,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using Microsoft.Extensions.Logging;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.DelphiStreams;
@@ -342,7 +343,12 @@ public partial class GameEngine : OwningNode
     // Retrieves the object of a tree whose preflight has passed, as RetrieveEObject retrieves the
     // object of a stream: the stored class is created and loaded, and a failure gives nil. A
     // player-facing load passes a list for the objects the load goes on without (issue 384).
-    public EngineObject? RetrieveFromTree(GameFileTree tree, ProgressEvent? progress, ICollection<DroppedObject>? dropped = null) => (EngineObject?)TreeReader.ReadCreated(tree.Root, className: tree.ClassName, factory: new EnginePersistableFactory(this, progress: progress), dropped: dropped);
+    public EngineObject? RetrieveFromTree(GameFileTree tree, ProgressEvent? progress, ICollection<DroppedObject>? dropped = null)
+    {
+        EngineObject loaded = null;
+        UseOwnSpriteOrder(tree, read: () => loaded = (EngineObject)TreeReader.ReadCreated(tree.Root, className: tree.ClassName, factory: new EnginePersistableFactory(this, progress: progress), dropped: dropped));
+        return loaded;
+    }
 
     // The stored class is the caller's class. An object of another class throws, the same way the call site did.
     public T RetrieveFromTree<T>(GameFileTree tree, ProgressEvent? progress, ICollection<DroppedObject>? dropped = null) where T : EngineObject => (T)RetrieveFromTree(tree, progress: progress, dropped: dropped);
@@ -351,7 +357,26 @@ public partial class GameEngine : OwningNode
     // stream (persistence-tree.md 6 and 7). A failure of the object goes to the error handler as
     // rwEObject passes it to OnError. No handler continues. A player-facing load passes a list for
     // the objects the load goes on without (issue 384).
-    public void ReadTree(GameFileTree tree, EngineObject objectValue, ProgressEvent? progress, bool preview = false, LoadErrorHandler? onError = null, ICollection<DroppedObject>? dropped = null) => TreeReader.ReadObject(tree.Root, objectValue: objectValue, factory: new EnginePersistableFactory(this, progress: progress), onError: onError, preview: preview, dropped: dropped);
+    public void ReadTree(GameFileTree tree, EngineObject objectValue, ProgressEvent? progress, bool preview = false, LoadErrorHandler? onError = null, ICollection<DroppedObject>? dropped = null)
+        => UseOwnSpriteOrder(tree, read: () => TreeReader.ReadObject(tree.Root, objectValue: objectValue, factory: new EnginePersistableFactory(this, progress: progress), onError: onError, preview: preview, dropped: dropped));
+
+    // An own document already holds the live sprite order. Appending keeps a run of equal show
+    // priorities. An original image still inserts before equals (deviations.md section 86).
+    internal bool RestoringOwnSpriteOrder { get; private set; }
+
+    private void UseOwnSpriteOrder(GameFileTree tree, Action read)
+    {
+        bool restore = RestoringOwnSpriteOrder;
+        RestoringOwnSpriteOrder = tree.Own && !GateSwitches.EmulateOriginalBugs;
+        try
+        {
+            read();
+        }
+        finally
+        {
+            RestoringOwnSpriteOrder = restore;
+        }
+    }
 
     // Engine.pas:8985
     // The tree of the object goes to the file boundary, which converts, validates and replaces the

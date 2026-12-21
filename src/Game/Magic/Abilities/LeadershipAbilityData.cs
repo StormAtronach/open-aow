@@ -15,7 +15,7 @@ public class LeadershipAbilityData(CustomNode owner) : MultiLevelAbilityData(own
     public int ExternalLevel { get; set; }
     public string ExternalSource { get; set; } = "";
 
-    // AoWAb.PAS:957
+    // AoWAb.PAS:1171
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);

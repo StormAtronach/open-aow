@@ -7,6 +7,8 @@
 
 # Binary game data and fixtures
 *.asg binary
+*.hsm binary
+*.HSM binary
 *.ilb binary
 *.mld binary
 *.png binary

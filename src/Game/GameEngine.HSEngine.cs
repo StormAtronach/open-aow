@@ -85,8 +85,7 @@ public partial class GameEngine : OwningNode
             catch (Exception error)
             {
                 NoteTreeFailure(fileName, profile: profile, operation: "open", error: error);
-                _hexSpriteMap?.Dispose();
-                SetHexSpriteMap(null);
+                DiscardFailedMap(_hexSpriteMap, installed: true);
             }
 
             Status &= ~HexSpriteEngineStatuses.LoadingHsm;
@@ -102,6 +101,31 @@ public partial class GameEngine : OwningNode
     // (own-formats.md 2.8).
     private void NoteTreeFailure(string fileName, GameProfile profile, string operation, Exception error)
         => FileBoundary.RecordLoadFailure(fileName, profile: profile, operation: operation, error: error);
+
+    // A failed load disposes the partial map after the load error is recorded. A throw from that
+    // disposal is a second failure. It is logged here and does not replace the load record. The
+    // loading flag is cleared either way. When the partial map is the installed map, the slot is
+    // cleared too.
+    private void DiscardFailedMap(GameMap? map, bool installed)
+    {
+        try
+        {
+            map?.Dispose();
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(Logger, error: error);
+        }
+        finally
+        {
+            if (installed)
+            {
+                SetHexSpriteMap(null);
+            }
+
+            Status &= ~HexSpriteEngineStatuses.LoadingHsm;
+        }
+    }
 
     // The caller's list owns the player text. A null list is this load's own, and its first entry
     // becomes the located failure while the partial object still returns.
@@ -168,7 +192,7 @@ public partial class GameEngine : OwningNode
             catch (Exception error)
             {
                 NoteTreeFailure(fullName, profile: profile, operation: "preview", error: error);
-                result?.Dispose();
+                DiscardFailedMap(result, installed: false);
                 result = null;
             }
 
@@ -348,6 +372,7 @@ public partial class GameEngine : OwningNode
             {
                 result.SetProgressHandler(progress);
                 ReadTree(tree, objectValue: result, progress: progress, onError: EditorErrorHandler(result), dropped: drops);
+                FailMapActivation?.Invoke(result);
                 ActivateEngineObject(result);
                 result.SetProgressHandler(null);
                 HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(result));
@@ -356,7 +381,7 @@ public partial class GameEngine : OwningNode
             catch (Exception error)
             {
                 NoteTreeFailure(fullName, profile: profile, operation: "open", error: error);
-                result?.Dispose();
+                DiscardFailedMap(result, installed: false);
                 result = null;
             }
 
@@ -442,7 +467,7 @@ public partial class GameEngine : OwningNode
                 {
                     NoteTreeFailure(fileName, profile: GameProfile.WorldMap, operation: "open", error: error);
                     result?.SetProgressHandler(null);
-                    result?.Dispose();
+                    DiscardFailedMap(result, installed: false);
                     result = null;
                     RestoreInstalledMap(previousMap);
                     swapped = false;
@@ -471,7 +496,7 @@ public partial class GameEngine : OwningNode
                 RestoreInstalledMap(previousMap);
             }
 
-            result?.Dispose();
+            DiscardFailedMap(result, installed: false);
             result = null;
         }
 

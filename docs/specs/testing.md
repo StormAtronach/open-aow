@@ -520,3 +520,12 @@ No installer ships the four played saves `After the Fall.asg`, `After the Fall 1
 them from there. Saves and custom maps of the original game are allowed as test data. The
 game's graphics, sound and music and the original scenario, campaign and tutorial map files
 come only from the installed game.
+
+No installer ships the sixteen published custom maps in `testdata/maps`. The owner added
+them to the game folder on 2026-12-16. The tests read them from `testdata/maps`. `census.md` beside
+them records what each map uses that the shipped maps do not. A test that loads one names
+that map. An engine load of one also gates on the shipped manifest, because the load opens
+the installed game. The play test drives every seat with the AI for a fixed number of turns
+from a fixed seed, with the invariant checks on. The draw test calls the static and dynamic
+scene draws for every tile of every level and fails when a draw throws. A missing image that
+does not throw is not detected.

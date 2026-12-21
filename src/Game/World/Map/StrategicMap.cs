@@ -835,6 +835,13 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             if (Day == 0)
             {
                 StartNewMap();
+                // Day 1 rebuilds abilities after Army.Activate has already called Update.
+                // A later node in that walk can rebuild again after an earlier army updated.
+                // One pass here runs the whole TArmy.Update (deviations.md section 85).
+                if (!GateSwitches.EmulateOriginalBugs)
+                {
+                    UpdateArmiesAfterNewMap();
+                }
             }
             else
             {
@@ -855,6 +862,22 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
 
         SynchronizeEnd();
+    }
+
+    // Day 0 has already run TArmy.Update from TArmy.Activate, and day 1 then rebuilds abilities.
+    // This pass is the whole TArmy.Update again (deviations.md section 85). TArmy.Activate adds
+    // an army to a player army list only when the army has a player, so an army with no player
+    // is not in this walk.
+    internal void UpdateArmiesAfterNewMap()
+    {
+        for (int playerIndex = 0; playerIndex < Players.Count; playerIndex++)
+        {
+            ArmyCollection armies = Players.GetPlayers(playerIndex).Armies;
+            for (int armyIndex = armies.Count - 1; armyIndex >= 0; armyIndex--)
+            {
+                armies[armyIndex].Update();
+            }
+        }
     }
 
     // A loaded map applies the stored group status and the stored orders after activation and
