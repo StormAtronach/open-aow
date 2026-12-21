@@ -6,7 +6,6 @@ using Aow.Game.Combat;
 using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Graphics;
-using Aow.Rtl;
 
 namespace Aow.Game.Draw;
 
@@ -73,11 +72,11 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
 
             if (Selection.RangedPath.Count > 0)
             {
-                _frameCount = (_frameCount + 1).TruncateToUInt16();
+                _frameCount++;
                 if (_frameCount >= 5)
                 {
                     _frameCount = 0;
-                    _frame = (_frame + 1).TruncateToUInt16();
+                    _frame++;
                 }
 
                 if (_frame > 1)
