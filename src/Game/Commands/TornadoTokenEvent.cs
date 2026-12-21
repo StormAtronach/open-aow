@@ -248,6 +248,6 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
         }
     }
 
-    // GlobalTargetSpells.pas:215
+    // GlobalTargetSpells.pas:1562
     public override bool Validate(Hero source) => base.Validate(source) && (ArmyId is null || ArmyId.Valid());
 }

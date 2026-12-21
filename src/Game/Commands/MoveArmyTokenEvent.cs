@@ -456,7 +456,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         return result;
     }
 
-    // intf_P5_07.inc:816
+    // MoveT.PAS:2075
     public ArmyHexSprite? GetNoneMovingArmyHexSprite(MapField? field)
     {
         for (int i = field.Count - 1; i >= 0; i--)
@@ -474,6 +474,6 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         return null;
     }
 
-    [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The unimplemented Delphi ConstructRoad stub keeps player and field.")]
+    [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The port does not have ConstructRoad yet (AoWAb.PAS ConstructRoad, $55771068: it clears the field, places a road, and takes 10 gold). Port it under its own issue.")]
     private static bool ConstructRoad(PlayerId? player, MapField field) => false;
 }

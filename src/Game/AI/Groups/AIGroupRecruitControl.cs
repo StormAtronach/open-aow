@@ -127,7 +127,7 @@ public class AIGroupRecruitControl : AIGroupTask
     public void SetRecruitStrength(DamageType damageType, int value) => _recruitStrengths[(int)damageType] = value;
 
     // AIGroup.pas:2102
-    // GetUnit(i) is the enumerated troop. FindUnit and Moves only read. A non-positive day stays -1.
+    // GetUnit(i) is the enumerated troop. FindUnit and Moves only read. A negative day stays -1.
     public int GetRecruitMoveDays() => Units.Select(troop =>
     {
         AIRecruitmentGroup group = _control.RecruitmentGroups.FindUnit(troop);

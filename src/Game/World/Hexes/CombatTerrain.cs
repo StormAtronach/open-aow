@@ -197,7 +197,7 @@ public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner), ICombatS
         }
     }
 
-    // CombatTerrain.pas:133
+    // CombatTerrain.pas:133-136, 231-238: the original ignores value and sets FDamaged, which nothing reads.
     public void SetHitPoints(int value)
     {
     }

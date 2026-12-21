@@ -1549,13 +1549,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
     public FogExplorationChanges UnFogExploreArea(int X, int Y, int level, PlayerId? player, int range)
     {
         FogExplorationChanges result = default;
-        // { Preserve the original assertion diagnostic, independent of the build path. }
         int radius = range;
-        if (radius > 15)
-        {
-            /* TODO: Implement the inline assembly operation. */
-            throw new NotImplementedException();
-        }
+        Assert(radius <= 15, message: "Invalid Unfog Range", file: "AoWHSMap.PAS", line: 624);
 
         // { Original leaves Result undefined when a fog-only operation changes nothing. }
         if (!Status.Contains(HexSpriteMapStatuses.Editting))

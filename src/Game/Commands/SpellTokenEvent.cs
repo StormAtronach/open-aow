@@ -41,7 +41,7 @@ public class SpellTokenEvent(CustomNode owner) : TokenEvent(owner)
         EventMana = mana;
     }
 
-    // NetworkE.pas:230
+    // Spells.PAS:438
     public Troop Source => GetEngine().StrategicMap.UnitControl.FindUnit(EventSourceId);
 
     public virtual bool Validate(Hero source)

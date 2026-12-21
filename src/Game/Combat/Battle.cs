@@ -422,7 +422,6 @@ public class Battle : EngineObject
     // Combat.pas:6112
     public int Round => CombatData.Round;
 
-    // Combat.pas:6115
     // The tactical AI's damage estimates call these through an unchecked TFastCombat cast in the
     // original. They read only the combat data, so they live on TCombat for both combat kinds.
     // AIGroup.pas:7133

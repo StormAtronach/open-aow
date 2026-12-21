@@ -83,7 +83,8 @@ public class MoveSelector : IDisposable
     // Structur.PAS:4200
     public virtual void SelectPath(int X, int Y, int L)
     {
-        if (CurrentMove != -1 && X != -1)
+        // Off-map Y == -1 skips GetField (docs/specs/deviations.md section 80).
+        if (CurrentMove != -1 && X != -1 && Y != -1)
         {
             MoveSettings moveSettings = MoveSettingsList.GetMoveSettings(CurrentMove);
             if (moveSettings.Path.Count != 0 && moveSettings.Path[0].Location.X == X && moveSettings.Path[0].Location.Y == Y && moveSettings.Path[0].Location.MapLevel == L)
@@ -308,9 +309,6 @@ public class MoveSelector : IDisposable
             }
         }
     }
-
-    // Structur.PAS:4109
-    // control settings, moves, current move, map, status
 
     // Structur.PAS:4131
     public void Clear()

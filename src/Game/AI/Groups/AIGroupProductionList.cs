@@ -25,7 +25,6 @@ public sealed class AIGroupProductionList(CustomNode owner) : OwningNode(owner),
     // AIGroup.pas:1
     public AIGroupProduction GetProductions(int index) => this[index];
 
-    // AIGroup.pas:6
     // AIGroup.pas:6. GetProductions(i) is the child, and the sum reads each troop's strength.
     public int GetStrengthMax(DamageTypes damageTypes) => this.Sum(production => production.Troop.GetStrengthMax(damageTypes));
 

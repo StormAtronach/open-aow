@@ -143,7 +143,6 @@ public abstract class CustomNode : EngineObject, IOwner
     public abstract int AddChild(EngineObject? child);
 
     // Engine.pas:2786
-    // { The original tests Result before the child-count call. }
     public virtual int DestroyChildren(int classId)
     {
         int n = 0;

@@ -55,7 +55,7 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
         return base.AddChild(child);
     }
 
-    // Army.PAS:4516, the item list's release of each loaded child.
+    // Army.PAS:4537, the item list's release of each loaded child.
     public override void MainPersist(IPersister persister)
     {
         base.MainPersist(persister);

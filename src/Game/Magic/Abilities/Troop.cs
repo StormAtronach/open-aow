@@ -1430,7 +1430,6 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:152
-    // { A stack-argument assembler routine gets an EBP frame; remove it before jumping. }
     public void RetrieveDamageInfo(int attack, int damage, DamageTypes damageTypes, out int damageValue, out int obtainValue)
     {
         int maxDamage = GetHitPoints() * 100;
@@ -2156,7 +2155,6 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:1198
-    // { Result is the final damage. }
     public int MovePointCost(int terrainType, int overlayType)
     {
         CreateMovePointTable(out MovePointTable table);

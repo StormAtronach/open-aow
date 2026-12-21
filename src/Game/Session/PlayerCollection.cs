@@ -401,7 +401,7 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     public int IndexOfPlayerType(PlayerType playerType)
         => this.FindLastIndex(playerType, match: static (sought, player) => player.PlayerType == sought);
 
-    // intf_P1_03.inc:319
+    // Player.PAS:1498
     public void Update()
     {
         if (GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl is null)

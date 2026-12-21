@@ -7,6 +7,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Structures;
 
+// Structur.PAS:2422
 public class PlayerStructureResource(CustomNode owner) : StructureResource(owner)
 {
 
@@ -27,9 +28,6 @@ public class PlayerStructureResource(CustomNode owner) : StructureResource(owner
             GenerateFlagPositions();
         }
     }
-
-    // Structur.PAS:2422
-    // (claimed, flag position, flag control)
 
     // Structur.PAS:2467
     public override void AttachToEngineAfterChildren(GameEngine engine)

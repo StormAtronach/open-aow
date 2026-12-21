@@ -97,7 +97,7 @@ public class RaceList : ControlStyleNode, IChildList<Race>
         }
     }
 
-    // intf_P1_03.inc:34
+    // Ability.PAS:373
     // TEObject.ReadWrite is empty. The original ReadWrite bypasses TEControlStyleNode.ReadWrite, and
     // the tree method bypasses ControlStyleNode.PersistFields.
     public override void PersistFields(IPersister persister) => RelationOffset = persister.Int32("RelationOffset", value: RelationOffset);

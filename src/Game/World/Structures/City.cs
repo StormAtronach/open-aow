@@ -540,7 +540,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         {
             if (Race < -1 && GetEngine().StrategicMap.GameType == GameType.Campaign)
             {
-                int i = Math.Abs((sbyte)Race) - 3;
+                int i = Math.Abs((int)(sbyte)Race).TruncateToSByte() - 3;
                 if (i >= 0 && i < GetEngine().Campaign.RaceHistory.Count)
                 {
                     SetRace(GetEngine().Campaign.RaceHistory[i].TruncateToSByte());
@@ -2433,7 +2433,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
                 : null;
     }
 
-    // City.pas:138
+    // City.pas:1806
     public void GenerateRebelUnits(UnitList units)
     {
         int saved = RandSeed;

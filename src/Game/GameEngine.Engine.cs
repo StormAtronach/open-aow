@@ -521,7 +521,7 @@ public partial class GameEngine : OwningNode
     public string StartupDirectory { get => _startupDirectory; set => SetStartupDirectory(value); }
     public EngineModes Options { get; internal set; }
 
-    // Engine.pas:1126
+    // Engine.pas:9127
     public bool VerifyEngineObjectClass(EngineClass type)
     {
         // The native allocator byte total has no corresponding managed heap measure.

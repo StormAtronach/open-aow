@@ -136,7 +136,6 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     public virtual AbilityControlTypes GetControlType(AbilityOwner? owner) => s_emptyControlType;
 
     // Ability.PAS:1298
-    // { Original leaves Reserved untouched. }
     public virtual bool FastBattleValidRoundDistance(CombatObject source, CombatObject target)
     {
         int distance = source.Combat.RoundDistance;

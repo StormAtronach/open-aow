@@ -3207,7 +3207,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         }
     }
 
-    // intf_P2_07.inc:445
+    // Army.PAS:1251
     public virtual bool GetUnitConcealedForPlayer(int index, PlayerId? player)
     {
         if (player == Player || player is null || Location.X == -1)

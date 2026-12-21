@@ -16,7 +16,7 @@ public class ExternalPowerSource(CustomNode? owner) : PowerSource(owner)
     // Spells.PAS:1835
     public override string Name() => AbilityRules.TranslateResourceString(GetEngine(), S: s_externalPowerText);
 
-    // Engine.pas:524
+    // Spells.PAS:1839
     public override int Power() => ExternalPowerControl.ExternalPower;
 
     private static readonly string s_externalPowerText = "External";

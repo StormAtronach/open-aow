@@ -41,7 +41,7 @@ public class SpellCaster(CustomNode owner) : EngineObject(owner), IRefCounted
     // Spells.PAS:789
     public virtual bool Cast() => true;
 
-    // intf_P4_02.inc:998
+    // Spells.PAS:769
     public Troop Source => GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId);
 
     public virtual bool CanCast(ref string reason) => GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId) is not null;

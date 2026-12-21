@@ -13,7 +13,6 @@ public class LeaderSetupControl : EngineObject, IRefCounted
 {
 
     // Player.PAS:1755
-    // { Return the final search index. }
     public LeaderSetupControl(CustomNode? owner) : base(owner)
     {
         _refCount = 1;

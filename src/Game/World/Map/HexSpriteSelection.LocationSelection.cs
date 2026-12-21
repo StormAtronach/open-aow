@@ -31,6 +31,12 @@ public sealed partial class HexSpriteSelection
     public void SelectLocation(int pixelX, int pixelY, int mapLevel)
     {
         HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int hexX, out int hexY);
+        // Off-map coordinates return before GetField (docs/specs/deviations.md section 80).
+        if (hexX < 0 || hexY < 0 || hexX >= Owner.MapContainer.Width || hexY >= Owner.MapContainer.Height)
+        {
+            return;
+        }
+
         MapField mapField = Owner.MapContainer.GetField(hexX, hexY, mapLevel);
         int i = FindLocationHexSpriteIndex(mapField) - 1;
         HexSprite? hexSprite = null;

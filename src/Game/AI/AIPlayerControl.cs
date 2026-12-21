@@ -313,6 +313,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     }
 
     // AI.pas:290
+    // The original checks player status. Unknown is not cleared before appending.
     public void ListPeaceWarUnknownPlayers(List<byte> peace, List<byte> war, List<byte> unknown)
     {
         peace.Clear();
@@ -353,7 +354,6 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     }
 
     // AI.pas:311
-    // The original checks player status. Unknown is not cleared before appending.
     public void ListIdealPeaceWarPlayers(List<byte> peace, List<byte> war)
     {
         peace.Clear();

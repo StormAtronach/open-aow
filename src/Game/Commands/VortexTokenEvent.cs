@@ -186,7 +186,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
         }
     }
 
-    // GlobalTargetSpells.pas:242
+    // GlobalTargetSpells.pas:1908
     public override bool Validate(Hero source) => base.Validate(source) && (ArmyId is null || ArmyId.Valid());
 
     private static readonly string s_vortexDamageText = "Vortex Damage";

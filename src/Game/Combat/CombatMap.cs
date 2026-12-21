@@ -534,12 +534,12 @@ public class CombatMap : GameMap
     }
 
     // AoWTC.pas:2370
+    // Intentionally empty in the original.
     public void CancelEndTurn()
     {
     }
 
     // AoWTC.pas:2373
-    // { Intentionally empty in the original. }
     public bool GetEndTurnStatus()
     {
         bool result = true;
