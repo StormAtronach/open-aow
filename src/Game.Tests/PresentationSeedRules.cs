@@ -26,6 +26,125 @@ internal static class PresentationSeedRules
             "BattleEffectSprite.NewFrame",
             "BattleEffectSprite.NewFrame",
             "The effect frame handler is a picture root and it draws the game seed. Those draws set path point counts, spawn counts and Done for the combat effect list. The list gates the ranged token, the touch move and the next recorded action."),
+        (
+            "AbstractHexagon.ChangeTerrain",
+            "WorldEffectHexSprite.NewFrame > StrategicMap.AddEffect >virt CityWall.Activate >virt MapObject.RemoveFromMap > MapField.UpdateTerrain > MapField.TerrainChanged >virt AbstractHexagon.ChangeTerrain",
+            "The fan-out crosses receivers. At runtime a terrain change runs in a terrain token or in map activation, and this override draws RandSeed through MapObjectResourceTerrainControl.GetRandomResource, which on a preview runs inside PresentationSeedGuard.ProtectGameSeed and is restored. The draw is a terrain rule result."),
+        (
+            "AbstractRoad.ChangeTerrain",
+            "WorldEffectHexSprite.NewFrame > StrategicMap.AddEffect >virt CityWall.Activate >virt MapObject.RemoveFromMap > MapField.UpdateTerrain > MapField.TerrainChanged >virt AbstractRoad.ChangeTerrain",
+            "The fan-out crosses receivers. At runtime a terrain change runs in a terrain token or in map activation, and this override draws RandSeed through MapObjectResourceTerrainControl.GetRandomResource, which on a preview runs inside PresentationSeedGuard.ProtectGameSeed and is restored. The draw is a terrain rule result."),
+        (
+            "CampaignTransferSettings.Retrieve",
+            "Animation.DestroyEvent >virt Battle.Dispose > Battle.Finalize > StrategicMap.GameOver > PlayerControl.GameOver > PlayerControl.SetPlayerGameOverStatus > Player.SetGameOverStatus > Campaign.FinishScenario > CampaignTransferSettings.Retrieve",
+            "The fan-out crosses receivers at Dispose. At runtime the campaign finish runs at game over, inside battle end and token execution. The transfer draw is a campaign rule result."),
+        (
+            "City.UpdateAIMigration",
+            "Animation.DestroyEvent >virt Player.Dispose >virt City.SetPlayer > City.UpdateAIMigration",
+            "The fan-out crosses receivers at Dispose. At runtime SetPlayer runs in a capture token or in map activation under SynchronizeBegin in StrategicMap.Activate. The migration draw is a city rule result."),
+        (
+            "FireMasteryEnchantment.UpdateFire",
+            "WorldEffectHexSprite.NewFrame > StrategicMap.AddEffect >virt WatcherHexSprite.Activate >virt FireMasteryEnchantment.Activate > FireMasteryEnchantment.UpdateFire",
+            "The fan-out crosses receivers at Activate. At runtime the enchantment activates in a spell token or in map activation. The fire draw is an enchantment rule result."),
+        (
+            "Hero.OfferToJoin",
+            "Animation.DestroyEvent >virt Battle.Dispose > Battle.Finalize > StrategicMap.GameOver > PlayerControl.GameOver >virt SimultaneousPlayerControl.SetPlayerGameOverStatus >virt TurnPlayerControl.EndTurn >virt TurnPlayerControl.NewTurn > TurnPlayerControl.ReplayLogbook >virt HeroJoinEventLog.Execute >virt Hero.OfferToJoin",
+            "The fan-out crosses receivers at Dispose and at the player controls. At runtime the join offer runs in the turn log replay under player control. The offer draw saves and restores RandSeed around the draw. The offer draw is a hero rule result."),
+        (
+            "Hex.ChangeTerrain",
+            "WorldEffectHexSprite.NewFrame > StrategicMap.AddEffect >virt CityWall.Activate >virt MapObject.RemoveFromMap > MapField.UpdateTerrain > MapField.TerrainChanged >virt Hex.ChangeTerrain",
+            "The fan-out crosses receivers. At runtime a terrain change runs in a terrain token or in map activation, and this override draws RandSeed through GamePack.HexControl.GetRandomResource, which on a preview runs inside PresentationSeedGuard.ProtectGameSeed and is restored. The draw is a terrain rule result."),
+        (
+            "MapObjectResourceTerrainControl.Place",
+            "CityScreen.ShowCity > CombatMap.PlaceOverviewUnit > GameMap.PlaceHex >virt MapObject.MainPlace >virt FleeLocation.PlaceHex > MapObjectResourceTerrainControl.Place",
+            "An overview unit is an OverviewUnitHexSprite, a UnitHexSprite and not a MapObject, so this Place never runs on a preview. At runtime this Place runs in map placement under synchronization. The draw is a placement rule result."),
+        (
+            "PlayerControl.NewDay",
+            "Animation.DestroyEvent >virt Battle.Dispose > Battle.Finalize > StrategicMap.GameOver > PlayerControl.GameOver >virt SimultaneousPlayerControl.SetPlayerGameOverStatus >virt SimultaneousPlayerControl.EndTurn > PlayerControl.NewDay",
+            "The fan-out crosses receivers at Dispose and at the player controls. At runtime NewDay runs in the end-turn token under token execution. The day draw is a turn rule result."),
+        (
+            "PlayerCropStructure.SetCropCount",
+            "Animation.DestroyEvent >virt Player.Dispose >virt PlayerCropStructure.SetPlayer > PlayerCropStructure.UpdateCrops > PlayerCropStructure.SetCropCount",
+            "The fan-out crosses receivers at Dispose. At runtime SetPlayer and the crop update run in map activation under SynchronizeBegin in StrategicMap.Activate or in a turn token. The crop draw is a structure rule result."),
+        (
+            "PoisonCloud.Activate",
+            "WorldEffectHexSprite.NewFrame > StrategicMap.AddEffect >virt PoisonCloud.Activate",
+            "The fan-out crosses receivers at Activate. At runtime the cloud activates in map activation under SynchronizeBegin in StrategicMap.Activate or in a spell token. The direction draw is a cloud rule result."),
+        (
+            "SmokeCloud.Activate",
+            "WorldEffectHexSprite.NewFrame > StrategicMap.AddEffect >virt SmokeCloud.Activate",
+            "The fan-out crosses receivers at Activate. At runtime the cloud activates in map activation under SynchronizeBegin in StrategicMap.Activate or in a spell token. The direction draw is a cloud rule result."),
+        (
+            "StrategicMap.ChangeTerrain(6)",
+            "CityScreen.ShowCity > CombatMap.PlaceOverviewUnit > GameMap.PlaceHex > HexSprite.MainPlace >virt ArmyHexSprite.Place >virt ArmyHexSprite.MoveTo > Army.MovedTo > Troop.MovedTo >virt StrategicMap.ChangeTerrain(6)",
+            "An overview unit is an OverviewUnitHexSprite, a UnitHexSprite, so ArmyHexSprite.Place, ArmyHexSprite.MoveTo, Army.MovedTo and Troop.MovedTo never run on a preview. At runtime ArmyHexSprite.MoveTo runs in move tokens under token execution, and Troop.MovedTo calls the strategic terrain change on that path. The sweep places the overview units of each city and production place, so that path holds dynamic backing."),
+        (
+            "StrategicMap.ChangeTerrain(7)",
+            "CityScreen.ShowCity > CombatMap.PlaceOverviewUnit > GameMap.PlaceHex > HexSprite.MainPlace >virt ArmyHexSprite.Place >virt ArmyHexSprite.MoveTo > Army.MovedTo > Troop.MovedTo >virt StrategicMap.ChangeTerrain(7)",
+            "An overview unit is an OverviewUnitHexSprite, a UnitHexSprite, so ArmyHexSprite.Place, ArmyHexSprite.MoveTo, Army.MovedTo and Troop.MovedTo never run on a preview. At runtime ArmyHexSprite.MoveTo runs in move tokens under token execution, and Troop.MovedTo calls the strategic terrain change on that path. The sweep places the overview units of each city and production place, so that path holds dynamic backing."),
+        (
+            "TerrainMapObject.ChangeTerrain",
+            "WorldEffectHexSprite.NewFrame > StrategicMap.AddEffect >virt CityWall.Activate >virt MapObject.RemoveFromMap > MapField.UpdateTerrain > MapField.TerrainChanged >virt TerrainMapObject.ChangeTerrain",
+            "The fan-out crosses receivers. At runtime a terrain change runs in a terrain token or in map activation, and a preview terrain change draws through the guarded pick. The draw is a terrain rule result."),
+        (
+            "StrategicMap.PersistFields",
+            "WorldMap.ShowBtnClick > WorldMap.UpdateCampaignState > GameEngine.CreatePreviewHsm > GameEngine.ReadTree > TreeReader.ReadObject >virt EngineObject.Aow.Formats.Tree.IPersistable.Persist > EngineObject.MainPersist >virt StrategicMap.PersistFields",
+            "The site writes RandSeed, and the load restarts the picture seed. On the world-map path a game starts next, so the write sets the seed of that game. On the in-game file dialog path in FileDialogWindow.FileLBChange and TryPrepareMap the write moves the live game seed, which is a known gap filed as #600. The read holds no synchronized-stream draw, so it carries no invalid Random risk."),
+    ];
+
+    // Each entry is a method with a synchronized-stream draw that a picture or dialog root
+    // reaches, the Synchronized check that makes the reach safe, and the reason. A reach with
+    // no entry here fails the scan, and an entry with no reach is stale.
+    internal static readonly (string Site, string Check, string Reason)[] SynchronizedReaches =
+    [
+        (
+            "TerrainMapObject.TerrainResourcePick",
+            "StrategicMap.Synchronized in TerrainResourcePick",
+            "The pick draws RandSeed outside a synchronized step and draws through PortRandom inside one, so a picture reach never draws the synchronized stream outside play."),
+        (
+            "StrategicMap.PortRandom",
+            "StrategicMap.Synchronized in TerrainResourcePick",
+            "The only picture reach of PortRandom runs through TerrainResourcePick, and that pick checks Synchronized before it calls PortRandom."),
+        (
+            "StrategicMap.Activate",
+            "SynchronizeBegin at the entry of StrategicMap.Activate",
+            "Activate opens with SynchronizeBegin and closes with SynchronizeEnd, so its behavior draw runs inside a synchronized step."),
+        (
+            "StrategicMap.GenerateNewTurnOrder",
+            "SynchronizeBegin at the entry of StrategicMap.Activate",
+            "StartNewMap calls GenerateNewTurnOrder inside the synchronized span of Activate, so the turn-order draw runs inside a synchronized step."),
+        (
+            "StrategicMap.ChangeTerrain(6)",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on move and terrain tokens",
+            "An overview unit is an OverviewUnitHexSprite, a UnitHexSprite, so ArmyHexSprite.Place, ArmyHexSprite.MoveTo, Army.MovedTo and Troop.MovedTo never run on a preview. At runtime ArmyHexSprite.MoveTo runs in move tokens under token execution, and Troop.MovedTo calls the strategic terrain change on that path. The sweep places the overview units of each city and production place, so that path holds dynamic backing."),
+        (
+            "StrategicMap.ChangeTerrain(7)",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on move and terrain tokens",
+            "An overview unit is an OverviewUnitHexSprite, a UnitHexSprite, so ArmyHexSprite.Place, ArmyHexSprite.MoveTo, Army.MovedTo and Troop.MovedTo never run on a preview. At runtime ArmyHexSprite.MoveTo runs in move tokens under token execution, and Troop.MovedTo calls the strategic terrain change on that path. The sweep places the overview units of each city and production place, so that path holds dynamic backing."),
+        (
+            "CampaignTransferSettings.Retrieve",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing at battle end",
+            "The fan-out crosses receivers at Dispose. At runtime the campaign finish runs at game over, inside battle end and token execution."),
+        (
+            "City.UpdateAIMigration",
+            "SynchronizeBegin at the entry of StrategicMap.Activate",
+            "The fan-out crosses receivers at Dispose. At runtime SetPlayer runs in a capture token or in map activation inside the synchronized span of Activate."),
+        (
+            "FireMasteryEnchantment.UpdateFire",
+            "SynchronizeBegin at the entry of StrategicMap.Activate",
+            "The fan-out crosses receivers at Activate. At runtime the enchantment activates in a spell token or in map activation inside the synchronized span of Activate."),
+        (
+            "PlayerCropStructure.SetCropCount",
+            "SynchronizeBegin at the entry of StrategicMap.Activate",
+            "The fan-out crosses receivers at Dispose. At runtime SetPlayer and the crop update run in map activation inside the synchronized span of Activate or in a turn token."),
+        (
+            "PoisonCloud.Activate",
+            "SynchronizeBegin at the entry of StrategicMap.Activate",
+            "The fan-out crosses receivers at Activate. At runtime the cloud activates in map activation inside the synchronized span of Activate or in a spell token."),
+        (
+            "SmokeCloud.Activate",
+            "SynchronizeBegin at the entry of StrategicMap.Activate",
+            "The fan-out crosses receivers at Activate. At runtime the cloud activates in map activation inside the synchronized span of Activate or in a spell token."),
     ];
 
     // Game-seed operations in each listed method, counted from the Debug IL once and pinned here.

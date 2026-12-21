@@ -741,7 +741,7 @@ public class CombatMap : GameMap
                 initialize: built => built.Holder = CreationHolder())
             : null;
 
-    internal static void PlaceOverviewUnit(CombatMap map, Troop? unit, int position, int index)
+    internal static bool PlaceOverviewUnit(CombatMap map, Troop? unit, int position, int index)
     {
         int x = default;
         int y = default;
@@ -762,10 +762,13 @@ public class CombatMap : GameMap
             i += 1;
         }
         while (!(overlay != 8 && occupant is null));
-        if (!map.PlaceHex(hexSprite, x, y, L: 0))
+        bool placed = map.PlaceHex(hexSprite, x, y, L: 0);
+        if (!placed)
         {
             hexSprite?.Dispose();
         }
+
+        return placed;
     }
 
     internal static CombatMap? Current { get; set; }

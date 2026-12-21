@@ -18,15 +18,16 @@ namespace Aow.Game.Tests;
 /// The forward walk starts at a
 /// FrameStarted subscriber, at Show, ShowDynamic, ShowShadow or ShowAnimation when the type name
 /// contains Sprite, Hex or Animation or the namespace contains .Draw, .Hexes or .Animations, and
-/// at a public dialog method whose name starts with Show. A virtual call of those Show names, of
-/// UpdateTransition or of NewFrame visits the overrides. Activate visits an override only when
-/// the override type name contains Sprite or Animation, or its namespace contains .Draw or
-/// .Animations. A callvirt of Activate that follows get_StrategicMap is also an exact call of
+/// at a public dialog method whose name starts with Show. A virtual call visits every override
+/// of that method in the game assemblies, for every virtual or interface method the walk reaches.
+/// A callvirt of Activate that follows get_StrategicMap is also an exact call of
 /// StrategicMap.Activate, because the token names the GameMap slot and the picture fan-out skips
 /// that override. The walk does not enter NewFrame on GameMap, StrategicMap, CombatMap or
 /// PlayerControl, or Process on AIExecutor or TokenManager, and it does not start at
 /// MainForm.DisplayUpdateFrame. A picture or dialog root that reaches a rule draw without
-/// PresentationSeedGuard.ProtectGameSeed is a failure.
+/// PresentationSeedGuard.ProtectGameSeed is a failure. A picture or dialog root that reaches a
+/// StrategicMap.Random or PortRandom draw on any path, guarded or not, is a synchronized reach,
+/// and each one needs an allow entry that names the Synchronized check that makes it safe.
 /// </summary>
 internal static class PresentationSeedScan
 {
@@ -38,16 +39,6 @@ internal static class PresentationSeedScan
         "ShowDynamic",
         "ShowShadow",
         "ShowAnimation");
-
-    private static readonly FrozenSet<string> s_virtualFanOut = FrozenSet.Create(
-        StringComparer.Ordinal,
-        "Show",
-        "ShowDynamic",
-        "ShowShadow",
-        "ShowAnimation",
-        "Activate",
-        "UpdateTransition",
-        "NewFrame");
 
     private static readonly FrozenDictionary<short, OpCode> s_opcodes = typeof(OpCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)
@@ -203,6 +194,16 @@ internal static class PresentationSeedScan
                 if (seed != SeedOp.None)
                 {
                     node.SeedOps.Add(seed);
+                }
+
+                if (callee is { TypeName: "StrategicMap", Name: "Random" or "PortRandom" })
+                {
+                    node.SynchronizedDraw = true;
+                }
+
+                if (callee.Name == "get_Synchronized")
+                {
+                    node.ChecksSynchronization = true;
                 }
 
                 if (opCode.Name is "ldftn" or "ldvirtftn")
@@ -488,6 +489,13 @@ internal static class PresentationSeedScan
 
         public List<SeedOp> SeedOps { get; } = [];
 
+        // The body calls StrategicMap.Random or StrategicMap.PortRandom. A guarded path holds
+        // no synchronization, so this draw reaches the invalid branch outside a synchronized step.
+        public bool SynchronizedDraw { get; set; }
+
+        // The body reads StrategicMap.Synchronized, the check an allow entry can name.
+        public bool ChecksSynchronization { get; set; }
+
         public List<Edge> Edges { get; } = [];
 
         public List<string> FrameTargets { get; } = [];
@@ -630,18 +638,132 @@ internal static class PresentationSeedScan
         /// <summary>One path for each unguarded reach, from the picture root to the rule method.</summary>
         public IReadOnlyList<string> UnguardedPaths(IReadOnlySet<string> rules) => Walk(rules).Paths;
 
+        /// <summary>
+        /// Methods with a synchronized-stream draw that a picture or dialog root reaches on any
+        /// path, guarded or not. The seed guard restores both seeds and holds no synchronization,
+        /// so a guarded reach still draws outside a synchronized step.
+        /// </summary>
+        public IReadOnlyList<string> SynchronizedReaches() => SynchronizedWalk().Reached;
+
+        /// <summary>One path for each synchronized reach, from the picture root to the method.</summary>
+        public IReadOnlyList<string> SynchronizedPaths() => SynchronizedWalk().Paths;
+
+        /// <summary>True when a body of the folded method reads StrategicMap.Synchronized.</summary>
+        public bool ChecksSynchronization(string source) => _nodes.Values.Any(node => node.Source == source && node.ChecksSynchronization);
+
+        /// <summary>The path from one root to a synchronized method, or null when that root reaches no such method.</summary>
+        public string? SynchronizedPathFrom(string root, string site)
+        {
+            (_, IReadOnlyList<string> paths) = SynchronizedWalk(root);
+            string prefix = site + " :: " + root;
+            return paths.FirstOrDefault(path => path.StartsWith(prefix, comparisonType: StringComparison.Ordinal));
+        }
+
+        // An explicit interface implementation carries the interface name in its metadata name,
+        // so the method also sits under its simple name and the interface call finds it.
+        private static void AddToBucket(Dictionary<string, List<Node>> byTypeAndName, Node node)
+        {
+            AddToBucket(byTypeAndName, node, methodName: node.MethodName);
+            int lastDot = node.MethodName.LastIndexOf('.');
+            if (lastDot > 0)
+            {
+                AddToBucket(byTypeAndName, node, methodName: node.MethodName[(lastDot + 1)..]);
+            }
+        }
+
+        private static void AddToBucket(Dictionary<string, List<Node>> byTypeAndName, Node node, string methodName)
+        {
+            string bucket = node.TypeId + "\n" + methodName + "\n" + node.ParameterCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (!byTypeAndName.TryGetValue(bucket, out List<Node>? list))
+            {
+                byTypeAndName[bucket] = list = [];
+            }
+
+            list.Add(node);
+        }
+
+        private (IReadOnlyList<string> Reached, IReadOnlyList<string> Paths) SynchronizedWalk(string? root = null)
+        {
+            Dictionary<string, List<Node>> byTypeAndName = [];
+            foreach (Node node in _nodes.Values)
+            {
+                AddToBucket(byTypeAndName, node);
+            }
+
+            Dictionary<string, List<string>> children = Children(_types);
+            HashSet<string> reached = [];
+            Dictionary<string, string> paths = [];
+            HashSet<string> seen = [];
+            Queue<(Node Node, string Path)> queue = new();
+            foreach (string rootSource in Roots)
+            {
+                if (root is not null && rootSource != root)
+                {
+                    continue;
+                }
+
+                foreach (Node node in _nodes.Values.Where(node => node.Source == rootSource && node.HasBody && !node.MethodName.StartsWith('<', comparisonType: StringComparison.Ordinal)))
+                {
+                    queue.Enqueue((node, node.Source));
+                }
+            }
+
+            while (queue.Count > 0)
+            {
+                (Node node, string path) = queue.Dequeue();
+                if (!seen.Add(node.Key))
+                {
+                    continue;
+                }
+
+                if (Refused(node))
+                {
+                    continue;
+                }
+
+                if (node.SynchronizedDraw && reached.Add(node.Source))
+                {
+                    paths[node.Source] = path;
+                }
+
+                foreach (Edge edge in node.Edges)
+                {
+                    if (!_nodes.TryGetValue(edge.ToKey, out Node? target))
+                    {
+                        continue;
+                    }
+
+                    queue.Enqueue((target, path + " > " + target.Source));
+                    if (!edge.Virtual)
+                    {
+                        continue;
+                    }
+
+                    foreach (string typeId in Descendants(edge.TypeId, children, types: _types))
+                    {
+                        string bucket = typeId + "\n" + edge.Name + "\n" + edge.ParameterCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        if (!byTypeAndName.TryGetValue(bucket, out List<Node>? overrides))
+                        {
+                            continue;
+                        }
+
+                        foreach (Node overridden in overrides)
+                        {
+                            queue.Enqueue((overridden, path + " >virt " + overridden.Source));
+                        }
+                    }
+                }
+            }
+
+            return ([.. reached.Order(StringComparer.Ordinal)], [.. paths.OrderBy(pair => pair.Key, comparer: StringComparer.Ordinal).Select(pair => pair.Key + " :: " + pair.Value)]);
+        }
+
         private (IReadOnlyList<string> Reached, IReadOnlyList<string> Paths) Walk(IReadOnlySet<string> rules)
         {
             Dictionary<string, List<Node>> byTypeAndName = [];
             foreach (Node node in _nodes.Values)
             {
-                string bucket = node.TypeId + "\n" + node.MethodName + "\n" + node.ParameterCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (!byTypeAndName.TryGetValue(bucket, out List<Node>? list))
-                {
-                    byTypeAndName[bucket] = list = [];
-                }
-
-                list.Add(node);
+                AddToBucket(byTypeAndName, node);
             }
 
             Dictionary<string, List<string>> children = Children(_types);
@@ -689,18 +811,13 @@ internal static class PresentationSeedScan
 
                     string step = path + " > " + target.Source;
                     queue.Enqueue((target, edge.Guarded || guarded, step));
-                    if (!edge.Virtual || !s_virtualFanOut.Contains(edge.Name))
+                    if (!edge.Virtual)
                     {
                         continue;
                     }
 
                     foreach (string typeId in Descendants(edge.TypeId, children, types: _types))
                     {
-                        if (edge.Name == "Activate" && !IsPictureType(typeId))
-                        {
-                            continue;
-                        }
-
                         string bucket = typeId + "\n" + edge.Name + "\n" + edge.ParameterCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
                         if (!byTypeAndName.TryGetValue(bucket, out List<Node>? overrides))
                         {
@@ -754,15 +871,6 @@ internal static class PresentationSeedScan
                 || info.Namespace.Contains(".Hexes", comparisonType: StringComparison.Ordinal)
                 || info.Namespace.Contains(".Animations", comparisonType: StringComparison.Ordinal);
             return sprite;
-        }
-
-        private bool IsPictureType(string typeId)
-        {
-            return _types.TryGetValue(typeId, out TypeInfo? info)
-                && (info.Name.Contains("Sprite", comparisonType: StringComparison.Ordinal)
-                    || info.Name.Contains("Animation", comparisonType: StringComparison.Ordinal)
-                    || info.Namespace.Contains(".Draw", comparisonType: StringComparison.Ordinal)
-                    || info.Namespace.Contains(".Animations", comparisonType: StringComparison.Ordinal));
         }
 
         private static bool IsDialogRoot(Node node)
