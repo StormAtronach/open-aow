@@ -446,7 +446,7 @@ public partial class TacticalBattleUnitHexSprite
                     int product5 = TacticalArithmetic.Multiply(moveSteps3, right: 2, procedure: "TTacticalCombatUnitHS.NewFrame");
                     int product4 = TacticalArithmetic.Multiply(ActionFrame, right: OffsetY, procedure: "TTacticalCombatUnitHS.NewFrame");
                     OffsetY = product4 / product5;
-                    ActionFrame = (ActionFrame + 2).TruncateToInt16();
+                    ActionFrame += 2;
                 }
                 else
                 {
@@ -482,7 +482,7 @@ public partial class TacticalBattleUnitHexSprite
                     int product8 = TacticalArithmetic.Multiply(difference24, right: OffsetY, procedure: "TTacticalCombatUnitHS.NewFrame");
                     int product9 = TacticalArithmetic.Multiply(moveSteps6, right: 2, procedure: "TTacticalCombatUnitHS.NewFrame");
                     OffsetY = product8 / product9;
-                    ActionFrame = (ActionFrame + 2).TruncateToInt16();
+                    ActionFrame += 2;
                 }
                 else
                 {
@@ -498,7 +498,12 @@ public partial class TacticalBattleUnitHexSprite
                 sequence = UnitGraphicsResource.Sequences.ImageSequences[Direction + 11];
                 if (sequence is not null)
                 {
-                    ActionFrame = (ActionFrame + 1).TruncateToInt16();
+                    {
+                        int heldFrame = ActionFrame;
+                        ActionFrame = TacticalArithmetic.WrappedInt16Add(heldFrame, amount: 1);
+                        TacticalArithmetic.AddInt16(heldFrame, amount: 1, procedure: "TTacticalCombatUnitHS.NewFrame");
+                    }
+
                     int totalSequenceFrames = sequence.TotalSequenceFrames;
                     int difference25 = TacticalArithmetic.Subtract(totalSequenceFrames, right: 1, procedure: "TTacticalCombatUnitHS.NewFrame");
                     if (ActionFrame >= difference25)
@@ -518,7 +523,9 @@ public partial class TacticalBattleUnitHexSprite
                     int difference27 = TacticalArithmetic.Subtract(totalSequenceFrames, right: 1, procedure: "TTacticalCombatUnitHS.NewFrame");
                     if (ActionFrame < difference27)
                     {
-                        ActionFrame = (ActionFrame + 1).TruncateToInt16();
+                        int heldFrame = ActionFrame;
+                        ActionFrame = TacticalArithmetic.WrappedInt16Add(heldFrame, amount: 1);
+                        TacticalArithmetic.AddInt16(heldFrame, amount: 1, procedure: "TTacticalCombatUnitHS.NewFrame");
                     }
                     else
                     {
@@ -531,7 +538,12 @@ public partial class TacticalBattleUnitHexSprite
                 sequence = UnitGraphicsResource.Sequences.ImageSequences[Direction + 17];
                 if (sequence is not null)
                 {
-                    ActionFrame = (ActionFrame + 1).TruncateToInt16();
+                    {
+                        int heldFrame = ActionFrame;
+                        ActionFrame = TacticalArithmetic.WrappedInt16Add(heldFrame, amount: 1);
+                        TacticalArithmetic.AddInt16(heldFrame, amount: 1, procedure: "TTacticalCombatUnitHS.NewFrame");
+                    }
+
                     int totalSequenceFrames = sequence.TotalSequenceFrames;
                     int difference28 = TacticalArithmetic.Subtract(totalSequenceFrames, right: 1, procedure: "TTacticalCombatUnitHS.NewFrame");
                     if (ActionFrame >= difference28)
@@ -548,7 +560,12 @@ public partial class TacticalBattleUnitHexSprite
                 sequence = GamePack.Current.ImageSequences.ImageSequences[Direction + 16];
                 if (sequence is not null)
                 {
-                    ActionFrame = (ActionFrame + 1).TruncateToInt16();
+                    {
+                        int heldFrame = ActionFrame;
+                        ActionFrame = TacticalArithmetic.WrappedInt16Add(heldFrame, amount: 1);
+                        TacticalArithmetic.AddInt16(heldFrame, amount: 1, procedure: "TTacticalCombatUnitHS.NewFrame");
+                    }
+
                     int totalSequenceFrames = sequence.TotalSequenceFrames;
                     int difference30 = TacticalArithmetic.Subtract(totalSequenceFrames, right: 1, procedure: "TTacticalCombatUnitHS.NewFrame");
                     if (ActionFrame >= difference30)

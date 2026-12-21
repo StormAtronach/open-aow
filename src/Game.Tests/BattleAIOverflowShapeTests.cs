@@ -21,6 +21,8 @@ namespace Aow.Game.Tests;
 // of its try and writes one warning. Any other exception in that handler calls MessageBox.
 // A destination stored before the raise keeps the wrapped value.
 // Pass D covers a stored frame, a blit coordinate, a cloud puff and the tactical map seed.
+// Pass E covers the signed 16-bit adds of ActionFrame and the checked unsigned cursor-image add.
+// The cursor frame and the ranged path frames stay ordinary increments.
 [Collection("Engine")]
 [EngineState]
 public sealed class BattleAIOverflowShapeTests
@@ -472,6 +474,146 @@ public sealed class BattleAIOverflowShapeTests
             map.Dispose();
             EngineFixture.SetMap(previous);
             destroying.Dispose();
+        }
+    }
+
+    // 00421aa1. With unchecked arithmetic the word add stores -32768 and NewFrame returns.
+    // The sequence end is 32768, so the wrapped frame does not set ActionDone.
+    [Fact]
+    public void MeleeActionFrameAddOverflowStoresTheWrapAndLeaves()
+        => AssertActionFrameSignedAdd(action: TacticalBattleUnitHexSprite.SpriteAction.MeleeHit, sequenceIndex: 14, useGamePack: false);
+
+    // 00421b46. The add runs only while the frame is below the sequence end. 32767 is still below 32768.
+    [Fact]
+    public void BreathActionFrameAddOverflowStoresTheWrapAndLeaves()
+        => AssertActionFrameSignedAdd(action: TacticalBattleUnitHexSprite.SpriteAction.BreathAttack, sequenceIndex: 14, useGamePack: false);
+
+    // 00421b93. Hit uses the sequence at Direction + 17.
+    [Fact]
+    public void HitActionFrameAddOverflowStoresTheWrapAndLeaves()
+        => AssertActionFrameSignedAdd(action: TacticalBattleUnitHexSprite.SpriteAction.Hit, sequenceIndex: 20, useGamePack: false);
+
+    // 00421c1b. Round attack reads the pack sequence at Direction + 16.
+    [Fact]
+    public void RoundActionFrameAddOverflowStoresTheWrapAndLeaves()
+        => AssertActionFrameSignedAdd(action: TacticalBattleUnitHexSprite.SpriteAction.RoundAttack, sequenceIndex: 19, useGamePack: true);
+
+    // 0041f828. FCursorImage is the Word at +0x2c. The add writes that word and jae raises at 65535.
+    [Fact]
+    public void CursorImageAddOverflowStoresTheWrapAndLeaves()
+    {
+        using IDisposable combatScope = EngineFixture.UseCombatMap(null);
+        CombatMap map = new(null, holder: EngineFixture.Engine);
+        EngineFixture.SetCombatMap(map);
+        SetMember(map, name: "_rememberedEngine", value: EngineFixture.Engine);
+        MapContainer container = new(null) { Holder = EngineFixture.Engine };
+        MapLevel level = new(container);
+        level.CreateMapFieldList(5, 5);
+        container.Map = map;
+        map.MapContainer = container;
+        container.Width = 5;
+        container.Height = 5;
+        container.LevelCount = 1;
+        Troop troop = new(null) { Holder = EngineFixture.Engine };
+        TacticalBattleUnit unit = new(null) { Holder = EngineFixture.Engine, MovePoints = 40 };
+        unit.SetUnit(troop);
+        TacticalBattleUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
+        sprite.Initialize(unit);
+        CombatUnitSelectionControl control = map.UnitSelection;
+        try
+        {
+            _ = control.AddUnit(sprite);
+            control.SetCurrentMove(0);
+            sprite.SelectedAbility = 30_000;
+            map.ExplorationEnabled = false;
+            _ = map.SetViewPort(pixelX: 0, pixelY: 0, mapLevel: 0, width: 160, height: 160);
+            HexGeometry.HexToPixel(2, 2, out int pixelX, out int pixelY);
+            SetMember(map.Mouse, name: "X", value: pixelX - map.ViewPixelX);
+            SetMember(map.Mouse, name: "Y", value: pixelY - map.ViewPixelY);
+            SetMember(control, name: "_cursorFrame", value: 4);
+            SetMember(control, name: "_cursorImage", value: 65_535);
+            Exception? caught = null;
+            try
+            {
+                control.UpdateMoveCursor();
+            }
+            catch (Exception error)
+            {
+                caught = error;
+            }
+
+            int image = (int)MemberNames.Field(typeof(CombatUnitSelectionControl), name: "_cursorImage")!.GetValue(control)!;
+            Assert.Equal(0, actual: image);
+            OverflowException overflow = Assert.IsType<TacticalArithmeticOverflowException>(caught);
+            Assert.Equal("TCombatUnitSelectionControl.UpdateMoveCursor add 65535 1", actual: overflow.Message);
+        }
+        finally
+        {
+            SetMember(sprite, name: "Abilities", value: new List<CombatAbilityRef>());
+            sprite.Dispose();
+            unit.Dispose();
+            map.SetOwner(null);
+            map.Dispose();
+        }
+    }
+
+    private static void AssertActionFrameSignedAdd(TacticalBattleUnitHexSprite.SpriteAction action, int sequenceIndex, bool useGamePack)
+    {
+        using IDisposable combatScope = EngineFixture.UseCombatMap(null);
+        using CombatMap combat = new(null, holder: EngineFixture.Engine);
+        combat.PlaySounds = false;
+        ImageSequence sequence = new(null) { SequenceMode = SequenceMode.FrameTable };
+        sequence.FrameTable.SetCount(32_769);
+        UnitGraphicsResource resource = new(null) { Holder = EngineFixture.Engine };
+        TacticalBattleUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine, Direction = 3 };
+        GamePack pack = EngineFixture.GamePack;
+        FieldInfo sequences = MemberNames.Field(typeof(GamePack), name: "ImageSequences") ?? throw new MissingFieldException("ImageSequences");
+        ImageSequenceList? originalSequences = useGamePack ? (ImageSequenceList)sequences.GetValue(pack)! : null;
+        ImageSequenceList? packList = useGamePack ? new ImageSequenceList(null, imageLibrary: null) : null;
+        GamePack? previousPack = GamePack.Current;
+        try
+        {
+            sprite.UnitGraphicsResource = resource;
+            if (useGamePack)
+            {
+                packList!.SetImageSequence(sequenceIndex, value: sequence);
+                sequences.SetValue(obj: pack, value: packList);
+                GamePack.Current = pack;
+            }
+            else
+            {
+                resource.Sequences.SetImageSequence(sequenceIndex, value: sequence);
+            }
+
+            sprite.SetAction(action);
+            SetMember(sprite, name: "ActionFrame", value: 32_767);
+            Exception? caught = null;
+            try
+            {
+                sprite.NewFrame(null, e: EventArgs.Empty);
+            }
+            catch (Exception error)
+            {
+                caught = error;
+            }
+
+            Assert.Equal(-32_768, actual: sprite.ActionFrame);
+            Assert.False(sprite.ActionDone);
+            OverflowException overflow = Assert.IsType<TacticalArithmeticOverflowException>(caught);
+            Assert.Equal("TTacticalCombatUnitHS.NewFrame add 32767 1", actual: overflow.Message);
+        }
+        finally
+        {
+            if (useGamePack)
+            {
+                sequences.SetValue(obj: pack, value: originalSequences);
+                GamePack.Current = previousPack;
+                packList?.Dispose();
+            }
+
+            SetMember(sprite, name: "Abilities", value: new List<CombatAbilityRef>());
+            sprite.Dispose();
+            resource.Dispose();
         }
     }
 

@@ -456,11 +456,13 @@ public sealed class CombatUnitSelectionControl : MoveSelector
 
         if (unitHexSprite.SelectedAbility > -1)
         {
-            _cursorFrame = (_cursorFrame + 1).TruncateToUInt16();
+            _cursorFrame++;
             if (_cursorFrame >= 5)
             {
                 _cursorFrame = 0;
-                _cursorImage = (_cursorImage + 1).TruncateToUInt16();
+                int heldImage = _cursorImage;
+                _cursorImage = TacticalArithmetic.WrappedUInt16Add(heldImage, amount: 1);
+                TacticalArithmetic.AddUInt16(heldImage, amount: 1, procedure: "TCombatUnitSelectionControl.UpdateMoveCursor");
             }
 
             if (unitHexSprite.SelectedAbility == 52)

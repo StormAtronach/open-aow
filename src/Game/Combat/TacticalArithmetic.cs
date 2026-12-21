@@ -83,6 +83,36 @@ internal static class TacticalArithmetic
     // {$Q+} unit, so the minimum value comes back unchanged. Math.Abs throws on that value.
     public static int Abs(int value) => value == int.MinValue ? int.MinValue : Math.Abs(value);
 
+    // A Smallint lives in a word. The add writes that word, then jno raises when the signed
+    // sum leaves -32768..32767. The caller stores the wrapped word before this check.
+    public static int WrappedInt16Add(int left, int amount)
+        => unchecked((short)(unchecked((short)left) + amount));
+
+    public static void AddInt16(int left, int amount, string procedure)
+    {
+        int signed = unchecked((short)left);
+        long sum = (long)signed + amount;
+        if (sum is > short.MaxValue or < short.MinValue)
+        {
+            throw new TacticalArithmeticOverflowException(procedure, operation: "add", left: signed, right: amount);
+        }
+    }
+
+    // A Word lives in an int. The add writes that word, then jae raises when the unsigned
+    // sum leaves 0..65535. The caller stores the wrapped word before this check.
+    public static int WrappedUInt16Add(int left, int amount)
+        => unchecked((ushort)(unchecked((ushort)left) + amount));
+
+    public static void AddUInt16(int left, int amount, string procedure)
+    {
+        int word = unchecked((ushort)left);
+        long sum = (long)word + amount;
+        if (sum is > ushort.MaxValue or < 0)
+        {
+            throw new TacticalArithmeticOverflowException(procedure, operation: "add", left: word, right: amount);
+        }
+    }
+
     // A message-only handler. An overflow writes one warning that names the procedure, the
     // operation and the operands, and skips the rest of its try. It does not build the dialog.
     // Every other exception logs the first failure of this call site at error and a repeat of the
