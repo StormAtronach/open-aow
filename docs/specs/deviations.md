@@ -1509,3 +1509,35 @@ A built combat action is executed inside `HandOffAndRelease`, and the lookup of 
 | product tests | `PortReview578Tests.HealingShowersAnimatesOnlyVisibleHealedArmies` pins port mode (both armies heal and only the visible hex receives an `ImageSequenceAnimation`). `RecoveryReview576Tests.HealingShowersAnimatesAHealedArmyThatIsNotVisible` pins the original un-gated placement under `GateSwitches.EmulateOriginalBugs` |
 | oracle, scenarios, frames | emulated. The hosts start with the switch, so compared runs match the original animation placement |
 | persistence | unaffected. The guard adds no stored state |
+
+## 83. A stored count stays inside the domain its byte holds (issue 558)
+
+**Original.** Unit levels, spell levels and city sizes are 1 to 4, and a load refuses a value outside that range (section 62). A hero level is derived from experience and stops at `GetLevelMax`, which is 30 unless a campaign stores a lower `FHeroLevelMax` (`Hero.PAS` 1016 to 1026). `ExperienceToLevel` adds one table row per step and stops when the level reaches that maximum (`Hero.PAS` 1049 to 1060). The table has six rows, indexes 0 to 5 (`Combat.pas` 297). The loop indexes `Level div 5` and leaves the loop before level 30, so the last index it reads is 5.
+
+Each count below is one byte, and every value those caps allow fits that byte.
+
+Production and research store the turn count in a Shortint and decrement it only while it is above zero (`Structur.PAS` 125 to 126 and `Structur.PAS` 813). Zero completes the order. Minus one is the trade sentinel and does not count. A wrapped value from -128 to -2 also stays where it is, because the decrement runs only for a positive count.
+
+A fire stores turns left as a Shortint (`Structur.PAS` 3368 to 3374, the byte write at 3371). `NewTurnDone` decrements a nonzero count and destroys the fire when the count reaches zero (`Structur.PAS` 3593 to 3596). A stored zero is permanent fire. It damages and is not destroyed (`Structur.PAS` 3598). The file byte 255 is the Shortint -1. That value decrements. It is not permanent fire.
+
+Holy ground, unholy ground, a raised mountain and a poison plant store a Shortint and decrement it only while it is above zero. Frozen water decrements until the count is no longer above zero (`Structur.PAS` 4283 to 4304). A flood stores restore days as a Shortint, writes it with fallback -1 (`GlobalEnchantmentSpells.pas` 1241) and decrements until the count is no longer above zero (`GlobalEnchantmentSpells.pas` 1294 to 1295). An enchantment duration is a Shortint, and -1 means permanent. `GetDuration` returns that field as a Byte (`AoWAb.PAS` 933).
+
+Building days are a Byte and decrement until zero (`Structur.PAS` 1483 to 1484). A duration ability is a Byte (`AoWAb.PAS` 10) filled from an Integer total (`AoWAb.PAS` 19). Altar recharge is a Byte that increments until it equals `GetRechargeDays` (`Altar.pas` 223). Sphere picks max is a Byte (`intf_P2_07.inc` 216).
+
+A hero's stored level is a Byte (`intf_P2_07.inc` 42, the byte write at `Hero.PAS` 1650). A city upgrade level is a Byte (`City.pas` 2114). `SetUpgradeLevel` clamps it to the city size and then raises a value below 1 to 1 (`City.pas` 1991 to 1992). Unit upkeep is a Byte (`intf_P2_05.inc` 62). An army stores upkeep in a Byte (`intf_P2_07.inc` 431) and its `GetUpkeep` returns a Byte (`intf_P2_07.inc` 482). A unit resource returns upkeep as a Shortint (`intf_P2_05.inc` 251). City income is written through `SetIncome` of a Byte (`Crops.pas` 296, `City.pas` 1728 to 1735).
+
+**Port.** The game model holds each count as a plain int. The own document keeps the one existing key for that count. No second key is stored. The document version stays 11.
+
+A load of an original file and of an own document refuses a value outside the domain named here. The refusal matches a level outside 1 to 4. A computed value outside its domain is clamped to the nearer end. With `AOW_EMULATE_ORIGINAL_BUGS` on, that write keeps the original truncation, and a step uses the original byte wrap, so an oracle host keeps the original result.
+
+Production turns left and turns total are -1 to 127. Minus one stays the trade sentinel. Fire turns left are 0 to 127. The file byte 255 sign-extends to -1 and is refused, and a stored 0 stays permanent. Holy ground, unholy ground, a raised mountain, a poison plant and an enchantment duration are -1 to 127. Minus one does not step, and a computed duration is clamped. Frozen water days and flood restore days are -128 to 127, the whole signed byte. A step below -128 clamps to -128 and the countdown ends, because the count is no longer above zero. Emulation wraps that step to 127 and the countdown continues. Building days, a duration ability and sphere picks max are 0 to 255, and a computed value above 255 is clamped to 255. Altar recharge is 0 to 10. The persist check and the file rule both read `CountDomain.AltarRechargeMinimum` and `CountDomain.AltarRechargeMaximum`. `GetRechargeDays` returns that maximum, and a step past the target lands on the target. A hero level is 1 to 30. `SetLevel` and the experience path already stop at `GetLevelMax`. A city upgrade level is 1 to 4 at load, the same cap as a city level, and 1 to the city size on a write.
+
+The level cap bounds the turn totals that come from a unit level, a spell level or a city size. Those inputs are 1 to 4, so the totals fit -1 to 127. A test that needs a larger total overrides the time function and leaves the level inside 1 to 4.
+
+`GetDuration` returns the stored int when the emulation switch is off, and the original byte when it is on. A permanent enchantment of -1 stays -1 on the port path. Hero upgrade event levels stay unsigned bytes. Dispel resistance stays a signed byte.
+
+| layer | handling |
+|---|---|
+| product tests | `QuantityWrapTests` pins each load refusal, each clamp past the original byte, and a countdown inside the domain that reaches its end. `LevelCapTests` still pins 1 to 4 |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so a computed count still truncates. A shipped file stays inside every domain, and a value outside it is refused at load |
+| persistence | The own document stores the same key as before this change. An original file maps the byte as before, and the domain check then refuses a value outside it. No new member exists, so strict export is unchanged |

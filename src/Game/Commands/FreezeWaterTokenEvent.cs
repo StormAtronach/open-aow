@@ -9,7 +9,6 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-using Aow.Rtl;
 
 namespace Aow.Game.Commands;
 
@@ -65,7 +64,7 @@ public class FreezeWaterTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEv
                         FrozenWaterHexSprite ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
                         if (ice is not null)
                         {
-                            ice.DaysRemaining = (((GetEngine().StrategicMap.Random(11) - 5) / 5) + 3).TruncateToSByte();
+                            ice.DaysRemaining = CountDomain.FitSignedDuration(((GetEngine().StrategicMap.Random(11) - 5) / 5) + 3);
                             ice.CasterPlayer = PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(EventPlayerIndex));
                         }
                     }
@@ -86,7 +85,7 @@ public class FreezeWaterTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEv
                 _ = GetEngine().StrategicMap.PlaceHex(ice, mapField.HexX, mapField.HexY, L: mapField.HexLevel);
             }
 
-            ice.DaysRemaining = (((GetEngine().StrategicMap.Random(11) - 5) / 5) + 3).TruncateToSByte();
+            ice.DaysRemaining = CountDomain.FitSignedDuration(((GetEngine().StrategicMap.Random(11) - 5) / 5) + 3);
             ice.CasterPlayer = PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(EventPlayerIndex));
         }
     }

@@ -111,7 +111,14 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         Name = persister.String("Name", value: Name);
         Race = persister.UnsignedByte(name: "Race", value: Race.TruncateToSByte());
         WallType = persister.RawByte("WallType", value: WallType.TruncateToByte());
-        UpgradeLevel = persister.Byte("UpgradeLevel", value: UpgradeLevel.TruncateToByte());
+        // City.pas:783 sets the upgrade level to 1. An absent member reads as 0, which is outside
+        // 1 to 4, so a live city the file does not store keeps the level it already holds.
+        int storedUpgradeLevel = persister.Byte("UpgradeLevel", value: UpgradeLevel.TruncateToByte());
+        UpgradeLevel = CountDomain.PresentOrCurrent(persister, field: "UpgradeLevel", stored: storedUpgradeLevel, current: UpgradeLevel);
+        if (persister.Loading)
+        {
+            LevelCap.Require(field: "UpgradeLevel", value: UpgradeLevel, objectName: Name.Length > 0 ? Name : "City");
+        }
         persister.Object("Production", objectValue: Production);
         Mode = persister.Set("Mode", value: Mode);
         _defendersMode = persister.Enum("DefendersMode", value: _defendersMode);
@@ -1014,20 +1021,20 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         return true;
     }
 
-    // City.pas:1777
+    // City.pas:1728
     public override void UpdateIncome()
     {
         if (!GetRazed() && ActiveAction != CityAction.Migrate && !Building)
         {
-            SetIncome(((GetCropCount() * 2) + (Size * 5)).TruncateToByte());
+            SetIncome(CountDomain.FitByte(checked((GetCropCount() * 2) + (Size * 5))));
             if (ActiveAction is CityAction.None or CityAction.Trade)
             {
-                SetIncome((Income + Round(Income * 0.25)).TruncateToByte());
+                SetIncome(CountDomain.FitByte(checked(Income + Round(Income * 0.25))));
             }
 
             if (Enchantments.Contains(CityEnchantmentIds.GoldRush))
             {
-                SetIncome((Income * 2).TruncateToByte());
+                SetIncome(CountDomain.FitByte(checked(Income * 2)));
             }
         }
         else
@@ -2091,12 +2098,12 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         }
     }
 
-    // City.pas:2034
+    // City.pas:1985
     public void SetUpgradeLevel(int level)
     {
         if (level > Size)
         {
-            level = Size.TruncateToByte();
+            level = Size;
         }
 
         if (level < 1)
@@ -2104,7 +2111,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
             level = 1;
         }
 
-        UpgradeLevel = level.TruncateToByte();
+        UpgradeLevel = level;
         if (Race >= 0)
         {
             RaceResource? raceResource = GetEngine().GamePack.RaceResources.GetRaceResource(Race);

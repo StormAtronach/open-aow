@@ -368,7 +368,7 @@ public partial class ProductionControl : EngineObject
             {
                 if (Settings.TurnsLeft > 0)
                 {
-                    Settings.TurnsLeft = (Settings.TurnsLeft - 1).TruncateToSByte();
+                    Settings.TurnsLeft = CountDomain.StepDownSigned(Settings.TurnsLeft);
                 }
 
                 if (Settings.TurnsLeft == 0)

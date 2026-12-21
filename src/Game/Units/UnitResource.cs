@@ -187,7 +187,7 @@ public class UnitResource : TroopResource
     }
 
     // UnitRes.PAS:118
-    public int GetUpkeep() => (Level + 1).TruncateToSByte();
+    public int GetUpkeep() => CountDomain.FitByte(checked(Level + 1));
 
     // UnitRes.PAS:126
     public void SetDescription(DelphiStringCollection value) => Description.Assign(value);

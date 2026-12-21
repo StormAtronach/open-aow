@@ -924,7 +924,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         int upkeep = 0;
         for (int i = 0, last = Units.Count - 1; i <= last; i++)
         {
-            upkeep = (upkeep + Units[i].GetUpkeep()).TruncateToByte();
+            upkeep = CountDomain.AddByte(upkeep, other: Units[i].GetUpkeep());
         }
 
         int previous = _upkeep;

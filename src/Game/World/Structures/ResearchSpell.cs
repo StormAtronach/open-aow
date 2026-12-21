@@ -63,7 +63,7 @@ public sealed record ResearchSpell(int Index) : ProductionOrder
         settings.UnitProductionIndex = Index;
         settings.Gold = control.UnitResearchGold(Index);
         settings.Mana = 0;
-        settings.TurnsTotal = control.UnitResearchTime(Index).TruncateToSByte();
+        settings.TurnsTotal = CountDomain.FitTurn(control.UnitResearchTime(Index));
         settings.Player = control.GetPlayer();
         settings.TurnsLeft = settings.TurnsTotal;
         Pay(control);

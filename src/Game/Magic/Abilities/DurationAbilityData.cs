@@ -22,12 +22,18 @@ public class DurationAbilityData(CustomNode owner) : AbilityData(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        Duration = persister.Byte("Duration", value: Duration.TruncateToByte());
+        Duration = CountDomain.RequireLoaded(
+            persister,
+            field: "Duration",
+            value: persister.Byte("Duration", value: Duration.TruncateToByte()),
+            minimum: CountDomain.ByteMinimum,
+            maximum: CountDomain.ByteMaximum,
+            objectName: "DurationAbilityData");
         AbilityId = (ushort)persister.UInt16("AbilityId", value: AbilityId);
         PlayerIndex = persister.Player("PlayerIndex", value: PlayerIndex, width: IdWidth.Byte, fallback: 0);
         Source = persister.Int32("Source", value: Source);
     }
 
-    // AoWAb.PAS:11
+    // AoWAb.PAS:7
     public override AbilityId? GetAbilityId() => Abilities.AbilityId.FromOriginal(AbilityId);
 }

@@ -786,7 +786,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     }
 
     // Unit.PAS:791
-    public virtual int GetUpkeep() => !GetAbilityEnabled(AbilityId.Summoned) ? ((UnitLevel + 1) * 2).TruncateToByte() : 0;
+    public virtual int GetUpkeep() => !GetAbilityEnabled(AbilityId.Summoned) ? CountDomain.FitByte(checked((UnitLevel + 1) * 2)) : 0;
 
     // Unit.PAS:809
     public virtual int UnitLevel => 0;

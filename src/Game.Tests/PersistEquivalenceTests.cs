@@ -487,7 +487,7 @@ public sealed partial class PersistEquivalenceTests
             Holder = EngineFixture.Engine,
             EnchantmentAbilityId = 65535,
             EnchantmentPlayerIndex = PlayerId.Independent,
-            EnchantmentDuration = -128,
+            EnchantmentDuration = -1,
             Enchantment = new CosmagicSurgeryEnchantment(null) { Holder = EngineFixture.Engine, FaceIndex = 3, UnitId = int.MinValue },
         };
         Check("UnitEnchantmentAbilityData", present);

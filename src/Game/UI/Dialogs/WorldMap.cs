@@ -570,7 +570,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                 built.Holder = UI.Engine;
                 WorldMapCampaign campaign = Campaign;
                 built.Leader.Assign(campaign.TransferSettings.Leader, UI.Engine);
-                built.Leader.SetSpherePicksMax((picks + 2).TruncateToByte());
+                built.Leader.SetSpherePicksMax(checked(picks + 2));
                 built.OriginalLeader.Assign(built.Leader, UI.Engine);
                 built.Mode = LeaderSetupModes.Spheres;
             });

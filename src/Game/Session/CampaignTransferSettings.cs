@@ -610,7 +610,7 @@ public sealed class CampaignTransferSettings : EngineObject
             {
                 leader.Deactivate();
                 leader.Assign(Leader, engine: GetEngine());
-                leader.SetSpherePicksMax((leader.SphereCount + SelectedSpheres.Count).TruncateToByte());
+                leader.SetSpherePicksMax(checked(leader.SphereCount + SelectedSpheres.Count));
                 for (int i = 0, last = SelectedSpheres.Count - 1; i <= last; i++)
                 {
                     _ = leader.AddSphere((MagicSphere)SelectedSpheres[i]);

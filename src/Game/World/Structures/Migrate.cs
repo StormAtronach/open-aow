@@ -43,7 +43,7 @@ public sealed record Migrate(int Race) : ProductionOrder
             return;
         }
 
-        control.Settings.TurnsTotal = city.MigrationTime(Race.TruncateToSByte()).TruncateToSByte();
+        control.Settings.TurnsTotal = CountDomain.FitTurn(city.MigrationTime(Race.TruncateToSByte()));
         control.Settings.TurnsLeft = control.Settings.TurnsTotal;
         control.Settings.Player = control.GetPlayer();
         control.Status = ProductionControlStatus.Producing;

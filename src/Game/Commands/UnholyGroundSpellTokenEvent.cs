@@ -11,7 +11,6 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
 using Aow.Game.World.Terrain;
-using Aow.Rtl;
 
 namespace Aow.Game.Commands;
 
@@ -46,7 +45,7 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
                 {
                     mapField.RestoreTerrain();
                     UnholyGround ground = resource.CreateResourceUser<UnholyGround>();
-                    ground.Duration = (3 + ((GetEngine().StrategicMap.Random(11) - 5) / 5)).TruncateToSByte();
+                    ground.Duration = CountDomain.FitSignedDuration(3 + ((GetEngine().StrategicMap.Random(11) - 5) / 5));
                     ground.Player = source.Player;
                     ground.OriginalOverlay = mapField.OverlayType.ToOriginal();
                     GetEngine().StrategicMap.ClearTerrain(walk.X, walk.Y, L: Location.MapLevel, radius: 0, terrainType: -1);

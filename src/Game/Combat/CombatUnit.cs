@@ -244,7 +244,7 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1483
-    public override int Level => Troop.UnitLevel.TruncateToByte();
+    public override int Level => CountDomain.WholeOrByte(Troop.UnitLevel);
 
     // Combat.pas:1095
     public override int GetVisibilityRange()

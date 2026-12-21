@@ -118,6 +118,47 @@ public sealed class SpellSlotLevelRule : ContentRule
     }
 }
 
+/// <summary>
+/// A stored count stays inside a stated domain. An absent member reads as 0.
+/// A signed byte stored as an unsigned one is read after the raw byte is accepted.
+/// </summary>
+public sealed class StoredCountRule(string member, string field, int minimum, int maximum, string fallback, bool signExtendedByte) : ContentRule
+{
+    public override IEnumerable<string> Members => [member];
+
+    public override IEnumerable<FormatDiagnostic> Check(ContentScope scope, JsonObject value, DocumentNodePath path)
+    {
+        long stored = LevelRuleText.IntegerOrZero(value, member: member);
+        long interpreted = stored;
+        if (signExtendedByte)
+        {
+            if (stored is < 0 or > 255)
+            {
+                yield return Diagnostic(scope, value: value, path: path, rejected: stored, constraint: "0 to 255");
+                yield break;
+            }
+
+            interpreted = CountDomain.SignExtendedByte(stored);
+        }
+
+        if (interpreted >= minimum && interpreted <= maximum)
+        {
+            yield break;
+        }
+
+        yield return Diagnostic(scope, value: value, path: path, rejected: interpreted, constraint: CountDomain.Range(minimum, maximum));
+    }
+
+    private FormatDiagnostic Diagnostic(ContentScope scope, JsonObject value, DocumentNodePath path, long rejected, string constraint)
+        => scope.Context.At(
+            Codes.Range,
+            message: $"{field} {rejected.ToString(CultureInfo.InvariantCulture)} of {LevelRuleText.ObjectName(value, fallback: fallback, path: path)} is outside {constraint}.",
+            value: value[member] ?? value,
+            path: path.Member(member),
+            rejected: rejected.ToString(CultureInfo.InvariantCulture),
+            constraint: constraint);
+}
+
 internal static class LevelRuleText
 {
     internal static long IntegerOrZero(JsonObject value, string member)

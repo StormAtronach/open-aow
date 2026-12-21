@@ -35,11 +35,17 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
 
     private int _explosionFrame;
 
-    // Structur.PAS:3402
+    // Structur.PAS:3368
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        TurnsLeft = persister.UnsignedByte(name: "TurnsLeft", value: TurnsLeft.TruncateToSByte());
+        TurnsLeft = CountDomain.RequireLoaded(
+            persister,
+            field: "TurnsLeft",
+            value: persister.UnsignedByte("TurnsLeft", value: TurnsLeft),
+            minimum: CountDomain.FireMinimum,
+            maximum: CountDomain.FireMaximum,
+            objectName: "Fire");
         _mode = persister.Set("Mode", value: _mode);
         Player = persister.OptionalPlayer(name: "Player", value: Player, width: IdWidth.UnsignedByte, fallback: 0);
         Age = persister.Byte("Age", value: Age.TruncateToByte());
@@ -318,7 +324,7 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
         }
     }
 
-    // Structur.PAS:3627
+    // Structur.PAS:3561
     public void NewTurnDone()
     {
         if (Age > 0)
@@ -352,7 +358,7 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
 
         if (TurnsLeft != 0)
         {
-            TurnsLeft = (TurnsLeft - 1).TruncateToSByte();
+            TurnsLeft = CountDomain.StepDownSigned(TurnsLeft);
             if (TurnsLeft != 0)
             {
                 TriggerDamage();
