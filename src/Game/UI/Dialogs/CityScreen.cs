@@ -799,7 +799,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 int direction = HexGeometry.DeltaHexToHexNumber(_city.HexX, fCityHexY, hexX, armyHexY);
                 for (int j = 0, lastJ = army.Army.Units.Count - 1; j <= lastJ; j++)
                 {
-                    CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(j), map: _preview, position: direction, index: j);
+                    _ = CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(j), map: _preview, position: direction, index: j);
                 }
             }
 

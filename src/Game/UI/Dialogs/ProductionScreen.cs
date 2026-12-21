@@ -579,7 +579,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
             {
                 for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
                 {
-                    CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(i), map: _preview, position: 0, index: i);
+                    _ = CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(i), map: _preview, position: 0, index: i);
                 }
             }
         }

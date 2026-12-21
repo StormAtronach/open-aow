@@ -14,6 +14,7 @@ using Aow.Game.Units;
 using Aow.Game.World;
 using Aow.Game.World.Hexes;
 using Aow.Game.World.Map;
+using Aow.Game.World.Structures;
 using Aow.Platform;
 using Aow.Rtl.Localize;
 
@@ -85,6 +86,23 @@ public sealed class PresentationRandomTests
             userMessage: "Unguarded rule draws:" + Environment.NewLine + string.Join(Environment.NewLine, values: missing)
             + Environment.NewLine + "Stale animation reaches: " + string.Join(", ", values: stale)
             + Environment.NewLine + "Paths: " + string.Join(Environment.NewLine, values: model.UnguardedPaths(rules)));
+    }
+
+    [Fact]
+    public void PictureRootsReachNoUnallowedSynchronizedDraw()
+    {
+        PresentationSeedScan.Model model = s_model.Value;
+        IReadOnlyList<string> reached = model.SynchronizedReaches();
+        HashSet<string> allowed = [.. PresentationSeedRules.SynchronizedReaches.Select(entry => entry.Site)];
+        List<string> missing = [.. reached.Where(site => !allowed.Contains(site))];
+        List<string> stale = [.. allowed.Where(site => !reached.Contains(site))];
+        Assert.True(missing.Count == 0 && stale.Count == 0,
+            userMessage: "Synchronized draws:" + Environment.NewLine + string.Join(Environment.NewLine, values: missing)
+            + Environment.NewLine + "Stale synchronized entries: " + string.Join(", ", values: stale)
+            + Environment.NewLine + "Paths: " + string.Join(Environment.NewLine, values: model.SynchronizedPaths()));
+        Assert.True(model.ChecksSynchronization("TerrainMapObject.TerrainResourcePick"),
+            userMessage: "TerrainMapObject.TerrainResourcePick holds no Synchronized check, so its allow entry names no check in the code.");
+        Assert.NotNull(model.SynchronizedPathFrom(root: "CityScreen.ShowCity", site: "TerrainMapObject.TerrainResourcePick"));
     }
 
     [Fact]
@@ -235,6 +253,93 @@ public sealed class PresentationRandomTests
         }
     }
 
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PreviewsOutsideSynchronizationShowNoInvalidRandomMessage(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using SaveSession session = new();
+        Assert.False(session.Map.Synchronized);
+        List<string> messages = [];
+        Action<string> savedHandler = LegacyApplication.MessageHandler;
+        LegacyApplication.MessageHandler = messages.Add;
+        try
+        {
+            RandomBattleMapGenerator generator = new(session.Engine);
+            int previewCount = 0;
+            int placedOverviewUnitCount = 0;
+            int cityCount = 0;
+            int productionPlaceCount = 0;
+            int bridgeCount = 0;
+            HashSet<(int HexX, int HexY, int HexLevel)> previewTargets = [];
+            MapContainer container = session.Map.MapContainer ?? throw new InvalidOperationException("The save loaded no map.");
+            for (int levelIndex = 0; levelIndex < container.LevelCount; levelIndex++)
+            {
+                foreach (MapField field in container.GetMapLevel(levelIndex).Fields)
+                {
+                    for (int spriteIndex = 0; spriteIndex < field.Count; spriteIndex++)
+                    {
+                        object? sprite = field.GetChild(spriteIndex);
+                        (int hexX, int hexY, int hexLevel) target = sprite switch
+                        {
+                            City city => (city.HexX, city.HexY, city.HexLevel),
+                            ProductionPlace place => (place.HexX, place.HexY, place.HexLevel),
+                            Structure structure => (structure.HexX, structure.HexY, structure.HexLevel),
+                            HexBridge bridge => (bridge.HexX, bridge.HexY, bridge.HexLevel),
+                            _ => (-1, -1, -1),
+                        };
+                        if (target.hexLevel < 0 || !previewTargets.Add(target))
+                        {
+                            continue;
+                        }
+
+                        switch (sprite)
+                        {
+                            case City:
+                                cityCount += 1;
+                                break;
+                            case ProductionPlace:
+                                productionPlaceCount += 1;
+                                break;
+                            case HexBridge:
+                                bridgeCount += 1;
+                                break;
+                            default:
+                                break;
+                        }
+
+                        int gameSeedBeforePreview = DelphiRandom.RandSeed;
+                        int defendersSeedBeforePreview = session.Map.DefendersSeed;
+                        using CombatMap? preview = generator.BuildGuardedPreview(hexX: target.hexX, hexY: target.hexY, hexLevel: target.hexLevel);
+                        previewCount += 1;
+                        if (!emulate)
+                        {
+                            Assert.Equal(gameSeedBeforePreview, DelphiRandom.RandSeed);
+                            Assert.Equal(defendersSeedBeforePreview, session.Map.DefendersSeed);
+                        }
+
+                        if (preview is not null)
+                        {
+                            placedOverviewUnitCount += PlaceOverviewUnits(session.Engine, sprite, preview);
+                        }
+                    }
+                }
+            }
+
+            Assert.True(cityCount > 0);
+            Assert.True(productionPlaceCount > 0);
+            Assert.True(bridgeCount > 0);
+            Assert.True(placedOverviewUnitCount > 0);
+            Assert.True(previewCount >= cityCount + productionPlaceCount + bridgeCount);
+            Assert.True(messages.Count == 0, userMessage: string.Join(Environment.NewLine, values: messages));
+        }
+        finally
+        {
+            LegacyApplication.MessageHandler = savedHandler;
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -325,6 +430,18 @@ public sealed class PresentationRandomTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void FindTerrainResourceOutsideASynchronizedStepDrawsTheGameSeed(bool emulate)
+        => AssertUnsynchronizedDraw(emulate, draw: terrain => terrain.FindTerrainResource(3));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FindCompatibleResourceOutsideASynchronizedStepDrawsTheGameSeed(bool emulate)
+        => AssertUnsynchronizedDraw(emulate, draw: terrain => terrain.FindCompatibleResource(terrainType: 3, overlayType: 1, decorationType: -1));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void GroupBehaviorDrawFollowsTheSwitch(bool emulate)
     {
         using EmulatedOriginalBugs emulation = new(emulate);
@@ -351,6 +468,77 @@ public sealed class PresentationRandomTests
         DelphiRandom.RandSeed = rand;
         draw(terrain);
         AssertSeedMoved(emulate, defendersSeed: scope.Map.DefendersSeed, defenders: defenders, rand: rand);
+    }
+
+    // The overview placement of CityScreen.ShowCity and ProductionScreen.ShowPlace, after the guard.
+    private static int PlaceOverviewUnits(GameEngine engine, object? sprite, CombatMap preview)
+    {
+        int placedUnitCount = 0;
+        switch (sprite)
+        {
+            case City city:
+                {
+                    using ArmyHSList armies = new(null!) { Holder = engine };
+                    _ = city.ListArmies(armies);
+                    for (int armyIndex = 0; armyIndex < armies.GetCount(); armyIndex++)
+                    {
+                        ArmyHexSprite army = armies[armyIndex];
+                        int direction = HexGeometry.DeltaHexToHexNumber(city.HexX, city.HexY, army.HexX, army.HexY);
+                        for (int unitIndex = 0; unitIndex < army.Army!.Units.Count; unitIndex++)
+                        {
+                            placedUnitCount += CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(unitIndex), map: preview, position: direction, index: unitIndex) ? 1 : 0;
+                        }
+                    }
+
+                    break;
+                }
+
+            case ProductionPlace place:
+                {
+                    ArmyHexSprite? army = place.Owner!.GetArmyHexSprite();
+                    if (army is not null)
+                    {
+                        for (int unitIndex = 0; unitIndex < army.Army!.Units.Count; unitIndex++)
+                        {
+                            placedUnitCount += CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(unitIndex), map: preview, position: 0, index: unitIndex) ? 1 : 0;
+                        }
+                    }
+
+                    break;
+                }
+
+            default:
+                break;
+        }
+
+        return placedUnitCount;
+    }
+
+    private static void AssertUnsynchronizedDraw(bool emulate, Action<TerrainMapObject> draw)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using MapScope scope = new();
+        Assert.False(scope.Map.Synchronized);
+        TerrainMapObject terrain = TerrainWithTwoResources();
+        const int defenders = 83_000;
+        const int rand = 12_345;
+        scope.Map.DefendersSeed = defenders;
+        DelphiRandom.RandSeed = rand;
+        List<string> messages = [];
+        Action<string> savedHandler = LegacyApplication.MessageHandler;
+        LegacyApplication.MessageHandler = messages.Add;
+        try
+        {
+            draw(terrain);
+        }
+        finally
+        {
+            LegacyApplication.MessageHandler = savedHandler;
+        }
+
+        Assert.Empty(messages);
+        Assert.Equal(defenders, scope.Map.DefendersSeed);
+        Assert.NotEqual(rand, DelphiRandom.RandSeed);
     }
 
     private static void AssertSeedMoved(bool emulate, int defendersSeed, int defenders, int rand)
