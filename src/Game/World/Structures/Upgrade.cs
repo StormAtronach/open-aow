@@ -48,7 +48,7 @@ public sealed record Upgrade : ProductionOrder
             return;
         }
 
-        control.Settings.TurnsTotal = city.UpgradeTime().TruncateToSByte();
+        control.Settings.TurnsTotal = CountDomain.FitTurn(city.UpgradeTime());
         control.Settings.TurnsLeft = control.Settings.TurnsTotal;
         control.Settings.Player = control.GetPlayer();
         control.Settings.Gold = city.UpgradeCost();
@@ -67,7 +67,7 @@ public sealed record Upgrade : ProductionOrder
         }
 
         control.BeginUpdate();
-        city.SetUpgradeLevel((city.UpgradeLevel + 1).TruncateToByte());
+        city.SetUpgradeLevel(checked(city.UpgradeLevel + 1));
         ChangeRelation(control, city, change: 5);
         control.ProductionDone();
         Log(control, city, text: DelphiFormat.Format(AbilityRules.TranslateResourceString(control.GetEngine(), S: s_upgradedFormat), args: [city.GetName()]));

@@ -49,7 +49,13 @@ public class Leader(CustomNode? owner) : Hero(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        SpherePicksMax = persister.Byte("SpherePicksMax", value: SpherePicksMax.TruncateToByte(), fallback: 5);
+        SpherePicksMax = CountDomain.RequireLoaded(
+            persister,
+            field: "SpherePicksMax",
+            value: persister.Byte("SpherePicksMax", value: SpherePicksMax.TruncateToByte(), fallback: 5),
+            minimum: CountDomain.ByteMinimum,
+            maximum: CountDomain.ByteMaximum,
+            objectName: "Leader");
         _spheresDefault = persister.ByteList(name: "Spheres", list: _spheres, defaultValue: _spheresDefault);
     }
 
@@ -59,7 +65,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     {
         base.PlayersChangedAfterChildren();
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        SetSpherePicksMax(strategicMap.SphereCount.TruncateToByte());
+        SetSpherePicksMax(strategicMap.SphereCount);
         if (strategicMap.Players.GetCount() > PlayerIdExtensions.ToOriginal(Player))
         {
             // { reload FPlayer }
@@ -289,7 +295,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
             {
                 if (_spheres[i] == (byte)sphere)
                 {
-                    result = (result + 1).TruncateToByte();
+                    result = CountDomain.FitByte(result + 1);
                 }
             }
         }
@@ -310,7 +316,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     // Hero.PAS:2818
     public void SetSpherePicksMax(int value)
     {
-        SpherePicksMax = value;
+        SpherePicksMax = CountDomain.FitByte(value);
         while (_spheres.Count > SpherePicksMax)
         {
             _spheres.RemoveAt(_spheres.Count - 1);

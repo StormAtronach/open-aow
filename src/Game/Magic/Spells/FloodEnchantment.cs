@@ -46,7 +46,13 @@ public class FloodEnchantment : GlobalEnchantment, ITurnCycle
         persister.Object("FloodControl", objectValue: FloodControl);
         Removed = persister.Boolean("Removed", value: Removed);
         DispelPlayer = persister.OptionalPlayer(name: "DispelPlayer", value: DispelPlayer, width: IdWidth.UnsignedByte, fallback: 0);
-        RestoreDays = persister.SByte("RestoreDays", value: RestoreDays.TruncateToSByte(), fallback: -1);
+        RestoreDays = CountDomain.RequireLoaded(
+            persister,
+            field: "RestoreDays",
+            value: persister.SByte("RestoreDays", value: RestoreDays.TruncateToSByte(), fallback: -1),
+            minimum: CountDomain.SteppingSignedMinimum,
+            maximum: CountDomain.SteppingSignedMaximum,
+            objectName: "FloodEnchantment");
     }
 
     // GlobalEnchantmentSpells.pas:1224
@@ -71,7 +77,7 @@ public class FloodEnchantment : GlobalEnchantment, ITurnCycle
 
         if (playerValue == PlayerIdExtensions.ToOriginal(DispelPlayer) && Removed)
         {
-            RestoreDays = (RestoreDays - 1).TruncateToSByte();
+            RestoreDays = CountDomain.FitSteppingSigned(RestoreDays - 1);
             if (RestoreDays <= 0)
             {
                 FloodControl.Restore();
@@ -129,7 +135,7 @@ public class FloodEnchantment : GlobalEnchantment, ITurnCycle
             DispelPlayer = PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player));
             Removed = true;
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            RestoreDays = strategicMap.PlayMode == PlayMode.Simultaneous ? 2 : 1;
+            RestoreDays = CountDomain.FitSteppingSigned(strategicMap.PlayMode == PlayMode.Simultaneous ? 2 : 1);
 
             strategicMap.Players.GetPlayers(PlayerIndex).MagicControl.Update();
             GetEngine().StrategicMap.GlobalMagicControl.Update();

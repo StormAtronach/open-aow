@@ -81,7 +81,13 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        BuildingDays = persister.Byte("BuildingDays", value: BuildingDays.TruncateToByte());
+        BuildingDays = CountDomain.RequireLoaded(
+            persister,
+            field: "BuildingDays",
+            value: persister.Byte("BuildingDays", value: BuildingDays.TruncateToByte()),
+            minimum: CountDomain.ByteMinimum,
+            maximum: CountDomain.ByteMaximum,
+            objectName: "Structure");
         StructureId = persister.Int32("StructureId", value: StructureId);
         BuildingPlayer = persister.OptionalPlayer(name: "BuildingPlayer", value: BuildingPlayer, fallback: 255, width: IdWidth.UnsignedByte);
     }
@@ -530,7 +536,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             if (BuildingDays != 0)
             {
-                BuildingDays = (BuildingDays - 1).TruncateToByte();
+                BuildingDays = CountDomain.StepDownByte(BuildingDays);
             }
 
             if (BuildingDays == 0)
@@ -641,7 +647,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             StrategicMap strategicMap = GetEngine().StrategicMap;
             Player? players = strategicMap.Players.GetPlayers(troop.Player);
             strategicMap.Players.GetPlayers(troop.Player).SetGems(players.Gems - cost);
-            BuildingDays = time.TruncateToByte();
+            BuildingDays = CountDomain.FitByte(time);
             BuildingPlayer = troop.Player;
             _ = ValidateObservation(troop.Player);
             ApplyStoredTerrainImage();
@@ -656,7 +662,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     // Structur.PAS:1400
     public virtual bool ExecuteBuild(Troop troop, int days)
     {
-        BuildingDays = days.TruncateToByte();
+        BuildingDays = CountDomain.FitByte(days);
         BuildingPlayer = troop.Player;
         ApplyStoredTerrainImage();
         _ = ValidateObservation(troop.Player);

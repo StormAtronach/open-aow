@@ -7,7 +7,6 @@ using Aow.Game.Combat;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
-using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 
 namespace Aow.Game.Magic.Abilities;
@@ -84,7 +83,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
         }
     }
 
-    // AoWAb.PAS:735
+    // AoWAb.PAS:949
     public override void NewTurn(AbilityOwner owner, PlayerId player)
     {
         if (GetDurationMode() == DurationMode.Day)
@@ -94,7 +93,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
             {
                 if (data.EnchantmentDuration > 0 && player == data.EnchantmentPlayerIndex)
                 {
-                    data.EnchantmentDuration = (data.EnchantmentDuration - 1).TruncateToSByte();
+                    data.EnchantmentDuration = CountDomain.StepDownSigned(data.EnchantmentDuration);
                     if (data.EnchantmentDuration == 0)
                     {
                         _ = owner.RemoveAbility(AbilityId);
@@ -130,7 +129,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
             {
                 Holder = CreationHolder(),
                 EnchantmentAbilityId = (ushort)AbilityId.Value,
-                EnchantmentDuration = TotalDuration
+                EnchantmentDuration = CountDomain.FitSignedDuration(TotalDuration)
             };
             UnitEnchantment enchantment = CreateEnchantment();
             data.Enchantment = enchantment;
@@ -142,7 +141,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
         }
         else
         {
-            data.EnchantmentDuration = TotalDuration;
+            data.EnchantmentDuration = CountDomain.FitSignedDuration(TotalDuration);
         }
 
         return false;
@@ -173,7 +172,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
         return true;
     }
 
-    // AoWAb.PAS:756
+    // AoWAb.PAS:970
     public override void NewCombatTurn(CombatObject combatObject, PlayerId player)
     {
         if (GetDurationMode() == DurationMode.CombatTurn)
@@ -183,7 +182,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
             {
                 if (data.EnchantmentDuration > 0 && player == data.EnchantmentPlayerIndex)
                 {
-                    data.EnchantmentDuration = (data.EnchantmentDuration - 1).TruncateToSByte();
+                    data.EnchantmentDuration = CountDomain.StepDownSigned(data.EnchantmentDuration);
                     if (data.EnchantmentDuration == 0)
                     {
                         _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
@@ -216,11 +215,11 @@ public class UnitEnchantmentAbility : AdjustableAbility
     // AoWAb.PAS:714
     public virtual DurationMode GetDurationMode() => DurationMode.None;
 
-    // AoWAb.PAS:719
+    // AoWAb.PAS:933
     public virtual int GetDuration(AbilityOwner owner)
     {
         UnitEnchantmentAbilityData data = owner.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId);
-        return data is not null ? data.EnchantmentDuration.TruncateToByte() : 0;
+        return data is not null ? CountDomain.WholeOrByte(data.EnchantmentDuration) : 0;
     }
 
     // AoWAb.PAS:608

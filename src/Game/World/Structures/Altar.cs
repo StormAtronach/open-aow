@@ -33,7 +33,13 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        RechargeDays = persister.Byte("RechargeDays", value: RechargeDays.TruncateToByte());
+        RechargeDays = CountDomain.RequireLoaded(
+            persister,
+            field: "RechargeDays",
+            value: persister.Byte("RechargeDays", value: RechargeDays.TruncateToByte()),
+            minimum: CountDomain.AltarRechargeMinimum,
+            maximum: CountDomain.AltarRechargeMaximum,
+            objectName: "Altar");
         Mode = persister.Enum("Mode", value: Mode);
     }
 
@@ -104,7 +110,7 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
         base.NewDay();
         if (GetRechargeDays() != RechargeDays)
         {
-            RechargeDays = (RechargeDays + 1).TruncateToByte();
+            RechargeDays = CountDomain.StepUpToCeiling(RechargeDays, ceiling: GetRechargeDays());
         }
     }
 
@@ -216,7 +222,7 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
     }
 
     // Altar.pas:212
-    public virtual int GetRechargeDays() => 10;
+    public virtual int GetRechargeDays() => CountDomain.AltarRechargeMaximum;
 
     // Altar.pas:153
     public virtual bool CanTarget(ref string reason)

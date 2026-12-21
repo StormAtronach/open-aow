@@ -38,7 +38,13 @@ public class UnitEnchantmentAbilityData(CustomNode? owner) : AbilityData(owner)
         EnchantmentAbilityId = (ushort)persister.UInt16("EnchantmentAbilityId", value: EnchantmentAbilityId);
         Enchantment = persister.Created("Enchantment", objectValue: Enchantment);
         EnchantmentPlayerIndex = persister.OptionalPlayer("EnchantmentPlayerIndex", value: EnchantmentPlayerIndex, fallback: -1, width: IdWidth.SByte);
-        EnchantmentDuration = persister.SByte("EnchantmentDuration", value: EnchantmentDuration.TruncateToSByte(), fallback: -1);
+        EnchantmentDuration = CountDomain.RequireLoaded(
+            persister,
+            field: "EnchantmentDuration",
+            value: persister.SByte("EnchantmentDuration", value: EnchantmentDuration.TruncateToSByte(), fallback: -1),
+            minimum: CountDomain.SignedDurationMinimum,
+            maximum: CountDomain.SignedDurationMaximum,
+            objectName: "UnitEnchantmentAbilityData");
     }
 
     // AoWAb.PAS:577

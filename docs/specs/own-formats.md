@@ -231,8 +231,8 @@ version (`property-table-2`, `cfs-1`, `hsm-header-2`, `hss-header-2`, `stored-ob
 `terrain-list-1`, `terrain-grid-1`, `ilb-2`, `image-sequences-1`, `fixed-slot-1`,
 `coordinate-1`) and the mapping
 contracts `DiplomaticProposal-2` and `ProductionOrder-2`. `unitMappings` names the persisted
-classes whose game load needs a unit mapping (`DiplomaticAction`, `GamePack`, `MapContainer`,
-`ProductionItem`, `Resource`, `Spell`, `StrategicMap`, `UnitResource`). `flatMappings`, the kind classes that keep a flat mapping, is
+classes whose game load needs a unit mapping (`Altar`, `City`, `DiplomaticAction`, `Fire`, `GamePack`, `Hero`, `HolyGround`, `MapContainer`,
+`PoisonPlant`, `ProductionItem`, `ProductionSettings`, `RaisedMountain`, `Resource`, `Spell`, `StrategicMap`, `UnholyGround`, `UnitEnchantmentAbilityData`, `UnitResource`). `flatMappings`, the kind classes that keep a flat mapping, is
 empty. `SchemaTests` fails when the current schema's hash differs from the pinned one. The file
 holds no earlier version: own formats are not stable yet (2.6).
 
@@ -651,8 +651,8 @@ diff after game load/save. Canonical ordering makes real changes visible.
   schema class requiring a unit mapping. In the code the item object itself carries
   `$case` and the case fields (2.3), and `FormatMapping.Register` in `ClassRegistry`'s third
   block registers `StrategicMap` and `MapContainer` with content rules,
-  `ProductionItem` and `DiplomaticAction` with their case units, and `UnitResource`, `Spell`,
-  `Resource` and `GamePack` with the level and city-size rules. The test checks that the
+  `ProductionItem` and `DiplomaticAction` with their case units, `UnitResource`, `Spell`,
+  `Resource` and `GamePack` with the level and city-size rules, and `Altar`, `City`, `Fire`, `Hero`, `HolyGround`, `PoisonPlant`, `ProductionSettings`, `RaisedMountain`, `UnholyGround` and `UnitEnchantmentAbilityData` with the stored-count domains. The test checks that the
   registered classes are exactly `unitMappings` of `versions.json`, that every rule names
   members of its schema class, that no `flatMappings` class has a line, and that every class
   with a case table has its case unit, which `CaseMappings` then holds for the converter.

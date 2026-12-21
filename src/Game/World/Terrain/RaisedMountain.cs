@@ -33,7 +33,13 @@ public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(own
     {
         base.PersistFields(persister);
         Player = persister.OptionalPlayer("Player", value: Player, fallback: -1, width: IdWidth.SByte);
-        Duration = persister.SByte("Duration", value: Duration.TruncateToSByte(), fallback: -1);
+        Duration = CountDomain.RequireLoaded(
+            persister,
+            field: "Duration",
+            value: persister.SByte("Duration", value: Duration.TruncateToSByte(), fallback: -1),
+            minimum: CountDomain.SignedDurationMinimum,
+            maximum: CountDomain.SignedDurationMaximum,
+            objectName: "RaisedMountain");
         OriginalOverlay = persister.SByte("OriginalOverlay", value: OriginalOverlay.TruncateToSByte(), fallback: -1);
     }
 
@@ -74,7 +80,7 @@ public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(own
     {
         if (player == Player && Duration > 0)
         {
-            Duration = (Duration - 1).TruncateToSByte();
+            Duration = CountDomain.StepDownSigned(Duration);
             if (Duration == 0)
             {
                 RestoreTerrain();

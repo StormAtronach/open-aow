@@ -1,7 +1,6 @@
 
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
-using Aow.Rtl;
 
 namespace Aow.Game.World.Structures;
 
@@ -28,7 +27,7 @@ public sealed record Trade(int TurnsTotal) : ProductionOrder
 
     public override void Executed(ProductionControl control)
     {
-        control.Settings.TurnsTotal = TurnsTotal.TruncateToSByte();
+        control.Settings.TurnsTotal = CountDomain.FitTurn(TurnsTotal);
         control.Settings.TurnsLeft = 1;
         control.Settings.Player = control.GetPlayer();
         control.Status = ProductionControlStatus.Producing;

@@ -39,7 +39,13 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
     {
         base.PersistFields(persister);
         CasterPlayer = persister.OptionalPlayer("CasterPlayer", value: CasterPlayer, fallback: -1, width: IdWidth.SByte);
-        DaysRemaining = persister.SByte("DaysRemaining", value: DaysRemaining.TruncateToSByte(), fallback: -1);
+        DaysRemaining = CountDomain.RequireLoaded(
+            persister,
+            field: "DaysRemaining",
+            value: persister.SByte("DaysRemaining", value: DaysRemaining.TruncateToSByte(), fallback: -1),
+            minimum: CountDomain.SignedDurationMinimum,
+            maximum: CountDomain.SignedDurationMaximum,
+            objectName: "PoisonPlant");
         OriginalOverlay = persister.SByte("OriginalOverlay", value: OriginalOverlay.TruncateToSByte(), fallback: -1);
     }
 
@@ -235,7 +241,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
 
         if (player == CasterPlayer && DaysRemaining > 0)
         {
-            DaysRemaining = (DaysRemaining - 1).TruncateToSByte();
+            DaysRemaining = CountDomain.StepDownSigned(DaysRemaining);
             if (DaysRemaining == 0)
             {
                 RestoreTerrain();

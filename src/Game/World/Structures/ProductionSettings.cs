@@ -7,7 +7,6 @@ using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
-using Aow.Rtl;
 
 namespace Aow.Game.World.Structures;
 
@@ -38,8 +37,20 @@ public sealed class ProductionSettings(CustomNode? owner) : EngineObject(owner)
         base.PersistFields(persister);
         Gold = persister.Int32("Gold", value: Gold);
         Mana = persister.Int32("Mana", value: Mana);
-        TurnsLeft = persister.UnsignedByte(name: "TurnsLeft", value: TurnsLeft.TruncateToSByte());
-        TurnsTotal = persister.UnsignedByte(name: "TurnsTotal", value: TurnsTotal.TruncateToSByte());
+        TurnsLeft = CountDomain.RequireLoaded(
+            persister,
+            field: "TurnsLeft",
+            value: persister.UnsignedByte("TurnsLeft", value: TurnsLeft),
+            minimum: CountDomain.TurnMinimum,
+            maximum: CountDomain.TurnMaximum,
+            objectName: "ProductionSettings");
+        TurnsTotal = CountDomain.RequireLoaded(
+            persister,
+            field: "TurnsTotal",
+            value: persister.UnsignedByte("TurnsTotal", value: TurnsTotal),
+            minimum: CountDomain.TurnMinimum,
+            maximum: CountDomain.TurnMaximum,
+            objectName: "ProductionSettings");
         Player = persister.OptionalPlayer(name: "Player", value: Player, width: IdWidth.UnsignedByte, fallback: 0);
         GroupId = persister.Int32("GroupId", value: GroupId);
         UnitProductionIndex = persister.Int32("UnitProductionIndex", value: UnitProductionIndex);

@@ -166,7 +166,16 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
         UnitHits = persister.UnsignedByte(name: "UnitHits", value: UnitHits);
         UnitMoves = persister.UnsignedByte(name: "UnitMoves", value: UnitMoves.TruncateToSByte());
         UnitResistance = persister.UnsignedByte(name: "UnitResistance", value: UnitResistance.TruncateToSByte());
-        Level = persister.Byte("Level", value: Level.TruncateToByte());
+        // Hero.PAS:624 sets the level to 1. An absent member reads as 0, which is outside 1 to 30,
+        // so a live hero the file does not store keeps the level it already holds.
+        int storedLevel = persister.Byte("Level", value: Level.TruncateToByte());
+        Level = CountDomain.RequireLoaded(
+            persister,
+            field: "Level",
+            value: CountDomain.PresentOrCurrent(persister, field: "Level", stored: storedLevel, current: Level),
+            minimum: CountDomain.HeroLevelMinimum,
+            maximum: CountDomain.HeroLevelMaximum,
+            objectName: HeroName.Length > 0 ? HeroName : "Hero");
         UpgradePending = persister.Boolean("UpgradePending", value: UpgradePending);
         Experience = persister.Int32("Experience", value: Experience);
         HeroStatus = persister.Set("HeroStatus", value: HeroStatus);
@@ -275,10 +284,10 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
     }
 
     // Hero.PAS:930
-    public override int GetUpkeep() => ((GetLevel() * 2) + 5).TruncateToByte();
+    public override int GetUpkeep() => CountDomain.FitByte(checked((GetLevel() * 2) + 5));
 
     // Hero.PAS:680
-    public override int UnitLevel => Level.TruncateToSByte();
+    public override int UnitLevel => Level;
 
     // Hero.PAS:818
     public override int GetRace() => HeroResource.Race;
@@ -738,7 +747,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
 
         if (GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            Level = GetLevel().TruncateToByte();
+            Level = GetLevel();
         }
 
         if (HeroResourceIndex == -1)
@@ -1156,7 +1165,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             level += 1;
         }
         while (!(level >= maximum));
-        return level.TruncateToSByte();
+        return level;
     }
 
     // Hero.PAS:1071
@@ -1173,7 +1182,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
 
         if (maximum < value)
         {
-            value = maximum.TruncateToSByte();
+            value = maximum;
         }
 
         int level = GetLevel();
@@ -1186,11 +1195,11 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
                 points -= 10;
             }
 
-            value = level.TruncateToSByte();
+            value = level;
         }
 
         Experience = LevelToExperience(value);
-        Level = value.TruncateToByte();
+        Level = value;
     }
 
     // Hero.PAS:1097
@@ -1550,7 +1559,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             {
                 UpgradePending = true;
                 int oldLevel = Level;
-                Level = level.TruncateToByte();
+                Level = level;
                 HeroUpgradeEventLog log = RefCountedInitialization.Run(
                     () => new HeroUpgradeEventLog(null, holder: CreationHolder()),
                     initialize: built =>
@@ -1662,7 +1671,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
         _movePoints = Moves;
         HitPoints = GetHits();
         CastingPoints = GetCastingPointsMax();
-        Level = ExperienceToLevel(Experience).TruncateToByte();
+        Level = ExperienceToLevel(Experience);
         Changed();
     }
 

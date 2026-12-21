@@ -210,12 +210,12 @@ public class PlayerCropStructure : PlayerStructure
         }
     }
 
-    // Crops.pas:332
+    // Crops.pas:326
     public virtual void UpdateIncome()
     {
         if (!GetRazed() && !Building)
         {
-            SetIncome((GetCropCount() * 2).TruncateToByte());
+            SetIncome(CountDomain.FitByte(checked(GetCropCount() * 2)));
         }
         else
         {

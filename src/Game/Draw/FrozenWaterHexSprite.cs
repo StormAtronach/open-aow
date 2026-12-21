@@ -18,11 +18,17 @@ public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), IT
     public int DaysRemaining { get; set; }
     public PlayerId? CasterPlayer { get; set; } = PlayerId.Independent;
 
-    // Structur.PAS:4487
+    // Structur.PAS:4280
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        DaysRemaining = persister.SByte("DaysRemaining", value: DaysRemaining.TruncateToSByte());
+        DaysRemaining = CountDomain.RequireLoaded(
+            persister,
+            field: "DaysRemaining",
+            value: persister.SByte("DaysRemaining", value: DaysRemaining.TruncateToSByte()),
+            minimum: CountDomain.SteppingSignedMinimum,
+            maximum: CountDomain.SteppingSignedMaximum,
+            objectName: "FrozenWaterHexSprite");
         CasterPlayer = persister.OptionalPlayer("CasterPlayer", value: CasterPlayer, width: IdWidth.SByte, fallback: 0);
     }
 
@@ -79,12 +85,12 @@ public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), IT
         }
     }
 
-    // Structur.PAS:4509
+    // Structur.PAS:4299
     public void NewTurn(PlayerId player)
     {
         if (player == CasterPlayer)
         {
-            DaysRemaining = (DaysRemaining - 1).TruncateToSByte();
+            DaysRemaining = CountDomain.FitSteppingSigned(DaysRemaining - 1);
             if (DaysRemaining <= 0)
             {
                 MeltIce();

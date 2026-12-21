@@ -3,7 +3,6 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Session;
-using Aow.Rtl;
 
 namespace Aow.Game.Magic.Abilities.Passive;
 
@@ -27,7 +26,7 @@ public class BurningAbility : DurationAbility
         {
             if (data.Duration != 0 && data.PlayerIndex == player)
             {
-                data.Duration = (data.Duration - 1).TruncateToByte();
+                data.Duration = CountDomain.StepDownByte(data.Duration);
                 if (data.Duration == 0)
                 {
                     _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);

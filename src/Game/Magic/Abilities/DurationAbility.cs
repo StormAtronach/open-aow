@@ -5,7 +5,6 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Session;
-using Aow.Rtl;
 
 namespace Aow.Game.Magic.Abilities;
 
@@ -65,7 +64,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
         }
     }
 
-    // AoWAb.PAS:46
+    // AoWAb.PAS:26
     public override void NewTurn(AbilityOwner owner, PlayerId player)
     {
         if (DurationMode == DurationMode.Day)
@@ -75,7 +74,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
             {
                 if (data.Duration != 0 && data.PlayerIndex == player)
                 {
-                    data.Duration = (data.Duration - 1).TruncateToByte();
+                    data.Duration = CountDomain.StepDownByte(data.Duration);
                     if (data.Duration == 0)
                     {
                         _ = owner.RemoveAbility(AbilityId);
@@ -89,7 +88,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
         }
     }
 
-    // AoWAb.PAS:131
+    // AoWAb.PAS:103
     public override bool Expand(AbilityOwner? owner)
     {
         bool result = false;
@@ -100,7 +99,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
             {
                 Holder = CreationHolder(),
                 AbilityId = (ushort)AbilityId.Value,
-                Duration = TotalDuration.TruncateToByte()
+                Duration = CountDomain.FitByte(TotalDuration)
             };
             SetAbility(owner, index: AbilityId, value: 1);
             owner.AddAbilityData(data);
@@ -111,14 +110,14 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
             if (TotalDuration > data.Duration)
             {
                 result = true;
-                data.Duration = TotalDuration.TruncateToByte();
+                data.Duration = CountDomain.FitByte(TotalDuration);
             }
         }
 
         return result;
     }
 
-    // AoWAb.PAS:67
+    // AoWAb.PAS:45
     public override void NewCombatTurn(CombatObject combatObject, PlayerId player)
     {
         if (DurationMode == DurationMode.CombatTurn)
@@ -128,7 +127,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
             {
                 if (data.Duration != 0 && data.PlayerIndex == player)
                 {
-                    data.Duration = (data.Duration - 1).TruncateToByte();
+                    data.Duration = CountDomain.StepDownByte(data.Duration);
                     if (data.Duration == 0)
                     {
                         _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
@@ -165,7 +164,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
         return data is not null ? data.Duration : 0;
     }
 
-    // AoWAb.PAS:35
+    // AoWAb.PAS:19
     public virtual int TotalDuration => 3;
 
     // AoWAb.PAS:30

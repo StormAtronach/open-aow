@@ -2,7 +2,6 @@
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Session;
-using Aow.Rtl;
 
 namespace Aow.Game.Magic.Abilities.Passive;
 
@@ -27,7 +26,7 @@ public class CrusaderAbility : DurationAbility
             DurationAbilityData data = GetData(owner);
             if (data is not null && data.Duration != 0 && data.PlayerIndex == player)
             {
-                data.Duration = (data.Duration - 1).TruncateToByte();
+                data.Duration = CountDomain.StepDownByte(data.Duration);
             }
         }
     }
