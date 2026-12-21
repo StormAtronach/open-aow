@@ -10,6 +10,7 @@ using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Aow.Rtl.Host;
 
 using static Aow.Rtl.DelphiRounding;
 
@@ -86,12 +87,11 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                             army.Army.Update();
                             if (healed2)
                             {
-                                // GlobalTargetSpells.pas THealingShowersTE.Process. Visibility updates the sound only.
-                                // The animation and PlaceHex run for every healed army.
                                 int hexY = army.HexY;
                                 int hexX = army.HexX;
                                 StrategicMap visibleForPlayerStrategicMap = GetEngine().StrategicMap;
-                                if (visibleForPlayerStrategicMap.VisibleForPlayer(hexX, hexY, army.HexLevel, player: visibleForPlayerStrategicMap.SeatedPlayer))
+                                bool visible = visibleForPlayerStrategicMap.VisibleForPlayer(hexX, hexY, army.HexLevel, player: visibleForPlayerStrategicMap.SeatedPlayer);
+                                if (visible)
                                 {
                                     bool condition = playSound || (byte)PlayerIdExtensions.ToOriginal(army.Army.Player) == (byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer);
                                     if (!condition)
@@ -102,12 +102,18 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                                     playSound = condition;
                                 }
 
-                                ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                                animation.SetImageSequence(GetEngine().GamePack.AbilityControl[AbilityId.Healing].ImageSequences.ImageSequences[0]);
-                                animation.AnimationLevel = 27;
-                                int armyHexY = army.HexY;
-                                int armyHexX = army.HexX;
-                                _ = GetEngine().StrategicMap.PlaceHex(animation, armyHexX, armyHexY, L: army.HexLevel);
+                                // GlobalTargetSpells.pas THealingShowersTE.Process places the animation for every
+                                // healed army. Port mode gates it on visibility so a fogged hex does not reveal
+                                // hidden units (docs/specs/deviations.md section 82).
+                                if (visible || GateSwitches.EmulateOriginalBugs)
+                                {
+                                    ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
+                                    animation.SetImageSequence(GetEngine().GamePack.AbilityControl[AbilityId.Healing].ImageSequences.ImageSequences[0]);
+                                    animation.AnimationLevel = 27;
+                                    int armyHexY = army.HexY;
+                                    int armyHexX = army.HexX;
+                                    _ = GetEngine().StrategicMap.PlaceHex(animation, armyHexX, armyHexY, L: army.HexLevel);
+                                }
                             }
                         }
 

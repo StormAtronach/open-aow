@@ -25,7 +25,6 @@ public class FreezeWater : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:811
-    // { Original Boolean-return ABI; foreign P7 overrides remain procedures. }
     public override void SetupTargetSelection(Troop source, TargetSelectionControl targetSelection)
     {
         TargetSelectionControl target = targetSelection;

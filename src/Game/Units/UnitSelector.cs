@@ -122,7 +122,7 @@ public class UnitSelector : IDisposable, IRefCounted
         return result;
     }
 
-    // intf_P1_08.inc:65
+    // Ability.PAS:633
     public virtual bool Select()
     {
         Selected?.Invoke(this, e: EventArgs.Empty);

@@ -11,7 +11,8 @@ namespace Aow.Engine;
 // FEngine, FUsedPlugIns. the names of the plug-ins an engine uses, checked as the list changes
 public sealed class PluginControl : EngineObject
 {
-    // The name of the abilities plug-in (AbilityP.dpl), the one plug-in the game provides.
+    // The name of the abilities plug-in (TAbilityPlugIn in AoWEPACK, intf_P4_02.inc:3 and AoWAb.PAS:5783),
+    // the one plug-in the game provides.
     private const string AbilitiesPlugin = "Abilities";
     private readonly DelphiStringList _usedPlugins;
 
@@ -27,8 +28,8 @@ public sealed class PluginControl : EngineObject
     internal void OnChange(object sender) => InitializePlugins();
 
     // Engine.pas:9299. The original looked each name up in the registry of loaded plug-ins and
-    // initialized the plug-in for the engine. The game loads one plug-in, the abilities package,
-    // whose initialization only counted the engines using it, so a name is checked against it.
+    // initialized the plug-in for the engine. The game registers one plug-in, TAbilityPlugIn in
+    // AoWEPACK, whose initialization only counted the engines using it, so a name is checked against it.
     internal void InitializePlugins()
     {
         for (int i = 0, last = _usedPlugins.Count - 1; i <= last; i++)

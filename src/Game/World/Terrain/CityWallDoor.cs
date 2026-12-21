@@ -90,6 +90,10 @@ public class CityWallDoor(CustomNode? owner) : CityWall(owner)
     }
 
     // CityWall.pas:409
+    // A negative terrain number does not reach this check in play: every shipped tactical map covers
+    // wall hexes with hexagons, ClearTerrain keeps hexagons, RandomMap skips negative samples, and
+    // CanMoveOn rejects a blank field except for WallCrushing at its destination. In Delphi
+    // FMovePointTable[-1, 8] reads byte 1 of FProcessedCount in front of the table.
     public override int CanMoveOver(in HexSpriteSenderInfo info)
     {
         return info.HexNumber == 0

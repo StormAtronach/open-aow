@@ -284,6 +284,8 @@ public partial class ReflectingPool(CustomNode? owner) : PlayerStructure(owner)
         }
     }
 
+    // ReflectingPool.pas:97 compares heap pointers. Keeping 0 with SortStable preserves deterministic
+    // list order (docs/specs/deviations.md section 81).
     internal static int ComparePools(object? item1, object? item2) => 0;
 
     public new class Resource : PlayerStructureResource

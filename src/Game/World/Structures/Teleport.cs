@@ -140,7 +140,7 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
             if (armyHexSprite.Army.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()))
             {
                 ArmyHexSprite otherArmy = field.GetArmyHexSprite();
-                // { Original rejects a same-player army when CanAddUnits succeeds. }
+                // CanAddUnits returns 0 (Ok) when the destination accepts the army and non-zero when it rejects.
                 return otherArmy is null || (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player) != (byte)PlayerIdExtensions.ToOriginal(otherArmy.Army.Player) || otherArmy.Army.CanAddUnits(armyHexSprite.Army.Units) == 0;
             }
         }
@@ -238,7 +238,7 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
         return result;
     }
 
-    // Teleport.pas:26
+    // Teleport.pas:108
     public override bool GetRazed() => ((ulong)State & 1) != 0;
 
     private static readonly string s_invalidLocationSpecifiedText = "invalid location specified";

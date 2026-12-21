@@ -1526,7 +1526,6 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         => ArmyDestroyed?.Invoke(this, e: new ArmyEventArgs(army));
 
     // AoWHSMap.PAS:1866
-    // TArmy.Destroy passes TArmy
     public void BeginStructureUpdate() => _structureUpdateCount += 1;
 
     // AoWHSMap.PAS:1871
@@ -1959,7 +1958,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public void MouseMoved(object? sender, EventArgs e)
     {
         // The original tests Xhx only and with Yhx -1 read memory before the field block. The
-        // port treats that point as off the map.
+        // port treats that point as off the map (docs/specs/deviations.md section 80).
         if (Mouse.Capture is null && Mouse.HexX != -1 && Mouse.HexY != -1)
         {
             int hexY = Mouse.HexY;

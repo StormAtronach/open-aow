@@ -11,7 +11,7 @@ public sealed class CustomizeLeaderControl(CustomNode? owner) : LeaderSetupContr
     public SetupControl SetupControl { get; set; }
     public PlayerId? PlayerIndex { get; set; } = PlayerId.Independent;
 
-    // intf_P1_03.inc:99
+    // AoWSetup.pas:427
     public override bool Done()
     {
         SetupControl.LeaderCustomized(this);

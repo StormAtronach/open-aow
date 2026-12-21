@@ -160,7 +160,7 @@ public partial class UnitSpellCaster : SpellCaster
         return source is not null && (((byte)source.UnitStatus) & 16) == 0;
     }
 
-    // intf_P4_02.inc:1038
+    // Spells.PAS:869
     public void SetSelection(int selection)
     {
         int value = selection;

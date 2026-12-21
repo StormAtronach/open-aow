@@ -31,7 +31,7 @@ public class FleeCombatAction(CustomNode owner) : CombatAction(owner)
         objectValue.Status |= CombatObjectStatuses.Fled;
     }
 
-    // intf_P3_02.inc:38
+    // Combat2.pas:1115
     public override bool Play(CombatViewer viewer)
     {
         Execute(viewer.Combat);

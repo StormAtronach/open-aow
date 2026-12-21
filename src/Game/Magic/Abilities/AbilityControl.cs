@@ -171,7 +171,7 @@ public sealed class AbilityControl : EngineObject
         }
     }
 
-    // intf_P1_06.inc:178
+    // Ability.PAS:2124
     public void UnregisterAbilityId(AbilityId id)
     {
         if (Abilities[id.Value] is Ability ability)

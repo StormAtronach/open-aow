@@ -131,8 +131,6 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     internal int GetBitsCleared() => this.Count(static bit => !bit);
 
     // Engine.pas:4683
-    // {Item}
-    // {Item}
     protected internal virtual void Grow() => SetCapacity(_capacity + 32);
 
     // Engine.pas:4571

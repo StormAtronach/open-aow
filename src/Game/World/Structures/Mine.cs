@@ -182,7 +182,7 @@ public partial class Mine : PlayerStructure
             : "";
     }
 
-    // Mine.pas:25
+    // Mine.pas:158
     public override bool GetRazed() => (State & 1) != 0;
 
     private static readonly string s_mineBattleWonText = "Mine captured";

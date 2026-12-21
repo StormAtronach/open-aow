@@ -28,7 +28,6 @@ public partial class WaterHex : LowerIsometricHex
 
     public byte[] ShoreTerrain { get; } = new byte[6];
 
-    // AoWHex.pas:48
     // AoWHex.pas:315. The base texture includes an owner-address phase.
     public override void Show(int xSurface, int ySurface, in LockedSurface surface)
     {

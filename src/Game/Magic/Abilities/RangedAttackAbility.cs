@@ -140,6 +140,7 @@ public class RangedAttackAbility : AdjustableAbility
     }
 
     // AoWAb.PAS:4717
+    // Original leaves both cost fields untouched.
     public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         int defense = defender.GetDefense();
@@ -173,7 +174,6 @@ public class RangedAttackAbility : AdjustableAbility
     }
 
     // AoWAb.PAS:4732
-    // { Original leaves both cost fields untouched. }
     public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         CombatRange range = GetRangeRangedAttack(attacker.AbilityOwner);

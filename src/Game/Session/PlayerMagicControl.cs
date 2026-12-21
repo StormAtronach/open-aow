@@ -379,7 +379,7 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
                 {
                     if (ResearchPointsLeft < 0)
                     {
-                        Mana += Math.Abs(ResearchPointsLeft);
+                        Mana += unchecked(-ResearchPointsLeft);
                     }
 
                     PlayerMagicEventLog log = RefCountedInitialization.Run(
@@ -839,7 +839,6 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         return result;
     }
 
-    // intf_P4_01.inc:135
     // Spells.PAS:2400. The original list held the order and upkeep with the enchantment address in
     // column C for a player enchantment or D for a global one. An entry holds the enchantment itself.
     private readonly struct UpkeepCandidate

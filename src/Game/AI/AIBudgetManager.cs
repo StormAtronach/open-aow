@@ -303,7 +303,7 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
     {
         if (ManaUpkeep < 0)
         {
-            _ = Player.MagicControl.AIOverrideUpkeep(16777215, amount: Math.Abs(ManaUpkeep));
+            _ = Player.MagicControl.AIOverrideUpkeep(16777215, amount: unchecked(-ManaUpkeep));
         }
     }
 

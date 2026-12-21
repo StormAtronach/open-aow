@@ -114,7 +114,7 @@ public class AIGroupCooperationControl : AIGroupTask
     }
 
     // AIGroup.pas:2851
-    // GetMovesMin and MovePoints only read. A non-positive day stays at the seed, which is -1.
+    // GetMovesMin and MovePoints only read. A negative day stays at the seed, which is -1.
     public int GetCooperateMoveDays()
     {
         IEnumerable<AIRecruitmentGroup> groups = GateSwitches.EmulateOriginalBugs ? Groups.Skip(1) : Groups;

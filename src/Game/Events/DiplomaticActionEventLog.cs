@@ -150,7 +150,6 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
     }
 
     // Diplomacy.pas:1379
-    // { DCC32 folds JMP-to-RET; keep the original branch over the 11-byte arms. }
     public override int RightIcon
     {
         get

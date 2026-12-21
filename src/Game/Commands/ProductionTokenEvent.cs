@@ -24,7 +24,6 @@ public class ProductionTokenEvent(CustomNode? owner) : TokenEvent(owner)
     public int Index { get; set; }
 
     // Structur.PAS:155
-    // { Original leaves the upkeep fields unchanged. }
     public override void Dispose()
     {
         if (Item is not null)

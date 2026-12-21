@@ -542,7 +542,6 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
     }
 
     // Structur.PAS:2124
-    // { Original leaves the result unchanged for a razed structure. }
     public virtual void FinalizeCombat(Battle? combat)
     {
         if (combat.CombatResult is CombatResult.Victory or CombatResult.NoDefenders)
@@ -552,6 +551,7 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
     }
 
     // Structur.PAS:2115
+    // Original leaves the result unchanged for a razed structure.
     public virtual string GetCombatEventText(Battle? combat)
     {
         if (!GetRazed())

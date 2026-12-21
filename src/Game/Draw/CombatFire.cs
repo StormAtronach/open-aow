@@ -116,7 +116,7 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
         }
     }
 
-    // CombatFire.pas:26
+    // CombatFire.pas:126
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);

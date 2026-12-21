@@ -129,11 +129,14 @@ public sealed class RecoveryReview576Tests
         }
     }
 
-    // GlobalTargetSpells.pas THealingShowersTE.Process. A healed army is animated even when the
-    // seated player cannot see it. Visibility only decides the healing sound.
+    // GlobalTargetSpells.pas THealingShowersTE.Process. Under GateSwitches.EmulateOriginalBugs, a
+    // healed army is animated even when the seated player cannot see it. Port mode gates the
+    // animation on visibility so fogged hexes do not leak unit positions (docs/specs/deviations.md
+    // section 82, pinned by PortReview578Tests.HealingShowersAnimatesOnlyVisibleHealedArmies).
     [Fact]
     public void HealingShowersAnimatesAHealedArmyThatIsNotVisible()
     {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
         using GamePack pack = GamePack.Create(null, holder: EngineFixture.Engine);
         using IDisposable packScope = EngineFixture.UsePack(pack);
         _ = new UnitGraphicsResource(pack.UnitGraphicsResources) { Holder = EngineFixture.Engine };

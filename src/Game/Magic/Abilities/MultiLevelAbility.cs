@@ -21,7 +21,6 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder, AbilityId
     public virtual string GetLevelName(int level) => $"Unknown {level.ToString(CultureInfo.InvariantCulture)}";
 
     // AoWAb.PAS:317
-    // { branch past the missing-data exit and nil-owner zero result }
     public override EngineClass AbilityDataClass() => AbilityRules.MultiLevelDataClass;
 
     public virtual MultiLevelAbilityData GetData(AbilityOwner? owner) => owner.GetAbilityData<MultiLevelAbilityData>(AbilityId);

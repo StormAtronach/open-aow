@@ -20,7 +20,7 @@ public class NewCombatRoundCombatAction(CustomNode owner) : CombatAction(owner)
         }
     }
 
-    // intf_P3_02.inc:38
+    // Combat2.pas:1020
     public override bool Play(CombatViewer viewer)
     {
         if (viewer.Time == 0)

@@ -9,6 +9,7 @@ namespace Aow.Game.Net;
 public sealed class TokenManager : IDisposable
 {
 
+    // NetworkE.pas:1606
     public TokenManager(GameEngine? owner)
     {
         Owner = owner;
@@ -110,9 +111,6 @@ public sealed class TokenManager : IDisposable
             _tokenControls.RemoveAt(_tokenControls.Count - 1);
         }
     }
-
-    // NetworkE.pas:1606
-    // { The original does not call the inherited constructor. }
 
     // NetworkE.pas:1614
     public void Dispose()

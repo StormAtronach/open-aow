@@ -41,7 +41,7 @@ public class MoveWallCombatAction(CustomNode owner) : CombatAction(owner)
         }
     }
 
-    // intf_P3_02.inc:38
+    // Combat2.pas:1090
     public override bool Play(CombatViewer viewer)
     {
         Execute(viewer.Combat);

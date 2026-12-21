@@ -103,6 +103,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                         }
 
                         CombatMap findOwnedChildCombatMap = Creator.GetEngine().CombatMap;
+                        // Off-map HexY == -1 skips GetField (docs/specs/deviations.md section 80).
                         if (findOwnedChildCombatMap.Mouse.HexX != -1 && findOwnedChildCombatMap.Mouse.HexY != -1)
                         {
                             int hexY = findOwnedChildCombatMap.Mouse.HexY;
@@ -154,6 +155,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                         CombatMap containsCombatMap = Creator.GetEngine().CombatMap;
                         if (containsCombatMap.Mouse.Shift.Contains(ShiftStates.Ctrl))
                         {
+                            // Off-map HexY == -1 skips GetField (docs/specs/deviations.md section 80).
                             if (MoveSettingsList.GetCount() > 0 && containsCombatMap.Mouse.HexX != -1 && containsCombatMap.Mouse.HexY != -1)
                             {
                                 int hexY = containsCombatMap.Mouse.HexY;
@@ -208,63 +210,67 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                         else
                         {
                             CombatMap getFieldCombatMap = Creator.GetEngine().CombatMap;
-                            if (getFieldCombatMap.Mouse.HexX != -1 && getFieldCombatMap.Mouse.HexY != -1)
+                            if (getFieldCombatMap.Mouse.HexX != -1)
                             {
                                 if (TacticalBattleUnitHexSprite is not null)
                                 {
-                                    int hexY = getFieldCombatMap.Mouse.HexY;
-                                    int hexX = getFieldCombatMap.Mouse.HexX;
-                                    unitHexSprite = getFieldCombatMap.MapContainer.GetField(hexX, hexY, getFieldCombatMap.ViewMapLevel).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
-                                    CombatTargetTypes targets;
-                                    if (TacticalBattleUnitHexSprite.SelectedAbility == -1)
+                                    // Off-map HexY == -1 skips GetField while CurrentMove == -1 still enters ExecuteMoveSelection (docs/specs/deviations.md section 80).
+                                    if (getFieldCombatMap.Mouse.HexY != -1)
                                     {
-                                        targets = CombatTargetTypes.Enemy;
-                                    }
-                                    else
-                                    {
-                                        if (TacticalBattleUnitHexSprite.SelectedAbility == 52)
+                                        int hexY = getFieldCombatMap.Mouse.HexY;
+                                        int hexX = getFieldCombatMap.Mouse.HexX;
+                                        unitHexSprite = getFieldCombatMap.MapContainer.GetField(hexX, hexY, getFieldCombatMap.ViewMapLevel).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+                                        CombatTargetTypes targets;
+                                        if (TacticalBattleUnitHexSprite.SelectedAbility == -1)
                                         {
-                                            TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
-                                            TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite2 = TacticalBattleUnitHexSprite;
-                                            SpellCombatInfo spellInfo = default;
-                                            Creator.GetEngine().GamePack.SpellControl[SpellId.FromRawOrNull(tacticalBattleUnitHexSprite2.SelectedSpell)].GetCombatInfo(tacticalBattleUnitHexSprite.Unit.Troop, info: ref spellInfo);
-                                            targets = spellInfo.TargetTypes;
+                                            targets = CombatTargetTypes.Enemy;
                                         }
                                         else
                                         {
-                                            TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
-                                            TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite2 = TacticalBattleUnitHexSprite;
-                                            AbilityCombatInfo abilityInfo = default;
-                                            Creator.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(tacticalBattleUnitHexSprite2.SelectedAbility)].GetCombatInfo(tacticalBattleUnitHexSprite.Unit.Troop, info: ref abilityInfo);
-                                            targets = abilityInfo.TargetTypes;
-                                        }
-                                    }
-
-                                    if (unitHexSprite is null)
-                                    {
-                                        ExecuteMoveSelection();
-                                    }
-                                    else
-                                    {
-                                        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(TacticalBattleUnitHexSprite.Unit.GetPlayer());
-                                        if (PlayerIdExtensions.ToOriginal(unitHexSprite.Unit.GetPlayer()) == player && !targets.Contains(CombatTargetTypes.Friend))
-                                        {
-                                            Creator.GetEngine().CombatMap.Selection.UnselectLocation();
-                                            Creator.GetEngine().CombatMap.Selection.SelectLocationHexSprite(unitHexSprite);
-                                        }
-                                        else
-                                        {
-                                            sbyte fUnitPlayer = (sbyte)PlayerIdExtensions.ToOriginal(TacticalBattleUnitHexSprite.Unit.GetPlayer());
-                                            bool condition = PlayerIdExtensions.ToOriginal(unitHexSprite.Unit.GetPlayer()) == fUnitPlayer && targets.Contains(CombatTargetTypes.Friend);
-                                            if (!condition)
+                                            if (TacticalBattleUnitHexSprite.SelectedAbility == 52)
                                             {
-                                                sbyte player2 = (sbyte)PlayerIdExtensions.ToOriginal(TacticalBattleUnitHexSprite.Unit.GetPlayer());
-                                                condition = PlayerIdExtensions.ToOriginal(unitHexSprite.Unit.GetPlayer()) != player2 && targets.Contains(CombatTargetTypes.Enemy);
+                                                TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
+                                                TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite2 = TacticalBattleUnitHexSprite;
+                                                SpellCombatInfo spellInfo = default;
+                                                Creator.GetEngine().GamePack.SpellControl[SpellId.FromRawOrNull(tacticalBattleUnitHexSprite2.SelectedSpell)].GetCombatInfo(tacticalBattleUnitHexSprite.Unit.Troop, info: ref spellInfo);
+                                                targets = spellInfo.TargetTypes;
                                             }
-
-                                            if (condition)
+                                            else
                                             {
-                                                ExecuteMoveSelection();
+                                                TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
+                                                TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite2 = TacticalBattleUnitHexSprite;
+                                                AbilityCombatInfo abilityInfo = default;
+                                                Creator.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(tacticalBattleUnitHexSprite2.SelectedAbility)].GetCombatInfo(tacticalBattleUnitHexSprite.Unit.Troop, info: ref abilityInfo);
+                                                targets = abilityInfo.TargetTypes;
+                                            }
+                                        }
+
+                                        if (unitHexSprite is null)
+                                        {
+                                            ExecuteMoveSelection();
+                                        }
+                                        else
+                                        {
+                                            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(TacticalBattleUnitHexSprite.Unit.GetPlayer());
+                                            if (PlayerIdExtensions.ToOriginal(unitHexSprite.Unit.GetPlayer()) == player && !targets.Contains(CombatTargetTypes.Friend))
+                                            {
+                                                Creator.GetEngine().CombatMap.Selection.UnselectLocation();
+                                                Creator.GetEngine().CombatMap.Selection.SelectLocationHexSprite(unitHexSprite);
+                                            }
+                                            else
+                                            {
+                                                sbyte fUnitPlayer = (sbyte)PlayerIdExtensions.ToOriginal(TacticalBattleUnitHexSprite.Unit.GetPlayer());
+                                                bool condition = PlayerIdExtensions.ToOriginal(unitHexSprite.Unit.GetPlayer()) == fUnitPlayer && targets.Contains(CombatTargetTypes.Friend);
+                                                if (!condition)
+                                                {
+                                                    sbyte player2 = (sbyte)PlayerIdExtensions.ToOriginal(TacticalBattleUnitHexSprite.Unit.GetPlayer());
+                                                    condition = PlayerIdExtensions.ToOriginal(unitHexSprite.Unit.GetPlayer()) != player2 && targets.Contains(CombatTargetTypes.Enemy);
+                                                }
+
+                                                if (condition)
+                                                {
+                                                    ExecuteMoveSelection();
+                                                }
                                             }
                                         }
                                     }
@@ -284,7 +290,10 @@ public sealed class CombatUnitSelectionControl : MoveSelector
             CombatMap unselectLocationCombatMap = Creator.GetEngine().CombatMap;
             int hexY = unselectLocationCombatMap.Mouse.HexY;
             int hexX = unselectLocationCombatMap.Mouse.HexX;
-            unitHexSprite = unselectLocationCombatMap.MapContainer.GetField(hexX, hexY, unselectLocationCombatMap.ViewMapLevel).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+            // Off-map coordinates skip GetField while still unselecting (docs/specs/deviations.md section 80).
+            unitHexSprite = hexX != -1 && hexY != -1
+                ? unselectLocationCombatMap.MapContainer.GetField(hexX, hexY, unselectLocationCombatMap.ViewMapLevel).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId)
+                : null;
             unselectLocationCombatMap.Selection.UnselectLocation();
             if (unitHexSprite is not null && Creator.GetEngine().CombatMap.Mouse.Button == MouseButton.Left)
             {
@@ -1012,7 +1021,8 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                     {
                         int hexY = combatMap.Mouse.HexY;
                         int hexX = combatMap.Mouse.HexX;
-                        notExplorationEnabled = combatMap.MapContainer.GetField(hexX, hexY, combatMap.ViewMapLevel).GetExplored(combatMap.SeatedPlayer);
+                        // Off-map coordinates skip GetField (docs/specs/deviations.md section 80).
+                        notExplorationEnabled = hexX != -1 && hexY != -1 && combatMap.MapContainer.GetField(hexX, hexY, combatMap.ViewMapLevel).GetExplored(combatMap.SeatedPlayer);
                     }
 
                     if (notExplorationEnabled)
@@ -1040,7 +1050,8 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                             }
                         }
 
-                        if (((TacticalBattleUnitHexSprite)MoveSettingsList.GetMoveSettings(0).MoveObject).Unit.GetLocked())
+                        // Off-map HexY == -1 clears the path instead of calling CalculateMovePath (docs/specs/deviations.md section 80).
+                        if (((TacticalBattleUnitHexSprite)MoveSettingsList.GetMoveSettings(0).MoveObject).Unit.GetLocked() || combatMap.Mouse.HexY == -1)
                         {
                             MoveSettingsList.GetMoveSettings(0).Path.Clear();
                         }

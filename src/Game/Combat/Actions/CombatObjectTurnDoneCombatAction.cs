@@ -31,7 +31,7 @@ public class CombatObjectTurnDoneCombatAction(CustomNode owner) : CombatAction(o
         objectValue.Status |= CombatObjectStatuses.TurnDone;
     }
 
-    // intf_P3_02.inc:38
+    // Combat2.pas:1054
     public override bool Play(CombatViewer viewer)
     {
         if (viewer.Time == 0)

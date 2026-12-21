@@ -21,7 +21,7 @@ public class UpdateHeaderCombatAction(CustomNode owner) : CombatAction(owner)
     // Combat2.pas:969
     protected override void ExecuteCore(Battle combat) => combat.CombatData.Header = Header;
 
-    // intf_P3_02.inc:38
+    // Combat2.pas:973
     public override bool Play(CombatViewer viewer)
     {
         Execute(viewer.Combat);

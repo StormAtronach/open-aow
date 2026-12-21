@@ -55,7 +55,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                 }
 
                 StrategicMap strategicMap = Creator.GetEngine().StrategicMap;
-                if (strategicMap.Mouse.HexX != -1)
+                // Off-map HexY == -1 skips GetField (docs/specs/deviations.md section 80).
+                if (strategicMap.Mouse.HexX != -1 && strategicMap.Mouse.HexY != -1)
                 {
                     int hexY = strategicMap.Mouse.HexY;
                     int hexX = strategicMap.Mouse.HexX;
@@ -87,7 +88,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                 StrategicMap engineStrategicMap = Creator.GetEngine().StrategicMap;
                 if (engineStrategicMap.Mouse.Shift.Contains(ShiftStates.Ctrl))
                 {
-                    if (MoveSettingsList.Count > 1 && engineStrategicMap.Mouse.HexX != -1)
+                    // Off-map HexY == -1 skips GetField (docs/specs/deviations.md section 80).
+                    if (MoveSettingsList.Count > 1 && engineStrategicMap.Mouse.HexX != -1 && engineStrategicMap.Mouse.HexY != -1)
                     {
                         int hexY = engineStrategicMap.Mouse.HexY;
                         int hexX = engineStrategicMap.Mouse.HexX;
@@ -242,22 +244,26 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
 
                 if (!valid)
                 {
-                    if (ValidateSelection(Map.MapContainer.GetField(X, Y, L)))
+                    // Off-map Y == -1 skips GetField (docs/specs/deviations.md section 80).
+                    if (X != -1 && Y != -1)
                     {
-                        i = 0;
-                        int last = MoveSettingsList.Count - 1;
-                        for (; i <= last; i += 1)
+                        if (ValidateSelection(Map.MapContainer.GetField(X, Y, L)))
                         {
-                            CalculateMovePath(i, X, Y, L);
+                            i = 0;
+                            int last = MoveSettingsList.Count - 1;
+                            for (; i <= last; i += 1)
+                            {
+                                CalculateMovePath(i, X, Y, L);
+                            }
                         }
-                    }
-                    else
-                    {
-                        i = 0;
-                        int last = MoveSettingsList.Count - 1;
-                        for (; i <= last; i += 1)
+                        else
                         {
-                            MoveSettingsList.GetMoveSettings(i).Path.Clear();
+                            i = 0;
+                            int last = MoveSettingsList.Count - 1;
+                            for (; i <= last; i += 1)
+                            {
+                                MoveSettingsList.GetMoveSettings(i).Path.Clear();
+                            }
                         }
                     }
                 }
@@ -812,7 +818,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         }
     }
 
-    // intf_P2_02.inc:23
+    // Army.PAS:3970
     public override void UpdateMoveCursor()
     {
         StrategicMap? map = Creator.GetEngine().StrategicMap;

@@ -42,13 +42,13 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
 
     // Army.PAS:4660
     // The original ReadWrite reads ids 10 and on until the first absent or nil item, and writes the items
-    // that have no owner at ids 10 and on. The slot is the id less 10. A preview reads and writes
-    // no item and leaves a stored one unread.
+    // that have no owner at ids 10 and on. The slot is the id less 10. Preview and translate (smTextOnly)
+    // skip unowned items (Army.PAS:4678).
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
         _lastId = persister.Int32("LastId", _lastId);
-        if (persister.Preview)
+        if (persister.Preview || persister.Translating())
         {
             persister.Skip("Items");
             return;
