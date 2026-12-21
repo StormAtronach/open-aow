@@ -25,6 +25,10 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
     private int _checkDelay;
     private readonly HashSet<string> _reportedStaged = [with(HostNameComparer.OrdinalIgnoreCase)];
     private readonly HashSet<string> _reportedFailures = [with(HostNameComparer.OrdinalIgnoreCase)];
+    private readonly Dictionary<string, FileStamp> _refusedMoves = [with(HostNameComparer.OrdinalIgnoreCase)];
+
+    // The identity of one attachment at one poll, from the entry FindEntries reports.
+    private readonly record struct FileStamp(int Size, DateTime Modified);
 
     // AoWPOP3Dlg.pas:64
     public void ResetSearch()
@@ -32,6 +36,7 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
         _checkDelay = 30;
         _reportedStaged.Clear();
         _reportedFailures.Clear();
+        _refusedMoves.Clear();
         FoundEmailGamesList.Items.Clear();
         ExitPanel.Visible = true;
         StartExitPanel.Visible = false;
@@ -56,14 +61,45 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
     // folder to EmailIn, lists it, and counts it. No folder, a folder outside the user directory
     // (ShowDialog says so) and a folder with no turn file count 0. An attachment whose staged
     // copy already exists is skipped, logged and shown once per dialog opening, and counts 0.
+    // An attachment whose move the file service refused is skipped at the stamp the refusal
+    // left, until ResetSearch or a changed file at that name, and counts 0.
     public int CheckAttachments()
     {
         int result = 0;
-        if (AttachmentFolder() is { } folder)
+        if (AttachmentFolder() is not { } folder)
+        {
+            _refusedMoves.Clear();
+            return result;
+        }
+
         {
             string emailIn = $"{UI.Engine.StartupDirectory}EmailIn\\";
             // FindFirst with faDirectory also lists directories, and CreateFile cannot open one.
-            foreach (RtlFileEntry entry in RtlHost.Files.FindEntries($"{folder}\\*.asg", attributes: DelphiFiles.faDirectory))
+            IReadOnlyList<RtlFileEntry> entries = RtlHost.Files.FindEntries($"{folder}\\*.asg", attributes: DelphiFiles.faDirectory);
+            HashSet<string> presentNames = [with(HostNameComparer.OrdinalIgnoreCase)];
+            foreach (RtlFileEntry entry in entries)
+            {
+                if ((entry.Attribute & DelphiFiles.faDirectory) == 0)
+                {
+                    _ = presentNames.Add($"{folder}\\{entry.Name}");
+                }
+            }
+
+            List<string> staleNames = [];
+            foreach (string refusedName in _refusedMoves.Keys)
+            {
+                if (!presentNames.Contains(refusedName))
+                {
+                    staleNames.Add(refusedName);
+                }
+            }
+
+            foreach (string staleName in staleNames)
+            {
+                _ = _refusedMoves.Remove(staleName);
+            }
+
+            foreach (RtlFileEntry entry in entries)
             {
                 if ((entry.Attribute & DelphiFiles.faDirectory) != 0)
                 {
@@ -71,6 +107,18 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
                 }
 
                 string name = $"{folder}\\{entry.Name}";
+                FileStamp stamp = new(Size: entry.Size, Modified: entry.Modified);
+                if (_refusedMoves.TryGetValue(name, out FileStamp refused))
+                {
+                    if (refused == stamp)
+                    {
+                        continue;
+                    }
+
+                    _ = _refusedMoves.Remove(name);
+                    _ = _reportedFailures.Remove(name);
+                }
+
                 string staged = $"{emailIn}{entry.Name}{StagingSuffix}";
                 if (RtlHost.Files.FileExists(staged))
                 {
@@ -88,7 +136,7 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
                     continue;
                 }
 
-                if (MoveAttachment(name, staged: staged) is { } destinationName)
+                if (MoveAttachment(name, staged: staged, stamp: stamp) is { } destinationName)
                 {
                     if (FoundEmailGamesList.Items.IndexOf(destinationName) == -1)
                     {
@@ -110,9 +158,10 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
     // before the staged copy takes its name, so a folder that refuses the delete leaves the file
     // where it was and nothing in EmailIn. A failed rename writes the bytes back. When that write
     // fails too, the staged copy moves to a kept name staging never uses (or stays if that rename
-    // also fails) and the player is told where it is. The name of the turn file in EmailIn is the
-    // result, or null when nothing moved.
-    private string? MoveAttachment(string name, string staged)
+    // also fails) and the player is told where it is. A refused delete, and a refused move into
+    // EmailIn that the write-back undoes, record the stamp the attachment sits at, so the next
+    // poll skips it. The name of the turn file in EmailIn is the result, or null when nothing moved.
+    private string? MoveAttachment(string name, string staged, FileStamp stamp)
     {
         IFileSystem files = RtlHost.Files;
         // A shipped file is not the player's, and the game never deletes it.
@@ -125,8 +174,15 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
             staged,
             destination: "",
             onFailure: error => LogFailureOnce(staged, error: error, location: nameof(EmailGameControl.ValidateIncomingGame)));
-        if (IsEmpty(destination) || !files.DeleteFile(name))
+        if (IsEmpty(destination))
         {
+            Discard(staged);
+            return null;
+        }
+
+        if (!files.DeleteFile(name))
+        {
+            _refusedMoves[name] = stamp;
             Discard(staged);
             return null;
         }
@@ -135,6 +191,11 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
         {
             if (Restore(name, bytes: bytes))
             {
+                if (files.LastWriteTime(name) is { } restoredModified)
+                {
+                    _refusedMoves[name] = new FileStamp(Size: bytes.Length, Modified: restoredModified);
+                }
+
                 Discard(staged);
             }
             else
