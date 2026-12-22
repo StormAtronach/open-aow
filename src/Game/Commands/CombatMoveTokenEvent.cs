@@ -486,6 +486,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 int hexX = Unit.UnitHexSprite.HexX;
                 int fUnitHexSpriteHexY = Unit.UnitHexSprite.HexY;
                 Rect r = new(Unit.UnitHexSprite.HexX, fUnitHexSpriteHexY, hexX + 1, hexY + 1);
+                GetEngine().CombatMap.UnitSelection.RemoveMoveObject(Unit.UnitHexSprite);
                 Unit.UnitHexSprite?.Dispose();
                 GetEngine().CombatMap.TriggerMapChangedEvent(r, L: 0);
                 Unit.UnitHexSprite = null;

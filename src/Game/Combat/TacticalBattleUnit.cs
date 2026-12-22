@@ -199,6 +199,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 int hexX2 = UnitHexSprite.HexX;
                 int hexY3 = UnitHexSprite.HexY;
                 Rect r = new(UnitHexSprite.HexX, hexY3, hexX2 + 1, hexY2 + 1);
+                GetEngine().CombatMap.UnitSelection.RemoveMoveObject(UnitHexSprite);
                 UnitHexSprite?.Dispose();
                 UnitHexSprite = null;
                 GetEngine().CombatMap.TriggerMapChangedEvent(r, L: 0);

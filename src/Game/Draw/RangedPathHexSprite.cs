@@ -40,6 +40,11 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
     {
         if (Selection is not null)
         {
+            if (Selection.TacticalBattleUnitHexSprite is null)
+            {
+                return;
+            }
+
             int pixelX;
             int pixelY;
             int hexX = default;

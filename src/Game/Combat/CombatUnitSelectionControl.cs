@@ -139,6 +139,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                     }
 
                                     SetCurrentMove(-1);
+                                    NormalizeSelection();
                                 }
                                 else
                                 {
@@ -146,6 +147,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                     DeleteMoveObject(index);
                                     SetCurrentMove(MoveSettingsList.GetCount() - 1);
                                     Update();
+                                    NormalizeSelection();
                                 }
                             }
                         }
@@ -204,6 +206,8 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                             SetCurrentMove(-1);
                                         }
                                     }
+
+                                    NormalizeSelection();
                                 }
                             }
                         }
@@ -685,7 +689,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
 
     // AoWTC.pas:2763
     public TacticalBattleUnitHexSprite? TacticalBattleUnitHexSprite => CurrentMove != -1
-        ? (TacticalBattleUnitHexSprite)MoveSettingsList.GetMoveSettings(CurrentMove).MoveObject
+        ? MoveSettingsList.GetMoveSettings(CurrentMove).MoveObject as TacticalBattleUnitHexSprite
         : null;
 
     // AoWTC.pas:2770
@@ -799,6 +803,11 @@ public sealed class CombatUnitSelectionControl : MoveSelector
 
         Obstacles.Clear();
         TacticalBattleUnitHexSprite? unitHexSprite = TacticalBattleUnitHexSprite;
+        if (unitHexSprite is null)
+        {
+            return;
+        }
+
         if (Creator.GetEngine().CombatMap.MapContainer.MapLevels[0].Field[X, Y].TerrainNumber != TerrainType.Border.ToOriginal())
         {
             int range;
