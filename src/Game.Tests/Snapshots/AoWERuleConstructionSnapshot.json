@@ -11159,6 +11159,8 @@
         "CombatViewer.Position": 0,
         "CombatViewer.Status": 0,
         "CombatViewer.Time": -1,
+        "CombatViewer._replaySeed": 0,
+        "CombatViewer._replayStarted": false,
         "CombatViewer._speed": 5
       }
     }
@@ -18384,6 +18386,7 @@
             },
             "RaceList.RelationOffset": 0
           },
+          "StrategicMap.ReplaySeedContinuation": false,
           "StrategicMap.RequestCombatType": false,
           "StrategicMap.SeatedPlayerChanged": null,
           "StrategicMap.SelectedArmy": {

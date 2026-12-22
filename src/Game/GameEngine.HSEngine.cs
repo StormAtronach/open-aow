@@ -8,6 +8,7 @@ using Aow.Engine.Storage;
 using Aow.Formats;
 using Aow.Formats.Tree;
 
+using Aow.Game.Draw;
 using Aow.Game.Saves;
 
 using Aow.Game.World.Map;
@@ -157,6 +158,9 @@ public partial class GameEngine : OwningNode
     // a list owns the player text. A caller that passes none still gets the first drop as the
     // located failure, and the partial map still returns.
     public virtual GameMap? CreatePreviewHsm(string fileName, GameProfile profile, ICollection<DroppedObject>? dropped = null)
+        => PresentationSeedGuard.ProtectPreview(() => CreatePreviewHsmCore(fileName, profile, dropped));
+
+    private GameMap? CreatePreviewHsmCore(string fileName, GameProfile profile, ICollection<DroppedObject>? dropped)
     {
         GameMap? result = null;
         // A refused name is opened as typed, so the preview records the same failure as a refused open.
