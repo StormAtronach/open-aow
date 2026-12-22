@@ -258,9 +258,10 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     // PlayerC.PAS:868
     public override void GameOver(PlayerId? player, GameOverStatus status)
     {
-        GetEngine().StrategicMap.LockGameOverEvent();
-        base.GameOver(player, status);
-        GetEngine().StrategicMap.UnlockGameOverEvent();
+        using (GetEngine().StrategicMap.LockGameOverEvent())
+        {
+            base.GameOver(player, status);
+        }
     }
 
     // PlayerC.PAS:842

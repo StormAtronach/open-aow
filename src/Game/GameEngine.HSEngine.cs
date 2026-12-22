@@ -55,11 +55,8 @@ public partial class GameEngine : OwningNode
             return;
         }
 
-        if (_hexSpriteMap is not null)
-        {
-            _hexSpriteMap?.Dispose();
-            SetHexSpriteMap(null);
-        }
+        // Outside the load try, so a dispose throw leaves this method. The slot is clear either way.
+        DisposeInstalledMap();
 
         try
         {
@@ -126,6 +123,29 @@ public partial class GameEngine : OwningNode
 
             Status &= ~HexSpriteEngineStatuses.LoadingHsm;
         }
+    }
+
+    // Releases the installed map. Every step runs, and the first exception reaches the caller.
+    // The slot is cleared when it still holds this map. A later load finds an empty slot and does
+    // not dispose this map again.
+    private void DisposeInstalledMap()
+    {
+        GameMap? map = _hexSpriteMap;
+        if (map is null)
+        {
+            return;
+        }
+
+        TeardownSequence teardown = new();
+        teardown.Step("dispose map", step: map.Dispose);
+        teardown.Step("clear hex slot", step: () =>
+        {
+            if (_hexSpriteMap == map)
+            {
+                SetHexSpriteMap(null);
+            }
+        });
+        teardown.Finish();
     }
 
     // The caller's list owns the player text. A null list is this load's own, and its first entry
@@ -528,12 +548,7 @@ public partial class GameEngine : OwningNode
     // closed first. Activation already ran, so a throw there never reaches this method.
     public void InstallReadMap(GameMap map)
     {
-        if (_hexSpriteMap is not null)
-        {
-            _hexSpriteMap.Dispose();
-            SetHexSpriteMap(null);
-        }
-
+        DisposeInstalledMap();
         SetHexSpriteMap(map);
         NoteInstalledGame();
         try
@@ -639,12 +654,7 @@ public partial class GameEngine : OwningNode
     // HSEngine.pas:5354
     public GameMap NewHsm(int classId)
     {
-        if (_hexSpriteMap is not null)
-        {
-            _hexSpriteMap?.Dispose();
-            SetHexSpriteMap(null);
-        }
-
+        DisposeInstalledMap();
         SetHexSpriteMap(CreateEngineObject<GameMap>(classId, owner: this));
         _hexSpriteMap.Status |= HexSpriteMapStatuses.Editting;
         ActivateEngineObject(_hexSpriteMap);

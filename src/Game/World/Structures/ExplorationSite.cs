@@ -167,39 +167,47 @@ public partial class ExplorationSite : Structure
                 if (combatType == CombatType.Fast)
                 {
                     StrategicMap combatStartMap = GetEngine().StrategicMap;
-                    combatStartMap.LockGameOverEvent();
-                    combat = combatStartMap.CreateCombat(FastBattle.ClassId);
-                    SetupCombat(combat, army: armyHexSprite);
-                    combat.LockExecuted();
-                    combat.Initialize();
-                    combat.Activate();
-                    _ = combat.Execute();
-                    combat.Deactivate();
-                    combat.Finalize();
-                    string name = GetName();
-                    combat.Logbook.FinalData.Header = $"{name} {combat.Logbook.FinalData.Header}";
-                    EventLogbook eventValueControl = null;
-                    StrategicMap eventLogMap = null;
-                    eventValue = RefCountedInitialization.Run(
-                        () => new CombatEventLog(null, holder: CreationHolder()),
-                        initialize: built =>
-                        {
-                            eventLogMap = GetEngine().StrategicMap;
-                            built.SetCombatLogbook(combat.Logbook);
-                            // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-                            eventValueControl = eventLogMap.Players.GetPlayers(player).EventLogbook;
-                        });
-                    RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+                    using (combatStartMap.LockGameOverEvent())
                     {
-                        eventValueControl.AddEvent(eventValue);
-                        if (PlayerIdExtensions.ToOriginal(eventLogMap.SeatedPlayer) == player && eventLogMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
+                        combat = combatStartMap.CreateCombat(FastBattle.ClassId);
+                        SetupCombat(combat, army: armyHexSprite);
+                        combat.LockExecuted();
+                        try
                         {
-                            _ = eventValue.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                            combat.Initialize();
+                            combat.Activate();
+                            _ = combat.Execute();
+                            combat.Deactivate();
+                            combat.Finalize();
+                            string name = GetName();
+                            combat.Logbook.FinalData.Header = $"{name} {combat.Logbook.FinalData.Header}";
+                            EventLogbook eventValueControl = null;
+                            StrategicMap eventLogMap = null;
+                            eventValue = RefCountedInitialization.Run(
+                                () => new CombatEventLog(null, holder: CreationHolder()),
+                                initialize: built =>
+                                {
+                                    eventLogMap = GetEngine().StrategicMap;
+                                    built.SetCombatLogbook(combat.Logbook);
+                                    // The log reads the day and player of its creator engine, so it lands on that engine's map too.
+                                    eventValueControl = eventLogMap.Players.GetPlayers(player).EventLogbook;
+                                });
+                            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+                            {
+                                eventValueControl.AddEvent(eventValue);
+                                if (PlayerIdExtensions.ToOriginal(eventLogMap.SeatedPlayer) == player && eventLogMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
+                                {
+                                    _ = eventValue.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                                }
+                            });
                         }
-                    });
-                    combat.UnlockExecuted();
-                    GetEngine().StrategicMap.DestroyCombat();
-                    GetEngine().StrategicMap.UnlockGameOverEvent();
+                        finally
+                        {
+                            combat.ReleaseExecutedLock();
+                        }
+
+                        GetEngine().StrategicMap.DestroyCombat();
+                    }
                 }
                 else
                 {

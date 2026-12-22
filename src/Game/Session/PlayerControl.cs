@@ -337,55 +337,55 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.Players.GetPlayers(player).GameOverStatus != status && strategicMap.Players.GetPlayers(player).Status != PlayerStatus.Terminated)
         {
-            strategicMap.LockGameOverEvent();
-            SetPlayerGameOverStatus(player, status);
-            if (status == GameOverStatus.Lost)
+            using (strategicMap.LockGameOverEvent())
             {
-                StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                if (!engineStrategicMap.AlliedVictory)
+                SetPlayerGameOverStatus(player, status);
+                if (status == GameOverStatus.Lost)
                 {
-                    if (engineStrategicMap.Players.ActivePlayers.Count == 1)
+                    StrategicMap engineStrategicMap = GetEngine().StrategicMap;
+                    if (!engineStrategicMap.AlliedVictory)
                     {
-                        GameOver(PlayerId.FromOriginal((sbyte)engineStrategicMap.Players.ActivePlayers[0]), status: GameOverStatus.Won);
+                        if (engineStrategicMap.Players.ActivePlayers.Count == 1)
+                        {
+                            GameOver(PlayerId.FromOriginal((sbyte)engineStrategicMap.Players.ActivePlayers[0]), status: GameOverStatus.Won);
+                        }
+                    }
+                    else
+                    {
+                        if (GetEngine().StrategicMap.Players.GetActivePlayersAllied())
+                        {
+                            for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+                            {
+                                if (i != PlayerIdExtensions.ToOriginal(player) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(i).GameOverStatus != GameOverStatus.Lost)
+                                {
+                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Won);
+                                }
+                            }
+                        }
                     }
                 }
                 else
                 {
-                    if (GetEngine().StrategicMap.Players.GetActivePlayersAllied())
+                    if (status == GameOverStatus.Won)
                     {
                         for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
                         {
                             if (i != PlayerIdExtensions.ToOriginal(player) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(i).GameOverStatus != GameOverStatus.Lost)
                             {
-                                SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Won);
+                                StrategicMap getDiplomaticRelationStrategicMap = GetEngine().StrategicMap;
+                                if (getDiplomaticRelationStrategicMap.Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)i)) == DiplomaticRelation.Alliance && getDiplomaticRelationStrategicMap.AlliedVictory)
+                                {
+                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Won);
+                                }
+                                else
+                                {
+                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Lost);
+                                }
                             }
                         }
                     }
                 }
             }
-            else
-            {
-                if (status == GameOverStatus.Won)
-                {
-                    for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
-                    {
-                        if (i != PlayerIdExtensions.ToOriginal(player) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(i).GameOverStatus != GameOverStatus.Lost)
-                        {
-                            StrategicMap getDiplomaticRelationStrategicMap = GetEngine().StrategicMap;
-                            if (getDiplomaticRelationStrategicMap.Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)i)) == DiplomaticRelation.Alliance && getDiplomaticRelationStrategicMap.AlliedVictory)
-                            {
-                                SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Won);
-                            }
-                            else
-                            {
-                                SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Lost);
-                            }
-                        }
-                    }
-                }
-            }
-
-            GetEngine().StrategicMap.UnlockGameOverEvent();
         }
     }
 

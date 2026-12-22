@@ -1036,7 +1036,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     // Army.PAS:790
     public void Validate()
     {
-        GetEngine().StrategicMap.LockGameOverEvent();
+        using (GetEngine().StrategicMap.LockGameOverEvent())
         using (BeginUpdate())
         {
             for (int i = Units.Count - 1; i >= 0; i--)
@@ -1063,7 +1063,6 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                 }
             }
         }
-        GetEngine().StrategicMap.UnlockGameOverEvent();
     }
 
     // Army.PAS:812
@@ -2386,8 +2385,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     public void Desert(int selection)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.LockGameOverEvent();
-        try
+        using (strategicMap.LockGameOverEvent())
         {
             DelphiList<Troop> units = [];
             int count = SelectionCount(selection);
@@ -2511,10 +2509,6 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                     armies[i].Army.SetBehavior(255, behavior: GroupBehavior.Scout);
                 }
             }
-        }
-        finally
-        {
-            strategicMap.UnlockGameOverEvent();
         }
     }
 

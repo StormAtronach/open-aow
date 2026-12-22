@@ -112,43 +112,67 @@ public class CombatMap : GameMap
     private GameEngine? _slotEngine;
 
     // AoWTC.pas:2213 around AoWHSMap.PAS:914.
+    // Every step runs, and the first exception leaves the method. The registration clear names
+    // this map, including a dispose outside the engine slot. An older map leaves a newer map in
+    // Current and in the engine slot.
     public override void Dispose()
     {
+        GameEngine? slotEngine = _slotEngine;
+        TeardownSequence teardown = new();
         while (Effects is not null && Effects.Count > 0)
         {
-            BattleEffectSprite effect = Effects[0];
-            _ = DynamicFixedVisibleHexSprite.RemoveChild(effect);
-            BattleEffectSprite effect2 = Effects[0];
-            _ = DynamicVisibleHexSprite.RemoveChild(effect2);
-            (Effects[0] as IDisposable)?.Dispose();
-            Effects.RemoveAt(0);
+            teardown.Step("remove effect fixed child", step: () =>
+            {
+                BattleEffectSprite effect = Effects[0];
+                _ = DynamicFixedVisibleHexSprite.RemoveChild(effect);
+            });
+            teardown.Step("remove effect child", step: () =>
+            {
+                BattleEffectSprite effect = Effects[0];
+                _ = DynamicVisibleHexSprite.RemoveChild(effect);
+            });
+            teardown.Step("dispose effect", step: () => (Effects[0] as IDisposable)?.Dispose());
+            teardown.Step("drop effect", step: () => Effects.RemoveAt(0));
         }
 
-        GameEngine? slotEngine = _slotEngine;
-        base.Dispose();
-        AbilityActivated = null;
+        teardown.Step("dispose base", step: DisposeBase);
+        teardown.Step("clear ability activated", step: () => AbilityActivated = null);
+        teardown.Step("clear registration", step: () => ClearCombatRegistration(slotEngine));
+        teardown.Step("dispose unit positions", step: () => UnitPositions?.Dispose());
+        teardown.Step("clear turn changed", step: () => TurnChanged = null);
+        teardown.Step("clear player changed", step: () => _playerChanged = null);
+        teardown.Step("clear seated player changed", step: () => SeatedPlayerChanged = null);
+        teardown.Step("clear battle ending", step: () => BattleEnding = null);
+        teardown.Step("clear battle started", step: () => BattleStarted = null);
+        teardown.Step("clear mouse over target", step: () => MouseOverTargetChanged = null);
+        teardown.Step("clear unit changed", step: () => UnitChanged = null);
+        teardown.Step("dispose move control", step: () => MoveControl?.Dispose());
+        teardown.Step("dispose unit selection", step: () => UnitSelection?.Dispose());
+        teardown.Step("clear effects", step: () => Effects?.Clear());
+        teardown.Step("clear walls", step: () => Walls?.Clear());
+        teardown.Step("clear flee locations", step: () => FleeLocations?.Clear());
+        teardown.Step("dispose battle ai", step: () => AI?.Dispose());
+        teardown.Step("detach owner", step: () => SetOwner(null));
+        teardown.Finish();
 
-        Current = null;
+        void DisposeBase() => base.Dispose();
+    }
+
+    // AoWTC.pas:2222. Current is the static the constructor writes, and the engine slot is the
+    // same registration. Each clear runs only when the pointer still holds this map.
+    private void ClearCombatRegistration(GameEngine? slotEngine)
+    {
+        if (Current == this)
+        {
+            Current = null;
+        }
+
         if (slotEngine?.CombatMap == this)
         {
             slotEngine.CombatMap = null;
         }
 
         _slotEngine = null;
-        UnitPositions?.Dispose();
-        TurnChanged = null;
-        _playerChanged = null;
-        SeatedPlayerChanged = null;
-        BattleEnding = null;
-        BattleStarted = null;
-        MouseOverTargetChanged = null;
-        UnitChanged = null;
-        MoveControl?.Dispose();
-        UnitSelection?.Dispose();
-        Effects?.Clear();
-        Walls?.Clear();
-        FleeLocations?.Clear();
-        AI?.Dispose();
     }
 
     // AoWTC.pas:2189

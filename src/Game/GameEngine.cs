@@ -163,7 +163,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             {
                 _hexSpriteMap.SetProgressHandler(progress);
                 HexSpriteMapClosing?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
-                _hexSpriteMap?.Dispose();
+                DisposeInstalledMap();
             }
 
             // A parked pointer and a live one both end here, and the strategic copy follows.
@@ -410,14 +410,26 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         return RegisteredTo() == name && !IsEmpty(name) && code == RegistrationCode(name);
     }
 
-    // Army.PAS:6050
+    // Army.PAS:6050. Every step runs. The slot is cleared when it still holds this campaign.
+    // The throw still reaches the caller.
     public void CloseCampaign()
     {
-        if (Campaign is not null)
+        WorldMapCampaign? campaign = Campaign;
+        if (campaign is null)
         {
-            Campaign?.Dispose();
-            Campaign = null;
+            return;
         }
+
+        TeardownSequence teardown = new();
+        teardown.Step("dispose campaign", step: campaign.Dispose);
+        teardown.Step("clear campaign", step: () =>
+        {
+            if (Campaign == campaign)
+            {
+                Campaign = null;
+            }
+        });
+        teardown.Finish();
     }
 
     // Army.PAS:6059

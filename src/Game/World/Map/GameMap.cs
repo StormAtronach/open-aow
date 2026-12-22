@@ -122,38 +122,46 @@ public partial class GameMap : OwningNode, IEngineAttachment
     }
 
     // AoWHSMap.PAS:383 around HSMAP.PAS:37.
+    // MapDestroying runs before the base dispose detaches this map. Every step still runs, and the
+    // first exception leaves the method. The owner detach is the last step, so the map leaves the
+    // child list before that exception reaches the caller.
     public override void Dispose()
     {
-        ShowingMessage = null;
-        MapChanged = null;
-        HideHexSelector();
-        _backHexSelector?.Dispose();
-        _frontHexSelector?.Dispose();
-        ScannerIconsChanged = null;
-        LockTerrainChangedEvent();
-        Status |= HexSpriteMapStatuses.Destroying;
-        Selection?.ClearSelectedHandlers();
-        Selection?.OnDeselectStore.Clear();
-        Selection?.SetControlStyle(EngineServices.Shared);
-        Selection?.UnselectAll();
-        DestroyEventsStore?.Raise(this, e: EventArgs.Empty);
-        HexSpriteChanged = null;
-        StaticVisibleHexSprite?.QuickClear();
-        DynamicVisibleHexSprite?.QuickClear();
-        StaticFixedVisibleHexSprite?.QuickClear();
-        DynamicFixedVisibleHexSprite?.QuickClear();
-        IMapRelease.WalkReleaseMapBelow(this);
-        NewFrameEventsStore?.Clear();
-        base.Dispose();
-        HexSpriteChanged = null;
-        TerrainChanged = null;
-        ViewPortChanged = null;
-        NewFrameEventsStore?.Clear();
-        Mouse?.Dispose();
-        DestroyEventsStore?.Clear();
-        UnlockTerrainChangedEvent();
-        ShowingMessage = null;
-        MapChanged = null;
+        TeardownSequence teardown = new();
+        teardown.Step("clear showing message", step: () => ShowingMessage = null);
+        teardown.Step("clear map changed", step: () => MapChanged = null);
+        teardown.Step("hide hex selector", step: HideHexSelector);
+        teardown.Step("dispose back hex selector", step: () => _backHexSelector?.Dispose());
+        teardown.Step("dispose front hex selector", step: () => _frontHexSelector?.Dispose());
+        teardown.Step("clear scanner icons", step: () => ScannerIconsChanged = null);
+        teardown.Step("lock terrain", step: LockTerrainChangedEvent);
+        teardown.Step("mark destroying", step: () => Status |= HexSpriteMapStatuses.Destroying);
+        teardown.Step("clear selected handlers", step: () => Selection?.ClearSelectedHandlers());
+        teardown.Step("clear deselect store", step: () => Selection?.OnDeselectStore.Clear());
+        teardown.Step("set selection style", step: () => Selection?.SetControlStyle(EngineServices.Shared));
+        teardown.Step("unselect all", step: () => Selection?.UnselectAll());
+        teardown.Step("raise destroy events", step: () => DestroyEventsStore?.Raise(this, e: EventArgs.Empty));
+        teardown.Step("clear hex sprite changed", step: () => HexSpriteChanged = null);
+        teardown.Step("clear static visible", step: () => StaticVisibleHexSprite?.QuickClear());
+        teardown.Step("clear dynamic visible", step: () => DynamicVisibleHexSprite?.QuickClear());
+        teardown.Step("clear static fixed visible", step: () => StaticFixedVisibleHexSprite?.QuickClear());
+        teardown.Step("clear dynamic fixed visible", step: () => DynamicFixedVisibleHexSprite?.QuickClear());
+        teardown.Step("release map", step: () => IMapRelease.WalkReleaseMapBelow(this));
+        teardown.Step("clear new frame events", step: () => NewFrameEventsStore?.Clear());
+        teardown.Step("dispose base", step: DisposeBase);
+        teardown.Step("clear hex sprite changed after dispose", step: () => HexSpriteChanged = null);
+        teardown.Step("clear terrain changed", step: () => TerrainChanged = null);
+        teardown.Step("clear view port changed", step: () => ViewPortChanged = null);
+        teardown.Step("clear new frame events after dispose", step: () => NewFrameEventsStore?.Clear());
+        teardown.Step("dispose mouse", step: () => Mouse?.Dispose());
+        teardown.Step("clear destroy events", step: () => DestroyEventsStore?.Clear());
+        teardown.Step("unlock terrain", step: UnlockTerrainChangedEvent);
+        teardown.Step("clear showing message after dispose", step: () => ShowingMessage = null);
+        teardown.Step("clear map changed after dispose", step: () => MapChanged = null);
+        teardown.Step("detach owner", step: () => SetOwner(null));
+        teardown.Finish();
+
+        void DisposeBase() => base.Dispose();
     }
 
     // HSMAP.PAS:76
