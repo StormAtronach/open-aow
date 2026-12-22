@@ -70,6 +70,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                             Update();
                             Creator.GetEngine().StrategicMap.Selection.SelectLocationHexSprite(armyHexSprite);
                             SetCurrentMove(-1);
+                            NormalizeSelection();
                         }
                         else
                         {
@@ -79,6 +80,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                             {
                                 SetCurrentMove(0);
                             }
+
+                            NormalizeSelection();
                         }
                     }
                 }
@@ -140,6 +143,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     // Army.PAS:3751
     public override void CalculateMovePath(int index, int X, int Y, int L)
     {
+        EndRoadModeIfBuilderGone();
         if (X != -1)
         {
             MoveSettings settings = MoveSettingsList.GetMoveSettings(index);
@@ -219,6 +223,27 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         UpdateSelectedUnitGraphics();
     }
 
+    // Road building ends when the builder army stops being the one current army. It
+    // never passes to another army.
+    protected override void NormalizeSelection()
+    {
+        base.NormalizeSelection();
+        EndRoadModeIfBuilderGone();
+    }
+
+    private bool IsRoadBuilderCurrent()
+        => MoveSettingsList.Count == 1 && ArmyHexSprite is not null && ArmyHexSprite.Army.Units.IndexOfId(_roadBuilderId) != -1;
+
+    // No unit change reaches this selector, so the road test also runs where road mode
+    // is used. A troop that leaves a living army ends road building there.
+    private void EndRoadModeIfBuilderGone()
+    {
+        if (_mode == SelectedArmyMode.BuildRoads && !IsRoadBuilderCurrent())
+        {
+            _mode = SelectedArmyMode.Default;
+        }
+    }
+
     // Army.PAS:3795
     public override void SelectPath(int X, int Y, int L)
     {
@@ -289,6 +314,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     // Army.PAS:3742
     public override bool ValidateSelection(MapField field)
     {
+        EndRoadModeIfBuilderGone();
         bool result = MoveSettingsList.Count > 1 ? ValidMultiMoveSelection(field) : base.ValidateSelection(field);
         if (_mode == SelectedArmyMode.BuildRoads)
         {
@@ -304,6 +330,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     // Army.PAS:3904
     public override void ExecuteMove()
     {
+        EndRoadModeIfBuilderGone();
         if (MoveSettingsList.Count == 1)
         {
             MoveSettings moveSettings = MoveSettingsList.GetMoveSettings(CurrentMove);
@@ -436,7 +463,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     }
 
     // Army.PAS:3600
-    public ArmyHexSprite? ArmyHexSprite => CurrentMove != -1 ? (ArmyHexSprite)MoveSettingsList.GetMoveSettings(CurrentMove).MoveObject : null;
+    public ArmyHexSprite? ArmyHexSprite => CurrentMove != -1 ? MoveSettingsList.GetMoveSettings(CurrentMove).MoveObject as ArmyHexSprite : null;
 
     // Army.PAS:3607
     public int Selection => CurrentMove != -1 ? MoveSettingsList.GetMoveSettings(CurrentMove).Selection.TruncateToByte() : 0;
@@ -444,6 +471,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     // Army.PAS:3614
     public void SetSelection(int selection)
     {
+        EndRoadModeIfBuilderGone();
         if (CurrentMove != -1)
         {
             selection = ArmyHexSprite.Army.ValidateMoveSelection(selection).TruncateToByte();
@@ -517,11 +545,22 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         {
             if (e.Army is not null)
             {
-                ArmyHexSprite? armyHexSprite = e.Army.GetArmyHexSprite();
-                int index = MoveSettingsList.IndexOfMoveObject(armyHexSprite);
+                // The sprite can already be off its field when the army dies, so the
+                // entry leaves by the army it holds, not by a field lookup.
+                int index = -1;
+                for (int i = 0, last = MoveSettingsList.Count - 1; i <= last; i++)
+                {
+                    if ((MoveSettingsList.GetMoveSettings(i).MoveObject as ArmyHexSprite)?.Army == e.Army)
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+
                 if (index != -1)
                 {
                     DeleteMoveObject(index);
+                    NormalizeSelection();
                 }
             }
             else
@@ -754,24 +793,28 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         if (army is Army)
         {
             ArmyHexSprite? armyHexSprite = troop.ArmyOwner.GetArmyHexSprite();
-            armyHexSprite.Army.ResetDestinationPosition();
-            if (armyHexSprite != ArmyHexSprite)
+            if (armyHexSprite is null || armyHexSprite.Army.Player != Creator.GetEngine().StrategicMap.SeatedPlayer)
             {
-                Creator.GetEngine().StrategicMap.Selection.UnselectLocation();
-                Creator.GetEngine().StrategicMap.Selection.SelectLocationHexSprite(armyHexSprite);
-                SetSelection(255);
-            }
-            else
-            {
-                DeleteMoves();
-                _ = AddMoveArmy(armyHexSprite, selection: 255);
-                CurrentMove = 0;
+                return;
             }
 
+            armyHexSprite.Army.ResetDestinationPosition();
+            DeleteMoves();
+            if (!Status.Contains(MoveSelectorStatuses.Activated))
+            {
+                ActivateMoveSelection();
+            }
+
+            _ = AddMoveArmy(armyHexSprite, selection: 255);
+            CurrentMove = 0;
+            Creator.GetEngine().StrategicMap.Selection.UnselectLocation();
+            Creator.GetEngine().StrategicMap.Selection.SelectLocationHexSprite(armyHexSprite);
+            Update();
             string selectRoadConstructionPath = AbilityRules.TranslateResourceString(Creator.GetEngine(), S: s_selectRoadConstructionPathText);
             Creator.GetEngine().StrategicMap.ShowMessage(selectRoadConstructionPath);
             _roadBuilderId = troop.UnitId;
             _mode = SelectedArmyMode.BuildRoads;
+            NormalizeSelection();
         }
     }
 

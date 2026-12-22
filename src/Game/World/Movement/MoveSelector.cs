@@ -80,6 +80,22 @@ public class MoveSelector : IDisposable
     // Structur.PAS:4138
     public virtual void SetCurrentMove(int value) => CurrentMove = value;
 
+    // One entry is the current one and no entry deactivates the selector, so the mouse
+    // capture never stays with a selector that has nothing current. A group keeps the
+    // original current state. This runs once at the end of an operation that changes
+    // the selection, never inside the list primitives.
+    protected virtual void NormalizeSelection()
+    {
+        if (MoveSettingsList.Count == 0)
+        {
+            Deactivate();
+        }
+        else if (MoveSettingsList.Count == 1 && CurrentMove != 0)
+        {
+            SetCurrentMove(0);
+        }
+    }
+
     // Structur.PAS:4200
     public virtual void SelectPath(int X, int Y, int L)
     {
@@ -346,6 +362,19 @@ public class MoveSelector : IDisposable
             {
                 SetCurrentMove(index);
             }
+        }
+    }
+
+    // An entry leaves by the sprite it holds. A removal is a complete operation, so it
+    // ends with the selection rule: a death or a leaving unit promotes a survivor or
+    // deactivates an empty selector.
+    public void RemoveMoveObject(HexSprite? objectValue)
+    {
+        int index = MoveSettingsList.IndexOfMoveObject(objectValue);
+        if (index != -1)
+        {
+            DeleteMoveObject(index);
+            NormalizeSelection();
         }
     }
 
