@@ -90,13 +90,14 @@ public sealed class Scanner(Component owner) : Control(owner)
                 _ = _mapSurface.Resize(WinWidth, WinHeight);
                 LockedSurface lockedSurface = default;
                 _ = _mapSurface.Lock(ref lockedSurface);
-                for (int x = 0, last = WinWidth / _fogImageLibrary[0].Width; x <= last; x++)
+                LibraryImage fog = ImageDraw.Required(_fogImageLibrary, index: 0);
+                int fogWidth = fog.Width;
+                int fogHeight = fog.Height;
+                for (int x = 0, last = WinWidth / fogWidth; x <= last; x++)
                 {
-                    for (int y = 0, lastY = WinHeight / _fogImageLibrary[0].Height; y <= lastY; y++)
+                    for (int y = 0, lastY = WinHeight / fogHeight; y <= lastY; y++)
                     {
-                        LibraryImage? fogImageLibraryHeight = _fogImageLibrary[0];
-                        LibraryImage? fogImageLibraryWidth = _fogImageLibrary[0];
-                        _fogImageLibrary[0].ShowClipped(x * fogImageLibraryWidth.Width, y * fogImageLibraryHeight.Height, lockedSurface);
+                        fog.ShowClipped(x * fogWidth, y * fogHeight, lockedSurface);
                     }
                 }
 
@@ -164,13 +165,14 @@ public sealed class Scanner(Component owner) : Control(owner)
                     _ = _objectSurface.Clear(Color.Lime);
                     _mapSurface = new DataSurface(WinWidth, WinHeight, lockedSurface.PixelFormatId, palette: null);
                     _ = _mapSurface.Lock(ref surfaceDescription);
-                    for (int x = 0, last = WinWidth / _fogImageLibrary[0].Width; x <= last; x++)
+                    LibraryImage fog = ImageDraw.Required(_fogImageLibrary, index: 0);
+                    int fogWidth = fog.Width;
+                    int fogHeight = fog.Height;
+                    for (int x = 0, last = WinWidth / fogWidth; x <= last; x++)
                     {
-                        for (int y = 0, lastY = WinHeight / _fogImageLibrary[0].Height; y <= lastY; y++)
+                        for (int y = 0, lastY = WinHeight / fogHeight; y <= lastY; y++)
                         {
-                            LibraryImage? fogImageLibraryHeight = _fogImageLibrary[0];
-                            LibraryImage? fogImageLibraryWidth = _fogImageLibrary[0];
-                            _fogImageLibrary[0].ShowClipped(x * fogImageLibraryWidth.Width, y * fogImageLibraryHeight.Height, lockedSurface: surfaceDescription);
+                            fog.ShowClipped(x * fogWidth, y * fogHeight, lockedSurface: surfaceDescription);
                         }
                     }
 
@@ -587,13 +589,14 @@ public sealed class Scanner(Component owner) : Control(owner)
                             int explored = GetExplored(mapX, mapY);
                             if (explored == 0)
                             {
-                                for (int tileX = WinWidth * mapX / _mapWidth / _fogImageLibrary[0].Width, last = (mapX + 1) * WinWidth / _mapWidth / _fogImageLibrary[0].Width; tileX <= last; tileX++)
+                                LibraryImage fog = ImageDraw.Required(_fogImageLibrary, index: 0);
+                                int fogWidth = fog.Width;
+                                int fogHeight = fog.Height;
+                                for (int tileX = WinWidth * mapX / _mapWidth / fogWidth, last = (mapX + 1) * WinWidth / _mapWidth / fogWidth; tileX <= last; tileX++)
                                 {
-                                    for (int tileY = ((_drawableHeight * mapY / _mapHeight) + yOffset) / _fogImageLibrary[0].Height, lastTileY = (((mapY + 1) * _drawableHeight / _mapHeight) + yOffset) / _fogImageLibrary[0].Height; tileY <= lastTileY; tileY++)
+                                    for (int tileY = ((_drawableHeight * mapY / _mapHeight) + yOffset) / fogHeight, lastTileY = (((mapY + 1) * _drawableHeight / _mapHeight) + yOffset) / fogHeight; tileY <= lastTileY; tileY++)
                                     {
-                                        LibraryImage? fogImageLibraryHeight = _fogImageLibrary[0];
-                                        LibraryImage? fogImageLibraryWidth = _fogImageLibrary[0];
-                                        _fogImageLibrary[0].ShowClipped(tileX * fogImageLibraryWidth.Width, tileY * fogImageLibraryHeight.Height, lockedSurface);
+                                        fog.ShowClipped(tileX * fogWidth, tileY * fogHeight, lockedSurface);
                                     }
                                 }
                             }
@@ -606,50 +609,50 @@ public sealed class Scanner(Component owner) : Control(owner)
                                 int imageIndex = (overlayIndex * 16) + terrain;
                                 if (terrain == 15)
                                 {
-                                    for (int tileX = WinWidth * mapX / _mapWidth / _fogImageLibrary[0].Width, last = (mapX + 1) * WinWidth / _mapWidth / _fogImageLibrary[0].Width; tileX <= last; tileX++)
+                                    LibraryImage fog = ImageDraw.Required(_fogImageLibrary, index: 0);
+                                    int fogWidth = fog.Width;
+                                    int fogHeight = fog.Height;
+                                    for (int tileX = WinWidth * mapX / _mapWidth / fogWidth, last = (mapX + 1) * WinWidth / _mapWidth / fogWidth; tileX <= last; tileX++)
                                     {
-                                        for (int tileY = ((_drawableHeight * mapY / _mapHeight) + yOffset) / _fogImageLibrary[0].Height, lastTileY = (((mapY + 1) * _drawableHeight / _mapHeight) + yOffset) / _fogImageLibrary[0].Height; tileY <= lastTileY; tileY++)
+                                        for (int tileY = ((_drawableHeight * mapY / _mapHeight) + yOffset) / fogHeight, lastTileY = (((mapY + 1) * _drawableHeight / _mapHeight) + yOffset) / fogHeight; tileY <= lastTileY; tileY++)
                                         {
-                                            LibraryImage? fogImageLibraryHeight = _fogImageLibrary[0];
-                                            LibraryImage? fogImageLibraryWidth = _fogImageLibrary[0];
-                                            _fogImageLibrary[0].ShowClipped(tileX * fogImageLibraryWidth.Width, tileY * fogImageLibraryHeight.Height, lockedSurface);
+                                            fog.ShowClipped(tileX * fogWidth, tileY * fogHeight, lockedSurface);
                                         }
                                     }
                                 }
                                 else
                                 {
-                                    if (imageIndex < _tilesImageLibrary.Count && _tilesImageLibrary[imageIndex] is not null)
+                                    if (imageIndex < _tilesImageLibrary.Count && ImageDraw.OptionalSlot(_tilesImageLibrary, index: imageIndex) is { } tileImage)
                                     {
-                                        for (int tileX = WinWidth * mapX / _mapWidth / _tilesImageLibrary[imageIndex].Width, last = (mapX + 1) * WinWidth / _mapWidth / _tilesImageLibrary[imageIndex].Width; tileX <= last; tileX++)
+                                        for (int tileX = WinWidth * mapX / _mapWidth / tileImage.Width, last = (mapX + 1) * WinWidth / _mapWidth / tileImage.Width; tileX <= last; tileX++)
                                         {
-                                            for (int tileY = ((_drawableHeight * mapY / _mapHeight) + yOffset) / _tilesImageLibrary[imageIndex].Height, lastTileY = (((mapY + 1) * _drawableHeight / _mapHeight) + yOffset) / _tilesImageLibrary[imageIndex].Height; tileY <= lastTileY; tileY++)
+                                            for (int tileY = ((_drawableHeight * mapY / _mapHeight) + yOffset) / tileImage.Height, lastTileY = (((mapY + 1) * _drawableHeight / _mapHeight) + yOffset) / tileImage.Height; tileY <= lastTileY; tileY++)
                                             {
-                                                LibraryImage? tilesImageLibraryHeight = _tilesImageLibrary[imageIndex];
-                                                LibraryImage? tilesImageLibraryWidth = _tilesImageLibrary[imageIndex];
-                                                _tilesImageLibrary[imageIndex].ShowClipped(tileX * tilesImageLibraryWidth.Width, tileY * tilesImageLibraryHeight.Height, lockedSurface);
+                                                tileImage.ShowClipped(tileX * tileImage.Width, tileY * tileImage.Height, lockedSurface);
                                             }
                                         }
                                     }
 
                                     if ((overlay is 0 or 10) && HighLights && mapY < _mapHeight - 1 && mapX > 0 && GetOverlay(mapX - 1, mapY + 1) != overlay)
                                     {
-                                        _highlightImageLibrary[1].ShowClipped(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, lockedSurface);
+                                        ImageDraw.Required(_highlightImageLibrary, index: 1).ShowClipped(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, lockedSurface);
                                     }
 
                                     if ((overlay is 0 or 10) && HighLights && mapY > 0 && mapX < _mapWidth - 1 && GetOverlay(mapX + 1, mapY - 1) != overlay)
                                     {
-                                        _highlightImageLibrary[0].ShowClipped(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, lockedSurface);
+                                        ImageDraw.Required(_highlightImageLibrary, index: 0).ShowClipped(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, lockedSurface);
                                     }
 
                                     if (explored == 2)
                                     {
-                                        for (int tileX = WinWidth * mapX / _mapWidth / _fogImageLibrary[1].Width, last = (mapX + 1) * WinWidth / _mapWidth / _fogImageLibrary[1].Width; tileX <= last; tileX++)
+                                        LibraryImage fog = ImageDraw.Required(_fogImageLibrary, index: 1);
+                                        int fogWidth = fog.Width;
+                                        int fogHeight = fog.Height;
+                                        for (int tileX = WinWidth * mapX / _mapWidth / fogWidth, last = (mapX + 1) * WinWidth / _mapWidth / fogWidth; tileX <= last; tileX++)
                                         {
-                                            for (int tileY = ((_drawableHeight * mapY / _mapHeight) + yOffset) / _fogImageLibrary[1].Height, lastTileY = (((mapY + 1) * _drawableHeight / _mapHeight) + yOffset) / _fogImageLibrary[1].Height; tileY <= lastTileY; tileY++)
+                                            for (int tileY = ((_drawableHeight * mapY / _mapHeight) + yOffset) / fogHeight, lastTileY = (((mapY + 1) * _drawableHeight / _mapHeight) + yOffset) / fogHeight; tileY <= lastTileY; tileY++)
                                             {
-                                                LibraryImage? fogImageLibraryHeight = _fogImageLibrary[1];
-                                                LibraryImage? fogImageLibraryWidth = _fogImageLibrary[1];
-                                                _fogImageLibrary[1].ShowClipped(tileX * fogImageLibraryWidth.Width, tileY * fogImageLibraryHeight.Height, lockedSurface);
+                                                fog.ShowClipped(tileX * fogWidth, tileY * fogHeight, lockedSurface);
                                             }
                                         }
                                     }
@@ -699,11 +702,9 @@ public sealed class Scanner(Component owner) : Control(owner)
                                 if (building > 0 && _buildings)
                                 {
                                     imageIndex = 7 - ((building >>> 22) & 0b0011) + (((building >>> 16) & 0b0011_1111) * 6);
-                                    if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && _objectsImageLibrary[imageIndex] is not null)
+                                    if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
                                     {
-                                        LibraryImage? objectsImageLibraryHeight = _objectsImageLibrary[imageIndex];
-                                        LibraryImage? objectsImageLibraryWidth = _objectsImageLibrary[imageIndex];
-                                        _objectsImageLibrary[imageIndex].ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectsImageLibraryWidth.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectsImageLibraryHeight.Height / 2) + yOffset, lockedSurface);
+                                        objectImage.ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectImage.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectImage.Height / 2) + yOffset, lockedSurface);
                                     }
                                 }
                                 else
@@ -711,11 +712,9 @@ public sealed class Scanner(Component owner) : Control(owner)
                                     if (natural > 0 && _naturals)
                                     {
                                         imageIndex = ((natural >>> 8) * 6) + 9;
-                                        if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && _objectsImageLibrary[imageIndex] is not null)
+                                        if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
                                         {
-                                            LibraryImage? objectsImageLibraryHeight = _objectsImageLibrary[imageIndex];
-                                            LibraryImage? objectsImageLibraryWidth = _objectsImageLibrary[imageIndex];
-                                            _objectsImageLibrary[imageIndex].ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectsImageLibraryWidth.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectsImageLibraryHeight.Height / 2) + yOffset, lockedSurface);
+                                            objectImage.ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectImage.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectImage.Height / 2) + yOffset, lockedSurface);
                                         }
                                     }
                                 }
@@ -723,11 +722,9 @@ public sealed class Scanner(Component owner) : Control(owner)
                                 if (army > 0 && _armies)
                                 {
                                     imageIndex = (army * 6) + 8;
-                                    if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && _objectsImageLibrary[imageIndex] is not null)
+                                    if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
                                     {
-                                        LibraryImage? objectsImageLibraryHeight = _objectsImageLibrary[imageIndex];
-                                        LibraryImage? objectsImageLibraryWidth = _objectsImageLibrary[imageIndex];
-                                        _objectsImageLibrary[imageIndex].ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectsImageLibraryWidth.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectsImageLibraryHeight.Height / 2) + yOffset, lockedSurface);
+                                        objectImage.ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectImage.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectImage.Height / 2) + yOffset, lockedSurface);
                                     }
                                 }
                             }

@@ -2,14 +2,12 @@
 // Translated from HSEngine.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
-
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiStrings;
-
 namespace Aow.Game.World;
 
 // a hexagon sprite drawn from a resource. FResource (the resource. until the object is linked
@@ -152,7 +150,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
         if (_resource.ImageSequenceList is null)
         {
-            _resource.ImageLibrary.Get(0).Show(pixelX - pixelXSurface - 8, pixelY - pixelYSurface, lockedSurface);
+            ImageDraw.Required(_resource.ImageLibrary, index: 0).Show(pixelX - pixelXSurface - 8, pixelY - pixelYSurface, lockedSurface);
         }
         else
         {

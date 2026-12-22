@@ -206,7 +206,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
                     else
                     {
                         int item = HexNumbers[i];
-                        ImageLibrary.Get(item).Show(xs - 8, ys, lockedSurface);
+                        ImageDraw.Required(ImageLibrary, index: item).Show(xs - 8, ys, lockedSurface);
                     }
                 }
             }

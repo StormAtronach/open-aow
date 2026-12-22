@@ -2,6 +2,7 @@
 // Translated from AoWPowerDlg.pas.
 using System.Globalization;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -10,7 +11,6 @@ using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRounding;
-
 namespace Aow.Game.UI.Dialogs;
 
 // all fields are form components, power allocation slider
@@ -96,7 +96,7 @@ public sealed partial class PowerDialog(UIContext ui) : UIModule(ui)
         int x = sender.Window.AbsoluteLeft;
         int y = sender.Window.AbsoluteTop;
         int intensity = Round((double)((100 - PowerSlider.Position) * 50) / 100);
-        UI.Graphics.MiscArt[7].ShowBlended(sender.WinLeft + x, sender.WinTop + y, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
+        ImageDraw.Required(UI.Graphics.MiscArt, index: 7).ShowBlended(sender.WinLeft + x, sender.WinTop + y, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
     }
 
     // AoWPowerDlg.pas:128
@@ -105,7 +105,7 @@ public sealed partial class PowerDialog(UIContext ui) : UIModule(ui)
         int x = sender.Window.AbsoluteLeft;
         int y = sender.Window.AbsoluteTop;
         int intensity = Round((double)(PowerSlider.Position * 50) / 100);
-        UI.Graphics.MiscArt[8].ShowBlended(sender.WinLeft + x, sender.WinTop + y, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
+        ImageDraw.Required(UI.Graphics.MiscArt, index: 8).ShowBlended(sender.WinLeft + x, sender.WinTop + y, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
     }
 
     // AoWPowerDlg.pas:141

@@ -360,10 +360,10 @@ public class Unit(CustomNode? owner) : Troop(owner)
             switch (GetRank())
             {
                 case Rank.Silver:
-                    GetEngine().GamePack.CombatImages[5].Show(X + 33, Y + 12, lockedSurface);
+                    ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 5).Show(X + 33, Y + 12, lockedSurface);
                     break;
                 case Rank.Gold:
-                    GetEngine().GamePack.CombatImages[6].Show(X + 33, Y + 12, lockedSurface);
+                    ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 6).Show(X + 33, Y + 12, lockedSurface);
                     break;
                 case Rank.None:
                 default:

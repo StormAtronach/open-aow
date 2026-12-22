@@ -2,13 +2,13 @@
 // Translated from AoWE.pas.
 
 using Aow.Formats.Tree;
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Draw;
 
 // items, generation mode
@@ -75,7 +75,7 @@ public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
         if (!GetSelected() || (StrategicMap.Current.Frame & 0b0110) != 0b0110)
         {
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-            GamePack.Current.GeneralImages[0].Show(pixelX - pixelXSurface, pixelY - pixelYSurface, lockedSurface);
+            ImageDraw.Required(GamePack.Current.GeneralImages, index: 0).Show(pixelX - pixelXSurface, pixelY - pixelYSurface, lockedSurface);
         }
     }
 

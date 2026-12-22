@@ -374,12 +374,12 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             Include(FCursorImage, -15, -20);
             if (CursorIndex != 1)
             {
-                Include(UI.Engine.GamePack.CursorImages[CursorIndex], -25, -25);
+                Include(ImageDraw.OptionalSlot(UI.Engine.GamePack.CursorImages, index: CursorIndex), -25, -25);
             }
         }
-        else if (FCursor != 1 && UI.Graphics.Cursors.ImageExist(FCursor))
+        else if (FCursor != 1)
         {
-            Include(UI.Graphics.Cursors[FCursor], -25, -25);
+            Include(ImageDraw.Optional(UI.Graphics.Cursors, index: FCursor), -25, -25);
         }
 
         rectangle = _cursorBounds;
@@ -399,7 +399,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         if (strategicMap is not null && strategicMap.Status.Contains(HexSpriteMapStatuses.Activated))
         {
             FCursorImage?.Show(x - 15, y - 20, lockedSurface: surface);
-            LibraryImage? image = CursorIndex != 1 ? UI.Engine.GamePack.CursorImages[CursorIndex] : null;
+            LibraryImage? image = CursorIndex != 1 ? ImageDraw.OptionalSlot(UI.Engine.GamePack.CursorImages, index: CursorIndex) : null;
             if (image is null)
             {
                 return;
@@ -417,9 +417,9 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             }
             image.Show(x - 25, y - 25, lockedSurface: surface);
         }
-        else if (FCursor != 1 && UI.Graphics.Cursors.ImageExist(FCursor))
+        else if (FCursor != 1 && ImageDraw.Optional(UI.Graphics.Cursors, index: FCursor) is { } drawnImage)
         {
-            UI.Graphics.Cursors[FCursor].ShowClipped(x - 25, y - 25, lockedSurface: surface);
+            drawnImage.ShowClipped(x - 25, y - 25, lockedSurface: surface);
         }
     }
 

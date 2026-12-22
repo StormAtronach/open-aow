@@ -58,7 +58,7 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
             Units.Alignment alignment = Caster.TargetUnits.GetUnit(index).GetAlignment();
             if ((int)alignment < UI.Graphics.UnitBackgrounds.Count)
             {
-                LibraryImage? image = UI.Graphics.UnitBackgrounds[(int)alignment];
+                LibraryImage? image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: (int)alignment);
                 image.ShowClipped(X + 25 - (image.Width / 2), Y + 30 - (image.Height / 2), lockedSurface: surface);
             }
 
@@ -68,7 +68,7 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
             _ = Caster.TargetUnits.GetUnit(index).Show(X - 8, Y - 4, lockedSurface: surface, info);
             if (((Caster.ValidSelection >>> index) & 1) == 0)
             {
-                LibraryImage? image = UI.Graphics.UnitBackgrounds[7];
+                LibraryImage? image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: 7);
                 image.ShowClipped(X + 25 - (image.Width / 2), Y + 30 - (image.Height / 2), lockedSurface: surface);
             }
 

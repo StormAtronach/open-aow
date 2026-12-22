@@ -51,15 +51,15 @@ public class FlagControl : ControlStyleObject
     // PlayerC.PAS:1927
     public void ShowFlag(int X, int Y, int frameOffset, byte flagId, in LockedSurface lockedSurface)
     {
-        Flags[4].Show(X, Y, lockedSurface);
+        ImageDraw.Required(Flags, index: 4).Show(X, Y, lockedSurface);
         frameOffset = (frameOffset >>> 2) % 12;
         if ((flagId & 0b0010_0000) != 0)
         {
-            Flags[frameOffset + 22].Show(X - 21, Y - 16, lockedSurface);
+            ImageDraw.Required(Flags, index: frameOffset + 22).Show(X - 21, Y - 16, lockedSurface);
         }
         else
         {
-            _raceResources.GetRaceResource(flagId & 31).ImageLibrary[frameOffset + 12].Show(X - 21, Y - 16, lockedSurface);
+            ImageDraw.Required(_raceResources.GetRaceResource(flagId & 31).ImageLibrary, index: frameOffset + 12).Show(X - 21, Y - 16, lockedSurface);
         }
     }
 
@@ -68,32 +68,32 @@ public class FlagControl : ControlStyleObject
     {
         if (showBase)
         {
-            Flags[4].Show(X, Y, lockedSurface);
+            ImageDraw.Required(Flags, index: 4).Show(X, Y, lockedSurface);
         }
 
         frameOffset = (frameOffset >>> 2) % 12;
         if ((flagId & 0b0010_0000) != 0)
         {
-            Flags[frameOffset + 22].Show(X - 21, Y - 16, lockedSurface);
+            ImageDraw.Required(Flags, index: frameOffset + 22).Show(X - 21, Y - 16, lockedSurface);
         }
         else
         {
-            _raceResources.GetRaceResource(flagId & 31).ImageLibrary[frameOffset + 12].Show(X - 21, Y - 16, lockedSurface);
+            ImageDraw.Required(_raceResources.GetRaceResource(flagId & 31).ImageLibrary, index: frameOffset + 12).Show(X - 21, Y - 16, lockedSurface);
         }
     }
 
     // PlayerC.PAS:1947
     public void ShowStructureFlag(int X, int Y, int frameOffset, byte flagId, in LockedSurface lockedSurface)
     {
-        Flags[flagId >>> 6].Show(X, Y, lockedSurface);
+        ImageDraw.Required(Flags, index: flagId >>> 6).Show(X, Y, lockedSurface);
         frameOffset = (frameOffset >>> 1) % 12;
         if ((flagId & 0b0010_0000) != 0)
         {
-            Flags[frameOffset + 10].Show(X - 21, Y - 16, lockedSurface);
+            ImageDraw.Required(Flags, index: frameOffset + 10).Show(X - 21, Y - 16, lockedSurface);
         }
         else
         {
-            _raceResources.GetRaceResource(flagId & 31).ImageLibrary[frameOffset].Show(X - 21, Y - 16, lockedSurface);
+            ImageDraw.Required(_raceResources.GetRaceResource(flagId & 31).ImageLibrary, index: frameOffset).Show(X - 21, Y - 16, lockedSurface);
         }
     }
 
@@ -102,17 +102,17 @@ public class FlagControl : ControlStyleObject
     {
         if (showBase)
         {
-            Flags[flagId >>> 6].Show(X, Y, lockedSurface);
+            ImageDraw.Required(Flags, index: flagId >>> 6).Show(X, Y, lockedSurface);
         }
 
         frameOffset = (frameOffset >>> 1) % 12;
         if ((flagId & 0b0010_0000) != 0)
         {
-            Flags[frameOffset + 10].Show(X - 21, Y - 16, lockedSurface);
+            ImageDraw.Required(Flags, index: frameOffset + 10).Show(X - 21, Y - 16, lockedSurface);
         }
         else
         {
-            _raceResources.GetRaceResource(flagId & 31).ImageLibrary[frameOffset].Show(X - 21, Y - 16, lockedSurface);
+            ImageDraw.Required(_raceResources.GetRaceResource(flagId & 31).ImageLibrary, index: frameOffset).Show(X - 21, Y - 16, lockedSurface);
         }
     }
 

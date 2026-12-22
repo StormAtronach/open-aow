@@ -135,11 +135,11 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
                     {
                         if (structure.GetSelected() && (GetEngine().StrategicMap.Frame & 0b0110) == 0b0110)
                         {
-                            sequence.ImageLibrary[image].ShowTransparent(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                            ImageDraw.Required(sequence.ImageLibrary, index: image).ShowTransparent(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
                         }
                         else
                         {
-                            sequence.ImageLibrary[image].Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                            ImageDraw.Required(sequence.ImageLibrary, index: image).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
                         }
                     }
 

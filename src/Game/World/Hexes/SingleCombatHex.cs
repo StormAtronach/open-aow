@@ -23,7 +23,7 @@ public class SingleCombatHex(CustomNode owner) : AbstractHexagon(owner)
         x = difference2;
         TacticalArithmetic.SubtractFrom(ref y, amount: pixelYSurface, procedure: "TSingleCombatHexagon.Show");
         ImageSequence? sequence = base.Resource.ImageSequenceList.GetImageSequence(0);
-        sequence.ImageLibrary.Get(sequence.ImageIndex).Show(x, y, lockedSurface);
+        ImageDraw.Required(sequence.ImageLibrary, index: sequence.ImageIndex).Show(x, y, lockedSurface);
     }
 
     // SingleCombatHex.pas:44

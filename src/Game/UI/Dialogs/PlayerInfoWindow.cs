@@ -113,23 +113,23 @@ public sealed partial class PlayerInfoWindow(UIContext ui) : UIModule(ui)
         {
             if (middleIcon == -1)
             {
-                LibraryImage? eventIcon = UI.Graphics.EventIcons[leftIcon];
-                UI.Graphics.EventIcons[leftIcon].ShowClipped(drawRectangle.Left + ((36 - eventIcon.Width) / 2), drawRectangle.Top + 1, lockedSurface);
+                LibraryImage eventIcon = ImageDraw.Required(UI.Graphics.EventIcons, index: leftIcon);
+                eventIcon.ShowClipped(drawRectangle.Left + ((36 - eventIcon.Width) / 2), drawRectangle.Top + 1, lockedSurface);
             }
             else
             {
-                UI.Graphics.EventIcons[leftIcon].ShowClipped(drawRectangle.Left, drawRectangle.Top + 1, lockedSurface);
+                ImageDraw.Required(UI.Graphics.EventIcons, index: leftIcon).ShowClipped(drawRectangle.Left, drawRectangle.Top + 1, lockedSurface);
             }
         }
 
         if (middleIcon > -1)
         {
-            UI.Graphics.EventIcons[middleIcon].ShowClipped(drawRectangle.Left + 12, drawRectangle.Top + 1, lockedSurface);
+            ImageDraw.Required(UI.Graphics.EventIcons, index: middleIcon).ShowClipped(drawRectangle.Left + 12, drawRectangle.Top + 1, lockedSurface);
         }
 
         if (rightIcon > -1)
         {
-            UI.Graphics.EventIcons[rightIcon].ShowClipped(drawRectangle.Left + 24, drawRectangle.Top + 1, lockedSurface);
+            ImageDraw.Required(UI.Graphics.EventIcons, index: rightIcon).ShowClipped(drawRectangle.Left + 24, drawRectangle.Top + 1, lockedSurface);
         }
     }
 

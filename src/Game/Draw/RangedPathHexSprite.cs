@@ -71,7 +71,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                     int sum2 = TacticalArithmetic.Add(difference4, right: 2, procedure: "TRangedPathHS.Show");
                     int difference2 = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TRangedPathHS.Show");
                     int difference3 = TacticalArithmetic.Subtract(difference2, right: 8, procedure: "TRangedPathHS.Show");
-                    _targetImages[2].Show(difference3, sum2, lockedSurface);
+                    ImageDraw.Required(_targetImages, index: 2).Show(difference3, sum2, lockedSurface);
                 }
             }
 
@@ -127,7 +127,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                                 int difference10 = TacticalArithmetic.Subtract(sum4, right: pixelYSurface, procedure: "TRangedPathHS.Show");
                                 int difference8 = TacticalArithmetic.Subtract(pixelX, right: 8, procedure: "TRangedPathHS.Show");
                                 int difference9 = TacticalArithmetic.Subtract(difference8, right: pixelXSurface, procedure: "TRangedPathHS.Show");
-                                _targetImages[0].ShowClipped(difference9, difference10, lockedSurface);
+                                ImageDraw.Required(_targetImages, index: 0).ShowClipped(difference9, difference10, lockedSurface);
                             }
                         }
 
@@ -206,7 +206,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                                                 int difference15 = TacticalArithmetic.Subtract(sum5, right: pixelYSurface, procedure: "TRangedPathHS.Show");
                                                 int difference13 = TacticalArithmetic.Subtract(pixelX, right: 8, procedure: "TRangedPathHS.Show");
                                                 int difference14 = TacticalArithmetic.Subtract(difference13, right: pixelXSurface, procedure: "TRangedPathHS.Show");
-                                                _targetImages[0].ShowClipped(difference14, difference15, lockedSurface);
+                                                ImageDraw.Required(_targetImages, index: 0).ShowClipped(difference14, difference15, lockedSurface);
                                             }
                                         }
 
@@ -233,7 +233,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                                                 int difference20 = TacticalArithmetic.Subtract(sum6, right: pixelYSurface, procedure: "TRangedPathHS.Show");
                                                 int difference18 = TacticalArithmetic.Subtract(pixelX, right: 8, procedure: "TRangedPathHS.Show");
                                                 int difference19 = TacticalArithmetic.Subtract(difference18, right: pixelXSurface, procedure: "TRangedPathHS.Show");
-                                                _targetImages[0].ShowClipped(difference19, difference20, lockedSurface);
+                                                ImageDraw.Required(_targetImages, index: 0).ShowClipped(difference19, difference20, lockedSurface);
                                             }
                                         }
 
@@ -250,7 +250,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                                         int difference26 = TacticalArithmetic.Subtract(difference25, right: pixelXSurface, procedure: "TRangedPathHS.Show");
                                         int horizontal4 = difference26;
                                         int frame4 = _frame + 3;
-                                        _miscellaneousImages[frame4].ShowClipped(horizontal4, vertical4, lockedSurface);
+                                        ImageDraw.Required(_miscellaneousImages, index: frame4).ShowClipped(horizontal4, vertical4, lockedSurface);
                                         break;
                                 }
 
@@ -267,7 +267,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                                 int difference32 = TacticalArithmetic.Subtract(difference31, right: pixelXSurface, procedure: "TRangedPathHS.Show");
                                 int horizontal6 = difference32;
                                 int frame6 = _frame + 3;
-                                _miscellaneousImages[frame6].ShowClipped(horizontal6, vertical6, lockedSurface);
+                                ImageDraw.Required(_miscellaneousImages, index: frame6).ShowClipped(horizontal6, vertical6, lockedSurface);
                                 break;
                         }
 
@@ -281,7 +281,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                     Point3D? rangedPathX = Selection.RangedPath[i];
                     int difference35 = TacticalArithmetic.Subtract(rangedPathY.Y, right: pixelYSurface, procedure: "TRangedPathHS.Show");
                     int difference34 = TacticalArithmetic.Subtract(rangedPathX.X, right: pixelXSurface, procedure: "TRangedPathHS.Show");
-                    _miscellaneousImages[2].Show(difference34, difference35, lockedSurface);
+                    ImageDraw.Required(_miscellaneousImages, index: 2).Show(difference34, difference35, lockedSurface);
                 }
 
                 int difference36 = TacticalArithmetic.Subtract(Selection.RangedPath.Count, right: 1, procedure: "TRangedPathHS.Show");
@@ -294,7 +294,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                     int difference39 = TacticalArithmetic.Subtract(difference38, right: 8, procedure: "TRangedPathHS.Show");
                     int difference40 = TacticalArithmetic.Subtract(difference39, right: pixelYSurface, procedure: "TRangedPathHS.Show");
                     int difference37 = TacticalArithmetic.Subtract(rangedPathX.X, right: pixelXSurface, procedure: "TRangedPathHS.Show");
-                    _miscellaneousImages[0].Show(difference37, difference40, lockedSurface);
+                    ImageDraw.Required(_miscellaneousImages, index: 0).Show(difference37, difference40, lockedSurface);
                 }
 
                 int difference41 = TacticalArithmetic.Subtract(Selection.Obstacles.Count, right: 1, procedure: "TRangedPathHS.Show");
@@ -309,7 +309,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                     int difference43 = TacticalArithmetic.Subtract(sum8, right: pixelYSurface, procedure: "TRangedPathHS.Show");
                     int sum7 = TacticalArithmetic.Add(pixelX, right: 5, procedure: "TRangedPathHS.Show");
                     int difference42 = TacticalArithmetic.Subtract(sum7, right: pixelXSurface, procedure: "TRangedPathHS.Show");
-                    _miscellaneousImages[1].Show(difference42, difference43, lockedSurface);
+                    ImageDraw.Required(_miscellaneousImages, index: 1).Show(difference42, difference43, lockedSurface);
                     GetEngine().CombatFont.Color = Color.Black;
                     RangedObstacle? obstacle3 = Selection.Obstacles[i];
                     int sum10 = TacticalArithmetic.Add(pixelY, right: 12, procedure: "TRangedPathHS.Show");

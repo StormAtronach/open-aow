@@ -70,34 +70,34 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                 {
                     if (shadow)
                     {
-                        if (sequence.ImageLibrary.ImageExist(frame))
+                        if (ImageDraw.Optional(sequence.ImageLibrary, index: frame) is { } drawnImage)
                         {
                             Point3D point = Path[Frame];
                             Point3D fPathItem = Path[Frame];
                             Point3D xyz = Path[Frame];
-                            sequence.ImageLibrary[frame].ShowBlended(xyz.X + (lockedSurfaceValue.Width * X / 100) + sequence.OffsetX, point.Y + (lockedSurfaceValue.Height * Y / 100) + sequence.OffsetY - fPathItem.Z, lockedSurface: lockedSurfaceValue, table: GraphicsState.ShadowBlendTable.LookupTables[brightness]);
+                            drawnImage.ShowBlended(xyz.X + (lockedSurfaceValue.Width * X / 100) + sequence.OffsetX, point.Y + (lockedSurfaceValue.Height * Y / 100) + sequence.OffsetY - fPathItem.Z, lockedSurface: lockedSurfaceValue, table: GraphicsState.ShadowBlendTable.LookupTables[brightness]);
                         }
                     }
                     else
                     {
                         if (inverse)
                         {
-                            if (sequence.ImageLibrary.ImageExist(frame))
+                            if (ImageDraw.Optional(sequence.ImageLibrary, index: frame) is { } drawnImage)
                             {
                                 Point3D item = Path[Frame];
                                 Point3D fPathItem = Path[Frame];
                                 Point3D item2 = Path[Frame];
-                                sequence.ImageLibrary[frame].ShowBlended(item2.X + (lockedSurfaceValue.Width * X / 100) + sequence.OffsetX, item.Y + (lockedSurfaceValue.Height * Y / 100) + sequence.OffsetY - fPathItem.Z, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[100 - brightness]);
+                                drawnImage.ShowBlended(item2.X + (lockedSurfaceValue.Width * X / 100) + sequence.OffsetX, item.Y + (lockedSurfaceValue.Height * Y / 100) + sequence.OffsetY - fPathItem.Z, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[100 - brightness]);
                             }
                         }
                         else
                         {
-                            if (sequence.ImageLibrary.ImageExist(frame))
+                            if (ImageDraw.Optional(sequence.ImageLibrary, index: frame) is { } drawnImage)
                             {
                                 Point3D item = Path[Frame];
                                 Point3D fPathItem = Path[Frame];
                                 Point3D item2 = Path[Frame];
-                                sequence.ImageLibrary[frame].ShowBlended(item2.X + (lockedSurfaceValue.Width * X / 100) + sequence.OffsetX, item.Y + (lockedSurfaceValue.Height * Y / 100) + sequence.OffsetY - fPathItem.Z, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[brightness]);
+                                drawnImage.ShowBlended(item2.X + (lockedSurfaceValue.Width * X / 100) + sequence.OffsetX, item.Y + (lockedSurfaceValue.Height * Y / 100) + sequence.OffsetY - fPathItem.Z, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[brightness]);
                             }
                         }
                     }
@@ -133,22 +133,22 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
                 {
                     if (shadow)
                     {
-                        if (sequence.ImageLibrary.ImageExist(frame))
+                        if (ImageDraw.Optional(sequence.ImageLibrary, index: frame) is { } drawnImage)
                         {
                             Point3D item = Path[Frame];
                             Point3D fPathItem = Path[Frame];
                             Point3D item2 = Path[Frame];
-                            sequence.ImageLibrary[frame].ShowBlended(item2.X + sequence.OffsetX - pixelXSurface, item.Y + sequence.OffsetY - fPathItem.Z - pixelYSurface, lockedSurface: lockedSurfaceValue, table: GraphicsState.ShadowBlendTable.LookupTables[brightness]);
+                            drawnImage.ShowBlended(item2.X + sequence.OffsetX - pixelXSurface, item.Y + sequence.OffsetY - fPathItem.Z - pixelYSurface, lockedSurface: lockedSurfaceValue, table: GraphicsState.ShadowBlendTable.LookupTables[brightness]);
                         }
                     }
                     else
                     {
-                        if (sequence.ImageLibrary.ImageExist(frame))
+                        if (ImageDraw.Optional(sequence.ImageLibrary, index: frame) is { } drawnImage)
                         {
                             Point3D item = Path[Frame];
                             Point3D fPathItem = Path[Frame];
                             Point3D item2 = Path[Frame];
-                            sequence.ImageLibrary[frame].ShowBlended(item2.X + sequence.OffsetX - pixelXSurface, item.Y + sequence.OffsetY - fPathItem.Z - pixelYSurface, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[brightness]);
+                            drawnImage.ShowBlended(item2.X + sequence.OffsetX - pixelXSurface, item.Y + sequence.OffsetY - fPathItem.Z - pixelYSurface, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[brightness]);
                         }
                     }
                 }

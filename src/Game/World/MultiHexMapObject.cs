@@ -1,16 +1,13 @@
 #nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine;
-
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-
 namespace Aow.Game.World;
 
 // a map object that covers the hexagons of its terrain list around its main hexagon. FXhx, FYhx
@@ -103,7 +100,7 @@ public class MultiHexMapObject(CustomNode? owner) : MapObject(owner)
         {
             // The offsets live on the multi-hex resource. Another resource throws, as the old cast did.
             MultiHexMapObjectResource placed = GetResource<MultiHexMapObjectResource>();
-            Resource.ImageLibrary.Get(0).Show(pixelX - pixelXSurface + placed.ImageOffsetX, pixelY - pixelYSurface + placed.ImageOffsetY, lockedSurface);
+            ImageDraw.Required(Resource.ImageLibrary, index: 0).Show(pixelX - pixelXSurface + placed.ImageOffsetX, pixelY - pixelYSurface + placed.ImageOffsetY, lockedSurface);
         }
         else
         {

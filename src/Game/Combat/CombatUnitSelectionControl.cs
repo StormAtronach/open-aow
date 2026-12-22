@@ -671,7 +671,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                     HexGeometry.CenterHexNumberToHex(MoveSettingsList.GetMoveSettings(0).Path[1].Location.X, path.Location.Y, hexNumber: i, ref x, ref y);
                     HexGeometry.HexToPixel(x, y, out int pixelX, out int pixelY);
                     CombatMap combatMap = Creator.GetEngine().CombatMap;
-                    TargetImages[0].Show(pixelX - combatMap.ViewPixelX - 8, pixelY - combatMap.ViewPixelY + 2, lockedSurface: surface);
+                    ImageDraw.Required(TargetImages, index: 0).Show(pixelX - combatMap.ViewPixelX - 8, pixelY - combatMap.ViewPixelY + 2, lockedSurface: surface);
                 }
             }
         }

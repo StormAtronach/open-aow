@@ -45,7 +45,7 @@ public sealed class TacticalBattleOozeHexSprite(CustomNode owner) : SingleHexSpr
             int frame = sequence.GetUnloopedFrameIndex(FrameFixtureInputs.PhaseModulo(divisor: sequence.TotalSequenceFrames, instance: this));
             if (frame != -1)
             {
-                sequence.ImageLibrary[frame].Show(pixelXSurface, pixelYSurface, lockedSurface);
+                ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(pixelXSurface, pixelYSurface, lockedSurface);
             }
 
             sequence = sequence.Next;

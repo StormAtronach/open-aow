@@ -48,7 +48,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
             LibraryImage? image;
             if ((byte)alignment < UI.Graphics.UnitBackgrounds.Count)
             {
-                image = UI.Graphics.UnitBackgrounds[(int)alignment];
+                image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: (int)alignment);
                 image.ShowClipped(X + 25 - (image.Width / 2), Y + 30 - (image.Height / 2), lockedSurface);
             }
 
@@ -58,7 +58,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
             _ = u.Show(X - 8, Y - 5, lockedSurface, info);
             if (((_event.Trainable >>> index) & 1) == 0)
             {
-                image = UI.Graphics.UnitBackgrounds[7];
+                image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: 7);
                 image.ShowClipped(X + 25 - (image.Width / 2), Y + 30 - (image.Height / 2), lockedSurface);
             }
 

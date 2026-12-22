@@ -193,7 +193,7 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
             int index = sequence.GetFrameIndex(1, offset: 0);
             if (index != -1)
             {
-                sequence.ImageLibrary[index].Show(X, Y, lockedSurface);
+                ImageDraw.Required(sequence.ImageLibrary, index: index).Show(X, Y, lockedSurface);
             }
 
             sequence = sequence.Next;

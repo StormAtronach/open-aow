@@ -52,60 +52,50 @@ public sealed partial class InterfaceImageLibrary(Component? owner) : ImageLibra
 
         int clipBottom = area.Top + area.Height > lockedSurface.ClipRectangle.Bottom ? lockedSurface.ClipRectangle.Bottom : area.Top + area.Height;
 
+        LibraryImage topLeft = ImageDraw.Required(this, index: index);
+        LibraryImage topEdge = ImageDraw.Required(this, index: index + 1);
+        LibraryImage topRight = ImageDraw.Required(this, index: index + 2);
+        LibraryImage leftEdge = ImageDraw.Required(this, index: index + 3);
+        LibraryImage rightEdge = ImageDraw.Required(this, index: index + 4);
+        LibraryImage bottomLeft = ImageDraw.Required(this, index: index + 5);
+        LibraryImage bottomEdge = ImageDraw.Required(this, index: index + 6);
+        LibraryImage bottomRight = ImageDraw.Required(this, index: index + 7);
         Rect rectangle = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
         lockedSurface.ClipRectangle = rectangle;
-        this[index].ShowClipped(area.Left, area.Top, lockedSurface);
-        LibraryImage? libraryImage = this[index + 5];
-        this[index + 5].ShowClipped(area.Left, area.Top + area.Height - libraryImage.Height, lockedSurface);
-        LibraryImage? item = this[index + 4];
-        if (area.Left + area.Width - item.Width < oldClip.Right)
+        topLeft.ShowClipped(area.Left, area.Top, lockedSurface);
+        bottomLeft.ShowClipped(area.Left, area.Top + area.Height - bottomLeft.Height, lockedSurface);
+        if (area.Left + area.Width - rightEdge.Width < oldClip.Right)
         {
-            LibraryImage? item3 = this[index + 4];
             Rect clipRectangle = lockedSurface.ClipRectangle;
-            clipRectangle.Right = area.Left + area.Width - item3.Width;
+            clipRectangle.Right = area.Left + area.Width - rightEdge.Width;
             lockedSurface.ClipRectangle = clipRectangle;
         }
 
-        for (int i = 0, last = (area.Width - this[index].Width - this[index + 2].Width) / this[index + 1].Width; i <= last; i++)
+        for (int i = 0, last = (area.Width - topLeft.Width - topRight.Width) / topEdge.Width; i <= last; i++)
         {
-            LibraryImage? item3 = this[index];
-            LibraryImage? item4 = this[index + 1];
-            this[index + 1].ShowClipped(area.Left + item3.Width + (item4.Width * i), area.Top, lockedSurface);
-            LibraryImage? item5 = this[index + 5];
-            LibraryImage? item6 = this[index + 6];
-            LibraryImage? item7 = this[index + 6];
-            this[index + 6].ShowClipped(area.Left + item5.Width + (item6.Width * i), area.Top + area.Height - item7.Height, lockedSurface);
+            topEdge.ShowClipped(area.Left + topLeft.Width + (topEdge.Width * i), area.Top, lockedSurface);
+            bottomEdge.ShowClipped(area.Left + bottomLeft.Width + (bottomEdge.Width * i), area.Top + area.Height - bottomEdge.Height, lockedSurface);
         }
 
         Rect rectangle2 = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
         lockedSurface.ClipRectangle = rectangle2;
-        LibraryImage? item8 = this[index + 6];
-        if (area.Top + area.Height - item8.Height < oldClip.Bottom)
+        if (area.Top + area.Height - bottomEdge.Height < oldClip.Bottom)
         {
-            LibraryImage? item3 = this[index + 6];
             Rect clipRectangle2 = lockedSurface.ClipRectangle;
-            clipRectangle2.Bottom = area.Top + area.Height - item3.Height;
+            clipRectangle2.Bottom = area.Top + area.Height - bottomEdge.Height;
             lockedSurface.ClipRectangle = clipRectangle2;
         }
 
-        for (int i = 0, last = (area.Height - this[index].Height - this[index + 5].Height) / this[index + 3].Height; i <= last; i++)
+        for (int i = 0, last = (area.Height - topLeft.Height - bottomLeft.Height) / leftEdge.Height; i <= last; i++)
         {
-            LibraryImage? item3 = this[index];
-            LibraryImage? item4 = this[index + 3];
-            this[index + 3].ShowClipped(area.Left, area.Top + item3.Height + (item4.Height * i), lockedSurface);
-            LibraryImage? item5 = this[index + 2];
-            LibraryImage? item6 = this[index + 4];
-            LibraryImage? item7 = this[index + 4];
-            this[index + 4].ShowClipped(area.Left + area.Width - item7.Width, area.Top + item5.Height + (item6.Height * i), lockedSurface);
+            leftEdge.ShowClipped(area.Left, area.Top + topLeft.Height + (leftEdge.Height * i), lockedSurface);
+            rightEdge.ShowClipped(area.Left + area.Width - rightEdge.Width, area.Top + topRight.Height + (rightEdge.Height * i), lockedSurface);
         }
 
         Rect rectangle3 = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
         lockedSurface.ClipRectangle = rectangle3;
-        LibraryImage? item9 = this[index + 2];
-        this[index + 2].ShowClipped(area.Left + area.Width - item9.Width, area.Top, lockedSurface);
-        LibraryImage? item10 = this[index + 7];
-        LibraryImage? item11 = this[index + 7];
-        this[index + 7].ShowClipped(area.Left + area.Width - item11.Width, area.Top + area.Height - item10.Height, lockedSurface);
+        topRight.ShowClipped(area.Left + area.Width - topRight.Width, area.Top, lockedSurface);
+        bottomRight.ShowClipped(area.Left + area.Width - bottomRight.Width, area.Top + area.Height - bottomRight.Height, lockedSurface);
         lockedSurface.ClipRectangle = oldClip;
     }
 
@@ -134,13 +124,14 @@ public sealed partial class InterfaceImageLibrary(Component? owner) : ImageLibra
             lockedSurface.ClipRectangle = clipRectangle2;
         }
 
-        for (int j = 0, last = area.Height / this[index].Height; j <= last; j++)
+        LibraryImage tile = ImageDraw.Required(this, index: index);
+        int tileWidth = tile.Width;
+        int tileHeight = tile.Height;
+        for (int j = 0, last = area.Height / tileHeight; j <= last; j++)
         {
-            for (int i = 0, lastI = area.Width / this[index].Width; i <= lastI; i++)
+            for (int i = 0, lastI = area.Width / tileWidth; i <= lastI; i++)
             {
-                LibraryImage? libraryImage = this[index];
-                LibraryImage? item = this[index];
-                this[index].ShowClipped(area.Left + (item.Width * i), area.Top + (libraryImage.Height * j), lockedSurface);
+                tile.ShowClipped(area.Left + (tileWidth * i), area.Top + (tileHeight * j), lockedSurface);
             }
         }
 
@@ -158,7 +149,7 @@ public sealed partial class InterfaceImageLibrary(Component? owner) : ImageLibra
 
         Rect rectangle = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
         lockedSurface.ClipRectangle = rectangle;
-        this[index].ShowClipped(area.Left, area.Top, lockedSurface);
+        ImageDraw.Required(this, index: index).ShowClipped(area.Left, area.Top, lockedSurface);
         lockedSurface.ClipRectangle = oldClip;
     }
 
@@ -174,27 +165,25 @@ public sealed partial class InterfaceImageLibrary(Component? owner) : ImageLibra
 
         Rect rectangle = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
         lockedSurface.ClipRectangle = rectangle;
-        this[index].ShowClipped(area.Left, area.Top, lockedSurface);
-        LibraryImage? libraryImage = this[index + 2];
-        if (area.Left + area.Width - libraryImage.Width < oldClip.Right)
+        LibraryImage leftEnd = ImageDraw.Required(this, index: index);
+        LibraryImage middle = ImageDraw.Required(this, index: index + 1);
+        LibraryImage rightEnd = ImageDraw.Required(this, index: index + 2);
+        leftEnd.ShowClipped(area.Left, area.Top, lockedSurface);
+        if (area.Left + area.Width - rightEnd.Width < oldClip.Right)
         {
-            LibraryImage? item = this[index + 2];
             Rect clipRectangle = lockedSurface.ClipRectangle;
-            clipRectangle.Right = area.Left + area.Width - item.Width;
+            clipRectangle.Right = area.Left + area.Width - rightEnd.Width;
             lockedSurface.ClipRectangle = clipRectangle;
         }
 
-        for (int i = 0, last = (area.Width - this[index].Width - this[index + 2].Width) / this[index + 1].Width; i <= last; i++)
+        for (int i = 0, last = (area.Width - leftEnd.Width - rightEnd.Width) / middle.Width; i <= last; i++)
         {
-            LibraryImage? item2 = this[index];
-            LibraryImage? item3 = this[index + 1];
-            this[index + 1].ShowClipped(area.Left + item2.Width + (item3.Width * i), area.Top, lockedSurface);
+            middle.ShowClipped(area.Left + leftEnd.Width + (middle.Width * i), area.Top, lockedSurface);
         }
 
         Rect rectangle2 = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
         lockedSurface.ClipRectangle = rectangle2;
-        LibraryImage? item4 = this[index + 2];
-        this[index + 2].ShowClipped(area.Left + area.Width - item4.Width, area.Top, lockedSurface);
+        rightEnd.ShowClipped(area.Left + area.Width - rightEnd.Width, area.Top, lockedSurface);
         lockedSurface.ClipRectangle = oldClip;
     }
 
@@ -210,27 +199,25 @@ public sealed partial class InterfaceImageLibrary(Component? owner) : ImageLibra
 
         Rect rectangle = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
         lockedSurface.ClipRectangle = rectangle;
-        this[index].ShowClipped(area.Left, area.Top, lockedSurface);
-        LibraryImage? libraryImage = this[index + 2];
-        if (area.Top + area.Height - libraryImage.Height < oldClip.Bottom)
+        LibraryImage topEnd = ImageDraw.Required(this, index: index);
+        LibraryImage middle = ImageDraw.Required(this, index: index + 1);
+        LibraryImage bottomEnd = ImageDraw.Required(this, index: index + 2);
+        topEnd.ShowClipped(area.Left, area.Top, lockedSurface);
+        if (area.Top + area.Height - bottomEnd.Height < oldClip.Bottom)
         {
-            LibraryImage? item = this[index + 2];
             Rect clipRectangle = lockedSurface.ClipRectangle;
-            clipRectangle.Bottom = area.Top + area.Height - item.Height;
+            clipRectangle.Bottom = area.Top + area.Height - bottomEnd.Height;
             lockedSurface.ClipRectangle = clipRectangle;
         }
 
-        for (int i = 0, last = (area.Height - this[index].Height - this[index + 2].Height) / this[index + 1].Height; i <= last; i++)
+        for (int i = 0, last = (area.Height - topEnd.Height - bottomEnd.Height) / middle.Height; i <= last; i++)
         {
-            LibraryImage? item2 = this[index];
-            LibraryImage? item3 = this[index + 1];
-            this[index + 1].ShowClipped(area.Left, area.Top + item2.Height + (item3.Height * i), lockedSurface);
+            middle.ShowClipped(area.Left, area.Top + topEnd.Height + (middle.Height * i), lockedSurface);
         }
 
         Rect rectangle2 = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
         lockedSurface.ClipRectangle = rectangle2;
-        LibraryImage? item4 = this[index + 2];
-        this[index + 2].ShowClipped(area.Left, area.Top + area.Height - item4.Height, lockedSurface);
+        bottomEnd.ShowClipped(area.Left, area.Top + area.Height - bottomEnd.Height, lockedSurface);
         lockedSurface.ClipRectangle = oldClip;
     }
 }

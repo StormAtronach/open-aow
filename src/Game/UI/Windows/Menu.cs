@@ -179,35 +179,30 @@ public partial class Menu : GenericWindow
     {
         if (ItemHeight == 0)
         {
-            ItemHeight = ImageLibraryFrame[ImageLibraryIndexFrame + 3].Height;
+            ItemHeight = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3).Height;
         }
 
         if (WinHeight == 0)
         {
-            LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame];
-            LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame + 7];
+            LibraryImage menuTop = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+            LibraryImage menuCap = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 7);
             int count = Items.Count;
-            SetWinHeightWithoutInvalidate(imageLibraryFrame.Height + imageLibraryFrameHeight.Height + (count * ItemHeight));
+            SetWinHeightWithoutInvalidate(menuTop.Height + menuCap.Height + (count * ItemHeight));
         }
 
-        LibraryImage? imageLibraryFrameWidth = ImageLibraryFrame[ImageLibraryIndexFrame];
-        LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
-        if (imageLibraryFrameWidth.Width + imageLibraryFrame2.Width > WinWidth)
+        LibraryImage corner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+        LibraryImage topRight = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 2);
+        if (corner.Width + topRight.Width > WinWidth)
         {
-            LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame];
-            LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
-            SetWinWidthWithoutInvalidate(imageLibraryFrame.Width + imageLibraryFrame3.Width);
+            SetWinWidthWithoutInvalidate(corner.Width + topRight.Width);
         }
 
-        LibraryImage? imageLibraryFrame4 = ImageLibraryFrame[ImageLibraryIndexFrame];
         int fItemsCount = Items.Count;
-        LibraryImage? imageLibraryFrame5 = ImageLibraryFrame[ImageLibraryIndexFrame + 5];
-        if (imageLibraryFrame4.Height + (fItemsCount * ItemHeight) + imageLibraryFrame5.Height > WinHeight)
+        LibraryImage bottomLeft = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 5);
+        if (corner.Height + (fItemsCount * ItemHeight) + bottomLeft.Height > WinHeight)
         {
-            LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame];
             int count = Items.Count;
-            LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame + 5];
-            SetWinHeightWithoutInvalidate(imageLibraryFrame.Height + (count * ItemHeight) + imageLibraryFrameHeight.Height);
+            SetWinHeightWithoutInvalidate(corner.Height + (count * ItemHeight) + bottomLeft.Height);
         }
 
         if (WindowManager is not null && _ownerMenuBar is not null)
@@ -256,12 +251,14 @@ public partial class Menu : GenericWindow
 
         if (Masked)
         {
-            FrameLeft = ImageLibraryFrame[ImageLibraryIndexFrame + 3].Width;
-            LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
-            FrameRight = WinWidth - imageLibraryFrame.Width;
-            FrameTop = ImageLibraryFrame[ImageLibraryIndexFrame + 1].Height;
-            LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame + 6];
-            FrameBottom = WinHeight - imageLibraryFrameHeight.Height;
+            LibraryImage leftEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
+            LibraryImage rightEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 4);
+            LibraryImage topEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
+            LibraryImage bottomEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
+            FrameLeft = leftEdge.Width;
+            FrameRight = WinWidth - rightEdge.Width;
+            FrameTop = topEdge.Height;
+            FrameBottom = WinHeight - bottomEdge.Height;
         }
 
         if (DoubleBuffered && BackSurface is not null)
@@ -310,10 +307,10 @@ public partial class Menu : GenericWindow
                         m = SubMenus[i];
                         if (m.OwnerItem == Highlighted)
                         {
-                            LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
-                            m.SetWinLeft(WinLeft + WinWidth - imageLibraryFrame.Width);
-                            LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame];
-                            m.SetWinTop(WinTop + imageLibraryFrameHeight.Height + (ItemHeight * Highlighted));
+                            LibraryImage frameRight = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 2);
+                            m.SetWinLeft(WinLeft + WinWidth - frameRight.Width);
+                            LibraryImage frameCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+                            m.SetWinTop(WinTop + frameCorner.Height + (ItemHeight * Highlighted));
                             m.SetVisible(true);
                             _subMenuItem = Highlighted;
                         }
@@ -440,13 +437,12 @@ public partial class Menu : GenericWindow
             {
                 SizedRectangle rectangle = new(WinLeft, WinTop, WinWidth, WinHeight);
                 ImageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
-                LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 6];
-                LibraryImage? imageLibraryFrameWidth = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
-                LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                LibraryImage? imageLibraryFrame4 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                SizedRectangle rectangle2 = new(WinLeft + imageLibraryFrame4.Width, WinTop + imageLibraryFrame3.Height, WinWidth - imageLibraryFrameWidth.Width - imageLibraryFrame2.Width, WinHeight - imageLibraryFrameHeight.Height - imageLibraryFrame.Height);
+                LibraryImage topEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
+                LibraryImage bottomEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
+                LibraryImage leftEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
+                LibraryImage rightEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 4);
+                LibraryImage frameCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+                SizedRectangle rectangle2 = new(WinLeft + leftEdge.Width, WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
                 ImageLibraryTexture.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
                 base.Font.Color = Color;
                 Rect oldClip = lockedSurface.ClipRectangle;
@@ -454,12 +450,10 @@ public partial class Menu : GenericWindow
                 {
                     for (int i = 0, last = Items.Count - 1; i <= last; i++)
                     {
-                        LibraryImage? imageLibraryFrame5 = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
-                        if (WinLeft + WinWidth - imageLibraryFrame5.Width < oldClip.Right)
+                        if (WinLeft + WinWidth - rightEdge.Width < oldClip.Right)
                         {
-                            LibraryImage? imageLibraryFrame6 = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
                             Rect clipRectangle = lockedSurface.ClipRectangle;
-                            clipRectangle.Right = WinLeft + WinWidth - imageLibraryFrame6.Width;
+                            clipRectangle.Right = WinLeft + WinWidth - rightEdge.Width;
                             lockedSurface.ClipRectangle = clipRectangle;
                         }
 
@@ -468,11 +462,7 @@ public partial class Menu : GenericWindow
                             if (i == Highlighted)
                             {
                                 base.Font.Color = SelectedColor;
-                                LibraryImage? imageLibraryFrame6 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                                LibraryImage? imageLibraryFrame7 = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
-                                LibraryImage? imageLibraryFrame8 = ImageLibraryFrame[ImageLibraryIndexFrame];
-                                LibraryImage? imageLibraryFrame9 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                                SizedRectangle rectangle3 = new(WinLeft + imageLibraryFrame9.Width, WinTop + imageLibraryFrame8.Height + (ItemHeight * i), WinWidth - imageLibraryFrame6.Width - imageLibraryFrame7.Width, ItemHeight);
+                                SizedRectangle rectangle3 = new(WinLeft + leftEdge.Width, WinTop + frameCorner.Height + (ItemHeight * i), WinWidth - leftEdge.Width - rightEdge.Width, ItemHeight);
                                 _imageLibraryTextureSelected.DrawTiled(_imageLibraryIndexTSelected, area: rectangle3, ref lockedSurface);
                             }
                             else
@@ -481,16 +471,9 @@ public partial class Menu : GenericWindow
                             }
 
                             string item = Items[i];
-                            LibraryImage? filFrameItem = ImageLibraryFrame[ImageLibraryIndexFrame];
-                            LibraryImage? imageLibraryFrameWidth2 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                            base.Font.SetText(WinLeft + BorderWidth + imageLibraryFrameWidth2.Width, WinTop + BorderHeight + filFrameItem.Height + (ItemHeight * i), text: item, lockedSurface);
+                            base.Font.SetText(WinLeft + BorderWidth + leftEdge.Width, WinTop + BorderHeight + frameCorner.Height + (ItemHeight * i), text: item, lockedSurface);
                             int drawItem = i;
-                            LibraryImage? imageLibraryFrameHeight2 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                            LibraryImage? imageLibraryFrameHeight3 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                            LibraryImage? imageLibraryFrameHeight4 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                            LibraryImage? imageLibraryFrameHeight5 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                            LibraryImage? imageLibraryFrameWidth3 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                            Rect drawItemRectangle = new(WinLeft + imageLibraryFrameWidth3.Width, WinTop + imageLibraryFrameHeight4.Height + (imageLibraryFrameHeight5.Height * i), WinLeft + WinWidth, WinTop + imageLibraryFrameHeight2.Height + (imageLibraryFrameHeight3.Height * (i + 1)));
+                            Rect drawItemRectangle = new(WinLeft + leftEdge.Width, WinTop + topEdge.Height + (leftEdge.Height * i), WinLeft + WinWidth, WinTop + topEdge.Height + (leftEdge.Height * (i + 1)));
                             if (ItemDrawn is not null)
                             {
                                 DrawItemEventArgs e = new()
@@ -567,10 +550,10 @@ public partial class Menu : GenericWindow
 
                             if (m.OwnerItem == Highlighted && !m.Handled)
                             {
-                                LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
-                                m.SetWinLeft(WinLeft + WinWidth - imageLibraryFrame.Width);
-                                LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame];
-                                m.SetWinTop(WinTop + imageLibraryFrameHeight.Height + (ItemHeight * Highlighted));
+                                LibraryImage frameRight = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 2);
+                                m.SetWinLeft(WinLeft + WinWidth - frameRight.Width);
+                                LibraryImage frameCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+                                m.SetWinTop(WinTop + frameCorner.Height + (ItemHeight * Highlighted));
                                 m.SetVisible(true);
                                 show = true;
                                 Redraw = true;
@@ -680,32 +663,28 @@ public partial class Menu : GenericWindow
 
             Handled = true;
             i = -1;
-            LibraryImage? imageLibraryFrameWidth = ImageLibraryFrame[ImageLibraryIndexFrame];
-            bool condition = X > WinLeft + imageLibraryFrameWidth.Width - 1;
+            LibraryImage frameCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+            bool condition = X > WinLeft + frameCorner.Width - 1;
             if (condition)
             {
-                LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 7];
-                condition = X < WinLeft + WinWidth - imageLibraryFrame.Width;
+                condition = X < WinLeft + WinWidth - ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 7).Width;
             }
 
             bool test = condition;
             if (test)
             {
-                LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame];
-                test = Y > WinTop + imageLibraryFrame.Height - 1;
+                test = Y > WinTop + frameCorner.Height - 1;
             }
 
             bool passed = test;
             if (passed)
             {
-                LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 7];
-                passed = Y < WinTop + WinHeight - imageLibraryFrame.Height;
+                passed = Y < WinTop + WinHeight - ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 7).Height;
             }
 
             if (passed)
             {
-                LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame];
-                i = (Y - WinTop - imageLibraryFrame.Height) / ItemHeight;
+                i = (Y - WinTop - frameCorner.Height) / ItemHeight;
                 RaiseMouseMove(shift, X, Y);
             }
 

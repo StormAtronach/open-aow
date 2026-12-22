@@ -1,16 +1,15 @@
 #nullable disable warnings
 // Translated from AoWEmailGameSettingsDlg.pas.
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiStrings;
 using static Aow.Rtl.IntegerObjects;
-
 namespace Aow.Game.UI.Dialogs;
 
 // editable email address list. setup control
@@ -114,7 +113,7 @@ public sealed partial class EmailGameSettingsDialog(UIContext ui) : UIModule(ui)
             object? objectValue = EmailAddresses.Objects[i];
             RaceResource? r = UI.Engine.GamePack.RaceResources.GetRaceResource(ObjectToInt(objectValue));
             _ = r.AddRef();
-            r.ImageLibrary[38].Show(panel.AbsoluteLeft, panel.AbsoluteTop, lockedSurface);
+            ImageDraw.Required(r.ImageLibrary, index: 38).Show(panel.AbsoluteLeft, panel.AbsoluteTop, lockedSurface);
             _ = r.Release();
         }
     }

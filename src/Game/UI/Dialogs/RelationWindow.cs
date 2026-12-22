@@ -1,21 +1,16 @@
 #nullable disable warnings
 // Translated from AoWRelations.pas.
 using System.Globalization;
-
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.Events;
-
 using Aow.Game.Magic.Abilities;
-
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
 using Aow.Graphics;
-
 using Aow.Rtl;
-
 namespace Aow.Game.UI.Dialogs;
 
 // diplomatic actions, player indices, race indices, controls
@@ -686,7 +681,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             StrategicMap strategicMap = UI.Engine.StrategicMap;
             if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).GetFirstDaySeen(PlayerId.FromOriginal(player2)) == -1)
             {
-                UI.Graphics.RelationWindow[28].ShowClipped(component.WinLeft, component.WinTop, lockedSurface: surface);
+                ImageDraw.Required(UI.Graphics.RelationWindow, index: 28).ShowClipped(component.WinLeft, component.WinTop, lockedSurface: surface);
             }
             else
             {
@@ -695,7 +690,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             }
 
             Player? player = UI.Engine.StrategicMap.Players.GetPlayers(player2);
-            UI.Graphics.RelationWindow[player.PlayerRace + 16].ShowClipped(component.WinLeft, component.WinTop, lockedSurface: surface);
+            ImageDraw.Required(UI.Graphics.RelationWindow, index: player.PlayerRace + 16).ShowClipped(component.WinLeft, component.WinTop, lockedSurface: surface);
         }
     }
 
@@ -744,8 +739,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
                         {
                             DiplomaticRelation relation = strategicMap.Players.GetDiplomaticRelation(SelectedPlayer, otherPlayer: PlayerId.FromOriginal((sbyte)player));
                             int image = relation != DiplomaticRelation.Unknown ? (int)relation + 8 : 50;
-
-                            UI.Graphics.RelationWindow[image].Show(component.WinLeft, component.WinTop + 8, lockedSurface: surface);
+                            ImageDraw.Required(UI.Graphics.RelationWindow, index: image).Show(component.WinLeft, component.WinTop + 8, lockedSurface: surface);
                         }
                     }
                 }
@@ -756,7 +750,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
                 if (engineStrategicMap.Players.GetPlayers(engineStrategicMap.SeatedPlayer).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)player)) != -1)
                 {
                     Status playerRelation = engineStrategicMap.Races.GetRace(SelectedRace).GetPlayerRelation(PlayerId.FromOriginal((sbyte)player));
-                    UI.Graphics.RelationWindow[(int)playerRelation + 11].ShowClipped(component.WinLeft, component.WinTop + 8, lockedSurface: surface);
+                    ImageDraw.Required(UI.Graphics.RelationWindow, index: (int)playerRelation + 11).ShowClipped(component.WinLeft, component.WinTop + 8, lockedSurface: surface);
                 }
             }
         }
@@ -773,7 +767,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             {
                 int raceIndex = Races[slot - 20];
                 Status playerRelation = strategicMap.Races.GetRace(raceIndex).GetPlayerRelation(SelectedPlayer);
-                UI.Graphics.RelationWindow[(int)playerRelation + 11].ShowClipped(s.WinLeft, s.WinTop + 15, lockedSurface: surface);
+                ImageDraw.Required(UI.Graphics.RelationWindow, index: (int)playerRelation + 11).ShowClipped(s.WinLeft, s.WinTop + 15, lockedSurface: surface);
             }
         }
     }
@@ -846,7 +840,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
     }
 
     // AoWRelations.pas:763
-    public void PlyrGlowDraw(LockedSurface surface) => UI.Graphics.RelationWindow[44].ShowBlended(PlayerGlow.WinLeft, PlayerGlow.WinTop, lockedSurface: surface, table: GraphicsState.IntensityBlendTable.LookupTables[_glowIntensity]);
+    public void PlyrGlowDraw(LockedSurface surface) => ImageDraw.Required(UI.Graphics.RelationWindow, index: 44).ShowBlended(PlayerGlow.WinLeft, PlayerGlow.WinTop, lockedSurface: surface, table: GraphicsState.IntensityBlendTable.LookupTables[_glowIntensity]);
 
     // AoWRelations.pas:768
     public void FaceFrPreDraw(LockedSurface surface)

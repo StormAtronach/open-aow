@@ -2,12 +2,12 @@
 // Translated from Storms.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-
 namespace Aow.Game.Draw.Animations;
 
 // player
@@ -45,7 +45,7 @@ public class Storm(CustomNode owner) : Animation(owner)
         hexNumber = HexGeometry.HexNumberToRadius(hexNumber);
         int intensity = (Math.Abs(((StrategicMap.Current.Frame + hexNumber) % 9) - 4) * 20) + 20;
         BlendTable lookupTable = GraphicsState.IntensityBlendTable.GetLookupTables(intensity);
-        selection.ImageLibrary[0].ShowBlended(xs - 8, ys, lockedSurface, table: lookupTable);
+        ImageDraw.Required(selection.ImageLibrary, index: 0).ShowBlended(xs - 8, ys, lockedSurface, table: lookupTable);
     }
 
     // Storms.pas:242

@@ -90,17 +90,16 @@ public sealed class StartMenu(Component? owner) : Menu(owner)
                 {
                     Rect oldClip = lockedSurface.ClipRectangle;
                     Font.Color = Color;
-                    ImageLibraryWholeMenu[Highlighted + 1].ShowClipped(0, 0, lockedSurface);
+                    ImageDraw.Required(ImageLibraryWholeMenu, index: Highlighted + 1).ShowClipped(0, 0, lockedSurface);
                     for (int i = 0, last = Items.Count - 1; i <= last; i++)
                     {
                         if (Items.Count > 0)
                         {
-                            LibraryImage? imageLibraryFrameWidth = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
-                            if (WinLeft + WinWidth - imageLibraryFrameWidth.Width < oldClip.Right)
+                            LibraryImage frameRight = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 2);
+                            if (WinLeft + WinWidth - frameRight.Width < oldClip.Right)
                             {
-                                LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
                                 Rect clipRectangle = lockedSurface.ClipRectangle;
-                                clipRectangle.Right = WinLeft + WinWidth - imageLibraryFrame.Width;
+                                clipRectangle.Right = WinLeft + WinWidth - frameRight.Width;
                                 lockedSurface.ClipRectangle = clipRectangle;
                             }
 
@@ -110,19 +109,17 @@ public sealed class StartMenu(Component? owner) : Menu(owner)
                             }
 
                             string item = Items[i];
-                            LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame];
-                            LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                            Font.SetText(WinLeft + BorderWidth + imageLibraryFrame2.Width, WinTop + BorderHeight + imageLibraryFrameHeight.Height + (ItemHeight * i), text: item, lockedSurface);
+                            LibraryImage frameCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+                            LibraryImage frameLeft = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
+                            Font.SetText(WinLeft + BorderWidth + frameLeft.Width, WinTop + BorderHeight + frameCorner.Height + (ItemHeight * i), text: item, lockedSurface);
                             if (i == Highlighted)
                             {
                                 Font.Color = Color;
                             }
 
                             int drawItem = i;
-                            LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                            LibraryImage? imageLibraryFrame4 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                            LibraryImage? imageLibraryFrame5 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                            Rect drawItemRectangle = new(WinLeft + imageLibraryFrame5.Width, WinTop + imageLibraryFrame4.Height + (ItemHeight * i), WinLeft + WinWidth, WinTop + imageLibraryFrame3.Height + ((i + 1) * ItemHeight));
+                            LibraryImage frameTop = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
+                            Rect drawItemRectangle = new(WinLeft + frameLeft.Width, WinTop + frameTop.Height + (ItemHeight * i), WinLeft + WinWidth, WinTop + frameTop.Height + ((i + 1) * ItemHeight));
                             RaiseDrawItem(drawRectangle: drawItemRectangle, drawItem: drawItem, lockedSurface: ref lockedSurface);
 
                             lockedSurface.ClipRectangle = oldClip;
@@ -145,11 +142,10 @@ public sealed class StartMenu(Component? owner) : Menu(owner)
     {
         if (Valid)
         {
-            LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame + 6];
-            SetWinHeightWithoutInvalidate(WinHeight - imageLibraryFrameHeight.Height);
+            LibraryImage frameBottom = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
+            SetWinHeightWithoutInvalidate(WinHeight - frameBottom.Height);
             base.CheckMouseDown(button, shift, X, Y);
-            LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 6];
-            SetWinHeightWithoutInvalidate(WinHeight + imageLibraryFrame.Height);
+            SetWinHeightWithoutInvalidate(WinHeight + frameBottom.Height);
         }
     }
 

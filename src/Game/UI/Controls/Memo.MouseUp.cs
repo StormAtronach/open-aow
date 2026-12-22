@@ -1,4 +1,5 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
+using Aow.Game.Draw.Images;
 using Aow.Rtl;
 
 namespace Aow.Game.UI.Controls;
@@ -24,9 +25,12 @@ public sealed partial class Memo
             int left, top, bottom;
             if (!NoFrame)
             {
-                left = Window.AbsoluteLeft + WinLeft + _imageLibraryFrame[_imageLibraryIndexFrame + 3].Width - 1;
-                top = Window.AbsoluteTop + WinTop + BorderHeight + _imageLibraryFrame[_imageLibraryIndexFrame + 1].Height - 1;
-                bottom = Window.AbsoluteTop + WinTop + WinHeight - _imageLibraryFrame[_imageLibraryIndexFrame + 6].Height;
+                LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3);
+                LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
+                LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
+                left = Window.AbsoluteLeft + WinLeft + leftEdge.Width - 1;
+                top = Window.AbsoluteTop + WinTop + BorderHeight + topEdge.Height - 1;
+                bottom = Window.AbsoluteTop + WinTop + WinHeight - bottomEdge.Height;
             }
             else
             {

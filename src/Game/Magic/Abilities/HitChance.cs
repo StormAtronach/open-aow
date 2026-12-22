@@ -1,11 +1,10 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Magic.Abilities;
 
 internal static class HitChance
@@ -58,7 +57,7 @@ internal static class HitChance
         LockedSurface lockedSurface;
         lockedSurface = surface;
         GamePack gamePack = engine.GamePack;
-        gamePack.CombatImages[0].Show(x + 20, y + 54, lockedSurface);
+        ImageDraw.Required(gamePack.CombatImages, index: 0).Show(x + 20, y + 54, lockedSurface);
         Rect clipRectangle = lockedSurface.ClipRectangle;
         clipRectangle.Right = x + 20 + ((percent + 3) / 4);
         lockedSurface.ClipRectangle = clipRectangle;
@@ -68,7 +67,6 @@ internal static class HitChance
             clipRectangle2.Right = surface.ClipRectangle.Right;
             lockedSurface.ClipRectangle = clipRectangle2;
         }
-
-        gamePack.CombatImages[1].Show(x + 20, y + 54, lockedSurface);
+        ImageDraw.Required(gamePack.CombatImages, index: 1).Show(x + 20, y + 54, lockedSurface);
     }
 }

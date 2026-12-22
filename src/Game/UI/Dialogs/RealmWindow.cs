@@ -318,7 +318,7 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
             if ((int)u.GetAlignment() < UI.Graphics.UnitBackgrounds.Count)
             {
                 Units.Alignment alignment = u.GetAlignment();
-                LibraryImage? unitBackground = UI.Graphics.UnitBackgrounds[(int)alignment];
+                LibraryImage? unitBackground = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: (int)alignment);
                 unitBackground.ShowClipped(drawRectangle.Left - ((unitBackground.Width - (drawRectangle.Right - drawRectangle.Left)) / 2), drawRectangle.Top - ((unitBackground.Height - (drawRectangle.Bottom - drawRectangle.Top - 10)) / 2), lockedSurface);
             }
 
@@ -355,13 +355,17 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         switch (IsEmpty(text) ? (byte)0 : Cp1252.Byte(text[0]))
         {
             case 49:
-                LibraryImage? listBoxIcon = UI.Graphics.ListIcons[7];
-                UI.Graphics.ListIcons[7].ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
-                break;
+                {
+                    LibraryImage listBoxIcon = ImageDraw.Required(UI.Graphics.ListIcons, index: 7);
+                    listBoxIcon.ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
+                    break;
+                }
             case 50:
-                LibraryImage? listBoxIconWidth = UI.Graphics.ListIcons[8];
-                UI.Graphics.ListIcons[8].ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIconWidth.Width / 2), drawRectangle.Top, lockedSurface);
-                break;
+                {
+                    LibraryImage listBoxIcon = ImageDraw.Required(UI.Graphics.ListIcons, index: 8);
+                    listBoxIcon.ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
+                    break;
+                }
             default:
                 break;
         }
@@ -424,8 +428,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     {
         string text = CityMoraleList.Items[drawItem];
         int icon = (IsEmpty(text) ? (byte)0 : Cp1252.Byte(text[0])) - 48;
-        LibraryImage? listBoxIcon = UI.Graphics.ListIcons[icon + 9];
-        UI.Graphics.ListIcons[icon + 9].ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
+        LibraryImage listBoxIcon = ImageDraw.Required(UI.Graphics.ListIcons, index: icon + 9);
+        listBoxIcon.ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
     }
 
     // AoWRealm.pas:457
@@ -576,8 +580,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         int icon = IsEmpty(text) ? 0 : Cp1252.Byte(text[0]);
         if (icon != 45)
         {
-            LibraryImage? listBoxIcon = UI.Graphics.ListIcons[icon - 23];
-            UI.Graphics.ListIcons[icon - 23].ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
+            LibraryImage listBoxIcon = ImageDraw.Required(UI.Graphics.ListIcons, index: icon - 23);
+            listBoxIcon.ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
         }
     }
 
@@ -593,8 +597,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     {
         string text = CityRelationList.Items[drawItem];
         int icon = (IsEmpty(text) ? (byte)0 : Cp1252.Byte(text[0])) - 48;
-        LibraryImage? listBoxIcon = UI.Graphics.ListIcons[icon + 14];
-        UI.Graphics.ListIcons[icon + 14].ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
+        LibraryImage listBoxIcon = ImageDraw.Required(UI.Graphics.ListIcons, index: icon + 14);
+        listBoxIcon.ShowClipped(drawRectangle.Left + ((drawRectangle.Right - drawRectangle.Left) / 2) - (listBoxIcon.Width / 2), drawRectangle.Top, lockedSurface);
     }
 
     // AoWRealm.pas:592

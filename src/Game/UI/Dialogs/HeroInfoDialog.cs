@@ -59,7 +59,7 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
             Units.Alignment alignment = _armyInfo.ArmyView.Units.GetUnit(index).GetAlignment();
             if ((int)alignment < UI.Graphics.UnitBackgrounds.Count)
             {
-                LibraryImage? image = UI.Graphics.UnitBackgrounds[(int)alignment];
+                LibraryImage? image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: (int)alignment);
                 image.ShowClipped(x - (image.Width / 2), y - (image.Height / 2), lockedSurface: surface);
             }
 
@@ -69,7 +69,7 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
             _ = _armyInfo.ArmyView.Units.GetUnit(index).Show(x - 33, y - 35, lockedSurface: surface, info);
             if (((_armyInfo.Selection >>> index) & 1) == 0)
             {
-                LibraryImage? image = UI.Graphics.UnitBackgrounds[7];
+                LibraryImage? image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: 7);
                 image.ShowClipped(x - (image.Width / 2), y - (image.Height / 2), lockedSurface: surface);
             }
 

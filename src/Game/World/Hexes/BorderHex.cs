@@ -2,9 +2,8 @@
 // Translated from BorderHx.pas and AoWHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
-
 namespace Aow.Game.World.Hexes;
 
 // { The BorderHx unit of HSEPack.dpl: the border hexagon (TBorderHexagon, ClassID $20557) drawn at
@@ -44,7 +43,7 @@ public class BorderHex(CustomNode owner) : AbstractBorderHexagon(owner)
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        ((MapObject)this).Resource.ImageLibrary[0].Show(pixelX - pixelXSurface - 8, pixelY - pixelYSurface, lockedSurface);
+        ImageDraw.Required(((MapObject)this).Resource.ImageLibrary, index: 0).Show(pixelX - pixelXSurface - 8, pixelY - pixelYSurface, lockedSurface);
     }
 
     // BorderHx.pas:72

@@ -23,11 +23,10 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
         int frame = FrameCounter % _stormImages.Count;
         int hexY = HexY;
         HexGeometry.HexToPixel(HexX, hexY, out int x, out int y);
-        LibraryImage? stormImageWidth = _stormImages[frame];
-        x = x - (stormImageWidth.Width >>> 1) + 10;
-        LibraryImage? stormImageHeight = _stormImages[frame];
-        y = y - (stormImageHeight.Height >>> 1) - 42;
-        _stormImages[frame].Show(x - pixelXSurface, y - pixelYSurface, lockedSurface);
+        LibraryImage stormImage = ImageDraw.Required(_stormImages, index: frame);
+        x = x - (stormImage.Width >>> 1) + 10;
+        y = y - (stormImage.Height >>> 1) - 42;
+        stormImage.Show(x - pixelXSurface, y - pixelYSurface, lockedSurface);
     }
 
     // Storms.pas:358
@@ -60,10 +59,11 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
             _stormImages.LoadDiscardableImageData();
         }
 
-        r.Left = -(_stormImages[0].Width >>> 1);
-        r.Right = _stormImages[0].Width >>> 1;
-        r.Top = -(_stormImages[0].Height >>> 1);
-        r.Bottom = _stormImages[0].Height >>> 1;
+        LibraryImage stormImage = ImageDraw.Required(_stormImages, index: 0);
+        r.Left = -(stormImage.Width >>> 1);
+        r.Right = stormImage.Width >>> 1;
+        r.Top = -(stormImage.Height >>> 1);
+        r.Bottom = stormImage.Height >>> 1;
         SetDimensions(r);
         _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, X, Y, L, radius: 4);
         if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(X, Y, L, radius: 4))

@@ -23,15 +23,13 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         int frame = FrameCounter % _stormImages.Count;
-        if (_stormImages[frame] is not null)
+        if (ImageDraw.OptionalSlot(_stormImages, index: frame) is { } stormImage)
         {
             int hexY = HexY;
             HexGeometry.HexToPixel(HexX, hexY, out int x, out int y);
-            LibraryImage? stormImageWidth = _stormImages[frame];
-            x = x - (stormImageWidth.Width >>> 1) + 20;
-            LibraryImage? stormImageHeight = _stormImages[frame];
-            y = y - stormImageHeight.Height + 32 + 40;
-            _stormImages[frame].Show(x - pixelXSurface, y - pixelYSurface, lockedSurface);
+            x = x - (stormImage.Width >>> 1) + 20;
+            y = y - stormImage.Height + 32 + 40;
+            stormImage.Show(x - pixelXSurface, y - pixelYSurface, lockedSurface);
         }
     }
 
@@ -64,9 +62,10 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
             _stormImages.LoadDiscardableImageData();
         }
 
-        r.Left = -(_stormImages[0].Width >>> 1);
-        r.Right = _stormImages[0].Width >>> 1;
-        r.Top = -_stormImages[0].Height + 32;
+        LibraryImage stormImage = ImageDraw.Required(_stormImages, index: 0);
+        r.Left = -(stormImage.Width >>> 1);
+        r.Right = stormImage.Width >>> 1;
+        r.Top = -stormImage.Height + 32;
         r.Bottom = 32;
         SetDimensions(r);
         _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, X, Y, L, radius: 2);

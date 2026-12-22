@@ -72,7 +72,7 @@ public class HexagonResource : AbstractHexagonResource
     // Hexagon.pas:141
     public void Show(int pixelX, int pixelY, in LockedSurface lockedSurface, Hex hex)
     {
-        ImageLibrary[0].Show(pixelX, pixelY, lockedSurface);
+        ImageDraw.Required(ImageLibrary, index: 0).Show(pixelX, pixelY, lockedSurface);
         if ((hex.TransitionSides & 0b0111) != 0)
         {
             int sides = hex.TransitionSides;
@@ -80,11 +80,11 @@ public class HexagonResource : AbstractHexagonResource
             {
                 if ((sides & 0b0001_0000) != 0)
                 {
-                    TransitionLibrary[hex.Transitions[1]].Show(pixelX - 6, pixelY - 9 - 32, lockedSurface);
+                    ImageDraw.Required(TransitionLibrary, index: hex.Transitions[1]).Show(pixelX - 6, pixelY - 9 - 32, lockedSurface);
                 }
                 else
                 {
-                    TransitionLibrary[hex.Transitions[1]].Show(pixelX - 6, pixelY - 9, lockedSurface);
+                    ImageDraw.Required(TransitionLibrary, index: hex.Transitions[1]).Show(pixelX - 6, pixelY - 9, lockedSurface);
                 }
             }
 
@@ -92,11 +92,11 @@ public class HexagonResource : AbstractHexagonResource
             {
                 if ((sides & 0b1000) != 0)
                 {
-                    TransitionLibrary[hex.Transitions[0]].Show(pixelX - 6 - 32, pixelY - 9 - 16, lockedSurface);
+                    ImageDraw.Required(TransitionLibrary, index: hex.Transitions[0]).Show(pixelX - 6 - 32, pixelY - 9 - 16, lockedSurface);
                 }
                 else
                 {
-                    TransitionLibrary[hex.Transitions[0]].Show(pixelX - 6, pixelY - 9, lockedSurface);
+                    ImageDraw.Required(TransitionLibrary, index: hex.Transitions[0]).Show(pixelX - 6, pixelY - 9, lockedSurface);
                 }
             }
 
@@ -104,11 +104,11 @@ public class HexagonResource : AbstractHexagonResource
             {
                 if ((sides & 0b0010_0000) != 0)
                 {
-                    TransitionLibrary[hex.Transitions[2]].Show(pixelX - 6 + 32, pixelY - 9 - 16, lockedSurface);
+                    ImageDraw.Required(TransitionLibrary, index: hex.Transitions[2]).Show(pixelX - 6 + 32, pixelY - 9 - 16, lockedSurface);
                 }
                 else
                 {
-                    TransitionLibrary[hex.Transitions[2]].Show(pixelX - 6, pixelY - 9, lockedSurface);
+                    ImageDraw.Required(TransitionLibrary, index: hex.Transitions[2]).Show(pixelX - 6, pixelY - 9, lockedSurface);
                 }
             }
         }

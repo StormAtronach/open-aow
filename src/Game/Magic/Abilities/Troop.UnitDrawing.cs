@@ -30,7 +30,7 @@ public partial class Troop
                     frame = sequence.GetUnloopedFrameIndex(info.Frame);
                     if (frame >= 0)
                     {
-                        sequence.ImageLibrary[frame].Show(X + sequence.OffsetX + 16, Y + sequence.OffsetY + 20, lockedSurface);
+                        ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(X + sequence.OffsetX + 16, Y + sequence.OffsetY + 20, lockedSurface);
                     }
                     else
                     {
@@ -47,7 +47,7 @@ public partial class Troop
                     frame = sequence.GetFrameIndex(info.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                     if (frame >= 0)
                     {
-                        sequence.ImageLibrary[frame].Show(X + sequence.OffsetX + 16, Y + sequence.OffsetY + 20, lockedSurface);
+                        ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(X + sequence.OffsetX + 16, Y + sequence.OffsetY + 20, lockedSurface);
                     }
 
                     result = 1;
@@ -59,7 +59,7 @@ public partial class Troop
                     frame = sequence.GetFrameIndex(info.Frame, offset: 0);
                     if (frame >= 0)
                     {
-                        sequence.ImageLibrary[frame].Show(X + sequence.OffsetX + 16, Y + sequence.OffsetY + 20, lockedSurface);
+                        ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(X + sequence.OffsetX + 16, Y + sequence.OffsetY + 20, lockedSurface);
                     }
 
                     sequence = sequence.Next;
@@ -121,7 +121,7 @@ public partial class Troop
         {
             if (GetHitPoints() == 0)
             {
-                GetEngine().GamePack.CombatImages[4].Show(X + 18, Y + 10, lockedSurface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 4).Show(X + 18, Y + 10, lockedSurface);
             }
 
             if (GetAbilityEnabled(AbilityId.Seduced))

@@ -66,48 +66,39 @@ public sealed class Frame(Component? owner) : Control(owner)
         {
             case FrameType.FilledBox:
             case FrameType.HollowBox:
-                LibraryImage? imageLibraryFrameHeight = _imageLibraryFrame[_imageLibraryIndexFrame];
-                LibraryImage? imageLibraryFrame = _imageLibraryFrame[_imageLibraryIndexFrame + 5];
-                if (imageLibraryFrameHeight.Height + imageLibraryFrame.Height > WinHeight)
+                LibraryImage frameTop = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame);
+                LibraryImage frameBottom = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 5);
+                if (frameTop.Height + frameBottom.Height > WinHeight)
                 {
-                    LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[_imageLibraryIndexFrame];
-                    LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[_imageLibraryIndexFrame + 5];
-                    SetWinHeightWithoutInvalidate(imageLibraryFrame2.Height + imageLibraryFrame3.Height);
+                    SetWinHeightWithoutInvalidate(frameTop.Height + frameBottom.Height);
                 }
 
-                LibraryImage? imageLibraryFrameWidth = _imageLibraryFrame[_imageLibraryIndexFrame];
-                LibraryImage? imageLibraryFrame4 = _imageLibraryFrame[_imageLibraryIndexFrame + 2];
-                if (imageLibraryFrameWidth.Width + imageLibraryFrame4.Width > WinWidth)
+                LibraryImage frameRight = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 2);
+                if (frameTop.Width + frameRight.Width > WinWidth)
                 {
-                    LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[_imageLibraryIndexFrame];
-                    LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[_imageLibraryIndexFrame + 2];
-                    SetWinWidthWithoutInvalidate(imageLibraryFrame2.Width + imageLibraryFrame3.Width);
+                    SetWinWidthWithoutInvalidate(frameTop.Width + frameRight.Width);
                 }
 
                 break;
             case FrameType.HorizontalLine:
-                SetWinHeightWithoutInvalidate(_imageLibraryLine[_imageLibraryIndexLine].Height);
-                LibraryImage? imageLibraryLineWidth = _imageLibraryLine[_imageLibraryIndexLine];
-                LibraryImage? imageLibraryLine = _imageLibraryLine[_imageLibraryIndexLine + 2];
-                if (imageLibraryLineWidth.Width + imageLibraryLine.Width > WinWidth)
+                LibraryImage lineLeft = ImageDraw.Required(_imageLibraryLine, index: _imageLibraryIndexLine);
+                LibraryImage lineRight = ImageDraw.Required(_imageLibraryLine, index: _imageLibraryIndexLine + 2);
+                SetWinHeightWithoutInvalidate(lineLeft.Height);
+                if (lineLeft.Width + lineRight.Width > WinWidth)
                 {
-                    LibraryImage? imageLibraryLine2 = _imageLibraryLine[_imageLibraryIndexLine];
-                    LibraryImage? imageLibraryLine3 = _imageLibraryLine[_imageLibraryIndexLine + 2];
-                    SetWinWidthWithoutInvalidate(imageLibraryLine2.Width + imageLibraryLine3.Width);
+                    SetWinWidthWithoutInvalidate(lineLeft.Width + lineRight.Width);
                 }
 
                 break;
             case FrameType.VertLine:
-                LibraryImage? imageLibraryLineHeight = _imageLibraryLine[_imageLibraryIndexLine];
-                LibraryImage? imageLibraryLine4 = _imageLibraryLine[_imageLibraryIndexLine + 2];
-                if (imageLibraryLineHeight.Height + imageLibraryLine4.Height > WinHeight)
+                LibraryImage lineTop = ImageDraw.Required(_imageLibraryLine, index: _imageLibraryIndexLine);
+                LibraryImage lineBottom = ImageDraw.Required(_imageLibraryLine, index: _imageLibraryIndexLine + 2);
+                if (lineTop.Height + lineBottom.Height > WinHeight)
                 {
-                    LibraryImage? imageLibraryLine2 = _imageLibraryLine[_imageLibraryIndexLine];
-                    LibraryImage? imageLibraryLine3 = _imageLibraryLine[_imageLibraryIndexLine + 2];
-                    SetWinHeightWithoutInvalidate(imageLibraryLine2.Height + imageLibraryLine3.Height);
+                    SetWinHeightWithoutInvalidate(lineTop.Height + lineBottom.Height);
                 }
 
-                SetWinWidthWithoutInvalidate(_imageLibraryLine[_imageLibraryIndexLine].Width);
+                SetWinWidthWithoutInvalidate(lineTop.Width);
                 break;
             default:
                 break;
@@ -142,13 +133,11 @@ public sealed class Frame(Component? owner) : Control(owner)
                     case FrameType.FilledBox:
                         SizedRectangle rectangle4 = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
                         _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle4, ref lockedSurface);
-                        LibraryImage? imageLibraryFrameHeight = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                        LibraryImage? imageLibraryFrameWidth = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[_imageLibraryIndexFrame + 4];
-                        LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame4 = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        SizedRectangle rectangle5 = new(Window.AbsoluteLeft + WinLeft + imageLibraryFrame4.Width, Window.AbsoluteTop + WinTop + imageLibraryFrame3.Height, WinWidth - imageLibraryFrameWidth.Width - imageLibraryFrame2.Width, WinHeight - imageLibraryFrameHeight.Height - imageLibraryFrame.Height);
+                        LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
+                        LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
+                        LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3);
+                        LibraryImage rightEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 4);
+                        SizedRectangle rectangle5 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
                         _imageLibraryTexture.DrawTiled(_imageLibraryIndexTexture, area: rectangle5, ref lockedSurface);
                         break;
                     default:

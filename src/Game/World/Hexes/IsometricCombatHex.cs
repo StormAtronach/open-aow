@@ -32,8 +32,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
         {
             variant = 0;
         }
-
-        imageLibrary[(Sides >>> 6) + 40].Show(pixelX, pixelY, lockedSurface);
+        ImageDraw.Required(imageLibrary, index: (Sides >>> 6) + 40).Show(pixelX, pixelY, lockedSurface);
         if (OpenSides != 0)
         {
             TacticalArithmetic.SubtractFrom(ref pixelY, amount: 38, procedure: "TIsometricCombatHexagon.ShowDynamic");
@@ -44,7 +43,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                     int difference4 = TacticalArithmetic.Subtract(pixelY, right: 48, procedure: "TIsometricCombatHexagon.ShowDynamic");
                     int difference5 = TacticalArithmetic.Subtract(difference4, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                     int difference3 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                    imageLibrary[18].Show(difference3, difference5, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: 18).Show(difference3, difference5, lockedSurface);
                 }
 
                 if ((OpenSides & 0b0010) == 0)
@@ -52,7 +51,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                     int difference7 = TacticalArithmetic.Subtract(pixelY, right: 48, procedure: "TIsometricCombatHexagon.ShowDynamic");
                     int difference8 = TacticalArithmetic.Subtract(difference7, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                     int difference6 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                    imageLibrary[19].Show(difference6, difference8, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: 19).Show(difference6, difference8, lockedSurface);
                 }
 
                 if ((OpenSides & 0b0010_0010) == 0b0010_0010)
@@ -60,7 +59,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                     int difference10 = TacticalArithmetic.Subtract(pixelY, right: 48, procedure: "TIsometricCombatHexagon.ShowDynamic");
                     int difference11 = TacticalArithmetic.Subtract(difference10, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                     int difference9 = TacticalArithmetic.Subtract(pixelX, right: 20, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                    imageLibrary[23].Show(difference9, difference11, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: 23).Show(difference9, difference11, lockedSurface);
                 }
                 else
                 {
@@ -69,7 +68,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                         int difference13 = TacticalArithmetic.Subtract(pixelY, right: 50, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference14 = TacticalArithmetic.Subtract(difference13, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference12 = TacticalArithmetic.Subtract(pixelX, right: 20, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                        imageLibrary[20].Show(difference12, difference14, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: 20).Show(difference12, difference14, lockedSurface);
                     }
                 }
             }
@@ -83,7 +82,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                         int difference17 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference15 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference16 = TacticalArithmetic.Subtract(difference15, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                        imageLibrary[17].Show(difference16, difference17, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: 17).Show(difference16, difference17, lockedSurface);
                     }
                     else
                     {
@@ -91,7 +90,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                         int difference20 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference18 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference19 = TacticalArithmetic.Subtract(difference18, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                        imageLibrary[sum].Show(difference19, difference20, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: sum).Show(difference19, difference20, lockedSurface);
                     }
                 }
 
@@ -103,7 +102,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                         int difference21 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int sum2 = TacticalArithmetic.Add(difference21, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int sum3 = TacticalArithmetic.Add(sum2, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                        imageLibrary[16].Show(sum3, difference22, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: 16).Show(sum3, difference22, lockedSurface);
                     }
                     else
                     {
@@ -111,21 +110,21 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                         int difference23 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int sum4 = TacticalArithmetic.Add(difference23, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int sum5 = TacticalArithmetic.Add(sum4, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                        imageLibrary[variant + 0].Show(sum5, difference24, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: variant + 0).Show(sum5, difference24, lockedSurface);
                     }
                 }
 
                 if ((OpenSides & 0b0001_0100) == 0b0001_0100)
                 {
                     int difference25 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                    imageLibrary[13].Show(difference25, pixelY, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: 13).Show(difference25, pixelY, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0001_0100) == 0)
                     {
                         int difference26 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                        imageLibrary[6].Show(difference26, pixelY, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: 6).Show(difference26, pixelY, lockedSurface);
                     }
                 }
             }
@@ -138,7 +137,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                         int difference29 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference27 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference28 = TacticalArithmetic.Subtract(difference27, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                        imageLibrary[25].Show(difference28, difference29, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: 25).Show(difference28, difference29, lockedSurface);
                     }
                     else
                     {
@@ -147,7 +146,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                             int difference32 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                             int difference30 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                             int difference31 = TacticalArithmetic.Subtract(difference30, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                            imageLibrary[15].Show(difference31, difference32, lockedSurface);
+                            ImageDraw.Required(imageLibrary, index: 15).Show(difference31, difference32, lockedSurface);
                         }
                         else
                         {
@@ -155,7 +154,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                             int difference35 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                             int difference33 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                             int difference34 = TacticalArithmetic.Subtract(difference33, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                            imageLibrary[sum6].Show(difference34, difference35, lockedSurface);
+                            ImageDraw.Required(imageLibrary, index: sum6).Show(difference34, difference35, lockedSurface);
                         }
                     }
                 }
@@ -167,7 +166,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                         int difference37 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int difference36 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                         int sum7 = TacticalArithmetic.Add(difference36, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                        imageLibrary[24].Show(sum7, difference37, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: 24).Show(sum7, difference37, lockedSurface);
                     }
                     else
                     {
@@ -176,7 +175,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                             int difference39 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                             int difference38 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                             int sum8 = TacticalArithmetic.Add(difference38, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                            imageLibrary[14].Show(sum8, difference39, lockedSurface);
+                            ImageDraw.Required(imageLibrary, index: 14).Show(sum8, difference39, lockedSurface);
                         }
                         else
                         {
@@ -184,7 +183,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
                             int difference41 = TacticalArithmetic.Subtract(pixelY, right: 16, procedure: "TIsometricCombatHexagon.ShowDynamic");
                             int difference40 = TacticalArithmetic.Subtract(pixelX, right: 19, procedure: "TIsometricCombatHexagon.ShowDynamic");
                             int sum10 = TacticalArithmetic.Add(difference40, right: 32, procedure: "TIsometricCombatHexagon.ShowDynamic");
-                            imageLibrary[sum9].Show(sum10, difference41, lockedSurface);
+                            ImageDraw.Required(imageLibrary, index: sum9).Show(sum10, difference41, lockedSurface);
                         }
                     }
                 }

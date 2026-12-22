@@ -3,7 +3,7 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 namespace Aow.Game.Combat.Actions;
 
 // Mode. SourceId. TargetId
@@ -36,14 +36,14 @@ public class SingleTargetCombatAction(CustomNode owner) : CombatAction(owner)
         {
             if (objectValue.Id == SourceId)
             {
-                GetEngine().GamePack.CombatImages[2].Show(X + 15, Y + 18, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 2).Show(X + 15, Y + 18, lockedSurface: surface);
             }
         }
         else
         {
             if (objectValue.Id == TargetId)
             {
-                GetEngine().GamePack.CombatImages[2].Show(X + 15, Y + 18, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 2).Show(X + 15, Y + 18, lockedSurface: surface);
             }
         }
 
@@ -52,14 +52,14 @@ public class SingleTargetCombatAction(CustomNode owner) : CombatAction(owner)
         {
             if (objectValue.Id == TargetId)
             {
-                GetEngine().GamePack.CombatImages[3].Show(X + 15, Y + 18, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 3).Show(X + 15, Y + 18, lockedSurface: surface);
             }
         }
         else
         {
             if (objectValue.Id == SourceId)
             {
-                GetEngine().GamePack.CombatImages[3].Show(X + 15, Y + 18, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 3).Show(X + 15, Y + 18, lockedSurface: surface);
             }
         }
     }

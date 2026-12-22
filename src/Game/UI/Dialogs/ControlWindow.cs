@@ -90,7 +90,7 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
                 if ((int)UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).GetAlignment() < UI.Graphics.UnitBackgrounds.Count)
                 {
                     Units.Alignment alignment = UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).GetAlignment();
-                    LibraryImage? unitBackground = UI.Graphics.UnitBackgrounds[(int)alignment];
+                    LibraryImage? unitBackground = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: (int)alignment);
                     unitBackground.ShowClipped(R.Left + ((R.Right - R.Left - unitBackground.Width) / 2), R.Top + ((R.Bottom - R.Top - unitBackground.Height) / 2), lockedSurface);
                 }
 

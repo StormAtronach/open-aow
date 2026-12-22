@@ -55,22 +55,17 @@ public sealed partial class Gauge(Component owner) : Control(owner)
         switch (_style)
         {
             case GaugeType.Normal:
-                LibraryImage? imageLibraryFrameHeight = _imageLibraryFrame[ImageLibraryIndexFrame];
-                LibraryImage? imageLibraryFrame = _imageLibraryFrame[ImageLibraryIndexFrame + 5];
-                if (imageLibraryFrameHeight.Height + imageLibraryFrame.Height > WinHeight)
+                LibraryImage frameCorner = ImageDraw.Required(_imageLibraryFrame, index: ImageLibraryIndexFrame);
+                LibraryImage frameBottom = ImageDraw.Required(_imageLibraryFrame, index: ImageLibraryIndexFrame + 5);
+                if (frameCorner.Height + frameBottom.Height > WinHeight)
                 {
-                    LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[ImageLibraryIndexFrame];
-                    LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[ImageLibraryIndexFrame + 5];
-                    SetWinHeightWithoutInvalidate(imageLibraryFrame2.Height + imageLibraryFrame3.Height);
+                    SetWinHeightWithoutInvalidate(frameCorner.Height + frameBottom.Height);
                 }
 
-                LibraryImage? imageLibraryFrameWidth = _imageLibraryFrame[ImageLibraryIndexFrame];
-                LibraryImage? imageLibraryFrame4 = _imageLibraryFrame[ImageLibraryIndexFrame + 2];
-                if (imageLibraryFrameWidth.Width + imageLibraryFrame4.Width > WinWidth)
+                LibraryImage frameRight = ImageDraw.Required(_imageLibraryFrame, index: ImageLibraryIndexFrame + 2);
+                if (frameCorner.Width + frameRight.Width > WinWidth)
                 {
-                    LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[ImageLibraryIndexFrame];
-                    LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[ImageLibraryIndexFrame + 2];
-                    SetWinWidthWithoutInvalidate(imageLibraryFrame2.Width + imageLibraryFrame3.Width);
+                    SetWinWidthWithoutInvalidate(frameCorner.Width + frameRight.Width);
                 }
 
                 break;
@@ -113,34 +108,24 @@ public sealed partial class Gauge(Component owner) : Control(owner)
                 switch (_style)
                 {
                     case GaugeType.Normal:
-                        LibraryImage? imageLibraryFrameWidth = _imageLibraryFrame[ImageLibraryIndexFrame + 3];
-                        LibraryImage? imageLibraryFrame = _imageLibraryFrame[ImageLibraryIndexFrame + 4];
-                        p = (WinWidth - imageLibraryFrameWidth.Width - imageLibraryFrame.Width) * _position / (Max - Min);
+                        LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: ImageLibraryIndexFrame + 3);
+                        LibraryImage rightEdge = ImageDraw.Required(_imageLibraryFrame, index: ImageLibraryIndexFrame + 4);
+                        LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: ImageLibraryIndexFrame + 1);
+                        LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: ImageLibraryIndexFrame + 6);
+                        p = (WinWidth - leftEdge.Width - rightEdge.Width) * _position / (Max - Min);
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
                         _imageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
-                        LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[ImageLibraryIndexFrame + 3];
-                        if (Window.AbsoluteLeft + p + WinLeft + imageLibraryFrame2.Width > lockedSurface.ClipRectangle.Left)
+                        if (Window.AbsoluteLeft + p + WinLeft + leftEdge.Width > lockedSurface.ClipRectangle.Left)
                         {
-                            LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[ImageLibraryIndexFrame + 3];
                             Rect clipRectangle = lockedSurface.ClipRectangle;
-                            clipRectangle.Left = Window.AbsoluteLeft + p + WinLeft + imageLibraryFrame3.Width;
+                            clipRectangle.Left = Window.AbsoluteLeft + p + WinLeft + leftEdge.Width;
                             lockedSurface.ClipRectangle = clipRectangle;
                         }
 
-                        LibraryImage? imageLibraryFrameHeight = _imageLibraryFrame[ImageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame4 = _imageLibraryFrame[ImageLibraryIndexFrame + 6];
-                        LibraryImage? imageLibraryFrame5 = _imageLibraryFrame[ImageLibraryIndexFrame + 3];
-                        LibraryImage? imageLibraryFrame6 = _imageLibraryFrame[ImageLibraryIndexFrame + 4];
-                        LibraryImage? imageLibraryFrame7 = _imageLibraryFrame[ImageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame8 = _imageLibraryFrame[ImageLibraryIndexFrame + 3];
-                        SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + imageLibraryFrame8.Width, Window.AbsoluteTop + WinTop + imageLibraryFrame7.Height, WinWidth - imageLibraryFrame5.Width - imageLibraryFrame6.Width, WinHeight - imageLibraryFrameHeight.Height - imageLibraryFrame4.Height);
+                        SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
                         _imageLibraryTextureNormal.DrawTiled(_imageLibraryIndexTNormal, area: rectangle2, ref lockedSurface);
                         lockedSurface.ClipRectangle = oldClip;
-                        LibraryImage? imageLibraryFrame9 = _imageLibraryFrame[ImageLibraryIndexFrame + 1];
-                        LibraryImage? libraryImage = _imageLibraryFrame[ImageLibraryIndexFrame + 6];
-                        LibraryImage? filFrameItem = _imageLibraryFrame[ImageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrameWidth2 = _imageLibraryFrame[ImageLibraryIndexFrame + 3];
-                        SizedRectangle rectangle3 = new(Window.AbsoluteLeft + WinLeft + imageLibraryFrameWidth2.Width, Window.AbsoluteTop + WinTop + filFrameItem.Height, p, WinHeight - imageLibraryFrame9.Height - libraryImage.Height);
+                        SizedRectangle rectangle3 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, p, WinHeight - topEdge.Height - bottomEdge.Height);
                         _imageLibraryTextureSelected.DrawTiled(_imageLibraryIndexTSelected, area: rectangle3, ref lockedSurface);
                         break;
                     case GaugeType.Borderless:

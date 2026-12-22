@@ -189,21 +189,18 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     // PlayerC.PAS:1839
     public LibraryImage? GetCityImage(int size, int terrain, int level)
     {
+        // PlayerC.PAS:1839 probes both slots with ImageExist and returns nil when both are empty.
+        // City.pas:1914 draws the structure image in that case, and that later read records a miss.
+        CustomImageLibrary? library = ImageLibrary;
         int index = terrain == 5 ? size + 60 - 1 : (terrain * 10) + 70 + (size - 1);
-
-        LibraryImage? result = ImageLibrary.ImageExist(index) ? ImageLibrary[index] : null;
-
-        if (result is null)
+        LibraryImage? result = library.GetSafe(index);
+        if (result is not null)
         {
-            index = level == 0 ? size + 50 - 1 : size + 60 - 1;
-
-            if (ImageLibrary.ImageExist(index))
-            {
-                return ImageLibrary[index];
-            }
+            return result;
         }
 
-        return result;
+        index = level == 0 ? size + 50 - 1 : size + 60 - 1;
+        return library.GetSafe(index);
     }
 
     // PlayerC.PAS:1875

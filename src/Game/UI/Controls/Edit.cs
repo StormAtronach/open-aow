@@ -55,16 +55,14 @@ public sealed partial class Edit(Component? owner) : Control(owner)
     // AoWEdit.pas:96
     public override void SetSize()
     {
-        LibraryImage? imageLibraryEditWidth = _imageLibraryEdit[_imageLibraryIndex];
-        LibraryImage? imageLibraryEdit = _imageLibraryEdit[_imageLibraryIndex + 2];
-        if (imageLibraryEditWidth.Width + imageLibraryEdit.Width > WinWidth)
+        LibraryImage editLeft = ImageDraw.Required(_imageLibraryEdit, index: _imageLibraryIndex);
+        LibraryImage editRight = ImageDraw.Required(_imageLibraryEdit, index: _imageLibraryIndex + 2);
+        if (editLeft.Width + editRight.Width > WinWidth)
         {
-            LibraryImage? imageLibraryEdit2 = _imageLibraryEdit[_imageLibraryIndex];
-            LibraryImage? imageLibraryEdit3 = _imageLibraryEdit[_imageLibraryIndex + 2];
-            SetWinWidthWithoutInvalidate(imageLibraryEdit2.Width + imageLibraryEdit3.Width);
+            SetWinWidthWithoutInvalidate(editLeft.Width + editRight.Width);
         }
 
-        SetWinHeightWithoutInvalidate(_imageLibraryEdit[_imageLibraryIndex].Height);
+        SetWinHeightWithoutInvalidate(editLeft.Height);
         FirstChar = 1;
         if (base.Text.Length < _cursorPosition)
         {
@@ -111,12 +109,11 @@ public sealed partial class Edit(Component? owner) : Control(owner)
                 SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
                 _imageLibraryEdit.DrawHorizontalStrip(_imageLibraryIndex, area: rectangle, ref lockedSurface);
                 Rect oldClip = lockedSurface.ClipRectangle;
-                LibraryImage? imageLibraryEditWidth = _imageLibraryEdit[_imageLibraryIndex + 2];
-                if (Window.AbsoluteLeft + WinLeft + WinWidth - imageLibraryEditWidth.Width < oldClip.Right)
+                LibraryImage editRight = ImageDraw.Required(_imageLibraryEdit, index: _imageLibraryIndex + 2);
+                if (Window.AbsoluteLeft + WinLeft + WinWidth - editRight.Width < oldClip.Right)
                 {
-                    LibraryImage? imageLibraryEdit = _imageLibraryEdit[_imageLibraryIndex + 2];
                     Rect clipRectangle = lockedSurface.ClipRectangle;
-                    clipRectangle.Right = Window.AbsoluteLeft + WinLeft + WinWidth - imageLibraryEdit.Width;
+                    clipRectangle.Right = Window.AbsoluteLeft + WinLeft + WinWidth - editRight.Width;
                     lockedSurface.ClipRectangle = clipRectangle;
                 }
 

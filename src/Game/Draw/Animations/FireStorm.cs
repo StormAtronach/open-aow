@@ -29,9 +29,9 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
         while (sequence is not null)
         {
             int frame = sequence.GetUnloopedFrameIndex(FrameCounter);
-            if (frame != -1 && sequence.ImageLibrary.ImageExist(frame))
+            if (frame != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: frame) is { } drawnImage)
             {
-                sequence.ImageLibrary[frame].Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
+                drawnImage.Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
             }
 
             sequence = sequence.Next;

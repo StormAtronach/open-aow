@@ -2,16 +2,14 @@
 // Translated from FastCombatWin.pas.
 using Aow.Game.Combat;
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
-
 using static Aow.Rtl.DelphiAssert;
-
 namespace Aow.Game.UI.Dialogs;
 
 // phase, phase frame, animation frame, and shield indices/opacities, combat viewer, completion
@@ -145,62 +143,62 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
 
         if (HasWall(1, 6))
         {
-            UI.Engine.GamePack.CombatImages[image].Show(X + 180, Y + 218 - 50, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image).Show(X + 180, Y + 218 - 50, lockedSurface: surface);
         }
 
         if (HasWall(1, 2))
         {
-            UI.Engine.GamePack.CombatImages[image].Show(X + 372, Y + 218 - 50, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image).Show(X + 372, Y + 218 - 50, lockedSurface: surface);
         }
 
         if (HasWall(0, 1))
         {
-            UI.Engine.GamePack.CombatImages[image + 4].Show(X + 180, Y + 218, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 4).Show(X + 180, Y + 218, lockedSurface: surface);
         }
 
         if (HasWall(0, 6))
         {
-            UI.Engine.GamePack.CombatImages[image + 5].Show(X + 180, Y + 218, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 5).Show(X + 180, Y + 218, lockedSurface: surface);
         }
 
         if (HasWall(0, 2))
         {
-            UI.Engine.GamePack.CombatImages[image + 5].Show(X + 372, Y + 218, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 5).Show(X + 372, Y + 218, lockedSurface: surface);
         }
 
         if (HasWall(5, 6))
         {
-            UI.Engine.GamePack.CombatImages[image + 3].Show(X + 0, Y + 275, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 3).Show(X + 0, Y + 275, lockedSurface: surface);
         }
 
         if (HasWall(2, 3))
         {
-            UI.Engine.GamePack.CombatImages[image + 2].Show(X + 374, Y + 275, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 2).Show(X + 374, Y + 275, lockedSurface: surface);
         }
 
         if (HasWall(0, 5))
         {
-            UI.Engine.GamePack.CombatImages[image + 5].Show(X + 180, Y + 275, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 5).Show(X + 180, Y + 275, lockedSurface: surface);
         }
 
         if (HasWall(0, 3))
         {
-            UI.Engine.GamePack.CombatImages[image + 5].Show(X + 372, Y + 275, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 5).Show(X + 372, Y + 275, lockedSurface: surface);
         }
 
         if (HasWall(0, 4))
         {
-            UI.Engine.GamePack.CombatImages[image + 4].Show(X + 180, Y + 332, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 4).Show(X + 180, Y + 332, lockedSurface: surface);
         }
 
         if (HasWall(4, 5))
         {
-            UI.Engine.GamePack.CombatImages[image + 1].Show(X + 180, Y + 342, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 1).Show(X + 180, Y + 342, lockedSurface: surface);
         }
 
         if (HasWall(4, 3))
         {
-            UI.Engine.GamePack.CombatImages[image + 1].Show(X + 372, Y + 342, lockedSurface: surface);
+            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: image + 1).Show(X + 372, Y + 342, lockedSurface: surface);
         }
 
         CombatData combatData = _viewer.Combat.CombatData;
@@ -253,7 +251,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
                             int glow = _phaseFrame / 2;
                             glow = Math.Abs(((glow + 7) % 15) - 7);
                             GetPartyPosition(i, ref pixelX, ref pixelY);
-                            UI.Engine.GamePack.CombatImages[glow + 100].ShowClipped(pixelX + X - 10, pixelY + Y - 9, lockedSurface: surface);
+                            ImageDraw.Required(UI.Engine.GamePack.CombatImages, index: glow + 100).ShowClipped(pixelX + X - 10, pixelY + Y - 9, lockedSurface: surface);
                         }
                     }
                 }
@@ -553,11 +551,11 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
     {
         if (_leftOpacity == 100)
         {
-            UI.Graphics.Shields[_leftShield].Show(MainWindow.WinLeft + sender.WinLeft, MainWindow.WinTop + sender.WinTop, lockedSurface: surface);
+            ImageDraw.Required(UI.Graphics.Shields, index: _leftShield).Show(MainWindow.WinLeft + sender.WinLeft, MainWindow.WinTop + sender.WinTop, lockedSurface: surface);
         }
         else
         {
-            UI.Graphics.Shields[_leftShield].ShowBlended(MainWindow.WinLeft + sender.WinLeft, MainWindow.WinTop + sender.WinTop, lockedSurface: surface, table: GraphicsState.AlphaBlendTable.LookupTables[_leftOpacity]);
+            ImageDraw.Required(UI.Graphics.Shields, index: _leftShield).ShowBlended(MainWindow.WinLeft + sender.WinLeft, MainWindow.WinTop + sender.WinTop, lockedSurface: surface, table: GraphicsState.AlphaBlendTable.LookupTables[_leftOpacity]);
         }
     }
 
@@ -566,11 +564,11 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
     {
         if (_rightOpacity == 100)
         {
-            UI.Graphics.Shields[_rightShield].Show(MainWindow.WinLeft + sender.WinLeft, MainWindow.WinTop + sender.WinTop, lockedSurface: surface);
+            ImageDraw.Required(UI.Graphics.Shields, index: _rightShield).Show(MainWindow.WinLeft + sender.WinLeft, MainWindow.WinTop + sender.WinTop, lockedSurface: surface);
         }
         else
         {
-            UI.Graphics.Shields[_rightShield].ShowBlended(MainWindow.WinLeft + sender.WinLeft, MainWindow.WinTop + sender.WinTop, lockedSurface: surface, table: GraphicsState.AlphaBlendTable.LookupTables[_rightOpacity]);
+            ImageDraw.Required(UI.Graphics.Shields, index: _rightShield).ShowBlended(MainWindow.WinLeft + sender.WinLeft, MainWindow.WinTop + sender.WinTop, lockedSurface: surface, table: GraphicsState.AlphaBlendTable.LookupTables[_rightOpacity]);
         }
     }
 

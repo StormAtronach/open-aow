@@ -3,11 +3,10 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-
 namespace Aow.Game.World;
 
 public class FleeLocation(CustomNode owner) : MapObject(owner)
@@ -32,7 +31,7 @@ public class FleeLocation(CustomNode owner) : MapObject(owner)
             int difference3 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TFleeLocation.Show");
             int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TFleeLocation.Show");
             int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TFleeLocation.Show");
-            base.Resource.ImageLibrary.Get(0).ShowBlended(difference2, difference3, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[_alpha]);
+            ImageDraw.Required(base.Resource.ImageLibrary, index: 0).ShowBlended(difference2, difference3, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[_alpha]);
         }
     }
 

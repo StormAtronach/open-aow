@@ -56,7 +56,7 @@ public sealed partial class BattleEffectSprite
             while (sequence is not null)
             {
                 index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
-                if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     Point3D? pathY = Path[Frame];
                     Point3D? pathZ = Path[Frame];
@@ -66,7 +66,7 @@ public sealed partial class BattleEffectSprite
                     int sum2 = TacticalArithmetic.Add(difference3, right: sequence.OffsetY, procedure: "Show.ShowMovingLoop");
                     int difference = TacticalArithmetic.Subtract(pathX.X, right: pixelXSurface, procedure: "Show.ShowMovingLoop");
                     int sum = TacticalArithmetic.Add(difference, right: sequence.OffsetX, procedure: "Show.ShowMovingLoop");
-                    sequence.ImageLibrary[index].ShowClipped(sum, sum2, lockedSurface: lockedSurfaceValue);
+                    drawnImage.ShowClipped(sum, sum2, lockedSurface: lockedSurfaceValue);
                 }
 
                 sequence = sequence.Next;
@@ -78,7 +78,7 @@ public sealed partial class BattleEffectSprite
             while (sequence is not null)
             {
                 index = sequence.GetUnloopedFrameIndex(Variant);
-                if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     Point3D? pathY = Path[Frame];
                     Point3D? pathZ = Path[Frame];
@@ -88,7 +88,7 @@ public sealed partial class BattleEffectSprite
                     int sum4 = TacticalArithmetic.Add(difference6, right: sequence.OffsetY, procedure: "Show.ShowSecondaryFrame");
                     int difference4 = TacticalArithmetic.Subtract(pathX.X, right: pixelXSurface, procedure: "Show.ShowSecondaryFrame");
                     int sum3 = TacticalArithmetic.Add(difference4, right: sequence.OffsetX, procedure: "Show.ShowSecondaryFrame");
-                    sequence.ImageLibrary[index].ShowClipped(sum3, sum4, lockedSurface: lockedSurfaceValue);
+                    drawnImage.ShowClipped(sum3, sum4, lockedSurface: lockedSurfaceValue);
                 }
 
                 sequence = sequence.Next;
@@ -121,7 +121,7 @@ public sealed partial class BattleEffectSprite
                     {
                         int difference28 = TacticalArithmetic.Subtract(lastFrame, right: n, procedure: "Show.ShowTrail");
                         index = sequence.GetUnloopedFrameIndex(difference28);
-                        if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                        if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                         {
                             int count = Path.Count;
                             int difference30 = TacticalArithmetic.Subtract(count, right: 1, procedure: "Show.ShowTrail");
@@ -145,7 +145,7 @@ public sealed partial class BattleEffectSprite
                                 int sum25 = TacticalArithmetic.Add(sum24, right: 5, procedure: "Show.ShowTrail");
                                 int difference32 = TacticalArithmetic.Subtract(Path[sum25].X, right: pixelXSurface, procedure: "Show.ShowTrail");
                                 int sum26 = TacticalArithmetic.Add(difference32, right: sequence.OffsetX, procedure: "Show.ShowTrail");
-                                sequence.ImageLibrary[index].ShowClipped(sum26, sum31, lockedSurface: lockedSurfaceValue);
+                                drawnImage.ShowClipped(sum26, sum31, lockedSurface: lockedSurfaceValue);
                             }
                             else
                             {
@@ -175,7 +175,7 @@ public sealed partial class BattleEffectSprite
                                 int sum36 = TacticalArithmetic.Add(Path[sum33].X, right: Path[sum35].X, procedure: "Show.ShowTrail");
                                 int difference39 = TacticalArithmetic.Subtract(sum36 / 2, right: pixelXSurface, procedure: "Show.ShowTrail");
                                 int sum37 = TacticalArithmetic.Add(difference39, right: sequence.OffsetX, procedure: "Show.ShowTrail");
-                                sequence.ImageLibrary[index].ShowClipped(sum37, sum47, lockedSurface: lockedSurfaceValue);
+                                drawnImage.ShowClipped(sum37, sum47, lockedSurface: lockedSurfaceValue);
                             }
                         }
                     }
@@ -190,7 +190,7 @@ public sealed partial class BattleEffectSprite
                 for (int n = 0, last = Frame; n <= last; n++)
                 {
                     index = sequence.GetUnloopedFrameIndex(0);
-                    if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                    if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                     {
                         Point3D? pathY = Path[n];
                         Point3D? pathZ = Path[n];
@@ -200,7 +200,7 @@ public sealed partial class BattleEffectSprite
                         int sum6 = TacticalArithmetic.Add(difference9, right: sequence.OffsetY, procedure: "Show.ShowRay");
                         int difference7 = TacticalArithmetic.Subtract(pathX.X, right: pixelXSurface, procedure: "Show.ShowRay");
                         int sum5 = TacticalArithmetic.Add(difference7, right: sequence.OffsetX, procedure: "Show.ShowRay");
-                        sequence.ImageLibrary[index].ShowClipped(sum5, sum6, lockedSurface: lockedSurfaceValue);
+                        drawnImage.ShowClipped(sum5, sum6, lockedSurface: lockedSurfaceValue);
                     }
                 }
             }
@@ -275,7 +275,7 @@ public sealed partial class BattleEffectSprite
                         int sum17 = TacticalArithmetic.Add(difference24, right: sequence.OffsetY, procedure: "Show.ShowFrostBeam");
                         int difference22 = TacticalArithmetic.Subtract(pathX.X, right: pixelXSurface, procedure: "Show.ShowFrostBeam");
                         int sum16 = TacticalArithmetic.Add(difference22, right: sequence.OffsetX, procedure: "Show.ShowFrostBeam");
-                        sequence.ImageLibrary[index].ShowBlended(sum16, sum17, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[alpha]);
+                        ImageDraw.Required(sequence.ImageLibrary, index: index).ShowBlended(sum16, sum17, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[alpha]);
                     }
 
                     TacticalArithmetic.AddTo(ref n, amount: 1, procedure: "Show.ShowFrostBeam");
@@ -288,7 +288,7 @@ public sealed partial class BattleEffectSprite
             while (sequence is not null)
             {
                 index = sequence.GetUnloopedFrameIndex(Frame);
-                if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     Point3D? pathY = Path[0];
                     Point3D? pathX = Path[0];
@@ -296,7 +296,7 @@ public sealed partial class BattleEffectSprite
                     int sum8 = TacticalArithmetic.Add(difference11, right: sequence.OffsetY, procedure: "Show.ShowAtStart");
                     int difference10 = TacticalArithmetic.Subtract(pathX.X, right: pixelXSurface, procedure: "Show.ShowAtStart");
                     int sum7 = TacticalArithmetic.Add(difference10, right: sequence.OffsetX, procedure: "Show.ShowAtStart");
-                    sequence.ImageLibrary[index].ShowClipped(sum7, sum8, lockedSurface: lockedSurfaceValue);
+                    drawnImage.ShowClipped(sum7, sum8, lockedSurface: lockedSurfaceValue);
                 }
 
                 sequence = sequence.Next;
@@ -308,7 +308,7 @@ public sealed partial class BattleEffectSprite
             while (sequence is not null)
             {
                 index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
-                if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     Point3D? pathY = Path[0];
                     Point3D? pathX = Path[0];
@@ -316,7 +316,7 @@ public sealed partial class BattleEffectSprite
                     int sum10 = TacticalArithmetic.Add(difference13, right: sequence.OffsetY, procedure: "Show.ShowAtStartLooped");
                     int difference12 = TacticalArithmetic.Subtract(pathX.X, right: pixelXSurface, procedure: "Show.ShowAtStartLooped");
                     int sum9 = TacticalArithmetic.Add(difference12, right: sequence.OffsetX, procedure: "Show.ShowAtStartLooped");
-                    sequence.ImageLibrary[index].ShowClipped(sum9, sum10, lockedSurface: lockedSurfaceValue);
+                    drawnImage.ShowClipped(sum9, sum10, lockedSurface: lockedSurfaceValue);
                 }
 
                 sequence = sequence.Next;
@@ -327,7 +327,7 @@ public sealed partial class BattleEffectSprite
         {
             while (sequence is not null)
             {
-                if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     LibraryImage? imageLibraryHeight = sequence.ImageLibrary[index];
                     Point3D? pathY = Path[0];
@@ -341,7 +341,7 @@ public sealed partial class BattleEffectSprite
                     int sum11 = TacticalArithmetic.Add(imageLibraryWidth.Width, right: lockedSurfaceValue.Width, procedure: "Show.ShowScreen");
                     int product = TacticalArithmetic.Multiply(sum11, right: pathX.X, procedure: "Show.ShowScreen");
                     int difference14 = TacticalArithmetic.Subtract(product / 100, right: imageLibrary2.Width, procedure: "Show.ShowScreen");
-                    sequence.ImageLibrary[index].ShowClipped(difference14, difference15, lockedSurface: lockedSurfaceValue);
+                    drawnImage.ShowClipped(difference14, difference15, lockedSurface: lockedSurfaceValue);
                 }
 
                 sequence = sequence.Next;
@@ -363,7 +363,7 @@ public sealed partial class BattleEffectSprite
             while (sequence is not null)
             {
                 index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
-                if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     Point3D? pathX = Path[0];
                     Point3D? pathZ = Path[Frame];
@@ -385,7 +385,7 @@ public sealed partial class BattleEffectSprite
                     int difference50 = TacticalArithmetic.Subtract(path.X, right: pixelXSurface, procedure: "Show.ShowScreenSwarm");
                     int sum51 = TacticalArithmetic.Add(product8 / 100, right: difference50, procedure: "Show.ShowScreenSwarm");
                     int sum52 = TacticalArithmetic.Add(sum51, right: path2.X, procedure: "Show.ShowScreenSwarm");
-                    sequence.ImageLibrary[index].ShowBlended(sum52, difference53, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[alpha]);
+                    drawnImage.ShowBlended(sum52, difference53, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[alpha]);
                 }
 
                 sequence = sequence.Next;
@@ -424,7 +424,7 @@ public sealed partial class BattleEffectSprite
                 {
                     if (shadow)
                     {
-                        if (sequence.ImageLibrary.ImageExist(index))
+                        if (ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                         {
                             Point3D? pathY = Path[Frame];
                             Point3D? pathZ = Path[Frame];
@@ -434,12 +434,12 @@ public sealed partial class BattleEffectSprite
                             int sum57 = TacticalArithmetic.Add(difference58, right: sequence.OffsetY, procedure: "Show.ShowParticle");
                             int difference56 = TacticalArithmetic.Subtract(pathX.X, right: pixelXSurface, procedure: "Show.ShowParticle");
                             int sum56 = TacticalArithmetic.Add(difference56, right: sequence.OffsetX, procedure: "Show.ShowParticle");
-                            sequence.ImageLibrary[index].ShowBlended(sum56, sum57, lockedSurface: lockedSurfaceValue, table: GraphicsState.ShadowBlendTable.LookupTables[alpha]);
+                            drawnImage.ShowBlended(sum56, sum57, lockedSurface: lockedSurfaceValue, table: GraphicsState.ShadowBlendTable.LookupTables[alpha]);
                         }
                     }
                     else
                     {
-                        if (sequence.ImageLibrary.ImageExist(index))
+                        if (ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                         {
                             Point3D? pathY = Path[Frame];
                             Point3D? pathZ = Path[Frame];
@@ -449,7 +449,7 @@ public sealed partial class BattleEffectSprite
                             int sum59 = TacticalArithmetic.Add(difference61, right: sequence.OffsetY, procedure: "Show.ShowParticle");
                             int difference59 = TacticalArithmetic.Subtract(pathX.X, right: pixelXSurface, procedure: "Show.ShowParticle");
                             int sum58 = TacticalArithmetic.Add(difference59, right: sequence.OffsetX, procedure: "Show.ShowParticle");
-                            sequence.ImageLibrary[index].ShowBlended(sum58, sum59, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[alpha]);
+                            drawnImage.ShowBlended(sum58, sum59, lockedSurface: lockedSurfaceValue, table: GraphicsState.IntensityBlendTable.LookupTables[alpha]);
                         }
                     }
                 }
@@ -616,21 +616,19 @@ public sealed partial class BattleEffectSprite
                             while (sequence is not null)
                             {
                                 index = sequence.GetUnloopedFrameIndex(0);
-                                if (index != -1 && sequence.ImageLibrary.ImageExist(index))
+                                if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                                 {
                                     i = 0;
-                                    int last = lockedSurfaceValue.Width / sequence.ImageLibrary[index].Width;
+                                    int last = lockedSurfaceValue.Width / drawnImage.Width;
                                     for (; i <= last; i += 1)
                                     {
                                         j = 0;
-                                        int limit = lockedSurfaceValue.Height / sequence.ImageLibrary[index].Height;
+                                        int limit = lockedSurfaceValue.Height / drawnImage.Height;
                                         for (; j <= limit; j += 1)
                                         {
-                                            LibraryImage? imageLibraryHeight = sequence.ImageLibrary[index];
-                                            LibraryImage? imageLibraryWidth = sequence.ImageLibrary[index];
-                                            int product4 = TacticalArithmetic.Multiply(imageLibraryHeight.Height, right: j, procedure: "TfxHS.Show");
-                                            int product3 = TacticalArithmetic.Multiply(imageLibraryWidth.Width, right: i, procedure: "TfxHS.Show");
-                                            sequence.ImageLibrary[index].ShowClipped(product3, product4, lockedSurface: lockedSurfaceValue);
+                                            int product4 = TacticalArithmetic.Multiply(drawnImage.Height, right: j, procedure: "TfxHS.Show");
+                                            int product3 = TacticalArithmetic.Multiply(drawnImage.Width, right: i, procedure: "TfxHS.Show");
+                                            drawnImage.ShowClipped(product3, product4, lockedSurface: lockedSurfaceValue);
                                         }
                                     }
                                 }

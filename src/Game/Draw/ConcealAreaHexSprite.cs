@@ -1,12 +1,11 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-
 namespace Aow.Game.Draw;
 
 // X/Y/layer explored hexagons, animation frame
@@ -46,7 +45,7 @@ public sealed class ConcealAreaHexSprite(CustomNode owner) : FixedVisibleHexSpri
                     HexGeometry.HexNumberToPixel(_hexes[i], ref hex, ref hy);
                     hex += pixelX;
                     hy += pixelY;
-                    GamePack.Current.GeneralImages[5].ShowBlended(hex, hy, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
+                    ImageDraw.Required(GamePack.Current.GeneralImages, index: 5).ShowBlended(hex, hy, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
                 }
             }
 

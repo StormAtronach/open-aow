@@ -2,17 +2,14 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-
 using Aow.Game.Combat.Actions;
-
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 
 using static Aow.Rtl.DelphiRounding;
-
 namespace Aow.Game.Combat;
 
 // round distance, state
@@ -383,7 +380,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     {
         if (State.Contains(FastBattleUnitStates.OutsideWall))
         {
-            GetEngine().GamePack.CombatImages[21].Show(X + 10, Y, lockedSurface: surface);
+            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(X + 10, Y, lockedSurface: surface);
         }
 
         base.Show(frame, direction, X, Y, surface);
@@ -394,7 +391,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     {
         if (direction != 6 && State.Contains(FastBattleUnitStates.OutsideWall))
         {
-            GetEngine().GamePack.CombatImages[21].Show(X + 10, Y, lockedSurface: surface);
+            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(X + 10, Y, lockedSurface: surface);
         }
 
         return base.ShowAttackAnimation(frame, direction, X, Y, surface);
@@ -405,7 +402,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     {
         if (State.Contains(FastBattleUnitStates.OutsideWall))
         {
-            GetEngine().GamePack.CombatImages[21].Show(X + 10, Y, lockedSurface: surface);
+            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(X + 10, Y, lockedSurface: surface);
         }
 
         // { The original uses the attack animation for this hit-animation override. }

@@ -39,7 +39,7 @@ public sealed class TacticalBattleBloodHexSprite(CustomNode owner) : SingleHexSp
             int sum2 = TacticalArithmetic.Add(difference2, right: OffsetY, procedure: "TCBloodHS.Show");
             int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCBloodHS.Show");
             int sum = TacticalArithmetic.Add(difference, right: OffsetX, procedure: "TCBloodHS.Show");
-            sequence.ImageLibrary[frame].ShowClipped(sum, sum2, lockedSurface);
+            ImageDraw.Required(sequence.ImageLibrary, index: frame).ShowClipped(sum, sum2, lockedSurface);
         }
     }
 

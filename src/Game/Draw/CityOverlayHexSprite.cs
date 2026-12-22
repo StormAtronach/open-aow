@@ -42,11 +42,11 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
                     index = sequence.GetFrameIndex(0, offset: 0);
                     if (sequence == City.Resource.ImageSequenceList.ImageSequences[17])
                     {
-                        sequence.ImageLibrary[index].ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
+                        ImageDraw.Required(sequence.ImageLibrary, index: index).ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
                     }
                     else
                     {
-                        sequence.ImageLibrary[index].ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
+                        ImageDraw.Required(sequence.ImageLibrary, index: index).ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
                     }
 
                     sequence = sequence.Next;
@@ -62,17 +62,17 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
                     if (sequence == City.Resource.ImageSequenceList.ImageSequences[18])
                     {
                         index = sequence.GetFrameIndex(0, offset: 0);
-                        if (sequence.ImageLibrary.ImageExist(index))
+                        if (ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                         {
-                            sequence.ImageLibrary[index].ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
+                            drawnImage.ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
                         }
                     }
                     else
                     {
                         index = sequence.GetFrameIndex(0, offset: StrategicMap.Current.Frame);
-                        if (sequence.ImageLibrary.ImageExist(index))
+                        if (ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                         {
-                            sequence.ImageLibrary[index].Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
+                            drawnImage.Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
                         }
                     }
 
@@ -120,8 +120,7 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
                                 break;
                         }
                     }
-
-                    sequence.ImageLibrary[index].ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
+                    ImageDraw.Required(sequence.ImageLibrary, index: index).ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
                 }
             }
 
