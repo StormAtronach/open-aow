@@ -19,10 +19,19 @@ public sealed partial class TacticalBattle
     {
         // A battle that reaches no engine has no world map and no battle map, so it takes the
         // original's no-map branches (issue 335, G5 guard rule).
+        // A throw from the map release still runs the base finalize, which clears the executing
+        // flag. The first exception leaves the method.
         GameEngine? engine = GetEngine();
         World.Map.StrategicMap? strategicMap = engine?.StrategicMap;
-        if (strategicMap is not null)
+        CombatMap? combatMap = null;
+        TeardownSequence teardown = new();
+        teardown.Step("restore connections", step: () =>
         {
+            if (strategicMap is null)
+            {
+                return;
+            }
+
             for (int i = 0; i < CombatData.Players.GetCount(); i++)
             {
                 int player = CombatData.Players.GetPlayers((sbyte)i).Player;
@@ -31,16 +40,20 @@ public sealed partial class TacticalBattle
                     RestorePlayerConnection(strategicMap.PlayerCommunicator.PlayerCommunicationControl, player);
                 }
             }
-        }
-
-        CombatMap? combatMap = engine?.CombatMap;
-        if (combatMap is not null)
+        });
+        teardown.Step("read combat map", step: () => combatMap = engine?.CombatMap);
+        teardown.Step("clear selection", step: () => combatMap?.UnitSelection.Clear());
+        teardown.Step("battle ending", step: () => combatMap?.OnBattleEnding(this));
+        teardown.Step("release combat map", step: () =>
         {
-            combatMap.UnitSelection.Clear();
-            combatMap.OnBattleEnding(this);
-            engine.StrategicMap.ReleaseCombatMap();
-        }
+            if (combatMap is not null)
+            {
+                engine.StrategicMap.ReleaseCombatMap();
+            }
+        });
+        teardown.Step("finalize battle", step: FinalizeBattle);
+        teardown.Finish();
 
-        base.Finalize();
+        void FinalizeBattle() => base.Finalize();
     }
 }

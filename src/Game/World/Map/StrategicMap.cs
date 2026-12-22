@@ -1337,8 +1337,9 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         return result;
     }
 
-    // AoWHSMap.PAS:1704
-    public void UnlockGameOverEventCallback() => UnlockGameOverEvent();
+    // AoWHSMap.PAS:1704. Nothing in the port calls this. A lock ends by disposing its holder.
+    public void UnlockGameOverEventCallback()
+        => throw new InvalidOperationException("A game over lock ends by disposing its holder.");
 
     // AoWHSMap.PAS:1709
     public bool SelectNextHero()
@@ -1744,34 +1745,47 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
     }
 
-    // AoWHSMap.PAS:2052
-    public void UnlockGameOverEvent()
+    // AoWHSMap.PAS:2052. Dispose of the holder calls this. The flush runs at zero.
+    // A flush that throws while another exception is in flight is logged, and that
+    // exception continues. A flush that throws on its own leaves.
+    internal void ReleaseGameOverEventLock()
     {
         _gameOverLockCount -= 1;
-        if (_gameOverLockCount == 0)
+        if (_gameOverLockCount != 0)
         {
-            while (_executeEventLogBuffer.Count != 0)
+            return;
+        }
+
+        TeardownSequence.RunRelease(name: "game over lock", release: FlushStoredGameOverEvents);
+    }
+
+    private void FlushStoredGameOverEvents()
+    {
+        while (_executeEventLogBuffer.Count != 0)
+        {
+            // ExecuteGameOverEvent stores only game over logs in this buffer.
+            GameOverEventLog stored = _executeEventLogBuffer.GetChild<GameOverEventLog>(0);
+            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(stored.TargetPlayer);
+            EventLog log = stored.Copy<EventLog>(GetEngine());
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
             {
-                // ExecuteGameOverEvent stores only game over logs in this buffer.
-                GameOverEventLog stored = _executeEventLogBuffer.GetChild<GameOverEventLog>(0);
-                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(stored.TargetPlayer);
-                EventLog log = stored.Copy<EventLog>(GetEngine());
-                RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
+                GetEngine().StrategicMap.Players.GetPlayers(player).EventLogbook.AddEvent(log);
+                if (player == PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer))
                 {
-                    GetEngine().StrategicMap.Players.GetPlayers(player).EventLogbook.AddEvent(log);
-                    if (player == PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer))
-                    {
-                        _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
-                    }
-                });
-                EventLog events = _executeEventLogBuffer.GetEvents(0);
-                _executeEventLogBuffer.RemoveEvent(events);
-            }
+                    _ = log.Execute(false, trigger: ExecuteTrigger.Event, done: null);
+                }
+            });
+            EventLog events = _executeEventLogBuffer.GetEvents(0);
+            _executeEventLogBuffer.RemoveEvent(events);
         }
     }
 
     // AoWHSMap.PAS:2071
-    public void LockGameOverEvent() => _gameOverLockCount += 1;
+    public GameOverEventLock LockGameOverEvent()
+    {
+        _gameOverLockCount += 1;
+        return new GameOverEventLock(this);
+    }
 
     // AoWHSMap.PAS:2077
     public void GameOver(PlayerId? player, GameOverStatus status)
@@ -2316,15 +2330,28 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:2891
+    // Every step runs. The field is cleared when it still holds this map. The first exception
+    // reaches the caller.
     public void ReleaseCombatMap()
     {
-        if (CombatMap is not null)
+        CombatMap? map = CombatMap;
+        if (map is null)
         {
-            CombatMapDestroyed?.Invoke(this, e: EventArgs.Empty);
-            CombatMap?.Dispose();
-            CombatMap = null;
-            ResetSeatedPlayerView();
+            return;
         }
+
+        TeardownSequence teardown = new();
+        teardown.Step("destroyed event", step: () => CombatMapDestroyed?.Invoke(this, e: EventArgs.Empty));
+        teardown.Step("dispose combat map", step: map.Dispose);
+        teardown.Step("clear combat map", step: () =>
+        {
+            if (CombatMap == map)
+            {
+                CombatMap = null;
+            }
+        });
+        teardown.Step("reset seated view", step: ResetSeatedPlayerView);
+        teardown.Finish();
     }
 
     // AoWHSMap.PAS:2903
@@ -2366,46 +2393,72 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:2929
+    // Every step runs, including dispose after a throw from Deactivate or Finalize. The field is
+    // cleared when it still holds this battle. The first exception reaches the caller.
     public void DestroyCombat()
     {
-        if (Combat is not null)
+        Battle? battle = Combat;
+        if (battle is null)
         {
-            GetEngine().StrategicMap.LockGameOverEvent();
-            if (Combat.Status.Contains(CombatStatuses.Activated))
+            return;
+        }
+
+        bool executing = false;
+        bool turnContinues = false;
+        GameOverEventLock gameOverLock = default;
+        TeardownSequence teardown = new();
+        teardown.Step("lock game over", step: () => gameOverLock = GetEngine().StrategicMap.LockGameOverEvent());
+        teardown.Step("deactivate", step: () =>
+        {
+            if (battle.Status.Contains(CombatStatuses.Activated))
             {
-                Combat.Deactivate();
+                battle.Deactivate();
+            }
+        });
+        teardown.Step("read executing", step: () => executing = battle.Status.Contains(CombatStatuses.Executing));
+        teardown.Step("finalize", step: () =>
+        {
+            if (executing)
+            {
+                battle.Finalize();
+            }
+        });
+        teardown.Step("token block", step: () =>
+        {
+            if (!executing)
+            {
+                return;
             }
 
-            if (Combat.Status.Contains(CombatStatuses.Executing))
+            sbyte player = battle.CombatData.Players.GetPlayers(battle.CombatData.AttackerPlayer).Player;
+            StrategicMap strategicMap = GetEngine().StrategicMap;
+            if (strategicMap.ConnectionType == PlayerConnectionType.Network && PlayMode == PlayMode.Simultaneous)
             {
-                Combat.Finalize();
-                sbyte player = Combat.CombatData.Players.GetPlayers(Combat.CombatData.AttackerPlayer).Player;
-                StrategicMap strategicMap = GetEngine().StrategicMap;
-                if (strategicMap.ConnectionType == PlayerConnectionType.Network && PlayMode == PlayMode.Simultaneous)
+                int count = strategicMap.Players.Count;
+                player = battle.CombatData.Players.GetPlayers(battle.CombatData.AttackerPlayer).Player;
+                while (count != 0 && strategicMap.Players.GetPlayers(player).Status != PlayerStatus.Playing)
                 {
-                    int count = strategicMap.Players.Count;
-                    player = Combat.CombatData.Players.GetPlayers(Combat.CombatData.AttackerPlayer).Player;
-                    while (count != 0 && strategicMap.Players.GetPlayers(player).Status != PlayerStatus.Playing)
+                    player = (sbyte)(player + 1);
+                    if (player == strategicMap.Players.Count)
                     {
-                        player = (sbyte)(player + 1);
-                        if (player == strategicMap.Players.Count)
-                        {
-                            player = 0;
-                        }
-
-                        count -= 1;
+                        player = 0;
                     }
-                }
 
-                strategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(player);
-                if (PlayMode == PlayMode.Simultaneous)
-                {
-                    GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+                    count -= 1;
                 }
             }
 
-            if (RequestCombatType && Combat.EngineClass.ClassId != FastBattle.ClassId && Combat.CombatData.Round != 0 && Combat.ExplorationSite != 1 && Players.GetPlayers(CurrentPlayer).PlayerType == PlayerType.Human)
+            strategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(player);
+            if (PlayMode == PlayMode.Simultaneous)
             {
+                GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+            }
+        });
+        teardown.Step("turn log", step: () =>
+        {
+            if (RequestCombatType && battle.EngineClass.ClassId != FastBattle.ClassId && battle.CombatData.Round != 0 && battle.ExplorationSite != 1 && Players.GetPlayers(CurrentPlayer).PlayerType == PlayerType.Human)
+            {
+                turnContinues = true;
                 LockExecuteEventLog();
                 NewTurnEventLog log = RefCountedInitialization.Run(
                     () => new NewTurnEventLog(null, holder: CreationHolder()),
@@ -2417,23 +2470,36 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                         built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.YourTurnContinuesText);
                     });
                 RefCountedInitialization.HandOffAndRelease(log, handOff: () => TriggerExecuteEventLog(log, immediate: false, done: ShowSeatedPlayerCallback));
-                UnlockGameOverEvent();
+            }
+            else if (battle.EngineClass.ClassId == TacticalBattle.ClassId)
+            {
+                EnableTurnTimer();
+            }
+        });
+        teardown.Step("release game over", step: () => gameOverLock?.Dispose());
+        teardown.Step("clear seat", step: () =>
+        {
+            if (turnContinues)
+            {
                 SetSeatedPlayer(null);
+            }
+        });
+        teardown.Step("unlock execute event", step: () =>
+        {
+            if (turnContinues)
+            {
                 UnlockExecuteEventLog();
             }
-            else
+        });
+        teardown.Step("dispose battle", step: battle.Dispose);
+        teardown.Step("clear combat", step: () =>
+        {
+            if (Combat == battle)
             {
-                if (Combat.EngineClass.ClassId == TacticalBattle.ClassId)
-                {
-                    EnableTurnTimer();
-                }
-
-                UnlockGameOverEvent();
+                Combat = null;
             }
-
-            Combat?.Dispose();
-            Combat = null;
-        }
+        });
+        teardown.Finish();
     }
 
     // AoWHSMap.PAS:3026

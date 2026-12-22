@@ -26,6 +26,9 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
     private CombatType _combatType;
     private bool _ignoreDefenders;
 
+    // The hot-seat callback releases this lock. A second call finds it gone.
+    private GameOverEventLock? _hotSeatGameOverLock;
+
     // MoveT.PAS:2513
     public override void PersistFields(IPersister persister)
     {
@@ -291,16 +294,43 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
         RefCountedInitialization.HandOffAndRelease(log, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate: true, done: null));
     }
 
-    // MoveT.PAS:2584
+    // MoveT.PAS:2584. A second call finds the holder gone, so it does not unlock again.
     public void RestoreHotSeatModeCallback(EventLog log)
     {
-        GetEngine().StrategicMap.SynchronizeBegin();
-        RestoreHotSeatMode();
+        GameOverEventLock? held = _hotSeatGameOverLock;
+        if (held is null)
+        {
+            return;
+        }
+
+        _hotSeatGameOverLock = null;
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.AIExecutor.Unlock();
-        strategicMap.UnlockGameOverEvent();
+        strategicMap.SynchronizeBegin();
+        try
+        {
+            RestoreHotSeatMode();
+        }
+        finally
+        {
+            // A throw from the restore still returns both locks and ends the synchronized section.
+            try
+            {
+                strategicMap.AIExecutor.Unlock();
+            }
+            finally
+            {
+                try
+                {
+                    TeardownSequence.RunRelease(name: "hot seat game over", release: held.Dispose);
+                }
+                finally
+                {
+                    strategicMap.SynchronizeEnd();
+                }
+            }
+        }
+
         _combatMode = ArmyCombatMoveTokenEventMode.Moving;
-        GetEngine().StrategicMap.SynchronizeEnd();
     }
 
     // MoveT.PAS:2594

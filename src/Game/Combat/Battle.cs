@@ -293,60 +293,65 @@ public class Battle : EngineObject
     public virtual void Finalize()
     {
         Assert((Status & (CombatStatuses.Executing | CombatStatuses.Activated)) == CombatStatuses.Executing, message: "Combat Finalize Failure", file: "Combat.pas", line: 6523);
-        CombatData data;
-        for (int i = 0, last = CombatData.DefeatedLeaders.Count - 1; i <= last; i++)
+        try
         {
+            CombatData data;
+            for (int i = 0, last = CombatData.DefeatedLeaders.Count - 1; i <= last; i++)
+            {
+                data = CombatData;
+                int item = data.DefeatedLeaders[i];
+                CombatPlayer players = data.Players.GetPlayers((sbyte)item);
+                GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal(players.Player), status: GameOverStatus.Lost);
+                Logbook.PlayerEliminated = true;
+            }
+
+            Logbook.SetFinalData(CombatData);
+            Status &= ~CombatStatuses.Executing;
             data = CombatData;
-            int item = data.DefeatedLeaders[i];
-            CombatPlayer players = data.Players.GetPlayers((sbyte)item);
-            GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal(players.Player), status: GameOverStatus.Lost);
-            Logbook.PlayerEliminated = true;
-        }
-
-        Logbook.SetFinalData(CombatData);
-        Status &= ~CombatStatuses.Executing;
-        data = CombatData;
-        for (int i = data.GetCount() - 1; i >= 0; i--)
-        {
-            CombatData.GetObjects(i).CombatDone();
-        }
-
-        for (int modeOrdinal = (int)FinalizeMode.Original; modeOrdinal <= (int)FinalizeMode.All; modeOrdinal++)
-        {
-            FinalizeMode mode = (FinalizeMode)modeOrdinal;
             for (int i = data.GetCount() - 1; i >= 0; i--)
             {
-                CombatData.GetObjects(i).Finalize(mode);
+                CombatData.GetObjects(i).CombatDone();
             }
-        }
 
-        string combatResultText = GetCombatResultText();
-        Logbook.FinalData.Header = combatResultText;
-        Logbook.FinalData.CombatResult = ((int)CombatResult).TruncateToByte();
-        int playerIndex = CombatData.Players.Count;
-        while (playerIndex != 0 && !Logbook.PlayerEliminated)
-        {
-            playerIndex -= 1;
-            CombatPlayer players = CombatData.Players.GetPlayers((sbyte)playerIndex);
-            Player? player = GetEngine().StrategicMap.Players.GetPlayers(players.Player);
-            int armyIndex = player.Armies.Count;
-            bool alive = false;
-            while (armyIndex != 0 && !alive)
+            for (int modeOrdinal = (int)FinalizeMode.Original; modeOrdinal <= (int)FinalizeMode.All; modeOrdinal++)
             {
-                armyIndex -= 1;
-                alive = player.Armies.GetArmy(armyIndex).Units.FindLastIndex(static troop => troop.GetHitPoints() != 0) != -1;
+                FinalizeMode mode = (FinalizeMode)modeOrdinal;
+                for (int i = data.GetCount() - 1; i >= 0; i--)
+                {
+                    CombatData.GetObjects(i).Finalize(mode);
+                }
             }
 
-            Logbook.PlayerEliminated = !alive;
-        }
+            string combatResultText = GetCombatResultText();
+            Logbook.FinalData.Header = combatResultText;
+            Logbook.FinalData.CombatResult = ((int)CombatResult).TruncateToByte();
+            int playerIndex = CombatData.Players.Count;
+            while (playerIndex != 0 && !Logbook.PlayerEliminated)
+            {
+                playerIndex -= 1;
+                CombatPlayer players = CombatData.Players.GetPlayers((sbyte)playerIndex);
+                Player? player = GetEngine().StrategicMap.Players.GetPlayers(players.Player);
+                int armyIndex = player.Armies.Count;
+                bool alive = false;
+                while (armyIndex != 0 && !alive)
+                {
+                    armyIndex -= 1;
+                    alive = player.Armies.GetArmy(armyIndex).Units.FindLastIndex(static troop => troop.GetHitPoints() != 0) != -1;
+                }
 
-        CombatData finalData = CombatData;
-        if (finalData.Location.X != -1)
+                Logbook.PlayerEliminated = !alive;
+            }
+
+            CombatData finalData = CombatData;
+            if (finalData.Location.X != -1)
+            {
+                GetEngine().StrategicMap.MapContainer.GetField(finalData.Location.X, finalData.Location.Y, finalData.Location.MapLevel).Visit<PlayerStructure>((structure, visit) => structure.FinalizeCombat(this, visit: visit));
+            }
+        }
+        finally
         {
-            GetEngine().StrategicMap.MapContainer.GetField(finalData.Location.X, finalData.Location.Y, finalData.Location.MapLevel).Visit<PlayerStructure>((structure, visit) => structure.FinalizeCombat(this, visit: visit));
+            ReleaseExecutedLock();
         }
-
-        UnlockExecuted();
     }
 
     // Combat.pas:6577
@@ -790,13 +795,19 @@ public class Battle : EngineObject
     public void LockExecuted() => _executedLock += 1;
 
     // Combat.pas:6571
-    public void UnlockExecuted()
+    public void UnlockExecuted() => ReleaseExecutedLock();
+
+    // Drops one executed lock. At zero the executed callback runs. A callback that throws
+    // while another exception is in flight is logged and that exception continues.
+    internal void ReleaseExecutedLock()
     {
         _executedLock -= 1;
-        if (_executedLock == 0 && _executed is not null)
+        if (_executedLock != 0 || _executed is null)
         {
-            _executed(this);
+            return;
         }
+
+        TeardownSequence.RunRelease(name: "executed lock", release: () => _executed(this));
     }
 
     // Combat.pas:6642
