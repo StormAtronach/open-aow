@@ -47,6 +47,7 @@ internal sealed class SpellSweepPlayerInput : IPlayerInput
         }
     }
 
+    // The 46 combat spells go through this direct action and not through the ranged token CombatAbilityRangedTokenEvent.
     public void ChooseCombatSpellTarget(CombatSpellCaster caster)
     {
         try

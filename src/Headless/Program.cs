@@ -826,9 +826,11 @@ internal static class Program
                 HostLog.Information(logger, text: "activating map");
                 if (request.SpellSweep)
                 {
-                    // NewDay on the first day copies RandSeed into InitialRandomSeed and DefendersSeed.
+                    // Every player past seat 0 becomes CPU type 1. Play becomes turn based when it is not already. NewDay on the
+                    // first day copies RandSeed into InitialRandomSeed and DefendersSeed.
                     // Randomize is suppressed, so the copy is whatever RandSeed holds at activation.
                     // Writes between the host seed and this point move it. The requested seed is written again here.
+                    SpellSweep.ApplyPreparedStart(map);
                     DelphiRandom.RandSeed = seed;
                 }
 

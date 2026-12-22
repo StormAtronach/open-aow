@@ -40,6 +40,40 @@ internal static class SpellSweep
     // RejuvenateTokenEvent asks ChangeTerrain for grass inside this radius.
     private const int RejuvenateRadius = 2;
 
+    // Day 0 is a scenario that has not started. Every player past seat 0 becomes CPU type 1
+    // before activation. Seat 0 stays as stored. The play mode becomes turn based when it
+    // is not already. The host writes the shipped seed on its own. A later day is left unchanged.
+    public static void ApplyPreparedStart(StrategicMap map)
+    {
+        if (map.Day != 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < map.Players.Count; i++)
+        {
+            if (i == 0)
+            {
+                continue;
+            }
+
+            Player? player = map.Players.GetPlayers(i);
+            if (player is null)
+            {
+                continue;
+            }
+
+            player.PlayerType = PlayerType.Cpu1;
+        }
+
+        // SetupPlayerControl is the call that stores the mode. Mountain Clash already stores
+        // turn based play, so this start leaves that control to activation.
+        if (map.PlayMode != PlayMode.Turn)
+        {
+            map.SetupPlayerControl(PlayMode.Turn, connection: map.ConnectionType);
+        }
+    }
+
     public static void Run(StrategicMap map, int fromIndex)
     {
         // The host's gameplay flag is already true here. This watch still has to span the whole run,
@@ -3258,7 +3292,7 @@ internal static class SpellSweep
     }
 
     // Mana and the combat logbook are not effect fields. The end line prints the mana spent, and the sweep does not compare it to the cost.
-    // The combat map is part of the digest. Ooze places its sprite after a projectile frame, and this host runs no projectile frames.
+    // The combat map is part of the digest. The sweep runs a direct combat action and never creates the ranged token CombatAbilityRangedTokenEvent that places the ooze sprite, so that placement code does not run in this host, with or without projectile frames.
     private static EffectDigest Digest(StrategicMap map)
     {
         int armyCount = 0;
