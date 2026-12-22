@@ -5,6 +5,7 @@ using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Units;
@@ -41,8 +42,9 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         int x = coordinate11.X;
         int y = coordinate11.Y;
         int l = coordinate11.MapLevel;
-        for (int i = 0, last = UnitIndices.Count - 1; i <= last; i++)
+        foreach (CatalogSlot<int> unitRow in CatalogSequence.Forward(UnitIndices.Items))
         {
+            int i = unitRow.Slot;
             Unit u = new(null) { Holder = CreationHolder() };
             int unitIndex = UnitIndices.Items[i];
             u.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex));

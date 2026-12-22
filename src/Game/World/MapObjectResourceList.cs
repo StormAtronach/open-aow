@@ -1,6 +1,7 @@
 // Translated from HSEngine.pas.
 using Aow.Engine.Nodes;
 
+using Aow.Game.Magic;
 using Aow.Game.World.Map;
 
 using Aow.Rtl;
@@ -23,15 +24,10 @@ public sealed class MapObjectResourceList(CustomNode owner) : ResourceCollection
     // MAPOBJ.PAS:646
     public bool FindMapObjectResource(int classId, TerrainList terrainList, TerrainCompareModes mode, DelphiList<MapObjectResource> list)
     {
-        int[] iCell = new int[1];
-        ref int i = ref iCell[0];
-        // { Preserve the original stack locals. }
         bool result = false;
-        i = 0;
-        int last = Count - 1;
-        for (; i <= last; i += 1)
+        foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(this))
         {
-            MapObjectResource r = this[i];
+            MapObjectResource r = resourceRow.Entry;
             if (r.EngineClass.ClassId == classId)
             {
                 if (terrainList is null || r.TerrainList.CompareTerrain(terrainList, mode))

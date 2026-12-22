@@ -2,6 +2,7 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
+using Aow.Game.Magic;
 
 using Aow.Rtl;
 
@@ -75,8 +76,9 @@ public class RaceList : ControlStyleNode, IChildList<Race>
     // Ability.PAS:423
     public void Update()
     {
-        for (int i = 0, last = GetEngine().GamePack.RaceResources.GetCount() - 1; i <= last; i++)
+        foreach (CatalogSlot<RaceResource> raceRow in CatalogSequence.Forward<RaceResource>(GetEngine().GamePack.RaceResources))
         {
+            int i = raceRow.Slot;
             if (GetEngine().GamePack.RaceResources.GetRaceResource(i) is not null)
             {
                 if (GetRace(i) is null)

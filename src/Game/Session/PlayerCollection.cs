@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Magic;
 
 using Aow.Game.World.Map;
 using Aow.Rtl;
@@ -335,20 +336,18 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
             }
         }
 
-        i = 0;
         int defaultRace = -1;
         GamePack gamePack = GetEngine().GamePack;
-        while (i != gamePack.RaceResources.Count && defaultRace == -1)
+        foreach (CatalogSlot<RaceResource> raceRow in CatalogSequence.Forward<RaceResource>(gamePack.RaceResources))
         {
-            if (gamePack.RaceResources.GetRaceResource(i) is not null)
+            if (raceRow.Entry is not null)
             {
-                if (races is null || races.GetRace(i).Enabled)
+                if (races is null || races.GetRace(raceRow.Slot).Enabled)
                 {
-                    defaultRace = i;
+                    defaultRace = raceRow.Slot;
+                    break;
                 }
             }
-
-            i += 1;
         }
 
         i = 0;

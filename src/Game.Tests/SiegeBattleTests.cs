@@ -3,6 +3,7 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
 using Aow.Game.Host;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Saves;
@@ -277,8 +278,9 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                 if (troop is Hero { Owner: Army } hero && hero.GetAbilityEnabled(AbilityId.SpellCasting) && hero.GetCastingPointsMax() > 0 && !HasRangedAttack(hero)
                     && (hero.GetWallCombatFeatures() & (WallCombatFeatures.WallBreaching | WallCombatFeatures.WallPassing)) == WallCombatFeatures.None)
                 {
-                    for (int i = 0; i <= 130; i++)
+                    foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Range(pack.SpellControl.RegisteredSpells, first: 0, last: 130))
                     {
+                        int i = spellRow.Slot;
                         if (pack.SpellControl[SpellId.FromInt32(i)] is CombatSpell spell
                             && spell.SpellControlTypes.Contains(SpellControlTypes.Combat)
                             && spell.CombatInfo.Damage > 0
@@ -449,8 +451,9 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
     private static bool HasRangedAttack(Troop unit)
     {
-        for (int i = 22; i <= 169; i++)
+        foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(unit.GetEngine()!.GamePack.AbilityControl.Abilities, first: 22, last: 169))
         {
+            int i = abilityRow.Slot;
             AbilityId ability = AbilityId.FromInt32(i);
             if (unit.GetAbilityEnabled(ability) && TacticalTables.AbilityTypes[i] is not (BattleEffectType.None or BattleEffectType.Touch))
             {

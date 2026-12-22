@@ -374,8 +374,9 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         }
 
         Abilities.Clear();
-        for (int i = 0; i <= 169; i++)
+        foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(UI.Engine.GamePack.AbilityControl.Abilities, first: 0, last: 169))
         {
+            int i = abilityRow.Slot;
             if (SelectedUnit.GetAbilityEnabled(AbilityId.FromInt32(i)))
             {
                 CombatAbilityRef a = new()

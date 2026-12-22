@@ -1285,7 +1285,15 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                             if (test)
                             {
                                 int unitResourceIndex = unit.UnitResource.UnitResourceIndex();
-                                test = GetEngine().GamePack.RaceResources.GetRaceResource(i).UnitIndexes.Items.IndexOf(unitResourceIndex) != -1;
+                                test = false;
+                                foreach (CatalogSlot<int> unitRow in CatalogSequence.Forward(GetEngine().GamePack.RaceResources.GetRaceResource(i).UnitIndexes.Items))
+                                {
+                                    if (unitRow.Entry == unitResourceIndex)
+                                    {
+                                        test = true;
+                                        break;
+                                    }
+                                }
                             }
 
                             result = test;

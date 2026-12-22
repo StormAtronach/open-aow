@@ -2568,9 +2568,9 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         {
             DelphiList<MapObjectResource> candidates = [];
             candidates.Clear();
-            for (int i = 0, last = resources.Count - 1; i <= last; i++)
+            foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(resources))
             {
-                MapObjectResource resource = resources[i];
+                MapObjectResource resource = resourceRow.Entry;
                 if (resource.EngineClass.ClassId == Hexes.TerrainMapObjectResource.ClassId && resource.TerrainList.UsedTerrain() == 1 && resource.TerrainList.Terrain[0].ToOriginal() == terrainType && resource.TerrainList.Overlay[0].ToOriginal() == overlayType)
                 {
                     _ = candidates.Add(resource);

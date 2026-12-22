@@ -39,14 +39,23 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     public string AbilityName { get; init; } = "";
     public AbilityId AbilityId { get; } = abilityId;
 
-    /// <summary>The catalog key. The mod half is <see cref="CatalogKey.BaseModId"/> until milestone 10.5.</summary>
-    public CatalogKey StableKey => new(CatalogKey.BaseModId, Index: AbilityId.Value);
+    /// <summary>The catalog key. The mod half is <see cref="CatalogKey.BaseModId"/> until milestone 10.5. The name half is the member name.</summary>
+    public CatalogKey StableKey
+    {
+        get
+        {
+            string name = AbilityId.ToName(AbilityId.Value)
+                ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, handler: $"Ability {AbilityId.Value} has no catalog name."));
 
-    /// <summary>Equal when the catalog ids match.</summary>
-    public override bool Equals(object obj) => obj is Ability other && AbilityId.Value == other.AbilityId.Value;
+            return new(CatalogKey.BaseModId, Name: name);
+        }
+    }
 
-    /// <summary>The catalog id. A string hash changes from run to run, so the hash is the integer.</summary>
-    public override int GetHashCode() => AbilityId.Value;
+    /// <summary>Equal when the catalog names match.</summary>
+    public override bool Equals(object obj) => obj is Ability other && StableKey.Equals(other.StableKey);
+
+    /// <summary>The catalog name key.</summary>
+    public override int GetHashCode() => StableKey.GetHashCode();
 
     public DelphiStringList Description { get; }
 

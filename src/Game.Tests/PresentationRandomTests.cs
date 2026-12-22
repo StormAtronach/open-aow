@@ -9,6 +9,7 @@ using Aow.Game.Combat.Actions;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Draw.Images;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -961,9 +962,9 @@ public sealed class PresentationRandomTests
             return;
         }
 
-        for (int i = 0; i < resources.Count; i++)
+        foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(resources))
         {
-            CollectSequences(resources[i].ImageSequenceList, indexes: indexes);
+            CollectSequences(resourceRow.Entry.ImageSequenceList, indexes: indexes);
         }
     }
 

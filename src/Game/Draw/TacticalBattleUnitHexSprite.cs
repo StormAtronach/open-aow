@@ -8,6 +8,7 @@ using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
 using Aow.Game.Commands;
 
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -580,8 +581,9 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
 
         Abilities.Clear();
         CombatAbilityCount = 0;
-        for (int i = 1; i <= 169; i++)
+        foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(GamePack.Current.AbilityControl.Abilities, first: 1, last: 169))
         {
+            int i = abilityRow.Slot;
             if (Unit.GetAbilityEnabled(AbilityId.FromInt32(i)))
             {
                 CombatAbilityRef ability = new()

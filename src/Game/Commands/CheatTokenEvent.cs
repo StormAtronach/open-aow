@@ -4,6 +4,7 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Audio;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
@@ -146,8 +147,9 @@ public class CheatTokenEvent(CustomNode owner) : TokenEvent(owner)
                     {
                         player.MagicControl.Spells.Clear();
                         GamePack gamePack = GetEngine().GamePack;
-                        for (int j = 1, lastJ = gamePack.SpellControl.GetCount() - 1; j <= lastJ; j++)
+                        foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(gamePack.SpellControl.RegisteredSpells))
                         {
+                            int j = spellRow.Slot;
                             if (gamePack.SpellControl[SpellId.FromInt32(j)] is not null)
                             {
                                 player.MagicControl.Spells.Add(j);

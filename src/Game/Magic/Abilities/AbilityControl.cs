@@ -52,11 +52,11 @@ public sealed class AbilityControl : EngineObject
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        for (int i = 0, last = Abilities.Count - 1; i <= last; i++)
+        foreach (CatalogSlot<Ability?> row in CatalogSequence.Forward(Abilities))
         {
-            if (Abilities[i] is not null)
+            if (row.Entry is not null)
             {
-                persister.ObjectSlot("Abilities", slot: i, objectValue: Abilities[i]);
+                persister.ObjectSlot("Abilities", slot: row.Slot, objectValue: row.Entry);
             }
         }
 
@@ -127,11 +127,11 @@ public sealed class AbilityControl : EngineObject
             return;
         }
 
-        for (int i = Abilities.Count - 1; i >= 0; i--)
+        foreach (CatalogSlot<Ability?> row in CatalogSequence.Reverse(Abilities))
         {
-            if (Abilities[i] is not null)
+            if (row.Entry is not null)
             {
-                UnregisterAbility(Abilities[i]);
+                UnregisterAbility(row.Entry);
             }
         }
     }
@@ -140,13 +140,13 @@ public sealed class AbilityControl : EngineObject
     public void ListAbilities(DelphiStringCollection text, AbilitySelectionTypes types)
     {
         text.Clear();
-        for (int i = 0, last = Abilities.Count - 1; i <= last; i++)
+        foreach (CatalogSlot<Ability?> row in CatalogSequence.Forward(Abilities))
         {
-            if (Abilities[i] is not null)
+            if (row.Entry is not null)
             {
-                if ((Abilities[i].SelectionTypes & types) != AbilitySelectionTypes.None || (types == AllAbilitySelectionTypes && Abilities[i].SelectionTypes == AbilitySelectionTypes.None))
+                if ((row.Entry.SelectionTypes & types) != AbilitySelectionTypes.None || (types == AllAbilitySelectionTypes && row.Entry.SelectionTypes == AbilitySelectionTypes.None))
                 {
-                    _ = text.AddObject(Abilities[i].GetName(null), item: IntToObject(i));
+                    _ = text.AddObject(row.Entry.GetName(null), item: IntToObject(row.Slot));
                 }
             }
         }
@@ -155,7 +155,14 @@ public sealed class AbilityControl : EngineObject
     // Ability.PAS:2148
     public void ListAbilityInfo(DelphiStringCollection text, bool sortByName, AbilityInfoModes mode)
     {
-        DelphiList<Ability> list = [.. Abilities.Where(ability => ability is not null)];
+        DelphiList<Ability> list = [];
+        foreach (CatalogSlot<Ability?> row in CatalogSequence.Forward(Abilities))
+        {
+            if (row.Entry is not null)
+            {
+                _ = list.Add(row.Entry);
+            }
+        }
 
         if (sortByName)
         {

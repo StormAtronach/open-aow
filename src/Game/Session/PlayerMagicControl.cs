@@ -351,8 +351,9 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
             {
                 SpellType kind = (SpellType)kindOrdinal;
                 candidates.Clear();
-                for (int i = 1, last = GetEngine().GamePack.SpellControl.GetCount() - 1; i <= last; i++)
+                foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(GetEngine().GamePack.SpellControl.RegisteredSpells))
                 {
+                    int i = spellRow.Slot;
                     Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(i)];
                     if (spell is not null && Spells.IndexOf(i) == -1 && spell.SpellType == kind && (spell.MagicSphere == MagicSphere.Cosmos || Player.Leader.GetSpherePicks(spell.MagicSphere) > 0) && spell.SpellLevel == 1)
                     {
@@ -535,8 +536,9 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     // Spells.PAS:2199
     public void ListResearchSpells(SpellList list, SpellTypes spellTypes)
     {
-        for (int i = 1, last = GetEngine().GamePack.SpellControl.GetCount() - 1; i <= last; i++)
+        foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(GetEngine().GamePack.SpellControl.RegisteredSpells))
         {
+            int i = spellRow.Slot;
             Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(i)];
             if (spell is not null && spellTypes.Contains(spell.SpellType.ToFlag()) && ValidResearchSpell(spell))
             {
@@ -552,8 +554,9 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         if (CheatEnabled && Player.PlayerType == PlayerType.Human)
         {
             GamePack gamePack = GetEngine().GamePack;
-            for (int i = 1, last = gamePack.SpellControl.GetCount() - 1; i <= last; i++)
+            foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(gamePack.SpellControl.RegisteredSpells))
             {
+                int i = spellRow.Slot;
                 spell = gamePack.SpellControl[SpellId.FromInt32(i)];
                 if (spell is not null && spell.Enabled && spellTypes.Contains(spell.SpellType.ToFlag()))
                 {

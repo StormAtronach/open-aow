@@ -1,4 +1,5 @@
 #nullable disable warnings
+using Aow.Game.Magic;
 using Aow.Game.World.Map;
 
 using Aow.Rtl;
@@ -11,9 +12,9 @@ public partial class TerrainMapObject
     {
         DelphiList<TerrainMapObjectResource> candidates = [];
         MapObjectResourceList resources = GetResourceList(Resource.Engine);
-        for (int i = 0; i < resources.Count; i++)
+        foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(resources))
         {
-            MapObjectResource child = resources[i];
+            MapObjectResource child = resourceRow.Entry;
             if (child is not TerrainMapObjectResource resource || resource.EngineClass.ClassId != Resource.EngineClass.ClassId)
             {
                 continue;
@@ -35,9 +36,9 @@ public partial class TerrainMapObject
     {
         DelphiList<TerrainMapObjectResource> candidates = [];
         MapObjectResourceList resources = GetResourceList(Resource.Engine);
-        for (int i = 0; i < resources.Count; i++)
+        foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(resources))
         {
-            MapObjectResource child = resources[i];
+            MapObjectResource child = resourceRow.Entry;
             if (child is not TerrainMapObjectResource resource || resource.EngineClass.ClassId != Resource.EngineClass.ClassId)
             {
                 continue;

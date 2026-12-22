@@ -307,8 +307,9 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     {
         AvailableAbilitiesList.Items.Clear();
         AvailableAbilitiesCostList.Items.Clear();
-        for (int i = 0, last = UI.Engine.GamePack.AbilityControl.GetCount() - 1; i <= last; i++)
+        foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Forward(UI.Engine.GamePack.AbilityControl.Abilities))
         {
+            int i = abilityRow.Slot;
             GamePack gamePack = UI.Engine.GamePack;
             if (gamePack.AbilityControl[AbilityId.FromInt32(i)] is not null && (gamePack.AbilityControl[AbilityId.FromInt32(i)].SelectionTypes & (AbilitySelectionTypes.CustomizeLeader | AbilitySelectionTypes.HeroUpgrade)) != AbilitySelectionTypes.None)
             {

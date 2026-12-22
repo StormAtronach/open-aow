@@ -6,6 +6,7 @@ using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.UI.Controls;
@@ -176,8 +177,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         AvailableAbilitiesList.Items.Clear();
         AvailableAbilitiesCostList.Items.Clear();
         Ability? ability;
-        for (int i = 1, last = UI.Engine.GamePack.AbilityControl.GetCount() - 1; i <= last; i++)
+        foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(UI.Engine.GamePack.AbilityControl.Abilities, first: 1, last: UI.Engine.GamePack.AbilityControl.GetCount() - 1))
         {
+            int i = abilityRow.Slot;
             ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)];
             if (ability is not null && ability.CanExpand(_editedHero) && ability.SelectionTypes.Contains(AbilitySelectionTypes.HeroUpgrade))
             {

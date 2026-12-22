@@ -6,6 +6,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats;
 using Aow.Formats.Tree;
 
+using Aow.Game.Magic;
 using Aow.Game.Magic.Spells;
 
 using Aow.Game.Saves;
@@ -165,8 +166,9 @@ public class Campaign : EngineObject
         {
             if (i != player)
             {
-                for (int j = 1, lastJ = GetEngine().GamePack.SpellControl.GetCount() - 1; j <= lastJ; j++)
+                foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(GetEngine().GamePack.SpellControl.RegisteredSpells))
                 {
+                    int j = spellRow.Slot;
                     Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(j)];
                     bool condition = spell is not null && spell.SpellLevel <= level;
                     if (condition)
