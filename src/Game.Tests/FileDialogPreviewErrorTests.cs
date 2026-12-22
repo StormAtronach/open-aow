@@ -111,6 +111,34 @@ public sealed class FileDialogPreviewErrorTests
         Assert.Equal(shownBefore, run.Shown.Count);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SelectingAnotherSaveLeavesBothSeedsToTheSwitch(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using DialogRun run = new();
+        _ = run.InstallGame();
+        run.WriteDocument("good.oasg");
+        run.List("good.oasg");
+        const int gameSeed = 123_456;
+        const int pictureSeed = 654_321;
+        DelphiRandom.RandSeed = gameSeed;
+        PresentationRandom.SetSeed(pictureSeed, emulate: false);
+        run.Dialog.FileLBChange(run.Dialog.FileList);
+        int pictureAfter = PresentationRandom.GetSeed(emulate: false);
+        if (emulate)
+        {
+            Assert.NotEqual(gameSeed, DelphiRandom.RandSeed);
+            Assert.NotEqual(pictureSeed, pictureAfter);
+        }
+        else
+        {
+            Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+            Assert.Equal(pictureSeed, pictureAfter);
+        }
+    }
+
     [Fact]
     public void AVanishedFileOnOpenReportsAndKeepsTheGame()
     {

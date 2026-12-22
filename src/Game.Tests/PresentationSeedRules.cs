@@ -87,9 +87,65 @@ internal static class PresentationSeedRules
             "WorldEffectHexSprite.NewFrame > StrategicMap.AddEffect >virt CityWall.Activate >virt MapObject.RemoveFromMap > MapField.UpdateTerrain > MapField.TerrainChanged >virt TerrainMapObject.ChangeTerrain",
             "The fan-out crosses receivers. At runtime a terrain change runs in a terrain token or in map activation, and a preview terrain change draws through the guarded pick. The draw is a terrain rule result."),
         (
+            "EmailGameControl.CreateEmailGame",
+            "SetupEvents.InitializeComponent > SetupEvents.DPlayMessage > SetupControl.DataReceived > SetupControl.PackageReceived > SetupControl.SetupMap > EmailGameControl.CreateEmailGame",
+            "PBEM setup creates an EmailGame and stores it on the player. The draws choose its UniqueId and SecurityId. Those ids are a game-setup result."),
+        (
+            "SetupControl.PickMap",
+            "FileDialogWindow.InitializeComponent > FileDialogWindow.OpenbutClick > FileDialogWindow.PickScenarioMap > SetupControl.PickMap",
+            "Scenario setup calls Randomize after the preview and stores the resulting RandSeed in Settings.RandomSeed. The draw chooses the seed of the game being set up."),
+        (
+            "SpellSweepPlayerInput.ChooseCombatSpellTarget",
+            "SpellBook.InitializeComponent > SpellBook.SpellButtonClick > SpellBook.SelectSpell > Hero.CastCombatSpell > Spell.ActivateCombat >virt SpellSweepPlayerInput.ChooseCombatSpellTarget",
+            "The interface fan-out includes the headless spell sweep input. Spell.ActivateCombat reads Engine.LocalInput, which is the UI input in the game and SpellSweepPlayerInput only in the sweep harness. The seed writes in the harness choose the fixture's next roll."),
+        (
+            "Army.IncomingStorm",
+            "ArmyHexSprite.MoveTo >virt PoisonCloud.ArmyArrived > PoisonCloud.ArmyPlaced > Army.IncomingStorm",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies the cloud as a movement result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
+        (
+            "Army.TriggerFireDamage",
+            "ArmyHexSprite.MoveTo >virt Fire.ArmyArrived > Fire.ArmyPlaced > Army.TriggerFireDamage",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies fire damage as a movement result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
+        (
+            "HolyGround.TriggerArmyDamage",
+            "ArmyHexSprite.MoveTo >virt HolyGround.ArmyArrived > HolyGround.ArmyPlaced > HolyGround.TriggerArmyDamage",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies holy ground damage as a movement result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
+        (
+            "PoisonPlant.TriggerArmyDamage",
+            "ArmyHexSprite.MoveTo >virt PoisonPlant.ArmyArrived > PoisonPlant.ArmyPlaced > PoisonPlant.TriggerArmyDamage",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies poison plant damage as a movement result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
+        (
+            "UnholyGround.TriggerArmyDamage",
+            "ArmyHexSprite.MoveTo >virt UnholyGround.ArmyArrived > UnholyGround.ArmyPlaced > UnholyGround.TriggerArmyDamage",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies unholy ground damage as a movement result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
+        (
+            "CityWall.TakeFireDamage",
+            "CombatFire.NewTurn >virt CityWall.TakeFireDamage",
+            "CombatFire.NewTurn runs from CombatMap.NewTurn in TacticalBattleEndTurnTokenEvent. Fire damage is a tactical turn result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
+        (
+            "CombatStructure.TakeFireDamage",
+            "CombatFire.NewTurn >virt CombatStructure.TakeFireDamage",
+            "CombatFire.NewTurn runs from CombatMap.NewTurn in TacticalBattleEndTurnTokenEvent. Fire damage is a tactical turn result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
+        (
+            "CombatTerrain.TakeFireDamage",
+            "CombatFire.NewTurn >virt CombatTerrain.TakeFireDamage",
+            "CombatFire.NewTurn runs from CombatMap.NewTurn in TacticalBattleEndTurnTokenEvent. Fire damage is a tactical turn result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
+        (
+            "TacticalBattleCorpseHexSprite.EndResurrection",
+            "TacticalBattleCorpseHexSprite.EndResurrection",
+            "CombatAbilityRangedTokenEvent calls EndResurrection while it resolves the resurrection. The method starts the animate or recall combat action. Its reseeds and action draws choose a combat result under token execution."),
+        (
+            "TacticalBattleUnitHexSprite.TakeAbilityStrike",
+            "TacticalBattleUnitHexSprite.TakeAbilityStrike",
+            "Ranged and touch combat tokens visit the target and execute the ability's combat action. The draw and the action are strike results under token execution."),
+        (
+            "TacticalBattleUnitHexSprite.TakeSpellStrike",
+            "TacticalBattleUnitHexSprite.TakeSpellStrike",
+            "Ranged combat tokens visit the target and execute the spell's combat action. The draw and the action are strike results under token execution."),
+        (
             "StrategicMap.PersistFields",
-            "WorldMap.ShowBtnClick > WorldMap.UpdateCampaignState > GameEngine.CreatePreviewHsm > GameEngine.ReadTree > TreeReader.ReadObject >virt EngineObject.Aow.Formats.Tree.IPersistable.Persist > EngineObject.MainPersist >virt StrategicMap.PersistFields",
-            "The site writes RandSeed, and the load restarts the picture seed. On the world-map path a game starts next, so the write sets the seed of that game. On the in-game file dialog path in FileDialogWindow.FileLBChange and TryPrepareMap the write moves the live game seed, which is a known gap filed as #600. The read holds no synchronized-stream draw, so it carries no invalid Random risk."),
+            "CampaignJoinDialog.CustomizeLeader > EngineObject.Assign > TreeReader.ReadObject >virt EngineObject.Aow.Formats.Tree.IPersistable.Persist > EngineObject.MainPersist >virt StrategicMap.PersistFields",
+            "The fan-out crosses receivers at Copy and Assign. HeroUpgradeDialog.ShowHeroUpgrade copies a Hero, and CampaignJoinDialog.CustomizeLeader assigns a Leader through LeaderSetupControl, so StrategicMap.PersistFields never runs on those paths. CreatePreviewHsm preview reads run inside PresentationSeedGuard.ProtectPreview, which restores RandSeed and the picture seed in port mode and keeps the original writes under emulation. The read holds no synchronized-stream draw."),
     ];
 
     // Each entry is a method with a synchronized-stream draw that a picture or dialog root
@@ -145,6 +201,42 @@ internal static class PresentationSeedRules
             "SmokeCloud.Activate",
             "SynchronizeBegin at the entry of StrategicMap.Activate",
             "The fan-out crosses receivers at Activate. At runtime the cloud activates in map activation inside the synchronized span of Activate or in a spell token."),
+        (
+            "Army.IncomingStorm",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on move and spell tokens",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies the cloud as a movement result."),
+        (
+            "Army.TriggerFireDamage",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on move and spell tokens",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies fire damage as a movement result."),
+        (
+            "HolyGround.TriggerArmyDamage",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on move and spell tokens",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies holy ground damage as a movement result."),
+        (
+            "PoisonPlant.TriggerArmyDamage",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on move and spell tokens",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies poison plant damage as a movement result."),
+        (
+            "UnholyGround.TriggerArmyDamage",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on move and spell tokens",
+            "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies unholy ground damage as a movement result."),
+        (
+            "CityWall.TakeFireDamage",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on tactical turn tokens",
+            "CombatFire.NewTurn runs from CombatMap.NewTurn in TacticalBattleEndTurnTokenEvent. Fire damage is a tactical turn result."),
+        (
+            "CombatStructure.TakeFireDamage",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on tactical turn tokens",
+            "CombatFire.NewTurn runs from CombatMap.NewTurn in TacticalBattleEndTurnTokenEvent. Fire damage is a tactical turn result."),
+        (
+            "CombatTerrain.TakeFireDamage",
+            "StrategicMap.Synchronized through TokenManager.TokenExecutor.Executing on tactical turn tokens",
+            "CombatFire.NewTurn runs from CombatMap.NewTurn in TacticalBattleEndTurnTokenEvent. Fire damage is a tactical turn result."),
+        (
+            "DispelMagic.ExecuteSpell",
+            "SynchronizeBegin in PresentationSeedGuard.ProtectCombatReplay and TokenManager.TokenExecutor.Executing on combat tokens",
+            "CombatAbilityRangedTokenEvent calls EndResurrection, which executes the animate or recall action under token execution. CombatViewer replay runs inside ProtectCombatReplay. The guard swaps in the replay's current seed, and StrategicMap.Random continues from that seed during replay. Each exit saves the replay seed and restores both live seeds."),
     ];
 
     // Game-seed operations in each listed method, counted from the Debug IL once and pinned here.
@@ -153,6 +245,8 @@ internal static class PresentationSeedRules
     internal static readonly Dictionary<string, int> GameOps = new()
     {
         ["PresentationSeedGuard.ProtectGameSeed"] = 2,
+        ["PresentationSeedGuard.ProtectPreview"] = 2,
+        ["PresentationSeedGuard.ProtectCombatReplay"] = 4,
         ["FrameFixture.Run"] = 1,
         // Headless Main keeps the committed RandSeed assignment, writes the requested seed again
         // on the spell sweep path before activation, and reads RandSeed three more times for the
@@ -338,6 +432,14 @@ internal static class PresentationSeedRules
         Add(list, reason: "The guard saves the game seed and the defenders seed, runs the picture, and writes both back.", sites:
         [
             "PresentationSeedGuard.ProtectGameSeed",
+        ]);
+        Add(list, reason: "The preview guard saves RandSeed and the picture seed, runs the preview, and writes both back in port mode.", sites:
+        [
+            "PresentationSeedGuard.ProtectPreview",
+        ]);
+        Add(list, reason: "The replay guard swaps the current replay seed into RandSeed and DefendersSeed on every viewer entry, continues direct and map draws on that stream, saves it on exit, and writes both live seeds back in port mode.", sites:
+        [
+            "PresentationSeedGuard.ProtectCombatReplay",
         ]);
         Add(list, reason: "The harness reads or writes the game seed around a recorded run.", sites:
         [

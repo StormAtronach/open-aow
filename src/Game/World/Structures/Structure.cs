@@ -1037,7 +1037,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             }
 
             units?.Dispose();
-            _ = GenerateRazeDefenders(player, units: defenders);
+            PresentationSeedGuard.ProtectGameSeed(() => GenerateRazeDefenders(player, units: defenders));
             defenders.MarkScopeTemporaries();
             for (int i = 0, last = defenders.Count - 1; i <= last; i++)
             {

@@ -15,17 +15,18 @@ namespace Aow.Game.Tests;
 /// Invoke. A property read or write is the accessor call. A call through a wrapper outside
 /// this classifier, or through an already listed wrapper, adds no operation to the caller and
 /// leaves every count unchanged. The scan lists that wrapper when the wrapper itself draws.
-/// The forward walk starts at a
-/// FrameStarted subscriber, at Show, ShowDynamic, ShowShadow or ShowAnimation when the type name
-/// contains Sprite, Hex or Animation or the namespace contains .Draw, .Hexes or .Animations, and
-/// at a public dialog method whose name starts with Show. A virtual call visits every override
-/// of that method in the game assemblies, for every virtual or interface method the walk reaches.
-/// A callvirt of Activate that follows get_StrategicMap is also an exact call of
-/// StrategicMap.Activate, because the token names the GameMap slot and the picture fan-out skips
-/// that override. The walk does not enter NewFrame on GameMap, StrategicMap, CombatMap or
-/// PlayerControl, or Process on AIExecutor or TokenManager, and it does not start at
-/// MainForm.DisplayUpdateFrame. A picture or dialog root that reaches a rule draw without
-/// PresentationSeedGuard.ProtectGameSeed is a failure. A picture or dialog root that reaches a
+/// The forward walk starts at a Show, ShowDynamic, ShowShadow or ShowAnimation on a picture type,
+/// at a public dialog method whose name starts with Show, and at the entry points wired into the
+/// UI. A method whose delegate is constructed in presentation code is a root, whatever consumes
+/// that delegate. Toolkit and map input dispatch overrides and every public MainForm method are
+/// roots too, DisplayUpdateFrame included. FrameStarted subscribers stay roots. A compiler-generated
+/// callback is a root in its own right, with its source method as its display name. A virtual call
+/// visits every override of that method in the game assemblies, for every virtual or interface
+/// method the walk reaches. A callvirt of Activate that follows get_StrategicMap is also an exact
+/// call of StrategicMap.Activate, because the token names the GameMap slot and the picture fan-out
+/// skips that override. The walk does not enter NewFrame on GameMap, StrategicMap, CombatMap or
+/// PlayerControl, or Process on AIExecutor or TokenManager. A picture or dialog root that reaches a rule draw without
+/// a PresentationSeedGuard method is a failure. A picture or dialog root that reaches a
 /// StrategicMap.Random or PortRandom draw on any path, guarded or not, is a synchronized reach,
 /// and each one needs an allow entry that names the Synchronized check that makes it safe.
 /// </summary>
@@ -39,6 +40,31 @@ internal static class PresentationSeedScan
         "ShowDynamic",
         "ShowShadow",
         "ShowAnimation");
+
+    private static readonly FrozenSet<string> s_toolkitDispatch = FrozenSet.Create(
+        StringComparer.Ordinal,
+        "CheckMouseDown",
+        "CheckMouseUp",
+        "CheckMouseMove",
+        "CheckMouseWheel",
+        "CheckKeyDown",
+        "CheckKeyPress",
+        "Update",
+        "Draw",
+        "Blit",
+        "SetSize",
+        "Setup",
+        "Validate");
+
+    private static readonly FrozenSet<string> s_mapDispatch = FrozenSet.Create(
+        StringComparer.Ordinal,
+        "Down",
+        "Up",
+        "Move",
+        "MouseDown",
+        "MouseUp",
+        "MouseMove",
+        "MouseDoubleClick");
 
     private static readonly FrozenDictionary<short, OpCode> s_opcodes = typeof(OpCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)
@@ -163,9 +189,8 @@ internal static class PresentationSeedScan
             MethodBodyBlock body = image.Reader.GetMethodBody(method.RelativeVirtualAddress);
             BlobReader il = body.GetILReader();
             string? lastFunction = null;
+            string? delegateFunction = null;
             string? receiver = null;
-            bool subscribesFrame = false;
-            List<string> functions = [];
             while (il.RemainingBytes > 0)
             {
                 short value = il.ReadByte();
@@ -185,11 +210,6 @@ internal static class PresentationSeedScan
 
                 int token = il.ReadInt32();
                 Callee callee = Resolve(reader, handle: MetadataTokens.EntityHandle(token));
-                if (callee.Name == "add_FrameStarted")
-                {
-                    subscribesFrame = true;
-                }
-
                 SeedOp seed = Classify(callee);
                 if (seed != SeedOp.None)
                 {
@@ -209,17 +229,19 @@ internal static class PresentationSeedScan
                 if (opCode.Name is "ldftn" or "ldvirtftn")
                 {
                     lastFunction = FirstKey(bySignature, callee);
-                    if (lastFunction is not null)
+                    if (lastFunction is not null && IsPresentationCode(node))
                     {
-                        functions.Add(lastFunction);
+                        node.DelegateTargets.Add(lastFunction);
                     }
 
+                    delegateFunction = null;
                     receiver = null;
                     continue;
                 }
 
                 if (opCode.Name is not ("call" or "callvirt" or "newobj"))
                 {
+                    delegateFunction = null;
                     receiver = null;
                     continue;
                 }
@@ -234,15 +256,21 @@ internal static class PresentationSeedScan
                     }
                 }
 
-                if (callee is { TypeName: "PresentationSeedGuard", Name: "ProtectGameSeed" })
+                if (callee is { TypeName: "PresentationSeedGuard", Name: "ProtectGameSeed" or "ProtectPreview" or "ProtectCombatReplay" })
                 {
-                    if (lastFunction is not null)
+                    if (delegateFunction is not null)
                     {
-                        node.Edges.Add(new Edge(lastFunction, Guarded: true, Virtual: false, callee.Name, ParameterCount: 0, callee.TypeId));
+                        node.Edges.Add(new Edge(delegateFunction, Guarded: true, Virtual: false, callee.Name, ParameterCount: 0, callee.TypeId));
                     }
 
+                    delegateFunction = null;
                     receiver = null;
                     continue;
+                }
+
+                if (opCode.Name != "newobj" && delegateFunction is not null && callee.Name == "add_FrameStarted")
+                {
+                    node.FrameTargets.Add(delegateFunction);
                 }
 
                 foreach (string target in Keys(bySignature, callee))
@@ -250,12 +278,8 @@ internal static class PresentationSeedScan
                     node.Edges.Add(new Edge(target, Guarded: false, Virtual: opCode.Name == "callvirt", callee.Name, callee.ParameterCount, callee.TypeId));
                 }
 
+                delegateFunction = opCode.Name == "newobj" ? lastFunction : null;
                 receiver = callee.Name == "get_StrategicMap" ? "StrategicMap" : null;
-            }
-
-            if (subscribesFrame)
-            {
-                node.FrameTargets.AddRange(functions);
             }
         }
     }
@@ -278,6 +302,20 @@ internal static class PresentationSeedScan
         { TypeName: "SoundRandom", Name: "Pick" } => SeedOp.Sound,
         _ => SeedOp.None,
     };
+
+    private static bool IsPresentationCode(Node node) => IsPresentationType(node) || node.TypeName == "ClassRegistry";
+
+    private static bool IsPresentationType(Node node)
+        => IsUiNamespace(node.TypeNamespace)
+            || node.TypeNamespace.StartsWith("Aow.Game.Draw", comparisonType: StringComparison.Ordinal)
+            || node.TypeNamespace == "Aow.Platform"
+            || node.TypeNamespace.Contains(".Hexes", comparisonType: StringComparison.Ordinal)
+            || node.TypeNamespace.Contains(".Animations", comparisonType: StringComparison.Ordinal)
+            || node.TypeName is "HexSpriteMapViewer" or "HexSpriteMapMouse" or "GameMapMouse" or "AowHexSpriteMapMouse"
+                or "HexSpriteSelection" or "MoveSelector" or "TargetSelectionControl";
+
+    private static bool IsUiNamespace(string typeNamespace)
+        => typeNamespace.StartsWith("Aow.Game.UI", comparisonType: StringComparison.Ordinal);
 
     private static string? FirstKey(Dictionary<string, List<string>> bySignature, Callee callee)
         => Keys(bySignature, callee).FirstOrDefault();
@@ -498,6 +536,8 @@ internal static class PresentationSeedScan
 
         public List<Edge> Edges { get; } = [];
 
+        public List<string> DelegateTargets { get; } = [];
+
         public List<string> FrameTargets { get; } = [];
     }
 
@@ -600,6 +640,7 @@ internal static class PresentationSeedScan
     {
         private readonly Dictionary<string, Node> _nodes;
         private readonly Dictionary<string, TypeInfo> _types;
+        private readonly IReadOnlyList<string> _rootKeys;
 
         internal Model(Dictionary<string, Node> nodes, Dictionary<string, TypeInfo> types, IReadOnlyList<string> sites, IReadOnlyDictionary<string, bool> gameSeed)
         {
@@ -610,7 +651,8 @@ internal static class PresentationSeedScan
             GameOpCounts = CountOps(nodes, kind: SeedOp.Game);
             SynchronizedOpCounts = CountOps(nodes, kind: SeedOp.Synchronized);
             FoldCollisions = FindCollisions(nodes);
-            Roots = FindRoots(nodes, types);
+            _rootKeys = FindRoots(nodes, types);
+            Roots = [.. _rootKeys.Select(key => nodes[key].Source).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
         }
 
         public IReadOnlyList<string> Sites { get; }
@@ -695,17 +737,15 @@ internal static class PresentationSeedScan
             Dictionary<string, string> paths = [];
             HashSet<string> seen = [];
             Queue<(Node Node, string Path)> queue = new();
-            foreach (string rootSource in Roots)
+            foreach (string rootKey in _rootKeys)
             {
-                if (root is not null && rootSource != root)
+                Node node = _nodes[rootKey];
+                if ((root is not null && node.Source != root) || !node.HasBody)
                 {
                     continue;
                 }
 
-                foreach (Node node in _nodes.Values.Where(node => node.Source == rootSource && node.HasBody && !node.MethodName.StartsWith('<', comparisonType: StringComparison.Ordinal)))
-                {
-                    queue.Enqueue((node, node.Source));
-                }
+                queue.Enqueue((node, node.Source));
             }
 
             while (queue.Count > 0)
@@ -771,9 +811,10 @@ internal static class PresentationSeedScan
             Dictionary<string, string> paths = [];
             HashSet<(string Key, bool Guarded)> seen = [];
             Queue<(Node Node, bool Guarded, string Path)> queue = new();
-            foreach (string root in Roots)
+            foreach (string rootKey in _rootKeys)
             {
-                foreach (Node node in _nodes.Values.Where(node => node.Source == root && node.HasBody && !node.MethodName.StartsWith('<', comparisonType: StringComparison.Ordinal)))
+                Node node = _nodes[rootKey];
+                if (node.HasBody)
                 {
                     queue.Enqueue((node, false, node.Source));
                 }
@@ -838,23 +879,54 @@ internal static class PresentationSeedScan
         private static IReadOnlyList<string> FindRoots(Dictionary<string, Node> nodes, Dictionary<string, TypeInfo> types)
         {
             HashSet<string> roots = [];
+            HashSet<string> guarded = [.. nodes.Values.SelectMany(node => node.Edges).Where(edge => edge.Guarded).Select(edge => edge.ToKey)];
             foreach (Node node in nodes.Values)
             {
-                foreach (string target in node.FrameTargets)
+                foreach (string target in node.DelegateTargets)
                 {
-                    if (nodes.TryGetValue(target, out Node? subscriber))
+                    if (!guarded.Contains(target))
                     {
-                        _ = roots.Add(subscriber.Source);
+                        _ = roots.Add(target);
                     }
                 }
 
-                if (IsShowRoot(node, types) || IsDialogRoot(node))
+                foreach (string target in node.FrameTargets)
                 {
-                    _ = roots.Add(node.Source);
+                    _ = roots.Add(target);
+                }
+
+                if (IsShowRoot(node, types) || IsDialogRoot(node) || IsDispatchRoot(node, types))
+                {
+                    _ = roots.Add(node.Key);
                 }
             }
 
-            return [.. roots.Order(StringComparer.Ordinal)];
+            return [.. roots.OrderBy(key => nodes[key].Source, comparer: StringComparer.Ordinal).ThenBy(key => key, comparer: StringComparer.Ordinal)];
+        }
+
+        private static bool IsDispatchRoot(Node node, Dictionary<string, TypeInfo> types)
+            => node.TypeName == "MainForm" && node.TypeNamespace == "Aow.Platform"
+                ? node.IsPublic
+                : (IsUiNamespace(node.TypeNamespace) && node.MethodName == "Loaded")
+                    || (DerivesFrom(node.TypeId, baseId: "Aow.Game.UI.Controls.UIComponent", types: types)
+                        ? s_toolkitDispatch.Contains(node.MethodName)
+                        : DerivesFrom(node.TypeId, baseId: "Aow.Game.World.Map.HexSpriteMapMouse", types: types) && s_mapDispatch.Contains(node.MethodName));
+
+        private static bool DerivesFrom(string typeId, string baseId, Dictionary<string, TypeInfo> types)
+        {
+            HashSet<string> seen = [];
+            string current = typeId;
+            while (seen.Add(current) && types.TryGetValue(current, out TypeInfo? info))
+            {
+                if (current == baseId)
+                {
+                    return true;
+                }
+
+                current = info.BaseId;
+            }
+
+            return false;
         }
 
         private static bool IsShowRoot(Node node, Dictionary<string, TypeInfo> types)

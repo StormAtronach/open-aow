@@ -1148,6 +1148,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:1486
     public bool Synchronized => _synchronizeCount != 0 || TokenManager.TokenExecutor.Executing || Status.Contains(HexSpriteMapStatuses.Editting);
 
+    // A combat replay keeps RandSeed and DefendersSeed on one private stream. Other synchronized
+    // draws restart from DefendersSeed before each call.
+    internal bool ReplaySeedContinuation { get; set; }
+
     // AoWHSMap.PAS:1509
     public void PlayerDisconnected(PlayerId? player) => PlayerControl.PlayerDisconnected(player);
 
@@ -2164,7 +2168,11 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         {
             if (Synchronized)
             {
-                RandSeed = DefendersSeed;
+                if (!ReplaySeedContinuation)
+                {
+                    RandSeed = DefendersSeed;
+                }
+
                 result = DelphiRandom.Random(range);
                 DefendersSeed = RandSeed;
             }

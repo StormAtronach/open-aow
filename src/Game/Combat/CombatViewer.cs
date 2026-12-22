@@ -26,6 +26,8 @@ public sealed class CombatViewer : IDisposable
     public int Delay { get; private set; }
 
     private int _speed;
+    private int _replaySeed;
+    private bool _replayStarted;
 
     public int Position { get; private set; }
     public int Time { get; private set; }
@@ -34,12 +36,22 @@ public sealed class CombatViewer : IDisposable
     // Combat2.pas:555
     public void Dispose()
     {
-        if (Status.Contains(CombatViewerStatuses.Initialized))
+        try
         {
-            Finalize();
-        }
+            PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, () =>
+            {
+                if (Status.Contains(CombatViewerStatuses.Initialized))
+                {
+                    FinalizeCore();
+                }
 
-        Combat?.Dispose();
+                Combat?.Dispose();
+            });
+        }
+        finally
+        {
+            _replayStarted = false;
+        }
     }
 
     // Combat2.pas:562
@@ -50,18 +62,34 @@ public sealed class CombatViewer : IDisposable
             Finalize();
         }
 
-        Status = CombatViewerStatuses.Initialized;
-        _ = logbook.AddRef();
-        Logbook = logbook;
-        Position = 0;
-        Time = -1;
-        Combat.CombatData.Assign(logbook.InitialData, engine: Creator.GetEngine());
-        Combat.Activate();
-        Delay = _speed;
+        _replayStarted = false;
+        PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, () =>
+        {
+            Status = CombatViewerStatuses.Initialized;
+            _ = logbook.AddRef();
+            Logbook = logbook;
+            Position = 0;
+            Time = -1;
+            Combat.CombatData.Assign(logbook.InitialData, engine: Creator.GetEngine());
+            Combat.Activate();
+            Delay = _speed;
+        });
     }
 
     // Combat2.pas:575
     public void Finalize()
+    {
+        try
+        {
+            PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, replay: FinalizeCore);
+        }
+        finally
+        {
+            _replayStarted = false;
+        }
+    }
+
+    private void FinalizeCore()
     {
         if (Status.Contains(CombatViewerStatuses.Initialized))
         {
@@ -88,7 +116,9 @@ public sealed class CombatViewer : IDisposable
     }
 
     // Combat2.pas:593
-    public void SetPosition(int position)
+    public void SetPosition(int position) => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, () => SetPositionCore(position));
+
+    private void SetPositionCore(int position)
     {
         if (Status.Contains(CombatViewerStatuses.Initialized))
         {
@@ -144,7 +174,9 @@ public sealed class CombatViewer : IDisposable
     public void Pause() => Status |= CombatViewerStatuses.Paused;
 
     // Combat2.pas:635
-    public void Update()
+    public void Update() => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, replay: UpdateCore);
+
+    private void UpdateCore()
     {
         if ((Status & (CombatViewerStatuses.Initialized | CombatViewerStatuses.Playing | CombatViewerStatuses.Paused)) == (CombatViewerStatuses.Initialized | CombatViewerStatuses.Playing) && EndPosition != Position)
         {
@@ -192,6 +224,9 @@ public sealed class CombatViewer : IDisposable
 
     // Combat2.pas:667
     public void ShowObject(CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
+        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowObjectCore(objectValue, frame, direction, X, Y, surface: in lockedSurface));
+
+    private void ShowObjectCore(CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
     {
         if (Logbook.Actions.Count >= Position)
         {
@@ -205,6 +240,9 @@ public sealed class CombatViewer : IDisposable
 
     // Combat2.pas:674
     public void ShowFieldObject(CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
+        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowFieldObjectCore(objectValue, frame, direction, X, Y, surface: in lockedSurface));
+
+    private void ShowFieldObjectCore(CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
     {
         bool condition = Position > 0;
         if (condition)
@@ -225,6 +263,9 @@ public sealed class CombatViewer : IDisposable
 
     // Combat2.pas:681
     public void ShowFightingObjects(int frame, int X, int Y, in LockedSurface surface)
+        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowFightingObjectsCore(frame, X, Y, surface: in lockedSurface));
+
+    private void ShowFightingObjectsCore(int frame, int X, int Y, in LockedSurface surface)
     {
         bool condition = Position > 0;
         if (condition)

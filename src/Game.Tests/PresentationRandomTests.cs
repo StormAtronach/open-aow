@@ -2,8 +2,10 @@ using System.Globalization;
 using System.Reflection;
 using Aow.Engine.Nodes;
 using Aow.Formats;
+using Aow.Game.AI;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
+using Aow.Game.Combat.Actions;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Draw.Images;
@@ -69,6 +71,33 @@ public sealed class PresentationRandomTests
     }
 
     [Fact]
+    public void PresentationEntryPointsAreScanRoots()
+    {
+        PresentationSeedScan.Model model = s_model.Value;
+        string[] expected =
+        [
+            "FileDialogWindow.InitializeComponent",
+            "MapEvents.TheMapArmySelected",
+            "TurnButton.CheckMouseDown",
+            "GameMapMouse.Down",
+            "MainForm.MouseDown",
+            "HexSpriteMapViewer.SetSceneL",
+            "ClassRegistry.Register",
+            "WorldMap.SpheresDone",
+            "CampaignJoinDialog.LeaderCustomized",
+            "FileDialogWindow.CampaignMapProgress",
+            "General.LoadGame",
+            "MainForm.Resize",
+            "MainForm.CloseRequested",
+            "MainForm.DesktopChanged",
+            "MainForm.FocusChanged",
+            "MainForm.DisplayUpdateFrame",
+        ];
+        string[] missing = [.. expected.Where(root => !model.Roots.Contains(root))];
+        Assert.True(missing.Length == 0, userMessage: "Missing presentation roots: " + string.Join(", ", values: missing));
+    }
+
+    [Fact]
     public void PictureRootsReachNoUnguardedRuleDraw()
     {
         PresentationSeedScan.Model model = s_model.Value;
@@ -78,14 +107,16 @@ public sealed class PresentationRandomTests
         Assert.Contains("WorldEffectHexSprite.NewFrame", collection: model.Roots);
         HashSet<string> rules = [.. PresentationSeedRules.Sites.Select(entry => entry.Site)];
         IReadOnlyList<string> reached = model.UnguardedReaches(rules);
-        Assert.DoesNotContain("RandomBattleMapGenerator.RandomMap", collection: reached);
+        IReadOnlyList<string> paths = model.UnguardedPaths(rules);
         HashSet<string> allowed = [.. PresentationSeedRules.AnimationReaches.Select(entry => entry.Site)];
         List<string> missing = [.. reached.Where(site => !allowed.Contains(site))];
         List<string> stale = [.. allowed.Where(site => !reached.Contains(site))];
         Assert.True(missing.Count == 0 && stale.Count == 0,
             userMessage: "Unguarded rule draws:" + Environment.NewLine + string.Join(Environment.NewLine, values: missing)
             + Environment.NewLine + "Stale animation reaches: " + string.Join(", ", values: stale)
-            + Environment.NewLine + "Paths: " + string.Join(Environment.NewLine, values: model.UnguardedPaths(rules)));
+            + Environment.NewLine + "Paths: " + string.Join(Environment.NewLine, values: paths));
+        Assert.DoesNotContain(paths, path => path.StartsWith("RandomBattleMapGenerator.RandomMap :: CityScreen.ShowCity >", comparisonType: StringComparison.Ordinal));
+        Assert.DoesNotContain(paths, path => path.StartsWith("RandomBattleMapGenerator.RandomMap :: ProductionScreen.ShowPlace >", comparisonType: StringComparison.Ordinal));
     }
 
     [Fact]
@@ -338,6 +369,210 @@ public sealed class PresentationRandomTests
         {
             LegacyApplication.MessageHandler = savedHandler;
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CombatReplayLeavesTheLiveRuleSeedsToTheSwitch(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using MapScope scope = new();
+        using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
+        using RandomCombatAction first = new() { Holder = EngineFixture.Engine };
+        using RandomCombatAction second = new() { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        _ = logbook.Actions.AddChild(first);
+        _ = logbook.Actions.AddChild(second);
+        _ = logbook.Actions.AddChild(trailing);
+        const int gameSeed = 123_456;
+        const int defendersSeed = 98_765;
+        DelphiRandom.RandSeed = gameSeed;
+        int expectedFirst = DelphiRandom.Random(100);
+        int expectedSecond = DelphiRandom.Random(100);
+        int expectedThird = DelphiRandom.Random(100);
+        int expectedFourth = DelphiRandom.Random(100);
+        DelphiRandom.RandSeed = gameSeed;
+        scope.Map.DefendersSeed = defendersSeed;
+        using CombatViewer viewer = new(EngineFixture.Engine);
+        viewer.Initialize(logbook);
+        List<string> messages = [];
+        Action<string> savedHandler = LegacyApplication.MessageHandler;
+        LegacyApplication.MessageHandler = messages.Add;
+        try
+        {
+            viewer.SetPosition(3);
+            if (!emulate)
+            {
+                Assert.Equal(expectedFirst, first.Result);
+                Assert.Equal(expectedSecond, second.Result);
+            }
+
+            viewer.SetPosition(0);
+            viewer.Play();
+            for (int i = 0; i < 8 && viewer.Position < 3; i++)
+            {
+                viewer.Update();
+            }
+        }
+        finally
+        {
+            LegacyApplication.MessageHandler = savedHandler;
+        }
+
+        Assert.Equal(3, viewer.Position);
+        Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
+        if (emulate)
+        {
+            Assert.Equal(4, messages.Count);
+            Assert.Equal(0, first.Result);
+            Assert.Equal(0, second.Result);
+        }
+        else
+        {
+            Assert.Empty(messages);
+            Assert.Equal(expectedThird, first.Result);
+            Assert.Equal(expectedFourth, second.Result);
+        }
+    }
+
+    [Fact]
+    public void SlowCombatActionsAcrossTicksDrawOneSequenceAndLeaveLiveSeeds()
+    {
+        using EmulatedOriginalBugs emulation = new(false);
+        using MapScope scope = new();
+        using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
+        using SlowCombatAction first = new() { Holder = EngineFixture.Engine };
+        using SlowCombatAction second = new() { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        _ = logbook.Actions.AddChild(first);
+        _ = logbook.Actions.AddChild(second);
+        _ = logbook.Actions.AddChild(trailing);
+        const int gameSeed = 123_456;
+        const int defendersSeed = 98_765;
+        DelphiRandom.RandSeed = gameSeed;
+        int expectedFirst = DelphiRandom.Random(100);
+        int expectedSecond = DelphiRandom.Random(100);
+        DelphiRandom.RandSeed = gameSeed;
+        scope.Map.DefendersSeed = defendersSeed;
+        using CombatViewer viewer = new(EngineFixture.Engine);
+        viewer.Initialize(logbook);
+        viewer.Play();
+        for (int i = 0; i < 80 && viewer.Position < 3; i++)
+        {
+            viewer.Update();
+            Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+            Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
+        }
+
+        Assert.Equal(3, viewer.Position);
+        Assert.Equal(expectedFirst, first.Result);
+        Assert.Equal(expectedSecond, second.Result);
+    }
+
+    [Fact]
+    public void MixedDirectAndMapDrawsUseOneReplaySequence()
+    {
+        using EmulatedOriginalBugs emulation = new(false);
+        using MapScope scope = new();
+        using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
+        using DirectDrawCombatAction first = new() { Holder = EngineFixture.Engine };
+        using RandomCombatAction second = new() { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        _ = logbook.Actions.AddChild(first);
+        _ = logbook.Actions.AddChild(second);
+        _ = logbook.Actions.AddChild(trailing);
+        const int gameSeed = 123_456;
+        const int defendersSeed = 98_765;
+        DelphiRandom.RandSeed = gameSeed;
+        int expectedFirst = DelphiRandom.Random(100);
+        int expectedSecond = DelphiRandom.Random(100);
+        DelphiRandom.RandSeed = gameSeed;
+        scope.Map.DefendersSeed = defendersSeed;
+        using CombatViewer viewer = new(EngineFixture.Engine);
+        viewer.Initialize(logbook);
+        viewer.SetPosition(3);
+        Assert.Equal(expectedFirst, first.Result);
+        Assert.Equal(expectedSecond, second.Result);
+        Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
+    }
+
+    [Fact]
+    public void SetPositionFollowedByUpdateContinuesOneReplaySequence()
+    {
+        using EmulatedOriginalBugs emulation = new(false);
+        using MapScope scope = new();
+        using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
+        using DirectDrawCombatAction first = new() { Holder = EngineFixture.Engine };
+        using SlowCombatAction second = new() { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        _ = logbook.Actions.AddChild(first);
+        _ = logbook.Actions.AddChild(second);
+        _ = logbook.Actions.AddChild(trailing);
+        const int gameSeed = 123_456;
+        const int defendersSeed = 98_765;
+        DelphiRandom.RandSeed = gameSeed;
+        int expectedFirst = DelphiRandom.Random(100);
+        int expectedSecond = DelphiRandom.Random(100);
+        DelphiRandom.RandSeed = gameSeed;
+        scope.Map.DefendersSeed = defendersSeed;
+        using CombatViewer viewer = new(EngineFixture.Engine);
+        viewer.Initialize(logbook);
+        viewer.SetPosition(2);
+        Assert.Equal(expectedFirst, first.Result);
+        Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
+        viewer.Play();
+        for (int i = 0; i < 80 && viewer.Position < 3; i++)
+        {
+            viewer.Update();
+            Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+            Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
+        }
+
+        Assert.Equal(3, viewer.Position);
+        Assert.Equal(expectedSecond, second.Result);
+    }
+
+    [Fact]
+    public void ReplayExceptionRestoresLiveSeeds()
+    {
+        using EmulatedOriginalBugs emulation = new(false);
+        using MapScope scope = new();
+        using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
+        using ThrowingCombatAction first = new() { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        _ = logbook.Actions.AddChild(first);
+        _ = logbook.Actions.AddChild(trailing);
+        const int gameSeed = 123_456;
+        const int defendersSeed = 98_765;
+        DelphiRandom.RandSeed = gameSeed;
+        scope.Map.DefendersSeed = defendersSeed;
+        using CombatViewer viewer = new(EngineFixture.Engine);
+        viewer.Initialize(logbook);
+        _ = Assert.Throws<InvalidOperationException>(() => viewer.SetPosition(2));
+        Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RazePredictionLeavesRandSeedToTheSwitch(bool emulate)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using MapScope scope = new();
+        using AIExecutor executor = new(null!) { Holder = EngineFixture.Engine };
+        scope.Map.AIExecutor = executor;
+        using RazePredictionStructure structure = new() { Holder = EngineFixture.Engine };
+        const int gameSeed = 56_789;
+        const int predictionSeed = 98_765;
+        DelphiRandom.RandSeed = gameSeed;
+        string reason = "";
+        _ = structure.CanRaze(PlayerId.Player1, reason: ref reason);
+        Assert.Equal(emulate ? predictionSeed : gameSeed, DelphiRandom.RandSeed);
     }
 
     [Theory]
@@ -809,6 +1044,65 @@ public sealed class PresentationRandomTests
         public override int GetHitPoints() => _hitPoints;
 
         public override void SetHitPoints(sbyte value) => _hitPoints = value;
+    }
+
+    private sealed class RandomCombatAction() : CombatAction(null!)
+    {
+        public int Result { get; private set; }
+
+        protected override void ExecuteCore(Battle combat) => Result = combat.GetEngine()!.StrategicMap!.Random(100);
+
+        public override bool Play(CombatViewer viewer)
+        {
+            Execute(viewer.Combat);
+            return false;
+        }
+    }
+
+    private sealed class DirectDrawCombatAction() : CombatAction(null!)
+    {
+        public int Result { get; private set; }
+
+        protected override void ExecuteCore(Battle combat) => Result = DelphiRandom.Random(100);
+    }
+
+    private sealed class SlowCombatAction() : CombatAction(null!)
+    {
+        public int Result { get; private set; }
+
+        protected override void ExecuteCore(Battle combat) => Result = combat.GetEngine()!.StrategicMap!.Random(100);
+
+        public override bool Play(CombatViewer viewer)
+        {
+            if (viewer.Time == viewer.Delay)
+            {
+                Execute(viewer.Combat);
+            }
+
+            return viewer.Delay * 2 > viewer.Time;
+        }
+    }
+
+    private sealed class ThrowingCombatAction() : CombatAction(null!)
+    {
+        protected override void ExecuteCore(Battle combat)
+        {
+            _ = DelphiRandom.Random(100);
+            throw new InvalidOperationException("replay");
+        }
+    }
+
+    private sealed class RazePredictionStructure() : Structure(null)
+    {
+        public override bool Razeable => true;
+
+        public override int ListUnits(UnitUserList list) => 0;
+
+        public override bool GenerateRazeDefenders(PlayerId? player, UnitList units)
+        {
+            DelphiRandom.RandSeed = 98_765;
+            return false;
+        }
     }
 
     private sealed class RecordingImage() : LibraryImage(null!)

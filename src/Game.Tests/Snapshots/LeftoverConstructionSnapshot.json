@@ -14239,6 +14239,7 @@
               },
               "RaceList.RelationOffset": 0
             },
+            "StrategicMap.ReplaySeedContinuation": false,
             "StrategicMap.RequestCombatType": false,
             "StrategicMap.SeatedPlayerChanged": null,
             "StrategicMap.SelectedArmy": {
@@ -17448,6 +17449,7 @@
               },
               "RaceList.RelationOffset": 0
             },
+            "StrategicMap.ReplaySeedContinuation": false,
             "StrategicMap.RequestCombatType": false,
             "StrategicMap.SeatedPlayerChanged": null,
             "StrategicMap.SelectedArmy": {
@@ -18241,6 +18243,7 @@
               "StrategicMap.Players": null,
               "StrategicMap.PreserveExploredDuringFogRebuild": false,
               "StrategicMap.Races": null,
+              "StrategicMap.ReplaySeedContinuation": false,
               "StrategicMap.RequestCombatType": false,
               "StrategicMap.SeatedPlayerChanged": null,
               "StrategicMap.SelectedArmy": null,
