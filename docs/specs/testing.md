@@ -531,6 +531,17 @@ tests read it from there on every platform. Saves and custom maps of the origina
 allowed as test data. The game's graphics, sound and music and the original scenario,
 campaign and tutorial map files come only from the installed game.
 
+The spell sweep (`SpellCastSweepTests`) opens `Scenario/Custom/Mountain Clash.hsm` from
+the installed game. Before the map activates, the host sets every seat except the
+independent player to CPU type 1 and sets the play mode to turn based. The seed is
+123456789. Mountain Clash already stores turn based play. Its two playing seats are human
+in the file, and the host changes those seats to CPU type 1. Those settings are what the
+prepared `small` input stores on this map. The sweep then casts every registered spell
+through the player path. The test skips when the installed game is absent, and it skips
+when that scenario is absent. Each skip names its own reason. An engine load of the
+scenario also skips when the shipped manifest is incomplete. The sweep does not read
+`AOW_ORACLE_ROOT`.
+
 No installer ships the sixteen published custom maps in `testdata/maps`. The owner added
 them to the game folder on 2026-12-16. The tests read them from `testdata/maps`. `census.md` beside
 them records what each map uses that the shipped maps do not. A test that loads one names

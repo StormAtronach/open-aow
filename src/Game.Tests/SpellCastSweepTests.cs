@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 namespace Aow.Game.Tests;
 
 // Every registered spell is cast in a child process. A hang is killed through the held process and the sweep continues.
+// The child loads Scenario/Custom/Mountain Clash.hsm from the installed game. The host makes every seat except the independent player CPU type 1, turn based, on the shipped seed.
 public sealed class SpellCastSweepTests(ITestOutputHelper output)
 {
     // Wide of the measured casts. A loaded machine stays inside this bound. The report states the measured maximum.
@@ -24,10 +25,12 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
     private static readonly Dictionary<string, string> s_noTargetReasons = [];
 
     // A spell whose effect this host cannot reach is named here with the reason.
-    // Ooze places its sprite when the projectile effect reports Done. That wait is inside the ranged token, and this host runs no projectile frames.
+    // The sweep runs a direct combat action and never creates the ranged token
+    // CombatAbilityRangedTokenEvent that places the ooze sprite, so that placement
+    // code does not run in this host, with or without projectile frames.
     private static readonly Dictionary<string, string> s_unseenEffectReasons = new()
     {
-        ["Ooze"] = "The ooze placement waits on the projectile effect reporting Done, and the headless host runs no projectile frames.",
+        ["Ooze"] = "The sweep runs a direct combat action and never creates the ranged token CombatAbilityRangedTokenEvent that places the ooze sprite, so the placement code does not run in this host, with or without projectile frames.",
     };
 
     // A flooding hang writes faster than this list can grow. The head keeps the cast start and the tail keeps the hung line.
@@ -39,8 +42,7 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
     public void EveryRegisteredSpellCastsThroughThePlayerPath()
     {
         string root = ConfiguredPaths.ConfiguredFullGameRoot ?? "";
-        string oracle = ConfiguredPaths.ConfiguredOracleRoot ?? "";
-        string save = Path.Combine(oracle, "inputs", "small.asg");
+        string save = MountainClashPath(root);
         string dll = typeof(Program).Assembly.Location;
         string folder = Directory.CreateTempSubdirectory("openaow-spell-sweep-").FullName;
         output.WriteLine($"sweep folder {folder}");
@@ -583,21 +585,36 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
         output.WriteLine($"sweep ms {elapsed.TotalMilliseconds.ToString(CultureInfo.InvariantCulture)}");
     }
 
+    private static string MountainClashPath(string root)
+        => Path.Combine(root, "Scenario", "Custom", "Mountain Clash.hsm");
+
     public sealed class SpellSweepFactAttribute : FactAttribute
     {
         public SpellSweepFactAttribute()
         {
             string? root = ConfiguredPaths.ConfiguredFullGameRoot;
-            if (InstalledManifestGate.Missing(root, playedSave: false) is { } shipped)
+            if (string.IsNullOrEmpty(root))
             {
-                Skip = shipped;
+                Skip = ConfiguredPaths.MissingGameRootEnvironmentMessage;
                 return;
             }
 
-            string save = Path.Combine(ConfiguredPaths.ConfiguredOracleRoot ?? "", "inputs", "small.asg");
-            if (!File.Exists(save))
+            if (!Directory.Exists(root))
             {
-                Skip = $"The oracle save is absent: {save}. Set {ConfiguredPaths.OracleRootVariable}.";
+                Skip = $"Shipped directory is absent: {root}. Set {ConfiguredPaths.GameRootVariable} to the game installation.";
+                return;
+            }
+
+            string scenario = MountainClashPath(root);
+            if (!File.Exists(scenario))
+            {
+                Skip = $"The scenario Mountain Clash is absent: {scenario}.";
+                return;
+            }
+
+            if (InstalledManifestGate.Missing(root, playedSave: false) is { } shipped)
+            {
+                Skip = shipped;
             }
         }
     }
