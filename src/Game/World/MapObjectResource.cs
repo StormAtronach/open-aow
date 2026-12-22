@@ -262,7 +262,7 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
             int frame = sequence.GetFrameIndex(Engine.HexSpriteMap.Frame, offset: (int)offset);
             if (frame != -1)
             {
-                sequence.ImageLibrary.Get(frame).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
             }
 
             sequence = sequence.Next;

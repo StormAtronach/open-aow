@@ -67,7 +67,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                     int sum3 = TacticalArithmetic.Add(sum2, right: 10, procedure: "TCCorpseHS.Show");
                     int sum = TacticalArithmetic.Add(pixelXSurface, right: OffsetX, procedure: "TCCorpseHS.Show");
                     int difference5 = TacticalArithmetic.Subtract(sum, right: 5, procedure: "TCCorpseHS.Show");
-                    sequence.ImageLibrary[frame].Show(difference5, sum3, lockedSurface);
+                    ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(difference5, sum3, lockedSurface);
                 }
 
                 sequence = sequence.Next;
@@ -82,7 +82,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
             {
                 int sum5 = TacticalArithmetic.Add(pixelYSurface, right: OffsetY, procedure: "TCCorpseHS.Show");
                 int sum4 = TacticalArithmetic.Add(pixelXSurface, right: OffsetX, procedure: "TCCorpseHS.Show");
-                sequence.ImageLibrary[frame].Show(sum4, sum5, lockedSurface);
+                ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(sum4, sum5, lockedSurface);
             }
 
             sequence = sequence.Next;

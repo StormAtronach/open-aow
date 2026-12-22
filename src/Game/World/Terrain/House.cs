@@ -74,7 +74,7 @@ public class House(CustomNode owner) : CombatStructure(owner)
                         int sum5 = TacticalArithmetic.Add(sum4, right: 16, procedure: "THouse.Show");
                         int sum2 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.Show");
                         int sum3 = TacticalArithmetic.Add(sum2, right: 16, procedure: "THouse.Show");
-                        sequence.ImageLibrary[imageIndex].Show(sum3, sum5, lockedSurface);
+                        ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum3, sum5, lockedSurface);
                     }
 
                     sequence = sequence.Next;
@@ -126,7 +126,7 @@ public class House(CustomNode owner) : CombatStructure(owner)
                                 {
                                     int sum14 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.Show");
                                     int sum13 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.Show");
-                                    sequence.ImageLibrary[imageIndex].Show(sum13, sum14, lockedSurface);
+                                    ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum13, sum14, lockedSurface);
                                 }
                             }
 
@@ -159,7 +159,7 @@ public class House(CustomNode owner) : CombatStructure(owner)
                     {
                         int sum16 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.ShowShadow");
                         int sum15 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.ShowShadow");
-                        sequence.ImageLibrary[imageIndex].Show(sum15, sum16, lockedSurface);
+                        ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum15, sum16, lockedSurface);
                     }
 
                     sequence = sequence.Next;

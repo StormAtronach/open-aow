@@ -21,22 +21,22 @@ public partial class UpperIsometricHex(CustomNode owner) : IsometricHex(owner)
             pixelX = pixelX - pixelXSurface - 8;
             pixelY -= pixelYSurface;
             CustomImageLibrary imageLibrary = base.Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
-            imageLibrary[(Sides >>> 6) + 40].Show(pixelX, pixelY, lockedSurface);
+            ImageDraw.Required(imageLibrary, index: (Sides >>> 6) + 40).Show(pixelX, pixelY, lockedSurface);
             pixelX -= 6;
             pixelY -= 9;
             if ((Sides & 1) != 0)
             {
-                imageLibrary[31].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(imageLibrary, index: 31).Show(pixelX, pixelY, lockedSurface);
             }
 
             if ((Sides & 0b0010) != 0)
             {
-                imageLibrary[32].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(imageLibrary, index: 32).Show(pixelX, pixelY, lockedSurface);
             }
 
             if ((Sides & 0b0010_0000) != 0)
             {
-                imageLibrary[30].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(imageLibrary, index: 30).Show(pixelX, pixelY, lockedSurface);
             }
         }
     }

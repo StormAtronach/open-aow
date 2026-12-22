@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWImage.pas.
+using Aow.Game.Draw.Images;
 using Aow.Rtl;
 
 namespace Aow.Game.UI.Controls;
@@ -21,14 +22,18 @@ public sealed partial class Image(Component? owner) : Control(owner)
     // AoWImage.pas:79
     public override void SetSize()
     {
-        if (WinWidth == 0)
+        if (WinWidth == 0 || WinHeight == 0)
         {
-            SetWinWidthWithoutInvalidate(_imageLibrary[_currentImage].Width);
-        }
+            LibraryImage current = ImageDraw.Required(_imageLibrary, index: _currentImage);
+            if (WinWidth == 0)
+            {
+                SetWinWidthWithoutInvalidate(current.Width);
+            }
 
-        if (WinHeight == 0)
-        {
-            SetWinHeightWithoutInvalidate(_imageLibrary[_currentImage].Height);
+            if (WinHeight == 0)
+            {
+                SetWinHeightWithoutInvalidate(current.Height);
+            }
         }
 
         base.SetSize();

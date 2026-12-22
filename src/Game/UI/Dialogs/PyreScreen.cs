@@ -1,19 +1,15 @@
 #nullable disable warnings
 // Translated from AOWPyreScrn.pas.
 using Aow.Game.Audio;
-
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.Events;
-
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
 using static Aow.Rtl.DelphiPaths;
-
 namespace Aow.Game.UI.Dialogs;
 
 // game-over event, animation frame
@@ -157,13 +153,12 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
                 {
                     frame = 0;
                 }
-
-                UI.Graphics.PyreFrames[frame].Show(DeadPanel.AbsoluteLeft + PyreAnimationView.WinLeft, DeadPanel.AbsoluteTop + PyreAnimationView.WinTop, lockedSurface);
+                ImageDraw.Required(UI.Graphics.PyreFrames, index: frame).Show(DeadPanel.AbsoluteLeft + PyreAnimationView.WinLeft, DeadPanel.AbsoluteTop + PyreAnimationView.WinTop, lockedSurface);
                 text = $"{strategicMap.Players.GetPlayers(GameOverEvent.Player).GetNameWithRace()}, {UI.Engine.TranslateResourceString(s_yourReignHasEndedText)}";
                 UI.Fonts.Age15BlackOnBrown.SetTextCentered(x, y, text, lockedSurface);
                 break;
             case GameOverStatus.Won:
-                UI.Graphics.VictoryFrames[0].Show(DeadPanel.AbsoluteLeft + PyreAnimationView.WinLeft, DeadPanel.AbsoluteTop, lockedSurface);
+                ImageDraw.Required(UI.Graphics.VictoryFrames, index: 0).Show(DeadPanel.AbsoluteLeft + PyreAnimationView.WinLeft, DeadPanel.AbsoluteTop, lockedSurface);
                 text = $"{UI.Engine.StrategicMap.Players.GetPlayers(GameOverEvent.Player).GetNameWithRace()}, {UI.Engine.TranslateResourceString(s_youWereVictoriousText)}";
                 UI.Fonts.Age15WhiteOnGrey.SetTextCentered(x, y, text, lockedSurface);
                 break;

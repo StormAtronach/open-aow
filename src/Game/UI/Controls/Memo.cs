@@ -116,24 +116,22 @@ public sealed partial class Memo : Control
         switch (NoFrame)
         {
             case false:
-                LibraryImage? imageLibraryFrameHeight = _imageLibraryFrame[_imageLibraryIndexFrame];
-                LibraryImage? imageLibraryFrame = _imageLibraryFrame[_imageLibraryIndexFrame + 5];
-                if (imageLibraryFrameHeight.Height + imageLibraryFrame.Height > WinHeight)
+                LibraryImage frameTop = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame);
+                LibraryImage frameBottom = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 5);
+                if (frameTop.Height + frameBottom.Height > WinHeight)
                 {
-                    LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[_imageLibraryIndexFrame];
-                    LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[_imageLibraryIndexFrame + 5];
-                    SetWinHeightWithoutInvalidate(imageLibraryFrame2.Height + imageLibraryFrame3.Height);
+                    SetWinHeightWithoutInvalidate(frameTop.Height + frameBottom.Height);
                 }
 
-                if (_imageLibraryFrame[_imageLibraryIndexFrame].Width > WinWidth)
+                if (frameTop.Width > WinWidth)
                 {
-                    SetWinWidthWithoutInvalidate(_imageLibraryFrame[_imageLibraryIndexFrame].Width);
+                    SetWinWidthWithoutInvalidate(frameTop.Width);
                 }
 
-                LibraryImage? imageLibraryFrame4 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                LibraryImage? imageLibraryFrame5 = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                _numberVisible = (WinHeight - imageLibraryFrame4.Height - imageLibraryFrame5.Height) / ItemHeight;
-                _scrollWidth = _imageLibraryFrame[_imageLibraryIndexFrame + 4].Width;
+                LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
+                LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
+                _numberVisible = (WinHeight - topEdge.Height - bottomEdge.Height) / ItemHeight;
+                _scrollWidth = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 4).Width;
                 Masked = false;
                 break;
             case true:
@@ -163,7 +161,7 @@ public sealed partial class Memo : Control
             ColorList.Add(colorChange);
             int j = 0;
             int start = 0;
-            int w = !NoFrame ? _imageLibraryFrame[_imageLibraryIndexFrame + 3].Width + _scrollWidth + (BorderWidth * 2) : BorderWidth * 2;
+            int w = !NoFrame ? ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3).Width + _scrollWidth + (BorderWidth * 2) : BorderWidth * 2;
 
             string item = NullTerminatedText(_items[i]);
             ReadOnlySpan<byte> text = Cp1252.Encode(item);
@@ -197,7 +195,7 @@ public sealed partial class Memo : Control
                         ColorChange colorChange2 = new();
                         ColorList.Add(colorChange2);
                         w = !NoFrame
-                            ? tw + _imageLibraryFrame[_imageLibraryIndexFrame + 3].Width + _scrollWidth + (BorderWidth * 2)
+                            ? tw + ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3).Width + _scrollWidth + (BorderWidth * 2)
                             : tw + (BorderWidth * 2);
                     }
                     else
@@ -229,7 +227,7 @@ public sealed partial class Memo : Control
         _scrollSet = false;
         if (!_scrollSet)
         {
-            _scrollWidth = !NoFrame ? _imageLibraryFrame[_imageLibraryIndexFrame + 4].Width : 0;
+            _scrollWidth = !NoFrame ? ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 4).Width : 0;
             if (_verticalScrollBar is not null)
             {
                 _scrollSet = true;
@@ -343,22 +341,15 @@ public sealed partial class Memo : Control
                     case false:
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
                         _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle, ref lockedSurface);
-                        LibraryImage? imageLibraryFrameHeight = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                        LibraryImage? imageLibraryFrameWidth = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + imageLibraryFrame3.Width, Window.AbsoluteTop + WinTop + imageLibraryFrame2.Height, WinWidth - imageLibraryFrameWidth.Width - _scrollWidth, WinHeight - imageLibraryFrameHeight.Height - imageLibraryFrame.Height);
+                        LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
+                        LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
+                        LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3);
+                        SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, WinWidth - leftEdge.Width - _scrollWidth, WinHeight - topEdge.Height - bottomEdge.Height);
                         _imageLibraryTexture.DrawTiled(_imageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
-                        LibraryImage? imageLibraryFrame4 = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        x = Window.AbsoluteLeft + WinLeft + imageLibraryFrame4.Width;
-                        LibraryImage? imageLibraryFrame5 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        y = Window.AbsoluteTop + WinTop + imageLibraryFrame5.Height;
-                        LibraryImage? imageLibraryFrame6 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame7 = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                        h = WinHeight - imageLibraryFrame6.Height - imageLibraryFrame7.Height;
-                        LibraryImage? imageLibraryFrame8 = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        w = WinWidth - imageLibraryFrame8.Width - _scrollWidth;
+                        x = Window.AbsoluteLeft + WinLeft + leftEdge.Width;
+                        y = Window.AbsoluteTop + WinTop + topEdge.Height;
+                        h = WinHeight - topEdge.Height - bottomEdge.Height;
+                        w = WinWidth - leftEdge.Width - _scrollWidth;
                         break;
                     default:
                         x = Window.AbsoluteLeft + WinLeft;

@@ -3,6 +3,7 @@
 using System.Globalization;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Events;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
@@ -16,7 +17,6 @@ using Aow.Graphics;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiTextCompare;
 using static Aow.Rtl.IntegerObjects;
-
 namespace Aow.Game.UI.Dialogs;
 
 // view, place, production, queue, mode, preview, images
@@ -649,16 +649,16 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                     info.Looped = false;
                     if (!_place.ProductionControl.UnitProductions.GetItem(slot).Researched)
                     {
-                        UI.Graphics.CityWindow[5].Show(r.Left + 2, r.Top + 2, lockedSurface);
+                        ImageDraw.Required(UI.Graphics.CityWindow, index: 5).Show(r.Left + 2, r.Top + 2, lockedSurface);
                         info.Direction = 5;
                         _ = (u?.Show(r.Left - 4, r.Top, lockedSurface, info));
 
                         BlendTable lookupTable = GraphicsState.AlphaBlendTable.GetLookupTables(45);
-                        UI.Graphics.CityWindow[5].ShowBlended(r.Left + 2, r.Top + 2, lockedSurface, table: lookupTable);
+                        ImageDraw.Required(UI.Graphics.CityWindow, index: 5).ShowBlended(r.Left + 2, r.Top + 2, lockedSurface, table: lookupTable);
                     }
                     else
                     {
-                        UI.Graphics.CityWindow[4].Show(r.Left + 2, r.Top + 2, lockedSurface);
+                        ImageDraw.Required(UI.Graphics.CityWindow, index: 4).Show(r.Left + 2, r.Top + 2, lockedSurface);
                         _ = (u?.Show(r.Left - 4, r.Top, lockedSurface, info));
                     }
 
@@ -666,7 +666,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                 }
                 else
                 {
-                    UI.Graphics.CityWindow[62].Show(r.Left + 2, r.Top + 2, lockedSurface);
+                    ImageDraw.Required(UI.Graphics.CityWindow, index: 62).Show(r.Left + 2, r.Top + 2, lockedSurface);
                 }
 
                 break;
@@ -674,16 +674,16 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
                 if (_place.BaseIncome != 0)
                 {
                     int activityImage = new Trade(0).ActivityImage(_place);
-                    UI.Graphics.CityWindow[activityImage].Show(r.Left + 2, r.Top + 2, lockedSurface);
+                    ImageDraw.Required(UI.Graphics.CityWindow, index: activityImage).Show(r.Left + 2, r.Top + 2, lockedSurface);
                 }
                 else
                 {
-                    UI.Graphics.CityWindow[62].Show(r.Left + 2, r.Top + 2, lockedSurface);
+                    ImageDraw.Required(UI.Graphics.CityWindow, index: 62).Show(r.Left + 2, r.Top + 2, lockedSurface);
                 }
 
                 break;
             case 5:
-                UI.Graphics.CityWindow[46].Show(r.Left + 2, r.Top + 2, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 46).Show(r.Left + 2, r.Top + 2, lockedSurface);
                 break;
             default:
                 break;

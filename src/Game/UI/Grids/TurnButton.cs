@@ -39,8 +39,9 @@ public sealed partial class TurnButton(Component? owner) : Control(owner)
     // TurnButton.pas:66
     public override void SetSize()
     {
-        SetWinWidthWithoutInvalidate(_imageLibrary[0].Width);
-        SetWinHeightWithoutInvalidate(_imageLibrary[0].Height);
+        LibraryImage face = ImageDraw.Required(_imageLibrary, index: 0);
+        SetWinWidthWithoutInvalidate(face.Width);
+        SetWinHeightWithoutInvalidate(face.Height);
         base.SetSize();
     }
 
@@ -116,11 +117,11 @@ public sealed partial class TurnButton(Component? owner) : Control(owner)
 
                 if (!Animating && ButtonChecked)
                 {
-                    _imageLibrary[_frameOffset + (CurrentPlayer * 7) + 6].ShowClipped(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, lockedSurface);
+                    ImageDraw.Required(_imageLibrary, index: _frameOffset + (CurrentPlayer * 7) + 6).ShowClipped(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, lockedSurface);
                 }
                 else
                 {
-                    _imageLibrary[_frameOffset + AnimationFrame].ShowClipped(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, lockedSurface);
+                    ImageDraw.Required(_imageLibrary, index: _frameOffset + AnimationFrame).ShowClipped(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, lockedSurface);
                 }
 
                 RaiseDraw(surfDesc: lockedSurface);

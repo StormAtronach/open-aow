@@ -392,7 +392,7 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
 
             byte player3 = Players[slot];
             Player? playerPlayerRace = UI.Engine.StrategicMap.Players.GetPlayers(player3);
-            UI.Graphics.RelationWindow[playerPlayerRace.PlayerRace + 16].ShowClipped(component.WinLeft + ResultsPanel.AbsoluteLeft, component.WinTop + ResultsPanel.AbsoluteTop, lockedSurface: surface);
+            ImageDraw.Required(UI.Graphics.RelationWindow, index: playerPlayerRace.PlayerRace + 16).ShowClipped(component.WinLeft + ResultsPanel.AbsoluteLeft, component.WinTop + ResultsPanel.AbsoluteTop, lockedSurface: surface);
         }
     }
 

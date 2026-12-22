@@ -136,7 +136,7 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
                     int sum4 = TacticalArithmetic.Add(sum3, right: _yShift, procedure: "TCombatFire.Show");
                     int sum = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "TCombatFire.Show");
                     int sum2 = TacticalArithmetic.Add(sum, right: _xShift, procedure: "TCombatFire.Show");
-                    sequence.ImageLibrary.Get(imageIndex).Show(sum2, sum4, lockedSurface);
+                    ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum2, sum4, lockedSurface);
                 }
 
                 sequence = sequence.Next;

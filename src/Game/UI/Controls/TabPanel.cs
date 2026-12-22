@@ -69,18 +69,16 @@ public sealed partial class TabPanel : Control
     // AoWTabPanel.pas:123
     public override void SetSize()
     {
-        LibraryImage? imageLibraryButtonWidth = _imageLibraryButton[_imageLibraryIndexUp];
-        LibraryImage? imageLibraryButton = _imageLibraryButton[_imageLibraryIndexUp + 2];
+        LibraryImage up = ImageDraw.Required(_imageLibraryButton, index: _imageLibraryIndexUp);
+        LibraryImage down = ImageDraw.Required(_imageLibraryButton, index: _imageLibraryIndexUp + 2);
         int count = Items.Count;
-        if ((imageLibraryButtonWidth.Width + imageLibraryButton.Width) * count > WinWidth)
+        if ((up.Width + down.Width) * count > WinWidth)
         {
-            LibraryImage? imageLibraryButton2 = _imageLibraryButton[_imageLibraryIndexUp];
-            LibraryImage? imageLibraryButton3 = _imageLibraryButton[_imageLibraryIndexUp + 2];
             int fItemsCount = Items.Count;
-            SetWinWidthWithoutInvalidate((imageLibraryButton2.Width + imageLibraryButton3.Width) * fItemsCount);
+            SetWinWidthWithoutInvalidate((up.Width + down.Width) * fItemsCount);
         }
 
-        SetWinHeightWithoutInvalidate(_imageLibraryButton[_imageLibraryIndexUp].Height);
+        SetWinHeightWithoutInvalidate(up.Height);
         if (Items.Count <= _selected)
         {
             _selected = Items.Count - 1;

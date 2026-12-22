@@ -12,8 +12,10 @@ public partial class CustomImageLibrary
             return image;
         }
 
+        // ImageLib.pas:9890 follows a reference with no range check. A reference outside the
+        // library is no image, the same rule as GetSafe at ImageLib.pas:9902.
         int reference = Images[index].Reference;
-        return reference == -1 ? null : Images[reference].Image;
+        return reference >= 0 && reference < _count ? Images[reference].Image : null;
     }
 
     public LibraryImage? GetSafe(int index)

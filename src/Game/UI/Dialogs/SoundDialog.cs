@@ -2,6 +2,7 @@
 // Translated from AoWSoundDlg.pas.
 using Aow.Game.Audio;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
@@ -9,7 +10,6 @@ using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiStrings;
 using static Aow.Rtl.DelphiTextCompare;
 using static Aow.Rtl.RtlHost;
-
 namespace Aow.Game.UI.Dialogs;
 
 // sound quality, sound settings (rate, music, DirectSound, window, Sfx, voices)
@@ -347,7 +347,7 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
     {
         if (AudioHost.SongPlayer.CurrentIndex == index)
         {
-            UI.Graphics.SoundWindow[2].ShowClipped(R.Left, R.Top, lockedSurface);
+            ImageDraw.Required(UI.Graphics.SoundWindow, index: 2).ShowClipped(R.Left, R.Top, lockedSurface);
         }
     }
 

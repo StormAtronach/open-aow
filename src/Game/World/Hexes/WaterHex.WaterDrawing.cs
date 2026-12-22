@@ -44,9 +44,9 @@ public partial class WaterHex
                         if (image != -1)
                         {
                             showing = true;
-                            if (sequence.ImageLibrary.ImageExist(image))
+                            if (ImageDraw.Optional(sequence.ImageLibrary, index: image) is { } drawnImage)
                             {
-                                sequence.ImageLibrary[image].Show(sequence.OffsetX + pixelX, sequence.OffsetY + pixelY, lockedSurface);
+                                drawnImage.Show(sequence.OffsetX + pixelX, sequence.OffsetY + pixelY, lockedSurface);
                             }
                         }
 
@@ -77,37 +77,37 @@ public partial class WaterHex
             {
                 if ((OpenSides & 0b0010_0011) == 0b0010_0011)
                 {
-                    imageLibrary[ShoreTerrain[1 - 1] + 6].Show(x, y, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: ShoreTerrain[1 - 1] + 6).Show(x, y, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0010_0011) == 1)
                     {
-                        imageLibrary[ShoreTerrain[1 - 1] + 13].Show(x, y, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: ShoreTerrain[1 - 1] + 13).Show(x, y, lockedSurface);
                     }
                 }
 
                 if ((OpenSides & 0b0111) == 0b0111)
                 {
-                    imageLibrary[ShoreTerrain[2 - 1] + 25].Show(x, y, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: ShoreTerrain[2 - 1] + 25).Show(x, y, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0011) == 0b0011)
                     {
-                        imageLibrary[variant + 3 + ShoreTerrain[2 - 1]].Show(x, y, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: variant + 3 + ShoreTerrain[2 - 1]).Show(x, y, lockedSurface);
                     }
                 }
 
                 if ((OpenSides & 0b0011_0001) == 0b0011_0001)
                 {
-                    imageLibrary[ShoreTerrain[6 - 1] + 24].Show(x, y, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: ShoreTerrain[6 - 1] + 24).Show(x, y, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0010_0001) == 0b0010_0001)
                     {
-                        imageLibrary[variant + ShoreTerrain[6 - 1]].Show(x, y, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: variant + ShoreTerrain[6 - 1]).Show(x, y, lockedSurface);
                     }
                 }
             }
@@ -115,25 +115,25 @@ public partial class WaterHex
             {
                 if ((OpenSides & 0b0110) == 0b0110)
                 {
-                    imageLibrary[variant + 10 + ShoreTerrain[3 - 1]].Show(x, y, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: variant + 10 + ShoreTerrain[3 - 1]).Show(x, y, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0010) == 0b0010)
                     {
-                        imageLibrary[ShoreTerrain[2 - 1] + 17].Show(x, y, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: ShoreTerrain[2 - 1] + 17).Show(x, y, lockedSurface);
                     }
                 }
 
                 if ((OpenSides & 0b0011_0000) == 0b0011_0000)
                 {
-                    imageLibrary[variant + 7 + ShoreTerrain[5 - 1]].Show(x, y, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: variant + 7 + ShoreTerrain[5 - 1]).Show(x, y, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0010_0000) == 0b0010_0000)
                     {
-                        imageLibrary[ShoreTerrain[6 - 1] + 16].Show(x, y, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: ShoreTerrain[6 - 1] + 16).Show(x, y, lockedSurface);
                     }
                 }
             }
@@ -142,7 +142,7 @@ public partial class WaterHex
             {
                 if ((OpenSides & 0b1110) == 0b1110)
                 {
-                    imageLibrary[ShoreTerrain[3 - 1] + 22].Show(x, y + 1, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: ShoreTerrain[3 - 1] + 22).Show(x, y + 1, lockedSurface);
                 }
                 else
                 {
@@ -150,18 +150,18 @@ public partial class WaterHex
                     {
                         if (variant == 2)
                         {
-                            imageLibrary[ShoreTerrain[3 - 1] + 19].Show(x, y + 1, lockedSurface);
+                            ImageDraw.Required(imageLibrary, index: ShoreTerrain[3 - 1] + 19).Show(x, y + 1, lockedSurface);
                         }
                         else
                         {
-                            imageLibrary[variant + 30 + ShoreTerrain[3 - 1]].Show(x, y + 1, lockedSurface);
+                            ImageDraw.Required(imageLibrary, index: variant + 30 + ShoreTerrain[3 - 1]).Show(x, y + 1, lockedSurface);
                         }
                     }
                 }
 
                 if ((OpenSides & 0b0011_1000) == 0b0011_1000)
                 {
-                    imageLibrary[ShoreTerrain[5 - 1] + 21].Show(x, y, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: ShoreTerrain[5 - 1] + 21).Show(x, y, lockedSurface);
                 }
                 else
                 {
@@ -169,31 +169,31 @@ public partial class WaterHex
                     {
                         if (variant == 2)
                         {
-                            imageLibrary[ShoreTerrain[5 - 1] + 18].Show(x, y + 1, lockedSurface);
+                            ImageDraw.Required(imageLibrary, index: ShoreTerrain[5 - 1] + 18).Show(x, y + 1, lockedSurface);
                         }
                         else
                         {
-                            imageLibrary[variant + 28 + ShoreTerrain[5 - 1]].Show(x, y, lockedSurface);
+                            ImageDraw.Required(imageLibrary, index: variant + 28 + ShoreTerrain[5 - 1]).Show(x, y, lockedSurface);
                         }
                     }
                 }
 
                 if ((OpenSides & 0b0001_1100) == 0b1000)
                 {
-                    imageLibrary[ShoreTerrain[4 - 1] + 23].Show(x, y, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: ShoreTerrain[4 - 1] + 23).Show(x, y, lockedSurface);
                 }
             }
             else
             {
                 if ((OpenSides & 0b1110) == 0b0100)
                 {
-                    imageLibrary[ShoreTerrain[3 - 1] + 15].Show(x, y, lockedSurface);
+                    ImageDraw.Required(imageLibrary, index: ShoreTerrain[3 - 1] + 15).Show(x, y, lockedSurface);
                 }
                 else
                 {
                     if ((OpenSides & 0b0011_1000) == 0b0001_0000)
                     {
-                        imageLibrary[ShoreTerrain[5 - 1] + 14].Show(x, y, lockedSurface);
+                        ImageDraw.Required(imageLibrary, index: ShoreTerrain[5 - 1] + 14).Show(x, y, lockedSurface);
                     }
                 }
             }

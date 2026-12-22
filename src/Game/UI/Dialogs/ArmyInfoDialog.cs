@@ -42,7 +42,7 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
             if ((int)alignment < UI.Graphics.UnitBackgrounds.Count)
             {
                 // { D3 masks the enum index after the original full-byte guard. }
-                image = UI.Graphics.UnitBackgrounds[(int)alignment];
+                image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: (int)alignment);
                 image.ShowClipped(x - (image.Width / 2), y - (image.Height / 2), lockedSurface);
             }
 
@@ -52,7 +52,7 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
             _ = _event.ArmyView.Units.GetUnit(index).Show(x - 33, y - 35, lockedSurface, info);
             if (((_event.Selection >>> index) & 1) == 0)
             {
-                image = UI.Graphics.UnitBackgrounds[7];
+                image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: 7);
                 image.ShowClipped(x - (image.Width / 2), y - (image.Height / 2), lockedSurface);
             }
 

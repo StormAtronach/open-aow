@@ -105,13 +105,14 @@ public class StructureResource : FixedImageLibraryTerrainMapObjectResource
                     int frameIndex = sequence.GetFrameIndex(GetEngine().StrategicMap.Frame, offset);
                     if (frameIndex != -1)
                     {
-                        if (sequence.ImageLibrary[frameIndex].ShowInfo.ShowMode == ShowMode.Opaque)
+                        LibraryImage frameImage = ImageDraw.Required(sequence.ImageLibrary, index: frameIndex);
+                        if (frameImage.ShowInfo.ShowMode == ShowMode.Opaque)
                         {
-                            sequence.ImageLibrary[frameIndex].ShowTransparent(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                            frameImage.ShowTransparent(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
                         }
                         else
                         {
-                            sequence.ImageLibrary[frameIndex].Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                            frameImage.Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
                         }
                     }
 
@@ -120,14 +121,14 @@ public class StructureResource : FixedImageLibraryTerrainMapObjectResource
             }
             else
             {
-                ImageLibrary[index].ShowTransparent(X + ImageOffsetX, Y + ImageOffsetY, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: index).ShowTransparent(X + ImageOffsetX, Y + ImageOffsetY, lockedSurface);
             }
         }
         else
         {
             if (ImageSequenceList is null)
             {
-                ImageLibrary[structure.ImageIndex].Show(X, Y, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: structure.ImageIndex).Show(X, Y, lockedSurface);
             }
             else
             {

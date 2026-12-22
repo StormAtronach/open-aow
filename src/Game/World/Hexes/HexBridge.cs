@@ -2,11 +2,10 @@
 // Translated from HxBridge.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-
 namespace Aow.Game.World.Hexes;
 
 // _terrain, Direction (-1 invalid), SideA, SideB
@@ -95,7 +94,7 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        base.Resource.ImageLibrary[Direction].Show(pixelX - pixelXSurface - 23, pixelY - pixelYSurface - 20, lockedSurface);
+        ImageDraw.Required(base.Resource.ImageLibrary, index: Direction).Show(pixelX - pixelXSurface - 23, pixelY - pixelYSurface - 20, lockedSurface);
     }
 
     // HxBridge.pas:160

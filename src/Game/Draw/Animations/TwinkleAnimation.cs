@@ -66,9 +66,9 @@ public sealed class TwinkleAnimation : Animation
                 while (sequence is not null)
                 {
                     int index = sequence.GetUnloopedFrameIndex(FrameCounter - delay);
-                    if (sequence.ImageLibrary.ImageExist(index))
+                    if (ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                     {
-                        sequence.ImageLibrary[index].Show(pixelXSurface + sequence.OffsetX + deltaX, pixelYSurface + sequence.OffsetY + deltaY, lockedSurface);
+                        drawnImage.Show(pixelXSurface + sequence.OffsetX + deltaX, pixelYSurface + sequence.OffsetY + deltaY, lockedSurface);
                     }
 
                     sequence = sequence.Next;

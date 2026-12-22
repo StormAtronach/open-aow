@@ -74,18 +74,16 @@ public sealed partial class MenuBar : Control
     // { The bar is at least as wide as one up and one down button per item }
     public override void SetSize()
     {
-        LibraryImage? imageLibraryButtonWidth = _imageLibraryButton[_imageLibraryIndexUp];
-        LibraryImage? imageLibraryButton = _imageLibraryButton[_imageLibraryIndexUp + 2];
+        LibraryImage up = ImageDraw.Required(_imageLibraryButton, index: _imageLibraryIndexUp);
+        LibraryImage down = ImageDraw.Required(_imageLibraryButton, index: _imageLibraryIndexUp + 2);
         int count = Items.Count;
-        if ((imageLibraryButtonWidth.Width + imageLibraryButton.Width) * count > WinWidth)
+        if ((up.Width + down.Width) * count > WinWidth)
         {
-            LibraryImage? imageLibraryButton2 = _imageLibraryButton[_imageLibraryIndexUp];
-            LibraryImage? imageLibraryButton3 = _imageLibraryButton[_imageLibraryIndexUp + 2];
             int fItemsCount = Items.Count;
-            SetWinWidthWithoutInvalidate((imageLibraryButton2.Width + imageLibraryButton3.Width) * fItemsCount);
+            SetWinWidthWithoutInvalidate((up.Width + down.Width) * fItemsCount);
         }
 
-        SetWinHeightWithoutInvalidate(_imageLibraryButton[_imageLibraryIndexUp].Height);
+        SetWinHeightWithoutInvalidate(up.Height);
         foreach (Menu menu in Menus)
         {
             menu.Aligned = false;

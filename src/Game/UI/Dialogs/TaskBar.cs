@@ -3,6 +3,7 @@
 using System.Globalization;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Grids;
@@ -11,7 +12,6 @@ using Aow.Game.World.Map;
 using Aow.Graphics;
 using Aow.Rtl;
 using static Aow.Rtl.RtlHost;
-
 namespace Aow.Game.UI.Dialogs;
 
 // indicator frame/step, world/combat clock delays, chat flash countdown
@@ -179,8 +179,7 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
                     {
                         race = 12;
                     }
-
-                    UI.Graphics.TaskBar[race + 32].ShowClipped(PlayerIndicatorFrame.WinLeft + 3 + (position * 5), PlayerIndicatorFrame.WinTop + 2, lockedSurface: surface);
+                    ImageDraw.Required(UI.Graphics.TaskBar, index: race + 32).ShowClipped(PlayerIndicatorFrame.WinLeft + 3 + (position * 5), PlayerIndicatorFrame.WinTop + 2, lockedSurface: surface);
                     if (strategicMap.PlayMode == PlayMode.Turn)
                     {
                         if (i == PlayerIdExtensions.ToOriginal(strategicMap.CurrentPlayer))
@@ -193,7 +192,7 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
                     {
                         if (strategicMap.Players.GetPlayers(i).SingleProcessCycle)
                         {
-                            UI.Graphics.TaskBar[50].ShowClipped(PlayerIndicatorFrame.WinLeft + 2 + (position * 5), PlayerIndicatorFrame.WinTop + 11, lockedSurface: surface);
+                            ImageDraw.Required(UI.Graphics.TaskBar, index: 50).ShowClipped(PlayerIndicatorFrame.WinLeft + 2 + (position * 5), PlayerIndicatorFrame.WinTop + 11, lockedSurface: surface);
                         }
                     }
 
@@ -257,8 +256,7 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
             {
                 race = 12;
             }
-
-            UI.Graphics.TaskBar[race + 32].ShowClipped(CombatPlayerIndicatorFrame.WinLeft + 3 + (position * 5), CombatPlayerIndicatorFrame.WinTop + 2, lockedSurface: surface);
+            ImageDraw.Required(UI.Graphics.TaskBar, index: race + 32).ShowClipped(CombatPlayerIndicatorFrame.WinLeft + 3 + (position * 5), CombatPlayerIndicatorFrame.WinTop + 2, lockedSurface: surface);
             if (combatMap.Combat.CombatData.TurnOrder[i] == combatMap.CurrentCombatPlayer)
             {
                 CombatCurrentPlayerImage.WinLeft = CombatPlayerIndicatorFrame.WinLeft + 2 + (position * 5);

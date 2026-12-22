@@ -574,7 +574,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         if (s_selectedItem is not null && sender != s_selectedItem && _itemType == 0)
         {
             UIComponent checkBox = sender;
-            UI.Graphics.UnitWindow[24].ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
+            ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
         }
     }
 
@@ -585,7 +585,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         if (s_selectedItem is not null && sender != s_selectedItem && _itemType == ItemType.Torso)
         {
             UIComponent checkBox = sender;
-            UI.Graphics.UnitWindow[24].ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
+            ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
         }
     }
 
@@ -596,7 +596,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         if (s_selectedItem is not null && sender != s_selectedItem && _itemType == ItemType.Attack)
         {
             UIComponent checkBox = sender;
-            UI.Graphics.UnitWindow[24].ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
+            ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
         }
     }
 
@@ -607,7 +607,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         if (s_selectedItem is not null && sender != s_selectedItem && _itemType == ItemType.Defense)
         {
             UIComponent checkBox = sender;
-            UI.Graphics.UnitWindow[24].ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
+            ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
         }
     }
 
@@ -618,7 +618,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         if (s_selectedItem is not null && sender != s_selectedItem && _itemType == ItemType.Ring)
         {
             UIComponent checkBox = sender;
-            UI.Graphics.UnitWindow[24].ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
+            ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
         }
     }
 

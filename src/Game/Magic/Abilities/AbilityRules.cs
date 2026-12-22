@@ -6,6 +6,7 @@ using Aow.Engine;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -16,7 +17,6 @@ using Aow.Graphics;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
-
 namespace Aow.Game.Magic.Abilities;
 
 public static class AbilityRules
@@ -218,7 +218,7 @@ public static class AbilityRules
     {
         if (damageType != DamageType.NonSpecific)
         {
-            engine.GamePack.CombatImages[(int)damageType + 10].Show(x + 15, y + 10, lockedSurface: surface);
+            ImageDraw.Required(engine.GamePack.CombatImages, index: (int)damageType + 10).Show(x + 15, y + 10, lockedSurface: surface);
             engine.CombatFont.Color = damageType is (>= DamageType.Cold and <= DamageType.Magic) or DamageType.Holy
                 ? Color.Black
                 : Color.White;

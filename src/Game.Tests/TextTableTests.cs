@@ -62,6 +62,7 @@ public sealed partial class TextTableTests
         ["Aow.Game.Saves.FormatMapping.s_mappings"] = "Register adds persisted class names while the game starts. The dictionary is working storage.",
         ["Aow.Game.Saves.FormatMapping.All"] = "This property returns s_mappings. The names are the classes registered at startup.",
         ["Aow.Game.Invariants.InvariantChecks.s_reported"] = "The checker adds a violation key when a rule reports it. The list holds run time keys, not fixed text.",
+        ["Aow.Game.Draw.Images.ImageDraw.s_seen"] = "ImageDraw adds a file name and an index when a draw asks for an image that is not there.",
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     // Members of an unknown shape whose value is not a text table. Each entry names one member.
@@ -106,6 +107,7 @@ public sealed partial class TextTableTests
         Add(shapes, reason: catalog, type: "Aow.Game.Draw.ImageFileClass", "s_catalog");
         Add(shapes, reason: descriptor, type: "Aow.Game.Draw.Images.BitMask+GrabInfo", "Descriptor");
         Add(shapes, reason: descriptor, type: "Aow.Game.Draw.Images.GrabInfo", "Descriptor");
+        Add(shapes, reason: live, type: "Aow.Game.Draw.Images.ImageDraw", "s_gate");
         Add(shapes, reason: catalog, type: "Aow.Game.Draw.Images.ImageLibraries", "LibraryImageClasses");
         Add(shapes, reason: catalog, type: "Aow.Game.Draw.Images.LibraryImageClass", "s_catalog", "All");
         Add(shapes, reason: viewKey, type: "Aow.Game.Events.EventView", "None", "Acknowledge", "Combat", "ArmyEvent", "CityRebellion", "DiplomaticAction", "CityNegotiation", "PartyJoin", "HeroNegotiation", "GameOver", "ReceivedMessage", "NewTurn", "CombatType", "InformationBook", "SpellResearched", "OutOfMana", "StartResearch", "HeroUpgrade", "HeroJoin", "ArmyInfo", "HeroInfo", "PrisonerHero", "PrisonersJoin", "WizardsTower", "Arena", "Message", "Tutorial", "FlagMessage", "Help", "SaveGame", "SendEmailGame", "Smtp", "Password", "ItemsFound", "CityProduction", "ProductionPlace");

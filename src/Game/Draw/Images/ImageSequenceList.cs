@@ -375,9 +375,9 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
                 if (i != -1)
                 {
                     result = true;
-                    if (sequence.ImageLibrary.ImageExist(i))
+                    if (ImageDraw.Optional(sequence.ImageLibrary, index: i) is { } drawnImage)
                     {
-                        sequence.ImageLibrary[i].Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                        drawnImage.Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
                     }
                 }
 
@@ -421,9 +421,9 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
                 int i = sequence.GetFrameIndex(frame, offset: 0);
                 if (i != -1)
                 {
-                    if (sequence.ImageLibrary.ImageExist(i))
+                    if (ImageDraw.Optional(sequence.ImageLibrary, index: i) is { } drawnImage)
                     {
-                        sequence.ImageLibrary[i].Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                        drawnImage.Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
                     }
                 }
 
@@ -443,9 +443,9 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
                 int i = sequence.GetFrameIndex(frame, offset);
                 if (i != -1)
                 {
-                    if (sequence.ImageLibrary.ImageExist(i))
+                    if (ImageDraw.Optional(sequence.ImageLibrary, index: i) is { } drawnImage)
                     {
-                        sequence.ImageLibrary[i].Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                        drawnImage.Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
                     }
                 }
 

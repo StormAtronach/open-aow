@@ -7,6 +7,7 @@ using Aow.Formats;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Saves;
@@ -18,7 +19,6 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiStrings;
-
 namespace Aow.Game.UI.Dialogs;
 
 // star image, brightness, path animation, pawn timing, hover, context, completion event, book
@@ -1144,7 +1144,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
     }
 
     // AoWWorldMap.pas:800
-    public void StarImgDraw(LockedSurface surface) => UI.Graphics.WorldMap[_starImageValue].ShowBlended(WorldPanel.AbsoluteLeft + StarImage.WinLeft, WorldPanel.AbsoluteTop + StarImage.WinTop, lockedSurface: surface, table: GraphicsState.IntensityBlendTable.LookupTables[_starIntensity]);
+    public void StarImgDraw(LockedSurface surface) => ImageDraw.Required(UI.Graphics.WorldMap, index: _starImageValue).ShowBlended(WorldPanel.AbsoluteLeft + StarImage.WinLeft, WorldPanel.AbsoluteTop + StarImage.WinTop, lockedSurface: surface, table: GraphicsState.IntensityBlendTable.LookupTables[_starIntensity]);
 
     // AoWWorldMap.pas:806
     public void Ally1PnlPreDraw(LockedSurface surface)

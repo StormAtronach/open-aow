@@ -4,13 +4,13 @@ using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
 using Aow.Rtl.Host;
-
 namespace Aow.Game.Combat;
 
 // Troop. Party. Disabled. WallCombatFeaturesValue. UnitGraphicsResourceIndex. Inherited: FID.
@@ -497,7 +497,7 @@ public class CombatUnit : CombatObject
             _ = u.Show(X, Y, lockedSurface: surface, info);
             if (Status.Contains(CombatObjectStatuses.Fled))
             {
-                GetEngine().GamePack.CombatImages[7].Show(X + 18, Y + 10, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 7).Show(X + 18, Y + 10, lockedSurface: surface);
             }
         }
     }

@@ -2457,7 +2457,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         {
             if (GetEngine()?.StrategicMap is not null)
             {
-                GetEngine().GamePack.GeneralImages[45]?.ShowStretched(R, lockedSurface);
+                ImageDraw.Optional(GetEngine().GamePack.GeneralImages, index: 45)?.ShowStretched(R, lockedSurface);
             }
         }
     }

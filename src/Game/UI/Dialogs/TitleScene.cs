@@ -164,40 +164,28 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
             switch (page)
             {
                 case 0:
-                    if (TitleSceneImages[4] is not null)
+                    if (ImageDraw.OptionalSlot(TitleSceneImages, index: 4) is { } leftTitleImage)
                     {
-                        LibraryImage? titleSceneImageLibraryHeight = TitleSceneImages[4];
-                        LibraryImage? titleSceneImageLibraryWidth = TitleSceneImages[4];
-                        TitleSceneImages[4].Show(x - 75 - (titleSceneImageLibraryWidth.Width / 2), y - (titleSceneImageLibraryHeight.Height / 2), lockedSurface: surface);
+                        leftTitleImage.Show(x - 75 - (leftTitleImage.Width / 2), y - (leftTitleImage.Height / 2), lockedSurface: surface);
                     }
 
-                    if (TitleSceneImages[5] is not null)
+                    if (ImageDraw.OptionalSlot(TitleSceneImages, index: 5) is { } rightTitleImage)
                     {
-                        LibraryImage? titleSceneImageLibraryHeight = TitleSceneImages[5];
-                        LibraryImage? titleSceneImageLibraryWidth = TitleSceneImages[5];
-                        TitleSceneImages[5].Show(x + 75 - (titleSceneImageLibraryWidth.Width / 2), y - (titleSceneImageLibraryHeight.Height / 2), lockedSurface: surface);
+                        rightTitleImage.Show(x + 75 - (rightTitleImage.Width / 2), y - (rightTitleImage.Height / 2), lockedSurface: surface);
                     }
 
                     break;
                 case 1:
+                    LibraryImage creditsImage = ImageDraw.Required(TitleSceneImages, index: 6);
                     string northAmerica = UI.Engine.TranslateResourceString(s_northAmericaText);
-                    LibraryImage? titleSceneImageLibrary = TitleSceneImages[6];
-                    _creditsFont.SetTextCentered(x - 75, y - (titleSceneImageLibrary.Height / 2) - 20, text: northAmerica, lockedSurface: surface);
+                    _creditsFont.SetTextCentered(x - 75, y - (creditsImage.Height / 2) - 20, text: northAmerica, lockedSurface: surface);
                     string europe = UI.Engine.TranslateResourceString(s_europeText);
-                    LibraryImage? titleSceneImageLibrary2 = TitleSceneImages[6];
-                    _creditsFont.SetTextCentered(x + 75 + 15, y - (titleSceneImageLibrary2.Height / 2) - 20, text: europe, lockedSurface: surface);
-                    if (TitleSceneImages[6] is not null)
-                    {
-                        LibraryImage? titleSceneImageLibraryHeight = TitleSceneImages[6];
-                        LibraryImage? titleSceneImageLibraryWidth = TitleSceneImages[6];
-                        TitleSceneImages[6].Show(x - 75 - (titleSceneImageLibraryWidth.Width / 2), y - (titleSceneImageLibraryHeight.Height / 2) + 20, lockedSurface: surface);
-                    }
+                    _creditsFont.SetTextCentered(x + 75 + 15, y - (creditsImage.Height / 2) - 20, text: europe, lockedSurface: surface);
+                    creditsImage.Show(x - 75 - (creditsImage.Width / 2), y - (creditsImage.Height / 2) + 20, lockedSurface: surface);
 
-                    if (TitleSceneImages[2] is not null)
+                    if (ImageDraw.OptionalSlot(TitleSceneImages, index: 2) is { } creditsRightImage)
                     {
-                        LibraryImage? titleSceneImageLibraryHeight = TitleSceneImages[2];
-                        LibraryImage? titleSceneImageLibraryWidth = TitleSceneImages[2];
-                        TitleSceneImages[2].Show(x + 75 + 15 - (titleSceneImageLibraryWidth.Width / 2), y - (titleSceneImageLibraryHeight.Height / 2) + 20, lockedSurface: surface);
+                        creditsRightImage.Show(x + 75 + 15 - (creditsRightImage.Width / 2), y - (creditsRightImage.Height / 2) + 20, lockedSurface: surface);
                     }
 
                     break;
@@ -243,8 +231,7 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         if (_redrawBackground)
         {
             r = _sceneRectangle;
-            LibraryImage? titleSceneImageLibrary = TitleSceneImages[0];
-            r.Top += titleSceneImageLibrary.Height;
+            r.Top += ImageDraw.Required(TitleSceneImages, index: 0).Height;
             _ = PixelFormats.ColorFillSurfaceDescription(r, color: Color.Black, lockedSurface: surface);
         }
 
@@ -255,13 +242,14 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
             frame = 0;
         }
 
-        int imageWidth = TitleSceneImages[0].Width;
+        LibraryImage background = ImageDraw.Required(TitleSceneImages, index: 0);
+        int imageWidth = background.Width;
         int origin = imageWidth > 0 ? -((frame + 490) % imageWidth) : 0;
         if (imageWidth > 0)
         {
             for (int column = origin; column < surface.Width; column += imageWidth)
             {
-                TitleSceneImages[0].Show(column, y, lockedSurface: surface);
+                background.Show(column, y, lockedSurface: surface);
             }
         }
         int x;
@@ -269,37 +257,36 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         {
             frame = _frame < 75 ? (_frame - 25) * 2 : _totalFrame <= 730 ? 100 : (750 - _totalFrame) * 5;
 
-            LibraryImage? titleSceneImageLibrary = TitleSceneImages[1];
-            x = (_sceneRectangle.Right - _sceneRectangle.Left - titleSceneImageLibrary.Width) / 2;
+            LibraryImage titleImage = ImageDraw.Required(TitleSceneImages, index: 1);
+            x = (_sceneRectangle.Right - _sceneRectangle.Left - titleImage.Width) / 2;
             if (frame < 100)
             {
                 BlendTable lookupTable = GraphicsState.AlphaBlendTable.GetLookupTables(frame);
-                TitleSceneImages[1].ShowBlended(x, y + 10, lockedSurface: surface, table: lookupTable);
+                titleImage.ShowBlended(x, y + 10, lockedSurface: surface, table: lookupTable);
             }
             else
             {
-                TitleSceneImages[3].Show(x, y + 10, lockedSurface: surface);
+                ImageDraw.Required(TitleSceneImages, index: 3).Show(x, y + 10, lockedSurface: surface);
             }
         }
 
         int spacing = 120;
-        x = ((TitleSceneImages[10].Width + _sceneRectangle.Left + _sceneRectangle.Right) / 2) - 320;
+        LibraryImage buttonFace = ImageDraw.Required(TitleSceneImages, index: 10);
+        x = ((buttonFace.Width + _sceneRectangle.Left + _sceneRectangle.Right) / 2) - 320;
         for (int i = 0; i <= 4; i++)
         {
             int image = i == _pressedButton && i == HitTest() ? 2 : _pressedButton == -1 && i == _hoverButton ? 1 : 0;
-
-            TitleSceneImages[(i * 3) + 10 + image].Show(x + (spacing * i), y + 355, lockedSurface: surface);
+            ImageDraw.Required(TitleSceneImages, index: (i * 3) + 10 + image).Show(x + (spacing * i), y + 355, lockedSurface: surface);
             if (i == HitTest())
             {
                 _font.Color = Color.White;
                 string translatedText = UI.Engine.TranslateResourceString(TitleCaptions.TitleButtons[i]);
-                LibraryImage? titleSceneImageLibrary = TitleSceneImages[10];
-                _font.SetTextCentered(x + (spacing * i) + (titleSceneImageLibrary.Width / 2), y + 445, text: translatedText, lockedSurface: surface);
+                _font.SetTextCentered(x + (spacing * i) + (buttonFace.Width / 2), y + 445, text: translatedText, lockedSurface: surface);
             }
 
             if (UI.Engine.AnimationDetail == 2)
             {
-                TitleSceneImages[25].Show(x + (spacing * i), y + 355, lockedSurface: surface);
+                ImageDraw.Required(TitleSceneImages, index: 25).Show(x + (spacing * i), y + 355, lockedSurface: surface);
             }
         }
 
@@ -355,13 +342,14 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         if (_sceneRectangle.Bottom - 125 < _mouseY && _mouseY < _sceneRectangle.Bottom)
         {
             int spacing = 120;
-            int x = ((TitleSceneImages[10].Width + _sceneRectangle.Left + _sceneRectangle.Right) / 2) - 320;
+            LibraryImage buttonFace = ImageDraw.Required(TitleSceneImages, index: 10);
+            int x = ((buttonFace.Width + _sceneRectangle.Left + _sceneRectangle.Right) / 2) - 320;
             result = 5;
             bool found = false;
             while (result != 0 && !found)
             {
                 result -= 1;
-                found = (spacing * result) + x < _mouseX && TitleSceneImages[10].Width + x + (spacing * result) > _mouseX;
+                found = (spacing * result) + x < _mouseX && buttonFace.Width + x + (spacing * result) > _mouseX;
             }
 
             if (!found)

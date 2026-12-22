@@ -68,14 +68,15 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
         SetHeightWithoutOverrides(0);
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            if (Images[i].Width > Width)
+            LibraryImage child = ImageDraw.RequiredChild(Images[i], index: i);
+            if (child.Width > Width)
             {
-                SetWidthWithoutOverrides(Images[i].Width);
+                SetWidthWithoutOverrides(child.Width);
             }
 
-            if (Images[i].Height > Height)
+            if (child.Height > Height)
             {
-                SetHeightWithoutOverrides(Images[i].Height);
+                SetHeightWithoutOverrides(child.Height);
             }
         }
     }
@@ -269,7 +270,7 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            Images[i].Show(X, Y, lockedSurface);
+            ImageDraw.RequiredChild(Images[i], index: i).Show(X, Y, lockedSurface);
         }
     }
 
@@ -278,7 +279,7 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            Images[i].ShowOpaque(X, Y, lockedSurface);
+            ImageDraw.RequiredChild(Images[i], index: i).ShowOpaque(X, Y, lockedSurface);
         }
     }
 
@@ -287,7 +288,7 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            Images[i].ShowTransparent(X, Y, lockedSurface);
+            ImageDraw.RequiredChild(Images[i], index: i).ShowTransparent(X, Y, lockedSurface);
         }
     }
 
@@ -296,7 +297,7 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            Images[i].ShowBlended(X, Y, lockedSurface, table);
+            ImageDraw.RequiredChild(Images[i], index: i).ShowBlended(X, Y, lockedSurface, table);
         }
     }
 
@@ -310,7 +311,7 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            Images[i].Show(X, Y, lockedSurface, showInfo);
+            ImageDraw.RequiredChild(Images[i], index: i).Show(X, Y, lockedSurface, showInfo);
         }
     }
 

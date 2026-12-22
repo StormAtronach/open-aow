@@ -3,9 +3,9 @@
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Rtl;
-
 namespace Aow.Game.Combat;
 
 // WallType. HitPoints. Locked
@@ -101,10 +101,10 @@ public class CombatWall : CombatObject
         switch (_wallType)
         {
             case 1:
-                GetEngine().GamePack.CombatImages[21].Show(X + 15, Y + 5, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(X + 15, Y + 5, lockedSurface: surface);
                 break;
             case 2:
-                GetEngine().GamePack.CombatImages[22].Show(X + 15, Y + 5, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 22).Show(X + 15, Y + 5, lockedSurface: surface);
                 break;
             default:
                 break;

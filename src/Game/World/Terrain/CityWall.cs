@@ -360,7 +360,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                             {
                                 int sum10 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCityWall.Show");
                                 int sum9 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "TCityWall.Show");
-                                sequence.ImageLibrary[imageIndex].Show(sum9, sum10, lockedSurface);
+                                ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum9, sum10, lockedSurface);
                             }
                         }
 

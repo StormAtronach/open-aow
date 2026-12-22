@@ -2,17 +2,13 @@
 // Translated from GlobalTargetSpells.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
-
 using Aow.Game.Combat;
-
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-
 using Aow.Rtl;
-
 namespace Aow.Game.Magic.Spells;
 
 // FCasterID, FCasterPlayer, FAboveGroundOnly CanActivate/Activate and the target predicates
@@ -87,11 +83,11 @@ public class GlobalTargetSpell : Spell
             {
                 int radius = HexGeometry.HexNumberToRadius(hexNumber);
                 int intensity = (Math.Abs(((strategicMap.Frame + radius) % 9) - 4) * 20) + 20;
-                target.ImageLibrary[0].ShowBlended(xs - 8, ys, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
+                ImageDraw.Required(target.ImageLibrary, index: 0).ShowBlended(xs - 8, ys, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
             }
             else
             {
-                target.ImageLibrary[1].Show(xs - 8, ys, lockedSurface);
+                ImageDraw.Required(target.ImageLibrary, index: 1).Show(xs - 8, ys, lockedSurface);
             }
         }
     }

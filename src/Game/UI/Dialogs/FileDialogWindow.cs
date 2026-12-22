@@ -1054,7 +1054,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     {
         if (Directories.Count > drawItem)
         {
-            UI.Graphics.ListIcons[0].ShowClipped(drawRectangle.Left + 2, drawRectangle.Top + 1, lockedSurface);
+            ImageDraw.Required(UI.Graphics.ListIcons, index: 0).ShowClipped(drawRectangle.Left + 2, drawRectangle.Top + 1, lockedSurface);
         }
     }
 

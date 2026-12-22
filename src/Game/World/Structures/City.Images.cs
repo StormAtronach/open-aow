@@ -51,23 +51,26 @@ public partial class City
                     CityImage = race.GetCityImage(size, terrain, level: field.HexLevel);
                 }
 
-                CityImage ??= images[images.ImageExist(offset) ? offset : 0];
+                // City.pas:1895 probes the preferred slot and draws slot 0 only when that probe is empty.
+                CityImage ??= images?.GetSafe(offset);
+                CityImage ??= ImageDraw.Optional(images, index: 0);
             }
             else
             {
                 int index = offset + 1;
-                CityImage = images[images.ImageExist(index) ? index : 1];
+                CityImage = images?.GetSafe(index);
+                CityImage ??= ImageDraw.Optional(images, index: 1);
             }
             if (WallType is not 0 and not 3)
             {
                 int index = (WallType << 1) + offset;
-                if (!images.ImageExist(index))
+                if (images?.GetSafe(index) is null)
                 {
                     index = WallType << 1;
                 }
 
-                WallFrontImage = images[index];
-                WallBackImage = images[index + 1];
+                WallFrontImage = ImageDraw.Optional(images, index: index);
+                WallBackImage = ImageDraw.Optional(images, index: index + 1);
             }
             else
             {

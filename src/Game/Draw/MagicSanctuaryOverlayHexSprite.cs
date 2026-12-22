@@ -48,7 +48,7 @@ public sealed class MagicSanctuaryOverlayHexSprite(CustomNode? owner) : SingleHe
             }
 
             int frameIndex = sequence.GetFrameIndex(0, offset: 0);
-            sequence.ImageLibrary[frameIndex].ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[blend]);
+            ImageDraw.Required(sequence.ImageLibrary, index: frameIndex).ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[blend]);
         }
     }
 

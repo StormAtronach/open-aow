@@ -4,6 +4,7 @@ using System.Globalization;
 using Aow.Engine.Collections;
 using Aow.Game.Audio;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -12,7 +13,6 @@ using Aow.Game.UI.Windows;
 using Aow.Game.Units;
 using Aow.Graphics;
 using Aow.Rtl;
-
 namespace Aow.Game.UI.Dialogs;
 
 // hero scroll. unit scroll. item scroll. left selection kind/index. right selection kind/index
@@ -359,15 +359,14 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
             r.Left -= 1;
             if (s.SelectedHeroes.IndexOf(_leftHero + slot) != -1)
             {
-                UI.Graphics.CityWindow[5].ShowBlended(r.Left, r.Top, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[65]);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 5).ShowBlended(r.Left, r.Top, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[65]);
             }
 
             if (sender.Lit)
             {
-                UI.Graphics.CampaignTransfer[20].ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
+                ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 20).ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
             }
-
-            UI.Graphics.CampaignTransfer[31].Show(r.Left + 10, r.Top + 55, lockedSurface);
+            ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 31).Show(r.Left + 10, r.Top + 55, lockedSurface);
             UI.Fonts.Age8.Color = Color.White;
             int campaignTransferPoints = objectValue.GetCampaignTransferPoints();
             UI.Fonts.Age8.SetTextCentered(r.Left + 24, r.Top + 56, text: campaignTransferPoints.ToString(CultureInfo.InvariantCulture), lockedSurface);
@@ -393,10 +392,9 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
                 r.Left -= 1;
                 if (sender.Lit)
                 {
-                    UI.Graphics.CampaignTransfer[20].ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
+                    ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 20).ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
                 }
-
-                UI.Graphics.CampaignTransfer[31].Show(r.Left + 10, r.Top + 55, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 31).Show(r.Left + 10, r.Top + 55, lockedSurface);
                 UI.Fonts.Age8.Color = Color.White;
                 int campaignTransferPoints = objectValue.GetCampaignTransferPoints();
                 UI.Fonts.Age8.SetTextCentered(r.Left + 24, r.Top + 56, text: campaignTransferPoints.ToString(CultureInfo.InvariantCulture), lockedSurface);
@@ -417,8 +415,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
             {
                 CheckBox checkBox = sender;
                 Rect r = new(AvailableUnitPanel.AbsoluteLeft + checkBox.WinLeft + 1, AvailableUnitPanel.AbsoluteTop + checkBox.WinTop + 2, AvailableUnitPanel.AbsoluteLeft + checkBox.WinLeft + checkBox.WinWidth - 2, AvailableUnitPanel.AbsoluteTop + checkBox.WinTop + checkBox.WinHeight - 2);
-
-                UI.Graphics.CityWindow[4].Show(r.Left + 1, r.Top, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 4).Show(r.Left + 1, r.Top, lockedSurface);
                 info.Direction = 3;
                 info.Overlays = UnitOverlayModes.Rank;
                 info.Animation = UnitAnimation.StandStill;
@@ -427,15 +424,14 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
                 _ = objectValue.Show(r.Left - 8, r.Top, lockedSurface, info);
                 if (s.SelectedUnits.IndexOf(_leftUnit + slot) != -1)
                 {
-                    UI.Graphics.CityWindow[5].ShowBlended(r.Left, r.Top, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[65]);
+                    ImageDraw.Required(UI.Graphics.CityWindow, index: 5).ShowBlended(r.Left, r.Top, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[65]);
                 }
 
                 if (sender.Lit)
                 {
-                    UI.Graphics.CampaignTransfer[20].ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
+                    ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 20).ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
                 }
-
-                UI.Graphics.CampaignTransfer[31].Show(r.Left + 10, r.Top + 55, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 31).Show(r.Left + 10, r.Top + 55, lockedSurface);
                 UI.Fonts.Age8.Color = Color.White;
                 int campaignTransferPoints = objectValue.GetCampaignTransferPoints();
                 UI.Fonts.Age8.SetTextCentered(r.Left + 24, r.Top + 56, text: campaignTransferPoints.ToString(CultureInfo.InvariantCulture), lockedSurface);
@@ -456,8 +452,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
             {
                 CheckBox checkBox = sender;
                 Rect r = new(TransferUnitPanel.AbsoluteLeft + checkBox.WinLeft + 1, TransferUnitPanel.AbsoluteTop + checkBox.WinTop + 2, TransferUnitPanel.AbsoluteLeft + checkBox.WinLeft + checkBox.WinWidth - 2, TransferUnitPanel.AbsoluteTop + checkBox.WinTop + checkBox.WinHeight - 2);
-
-                UI.Graphics.CityWindow[4].Show(r.Left + 1, r.Top, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 4).Show(r.Left + 1, r.Top, lockedSurface);
                 info.Direction = 3;
                 info.Overlays = UnitOverlayModes.Rank;
                 info.Animation = UnitAnimation.StandStill;
@@ -466,10 +461,9 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
                 _ = objectValue.Show(r.Left - 8, r.Top, lockedSurface, info);
                 if (sender.Lit)
                 {
-                    UI.Graphics.CampaignTransfer[20].ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
+                    ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 20).ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
                 }
-
-                UI.Graphics.CampaignTransfer[31].Show(r.Left + 10, r.Top + 55, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 31).Show(r.Left + 10, r.Top + 55, lockedSurface);
                 UI.Fonts.Age8.Color = Color.White;
                 int campaignTransferPoints = objectValue.GetCampaignTransferPoints();
                 UI.Fonts.Age8.SetTextCentered(r.Left + 24, r.Top + 56, text: campaignTransferPoints.ToString(CultureInfo.InvariantCulture), lockedSurface);
@@ -486,20 +480,18 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
         {
             CheckBox checkBox = sender;
             Rect r = new(AvailableItemPanel.AbsoluteLeft + checkBox.WinLeft + 2, AvailableItemPanel.AbsoluteTop + checkBox.WinTop + 2, AvailableItemPanel.AbsoluteLeft + checkBox.WinLeft + checkBox.WinWidth - 4, AvailableItemPanel.AbsoluteTop + checkBox.WinTop + checkBox.WinHeight - 2);
-
-            UI.Graphics.CityWindow[4].Show(r.Left, r.Top, lockedSurface);
+            ImageDraw.Required(UI.Graphics.CityWindow, index: 4).Show(r.Left, r.Top, lockedSurface);
             objectValue.Show(r.Left + 5, r.Top + 10, surface: lockedSurface);
             if (s.SelectedItems.IndexOf(_leftItem + slot) != -1)
             {
-                UI.Graphics.CityWindow[5].ShowBlended(r.Left, r.Top, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[65]);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 5).ShowBlended(r.Left, r.Top, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[65]);
             }
 
             if (sender.Lit)
             {
-                UI.Graphics.CampaignTransfer[20].ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
+                ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 20).ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
             }
-
-            UI.Graphics.CampaignTransfer[31].Show(r.Left + 10, r.Top + 55, lockedSurface);
+            ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 31).Show(r.Left + 10, r.Top + 55, lockedSurface);
             UI.Fonts.Age8.Color = Color.White;
             int campaignTransferPoints = objectValue.CampaignTransferPoints;
             UI.Fonts.Age8.SetTextCentered(r.Left + 24, r.Top + 56, text: campaignTransferPoints.ToString(CultureInfo.InvariantCulture), lockedSurface);
@@ -518,15 +510,13 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
             {
                 CheckBox checkBox = sender;
                 Rect r = new(TransferItemPanel.AbsoluteLeft + checkBox.WinLeft + 2, TransferItemPanel.AbsoluteTop + checkBox.WinTop + 2, TransferItemPanel.AbsoluteLeft + checkBox.WinLeft + checkBox.WinWidth - 4, TransferItemPanel.AbsoluteTop + checkBox.WinTop + checkBox.WinHeight - 2);
-
-                UI.Graphics.CityWindow[4].Show(r.Left, r.Top, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 4).Show(r.Left, r.Top, lockedSurface);
                 objectValue.Show(r.Left + 5, r.Top + 10, surface: lockedSurface);
                 if (sender.Lit)
                 {
-                    UI.Graphics.CampaignTransfer[20].ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
+                    ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 20).ShowBlended(r.Left - 1, r.Top - 2, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[50]);
                 }
-
-                UI.Graphics.CampaignTransfer[31].Show(r.Left + 10, r.Top + 55, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CampaignTransfer, index: 31).Show(r.Left + 10, r.Top + 55, lockedSurface);
                 UI.Fonts.Age8.Color = Color.White;
                 int campaignTransferPoints = objectValue.CampaignTransferPoints;
                 UI.Fonts.Age8.SetTextCentered(r.Left + 24, r.Top + 56, text: campaignTransferPoints.ToString(CultureInfo.InvariantCulture), lockedSurface);

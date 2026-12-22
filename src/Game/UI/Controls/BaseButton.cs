@@ -84,20 +84,19 @@ public class BaseButton(Component? owner) : Control(owner)
         switch (_buttonType)
         {
             case UIComponentButtonType.Text:
-                LibraryImage? imageLibraryButtonWidth = _imageLibraryButton[_imageLibraryIndexUp];
-                LibraryImage? imageLibraryButton = _imageLibraryButton[_imageLibraryIndexUp + 2];
-                if (imageLibraryButtonWidth.Width + imageLibraryButton.Width > WinWidth)
+                LibraryImage up = ImageDraw.Required(_imageLibraryButton, index: _imageLibraryIndexUp);
+                LibraryImage down = ImageDraw.Required(_imageLibraryButton, index: _imageLibraryIndexUp + 2);
+                if (up.Width + down.Width > WinWidth)
                 {
-                    LibraryImage? imageLibraryButton2 = _imageLibraryButton[_imageLibraryIndexUp];
-                    LibraryImage? imageLibraryButton3 = _imageLibraryButton[_imageLibraryIndexUp + 2];
-                    SetWinWidthWithoutInvalidate(imageLibraryButton2.Width + imageLibraryButton3.Width);
+                    SetWinWidthWithoutInvalidate(up.Width + down.Width);
                 }
 
-                SetWinHeightWithoutInvalidate(_imageLibraryButton[_imageLibraryIndexUp].Height);
+                SetWinHeightWithoutInvalidate(up.Height);
                 break;
             case UIComponentButtonType.Icon:
-                SetWinWidthWithoutInvalidate(_imageLibraryIcon[_imageLibraryIndexUp].Width);
-                SetWinHeightWithoutInvalidate(_imageLibraryIcon[_imageLibraryIndexUp].Height);
+                LibraryImage icon = ImageDraw.Required(_imageLibraryIcon, index: _imageLibraryIndexUp);
+                SetWinWidthWithoutInvalidate(icon.Width);
+                SetWinHeightWithoutInvalidate(icon.Height);
                 break;
             default:
                 break;

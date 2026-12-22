@@ -77,22 +77,17 @@ public sealed class ToolTip : GenericWindow
             OwnerItem = WinWidth;
         }
 
-        LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame];
-        LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 5];
-        if (imageLibraryFrameHeight.Height + imageLibraryFrame.Height > WinHeight)
+        LibraryImage frameCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+        LibraryImage frameBottom = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 5);
+        if (frameCorner.Height + frameBottom.Height > WinHeight)
         {
-            LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[ImageLibraryIndexFrame];
-            LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[ImageLibraryIndexFrame + 5];
-            SetWinHeightWithoutInvalidate(imageLibraryFrame2.Height + imageLibraryFrame3.Height);
+            SetWinHeightWithoutInvalidate(frameCorner.Height + frameBottom.Height);
         }
 
-        LibraryImage? imageLibraryFrameWidth = ImageLibraryFrame[ImageLibraryIndexFrame];
-        LibraryImage? imageLibraryFrame4 = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
-        if (imageLibraryFrameWidth.Width + imageLibraryFrame4.Width > WinWidth)
+        LibraryImage frameRight = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 2);
+        if (frameCorner.Width + frameRight.Width > WinWidth)
         {
-            LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[ImageLibraryIndexFrame];
-            LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[ImageLibraryIndexFrame];
-            SetWinWidthWithoutInvalidate(imageLibraryFrame2.Width + imageLibraryFrame3.Width);
+            SetWinWidthWithoutInvalidate(frameCorner.Width + frameCorner.Width);
         }
 
         _lines.Clear();
@@ -118,9 +113,9 @@ public sealed class ToolTip : GenericWindow
                     {
                         string line = _lines[i];
                         int textWidth = Font.GetTextWidth(line);
-                        LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[3];
-                        LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[4];
-                        notDone = textWidth > WinWidth - imageLibraryFrame2.Width - imageLibraryFrame3.Width - (BorderWidth * 2);
+                        LibraryImage frameLeft = ImageDraw.Required(ImageLibraryFrame, index: 3);
+                        LibraryImage frameRightEdge = ImageDraw.Required(ImageLibraryFrame, index: 4);
+                        notDone = textWidth > WinWidth - frameLeft.Width - frameRightEdge.Width - (BorderWidth * 2);
                     }
 
                     if (!(notDone && _lines[i].Length > 1))
@@ -166,30 +161,30 @@ public sealed class ToolTip : GenericWindow
                 i += 1;
             }
 
-            LibraryImage? imageLibraryFrame5 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-            LibraryImage? imageLibraryFrame6 = ImageLibraryFrame[ImageLibraryIndexFrame + 6];
+            LibraryImage topEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
+            LibraryImage bottomEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
             int count = _lines.Count;
-            SetWinHeightWithoutInvalidate(imageLibraryFrame5.Height + imageLibraryFrame6.Height + (BorderHeight * 2) + (count * ItemHeight));
+            SetWinHeightWithoutInvalidate(topEdge.Height + bottomEdge.Height + (BorderHeight * 2) + (count * ItemHeight));
             string line6 = _lines[0];
             int w = Font.GetTextWidth(line6);
-            LibraryImage? imageLibraryFrame7 = ImageLibraryFrame[ImageLibraryIndexFrame];
-            LibraryImage? imageLibraryFrame8 = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
-            if (w < WinWidth - imageLibraryFrame7.Width - imageLibraryFrame8.Width - (BorderWidth * 2))
+            LibraryImage leftCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
+            LibraryImage rightCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 2);
+            if (w < WinWidth - leftCorner.Width - rightCorner.Width - (BorderWidth * 2))
             {
-                LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[ImageLibraryIndexFrame];
-                LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[ImageLibraryIndexFrame + 2];
-                SetWinWidthWithoutInvalidate(w + imageLibraryFrame2.Width + imageLibraryFrame3.Width + (BorderWidth * 2));
+                SetWinWidthWithoutInvalidate(w + leftCorner.Width + rightCorner.Width + (BorderWidth * 2));
             }
         }
 
         if (Masked)
         {
-            FrameLeft = ImageLibraryFrame[ImageLibraryIndexFrame + 3].Width;
-            LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
-            FrameRight = WinWidth - imageLibraryFrame2.Width;
-            FrameTop = ImageLibraryFrame[ImageLibraryIndexFrame + 1].Height;
-            LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[ImageLibraryIndexFrame + 6];
-            FrameBottom = WinHeight - imageLibraryFrame3.Height;
+            LibraryImage leftEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
+            LibraryImage rightEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 4);
+            LibraryImage maskTop = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
+            LibraryImage maskBottom = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
+            FrameLeft = leftEdge.Width;
+            FrameRight = WinWidth - rightEdge.Width;
+            FrameTop = maskTop.Height;
+            FrameBottom = WinHeight - maskBottom.Height;
         }
 
         SetWinLeftWithoutInvalidate(ControlRectangle.Right);
@@ -270,38 +265,30 @@ public sealed class ToolTip : GenericWindow
             {
                 SizedRectangle rectangle = new(WinLeft, WinTop, WinWidth, WinHeight);
                 ImageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
-                LibraryImage? imageLibraryFrameHeight = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                LibraryImage? imageLibraryFrame = ImageLibraryFrame[ImageLibraryIndexFrame + 6];
-                LibraryImage? imageLibraryFrameWidth = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                LibraryImage? imageLibraryFrame2 = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
-                LibraryImage? imageLibraryFrame3 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                LibraryImage? imageLibraryFrame4 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                SizedRectangle rectangle2 = new(WinLeft + imageLibraryFrame4.Width, WinTop + imageLibraryFrame3.Height, WinWidth - imageLibraryFrameWidth.Width - imageLibraryFrame2.Width, WinHeight - imageLibraryFrameHeight.Height - imageLibraryFrame.Height);
+                LibraryImage topEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
+                LibraryImage bottomEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
+                LibraryImage leftEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
+                LibraryImage rightEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 4);
+                SizedRectangle rectangle2 = new(WinLeft + leftEdge.Width, WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
                 ImageLibraryTexture.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
                 Font.Color = Color;
                 Rect oldClip = lockedSurface.ClipRectangle;
                 if (_lines.Count > 0)
                 {
+                    LibraryImage frameCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
                     for (int i = 0, last = _lines.Count - 1; i <= last; i++)
                     {
-                        LibraryImage? imageLibraryFrame5 = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
-                        if (WinLeft + WinWidth - imageLibraryFrame5.Width < oldClip.Right)
+                        if (WinLeft + WinWidth - rightEdge.Width < oldClip.Right)
                         {
-                            LibraryImage? imageLibraryFrame6 = ImageLibraryFrame[ImageLibraryIndexFrame + 4];
                             Rect clipRectangle = lockedSurface.ClipRectangle;
-                            clipRectangle.Right = WinLeft + WinWidth - imageLibraryFrame6.Width;
+                            clipRectangle.Right = WinLeft + WinWidth - rightEdge.Width;
                             lockedSurface.ClipRectangle = clipRectangle;
                         }
 
                         if (i < _lines.Count && _lines.Count > 0)
                         {
                             string line = _lines[i];
-                            LibraryImage? imageLibraryFrame6 = ImageLibraryFrame[ImageLibraryIndexFrame];
-                            LibraryImage? imageLibraryFrame7 = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
-                            Font.SetText(WinLeft + BorderWidth + imageLibraryFrame7.Width, WinTop + BorderHeight + imageLibraryFrame6.Height + (ItemHeight * i), text: line, lockedSurface);
-                            LibraryImage? imageLibraryFrame8 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                            LibraryImage? imageLibraryFrame9 = ImageLibraryFrame[ImageLibraryIndexFrame + 1];
-                            LibraryImage? libraryImage = ImageLibraryFrame[ImageLibraryIndexFrame + 3];
+                            Font.SetText(WinLeft + BorderWidth + leftEdge.Width, WinTop + BorderHeight + frameCorner.Height + (ItemHeight * i), text: line, lockedSurface);
                             ItemDrawn?.Invoke(this, e: EventArgs.Empty);
                         }
 

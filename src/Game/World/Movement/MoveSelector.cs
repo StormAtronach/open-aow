@@ -3,12 +3,10 @@
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Graphics;
-
 using Aow.Rtl;
-
 namespace Aow.Game.World.Movement;
 
 public class MoveSelector : IDisposable
@@ -212,11 +210,11 @@ public class MoveSelector : IDisposable
                                     HexGeometry.HexToPixel(x1, y1, out pixelX, out pixelY);
                                     if (CurrentMove == i || CurrentMove == -1)
                                     {
-                                        Creator.GetEngine().GamePack.CursorImages[imageIndex].Show(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
+                                        ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: imageIndex).Show(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
                                     }
                                     else
                                     {
-                                        Creator.GetEngine().GamePack.CursorImages[imageIndex].ShowTransparent(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
+                                        ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: imageIndex).ShowTransparent(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
                                     }
                                 }
                             }
@@ -228,13 +226,13 @@ public class MoveSelector : IDisposable
 
                                     HexGeometry.HexToPixel(x1, y1, out pixelX, out pixelY);
                                     GamePack gamePack = Creator.GetEngine().GamePack;
-                                    gamePack.CursorImages[imageIndex].Show(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
+                                    ImageDraw.Required(gamePack.CursorImages, index: imageIndex).Show(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
                                     if (pointsLeft - settings.Path[j].MoveCost != 0 && settings.Path[j + 1].Location.MapLevel == Map.ViewMapLevel)
                                     {
                                         imageIndex = pointsLeft - settings.Path[j].MoveCost <= settings.MovePoints ? 41 : 48;
 
                                         HexGeometry.HexToPixel(x2, y2, out pixelX, out pixelY);
-                                        gamePack.CursorImages[imageIndex].Show(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
+                                        ImageDraw.Required(gamePack.CursorImages, index: imageIndex).Show(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
                                     }
                                 }
                                 else
@@ -243,11 +241,11 @@ public class MoveSelector : IDisposable
 
                                     HexGeometry.HexToPixel(x1, y1, out pixelX, out pixelY);
                                     GamePack gamePack = Creator.GetEngine().GamePack;
-                                    gamePack.CursorImages[imageIndex].ShowTransparent(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
+                                    ImageDraw.Required(gamePack.CursorImages, index: imageIndex).ShowTransparent(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
                                     imageIndex = pointsLeft - settings.Path[j].MoveCost <= settings.MovePoints ? 41 : 48;
 
                                     HexGeometry.HexToPixel(x2, y2, out pixelX, out pixelY);
-                                    gamePack.CursorImages[imageIndex].ShowTransparent(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
+                                    ImageDraw.Required(gamePack.CursorImages, index: imageIndex).ShowTransparent(pixelX - Map.ViewPixelX - 8, pixelY - Map.ViewPixelY - 8, lockedSurface: surface);
                                 }
                             }
                         }
@@ -269,17 +267,17 @@ public class MoveSelector : IDisposable
                             imageIndex = 41;
                             if (CurrentMove == i || CurrentMove == -1)
                             {
-                                Creator.GetEngine().GamePack.CursorImages[imageIndex].Show(pixelX, pixelY, lockedSurface: surface);
+                                ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: imageIndex).Show(pixelX, pixelY, lockedSurface: surface);
                             }
                             else
                             {
-                                Creator.GetEngine().GamePack.CursorImages[imageIndex].ShowTransparent(pixelX, pixelY, lockedSurface: surface);
+                                ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: imageIndex).ShowTransparent(pixelX, pixelY, lockedSurface: surface);
                             }
                         }
                         else
                         {
                             imageIndex = 48;
-                            Creator.GetEngine().GamePack.CursorImages[imageIndex].Show(pixelX, pixelY, lockedSurface: surface);
+                            ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: imageIndex).Show(pixelX, pixelY, lockedSurface: surface);
                             // Structur.PAS ShowMovePaths. The original sets the font color and divides before it tests the font for nil.
                             Creator.GetEngine().CombatFont.Color = Color.Black;
                             int turns = ((settings.PathMovePoints - settings.MovePoints - 1) / settings.Moves) + 1;
@@ -299,11 +297,11 @@ public class MoveSelector : IDisposable
                             imageIndex = 41;
                             if (CurrentMove == i || CurrentMove == -1)
                             {
-                                Creator.GetEngine().GamePack.CursorImages[imageIndex].Show(pixelX, pixelY, lockedSurface: surface);
+                                ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: imageIndex).Show(pixelX, pixelY, lockedSurface: surface);
                             }
                             else
                             {
-                                Creator.GetEngine().GamePack.CursorImages[imageIndex].ShowTransparent(pixelX, pixelY, lockedSurface: surface);
+                                ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: imageIndex).ShowTransparent(pixelX, pixelY, lockedSurface: surface);
                             }
                         }
                     }
@@ -319,7 +317,7 @@ public class MoveSelector : IDisposable
                         HexGeometry.HexToPixel(mapField.HexX, mapField.HexY, out pixelX, out pixelY);
                         pixelX = pixelX - Map.ViewPixelX - 8;
                         pixelY = pixelY - Map.ViewPixelY - 8;
-                        Creator.GetEngine().GamePack.CursorImages[41].Show(pixelX, pixelY, lockedSurface: surface);
+                        ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: 41).Show(pixelX, pixelY, lockedSurface: surface);
                     }
                 }
             }

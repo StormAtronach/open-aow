@@ -5,6 +5,7 @@ using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -19,7 +20,6 @@ using Aow.Graphics;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiTextCompare;
 using static Aow.Rtl.IntegerObjects;
-
 namespace Aow.Game.UI.Dialogs;
 
 // city, preview, view, action, production, queue, mode, migrations, sort, images
@@ -886,7 +886,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     public void ActivityPreDraw(CheckBox sender, LockedSurface lockedSurface, int slot)
     {
         int image = ActivityImage((CityAction)((byte)slot + 1));
-        UI.Graphics.CityWindow[image].Show(ActivityPanel2.AbsoluteLeft + sender.WinLeft + 2, ActivityPanel2.AbsoluteTop + sender.WinTop + 2, lockedSurface);
+        ImageDraw.Required(UI.Graphics.CityWindow, index: image).Show(ActivityPanel2.AbsoluteLeft + sender.WinLeft + 2, ActivityPanel2.AbsoluteTop + sender.WinTop + 2, lockedSurface);
     }
 
     // AoWCityScreen.pas:354
@@ -1147,16 +1147,16 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             info.Looped = false;
             if (!p.Researched)
             {
-                UI.Graphics.CityWindow[5].Show(r.Left + 2, r.Top + 2, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 5).Show(r.Left + 2, r.Top + 2, lockedSurface);
                 info.Direction = 5;
                 _ = (u?.Show(r.Left - 4, r.Top, lockedSurface, info));
 
                 BlendTable lookupTable = GraphicsState.AlphaBlendTable.GetLookupTables(45);
-                UI.Graphics.CityWindow[5].ShowBlended(r.Left + 2, r.Top + 2, lockedSurface, table: lookupTable);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 5).ShowBlended(r.Left + 2, r.Top + 2, lockedSurface, table: lookupTable);
             }
             else
             {
-                UI.Graphics.CityWindow[4].Show(r.Left + 2, r.Top + 2, lockedSurface);
+                ImageDraw.Required(UI.Graphics.CityWindow, index: 4).Show(r.Left + 2, r.Top + 2, lockedSurface);
                 _ = (u?.Show(r.Left - 4, r.Top, lockedSurface, info));
             }
 
@@ -1164,7 +1164,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         }
         else
         {
-            UI.Graphics.CityWindow[62].Show(r.Left + 2, r.Top + 2, lockedSurface);
+            ImageDraw.Required(UI.Graphics.CityWindow, index: 62).Show(r.Left + 2, r.Top + 2, lockedSurface);
         }
     }
 

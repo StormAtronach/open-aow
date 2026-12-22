@@ -54,13 +54,14 @@ public static class ImageLibraryMethods
             lockedSurface.ClipRectangle = clipRectangle2;
         }
 
-        for (int j = 0, last = area.Height / library[index].Height; j <= last; j++)
+        LibraryImage tile = ImageDraw.Required(library, index: index);
+        int tileWidth = tile.Width;
+        int tileHeight = tile.Height;
+        for (int j = 0, last = area.Height / tileHeight; j <= last; j++)
         {
-            for (int i = 0, lastI = area.Width / library[index].Width; i <= lastI; i++)
+            for (int i = 0, lastI = area.Width / tileWidth; i <= lastI; i++)
             {
-                LibraryImage? libraryImage = library[index];
-                LibraryImage? item = library[index];
-                library[index].ShowClipped(area.Left + (item.Width * i), area.Top + (libraryImage.Height * j), lockedSurface);
+                tile.ShowClipped(area.Left + (tileWidth * i), area.Top + (tileHeight * j), lockedSurface);
             }
         }
 

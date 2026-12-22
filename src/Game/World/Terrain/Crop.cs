@@ -2,6 +2,7 @@
 // Translated from Crops.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
+using Aow.Game.Draw.Images;
 
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -114,7 +115,7 @@ public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFir
     {
         int index = GetTerrainTypeImage(TerrainType);
         ImageIndex = index;
-        if (!base.Resource.ImageLibrary.ImageExist(index))
+        if (ImageDraw.Optional(base.Resource.ImageLibrary, index: index) is null)
         {
             Dispose();
         }

@@ -39,9 +39,9 @@ public sealed class ImageSequenceAnimation(CustomNode? owner, ShowAnimationEvent
                     index = sequence.GetUnloopedFrameIndex(FrameCounter);
                     if (index != -1)
                     {
-                        if (sequence.ImageLibrary.ImageExist(index))
+                        if (ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                         {
-                            sequence.ImageLibrary[index].Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
+                            drawnImage.Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
                         }
                     }
 
@@ -56,7 +56,7 @@ public sealed class ImageSequenceAnimation(CustomNode? owner, ShowAnimationEvent
                     index = sequence.GetFrameIndex(0, offset: FrameCounter);
                     if (index != -1)
                     {
-                        sequence.ImageLibrary[index].Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
+                        ImageDraw.Required(sequence.ImageLibrary, index: index).Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
                     }
 
                     sequence = sequence.Next;

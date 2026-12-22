@@ -37,22 +37,22 @@ public partial class WaterHex : LowerIsometricHex
         y -= ySurface;
         CustomImageLibrary library = ((MapObject)this).Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
         int phase = FrameFixtureInputs.WaterBasePhase(Owner);
-        library[((phase + field.HexX + (field.HexY * 2) + (Sides >> 6)) & 0xF) + 140].Show(x, y, lockedSurface: surface);
+        ImageDraw.Required(library, index: ((phase + field.HexX + (field.HexY * 2) + (Sides >> 6)) & 0xF) + 140).Show(x, y, lockedSurface: surface);
         x -= 6;
         y -= 9;
         if ((Sides & 1) != 0)
         {
-            library[36].Show(x, y, lockedSurface: surface);
+            ImageDraw.Required(library, index: 36).Show(x, y, lockedSurface: surface);
         }
 
         if ((Sides & 0b0010) != 0)
         {
-            library[37].Show(x, y, lockedSurface: surface);
+            ImageDraw.Required(library, index: 37).Show(x, y, lockedSurface: surface);
         }
 
         if ((Sides & 0b0010_0000) != 0)
         {
-            library[35].Show(x, y, lockedSurface: surface);
+            ImageDraw.Required(library, index: 35).Show(x, y, lockedSurface: surface);
         }
     }
 

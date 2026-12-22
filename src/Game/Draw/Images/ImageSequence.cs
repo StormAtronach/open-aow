@@ -502,9 +502,9 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
         while (sequence is not null)
         {
             int index = sequence.GetUnloopedFrameIndex(frame);
-            if (index != -1 && sequence.ImageLibrary is not null && sequence.ImageLibrary.GetSafe(index) is not null)
+            if (index != -1 && sequence.ImageLibrary is not null && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
             {
-                sequence.ImageLibrary[index].Show(X + sequence._offsetX, Y + sequence._offsetY, lockedSurface);
+                drawnImage.Show(X + sequence._offsetX, Y + sequence._offsetY, lockedSurface);
             }
 
             sequence = sequence.Next;

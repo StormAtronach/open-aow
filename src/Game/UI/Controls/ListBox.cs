@@ -111,28 +111,22 @@ public partial class ListBox : Control
         switch (_textOnly)
         {
             case 0:
-                LibraryImage? imageLibraryFrameHeight = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                LibraryImage? imageLibraryFrame = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                if (imageLibraryFrameHeight.Height + imageLibraryFrame.Height > WinHeight)
+                LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
+                LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
+                if (topEdge.Height + bottomEdge.Height > WinHeight)
                 {
-                    LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                    LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                    SetWinHeightWithoutInvalidate(imageLibraryFrame2.Height + imageLibraryFrame3.Height);
+                    SetWinHeightWithoutInvalidate(topEdge.Height + bottomEdge.Height);
                 }
 
-                LibraryImage? imageLibraryFrameWidth = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                LibraryImage? imageLibraryFrame4 = _imageLibraryFrame[_imageLibraryIndexFrame + 4];
-                if (imageLibraryFrameWidth.Width + imageLibraryFrame4.Width > WinWidth)
+                LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3);
+                LibraryImage rightEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 4);
+                if (leftEdge.Width + rightEdge.Width > WinWidth)
                 {
-                    LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                    LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[_imageLibraryIndexFrame + 4];
-                    SetWinWidthWithoutInvalidate(imageLibraryFrame2.Width + imageLibraryFrame3.Width);
+                    SetWinWidthWithoutInvalidate(leftEdge.Width + rightEdge.Width);
                 }
 
-                LibraryImage? imageLibraryFrame5 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                LibraryImage? imageLibraryFrame6 = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                VisibleRows = (WinHeight - imageLibraryFrame5.Height - imageLibraryFrame6.Height) / ItemHeight;
-                _scrollWidth = _imageLibraryFrame[_imageLibraryIndexFrame + 4].Width;
+                VisibleRows = (WinHeight - topEdge.Height - bottomEdge.Height) / ItemHeight;
+                _scrollWidth = rightEdge.Width;
                 Masked = false;
                 break;
             case 1:
@@ -257,22 +251,15 @@ public partial class ListBox : Control
                     case 0:
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
                         _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle, ref lockedSurface);
-                        LibraryImage? imageLibraryFrameHeight = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                        LibraryImage? imageLibraryFrameWidth = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        LibraryImage? imageLibraryFrame2 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame3 = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + imageLibraryFrame3.Width, Window.AbsoluteTop + WinTop + imageLibraryFrame2.Height, WinWidth - imageLibraryFrameWidth.Width - _scrollWidth, WinHeight - imageLibraryFrameHeight.Height - imageLibraryFrame.Height);
+                        LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
+                        LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
+                        LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3);
+                        SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, WinWidth - leftEdge.Width - _scrollWidth, WinHeight - topEdge.Height - bottomEdge.Height);
                         _imageLibraryTextureNormal.DrawTiled(_imageLibraryIndexTNormal, area: rectangle2, ref lockedSurface);
-                        LibraryImage? imageLibraryFrame4 = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        l = Window.AbsoluteLeft + WinLeft + imageLibraryFrame4.Width;
-                        LibraryImage? imageLibraryFrame5 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        t = Window.AbsoluteTop + WinTop + imageLibraryFrame5.Height;
-                        LibraryImage? imageLibraryFrame6 = _imageLibraryFrame[_imageLibraryIndexFrame + 1];
-                        LibraryImage? imageLibraryFrame7 = _imageLibraryFrame[_imageLibraryIndexFrame + 6];
-                        h = WinHeight - imageLibraryFrame6.Height - imageLibraryFrame7.Height;
-                        LibraryImage? imageLibraryFrame8 = _imageLibraryFrame[_imageLibraryIndexFrame + 3];
-                        w = WinWidth - imageLibraryFrame8.Width - _scrollWidth;
+                        l = Window.AbsoluteLeft + WinLeft + leftEdge.Width;
+                        t = Window.AbsoluteTop + WinTop + topEdge.Height;
+                        h = WinHeight - topEdge.Height - bottomEdge.Height;
+                        w = WinWidth - leftEdge.Width - _scrollWidth;
                         break;
                     default:
                         l = Window.AbsoluteLeft + WinLeft;
@@ -406,8 +393,8 @@ public partial class ListBox : Control
             int i;
             if (_textOnly == 0)
             {
-                LibraryImage? imageLibraryFrame = _imageLibraryFrame[_imageLibraryIndexFrame];
-                i = ((Y - Window.AbsoluteTop - WinTop - imageLibraryFrame.Height) / ItemHeight) + FirstShownItem;
+                LibraryImage frameCorner = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame);
+                i = ((Y - Window.AbsoluteTop - WinTop - frameCorner.Height) / ItemHeight) + FirstShownItem;
             }
             else
             {
@@ -495,8 +482,8 @@ public partial class ListBox : Control
             Handled = true;
             if (_textOnly == 0)
             {
-                LibraryImage? imageLibraryFrame = _imageLibraryFrame[_imageLibraryIndexFrame];
-                HoverItem = ((Y - Window.AbsoluteTop - WinTop - imageLibraryFrame.Height) / ItemHeight) + FirstShownItem;
+                LibraryImage frameCorner = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame);
+                HoverItem = ((Y - Window.AbsoluteTop - WinTop - frameCorner.Height) / ItemHeight) + FirstShownItem;
             }
             else
             {

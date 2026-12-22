@@ -92,7 +92,8 @@ public sealed class PublishedCustomMapTests : IClassFixture<PublishedMapInstallG
     [MemberData(nameof(Maps))]
     public void StrategicViewDrawsOnEveryLevel(string mapName)
     {
-        using PublishedMapSession session = new(mapName);
+        using ImageMissRecorder recorder = new(keepRepeats: false) { Context = mapName };
+        using PublishedMapSession session = new(mapName, images: recorder);
         session.RequireDrawn();
     }
 }
@@ -137,13 +138,16 @@ internal sealed class PublishedMapSession : IDisposable
 
     private readonly DirectoryInfo _userDirectory;
 
+    private readonly ImageMissRecorder? _images;
+
     private bool _logAttached;
 
     private bool _disposed;
 
-    internal PublishedMapSession(string mapName)
+    internal PublishedMapSession(string mapName, ImageMissRecorder? images = null)
     {
         MapName = mapName;
+        _images = images;
         _savedFiles = RtlHost.Files;
         _savedCurrentDirectory = Directory.GetCurrentDirectory();
         _savedExeName = LegacyApplication.Application.ExeName;
@@ -230,6 +234,8 @@ internal sealed class PublishedMapSession : IDisposable
                 }
             }
         }
+
+        _images?.RequireNone(MapName);
     }
 
     public void Dispose()
@@ -382,6 +388,7 @@ internal sealed class PublishedMapSession : IDisposable
 
     private void DrawTile(DataSurface surface, int level, int originX, int originY)
     {
+        _images?.Context = string.Create(CultureInfo.InvariantCulture, handler: $"{MapName} level {level} view {originX},{originY}");
         try
         {
             _ = Map.SetViewPort(originX, pixelY: originY, mapLevel: level, width: ViewWidth, height: ViewHeight);

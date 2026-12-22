@@ -2,11 +2,10 @@
 // Translated from Bridge.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
-
+using Aow.Game.Draw.Images;
 using Aow.Game.World.Hexes;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-
 namespace Aow.Game.World;
 
 // { The Bridge unit of HSEPack.dpl: a bridge over water (TBridge, ClassID $20174, an overlay at level
@@ -223,77 +222,71 @@ public class Bridge(CustomNode owner) : AbstractRoad(owner)
         {
             int transitions = bridge._transitions;
             int baseValue = 1;
-            ImageLibrary[baseValue + 18].Show(pixelX, pixelY, lockedSurface);
+            ImageDraw.Required(ImageLibrary, index: baseValue + 18).Show(pixelX, pixelY, lockedSurface);
             if ((transitions & 0b0011) != 0)
             {
                 if ((transitions & 0b0011) == 1)
                 {
-                    ImageLibrary[baseValue + 6].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 6).Show(pixelX, pixelY, lockedSurface);
                 }
-
-                ImageLibrary[baseValue + 12].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: baseValue + 12).Show(pixelX, pixelY, lockedSurface);
             }
 
             if ((transitions & 0b1100) != 0)
             {
                 if ((transitions & 0b1100) == 0b0100)
                 {
-                    ImageLibrary[baseValue + 7].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 7).Show(pixelX, pixelY, lockedSurface);
                 }
-
-                ImageLibrary[baseValue + 13].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: baseValue + 13).Show(pixelX, pixelY, lockedSurface);
             }
 
             if ((transitions & 0b0011_0000) != 0)
             {
                 if ((transitions & 0b0011_0000) == 0b0001_0000)
                 {
-                    ImageLibrary[baseValue + 8].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 8).Show(pixelX, pixelY, lockedSurface);
                 }
                 else
                 {
-                    ImageLibrary[baseValue + 2].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 2).Show(pixelX, pixelY, lockedSurface);
                 }
-
-                ImageLibrary[baseValue + 14].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: baseValue + 14).Show(pixelX, pixelY, lockedSurface);
             }
 
             if ((transitions & 0b1100_0000) != 0)
             {
                 if ((transitions & 0b1100_0000) == 0b0100_0000)
                 {
-                    ImageLibrary[baseValue + 9].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 9).Show(pixelX, pixelY, lockedSurface);
                 }
                 else
                 {
-                    ImageLibrary[baseValue + 3].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 3).Show(pixelX, pixelY, lockedSurface);
                 }
-
-                ImageLibrary[baseValue + 15].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: baseValue + 15).Show(pixelX, pixelY, lockedSurface);
             }
 
             if ((transitions & 0b0011_0000_0000) != 0)
             {
                 if ((transitions & 0b0011_0000_0000) == 0b0001_0000_0000)
                 {
-                    ImageLibrary[baseValue + 10].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 10).Show(pixelX, pixelY, lockedSurface);
                 }
                 else
                 {
-                    ImageLibrary[baseValue + 4].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 4).Show(pixelX, pixelY, lockedSurface);
                 }
-
-                ImageLibrary[baseValue + 16].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: baseValue + 16).Show(pixelX, pixelY, lockedSurface);
             }
 
             if ((transitions & 0b1100_0000_0000) != 0)
             {
                 if ((transitions & 0b1100_0000_0000) == 0b0100_0000_0000)
                 {
-                    ImageLibrary[baseValue + 11].Show(pixelX, pixelY, lockedSurface);
+                    ImageDraw.Required(ImageLibrary, index: baseValue + 11).Show(pixelX, pixelY, lockedSurface);
                 }
-
-                ImageLibrary[baseValue + 17].Show(pixelX, pixelY, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: baseValue + 17).Show(pixelX, pixelY, lockedSurface);
             }
         }
 

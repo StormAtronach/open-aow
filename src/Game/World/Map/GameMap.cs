@@ -7,6 +7,7 @@ using Aow.Formats.Tree;
 using Aow.Game.Audio;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
+using Aow.Game.Draw.Images;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -17,7 +18,6 @@ using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.DelphiStrings;
-
 namespace Aow.Game.World.Map;
 
 // the map. FMouse, FMapContainer, FEngine, FSelection, FStaticVisibleHS, FDynamicVisibleHS (the
@@ -1160,7 +1160,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
             HexGeometry.HexToPixel(_selectorX, _selectorY, out int pixelX, out int pixelY);
             pixelX = pixelX - pixelXSurface - 8;
             pixelY = pixelY - pixelYSurface - 32 + 2;
-            GetEngine().GamePack.GeneralImages[7].Show(pixelX, pixelY, lockedSurface);
+            ImageDraw.Required(GetEngine().GamePack.GeneralImages, index: 7).Show(pixelX, pixelY, lockedSurface);
         }
     }
 
@@ -1172,7 +1172,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
             HexGeometry.HexToPixel(_selectorX, _selectorY, out int pixelX, out int pixelY);
             pixelX = pixelX - pixelXSurface - 8;
             pixelY = pixelY - pixelYSurface - 32 + 2;
-            GetEngine().GamePack.GeneralImages[6].Show(pixelX, pixelY, lockedSurface);
+            ImageDraw.Required(GetEngine().GamePack.GeneralImages, index: 6).Show(pixelX, pixelY, lockedSurface);
         }
     }
 
@@ -1645,11 +1645,11 @@ public partial class GameMap : OwningNode, IEngineAttachment
                 bool unexplored = exploration && (SeatedPlayer is null || !field.GetExplored(SeatedPlayer));
                 if (unexplored)
                 {
-                    GetEngine().GamePack.GeneralImages[3].Show(pixelX, pixelY, lockedSurface: surface);
+                    ImageDraw.Required(GetEngine().GamePack.GeneralImages, index: 3).Show(pixelX, pixelY, lockedSurface: surface);
                 }
                 else if (FogEnabled && field.FogCount == 0)
                 {
-                    GetEngine().GamePack.GeneralImages[1].Show(pixelX, pixelY, lockedSurface: surface);
+                    ImageDraw.Required(GetEngine().GamePack.GeneralImages, index: 1).Show(pixelX, pixelY, lockedSurface: surface);
                 }
             }
         }
@@ -1669,7 +1669,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
                 // AoWHSMap.PAS:659. The border test reads the stored terrain number, and -1 is not the border.
                 if (level.GetField(x, y).TerrainNumber != TerrainType.Border.ToOriginal())
                 {
-                    GetEngine().GamePack.FlagControl.Flags[7].Show(pixelX, pixelY, lockedSurface: surface);
+                    ImageDraw.Required(GetEngine().GamePack.FlagControl.Flags, index: 7).Show(pixelX, pixelY, lockedSurface: surface);
                 }
             }
         }

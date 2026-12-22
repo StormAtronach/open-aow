@@ -63,7 +63,7 @@ public partial class UnitHexSprite
                 index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (index != -1)
                 {
-                    sequence.ImageLibrary[index].Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
+                    ImageDraw.Required(sequence.ImageLibrary, index: index).Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
                 }
 
                 sequence = sequence.Next;
@@ -94,7 +94,7 @@ public partial class UnitHexSprite
         while (sequence is not null)
         {
             int index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
-            sequence.ImageLibrary[index].Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+            ImageDraw.Required(sequence.ImageLibrary, index: index).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
             sequence = sequence.Next;
         }
     }

@@ -36,14 +36,14 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
         x = difference2;
         TacticalArithmetic.SubtractFrom(ref y, amount: pixelYSurface, procedure: "TCombatRoad.Show");
         CustomImageLibrary? images = base.Resource.ImageSequenceList.GetImageSequence(0).ImageLibrary;
-        images.Get(_images[0]).Show(x, y, lockedSurface);
+        ImageDraw.Required(images, index: _images[0]).Show(x, y, lockedSurface);
         for (int i = 1; i <= 6; i++)
         {
             if (_images[i] != 255)
             {
                 int difference4 = TacticalArithmetic.Subtract(y, right: 16, procedure: "TCombatRoad.Show");
                 int difference3 = TacticalArithmetic.Subtract(x, right: 8, procedure: "TCombatRoad.Show");
-                images.Get(_images[i]).Show(difference3, difference4, lockedSurface);
+                ImageDraw.Required(images, index: _images[i]).Show(difference3, difference4, lockedSurface);
             }
         }
     }

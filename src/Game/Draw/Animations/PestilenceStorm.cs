@@ -30,12 +30,11 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
         while (sequence is not null)
         {
             int frame = sequence.GetUnloopedFrameIndex(FrameCounter);
-            if (frame != -1 && sequence.ImageLibrary.ImageExist(frame))
+            if (frame != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: frame) is { } drawnImage)
             {
                 int blend = sequence.TotalSequenceFrames;
                 blend = blend != 0 ? FrameCounter * 100 / blend : 100;
-
-                sequence.ImageLibrary[frame].ShowBlended(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface, table: GraphicsState.ShadowBlendTable.LookupTables[blend]);
+                drawnImage.ShowBlended(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface, table: GraphicsState.ShadowBlendTable.LookupTables[blend]);
             }
 
             sequence = sequence.Next;
