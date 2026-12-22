@@ -271,8 +271,8 @@ public sealed partial class CombatPredictorUnit : IDisposable
                         v = 0;
                     }
 
-                    // The wall cache stores cpu id 0.
-                    WallTargets.Add(new PredictorTarget(u, CombatValue: v, CpuId: 0, Priority: 0));
+                    // deviations.md section 89. The original stores cpu id 0 in every wall row.
+                    WallTargets.Add(new PredictorTarget(u, CombatValue: v, CpuId: GateSwitches.EmulateOriginalBugs ? 0 : u.CpuId, Priority: 0));
                     WallCombatValue += v;
                 }
             }
@@ -303,8 +303,8 @@ public sealed partial class CombatPredictorUnit : IDisposable
                     v = 0;
                 }
 
-                // The wall cache stores cpu id 0.
-                WallTargets.Add(new PredictorTarget(u, CombatValue: v, CpuId: 0, Priority: 0));
+                // deviations.md section 89. The original stores cpu id 0 in every wall row.
+                WallTargets.Add(new PredictorTarget(u, CombatValue: v, CpuId: GateSwitches.EmulateOriginalBugs ? 0 : u.CpuId, Priority: 0));
                 WallCombatValue += v;
             }
         }

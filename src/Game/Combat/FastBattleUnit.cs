@@ -9,6 +9,7 @@ using Aow.Game.Draw;
 
 using Aow.Game.Magic.Abilities;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 using static Aow.Rtl.DelphiRounding;
 
@@ -167,9 +168,12 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     }
 
                     TargetPriority *= count + 2;
-                    i = TargetedBy.Count;
-                    // { The original stores normalized priority in the target-strength field. }
-                    TargetStrength = i != 0 ? TargetPriority / i : 0;
+                    if (GateSwitches.EmulateOriginalBugs)
+                    {
+                        // deviations.md section 92. The original stores normalized priority in the strength cache.
+                        i = TargetedBy.Count;
+                        TargetStrength = i != 0 ? TargetPriority / i : 0;
+                    }
                 }
                 else
                 {
@@ -188,8 +192,12 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     }
 
                     TargetPriority *= count + 2;
-                    i = TargetedBy.Count;
-                    TargetStrength = i != 0 ? TargetPriority / i : 0;
+                    if (GateSwitches.EmulateOriginalBugs)
+                    {
+                        // deviations.md section 92. The original stores normalized priority in the strength cache.
+                        i = TargetedBy.Count;
+                        TargetStrength = i != 0 ? TargetPriority / i : 0;
+                    }
                 }
 
                 TargetPriorityInvalid = false;

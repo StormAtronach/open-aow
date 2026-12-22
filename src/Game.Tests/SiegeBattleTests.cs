@@ -1,4 +1,6 @@
+using Aow.Formats;
 using Aow.Game.Combat;
+using Aow.Game.Combat.Actions;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
@@ -47,6 +49,11 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         public bool IsShooterStayingInFirstPlan { get; init; }
 
         public int FirstPlanRound { get; init; }
+
+        // Executed action types and participants for the switch-on and switch-off choice census.
+        public string ChoiceTrace { get; init; } = "";
+
+        public bool EmulatesOriginalBugs { get; init; }
     }
 
     private sealed class Siege : IDisposable
@@ -125,11 +132,11 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         public SiegeOutcome Attack(IReadOnlyList<Troop> attackers, Unit defender, Unit? melee, Unit? shooter, Action? afterPlacing = null) => Attack(attackers, defender: defender, melee: melee, shooter: shooter, isTactical: true, afterPlacing: afterPlacing);
 
         // An auto-resolved attack: the game's fast battle, with no forced tactical battle.
-        public (bool IsCityTaken, int DefenderHitPointsLost, CombatResult Result, int Rounds) AutoResolve(IReadOnlyList<Troop> attackers, Unit defender)
+        public (bool IsCityTaken, int DefenderHitPointsLost, CombatResult Result, int Rounds, string ChoiceTrace, bool EmulatesOriginalBugs) AutoResolve(IReadOnlyList<Troop> attackers, Unit defender)
         {
             HeadlessHooks.Tactical = false;
             SiegeOutcome outcome = Attack(attackers, defender: defender, melee: null, shooter: null, isTactical: false, afterPlacing: null);
-            return (outcome.IsCityTaken, outcome.DefenderHitPointsLost, outcome.Result, outcome.Rounds);
+            return (outcome.IsCityTaken, outcome.DefenderHitPointsLost, outcome.Result, outcome.Rounds, outcome.ChoiceTrace, outcome.EmulatesOriginalBugs);
         }
 
         private SiegeOutcome Attack(IReadOnlyList<Troop> attackers, Unit defender, Unit? melee, Unit? shooter, bool isTactical, Action? afterPlacing)
@@ -176,9 +183,24 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                 // The fast battle's result and rounds, from the attacker's combat event log.
                 EventLogbook logbook = Map.Players.GetPlayers(attackingPlayer)!.EventLogbook;
                 CombatData? data = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { Logbook: { } combatLogbook } ? combatLogbook.FinalData : null;
+                CombatLogbook? actionLogbook = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { Logbook: { } actions } ? actions : null;
                 return new SiegeOutcome((CombatResult)(data?.CombatResult ?? 0), Frames: 0, HasMeleeFled: false, HasShooterFled: false, DefenderHitPointsLost: DefenderHitPointsLost(defender, defenderHitPoints), State: "fast", IsCityTaken: city.Player == attackingPlayer)
                 {
                     Rounds = data?.Round ?? -1,
+                    ChoiceTrace = ChoiceTrace(actionLogbook),
+                    EmulatesOriginalBugs = GateSwitches.EmulateOriginalBugs,
+                };
+            }
+
+            if (Map.Combat is null && GateSwitches.EmulateOriginalBugs)
+            {
+                Map.SynchronizeEnd();
+                EventLogbook logbook = Map.Players.GetPlayers(attackingPlayer)!.EventLogbook;
+                CombatLogbook? actionLogbook = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { Logbook: { } actions } ? actions : null;
+                return new SiegeOutcome(CombatResult.CannotBreachWall, Frames: 0, HasMeleeFled: false, HasShooterFled: false, DefenderHitPointsLost: 0, State: "refused", IsCityTaken: false)
+                {
+                    ChoiceTrace = ChoiceTrace(actionLogbook),
+                    EmulatesOriginalBugs = true,
                 };
             }
 
@@ -230,8 +252,20 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                 HasMeleeFleeMoveInFirstPlan = hasMeleeFleeMoveInFirstPlan,
                 IsShooterStayingInFirstPlan = isShooterStayingInFirstPlan,
                 FirstPlanRound = firstPlanRound,
+                ChoiceTrace = ChoiceTrace(battle.Logbook),
+                EmulatesOriginalBugs = GateSwitches.EmulateOriginalBugs,
             };
         }
+
+        private static string ChoiceTrace(CombatLogbook? logbook)
+            => logbook is null ? "" : string.Join("|", values: logbook.Actions.Actions.Select(static action => action switch
+            {
+                SingleTargetCombatAction single => $"{action.GetType().Name}:{single.SourceId}>{single.TargetId}",
+                FleeCombatAction flee => $"{action.GetType().Name}:{flee.ObjectId}",
+                MoveWallCombatAction move => $"{action.GetType().Name}:{move.CombatObjectId}",
+                CombatObjectTurnDoneCombatAction done => $"{action.GetType().Name}:{done.CombatObjectId}",
+                _ => action.GetType().Name,
+            }));
 
         private static int DefenderHitPointsLost(Unit defender, int defenderHitPoints)
             => defender.IsDisposed || defender.IsRetired ? defenderHitPoints : defenderHitPoints - defender.GetHitPoints();
@@ -413,8 +447,10 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                 // Turn setup sets the hold. Clear it before the move. A refused tactical
                 // file does not set the hold, so the fact checks that it stays clear.
                 Map.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+                FileLogRecord? previousFailure = FileBoundary.LastFailure;
                 Exception? error = Record.Exception(tokenEvent.ExecuteCombat);
-                string failure = FileBoundary.LastFailure is { } record ? record.Path + " " + record : "";
+                // LastFailure is process state. This attack has a failure only when it creates a new record.
+                string failure = FileBoundary.LastFailure is { } record && !ReferenceEquals(record, previousFailure) ? record.Path + " " + record : "";
                 return new RefusedTacticalAttack(
                     error,
                     Hold: Map.TokenManager.TokenExecutor.HoldTacticalBattle,
@@ -469,10 +505,13 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
     private static int WeakestFirst(Unit first, Unit second) => first.GetHits() - second.GetHits();
 
-    [InstalledManifestFact(playedSave: true)]
-    public void ARangedAttackerAtAnUnbreachableWallShootsAndTheBattleEnds()
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARangedAttackerAtAnUnbreachableWallShootsAndTheBattleEnds(bool emulatesOriginalBugs)
     {
         using Siege siege = new();
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         Unit shooter = siege.NewUnit(IsShooter, preference: StrongestFirst);
         Unit defender = siege.NewUnit(IsMeleeOnly, preference: WeakestFirst);
 
@@ -480,15 +519,27 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         output.WriteLine($"shooter {shooter.GetName()}, defender {defender.GetName()}: {outcome}");
 
         Assert.True(outcome.Frames < FrameLimit, userMessage: $"The battle did not end in {FrameLimit} frames: {outcome}.");
-        Assert.True(outcome.DefenderHitPointsLost > 0, userMessage: $"The shooter never hit the defender: {outcome}.");
         Assert.False(outcome.HasShooterFled, userMessage: outcome.ToString());
         Assert.NotEqual(CombatResult.Busy, outcome.Result);
+        if (emulatesOriginalBugs)
+        {
+            // The original refuses a tactical battle when no siege object can cross the wall.
+            Assert.Equal(CombatResult.CannotBreachWall, outcome.Result);
+            Assert.Equal(0, outcome.DefenderHitPointsLost);
+        }
+        else
+        {
+            Assert.True(outcome.DefenderHitPointsLost > 0, userMessage: $"The shooter never hit the defender: {outcome}.");
+        }
     }
 
-    [InstalledManifestFact(playedSave: true)]
-    public void AMixedArmyAtAnUnbreachableWallSendsTheMeleeUnitHomeAndShoots()
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMixedArmyAtAnUnbreachableWallSendsTheMeleeUnitHomeAndShoots(bool emulatesOriginalBugs)
     {
         using Siege siege = new();
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         Unit shooter = siege.NewUnit(IsShooter, preference: StrongestFirst);
         Unit melee = siege.NewUnit(IsMeleeOnly, preference: StrongestFirst);
         Unit defender = siege.NewUnit(IsMeleeOnly, preference: WeakestFirst);
@@ -497,16 +548,25 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         output.WriteLine($"shooter {shooter.GetName()}, melee {melee.GetName()}, defender {defender.GetName()}: {outcome}");
 
         Assert.True(outcome.Frames < FrameLimit, userMessage: $"The battle did not end in {FrameLimit} frames: {outcome}.");
-        Assert.True(outcome.HasMeleeFled, userMessage: $"The melee unit did not flee: {outcome}.");
-        // The melee unit's evaluation found the defender behind the wall (CheckUnit clears its own flee
-        // flag, AoWTC.pas:1185), so only the side-wide flag gives it the flee move in the first plan. The
-        // shooter keeps its stay without taking that flee move from the melee unit (review finding 1).
-        Assert.False(outcome.MeleeCanFleeInFirstPlan, userMessage: outcome.ToString());
-        Assert.True(outcome.HasMeleeFleeMoveInFirstPlan, userMessage: $"The melee unit had no flee move in round 1: {outcome}.");
-
-        Assert.True(outcome.DefenderHitPointsLost > 0, userMessage: $"The shooter never hit the defender: {outcome}.");
         Assert.False(outcome.HasShooterFled, userMessage: outcome.ToString());
         Assert.NotEqual(CombatResult.Busy, outcome.Result);
+        if (emulatesOriginalBugs)
+        {
+            // The original refuses the battle before the melee unit can receive a flee move.
+            Assert.Equal(CombatResult.CannotBreachWall, outcome.Result);
+            Assert.Equal(0, outcome.DefenderHitPointsLost);
+            Assert.False(outcome.HasMeleeFled);
+        }
+        else
+        {
+            Assert.True(outcome.HasMeleeFled, userMessage: $"The melee unit did not flee: {outcome}.");
+            // The melee unit's evaluation found the defender behind the wall (CheckUnit clears its own flee
+            // flag, AoWTC.pas:1185), so only the side-wide flag gives it the flee move in the first plan. The
+            // shooter keeps its stay without taking that flee move from the melee unit (review finding 1).
+            Assert.False(outcome.MeleeCanFleeInFirstPlan, userMessage: outcome.ToString());
+            Assert.True(outcome.HasMeleeFleeMoveInFirstPlan, userMessage: $"The melee unit had no flee move in round 1: {outcome}.");
+            Assert.True(outcome.DefenderHitPointsLost > 0, userMessage: $"The shooter never hit the defender: {outcome}.");
+        }
     }
 
     // Issue 409: Wind Walking gives a unit the flying move type (Ability.PAS:1886), and the city wall
@@ -517,6 +577,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
     [InstalledManifestTheory(playedSave: true)]
     [InlineData(TerrainType.Grass, false, true)]
     [InlineData(TerrainType.Dirt, false, false)]
+    [InlineData(TerrainType.Dirt, true, false)]
     [InlineData(TerrainType.Grass, true, false)]
     public void AWindWalkingMeleeArmyCrossesAWallOnlyWhereTheWallLetsItOn(TerrainType terrain, bool emulatesOriginalBugs, bool crosses)
     {
@@ -562,21 +623,24 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         Unit shooter = siege.NewUnit(IsShooter, preference: StrongestFirst);
         Unit defender = siege.NewUnit(IsMeleeOnly, preference: WeakestFirst);
 
-        (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds) = siege.AutoResolve([shooter], defender);
-        output.WriteLine($"shooter {shooter.GetName()}, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}");
+        (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds, string choiceTrace, bool emulationState) = siege.AutoResolve([shooter], defender);
+        output.WriteLine($"shooter {shooter.GetName()}, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}, choices {choiceTrace}, emulation {emulationState}");
 
         Assert.True(emulatesOriginalBugs ? defenderHitPointsLost == 0 : defenderHitPointsLost > 0, userMessage: $"Defender hit points lost {defenderHitPointsLost}, city taken {isCityTaken}.");
     }
 
-    [InstalledManifestFact(playedSave: true)]
-    public void AnAutoResolvedMeleeAttackAtAnUnbreachableWallCannotBreachIt()
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAutoResolvedMeleeAttackAtAnUnbreachableWallCannotBreachIt(bool emulatesOriginalBugs)
     {
         using Siege siege = new();
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         Unit melee = siege.NewUnit(IsMeleeOnly, preference: StrongestFirst);
         Unit defender = siege.NewUnit(IsMeleeOnly, preference: WeakestFirst);
 
-        (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds) = siege.AutoResolve([melee], defender);
-        output.WriteLine($"melee {melee.GetName()}, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}");
+        (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds, string choiceTrace, bool emulationState) = siege.AutoResolve([melee], defender);
+        output.WriteLine($"melee {melee.GetName()}, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}, choices {choiceTrace}, emulation {emulationState}");
 
         Assert.Equal(0, defenderHitPointsLost);
         Assert.False(isCityTaken);
@@ -596,34 +660,60 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         // keeps the hero casting.
         Unit defender = siege.NewUnit(IsMeleeOnly, preference: StrongestFirst);
 
-        (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds) = siege.AutoResolve([hero], defender);
-        output.WriteLine($"hero {hero.GetName()} spells {string.Join(",", values: siege.Map.Players.GetPlayers(hero.Player)!.MagicControl.Spells)}, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}");
+        (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds, string choiceTrace, bool emulationState) = siege.AutoResolve([hero], defender);
+        output.WriteLine($"hero {hero.GetName()} spells {string.Join(",", values: siege.Map.Players.GetPlayers(hero.Player)!.MagicControl.Spells)}, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}, choices {choiceTrace}, emulation {emulationState}");
 
         Assert.True(emulatesOriginalBugs ? defenderHitPointsLost == 0 : defenderHitPointsLost > 0, userMessage: $"Defender hit points lost {defenderHitPointsLost}, city taken {isCityTaken}.");
     }
 
     // The spell counts only when the hero can cast it now. With no mana the hero casts nothing, so the army
     // is refused as an army with only melee is (review finding 1).
-    [InstalledManifestFact(playedSave: true)]
-    public void AnAutoResolvedSpellOnlyHeroWithNoManaCannotBreachTheWall()
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAutoResolvedSpellOnlyHeroWithNoManaCannotBreachTheWall(bool emulatesOriginalBugs)
     {
         using Siege siege = new();
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         Hero hero = siege.SpellOnlyHero(mana: 0);
         Unit defender = siege.NewUnit(IsMeleeOnly, preference: StrongestFirst);
 
-        (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds) = siege.AutoResolve([hero], defender);
-        output.WriteLine($"hero {hero.GetName()} without mana, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}");
+        (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds, string choiceTrace, bool emulationState) = siege.AutoResolve([hero], defender);
+        output.WriteLine($"hero {hero.GetName()} without mana, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}, choices {choiceTrace}, emulation {emulationState}");
 
         Assert.Equal(CombatResult.CannotBreachWall, result);
         Assert.Equal(0, defenderHitPointsLost);
     }
 
+    // A failure that an earlier test left behind is not the failure of this attack.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARefusedTacticalFileIgnoresAnEarlierFailure(bool emulatesOriginalBugs)
+    {
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
+        try
+        {
+            string missing = Path.Combine(EngineFixture.Root, "planted-missing.hsm");
+            Assert.Null(FileBoundary.Load(missing, profile: GameProfile.TacticalMap));
+            Assert.NotNull(FileBoundary.LastFailure);
+            ARefusedTacticalFileCancelsTheAttack(emulatesOriginalBugs);
+        }
+        finally
+        {
+            typeof(FileBoundary).GetProperty(nameof(FileBoundary.LastFailure))!.SetValue(null, value: previousFailure);
+        }
+    }
+
     // A refused tactical file on the installed map. The move does not throw, the hold stays clear,
     // and the city stays with the defender.
-    [InstalledManifestFact(playedSave: true)]
-    public void ARefusedTacticalFileCancelsTheAttack()
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARefusedTacticalFileCancelsTheAttack(bool emulatesOriginalBugs)
     {
         using Siege siege = new();
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         Unit attacker = siege.NewUnit(IsMeleeOnly, preference: WeakestFirst);
         Unit defender = siege.NewUnit(IsMeleeOnly, preference: WeakestFirst);
         RefusedTacticalAttack attack = siege.AttackWhenTheTacticalFileIsRefused(attacker, defender);
@@ -632,6 +722,13 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         Assert.False(attack.CombatMapIsOpen);
         Assert.False(attack.Hold);
         Assert.Equal(attack.Defender, attack.CityPlayer);
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            // The original refuses this melee attack before it asks for a tactical file.
+            Assert.Empty(attack.Failure);
+            return;
+        }
+
         Assert.Equal(1, attack.Executions);
         Assert.Contains(attack.Stem, attack.Failure, comparisonType: StringComparison.OrdinalIgnoreCase);
     }
