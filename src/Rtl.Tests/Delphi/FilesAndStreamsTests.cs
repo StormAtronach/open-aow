@@ -210,11 +210,18 @@ public sealed class FilesAndStreamsTests
     }
 
     // Windows keeps the given spelling, so this fact skips there. A host whose
-    // volume stores both spellings skips with that reason. On a case-insensitive
-    // volume the three spellings come back as the one name the directory stores.
+    // volume stores both spellings skips with that reason. A probe that fails
+    // does not skip. This fact then fails with the probe's error. On a
+    // case-insensitive volume the three spellings come back as the one name the
+    // directory stores.
     [CaseInsensitiveVolumeFact]
     public void ExpandPathReturnsTheStoredCaseOnACaseInsensitiveVolume()
     {
+        if (CaseInsensitiveVolumeFactAttribute.ProbeError is string probeError)
+        {
+            Assert.Fail(probeError);
+        }
+
         using ProbeDirectory directory = new();
         string root = directory.Root;
         _ = Directory.CreateDirectory(Path.Combine(root, "MiXeD", "Inner"));

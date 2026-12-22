@@ -3,27 +3,69 @@ namespace Aow.Rtl.Tests;
 // Windows keeps the spelling the caller gave, and this attribute skips there.
 // On any other host it asks the directory listing. One stored name means the
 // volume is case-insensitive and the fact runs. Two stored names mean the
-// volume is case-sensitive, and the fact skips. The skip text names that
-// absence. ListedName covers the lookup with a listing that differs in case.
+// volume tells case apart, and the fact skips. The skip text names that
+// absence. A probe that fails does not skip. The fact then fails with the
+// probe's error. The constructor does not throw, because a throw breaks
+// discovery. ListedName covers the lookup with a listing that differs in case.
 public sealed class CaseInsensitiveVolumeFactAttribute : FactAttribute
 {
+    internal const string WindowsSkipText = "Windows keeps the given spelling. This host has no non-Windows case-insensitive volume. ListedName covers a listing that differs in case.";
+
+    internal const string TwoSpellingsSkipText = "This volume stores both spellings of one name. A case-insensitive volume is not available on this host. ListedName covers a listing that differs in case.";
+
+    internal static string? ProbeError { get; private set; }
+
     public CaseInsensitiveVolumeFactAttribute()
     {
-        if (OperatingSystem.IsWindows())
+        try
         {
-            Skip = "Windows keeps the given spelling. This host has no non-Windows case-insensitive volume. ListedName covers a listing that differs in case.";
-            return;
+            VolumeProbe probe = ReadProbe();
+            Apply(
+                DecisionForVolume(windowsHost: OperatingSystem.IsWindows(), storedSpellingCount: probe.StoredSpellingCount, probeError: probe.Error),
+                probeError: probe.Error);
         }
-
-        string? failure = VolumeStoresOneSpelling();
-        if (failure is not null)
+        catch (Exception error)
         {
-            Skip = failure;
+            ProbeError = $"{error.GetType().Name}: {error.Message}";
         }
     }
 
-    private static string? VolumeStoresOneSpelling()
+    /// <summary>
+    /// Skip, run, or surface a probe error. Windows skips without a probe. A probe error does
+    /// not skip, even when a count of two was also observed. Two or more stored spellings are
+    /// the found absence and the only other skip. One stored spelling, or none, runs the fact.
+    /// </summary>
+    internal static VolumeProbeDecision DecisionForVolume(bool windowsHost, int? storedSpellingCount, string? probeError)
+        => windowsHost
+            ? VolumeProbeDecision.Skip
+            : probeError is not null
+                ? VolumeProbeDecision.ProbeFailed
+                : storedSpellingCount >= 2
+                    ? VolumeProbeDecision.Skip
+                    : VolumeProbeDecision.Run;
+
+    private void Apply(VolumeProbeDecision decision, string? probeError)
     {
+        if (decision == VolumeProbeDecision.ProbeFailed)
+        {
+            ProbeError = probeError;
+            return;
+        }
+
+        ProbeError = null;
+        if (decision == VolumeProbeDecision.Skip)
+        {
+            Skip = OperatingSystem.IsWindows() ? WindowsSkipText : TwoSpellingsSkipText;
+        }
+    }
+
+    private static VolumeProbe ReadProbe()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return new VolumeProbe(StoredSpellingCount: null, Error: null);
+        }
+
         string root = Path.Combine(AppContext.BaseDirectory, "case-probe-" + Guid.NewGuid().ToString("N"));
         string first = Path.Combine(root, "MiXeD");
         string second = Path.Combine(root, "mixed");
@@ -41,13 +83,11 @@ public sealed class CaseInsensitiveVolumeFactAttribute : FactAttribute
                 }
             }
 
-            return count == 1
-                ? null
-                : "This volume stores both spellings of one name. A case-insensitive volume is not available on this host. ListedName covers a listing that differs in case.";
+            return new VolumeProbe(StoredSpellingCount: count, Error: null);
         }
         catch (Exception error)
         {
-            return $"{error.GetType().Name}: {error.Message}";
+            return new VolumeProbe(StoredSpellingCount: null, Error: $"{error.GetType().Name}: {error.Message}");
         }
         finally
         {
@@ -70,4 +110,17 @@ public sealed class CaseInsensitiveVolumeFactAttribute : FactAttribute
         {
         }
     }
+
+    private readonly record struct VolumeProbe(int? StoredSpellingCount, string? Error);
+}
+
+/// <summary>
+/// What the case probe means for the fact. <see cref="ProbeFailed"/> lets the fact run and then
+/// fail with the probe's error. The attribute constructor does not throw.
+/// </summary>
+internal enum VolumeProbeDecision
+{
+    Run,
+    Skip,
+    ProbeFailed,
 }
