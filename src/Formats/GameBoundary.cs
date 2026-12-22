@@ -119,7 +119,7 @@ public sealed class GameFileResult
 /// The tree of a prepared load (persistence-tree.md 6): the root object and its stored class, by
 /// name and by the id of the profile's engine table (0 for a class the table does not name).
 /// </summary>
-public sealed record GameFileTree(ObjectNode Root, string ClassName, int ClassId)
+public sealed record GameFileTree(ObjectNode Root, string ClassName, int ClassId, bool Own)
 {
     // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
     public override int GetHashCode()
@@ -287,7 +287,7 @@ public static class GameBoundary
                 classValue = schema.Get(profile.RootFamily);
             }
 
-            return new GameFileTree(Root: DocumentBackend.Read(root, classValue: classValue, schema: schema, engine: profile.Engine), ClassName: classValue.Name, ClassId: classValue.Id ?? 0);
+            return new GameFileTree(Root: DocumentBackend.Read(root, classValue: classValue, schema: schema, engine: profile.Engine), ClassName: classValue.Name, ClassId: classValue.Id ?? 0, Own: result.Own);
         }
         return result.HasImage && result.Bytes is not null
             ? ReadImageTree(result.Bytes, use: use)
@@ -305,7 +305,7 @@ public static class GameBoundary
         FileProfile profile = use.Profile;
         DecodeContext context = new(image, schema: schema, engine: profile.Engine, profile: profile.Name, file: null, limits: FormatLimits.Default);
         (SchemaClass? classValue, int start, int end) = profile.RootImage(context);
-        return new GameFileTree(Root: ImageTree.Read(context, start: start, end: end, classValue: classValue), ClassName: classValue.Name, ClassId: classValue.Id ?? 0);
+        return new GameFileTree(Root: ImageTree.Read(context, start: start, end: end, classValue: classValue), ClassName: classValue.Name, ClassId: classValue.Id ?? 0, Own: false);
     }
 
     /// <summary>

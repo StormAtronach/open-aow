@@ -1,5 +1,6 @@
 #nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from ILTer.pas.
+using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -79,7 +80,13 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
         {
             // The offsets live on the multi-hex resource. Another resource throws, as the old cast did.
             MultiHexMapObjectResource placed = GetResource<MultiHexMapObjectResource>();
-            Resource.ImageLibrary[ImageIndex].Show(pixelX - pixelXSurface + placed.ImageOffsetX, pixelY - pixelYSurface + placed.ImageOffsetY, lockedSurface);
+            if (Resource.ImageLibrary is null)
+            {
+                throw new InvalidOperationException($"{GetType().Name} has no image library.");
+            }
+
+            LibraryImage image = Resource.ImageLibrary[ImageIndex] ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, handler: $"{GetType().Name} has no image at index {ImageIndex}."));
+            image.Show(pixelX - pixelXSurface + placed.ImageOffsetX, pixelY - pixelYSurface + placed.ImageOffsetY, lockedSurface);
         }
         else
         {

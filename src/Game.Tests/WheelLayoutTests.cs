@@ -94,7 +94,20 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
             [.. Windows.Select(window => (window.Name, (Action)(() => window.Window(UI)?.Dispose())))],
             saved: _saved,
             hook: static _ => { },
-            clearImageMark: static () => Startup.FinalizeSelected(["ImageLib"]));
+            clearImageMark: ClearImageMark);
+
+        // ImageLibraries.Finalize clears the live class list in place. The engine fixture later
+        // writes the ImageLib mark back onto the object it snapshotted. Copying the live list
+        // first leaves that snapshot populated, and Finalize clears only the copy.
+        internal static void ClearImageMark()
+        {
+            if (ImageLibraries.LibraryImageClasses is { } live)
+            {
+                ImageLibraries.LibraryImageClasses = [.. live];
+            }
+
+            Startup.FinalizeSelected(["ImageLib"]);
+        }
 
         // Each window disposes in its own step, then each static restores in its own step, so a
         // window that throws leaves the other windows and every static to run.
@@ -208,6 +221,35 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
         finally
         {
             Host.Restore(saved, hook: static _ => { }, clearImageMark: static () => { });
+        }
+    }
+
+    // The engine fixture keeps the class list by reference and writes the ImageLib mark back
+    // after this class. Clearing the shared list leaves the next boot with an empty list and
+    // the mark set, so FLAGS.ILB fails to load (issue 604).
+    [Fact]
+    public void ImageMarkClearLeavesASharedClassListPopulated()
+    {
+        bool mark = Startup.IsUnitInitialized(1);
+        List<LibraryImageClass> previous = ImageLibraries.LibraryImageClasses;
+        try
+        {
+            Startup.SetUnitInitialized(1, value: false);
+            Startup.InitializeSelected(["ImageLib"]);
+            List<LibraryImageClass> shared = ImageLibraries.LibraryImageClasses;
+            Assert.NotNull(shared);
+            int count = shared.Count;
+            Assert.NotEqual(0, count);
+            Host.ClearImageMark();
+            Assert.Equal(count, shared.Count);
+            Assert.False(Startup.IsUnitInitialized(1));
+            Assert.NotSame(shared, ImageLibraries.LibraryImageClasses);
+            Assert.Empty(ImageLibraries.LibraryImageClasses);
+        }
+        finally
+        {
+            ImageLibraries.LibraryImageClasses = previous;
+            Startup.SetUnitInitialized(1, value: mark);
         }
     }
 

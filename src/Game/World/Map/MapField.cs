@@ -68,9 +68,63 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     // as the original's text branch visits the children.
     public override void PersistFields(IPersister persister)
     {
-        persister.CreatedSequence("HexSpriteList", items: new NodeChildren(this));
+        persister.CreatedSequence("HexSpriteList", items: new StoredHexSprites(this));
         int flags = FieldFlags;
         FieldFlags = (flags & ~0xFFFF) | persister.UInt16("FieldFlags", flags.TruncateToUInt16());
+    }
+
+    // The stored list is already in show order. An own-format load appends it. A live add and an
+    // original-format load still insert before an equal priority (deviations.md section 86).
+    private void PlaceStoredSprite(int slot, EngineObject child)
+    {
+        child.SetOwnerWithoutNotify(null);
+        if (GetControlStyle().Contains(EngineServices.KeepIndex))
+        {
+            child.SetArrayOwner(this, index: slot);
+            return;
+        }
+
+        GameEngine engine = GetEngine();
+        if (engine is not null && engine.RestoringOwnSpriteOrder)
+        {
+            MapFieldStatuses status = Status;
+            Status = status | MapFieldStatuses.Comparing;
+            try
+            {
+                child.SetOwner(this);
+            }
+            finally
+            {
+                Status = status;
+            }
+        }
+        else
+        {
+            child.SetOwner(this);
+        }
+    }
+
+    private sealed class StoredHexSprites(MapField mapField) : IChildCollection
+    {
+        public int Count => mapField.GetCount();
+
+        public IPersistable? Get(int index) => mapField.GetChild(index);
+
+        public bool IsStored(int index)
+        {
+            EngineObject child = mapField.GetChild(index);
+            return child is not null && child.Owner == mapField
+                && !child.GetControlStyle().Contains(EngineServices.Shared)
+                && child.GetControlStyle().Contains(EngineServices.Stored);
+        }
+
+        public int Slot(int index) => index;
+
+        public bool KeepIndex => mapField.GetControlStyle().Contains(EngineServices.KeepIndex);
+
+        public void Attach(IPersistable child) => ((EngineObject)child).SetOwnerWithoutNotify(mapField);
+
+        public void Place(int slot, IPersistable child) => mapField.PlaceStoredSprite(slot, child: (EngineObject)child);
     }
 
     // HSEngine.pas:1943
