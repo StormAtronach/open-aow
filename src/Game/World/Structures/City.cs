@@ -2115,8 +2115,9 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         if (Race >= 0)
         {
             RaceResource? raceResource = GetEngine().GamePack.RaceResources.GetRaceResource(Race);
-            for (int i = raceResource.UnitIndexes.Count - 1; i >= 0; i--)
+            foreach (CatalogSlot<int> unitRow in CatalogSequence.Reverse(raceResource.UnitIndexes.Items))
             {
+                int i = unitRow.Slot;
                 if (raceResource.UnitIndexes.Items[i] != -1)
                 {
                     int unitIndex = raceResource.UnitIndexes.Items[i];

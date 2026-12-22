@@ -2,6 +2,7 @@
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Collections;
+using Aow.Game.Magic;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
@@ -30,9 +31,9 @@ public sealed class UnitIndexList
     // UnitRes.PAS:231
     public void VerifyUnits(bool showErrors)
     {
-        for (int i = Count - 1; i >= 0; i--)
+        foreach (CatalogSlot<int> unitRow in CatalogSequence.Reverse(Items))
         {
-            int u = Items[i];
+            int u = unitRow.Entry;
             if (u != -1 && GamePack.Current.UnitResources.GetUnitResource(u) is null)
             {
                 if (showErrors)
@@ -40,7 +41,7 @@ public sealed class UnitIndexList
                     ShowMessage($"Used unit missing (unit index:{u.ToString(CultureInfo.InvariantCulture)})");
                 }
 
-                Items[i] = Default;
+                Items[unitRow.Slot] = Default;
             }
         }
     }

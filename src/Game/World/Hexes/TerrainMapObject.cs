@@ -2,6 +2,7 @@
 // Translated from Terrain.pas.
 using Aow.Engine.Nodes;
 
+using Aow.Game.Magic;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
@@ -97,19 +98,22 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
         {
             TerrainMapObjectResource? r = null;
             MapObjectResourceList resources = GetResourceList(Resource.Engine);
-            int i = resources.Count;
-            bool found = false;
-            while (!found && i != 0)
+            foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Reverse<MapObjectResource>(resources))
             {
-                i -= 1;
-                if (resources[i] is TerrainMapObjectResource terrain)
+                if (resourceRow.Entry is TerrainMapObjectResource terrain
+                    && terrain.EngineClass.ClassId == Resource.EngineClass.ClassId
+                    && terrain.DecorationType == Resource.DecorationType
+                    && terrain.TerrainType == Resource.TerrainType
+                    && terrain.TerrainList.UsedTerrain() == 1
+                    && terrain.TerrainList.GetTerrain(0).Value is not null
+                    && GetOverlay(0) == terrain.TerrainList.GetOverlay(0))
                 {
                     r = terrain;
-                    found = r.EngineClass.ClassId == Resource.EngineClass.ClassId && r.DecorationType == Resource.DecorationType && r.TerrainType == Resource.TerrainType && r.TerrainList.UsedTerrain() == 1 && r.TerrainList.GetTerrain(0).Value is not null && GetOverlay(0) == r.TerrainList.GetOverlay(0);
+                    break;
                 }
             }
 
-            if (found)
+            if (r is not null)
             {
                 int hexX = HexX;
                 int hexY = HexY;
@@ -117,11 +121,10 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
                 GameMap map = Owner.Owner.Map;
                 TerrainList terrainList = Resource.TerrainList;
                 Dispose();
-                i = 0;
                 int last = terrainList.Count - 1;
                 int x = default;
                 int y = default;
-                for (; i <= last; i += 1)
+                for (int i = 0; i <= last; i += 1)
                 {
                     if (terrainList.GetTerrain(i).Value is not null && i != hexNumber)
                     {
@@ -146,9 +149,9 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
     {
         DelphiList<TerrainMapObjectResource> candidates = [];
         MapObjectResourceList resources = GetResourceList(Resource.Engine);
-        for (int i = 0, last = resources.Count - 1; i <= last; i++)
+        foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(resources))
         {
-            if (resources[i] is TerrainMapObjectResource terrain)
+            if (resourceRow.Entry is TerrainMapObjectResource terrain)
             {
                 TerrainMapObjectResource r = terrain;
                 if (r.EngineClass.ClassId == Resource.EngineClass.ClassId && r.TerrainType == Resource.TerrainType && r.DecorationType == decorationType && r != Resource && r.TerrainList.CompareTerrain(Resource.TerrainList, mode: TerrainCompareModes.SameOverlayType))

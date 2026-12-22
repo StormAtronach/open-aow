@@ -3,6 +3,7 @@
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -2240,15 +2241,16 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     int hexX = target.UnitHexSprite.HexX;
                                     int fUnitHexSpriteHexY = u.UnitHexSprite.HexY;
                                     k = HexGeometry.DeltaHexToRadius(u.UnitHexSprite.HexX, fUnitHexSpriteHexY, hexX, hexY);
-                                    l = 22;
-                                    for (; l <= 169; l += 1)
+                                    foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(Creator.GetEngine().GamePack.AbilityControl.Abilities, first: 22, last: 169))
                                     {
+                                        l = abilityRow.Slot;
                                         if (target.GetAbilityEnabled(AbilityId.FromInt32(l)))
                                         {
                                             if (l == 52 && target.Troop is Hero)
                                             {
-                                                for (n = 1; n <= 130; n += 1)
+                                                foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Range(Creator.GetEngine().GamePack.SpellControl.RegisteredSpells, first: 1, last: 130))
                                                 {
+                                                    n = spellRow.Slot;
                                                     bool condition = PlayerIdExtensions.ToOriginal(target.Troop.Player) > 0 && TacticalTables.SpellTypes[n] != BattleEffectType.None && Creator.GetEngine().StrategicMap.Players.GetPlayers(target.Troop.Player).MagicControl.Spells.IndexOf(n) != -1;
                                                     if (condition)
                                                     {
@@ -2361,9 +2363,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                         _flee = false;
                                     }
 
-                                    j = 0;
-                                    for (; j <= 169; j += 1)
+                                    foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(Creator.GetEngine().GamePack.AbilityControl.Abilities, first: 0, last: 169))
                                     {
+                                        j = abilityRow.Slot;
                                         if (u.GetAbilityEnabled(AbilityId.FromInt32(j)))
                                         {
                                             if (j is 1 or 36 or 66 or 117)
@@ -2373,8 +2375,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
 
                                             if (j == 52 && u.Troop is Hero)
                                             {
-                                                for (k = 1; k <= 130; k += 1)
+                                                foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Range(Creator.GetEngine().GamePack.SpellControl.RegisteredSpells, first: 1, last: 130))
                                                 {
+                                                    k = spellRow.Slot;
                                                     bool condition = PlayerIdExtensions.ToOriginal(u.Troop.Player) > 0 && TacticalTables.SpellTypes[k] != BattleEffectType.None && Creator.GetEngine().StrategicMap.Players.GetPlayers(u.Troop.Player).MagicControl.Spells.IndexOf(k) != -1;
                                                     if (condition)
                                                     {
@@ -2460,15 +2463,16 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     abilities.Clear();
                                     try
                                     {
-                                        j = 22;
-                                        for (; j <= 169; j += 1)
+                                        foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(Creator.GetEngine().GamePack.AbilityControl.Abilities, first: 22, last: 169))
                                         {
+                                            j = abilityRow.Slot;
                                             if (u.GetAbilityEnabled(AbilityId.FromInt32(j)))
                                             {
                                                 if (j == 52 && u.Troop is Hero)
                                                 {
-                                                    for (k = 1; k <= 130; k += 1)
+                                                    foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Range(Creator.GetEngine().GamePack.SpellControl.RegisteredSpells, first: 1, last: 130))
                                                     {
+                                                        k = spellRow.Slot;
                                                         bool condition = TacticalTables.SpellTypes[k] != BattleEffectType.None && Creator.GetEngine().StrategicMap.Players.GetPlayers(u.Troop.Player).MagicControl.Spells.IndexOf(k) != -1;
                                                         if (condition)
                                                         {
@@ -2624,9 +2628,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     _flee = false;
                                 }
 
-                                j = 0;
-                                for (; j <= 169; j += 1)
+                                foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(Creator.GetEngine().GamePack.AbilityControl.Abilities, first: 0, last: 169))
                                 {
+                                    j = abilityRow.Slot;
                                     if (u.GetAbilityEnabled(AbilityId.FromInt32(j)))
                                     {
                                         if (j is 1 or 36 or 66 or 117)
@@ -2638,8 +2642,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                         {
                                             if (PlayerIdExtensions.ToOriginal(u.Troop.Player) > 0)
                                             {
-                                                for (k = 1; k <= 130; k += 1)
+                                                foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Range(Creator.GetEngine().GamePack.SpellControl.RegisteredSpells, first: 1, last: 130))
                                                 {
+                                                    k = spellRow.Slot;
                                                     bool condition = TacticalTables.SpellTypes[k] != BattleEffectType.None && Creator.GetEngine().StrategicMap.Players.GetPlayers(u.Troop.Player).MagicControl.Spells.IndexOf(k) != -1;
                                                     if (condition)
                                                     {

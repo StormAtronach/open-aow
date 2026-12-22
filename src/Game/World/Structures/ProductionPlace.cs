@@ -602,9 +602,9 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
         {
             // Unit lists live on the production resource. Another resource throws, as the old cast did.
             ProductionPlaceResource r = GetResource<ProductionPlaceResource>();
-            for (int i = 0, last = r.Units.Count - 1; i <= last; i++)
+            foreach (CatalogSlot<int> unitRow in CatalogSequence.Forward(r.Units.Items))
             {
-                int unit = r.Units.Items[i];
+                int unit = unitRow.Entry;
                 ProductionControl.UnitProductions.Add(unit, researched: false);
             }
 

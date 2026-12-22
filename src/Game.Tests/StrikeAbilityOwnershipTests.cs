@@ -1,3 +1,4 @@
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Map;
 
@@ -15,7 +16,15 @@ public sealed class StrikeAbilityOwnershipTests
     {
         GameEngine engine = EngineFixture.Engine;
         AbilityControl control = engine.GamePack.AbilityControl;
-        int enhancementId = control.Abilities.FindIndex(ability => ability is StrikeEnhancementAbility);
+        int enhancementId = -1;
+        foreach (CatalogSlot<Ability?> slot in CatalogSequence.Forward(control.Abilities))
+        {
+            if (slot.Entry is StrikeEnhancementAbility)
+            {
+                enhancementId = slot.Slot;
+                break;
+            }
+        }
         Assert.True(enhancementId >= 0);
         AbilityOwner owner = new(null) { Holder = engine };
         owner.SetAbilityCount(control.Abilities.Count);
@@ -47,7 +56,16 @@ public sealed class StrikeAbilityOwnershipTests
         Assert.False(owner.GetAbilitySetAt(AbilityId.Strike));
         Assert.False(owner.GetAbilitySetAt(AbilityId.FromInt32(enhancementId)));
         Assert.Equal(AbilityId.Strike.Value + 1, otherPack.AbilityControl.Abilities.Count);
-        Assert.Same(otherStrike, Assert.Single(otherPack.AbilityControl.Abilities, ability => ability is not null));
+        List<Ability?> live = [];
+        foreach (CatalogSlot<Ability?> slot in CatalogSequence.Forward(otherPack.AbilityControl.Abilities))
+        {
+            if (slot.Entry is not null)
+            {
+                live.Add(slot.Entry);
+            }
+        }
+
+        Assert.Same(otherStrike, Assert.Single(live));
         otherPack.Dispose();
     }
 }

@@ -1,5 +1,6 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
+using Aow.Game.Magic;
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Units;
@@ -26,16 +27,26 @@ public sealed class UnitIndexListCollection : IDisposable
     public int GetCollectionCount(int index)
     {
         int result = 0;
-        int i = index * _collectionSize;
-        int last = _collectionSize + i;
+        int start = index * _collectionSize;
+        int last = _collectionSize + start;
         if (last > Units.Count)
         {
             last = Units.Count;
         }
 
-        while (i < last && Units.Items[i] != -1)
+        // Range requires a reference type. The window is the forward catalog order, and a slot before it is skipped.
+        foreach (CatalogSlot<int> unitRow in CatalogSequence.Forward(Units.Items))
         {
-            i += 1;
+            if (unitRow.Slot < start)
+            {
+                continue;
+            }
+
+            if (unitRow.Slot >= last || unitRow.Entry == -1)
+            {
+                break;
+            }
+
             result += 1;
         }
 

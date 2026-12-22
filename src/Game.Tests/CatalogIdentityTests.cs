@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Aow.Engine;
 using Aow.Engine.Nodes;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Abilities.Passive;
 using Aow.Game.Magic.Spells;
@@ -26,6 +27,130 @@ public sealed class CatalogIdentityTests
         Assert.Equal(1, SpellId.FromName("ConcealArea")?.Value);
         Assert.Null(AbilityId.FromName("NotAnAbility"));
         Assert.Null(SpellId.FromName("NotASpell"));
+    }
+
+    [Fact]
+    public void TheBaseCatalogWalksInMappingSlotOrderAndTheNameKeyIsNotThatOrder()
+    {
+        // The fixture engine does not run GameClasses.Register. This test registers one live spell
+        // and removes it. The name tables lock the full order. The live walks check each registered
+        // object against its mapping slot.
+        List<int> abilityIds = NamedIds(first: 0, last: 169, toName: AbilityId.ToName);
+        Assert.Equal(147, abilityIds.Count);
+        Assert.Empty(NamedIds(first: 170, last: 220, toName: AbilityId.ToName));
+        Assert.Equal("Walking", AbilityId.ToName(abilityIds[0]));
+        Assert.Equal(145, PositionsThatDifferFromNameOrder(abilityIds, AbilityId.ToName));
+        Assert.Null(AbilityId.ToName(33));
+        Assert.Null(AbilityId.ToName(-1));
+        Assert.Null(AbilityId.ToName(170));
+
+        List<int> spellIds = NamedIds(first: 0, last: 130, toName: SpellId.ToName);
+        Assert.Equal(108, spellIds.Count);
+        Assert.Empty(NamedIds(first: 131, last: 180, toName: SpellId.ToName));
+        Assert.Equal("ConcealArea", SpellId.ToName(spellIds[0]));
+        Assert.Equal(107, PositionsThatDifferFromNameOrder(spellIds, SpellId.ToName));
+        Assert.Null(SpellId.ToName(0));
+        Assert.Null(SpellId.ToName(79));
+        Assert.Null(SpellId.ToName(131));
+
+        ConcealArea liveSpell = new(null, holder: EngineFixture.Engine);
+        SpellControl spellControl = EngineFixture.Engine.GamePack.SpellControl;
+        try
+        {
+            spellControl.RegisterSpell(liveSpell);
+            List<int> liveSpellSlots = NonNullSlots(
+                CatalogSequence.Forward(spellControl.RegisteredSpells),
+                readId: static spell => spell.SpellId.Value,
+                readName: static spell => spell.StableKey.Name,
+                toName: SpellId.ToName);
+            Assert.Equal([SpellId.ConcealArea.Value], liveSpellSlots);
+        }
+        finally
+        {
+            // UnregisterSpell disposes the registered instance. A spell that never entered the list is disposed here.
+            if (ReferenceEquals(spellControl[SpellId.ConcealArea], liveSpell))
+            {
+                spellControl.UnregisterSpell(liveSpell);
+            }
+            else
+            {
+                liveSpell.Dispose();
+            }
+        }
+
+        Assert.NotEmpty(NonNullSlots(
+            CatalogSequence.Forward(EngineFixture.Engine.GamePack.AbilityControl.Abilities),
+            readId: static ability => ability.AbilityId.Value,
+            readName: static ability => ability.StableKey.Name,
+            toName: AbilityId.ToName));
+
+        CatalogKey walking = new(CatalogKey.BaseModId, Name: "Walking");
+        CatalogKey flying = new(CatalogKey.BaseModId, Name: "Flying");
+        CatalogKey assignedWalking = new(ModId: "assigned", Name: "Walking");
+        Assert.Equal(-884_957_424, walking.GetHashCode());
+        Assert.Equal(-2_028_457_881, new CatalogKey(CatalogKey.BaseModId, Name: "ConcealArea").GetHashCode());
+        Assert.Equal(1_384_460_824, assignedWalking.GetHashCode());
+        Assert.Equal(0, new CatalogKey(null!, Name: "Walking").GetHashCode());
+        Assert.Equal(walking.Equals(walking), actual: walking.CompareTo(walking) == 0);
+        Assert.Equal(walking.Equals(assignedWalking), actual: walking.CompareTo(assignedWalking) == 0);
+        Assert.True(flying.CompareTo(walking) < 0);
+        Assert.True(AbilityId.Flying.Value > AbilityId.Walking.Value);
+    }
+
+    private static List<int> NamedIds(int first, int last, Func<int, string?> toName)
+    {
+        List<int> ids = [];
+        for (int id = first; id <= last; id++)
+        {
+            if (toName(id) is not null)
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
+    private static List<int> NonNullSlots<T>(
+        IEnumerable<CatalogSlot<T?>> rows,
+        Func<T, int> readId,
+        Func<T, string> readName,
+        Func<int, string?> toName)
+        where T : class
+    {
+        List<int> slots = [];
+        int previous = -1;
+        foreach (CatalogSlot<T?> row in rows)
+        {
+            T? entry = row.Entry;
+            if (entry is null)
+            {
+                continue;
+            }
+
+            Assert.Equal(row.Slot, readId(entry));
+            Assert.Equal(toName(row.Slot), readName(entry));
+            Assert.True(row.Slot > previous);
+            previous = row.Slot;
+            slots.Add(row.Slot);
+        }
+
+        return slots;
+    }
+
+    private static int PositionsThatDifferFromNameOrder(List<int> slots, Func<int, string?> toName)
+    {
+        List<int> byName = [.. slots.OrderBy(slot => toName(slot) ?? "", comparer: StringComparer.Ordinal)];
+        int moved = 0;
+        for (int index = 0; index < slots.Count; index++)
+        {
+            if (slots[index] != byName[index])
+            {
+                moved++;
+            }
+        }
+
+        return moved;
     }
 
     [Fact]

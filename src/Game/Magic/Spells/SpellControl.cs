@@ -28,11 +28,11 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        for (int i = 0, last = RegisteredSpells.Count - 1; i <= last; i++)
+        foreach (CatalogSlot<Spell?> row in CatalogSequence.Forward(RegisteredSpells))
         {
-            if (RegisteredSpells[i] is not null)
+            if (row.Entry is not null)
             {
-                persister.ObjectSlot("RegisteredSpells", slot: i, objectValue: RegisteredSpells[i]);
+                persister.ObjectSlot("RegisteredSpells", slot: row.Slot, objectValue: row.Entry);
             }
         }
 
@@ -137,11 +137,11 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
             return;
         }
 
-        for (int i = RegisteredSpells.Count - 1; i >= 0; i--)
+        foreach (CatalogSlot<Spell?> row in CatalogSequence.Reverse(RegisteredSpells))
         {
-            if (RegisteredSpells[i] is not null)
+            if (row.Entry is not null)
             {
-                UnregisterSpell(RegisteredSpells[i]);
+                UnregisterSpell(row.Entry);
             }
         }
     }
@@ -150,11 +150,11 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     public void ListSpells(DelphiStringCollection spellStrings, MagicSpheres spheres)
     {
         spellStrings.Clear();
-        for (int i = 0, last = RegisteredSpells.Count - 1; i <= last; i++)
+        foreach (CatalogSlot<Spell?> row in CatalogSequence.Forward(RegisteredSpells))
         {
-            if (RegisteredSpells[i] is not null && spheres.Contains(RegisteredSpells[i].MagicSphere.ToFlag()))
+            if (row.Entry is not null && spheres.Contains(row.Entry.MagicSphere.ToFlag()))
             {
-                _ = spellStrings.AddObject(RegisteredSpells[i].SpellName, item: IntToObject(i));
+                _ = spellStrings.AddObject(row.Entry.SpellName, item: IntToObject(row.Slot));
             }
         }
     }
@@ -163,12 +163,12 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     public SpellId? GetRandomSpell(int minLevel, int maxLevel, MagicSpheres spheres)
     {
         List<int> candidates = [];
-        for (int i = RegisteredSpells.Count - 1; i >= 0; i--)
+        foreach (CatalogSlot<Spell?> row in CatalogSequence.Reverse(RegisteredSpells))
         {
-            Spell? spell = RegisteredSpells[i];
+            Spell? spell = row.Entry;
             if (spell is not null && spheres.Contains(spell.MagicSphere.ToFlag()) && spell.SpellLevel >= minLevel && spell.SpellLevel <= maxLevel)
             {
-                candidates.Add(i);
+                candidates.Add(row.Slot);
             }
         }
 

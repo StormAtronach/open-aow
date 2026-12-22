@@ -5,6 +5,7 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw;
+using Aow.Game.Magic;
 using Aow.Game.World;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
@@ -186,9 +187,9 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
                     else
                     {
                         candidates.Clear();
-                        for (int i = 0, lastI = resources.Count - 1; i <= lastI; i++)
+                        foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(resources))
                         {
-                            MapObjectResource resource = resources[i];
+                            MapObjectResource resource = resourceRow.Entry;
                             if (resource.EngineClass.ClassId == World.Hexes.TerrainMapObjectResource.ClassId && resource.TerrainList.UsedTerrain() == 1 && resource.TerrainList.Terrain[0] is { IsCovered: true } terrainCell && terrainCell.ToOriginal() == mapField.TerrainNumber && overlay == resource.TerrainList.Overlay[0].ToOriginal())
                             {
                                 _ = candidates.Add(resource);

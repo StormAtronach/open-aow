@@ -65,8 +65,9 @@ public class SpellCastingAbility : MultiLevelAbility
                     }
                     else
                     {
-                        for (int i = 1, last = GetEngine().GamePack.SpellControl.GetCount() - 1; i <= last; i++)
+                        foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(GetEngine().GamePack.SpellControl.RegisteredSpells))
                         {
+                            int i = spellRow.Slot;
                             spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(i)];
                             if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat))
                             {

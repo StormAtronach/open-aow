@@ -3,6 +3,7 @@
 using System.Globalization;
 using Aow.Engine.Nodes;
 
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -217,18 +218,36 @@ public sealed class FastBattle(CustomNode owner) : Battle(owner)
         SpellControl spells = GetEngine().GamePack.SpellControl;
         AbilityDamageValues values = default;
         string reason = "";
-        int count = magic.GetCheatEnabled() ? spells.GetCount() : magic.Spells.Count;
-        for (int i = 0; i < count; i++)
+        if (magic.GetCheatEnabled())
         {
-            Spell? spell = spells[SpellId.FromInt32(magic.GetCheatEnabled() ? i : magic.Spells[i])];
-            if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat)
-                && (magic.GetCheatEnabled() || troop.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, ref reason)))
+            foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(spells.RegisteredSpells))
             {
-                values = default;
-                spell.FastBattleGetDamageValues(source, target: target, wallSituation: situation, ref values);
-                if (values.SourceDamage > 0)
+                Spell? spell = spellRow.Entry;
+                if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat))
                 {
-                    return true;
+                    values = default;
+                    spell.FastBattleGetDamageValues(source, target: target, wallSituation: situation, ref values);
+                    if (values.SourceDamage > 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        else
+        {
+            for (int i = 0; i < magic.Spells.Count; i++)
+            {
+                Spell? spell = spells[SpellId.FromInt32(magic.Spells[i])];
+                if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat)
+                    && troop.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, ref reason))
+                {
+                    values = default;
+                    spell.FastBattleGetDamageValues(source, target: target, wallSituation: situation, ref values);
+                    if (values.SourceDamage > 0)
+                    {
+                        return true;
+                    }
                 }
             }
         }

@@ -10,6 +10,7 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Draw.Images;
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -926,8 +927,9 @@ public sealed class RecoveredConstantCorrectionsTests
         rangedPath.SetImages(targetImages, miscellaneousImages: miscellaneousImages);
 
         LockedSurface surface = default;
-        for (int spell = 103; spell <= 130; spell++)
+        foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Range(EngineFixture.Engine.GamePack.SpellControl.RegisteredSpells, first: 103, last: 130))
         {
+            int spell = spellRow.Slot;
             if (TacticalTables.SpellTypes[spell] == BattleEffectType.Breath)
             {
                 continue;

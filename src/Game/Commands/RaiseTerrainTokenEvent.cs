@@ -4,6 +4,7 @@ using Aow.Engine.Nodes;
 
 using Aow.Game.Draw.Animations;
 
+using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 
@@ -45,17 +46,18 @@ public class RaiseTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
                 MapField field = level.Field[walk.X, walk.Y];
                 if (GetEngine().GamePack.SpellControl.GetSpell<GlobalTargetSpell>(SpellId.RaiseTerrain).ValidTargetMapField(field))
                 {
-                    bool found = false;
-                    int i = resources.Count;
                     MapObjectResource? resource = null;
-                    while (!found && i != 0)
+                    foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Reverse<MapObjectResource>(resources))
                     {
-                        i -= 1;
-                        resource = resources[i];
-                        found = resource.EngineClass.ClassId == RaisedMountain.Resource.ClassId && resource.TerrainList.UsedTerrain() == 1;
+                        MapObjectResource candidate = resourceRow.Entry;
+                        if (candidate.EngineClass.ClassId == RaisedMountain.Resource.ClassId && candidate.TerrainList.UsedTerrain() == 1)
+                        {
+                            resource = candidate;
+                            break;
+                        }
                     }
 
-                    if (found)
+                    if (resource is not null)
                     {
                         field.RestoreTerrain();
                         RaisedMountain mountain = resource.CreateResourceUser<RaisedMountain>();

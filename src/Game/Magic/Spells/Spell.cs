@@ -42,14 +42,23 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
     public SpellControlTypes SpellControlTypes { get; protected init; }
     public SpellId SpellId { get; } = spellId;
 
-    /// <summary>The catalog key. The mod half is <see cref="CatalogKey.BaseModId"/> until milestone 10.5.</summary>
-    public CatalogKey StableKey => new(CatalogKey.BaseModId, Index: SpellId.Value);
+    /// <summary>The catalog key. The mod half is <see cref="CatalogKey.BaseModId"/> until milestone 10.5. The name half is the member name.</summary>
+    public CatalogKey StableKey
+    {
+        get
+        {
+            string name = SpellId.ToName(SpellId.Value)
+                ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, handler: $"Spell {SpellId.Value} has no catalog name."));
 
-    /// <summary>Equal when the catalog ids match.</summary>
-    public override bool Equals(object obj) => obj is Spell other && SpellId.Value == other.SpellId.Value;
+            return new(CatalogKey.BaseModId, Name: name);
+        }
+    }
 
-    /// <summary>The catalog id. A string hash changes from run to run, so the hash is the integer.</summary>
-    public override int GetHashCode() => SpellId.Value;
+    /// <summary>Equal when the catalog names match.</summary>
+    public override bool Equals(object obj) => obj is Spell other && StableKey.Equals(other.StableKey);
+
+    /// <summary>The catalog name key.</summary>
+    public override int GetHashCode() => StableKey.GetHashCode();
 
     public int BaseManaCost { get; protected set; }
     public int ResearchCost { get; private set; }

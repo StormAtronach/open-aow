@@ -4,6 +4,7 @@
 using Aow.Engine.Nodes;
 using Aow.Formats;
 using Aow.Game.Draw;
+using Aow.Game.Magic;
 using Aow.Game.Saves;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.Units;
@@ -53,9 +54,9 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
 
         GamePack gamePack = Creator.GetEngine().GamePack;
-        for (int j = 0, last = gamePack.CombatResources.GetCount() - 1; j <= last; j++)
+        foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(gamePack.CombatResources))
         {
-            if (gamePack.CombatResources.Resources[j] is CombatTerrain.Resource combatTerrain)
+            if (resourceRow.Entry is CombatTerrain.Resource combatTerrain)
             {
                 _resources[((sbyte)combatTerrain.TerrainType * 19) + combatTerrain.DecorationType].Add(combatTerrain);
             }
