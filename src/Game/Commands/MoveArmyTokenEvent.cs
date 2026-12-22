@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
-using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -474,6 +473,24 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         return null;
     }
 
-    [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The port does not have ConstructRoad yet (AoWAb.PAS ConstructRoad, $55771068: it clears the field, places a road, and takes 10 gold). Port it under its own issue.")]
-    private static bool ConstructRoad(PlayerId? player, MapField field) => false;
+    // AoWAb.PAS:5704
+    private static bool ConstructRoad(PlayerId? player, MapField field)
+    {
+        if (!AbilityRules.CanConstructRoad(player, field))
+        {
+            return false;
+        }
+
+        GameEngine engine = field.GetEngine();
+        StrategicMap map = engine.StrategicMap;
+        map.ClearTerrain(field.HexX, field.HexY, L: field.HexLevel, radius: 0, terrainType: -1);
+        if (engine.GamePack.RoadControl.Place(map.MapContainer, field.HexX, field.HexY, L: field.HexLevel, terrainType: field.TerrainNumber) is null)
+        {
+            throw new InvalidOperationException("Build Road Failure");
+        }
+
+        Player owner = map.Players.GetPlayers(player);
+        owner.SetGems(owner.Gems - 10);
+        return true;
+    }
 }
