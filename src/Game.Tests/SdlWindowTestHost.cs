@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using Aow.Platform;
 using Aow.Testing;
 using SDL;
@@ -10,6 +11,33 @@ using Xunit.Abstractions;
 using static SDL.SDL3;
 
 namespace Aow.Game.Tests;
+
+/// <summary>
+/// What an exception from <c>Kill</c> means. <see cref="IncompleteStop"/> is a tree kill that
+/// did work and failed on some process. <see cref="AlreadyExited"/> is an exception that proves
+/// <c>Kill</c> never acted. <see cref="Propagate"/> leaves the exception as a test failure.
+/// </summary>
+internal enum KillStopDecision
+{
+    AlreadyExited,
+    IncompleteStop,
+    Propagate,
+}
+
+/// <summary>The reading of one exception from <c>Kill</c>. <see cref="Detail"/> is the inner error text.</summary>
+internal readonly record struct KillStopReading(KillStopDecision Decision, string Detail);
+
+/// <summary>
+/// The result of a timeout stop. <see cref="IncompleteDetail"/> is set when the tree stop was
+/// incomplete. <see cref="SettleTimedOut"/> is set when the wait after <c>Kill</c> ran out.
+/// </summary>
+internal readonly record struct StopResult(bool StoppedByUs, string? IncompleteDetail, bool SettleTimedOut)
+{
+    internal static StopResult NotOurs { get; } = new(false, IncompleteDetail: null, SettleTimedOut: false);
+}
+
+/// <summary>Text read from the child, and whether the read limit ran out.</summary>
+internal readonly record struct CapturedText(string Text, bool TimedOut);
 
 /// <summary>
 /// Entry point for the SDL window-test process. A window test starts this assembly so Main runs
@@ -20,14 +48,13 @@ namespace Aow.Game.Tests;
 /// </summary>
 public static class SdlWindowTestHost
 {
-    // TerminateProcess uses this exit code.
-    private const int WindowsTerminateExitCode = -1;
-
-    // A signal death is 128 plus the signal number. SIGKILL is 9.
-    private const int UnixSignalKillExitCode = 128 + 9;
-
     // Under the 360 second waits of the tests that start this host from an isolated vstest process.
+    // Facts pass a shorter bound to WaitThenStop.
     private const int TimeoutMilliseconds = 300_000;
+
+    // The root is gone as soon as Kill returns. A surviving grandchild keeps the pipes open, so
+    // the wait after Kill and the pipe read both stop at this limit.
+    internal const int StopSettleMilliseconds = 5_000;
 
     private static bool s_onHostMainThread;
 
@@ -122,73 +149,198 @@ public static class SdlWindowTestHost
 
         start.Environment[SdlDisplayHost.WindowTestProcessVariable] = key;
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("The SDL window test host did not start.");
-        Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
-        Task<string> errorTask = process.StandardError.ReadToEndAsync();
-        if (!process.WaitForExit(TimeoutMilliseconds)
-            && StopAfterTimedWait(process, reportedStillRunning: child => !child.HasExited))
+        using CancellationTokenSource captureEnds = new();
+        Task<string> outputTask = ReadPipe(process.StandardOutput, cancellation: captureEnds.Token);
+        Task<string> errorTask = ReadPipe(process.StandardError, cancellation: captureEnds.Token);
+        StopResult stop = WaitThenStop(process, timeoutMilliseconds: TimeoutMilliseconds);
+        bool exited = process.WaitForExit(StopSettleMilliseconds);
+        CapturedText captured = ReadCaptured(
+            outputTask,
+            error: errorTask,
+            timeoutMilliseconds: StopSettleMilliseconds,
+            cancelOnTimeout: captureEnds);
+        int? exitCode = exited ? process.ExitCode : null;
+        bool settleTimedOut = stop.SettleTimedOut || !exited;
+        if (stop.StoppedByUs || settleTimedOut || captured.TimedOut)
         {
-            process.WaitForExit();
-            string partial = ReadCaptured(outputTask, error: errorTask);
-            Assert.Fail("SDL window test host timed out." + Environment.NewLine + partial);
+            Assert.Fail(HostFailureMessage(
+                stoppedByUs: stop.StoppedByUs,
+                exitCode: exitCode,
+                captured: captured.Text,
+                incompleteDetail: stop.IncompleteDetail,
+                settleTimedOut: settleTimedOut,
+                captureTimedOut: captured.TimedOut));
         }
 
-        process.WaitForExit();
-        string text = ReadCaptured(outputTask, error: errorTask);
-        if (output is not null && text.Length > 0)
+        if (output is not null && captured.Text.Length > 0)
         {
-            output.WriteLine(text);
+            output.WriteLine(captured.Text);
         }
 
-        if (process.ExitCode != 0)
+        if (exitCode is not 0)
         {
-            Assert.Fail(text.Length == 0 ? $"The SDL window test host exited with code {process.ExitCode}." : text);
+            Assert.Fail(HostFailureMessage(stoppedByUs: false, exitCode: exitCode, captured: captured.Text));
         }
 
         return true;
     }
 
     /// <summary>
-    /// Stops a child that the timed wait reported as still running. Returns true when this call
-    /// stopped the child. The caller then reports a timeout. Returns false when the child exited
-    /// on its own before the stop. The caller then reports the child's own result.
-    /// <paramref name="reportedStillRunning"/> lets a test report the child as still running after
-    /// the child has already exited, which is the race between the timed wait and the stop.
+    /// Waits up to <paramref name="timeoutMilliseconds"/> for the child to exit. Returns
+    /// <see cref="StopResult.NotOurs"/> when the child exits in that time, so the caller reports
+    /// the child's own result. Otherwise it stops the child.
     /// </summary>
-    internal static bool StopAfterTimedWait(Process process, Func<Process, bool> reportedStillRunning)
+    internal static StopResult WaitThenStop(Process process, int timeoutMilliseconds)
+        => process.WaitForExit(timeoutMilliseconds)
+            ? StopResult.NotOurs
+            : StopAfterTimedWait(process, reportedStillRunning: static child => !child.HasExited);
+
+    /// <summary>
+    /// The failure text for a timed-out child or for a child that exited on its own. A stop by this
+    /// host is the timeout sentence. An incomplete tree stop adds that fact and the inner error
+    /// texts. A wait or a pipe read that runs out names that limit and keeps the text captured so
+    /// far. Any other nonzero exit keeps the captured text, or names the child's exit code when
+    /// the capture is empty.
+    /// </summary>
+    internal static string HostFailureMessage(
+        bool stoppedByUs,
+        int? exitCode,
+        string captured,
+        string? incompleteDetail = null,
+        bool settleTimedOut = false,
+        bool captureTimedOut = false)
+    {
+        string message = stoppedByUs
+            ? TimeoutMessage(incompleteDetail)
+            : captured.Length == 0
+                ? exitCode is int code
+                    ? $"The SDL window test host exited with code {code}."
+                    : "The SDL window test host did not exit."
+                : captured;
+        if (settleTimedOut)
+        {
+            message = message + Environment.NewLine + "The wait after the stop ran out.";
+        }
+
+        if (captureTimedOut)
+        {
+            message = message + Environment.NewLine + "Reading the child's output ran out.";
+        }
+
+        if (stoppedByUs && captured.Length > 0)
+        {
+            message = message + Environment.NewLine + captured;
+        }
+
+        return message;
+    }
+
+    /// <summary>
+    /// Stops a child that the timed wait reported as still running, using <c>Process.Kill</c> on
+    /// the whole tree.
+    /// </summary>
+    internal static StopResult StopAfterTimedWait(Process process, Func<Process, bool> reportedStillRunning)
+        => StopAfterTimedWait(
+            process,
+            reportedStillRunning: reportedStillRunning,
+            kill: static child => child.Kill(entireProcessTree: true));
+
+    /// <summary>
+    /// Stops a child that the timed wait reported as still running. The result says this host
+    /// stopped the child when the child was still running directly before <paramref name="kill"/>
+    /// and <paramref name="kill"/> returned without an exception. A child that exits in that gap,
+    /// and a kill that then returns without an exception, is also a stop by this host. That is the
+    /// gap the issue defines. Windows <c>Kill</c> on an exited process returns without an exception.
+    /// Unix kill treats ESRCH as no error. The result says the child ended by itself when the child
+    /// had already exited before the kill, or when the kill throws an exception that proves it never
+    /// acted because the process had already ended. The caller then reports the child's own exit
+    /// code and its own failure text. An <see cref="AggregateException"/> from a tree kill means the
+    /// kill did work. The result says this host stopped the child, and the message names the
+    /// incomplete stop and the inner error texts. The exit code is not a test of who stopped the
+    /// child. <paramref name="reportedStillRunning"/> is the timed wait's report. A true report on a
+    /// child that has since exited says the child ended by itself, without calling
+    /// <paramref name="kill"/>. The wait after a stop is <see cref="StopSettleMilliseconds"/>.
+    /// </summary>
+    internal static StopResult StopAfterTimedWait(Process process, Func<Process, bool> reportedStillRunning, Action<Process> kill)
     {
         if (!reportedStillRunning(process))
         {
-            return false;
+            return StopResult.NotOurs;
+        }
+
+        // The timed wait can be stale. The state directly before Kill decides.
+        if (process.HasExited)
+        {
+            return StopResult.NotOurs;
         }
 
         try
         {
-            process.Kill(entireProcessTree: true);
+            // .NET Process.Kill passes -1 to TerminateProcess. TerminateProcess takes any exit code.
+            // A return from Kill is this stop. The exit code is not read.
+            kill(process);
         }
-        catch (Exception exception) when (StopFailedBecauseExited(process, exception: exception))
+        catch (Exception exception)
         {
-            // The child exited before the stop. The caller reports the child's own result.
+            bool processHasExited = ProcessHasExited(process);
+            KillStopReading reading = ReadKillException(exception, processHasExited: processHasExited);
+            if (reading.Decision == KillStopDecision.AlreadyExited)
+            {
+                // The child exited between the HasExited check and Kill. Kill never acted.
+                // The caller reports the child's own exit code and its own failure text.
+                return StopResult.NotOurs;
+            }
+
+            if (reading.Decision == KillStopDecision.Propagate)
+            {
+                throw;
+            }
+
+            bool settled = process.WaitForExit(StopSettleMilliseconds);
+            return new StopResult(StoppedByUs: true, IncompleteDetail: reading.Detail, SettleTimedOut: !settled);
         }
 
-        process.WaitForExit();
-        return process.ExitCode is WindowsTerminateExitCode or UnixSignalKillExitCode;
+        bool exited = process.WaitForExit(StopSettleMilliseconds);
+        return new StopResult(StoppedByUs: true, IncompleteDetail: null, SettleTimedOut: !exited);
     }
 
-    // An exception from Kill after the child has exited is the race. The exit code stays the child's.
-    private static bool StopFailedBecauseExited(Process process, Exception exception)
+    /// <summary>
+    /// Reads one exception from a tree kill. An <see cref="AggregateException"/> means the kill did
+    /// work, including when the direct child has already exited because the kill stopped it and then
+    /// failed on a grandchild. <see cref="InvalidOperationException"/> or <see cref="Win32Exception"/>
+    /// proves the kill never acted only when the process had already ended.
+    /// </summary>
+    internal static KillStopReading ReadKillException(Exception exception, bool processHasExited)
+        => exception is AggregateException aggregate
+            ? new KillStopReading(KillStopDecision.IncompleteStop, Detail: IncompleteDetail(aggregate))
+            : processHasExited && exception is InvalidOperationException or Win32Exception
+                ? new KillStopReading(KillStopDecision.AlreadyExited, Detail: "")
+                : new KillStopReading(KillStopDecision.Propagate, Detail: "");
+
+    private static string TimeoutMessage(string? incompleteDetail)
     {
-        if (exception is not (InvalidOperationException or Win32Exception or AggregateException))
+        string message = "SDL window test host timed out.";
+        if (incompleteDetail is null)
         {
-            return false;
+            return message;
         }
 
-        if (exception is AggregateException aggregate
-            && aggregate.InnerExceptions.Any(innerException =>
-                innerException is not (InvalidOperationException or Win32Exception)))
-        {
-            return false;
-        }
+        message = message + Environment.NewLine + "The stop was incomplete.";
+        return incompleteDetail.Length == 0
+            ? message
+            : message + Environment.NewLine + incompleteDetail;
+    }
 
+    private static string IncompleteDetail(AggregateException aggregate)
+    {
+        string detail = string.Join(
+            separator: Environment.NewLine,
+            values: aggregate.InnerExceptions.Select(static inner => inner.Message));
+        return detail.Length == 0 ? aggregate.Message : detail;
+    }
+
+    private static bool ProcessHasExited(Process process)
+    {
         try
         {
             return process.HasExited;
@@ -247,9 +399,15 @@ public static class SdlWindowTestHost
     }
 
     private static string VideoInitFailed(string sdlError)
+        => VideoInitFailure(sdlError, coreGraphicsError: DisplayProbe.CoreGraphicsError);
+
+    internal static string VideoInitFailure(string sdlError, int? coreGraphicsError)
     {
         string error = sdlError.Length == 0 ? "empty SDL_GetError message" : sdlError;
-        return $"SDL video init failed: {error}. Platform: {PlatformLabel()}. Process main thread: {ProcessMainThread.IsProcessMainThread}.";
+        string coreGraphics = coreGraphicsError is int cgError
+            ? $" CGGetOnlineDisplayList returned CGError {cgError}."
+            : "";
+        return $"SDL video init failed: {error}.{coreGraphics} Platform: {PlatformLabel()}. Process main thread: {ProcessMainThread.IsProcessMainThread}.";
     }
 
     private static string PlatformLabel()
@@ -369,8 +527,55 @@ public static class SdlWindowTestHost
         return string.Join(separator: '|', values: parts);
     }
 
-    private static string ReadCaptured(Task<string> output, Task<string> error)
-        => output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult();
+    internal static async Task<string> ReadPipe(StreamReader reader, CancellationToken cancellation)
+    {
+        StringBuilder builder = new();
+        char[] buffer = new char[4_096];
+        while (true)
+        {
+            int count;
+            try
+            {
+                count = await reader.ReadAsync(buffer.AsMemory(), cancellationToken: cancellation).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+
+            if (count == 0)
+            {
+                break;
+            }
+
+            _ = builder.Append(buffer, startIndex: 0, charCount: count);
+        }
+
+        return builder.ToString();
+    }
+
+    internal static CapturedText ReadCaptured(
+        Task<string> output,
+        Task<string> error,
+        int timeoutMilliseconds,
+        CancellationTokenSource? cancelOnTimeout = null)
+    {
+        if (Task.WaitAll([output, error], millisecondsTimeout: timeoutMilliseconds))
+        {
+            return new CapturedText(output.Result + error.Result, TimedOut: false);
+        }
+
+        cancelOnTimeout?.Cancel();
+        if (cancelOnTimeout is not null)
+        {
+            _ = Task.WaitAll([output, error], millisecondsTimeout: timeoutMilliseconds);
+        }
+
+        return new CapturedText(FinishedText(output) + FinishedText(error), TimedOut: true);
+    }
+
+    private static string FinishedText(Task<string> task)
+        => task.Status == TaskStatus.RanToCompletion ? task.Result : "";
 
     private sealed class HostOutput : ITestOutputHelper
     {
