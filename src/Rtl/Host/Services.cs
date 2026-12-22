@@ -23,6 +23,26 @@ public interface IRtlHost
 
     // A host without a desktop refuses the request.
     IShellService Shell => RefusingShell.Instance;
+
+    IClipboardService Clipboard => EmptyClipboard.Instance;
+}
+
+/// <summary>The text clipboard used by the original edit control.</summary>
+public interface IClipboardService
+{
+    string Text { get; }
+}
+
+public sealed class EmptyClipboard : IClipboardService
+{
+    public static EmptyClipboard Instance { get; } = new();
+
+    public string Text => "";
+}
+
+public sealed class MemoryClipboard : IClipboardService
+{
+    public string Text { get; set; } = "";
 }
 
 /// <summary>The desktop around the game, where the original called ShellExecute.</summary>

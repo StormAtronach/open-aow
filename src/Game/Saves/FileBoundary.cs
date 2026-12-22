@@ -501,8 +501,10 @@ public static class FileBoundary
         return names;
     }
 
+    public const string TemporarySuffix = ".openaow-tmp";
+
     /// <summary>The temporary of a replacement: a sibling the game never opens.</summary>
-    public static string TemporaryFor(string fileName) => $"{fileName}.openaow-tmp";
+    public static string TemporaryFor(string fileName) => fileName + TemporarySuffix;
 
     /// <summary>
     /// Writes a sibling temporary, closes it and replaces the target atomically. The target is

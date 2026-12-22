@@ -64,6 +64,7 @@ internal sealed class HeadlessHost : IRtlHost, IDialogService, IClock, IShellSer
     public IFileSystem Files => FilesForRun;
     public IDialogService Dialogs => this;
     public IShellService Shell => this;
+    public IClipboardService Clipboard { get; } = new MemoryClipboard();
     public IClock Clock => this;
     public ISettingsStore Settings { get; } = new MemorySettingsStore();
     public ILoggerFactory LoggerFactory { get; }
@@ -130,15 +131,18 @@ internal sealed class RunFiles(string gameRoot, string runDirectory, string? inp
             }
 
             string full = Path.GetFullPath(path);
-            return string.Equals(full, _input, comparisonType: StringComparison.OrdinalIgnoreCase)
+            return SameCanonicalInput(full, _input)
                 || (SameFinalName(full, _input)
-                    && string.Equals(PhysicalFileSystem.Canonical(full, followFinalLink: false), _input, comparisonType: StringComparison.OrdinalIgnoreCase));
+                    && SameCanonicalInput(PhysicalFileSystem.Canonical(full, followFinalLink: false), _input));
         }
         catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
         {
             return false;
         }
     }
+
+    internal static bool SameCanonicalInput(string left, string right)
+        => string.Equals(left, right, comparisonType: StringComparison.Ordinal);
 
     private static bool SameFinalName(string left, string right)
         => string.Equals(
@@ -186,7 +190,7 @@ internal sealed class RunFiles(string gameRoot, string runDirectory, string? inp
         }
 
         string name = DelphiPaths.ExtractFileName(path).ToString();
-        return name.EndsWith(value: ".openaow-tmp", comparisonType: StringComparison.OrdinalIgnoreCase)
+        return name.EndsWith(value: Game.Saves.FileBoundary.TemporarySuffix, comparisonType: StringComparison.OrdinalIgnoreCase)
             ? Game.Saves.FileBoundary.TemporaryFor(AutoSaveTarget)
             : AutoSaveTarget;
     }

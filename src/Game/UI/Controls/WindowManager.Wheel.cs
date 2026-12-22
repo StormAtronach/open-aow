@@ -25,6 +25,11 @@ public sealed partial class WindowManager
 
             if (!c.ContainsPoint(x, y))
             {
+                if (c is WindowControl { Modal: true })
+                {
+                    return false;
+                }
+
                 continue;
             }
 

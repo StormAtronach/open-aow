@@ -420,9 +420,10 @@ public sealed class PageTurnControl
         }
     }
 
-    // PageTurnCtrl.pas:361
-    public void RenderScene(int X, int Y, in LockedSurface destination, int x1, int y1, in LockedSurface source1, int x2, int y2, in LockedSurface source2, ref Rect R)
+    // PageTurnCtrl.pas:387
+    public Rect RenderScene(int x, int y, in LockedSurface destination, int x1, int y1, in LockedSurface source1, int x2, int y2, in LockedSurface source2)
     {
+        Rect area = default;
         switch (_mode)
         {
             case PageTurnMode.Left:
@@ -432,11 +433,11 @@ public sealed class PageTurnControl
                 _source2 = source2;
                 _sourceX2 = x2;
                 _sourceY2 = y2;
-                RenderLeftRightScene(X, Y, destination);
-                R.Left = X;
-                R.Right = X + (_width * 2);
-                R.Top = Y - (Round((double)_scale * _radius) + 1);
-                R.Bottom = Y + _height;
+                RenderLeftRightScene(x, y, destination);
+                area.Left = x;
+                area.Right = x + (_width * 2);
+                area.Top = y - (Round((double)_scale * _radius) + 1);
+                area.Bottom = y + _height;
                 break;
             case PageTurnMode.Right:
                 _source1 = source2;
@@ -445,11 +446,11 @@ public sealed class PageTurnControl
                 _source2 = source1;
                 _sourceX2 = x1;
                 _sourceY2 = y1;
-                RenderLeftRightScene(X, Y, destination);
-                R.Left = X;
-                R.Right = X + (_width * 2);
-                R.Top = Y - (Round((double)_scale * _radius) + 1);
-                R.Bottom = Y + _height;
+                RenderLeftRightScene(x, y, destination);
+                area.Left = x;
+                area.Right = x + (_width * 2);
+                area.Top = y - (Round((double)_scale * _radius) + 1);
+                area.Bottom = y + _height;
                 break;
             case PageTurnMode.Open:
                 _source1 = source1;
@@ -458,13 +459,13 @@ public sealed class PageTurnControl
                 _source2 = source2;
                 _sourceX2 = x2;
                 _sourceY2 = y2;
-                RenderOpenCloseScene(X, Y, destination);
-                R.Left = X;
-                R.Right = X + (_width * 2);
+                RenderOpenCloseScene(x, y, destination);
+                area.Left = x;
+                area.Right = x + (_width * 2);
                 double pi = Math.PI;
                 double sin = Math.Sin((double)(_position * pi) / 180);
-                R.Top = Y - Round((double)((double)((double)sin * _scale) * _width) + 1);
-                R.Bottom = Y + _height;
+                area.Top = y - Round((double)((double)((double)sin * _scale) * _width) + 1);
+                area.Bottom = y + _height;
                 break;
             case PageTurnMode.Close:
                 _source1 = source2;
@@ -473,17 +474,19 @@ public sealed class PageTurnControl
                 _source2 = source1;
                 _sourceX2 = x1;
                 _sourceY2 = y1;
-                RenderOpenCloseScene(X, Y, destination);
-                R.Left = X;
-                R.Right = X + (_width * 2);
+                RenderOpenCloseScene(x, y, destination);
+                area.Left = x;
+                area.Right = x + (_width * 2);
                 double mathPI = Math.PI;
                 double mathSin = Math.Sin((double)(_position * mathPI) / 180);
-                R.Top = Y - Round((double)((double)((double)mathSin * _scale) * _width) + 1);
-                R.Bottom = Y + _height;
+                area.Top = y - Round((double)((double)((double)mathSin * _scale) * _width) + 1);
+                area.Bottom = y + _height;
                 break;
             default:
                 break;
         }
+
+        return area;
     }
 
     // PageTurnCtrl.pas BltColumn at 5580ACC8. Height is unsigned, so a count of 0 still copies one pixel.

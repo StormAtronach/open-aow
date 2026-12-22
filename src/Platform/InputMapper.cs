@@ -25,6 +25,9 @@ public sealed class InputMapper
 
     public void SetModifiers(int value) => _modifiers = value;
 
+    internal static bool IsCommandV(int keycode, int modifiers, bool macOS)
+        => macOS && keycode is 'V' or 'v' && (modifiers & 3_072) != 0;
+
     private ShiftStates Shift(bool twice = false)
     {
         ShiftStates state = default;
@@ -166,7 +169,13 @@ public sealed class InputMapper
             sink.KeyUp(key, shift: Shift());
             return;
         }
-        sink.KeyDown(key, shift: Shift());
+        ShiftStates shift = Shift();
+        if (IsCommandV(keycode, _modifiers, macOS: OperatingSystem.IsMacOS()))
+        {
+            shift |= ShiftStates.Ctrl;
+        }
+
+        sink.KeyDown(key, shift);
         byte character = key switch { 13 => 13, 8 => 8, 27 => 27, 9 => 9, _ => 0 };
         if (character != 0)
         {

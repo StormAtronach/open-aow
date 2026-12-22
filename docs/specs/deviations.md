@@ -1692,3 +1692,27 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `CombatEstimateCacheTests.DeleteUnitSubtractsItsSideStrength` checks the remaining side total under both switch states. `PredictorCachesEqualARebuildAfterAddsDeletesAndRepeatedSetup` compares every damage-type total with a rebuild |
 | oracle, scenarios, frames | emulated. Compared runs retain the original addition |
 | persistence | unaffected. Predictor side strengths are runtime caches |
+
+## 96. Showing a panel clears its hidden mark (issue 533)
+
+**Original.** `TAOWPanel.SetVisible` sets `FHidden` when it shows a panel (`AoWPanel.pas` 191 to 211). The next draw treats the panel as though it had just been hidden.
+
+**Port.** A shown panel clears `IsHidden`. With the switch on, it keeps the original assignment and marks the panel hidden.
+
+| layer | handling |
+|---|---|
+| product tests | `ControlsReview533Tests.ShowingAPanelClearsItsHiddenMark` pins both switch states (deviations.md section 96) |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so the compared draw keeps the original hidden mark |
+| persistence | unaffected. Panel visibility is not saved state |
+
+## 97. Moved masked windows invalidate strips at the frame edges (issue 533)
+
+**Original.** `TAOWWinManager.DrawSurface` starts the right strip of a window that moved left at `FWinLeft + FFrameRight`. The top strip of a horizontal move ends at `FBackRect.Top + FFrameBottom` (`AOWWinManager.pas` 276 to 325).
+
+**Port.** The right strip starts at the right edge of the new right frame. The top strip uses the top frame height. With the switch on, both original edges remain.
+
+| layer | handling |
+|---|---|
+| product tests | `ControlsReview533Tests.MovedMaskedWindowUsesTheNewRightFrameAndTheOldTopFrame` pins both switch states (deviations.md section 97) |
+| oracle, scenarios, frames | emulated. The hosts start with the switch, so the compared dirty rectangles use the original edges |
+| persistence | unaffected. Dirty rectangles are not saved state |

@@ -505,13 +505,6 @@ public sealed partial class Memo : Control
 
                     break;
                 case 13:
-                    if (Lines[_currentLine].Length == _currentColumn)
-                    {
-                        _items.Insert(_realLine + 1, value: "");
-                        string item = _items[_realLine];
-                        _items[_realLine] = Copy(item, index: 1, count: _realColumn + 1);
-                    }
-                    else
                     {
                         string itemLength = _items[_realLine];
                         string item = _items[_realLine];
@@ -531,21 +524,10 @@ public sealed partial class Memo : Control
                 default:
                     {
                         int c = key;
-                        if (Lines[_currentLine].Length == _currentColumn)
-                        {
-                            string itemLength = _items[_realLine];
-                            string item = _items[_realLine];
-                            string item2 = _items[_realLine];
-                            _items[_realLine] = Copy(item2, index: 1, count: _realColumn + 1) + Cp1252.Text((byte)c) + Copy(item, index: _realColumn + 2, count: itemLength.Length - _realColumn);
-                        }
-                        else
-                        {
-                            string itemLength = _items[_realLine];
-                            string item = _items[_realLine];
-                            string item2 = _items[_realLine];
-                            _items[_realLine] = Copy(item2, index: 1, count: _realColumn) + Cp1252.Text((byte)c) + Copy(item, index: _realColumn + 1, count: itemLength.Length - _realColumn);
-                        }
-
+                        string itemLength = _items[_realLine];
+                        string item = _items[_realLine];
+                        string item2 = _items[_realLine];
+                        _items[_realLine] = Copy(item2, index: 1, count: _realColumn) + Cp1252.Text((byte)c) + Copy(item, index: _realColumn + 1, count: itemLength.Length - _realColumn);
                         _realColumn += 1;
                         changed = true;
                     }
@@ -565,11 +547,7 @@ public sealed partial class Memo : Control
             }
 
             KeyStuff();
-            // { tests OnKeyDown and calls OnKeyPress (original bug) }
-            if (HasKeyDownHandlers)
-            {
-                RaiseKeyPressUnchecked(ref key);
-            }
+            RaiseKeyPress(ref key);
 
             RaiseChange();
         }
@@ -584,12 +562,14 @@ public sealed partial class Memo : Control
         {
             bool changed = false;
             bool moved = false;
+            bool synchronize = false;
             switch (key)
             {
                 case 37:
                     if (_realColumn > 0)
                     {
                         _realColumn -= 1;
+                        synchronize = true;
                     }
                     else
                     {
@@ -597,6 +577,7 @@ public sealed partial class Memo : Control
                         {
                             _realLine -= 1;
                             _realColumn = _items[_realLine].Length;
+                            synchronize = true;
                         }
                     }
 
@@ -644,6 +625,7 @@ public sealed partial class Memo : Control
                     if (_items[_realLine].Length > _realColumn)
                     {
                         _realColumn += 1;
+                        synchronize = true;
                     }
                     else
                     {
@@ -651,6 +633,7 @@ public sealed partial class Memo : Control
                         {
                             _realColumn = 0;
                             _realLine += 1;
+                            synchronize = true;
                         }
                     }
 
@@ -702,6 +685,11 @@ public sealed partial class Memo : Control
             if (moved)
             {
                 CurrentToReal();
+            }
+
+            if (synchronize)
+            {
+                RealToCurrent();
             }
 
             KeyStuff();
@@ -802,17 +790,15 @@ public sealed partial class Memo : Control
     }
 
     // AoWMemo.pas:789
-    // { CurToReal finds the cursor in FItems from the cursor in FLines; it adds the length of the
-    //   cursor's line for every line up to it, not of each line (original bug) }
     public void CurrentToReal()
     {
         int length = _items[0].Length;
         _realColumn = 0;
         _realLine = 0;
         int i = 0;
-        while (i <= _currentLine)
+        while (i < _currentLine)
         {
-            string line = Lines[_currentLine];
+            string line = Lines[i];
             _realColumn += line.Length;
             if (_realColumn >= length)
             {
@@ -850,14 +836,14 @@ public sealed partial class Memo : Control
             _currentLine += 1;
         }
 
-        i = Lines[_currentLine].Length;
-        while (i < _realColumn && Lines.Count > _currentLine)
+        i = 0;
+        while (i + Lines[_currentLine].Length < _realColumn && Lines.Count - 1 > _currentLine)
         {
-            _currentLine += 1;
             i += Lines[_currentLine].Length;
+            _currentLine += 1;
         }
 
-        _currentColumn = Lines[_currentLine].Length + _realColumn - i;
+        _currentColumn = _realColumn - i;
     }
 
     // AoWMemo.pas:842

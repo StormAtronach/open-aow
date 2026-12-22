@@ -393,8 +393,8 @@ public partial class ListBox : Control
             int i;
             if (_textOnly == 0)
             {
-                LibraryImage frameCorner = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame);
-                i = ((Y - Window.AbsoluteTop - WinTop - frameCorner.Height) / ItemHeight) + FirstShownItem;
+                LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
+                i = ((Y - Window.AbsoluteTop - WinTop - topEdge.Height) / ItemHeight) + FirstShownItem;
             }
             else
             {
@@ -482,8 +482,8 @@ public partial class ListBox : Control
             Handled = true;
             if (_textOnly == 0)
             {
-                LibraryImage frameCorner = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame);
-                HoverItem = ((Y - Window.AbsoluteTop - WinTop - frameCorner.Height) / ItemHeight) + FirstShownItem;
+                LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
+                HoverItem = ((Y - Window.AbsoluteTop - WinTop - topEdge.Height) / ItemHeight) + FirstShownItem;
             }
             else
             {
