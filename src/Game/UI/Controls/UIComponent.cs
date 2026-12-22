@@ -78,24 +78,6 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         }
     }
 
-    // Memo.CheckKeyPress (AoWMemo.pas) calls OnKeyPress after a test of OnKeyDown only. This call
-    // keeps that: it has no null test of its own and throws when OnKeyPress has no handler.
-    protected void RaiseKeyPressUnchecked(ref byte key)
-    {
-        CharacterEventArgs e = new()
-        {
-            Character = key
-        };
-        try
-        {
-            CharacterTyped(this, e);
-        }
-        finally
-        {
-            key = e.Character;
-        }
-    }
-
     [Published]
     public event EventHandler<KeyEventArgs>? KeyPressed;
 
@@ -118,8 +100,6 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
             }
         }
     }
-
-    protected bool HasKeyDownHandlers => KeyPressed is not null;
 
     public event EventHandler? Changed;
 

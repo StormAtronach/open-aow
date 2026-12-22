@@ -53,6 +53,11 @@ public sealed class RunFilesCanonicalTests
             Assert.True(files.FileExists(alias));
             Assert.Equal("input", files.Layer(alias));
         }
+        else
+        {
+            Assert.False(files.FileExists(alias));
+            Assert.NotEqual("input", files.Layer(alias));
+        }
     }
 
     private sealed class Probe : IDisposable

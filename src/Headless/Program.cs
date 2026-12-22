@@ -43,10 +43,7 @@ internal static class Program
         GateSwitches.Enter("Headless", arguments);
         string? output = null;
         List<object> saves = [];
-        SortedSet<string> todos = [with(StringComparer.Ordinal)];
-        HashSet<string> exceptions = [];
-        SortedSet<string> runtimeErrors = [with(StringComparer.Ordinal)];
-        SortedSet<string> loadWindowExceptions = [with(StringComparer.Ordinal)];
+        FirstChanceExceptionDiagnostics exceptionDiagnostics = new();
         // The invariant checker's violations and the Debug.Fail calls of the run (issue 404). Each
         // fails the run at its end, after the run record names them all.
         List<string> invariantViolations = [];
@@ -170,26 +167,13 @@ internal static class Program
             HeadlessHooks.SuppressAI = replayTokensPath is not null && replayMode == TokenReplayMode.Injected;
 
             _ = Directory.CreateDirectory(output);
-            if (Directory.EnumerateFiles(output, searchPattern: "day-*.asg", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Any())
-            {
-                throw new IOException("output already contains day saves");
-            }
+            CheckOutput(output);
 
             writeManifest = true;
             AppDomain.CurrentDomain.FirstChanceException += (sender, e) =>
             {
                 string detail = (e.Exception.ToString() + (gameplay ? $"\n{new StackTrace(1, fNeedFileInfo: true)}" : "")).Replace("\r\n", "\n");
-                if (e.Exception is NotImplementedException)
-                {
-                    _ = todos.Add(detail);
-                }
-
-                if (gameplay)
-                {
-                    _ = runtimeErrors.Add(detail);
-                }
-
-                if (exceptions.Add(detail))
+                if (exceptionDiagnostics.Add(detail, gameplay, notImplemented: e.Exception is NotImplementedException))
                 {
                     HostLog.FirstChanceException(logger, detail: detail);
                 }
@@ -250,33 +234,14 @@ internal static class Program
             // resolves unit indices against that set, and a later map load of the same file keeps it.
             engine.InitializeHexSpriteSet($"{engine.StartupDirectory}RELEASE\\RELEASE.HSS", progress: null);
             gameplay = true;
-            void CheckTodos()
-            {
-                if (todos.Count != 0)
-                {
-                    throw new InvalidOperationException($"reached TODO: {string.Join("\n", values: todos)}");
-                }
-
-                if (runtimeErrors.Count != 0)
-                {
-                    throw new InvalidOperationException($"gameplay exception: {string.Join("\n", values: runtimeErrors)}");
-                }
-            }
+            void CheckTodos() => exceptionDiagnostics.Check();
 
             // The dropped list is the partial-load evidence. Each entry is one child the loader
             // dropped, with its class, path and message. AcceptLoad copies the first-chance
             // exceptions from the load window into the diagnostic set and clears them, so a
             // handled load exception does not fail the turn loop. That diagnostic set does not
             // decide the outcome. An exception after the load still fails the loop.
-            void AcceptLoad()
-            {
-                foreach (string detail in runtimeErrors)
-                {
-                    _ = loadWindowExceptions.Add(detail);
-                }
-
-                runtimeErrors.Clear();
-            }
+            void AcceptLoad() => exceptionDiagnostics.AcceptLoad();
 
             SaveKind kind = SaveDocument.Kind(input);
             if (kind == SaveKind.WorldMap && nextScenario is not null)
@@ -1016,7 +981,7 @@ internal static class Program
 
                 }
 
-                HostLog.Information(logger, text: $"complete: {complete}, day {day}, turns {day - firstDay}, frames {frames}, TODOs reached {todos.Count}, dialogs {host.DialogCount}, game ended {ended}, invariant checks {InvariantChecks.CheckCount} in {InvariantChecks.CheckTime.TotalMilliseconds:F1} ms, violations {invariantViolations.Count}");
+                HostLog.Information(logger, text: $"complete: {complete}, day {day}, turns {day - firstDay}, frames {frames}, TODOs reached {exceptionDiagnostics.TodoCount}, dialogs {host.DialogCount}, game ended {ended}, invariant checks {InvariantChecks.CheckCount} in {InvariantChecks.CheckTime.TotalMilliseconds:F1} ms, violations {invariantViolations.Count}");
             }
         }
         catch (Exception e)
@@ -1145,10 +1110,10 @@ internal static class Program
                     last_day = day,
                     frames,
                     saves,
-                    reached_todos = todos,
+                    reached_todos = exceptionDiagnostics.Todos,
                     dropped_objects = DroppedObjects.Record(dropped),
-                    load_window_exceptions = loadWindowExceptions,
-                    gameplay_exceptions = runtimeErrors,
+                    load_window_exceptions = exceptionDiagnostics.LoadWindowExceptions,
+                    gameplay_exceptions = exceptionDiagnostics.RuntimeErrors,
                     invariant_checks = new
                     {
                         enabled = checksInvariants,
@@ -1168,25 +1133,7 @@ internal static class Program
             DelphiRandom.RandomTrace = null;
             DelphiRandom.SeedAssigned = null;
             DelphiRounding.TraceRound = null;
-            HeadlessHooks.DriveHumanSeats = false;
-            HeadlessHooks.SuppressAI = false;
-            HeadlessHooks.BeforeMove = null;
-            HeadlessHooks.BeforeAIPlayerProcess = null;
-            HeadlessHooks.BeforeSetGameOverStatus = null;
-            HeadlessHooks.BeforeStartLoadedMap = null;
-            HeadlessHooks.TryResumeLoadedMap = null;
-            HeadlessHooks.TacticalSelections = 0;
-            HeadlessHooks.TacticalExecutions = 0;
-            DelphiList<EngineObject>.TraceSort = null;
-            HeadlessHooks.ProcessCost = null;
-            HeadlessHooks.MoveLine = null;
-            HeadlessHooks.MoveSfxOpportunity = null;
-            HeadlessHooks.MoveSfxPlayed = null;
-            HeadlessHooks.AIActionProcessed = null;
-            HeadlessHooks.AIActionSeedDrawn = null;
-            HeadlessHooks.ActiveAIActionKind = 0;
-            HeadlessHooks.ActiveAIActionSeedBefore = 0;
-            HeadlessHooks.HeroEmerged = null;
+            ResetHooks();
             if (diagnosticAddHandler is not null)
             {
                 TokenExecutor.TokenEventAdded -= diagnosticAddHandler;
@@ -1195,6 +1142,41 @@ internal static class Program
             randomTrace?.Dispose();
         }
         return RunOutcome.Succeeds(complete, failed: error is not null || invariantViolations.Count != 0 || debugFailures.Count != 0, transfer: nextScenario is not null, droppedChildren: dropped.Count != 0) ? 0 : 1;
+    }
+
+    internal static void CheckOutput(string output)
+    {
+        string[] patterns = ["day-*.asg", "day-*.acg"];
+        if (patterns.Any(pattern => Directory.EnumerateFiles(output, searchPattern: pattern, enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Any()))
+        {
+            throw new IOException("output already contains day saves");
+        }
+    }
+
+    internal static void ResetHooks()
+    {
+        HeadlessHooks.DriveHumanSeats = false;
+        HeadlessHooks.SuppressAI = false;
+        HeadlessHooks.AfterNewDay = null;
+        HeadlessHooks.Tactical = false;
+        HeadlessHooks.TacticalBattles = 0;
+        HeadlessHooks.BeforeMove = null;
+        HeadlessHooks.BeforeAIPlayerProcess = null;
+        HeadlessHooks.BeforeSetGameOverStatus = null;
+        HeadlessHooks.BeforeStartLoadedMap = null;
+        HeadlessHooks.TryResumeLoadedMap = null;
+        HeadlessHooks.TacticalSelections = 0;
+        HeadlessHooks.TacticalExecutions = 0;
+        DelphiList<EngineObject>.TraceSort = null;
+        HeadlessHooks.ProcessCost = null;
+        HeadlessHooks.MoveLine = null;
+        HeadlessHooks.MoveSfxOpportunity = null;
+        HeadlessHooks.MoveSfxPlayed = null;
+        HeadlessHooks.AIActionProcessed = null;
+        HeadlessHooks.AIActionSeedDrawn = null;
+        HeadlessHooks.ActiveAIActionKind = 0;
+        HeadlessHooks.ActiveAIActionSeedBefore = 0;
+        HeadlessHooks.HeroEmerged = null;
     }
 
     private static int CountDefendersSeedSteps(int beforeSeed, int afterSeed)

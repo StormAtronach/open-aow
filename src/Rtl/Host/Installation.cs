@@ -20,6 +20,7 @@ public static class RtlHost
     public static ISettingsStore? Settings { get; set; }
     public static IDialogService? Dialogs { get; set; }
     public static IShellService? Shell { get; set; }
+    public static IClipboardService Clipboard { get; set; } = EmptyClipboard.Instance;
 
     public static ILoggerFactory GlobalLoggerFactory { get; set; } = NullLoggerFactory.Instance;
 
@@ -58,6 +59,7 @@ public static class RtlHost
         Dialogs = host.Dialogs;
         WritesOwnExtensions = host.WritesOwnExtensions;
         Shell = host.Shell;
+        Clipboard = host.Clipboard;
         LoggerFactory = host.LoggerFactory;
         Application.ExeName = host.ExecutableName;
         MessageHandler = message => host.Dialogs.Show(new(message, Caption: "", Flags: 0, DefaultResult: 1));

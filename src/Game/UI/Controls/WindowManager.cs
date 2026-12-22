@@ -4,6 +4,7 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.RtlHost;
 
 namespace Aow.Game.UI.Controls;
@@ -123,6 +124,20 @@ public sealed partial class WindowManager : UIComponent
         }
     }
 
+    internal static Rect[] MovedLeftMaskedRectangles(WindowControl window)
+    {
+        SizedRectangle old = window.BackRectangle;
+        // deviations.md section 97
+        int right = GateSwitches.EmulateOriginalBugs ? window.WinLeft + window.FrameRight : window.WinLeft + window.WinWidth - window.FrameRight;
+        int topFrame = GateSwitches.EmulateOriginalBugs ? window.FrameBottom : window.FrameTop;
+        return
+        [
+            new Rect(right, old.Top, old.Left + old.Width, old.Top + old.Height),
+            new Rect(old.Left, old.Top, old.Left + old.Width, old.Top + topFrame),
+            new Rect(old.Left, old.Top + topFrame, old.Left + old.Width, old.Top + old.Height),
+        ];
+    }
+
     // AOWWinManager.pas:239
     // { DrawSurface draws the screen into Surface: first it brings the windows up to date and adds the
     //   screen area that a hidden or moved window uncovered to the draw list (only the frame strips for a
@@ -171,19 +186,18 @@ public sealed partial class WindowManager : UIComponent
                             {
                                 if (c.Visible && IsDrawn && c.BackRectangle.Width > 0 && c.BackRectangle.Height > 0)
                                 {
-                                    // { the window moved: add the parts of its old place it no longer covers. For a
-                                    //                 masked window the strips are off (original bugs): the third strip of the left
-                                    //                 and right cases is everything below the top frame, and the right case starts
-                                    //                 at FWinLeft + FFrameRight }
+                                    // { the window moved: add the parts of its old place it no longer covers }
                                     if (c.BackRectangle.Left < c.WinLeft)
                                     {
                                         if (c.Masked)
                                         {
+                                            // deviations.md section 97
+                                            int topFrame = GateSwitches.EmulateOriginalBugs ? c.FrameBottom : c.FrameTop;
                                             r = new Rect(c.BackRectangle.Left, c.BackRectangle.Top, c.WinLeft + c.FrameLeft, c.BackRectangle.Top + c.BackRectangle.Height);
                                             AddDrawRectangle(ref r, sender: c);
-                                            r = new Rect(c.BackRectangle.Left, c.BackRectangle.Top, c.BackRectangle.Left + c.BackRectangle.Width, c.BackRectangle.Top + c.FrameBottom);
+                                            r = new Rect(c.BackRectangle.Left, c.BackRectangle.Top, c.BackRectangle.Left + c.BackRectangle.Width, c.BackRectangle.Top + topFrame);
                                             AddDrawRectangle(ref r, sender: c);
-                                            r = new Rect(c.BackRectangle.Left, c.BackRectangle.Top + c.FrameBottom, c.BackRectangle.Left + c.BackRectangle.Width, c.BackRectangle.Top + c.BackRectangle.Height);
+                                            r = new Rect(c.BackRectangle.Left, c.BackRectangle.Top + topFrame, c.BackRectangle.Left + c.BackRectangle.Width, c.BackRectangle.Top + c.BackRectangle.Height);
                                             AddDrawRectangle(ref r, sender: c);
                                         }
                                         else
@@ -215,12 +229,11 @@ public sealed partial class WindowManager : UIComponent
                                     {
                                         if (c.Masked)
                                         {
-                                            r = new Rect(c.WinLeft + c.FrameRight, c.BackRectangle.Top, c.BackRectangle.Left + c.BackRectangle.Width, c.BackRectangle.Top + c.BackRectangle.Height);
-                                            AddDrawRectangle(ref r, sender: c);
-                                            r = new Rect(c.BackRectangle.Left, c.BackRectangle.Top, c.BackRectangle.Left + c.BackRectangle.Width, c.BackRectangle.Top + c.FrameBottom);
-                                            AddDrawRectangle(ref r, sender: c);
-                                            r = new Rect(c.BackRectangle.Left, c.BackRectangle.Top + c.FrameBottom, c.BackRectangle.Left + c.BackRectangle.Width, c.BackRectangle.Top + c.BackRectangle.Height);
-                                            AddDrawRectangle(ref r, sender: c);
+                                            foreach (Rect uncovered in MovedLeftMaskedRectangles(c))
+                                            {
+                                                r = uncovered;
+                                                AddDrawRectangle(ref r, sender: c);
+                                            }
                                         }
                                         else
                                         {

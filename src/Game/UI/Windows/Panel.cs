@@ -4,6 +4,7 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.UI.Controls;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.RtlHost;
 
 namespace Aow.Game.UI.Windows;
@@ -316,8 +317,6 @@ public sealed partial class Panel : BaseWindow
     }
 
     // AoWPanel.pas:191
-    // { SetVisible: showing sets the back rectangle and marks the panel hidden (original bug: FHidden
-    //   set instead of cleared) }
     public override void SetVisible(bool value)
     {
         if (value != Visible)
@@ -334,9 +333,10 @@ public sealed partial class Panel : BaseWindow
                 if (!IsHidden)
                 {
                     BackRectangle = new SizedRectangle(WinLeft, WinTop, WinWidth, WinHeight);
-                    IsHidden = true;
                 }
 
+                // deviations.md section 96
+                IsHidden = GateSwitches.EmulateOriginalBugs;
                 RaiseShow();
             }
         }

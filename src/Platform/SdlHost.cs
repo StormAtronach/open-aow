@@ -57,6 +57,7 @@ public sealed class SdlHost : IRtlHost, IDisposable
     public ILoggerFactory LoggerFactory { get; }
     public IDialogService Dialogs { get; }
     public IShellService Shell { get; } = new SdlShell();
+    public IClipboardService Clipboard { get; } = new SdlClipboard();
     public SdlDisplayHost Display { get; }
     public string GameRoot { get; }
     public string ExecutableName => ((LayeredFileSystem)Files).ExpandPath(Path.Combine(GameRoot, "AoW.exe"));

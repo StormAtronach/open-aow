@@ -143,6 +143,16 @@ public sealed class Scanner(Component owner) : Control(owner)
         }
     }
 
+    internal void ResetSurfaces(PixelFormat pixelFormat)
+    {
+        if (_mapSurface is not null && _mapSurface.PixelFormatId != pixelFormat)
+        {
+            _objectSurface?.Dispose();
+            _mapSurface.Dispose();
+            _mapSurface = null;
+        }
+    }
+
     // Scanner.pas:445
     public override void Draw(LockedSurface lockedSurface)
     {
@@ -153,11 +163,7 @@ public sealed class Scanner(Component owner) : Control(owner)
             {
                 RaisePreDraw(surfDesc: lockedSurface);
 
-                if (_mapSurface is not null && _mapSurface.PixelFormatId != lockedSurface.PixelFormatId)
-                {
-                    _objectSurface?.Dispose();
-                    _mapSurface = null;
-                }
+                ResetSurfaces(lockedSurface.PixelFormatId);
 
                 if (_mapSurface is null)
                 {

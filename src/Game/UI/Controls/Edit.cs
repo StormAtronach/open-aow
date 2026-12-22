@@ -279,32 +279,11 @@ public sealed partial class Edit(Component? owner) : Control(owner)
                     break;
                 default:
                     int c = key;
-                    if (base.Text.Length < MaxChars || MaxChars == 0)
-                    {
-                        base.Text = Copy(base.Text, index: 1, count: FirstChar + _cursorPosition - 1) + Cp1252.Text((byte)c) + Copy(base.Text, index: FirstChar + _cursorPosition, count: base.Text.Length - _cursorPosition - FirstChar + 1);
-                        _cursorPosition += 1;
-                        _cursorPosition = _cursorPosition + FirstChar - 1;
-                        FirstChar = 1;
-                    }
-
+                    InsertText(Cp1252.Text((byte)c));
                     break;
             }
 
-            bool scroll = true;
-            if (scroll)
-            {
-                while (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length)) > WinWidth - (2 * BorderWidth) - 1)
-                {
-                    FirstChar += 1;
-                    _cursorPosition -= 1;
-                }
-
-                _shownChars = base.Text.Length - FirstChar + 1;
-                if (_cursorPosition < 0)
-                {
-                    _cursorPosition = 0;
-                }
-            }
+            ScrollAfterTyping();
 
             _blinkCount = 0;
             IsDrawn = false;
@@ -365,7 +344,40 @@ public sealed partial class Edit(Component? owner) : Control(owner)
     [Published]
     public int PassWordChar { get; set; }
 
-    // AoWEdit.pas:350. Clipboard integration has no host in this port.
+    private void InsertText(string text)
+    {
+        string accepted = "";
+        foreach (char c in text)
+        {
+            if (Cp1252.IsMapped(c) && Cp1252.Byte(c) >= 32 && (MaxChars == 0 || base.Text.Length + accepted.Length < MaxChars))
+            {
+                accepted += c;
+            }
+        }
+
+        if (accepted.Length == 0)
+        {
+            return;
+        }
+
+        base.Text = Copy(base.Text, index: 1, count: FirstChar + _cursorPosition - 1) + accepted + Copy(base.Text, index: FirstChar + _cursorPosition, count: base.Text.Length - _cursorPosition - FirstChar + 1);
+        _cursorPosition += accepted.Length + FirstChar - 1;
+        FirstChar = 1;
+    }
+
+    private void ScrollAfterTyping()
+    {
+        while (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length)) > WinWidth - (2 * BorderWidth) - 1)
+        {
+            FirstChar += 1;
+            _cursorPosition -= 1;
+        }
+
+        _shownChars = base.Text.Length - FirstChar + 1;
+        _cursorPosition = Math.Max(_cursorPosition, 0);
+    }
+
+    // AoWEdit.pas:350
     public override void CheckKeyDown(ref ushort key, ShiftStates shift)
     {
         Handled = Redraw;
@@ -388,13 +400,15 @@ public sealed partial class Edit(Component? owner) : Control(owner)
 
                 break;
             case 39:
-                if (_shownChars > _cursorPosition)
+                if (FirstChar + _cursorPosition <= base.Text.Length)
                 {
                     _cursorPosition++;
                 }
-                else if (FirstChar + _shownChars < base.Text.Length)
+
+                while (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: _cursorPosition)) > WinWidth - (2 * BorderWidth) - 1)
                 {
                     FirstChar++;
+                    _cursorPosition--;
                 }
 
                 break;
@@ -408,6 +422,12 @@ public sealed partial class Edit(Component? owner) : Control(owner)
                 }
                 break;
             default:
+                if (shift.Contains(ShiftStates.Ctrl) && key is 'V' or 'v')
+                {
+                    InsertText(Clipboard.Text);
+                    ScrollAfterTyping();
+                }
+
                 break;
         }
         _shownChars = base.Text.Length - FirstChar + 1;
