@@ -139,6 +139,80 @@ public sealed class PbemCheckEmailTests
         }
     }
 
+    // A refused delete stages the attachment once for the dialog opening. Three polls write the
+    // staged copy once, and ResetSearch plus a fourth poll write it a second time. The test runs
+    // on every platform through the refusing file service.
+    [PbemSendHostTests.PbemTurnFact]
+    public void ARefusedDeleteStagesTheAttachmentOnceUntilResetSearch()
+    {
+        using CheckEmail check = new(localAddress: null);
+        CountingFiles files = new(new RefusingFiles(RtlHost.Files, name: AttachmentName, refusesWriteOpen: false, refusesDelete: true));
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+
+        Assert.Equal(1, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+        Assert.Equal(0, check.Dialog.FoundEmailGamesList.Items.Count);
+
+        check.Dialog.ResetSearch();
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+
+        Assert.Equal(2, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+    }
+
+    // The move into EmailIn is refused and the write-back into the attachment folder lands.
+    // Three polls stage the attachment once, and ResetSearch plus a fourth poll stage it again.
+    [PbemSendHostTests.PbemTurnFact]
+    public void ARefusedMoveStagesTheAttachmentOnceUntilResetSearch()
+    {
+        using CheckEmail check = new(localAddress: null);
+        CountingFiles files = new(new RefusingMoveFiles(RtlHost.Files));
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+
+        Assert.Equal(1, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+        Assert.Equal(0, check.Dialog.FoundEmailGamesList.Items.Count);
+
+        check.Dialog.ResetSearch();
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+
+        Assert.Equal(2, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+    }
+
+    // A refused delete skips the attachment at its stamp. A changed file at the same name
+    // stages on the next poll, with no ResetSearch in between.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AChangedFileAtARefusedNameStagesOnTheNextPoll()
+    {
+        using CheckEmail check = new(localAddress: null);
+        CountingFiles files = new(new RefusingFiles(RtlHost.Files, name: AttachmentName, refusesWriteOpen: false, refusesDelete: true));
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(1, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+
+        File.WriteAllText(check.Attachment, contents: "not a turn file");
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+
+        Assert.Equal(2, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+    }
+
     // The rename of the staged copy fails, and the write-back of the original fails too. The
     // kept copy moves to a name staging never uses, and the message and the log name its host path.
     [PbemSendHostTests.PbemTurnFact]
@@ -550,6 +624,31 @@ public sealed class PbemCheckEmailTests
                 : base.Open(path, mode: mode);
 
         public override bool DeleteFile(string path) => !(refusesDelete && Names(path)) && base.DeleteFile(path);
+    }
+
+    // Counts the opens that write a staged copy in EmailIn.
+    private sealed class CountingFiles(IFileSystem inner) : DelegatingFileSystem(inner)
+    {
+        public int StagedWriteCount { get; private set; }
+
+        public override Stream Open(string path, FileOpenMode mode)
+        {
+            if (mode == FileOpenMode.Create && path.EndsWith(StagingSuffix, comparisonType: StringComparison.OrdinalIgnoreCase))
+            {
+                StagedWriteCount++;
+            }
+
+            return base.Open(path, mode: mode);
+        }
+    }
+
+    // A file service that refuses the move of the staged copy into EmailIn. The write-back
+    // into the attachment folder lands, as FileBoundary.Replace through this service does.
+    private sealed class RefusingMoveFiles(IFileSystem inner) : DelegatingFileSystem(inner)
+    {
+        public override bool ReplaceFile(string source, string target)
+            => !source.EndsWith(StagingSuffix, comparisonType: StringComparison.OrdinalIgnoreCase)
+                && base.ReplaceFile(source, target: target);
     }
 
     // The rename into EmailIn is refused, and so is the temporary the write-back creates next
