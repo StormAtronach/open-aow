@@ -11,8 +11,8 @@ namespace Aow.Game.Tests;
 /// <summary>
 /// Issue 577: Check E-mail moves real turn files (TPOP3Dlg.CheckAttachments, AoWPOP3Dlg.pas:87).
 /// Each case runs the installed game in an unattended session with the shape of the desktop
-/// host: the install reads, and the user directory is a temporary folder. The oracle's two-seat
-/// turn file lies in the attachment folder under the user directory. A move happens whole or not
+/// host: the install reads, and the user directory is a temporary folder. The play-by-email start
+/// in testdata/saves lies in the attachment folder under the user directory. A move happens whole or not
 /// at all: a file the game cannot open for writing, or cannot delete, stays where it is, and
 /// EmailIn and the list stay as they were at every later check.
 /// </summary>
@@ -44,10 +44,10 @@ public sealed class PbemCheckEmailTests
         AssertStaysTwice(check);
     }
 
-    // A file the game cannot open for writing: the read-only attribute on Windows, a read-only
-    // file mode on Linux and macOS. Where the process ignores file modes (root), the file service
-    // refuses the write open instead, which is the same answer the host gives everyone else.
-    [PbemSendHostTests.PbemTurnFact]
+    // A file the game cannot open for writing stays where it is, and a second check does not copy
+    // it. Windows uses the read-only attribute. Linux and macOS use a read-only file mode. A
+    // privileged process skips, because it ignores file modes.
+    [ReadOnlyTurnFileFact]
     public void AReadOnlyTurnFileStaysAndIsNotCopiedTwice()
     {
         using CheckEmail check = new(localAddress: null);
@@ -63,11 +63,7 @@ public sealed class PbemCheckEmailTests
 
         try
         {
-            if (CanOpenForWriting(file))
-            {
-                RtlHost.Files = new RefusingFiles(RtlHost.Files, name: AttachmentName, refusesWriteOpen: true, refusesDelete: false);
-            }
-
+            Assert.False(CanOpenForWriting(file), userMessage: "The read-only file did not refuse a write.");
             AssertStaysTwice(check);
         }
         finally
@@ -81,6 +77,15 @@ public sealed class PbemCheckEmailTests
                 File.SetUnixFileMode(file, mode: UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
             }
         }
+    }
+
+    // The file service refuses the write open. The file stays, and a second check does not copy it.
+    [PbemSendHostTests.PbemTurnFact]
+    public void ATurnFileTheFileServiceCannotOpenForWritingStaysAndIsNotCopiedTwice()
+    {
+        using CheckEmail check = new(localAddress: null);
+        RtlHost.Files = new RefusingFiles(RtlHost.Files, name: AttachmentName, refusesWriteOpen: true, refusesDelete: false);
+        AssertStaysTwice(check);
     }
 
     // Polling CheckAttachments while an attachment stays unreadable logs the fallback warning once
@@ -108,33 +113,52 @@ public sealed class PbemCheckEmailTests
         }
     }
 
-    // On Linux and macOS a folder without write permission refuses the delete of a file the game
-    // can open for writing. On Windows a folder's read-only attribute does not refuse a delete, so
-    // the file service refuses it, as it does where the process ignores file modes (root).
-    [PbemSendHostTests.PbemTurnFact]
+    // On Linux and macOS a folder without write permission refuses the delete of a turn file the
+    // game can open for writing. The file stays, and a second check does not copy it. There is no
+    // file-service fallback.
+    [UnixReadOnlyFolderFact]
     public void OnLinuxAndMacOSATurnFileInAReadOnlyFolderStaysAndIsNotCopiedTwice()
     {
         using CheckEmail check = new(localAddress: null);
         string folder = Path.GetDirectoryName(check.Attachment)!;
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(folder, mode: UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
-        }
-
+        SetDirectoryMode(folder, writable: false);
         try
         {
-            if (OperatingSystem.IsWindows() || CanCreateIn(folder))
-            {
-                RtlHost.Files = new RefusingFiles(RtlHost.Files, name: AttachmentName, refusesWriteOpen: false, refusesDelete: true);
-            }
-
+            Assert.False(CanCreateIn(folder), userMessage: "The read-only folder did not refuse creation.");
             AssertStaysTwice(check);
         }
         finally
         {
-            if (!OperatingSystem.IsWindows())
+            SetDirectoryMode(folder, writable: true);
+        }
+    }
+
+    // The file service refuses the delete. The file stays, and a second check does not copy it.
+    [PbemSendHostTests.PbemTurnFact]
+    public void ATurnFileWhoseDeleteTheFileServiceRefusesStaysAndIsNotCopiedTwice()
+    {
+        using CheckEmail check = new(localAddress: null);
+        RtlHost.Files = new RefusingFiles(RtlHost.Files, name: AttachmentName, refusesWriteOpen: false, refusesDelete: true);
+        AssertStaysTwice(check);
+    }
+
+    // Windows keeps the read-only attribute, which refuses a write. On Linux and macOS a
+    // privileged process has effective user id 0 and ignores file modes, so this fact skips there.
+    private sealed class ReadOnlyTurnFileFactAttribute : FactAttribute
+    {
+        public ReadOnlyTurnFileFactAttribute()
+        {
+            if (!OperatingSystem.IsWindows() && Environment.IsPrivilegedProcess)
             {
-                File.SetUnixFileMode(folder, mode: UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                Skip = "A privileged process ignores file modes, so a read-only file does not refuse a write.";
+            }
+            else if (ConfiguredPaths.ConfiguredFullGameRoot is null)
+            {
+                Skip = ConfiguredPaths.MissingGameRootEnvironmentMessage;
+            }
+            else if (TestData.MissingSaveMessage(TestData.PbemStartName) is { } missing)
+            {
+                Skip = missing;
             }
         }
     }
@@ -211,6 +235,49 @@ public sealed class PbemCheckEmailTests
         Assert.Equal(2, files.StagedWriteCount);
         Assert.True(File.Exists(check.Attachment));
         Assert.Empty(check.EmailInFiles());
+    }
+
+    // A folder's read-only attribute does not refuse a delete on Windows. On Linux and macOS,
+    // Environment.IsPrivilegedProcess is true when the effective user id is 0, and that process
+    // ignores file modes. Either case skips. The file-service delete test covers the refusal
+    // those hosts do not produce from a folder mode.
+    private sealed class UnixReadOnlyFolderFactAttribute : FactAttribute
+    {
+        public UnixReadOnlyFolderFactAttribute()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Skip = "A folder's read-only attribute does not refuse a delete on Windows.";
+            }
+            else if (Environment.IsPrivilegedProcess)
+            {
+                Skip = "A privileged process ignores file modes, so a read-only folder does not refuse a delete.";
+            }
+            else if (ConfiguredPaths.ConfiguredFullGameRoot is null)
+            {
+                Skip = ConfiguredPaths.MissingGameRootEnvironmentMessage;
+            }
+            else if (TestData.MissingSaveMessage(TestData.PbemStartName) is { } missing)
+            {
+                Skip = missing;
+            }
+        }
+    }
+
+    private static void SetDirectoryMode(string folder, bool writable)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
+        if (writable)
+        {
+            mode |= UnixFileMode.UserWrite;
+        }
+
+        File.SetUnixFileMode(folder, mode: mode);
     }
 
     // The rename of the staged copy fails, and the write-back of the original fails too. The

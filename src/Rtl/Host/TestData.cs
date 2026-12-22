@@ -1,16 +1,20 @@
 namespace Aow.Rtl.Host;
 
 /// <summary>
-/// Played saves and published custom maps of the original game. No installer ships them.
-/// They live in testdata of this repository. The repository root is the directory above
-/// this assembly that holds OpenAow.slnx, so every test project and the converter find the
-/// same files from any working directory.
+/// Played saves and published custom maps of the original game, and one play-by-email
+/// start written from an original-game save. No installer ships them. They live in testdata
+/// of this repository. The repository root is the directory above this assembly that holds
+/// OpenAow.slnx, so every test project and the converter find the same files from any
+/// working directory.
 /// </summary>
 public static class TestData
 {
     public const string RepositoryMarker = "OpenAow.slnx";
 
     public const string PlayedSaveName = "After the Fall.asg";
+
+    // Two human email seats on day 1. The other players are CPU.
+    public const string PbemStartName = "pbem.asg";
 
     public const string MissingRootMessage = "Test data is absent. The repository root is not above this program.";
 

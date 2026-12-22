@@ -509,7 +509,9 @@ file that row reads. The method names only a file every row reads.
 
 Dictionary tests name the `Dict` files they open, or the `Dict` directory when the case opens
 whichever dictionary the host needs. A test that loads a played save names that save under
-`testdata/saves`. `PersistCorpusTests` walks the shipped patterns and the four played saves.
+`testdata/saves`. The play-by-email tests read `testdata/saves/pbem.asg`, a play-by-email start
+with two human email seats on day 1 and the other players CPU, written from an original-game save.
+`PersistCorpusTests` walks the shipped patterns and the four played saves.
 The gate names `Release/Release.hss`, the directory `Scenario/Custom`,
 `Release/Unitres.pfs` and each of the four saves. The direct unit-resource
 read is `Release/Unitres.pfs`. A missing member of the game-set loop is
@@ -523,9 +525,11 @@ the test by name. The count runs when the game root directory exists, including 
 
 No installer ships the four played saves `After the Fall.asg`, `After the Fall 1.asg`,
 `After the Fall 2.asg` and `autosave.asg`. They live in `testdata/saves` and the tests read
-them from there. Saves and custom maps of the original game are allowed as test data. The
-game's graphics, sound and music and the original scenario, campaign and tutorial map files
-come only from the installed game.
+them from there. `testdata/saves/pbem.asg` is a play-by-email start: two human email seats on
+day 1, the other players CPU. It was written from an original-game save. The play-by-email
+tests read it from there on every platform. Saves and custom maps of the original game are
+allowed as test data. The game's graphics, sound and music and the original scenario,
+campaign and tutorial map files come only from the installed game.
 
 No installer ships the sixteen published custom maps in `testdata/maps`. The owner added
 them to the game folder on 2026-12-16. The tests read them from `testdata/maps`. `census.md` beside

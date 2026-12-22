@@ -9,7 +9,7 @@ namespace Aow.Game.Tests;
 
 /// <summary>
 /// Issue 577: the handover of a play by email turn to the next human seat, played through in the
-/// headless host. Each run loads the oracle's two-seat turn file as the local seat, ends the seat's
+/// headless host. Each run loads the play-by-email start in testdata/saves as the local seat, ends the seat's
 /// turn, and presses a button of the send dialog for the next seat
 /// (TPBEMPlayerControl.SendEmailGameCallBack, PlayerC.PAS:938). Exit (mode 2) ends the game.
 /// Manual (mode 1) saves the next seat's turn file to EmailOut and ends the game, and the next seat
@@ -193,10 +193,10 @@ public sealed class PbemSendHostTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Runs where the installed game and the oracle's PBEM turn file are present.</summary>
+    /// <summary>Runs where the installed game and the play-by-email start in testdata/saves are present.</summary>
     public sealed class PbemTurnFactAttribute : FactAttribute
     {
-        public static string TurnFile => Path.Combine(ConfiguredPaths.ConfiguredOracleRoot ?? "", "inputs", "pbem.asg");
+        public static string TurnFile => TestData.RequireSave(TestData.PbemStartName);
 
         public PbemTurnFactAttribute()
         {
@@ -204,9 +204,9 @@ public sealed class PbemSendHostTests(ITestOutputHelper output)
             {
                 Skip = ConfiguredPaths.MissingGameRootEnvironmentMessage;
             }
-            else if (!File.Exists(TurnFile))
+            else if (TestData.MissingSaveMessage(TestData.PbemStartName) is { } missing)
             {
-                Skip = $"The oracle's PBEM turn file is absent: {TurnFile}. Set {ConfiguredPaths.OracleRootVariable}.";
+                Skip = missing;
             }
         }
     }
