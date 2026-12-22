@@ -75,13 +75,12 @@ public sealed class PredictorStaleTargetTests
         Assert.Equal(attacker.Targets.Sum(target => target.CombatValue), actual: attacker.CombatValue);
     }
 
-    // The wall cache stores cpu id 0 in every row, so the stale scan removes every row or none. When it
-    // removes them all, the empty list resets the total and rebuilds it. The subtracted values never
-    // reach the result, with the switch off or on.
+    // deviations.md section 89. The corrected wall cache keeps its rows on a repeated update.
+    // Emulation stores cpu id 0, so this setup with no opponent 0 removes and rebuilds every row.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TheWallScanRemovesEveryRowAndRebuildsTheTotal(bool emulatesOriginalBugs)
+    public void TheWallScanKeepsRowsOrRebuildsThemUnderEmulation(bool emulatesOriginalBugs)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         using PredictorSetup setup = new();
@@ -90,12 +89,15 @@ public sealed class PredictorStaleTargetTests
 
         attacker.UpdateWallTargets();
         int firstWallCombatValue = attacker.WallCombatValue;
+        int firstWork = setup.Work;
         int[] firstRows = [.. attacker.WallTargets!.Select(target => target.CombatValue)];
         attacker.UpdateWallTargets();
 
         Assert.Equal(2, firstRows.Length);
         Assert.Equal(firstWallCombatValue, actual: attacker.WallCombatValue);
         Assert.Equal(firstRows, actual: attacker.WallTargets!.Select(target => target.CombatValue));
+        Assert.Equal(emulatesOriginalBugs ? [0, 0] : [setup.SecondOpponent.CpuId, setup.FirstOpponent.CpuId], attacker.WallTargets!.Select(target => target.CpuId));
+        Assert.Equal(emulatesOriginalBugs ? firstWork * 2 : firstWork, setup.Work);
     }
 
     private static PredictorTarget Row(CombatPredictorUnit unit, string row)
@@ -121,6 +123,8 @@ public sealed class PredictorStaleTargetTests
         public CombatPredictorUnit FirstOpponent { get; }
 
         public CombatPredictorUnit SecondOpponent { get; }
+
+        public int Work => _predictor.Work;
 
         public void Dispose()
         {

@@ -477,13 +477,14 @@ slid into it, and the removed row's value when it was the last row, as the origi
 
 The totals `CombatValue` and `WallCombatValue` have one reader, `CombatPredictor.Usefullness`, and
 it reads them on a unit it creates for the call, whose target lists start empty. No stale scan runs
-before that read. The wall rows all store cpu id 0, so the wall scan removes every row or none, and
-an empty list resets the total and rebuilds it. Neither difference reaches a result today. The fix
-keeps the cached totals right for a later reader.
+before that read. Before section 89, the wall rows all stored cpu id 0, so the wall scan removed
+every row or none, and an empty list reset the total and rebuilt it. Emulation retains that behavior.
+Neither difference reached a result in the oracle census. The fix keeps the cached totals right for
+a later reader.
 
 | layer | handling |
 |---|---|
-| product tests | `PredictorStaleTargetTests.TheStaleScanSubtractsTheRemovedRowOrUnderEmulationTheSlotAfterTheDelete` runs `UpdateTargets` over cached rows with stale rows first, last, two first, two last, and mixed, with the switch off and on. `AStaleScanThatRemovesEveryRowRebuildsTheTotal` removes every row, and the total is reset and rebuilt under both switch states. `TheWallScanRemovesEveryRowAndRebuildsTheTotal` pins the wall scan's rebuild under both switch states |
+| product tests | `PredictorStaleTargetTests.TheStaleScanSubtractsTheRemovedRowOrUnderEmulationTheSlotAfterTheDelete` runs `UpdateTargets` over cached rows with stale rows first, last, two first, two last, and mixed, with the switch off and on. `AStaleScanThatRemovesEveryRowRebuildsTheTotal` removes every row, and the total is reset and rebuilt under both switch states. `TheWallScanKeepsRowsOrRebuildsThemUnderEmulation` pins the wall scan's corrected cache and its emulated rebuild |
 | oracle, scenarios, frames | emulated. The hosts start with the switch. A census of the oracle layer (`check-k69eoq_9`, 14/14 traces equal) counted 286,750 stale target removals and 408,370 stale wall removals over its 58 host processes. Every one removed the last row, where both rules subtract the same value. Twelve of the fourteen scenarios reach that case, and `campaign_victory` and `campaign_heroes` remove no stale row. No compared run removes a row that another row slides into |
 | persistence | unaffected. The predictor is not saved |
 
@@ -1593,3 +1594,89 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `SelectionNoCurrentUnitTests` drives the real mouse dispatch. A Shift deselect and a plain click that selects the next unit, a Ctrl click on the only unit and a plain click that selects the next unit, a Ctrl click and a Shift deselect and a plain click that selects again, a destroyed group army whose survivor moves on M, a rectangle drag with one, two and three units or armies and a destination click that plots a path, the selection event sequences of the original for a plain click, a Shift add, a Ctrl click, a Shift remove and a rectangle in both selectors, road building from a selected builder army with two destination clicks that give the road order, road building with two armies or another army selected ending with the builder alone current, road building after a Shift add and a destroy, road building ending when a non-builder army becomes current or the builder troop leaves a living army, a ranged path calculation with pre-plotted points and obstacles and no current unit, a ranged path draw with no current unit, the only selected unit dying and a plain click that selects the next unit, and one of two selected units dying with the survivor current |
 | oracle, scenarios, frames | unaffected. Selection, capture and road mode are local view state between player inputs. Compared saves, token traces and frames record completed actions only, and none of them holds a selection between inputs |
 | persistence | unaffected. The change adds no stored state |
+
+## 89. Wall target rows keep the opponent cpu id (issue 513)
+
+**Original.** `TCombatPredictorUnit.UpdateWallTargets` stores cpu id 0 in every cached row (`CombatPredictor.pas` 119 and 138). The stale-row scan and the fill loop then disagree with the plain target cache. With an opponent whose id is 0, stale rows stay and every other opponent is appended again. Without that opponent, every row is removed and recomputed on every update. Duplicates reach `RoundTargets` and `IncomingCombatValue`.
+
+**Port.** With `GateSwitches.EmulateOriginalBugs` off, both wall-row construction paths store `u.CpuId`, as `UpdateTargets` already does. A repeated update keeps one row per opponent and adds no work. With the switch on, the rows store 0 and the original scan, duplication and work counts remain.
+
+| layer | handling |
+|---|---|
+| product tests | `CombatEstimateCacheTests.WallTargetRowsKeepTheirOpponentIdsAndDoNotDuplicate` covers an opponent with id 0 under both switch states. `PredictorStaleTargetTests.TheWallScanKeepsRowsOrRebuildsThemUnderEmulation` covers the rebuild without opponent 0 |
+| oracle, scenarios, frames | emulated. The hosts set the switch for comparison with native results, so these runs exercise the original cache behavior |
+| persistence | unaffected. Predictor caches are runtime state |
+
+## 90. Deleting a combat target returns its incoming wall value (issue 513)
+
+**Original.** `TCombatObject.AddTarget` adds wall combat value to `Target.FIncomingWallCombatValue`, but `DeleteTarget` subtracts only ordinary incoming combat value (`Combat.pas` 5479 and 5506). Dead, fled and side-changing attackers leave their wall value on defenders. `TCombatWall.GetTargetPriority` reads the leaked total.
+
+**Port.** With the switch off, `CombatObject.DeleteTarget` subtracts the reverse row's `WallCombatValue` before removing that row. The incoming total then equals the sum of `TargetedBy` after every add and delete. With the switch on, the subtraction is left out as in the original.
+
+| layer | handling |
+|---|---|
+| product tests | `CombatEstimateCacheTests.DeleteTargetReturnsItsIncomingWallValue` and `CombatObjectCachesEqualARebuildAfterAddsDeletesSideMovesAndDamage` check the totals and reverse rows |
+| oracle, scenarios, frames | emulated. Compared runs keep the original leaked total |
+| persistence | unaffected. Target caches are rebuilt at runtime |
+
+## 91. Predictor efficiency counts lost hit points (issue 514)
+
+**Original.** A surviving damaged unit adds `Round(ObtainValue * HitPoints / (InitialHitPoints * 2))` to its side's loss (`CombatPredictor.pas` 886 and 887). `HitPoints` is the amount left, so a nearly dead survivor contributes less loss than a slightly damaged one.
+
+**Port.** With the switch off, the loss numerator is `ObtainValue * (InitialHitPoints - HitPoints)`. With the switch on, the original integer multiplication and real division remain unchanged.
+
+`InitialHitPoints` comes from a signed-byte hit-point count times 100. A surviving damaged unit has positive hit points below that initial value, so the subtraction is nonnegative and bounded by `InitialHitPoints`. The corrected path converts the obtain value and the initial hit points to `double` before multiplication. Its numerator and denominator therefore have no 32-bit integer multiply. The rounded term has magnitude at most half the obtain value and fits `int`, including every stored obtain value. The existing accumulation of side losses is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `CombatEstimateCacheTests.EfficiencyCountsHitPointsLostRatherThanLeft` gives 55 under emulation and 500 with the correction for the same survivors |
+| oracle, scenarios, frames | emulated. Native comparisons retain the original loss term |
+| persistence | unaffected. Efficiency is a runtime cache |
+
+## 92. Target priority leaves the target-strength cache alone (issue 514)
+
+**Original.** `TCombatObject.GetTargetPriority` and `TFastBattleUnit.GetTargetPriority` store priority divided by the attacker count in `FTargetStrength` (`Combat.pas` 5548 to 5552 and `AIGroup.pas` 6973 and 6993). They do not set the strength-invalid flag. A strength read before a priority read therefore changes every later strength read until the next target change. Safety and flee estimates depend on call order.
+
+**Port.** With the switch off, neither priority implementation writes `TargetStrength`. The ordinary and fast-battle priority formulas are unchanged, so this correction adds no arithmetic. With the switch on, both write normalized priority into the strength cache as the original does.
+
+| layer | handling |
+|---|---|
+| product tests | `CombatEstimateCacheTests.BaseTargetPriorityDoesNotOverwriteTargetStrength` covers the base method. `TargetPriorityDoesNotOverwriteTargetStrength` covers the fast-battle override and its `CombatUnit` strength reader |
+| oracle, scenarios, frames | emulated. Compared runs keep the original call-order dependence |
+| persistence | unaffected. These are runtime caches |
+
+## 93. Defender melee estimates use defender damage types (issue 514)
+
+**Original.** `TMeleeRound.CalculateUnitStrikes` and `CalculateStrikes` evaluate both sides with `FAttackerDamageTypes` (`AoWAb.PAS` 1575 to 1579 and 1686 to 1690). A defender's retaliation estimate therefore uses the wrong immunities and protections. The real defensive strike already uses `FDefenderDamageTypes`.
+
+**Port.** With the switch off, each loop selects `_defenderDamageTypes` for a defender-side strike and `AttackerDamageTypes` otherwise. With the switch on, both loops use the attacker's types for every strike. Only type selection changes, so the damage arithmetic and its bounds are unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `CombatEstimateCacheTests.DefenderStrikesUseTheDefendersDamageTypes` covers troop and combat-object entry points. A fire-and-physical attacker with physical immunity against a physical defender produces a positive emulated estimate and zero corrected estimate |
+| oracle, scenarios, frames | emulated. Compared runs keep the original estimate |
+| persistence | unaffected. Melee rounds are runtime estimates |
+
+## 94. Predictor work is charged once (issue 514)
+
+**Original.** `TCombatPredictor.Execute` charges `FWork * 58` but never resets `FWork` (`CombatPredictor.pas` 461). Every later execution charges all earlier target evaluations again and consumes more of the AI time slice.
+
+**Port.** With the switch off, `Execute` captures the current work and resets `Work` before charging the captured value. The next execution charges only work done since that point, including zero for a fully cached repeated execution. With the switch on, the lifetime total is charged every time. The multiplication by 58 is unchanged, and `Work` remains a count of target evaluations accumulated between charges.
+
+| layer | handling |
+|---|---|
+| product tests | `CombatEstimateCacheTests.ExecuteChargesOnlyWorkDoneSinceThePreviousCharge` records charges 116 and 0 with the correction and 116 twice under emulation |
+| oracle, scenarios, frames | emulated. Compared runs retain the original process-time charges |
+| persistence | unaffected. Work and process time are runtime counters |
+
+## 95. Deleting a predictor unit subtracts its side strength (issue 513 cache audit)
+
+**Original.** `TCombatPredictor.DeleteUnit` adds the deleted unit's strength to every damage-type total (`CombatPredictor.pas` 479 to 481). The side totals then count that unit twice rather than removing it. This is the same asymmetric running-total class as section 90, found during the requested cache audit.
+
+**Port.** With the switch off, deletion subtracts each strength value that `AddUnit` added, and it reads strength only for a troop that is neither disposed nor retired. After pruning departed units, the predictor clears and rebuilds the affected side total from the remaining live troops, so no disposed troop is read. With the switch on, deletion adds the value and pruning leaves the old total as in the original. The strength arithmetic and its operands are unchanged apart from the sign of the same loaded value.
+
+| layer | handling |
+|---|---|
+| product tests | `CombatEstimateCacheTests.DeleteUnitSubtractsItsSideStrength` checks the remaining side total under both switch states. `PredictorCachesEqualARebuildAfterAddsDeletesAndRepeatedSetup` compares every damage-type total with a rebuild |
+| oracle, scenarios, frames | emulated. Compared runs retain the original addition |
+| persistence | unaffected. Predictor side strengths are runtime caches |

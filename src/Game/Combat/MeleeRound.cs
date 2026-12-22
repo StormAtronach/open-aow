@@ -7,6 +7,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat;
 
@@ -159,13 +160,14 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 strike.DamageBonus += 3;
             }
 
-            // { Original uses the attacker's damage types for both sides. }
+            // deviations.md section 93. The original uses the attacker's damage types for both sides.
+            DamageTypes damageTypes = !GateSwitches.EmulateOriginalBugs && side == CombatSideIndex.Defender ? _defenderDamageTypes : AttackerDamageTypes;
             int defense = target.GetDefense();
             int resistance = target.GetResistance();
             DamageTypes immunityTypes = target.GetImmunityTypes();
             DamageTypes protectionTypes = target.GetProtectionTypes();
             int damage = source.GetDamage();
-            int statisticsToDamageValue = StatisticsToDamageValue(source.GetAttack() + strike.AttackBonus, damage: damage + strike.DamageBonus, damageTypes: AttackerDamageTypes, defense, resistance, immunityTypes, protectionTypes);
+            int statisticsToDamageValue = StatisticsToDamageValue(source.GetAttack() + strike.AttackBonus, damage: damage + strike.DamageBonus, damageTypes: damageTypes, defense, resistance, immunityTypes, protectionTypes);
             strike.DamageValue = statisticsToDamageValue;
             switch (side)
             {
@@ -307,13 +309,14 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 strike.DamageBonus += 3;
             }
 
-            // { Original uses the attacker's damage types for both sides. }
+            // deviations.md section 93. The original uses the attacker's damage types for both sides.
+            DamageTypes damageTypes = !GateSwitches.EmulateOriginalBugs && side == CombatSideIndex.Defender ? _defenderDamageTypes : AttackerDamageTypes;
             int defense = target.GetDefense();
             int resistance = target.GetResistance();
             DamageTypes immunityTypes = target.GetImmunityTypes();
             DamageTypes protectionTypes = target.GetProtectionTypes();
             int damage = source.GetDamage();
-            int statisticsToDamageValue = StatisticsToDamageValue(source.GetAttack() + strike.AttackBonus, damage: damage + strike.DamageBonus, damageTypes: AttackerDamageTypes, defense, resistance, immunityTypes, protectionTypes);
+            int statisticsToDamageValue = StatisticsToDamageValue(source.GetAttack() + strike.AttackBonus, damage: damage + strike.DamageBonus, damageTypes: damageTypes, defense, resistance, immunityTypes, protectionTypes);
             strike.DamageValue = statisticsToDamageValue;
             switch (side)
             {

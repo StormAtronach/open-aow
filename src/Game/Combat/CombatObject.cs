@@ -10,6 +10,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
 
@@ -118,9 +119,12 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
             }
 
             TargetPriority = (count + 2) * TargetPriority;
-            int targetedByCount = TargetedBy.Count;
-            // { Original bug: the normalized priority is stored in FTargetStrength. }
-            TargetStrength = targetedByCount != 0 ? TargetPriority / targetedByCount : 0;
+            if (GateSwitches.EmulateOriginalBugs)
+            {
+                // deviations.md section 92. The original stores normalized priority in the strength cache.
+                int targetedByCount = TargetedBy.Count;
+                TargetStrength = targetedByCount != 0 ? TargetPriority / targetedByCount : 0;
+            }
 
             TargetPriorityInvalid = false;
         }
@@ -595,7 +599,12 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
             if (index != -1)
             {
                 target.IncomingCombatValue -= target.TargetedBy[index].CombatValue;
-                // { Original bug: FIncomingWallCombatValue is not decremented. }
+                if (!GateSwitches.EmulateOriginalBugs)
+                {
+                    target.IncomingWallCombatValue -= target.TargetedBy[index].WallCombatValue;
+                }
+
+                // deviations.md section 90. The original leaves the incoming wall total unchanged.
                 target.TargetedBy.RemoveAt(index);
                 if (combatValue > 0)
                 {

@@ -321,7 +321,14 @@ public sealed class CombatPredictor : IDisposable
             FinishCombat();
         }
 
-        Creator.GetEngine().StrategicMap.AIExecutor.UseProcessTime(Work * 58);
+        int work = Work;
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            // deviations.md section 94. Each charge starts a new work interval.
+            Work = 0;
+        }
+
+        Creator.GetEngine().StrategicMap.AIExecutor.UseProcessTime(work * 58);
         CombatResult result = (CombatResult)Result;
         Invalid = 0;
         return result;
@@ -344,14 +351,14 @@ public sealed class CombatPredictor : IDisposable
 
                 Sides[u.Side].Delete(j);
                 Sides[u.Side].UnitRemovedFlags[0] = 1;
-                // { Original adds strength when deleting a unit. }
                 if (!troop.IsDisposed && !troop.IsRetired)
                 {
                     for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
                     {
                         DamageType d = (DamageType)dOrdinal;
                         int strength = troop.GetStrength(d);
-                        Sides[u.Side].Strength[(int)d] += strength;
+                        // deviations.md section 95. The original adds strength when deleting a unit.
+                        Sides[u.Side].Strength[(int)d] += GateSwitches.EmulateOriginalBugs ? strength : -strength;
                     }
                 }
             }
@@ -367,6 +374,7 @@ public sealed class CombatPredictor : IDisposable
     // in the prediction is a bug, so the slot leaves with no strength read.
     internal void PruneDepartedUnits()
     {
+        int prunedSides = 0;
         for (int i = _allUnits.Count - 1; i >= 0; i--)
         {
             CombatPredictorUnit? unit = _allUnits.GetUnits(i);
@@ -399,6 +407,33 @@ public sealed class CombatPredictor : IDisposable
                 }
 
                 unit.Dispose();
+                prunedSides |= 1 << unit.Side;
+            }
+        }
+
+        if (!GateSwitches.EmulateOriginalBugs && prunedSides != 0)
+        {
+            DamageType[] damageTypes = Enum.GetValues<DamageType>();
+            for (int side = 0; side <= 1; side++)
+            {
+                if ((prunedSides & (1 << side)) == 0)
+                {
+                    continue;
+                }
+
+                // deviations.md section 95. Rebuild without reading a disposed troop.
+                Sides[side].Reset();
+                for (int i = Sides[side].Count - 1; i >= 0; i--)
+                {
+                    Troop? troop = Sides[side].GetUnits(i).Troop;
+                    if (troop is { IsDisposed: false, IsRetired: false })
+                    {
+                        foreach (DamageType damageType in damageTypes)
+                        {
+                            Sides[side].Strength[(int)damageType] += troop.GetStrength(damageType);
+                        }
+                    }
+                }
             }
         }
     }
@@ -699,7 +734,13 @@ public sealed class CombatPredictor : IDisposable
                         if (u.HitPoints < u.InitialHitPoints)
                         {
                             int obtainValue = u.Troop.GetObtainValue();
-                            lost[side] += Round((double)(obtainValue * u.HitPoints) / (u.InitialHitPoints * 2));
+                            // deviations.md section 91. The original counts hit points left as the loss.
+                            // The corrected numerator and denominator use floating point before multiplying, so their
+                            // integer operands cannot overflow. A surviving unit has 0 < HitPoints < InitialHitPoints.
+                            double loss = GateSwitches.EmulateOriginalBugs
+                                ? (double)(obtainValue * u.HitPoints) / (u.InitialHitPoints * 2)
+                                : (double)obtainValue * (u.InitialHitPoints - u.HitPoints) / ((double)u.InitialHitPoints * 2);
+                            lost[side] += Round(loss);
                         }
                     }
                 }
