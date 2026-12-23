@@ -111,12 +111,12 @@ public sealed class DiplomaticProposalTests
         1 => new OfferPeace(gold, mana),
         2 => new ProposeAlliance(gold, mana),
         3 => new SendMessage(),
-        4 => new Player.ThreatenToAttack(),
-        5 => new Player.MakeTribute(gold, mana),
+        4 => new ThreatenToAttack(),
+        5 => new MakeTribute(gold, mana),
         6 => new BreakAlliance(),
-        7 => new Player.ImpersonatedMessage(),
-        8 => new Player.SuggestAllianceBreak(gold, mana),
-        9 => new Player.SuggestWarDeclaration(gold, mana),
+        7 => new ImpersonatedMessage(),
+        8 => new SuggestAllianceBreak(gold, mana),
+        9 => new SuggestWarDeclaration(gold, mana),
         _ => new UnknownProposal(kind, gold, mana),
     };
 
@@ -365,12 +365,12 @@ public sealed class DiplomaticProposalTests
                 accepted: sourceSeated ? FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(ProposeAlliance.AllianceProposalText)) : Translate(ProposeAlliance.MadeAllianceText), otherwise: Translate(ProposeAlliance.AllianceProposalText)),
             1 => Answer(Translate(OfferPeace.PeaceOfferText), subject: Translate(OfferPeace.PeaceOfferText),
                 accepted: sourceSeated ? FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(OfferPeace.PeaceOfferText)) : Translate(GameTables.PeaceText), otherwise: ""),
-            5 => Answer(Translate(Player.MakeTribute.TributeText), subject: Translate(Player.MakeTribute.TributeText), accepted: FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(Player.MakeTribute.TributeText)), otherwise: ""),
-            9 => Answer(Translate(Player.SuggestWarDeclaration.DeclareWarSuggestionText), subject: Translate(GameText.DeclareWarText), accepted: FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(GameText.DeclareWarText)), otherwise: ""),
-            8 => Answer(Translate(Player.SuggestAllianceBreak.BreakAllianceSuggestionText), subject: Translate(GameText.BreakAllianceText), accepted: FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(GameText.BreakAllianceText)), otherwise: ""),
+            5 => Answer(Translate(MakeTribute.TributeText), subject: Translate(MakeTribute.TributeText), accepted: FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(MakeTribute.TributeText)), otherwise: ""),
+            9 => Answer(Translate(SuggestWarDeclaration.DeclareWarSuggestionText), subject: Translate(GameText.DeclareWarText), accepted: FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(GameText.DeclareWarText)), otherwise: ""),
+            8 => Answer(Translate(SuggestAllianceBreak.BreakAllianceSuggestionText), subject: Translate(GameText.BreakAllianceText), accepted: FormatText(DiplomaticProposal.AcceptedFormat, argument: Translate(GameText.BreakAllianceText)), otherwise: ""),
             6 => Translate(BreakAlliance.AllianceBrokenText),
             3 or 7 => Translate(GameText.MessageText),
-            4 => Translate(Player.ThreatenToAttack.ThreatText),
+            4 => Translate(ThreatenToAttack.ThreatText),
             _ => "TDiplomaticActionEventLog",
         };
     }
@@ -382,8 +382,8 @@ public sealed class DiplomaticProposalTests
         1 => AbilityRules.TranslateResourceString(EngineFixture.Engine, S: OfferPeace.OfferPeaceText),
         2 => AbilityRules.TranslateResourceString(EngineFixture.Engine, S: ProposeAlliance.ProposeAllianceText),
         3 => AbilityRules.TranslateResourceString(EngineFixture.Engine, S: SendMessage.SendMessageText),
-        4 => AbilityRules.TranslateResourceString(EngineFixture.Engine, S: Player.ThreatenToAttack.ThreatenToAttackText),
-        5 => AbilityRules.TranslateResourceString(EngineFixture.Engine, S: Player.MakeTribute.MakeTributeText),
+        4 => AbilityRules.TranslateResourceString(EngineFixture.Engine, S: ThreatenToAttack.ThreatenToAttackText),
+        5 => AbilityRules.TranslateResourceString(EngineFixture.Engine, S: MakeTribute.MakeTributeText),
         6 => AbilityRules.TranslateResourceString(EngineFixture.Engine, S: GameText.BreakAllianceText),
         _ => "",
     };
@@ -535,7 +535,7 @@ public sealed class DiplomaticProposalTests
                 checks += 5;
                 string error = "";
                 Assert.Equal(kind != 5, actual: proposal.CanSend(new DiplomaticAction(null) { Holder = EngineFixture.Engine, Proposal = proposal }, errorText: ref error));
-                Assert.Equal(kind == 5 ? AbilityRules.TranslateResourceString(EngineFixture.Engine, S: Player.MakeTribute.NoGoldManaSpecifiedText) : "", error);
+                Assert.Equal(kind == 5 ? AbilityRules.TranslateResourceString(EngineFixture.Engine, S: MakeTribute.NoGoldManaSpecifiedText) : "", error);
                 Assert.True(proposal.WithOffer(0, mana: 1).CanSend(new DiplomaticAction(null) { Holder = EngineFixture.Engine }, errorText: ref error));
                 checks += 2;
                 foreach (byte reaction in new byte[] { 0, 1, 2, 3, 4 })

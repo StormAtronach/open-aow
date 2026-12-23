@@ -453,7 +453,7 @@ public class CombatMap : GameMap
         SetCurrentPlayer(PlayerId.FromOriginal(Players.GetPlayers(CurrentCombatPlayer).Player));
         Combat.NewTurn((byte)CurrentCombatPlayer);
         UnitSelection.Unselect();
-        GetEngine().StrategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(CurrentPlayer));
+        GetEngine().StrategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(CurrentPlayer));
         if (Players.GetPlayers(CurrentCombatPlayer).Player == 0)
         {
             string ind = AbilityRules.TranslateResourceString(GetEngine(), S: s_independentsText);

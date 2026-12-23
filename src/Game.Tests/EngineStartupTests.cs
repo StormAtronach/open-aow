@@ -37,7 +37,7 @@ public sealed class EngineStartupTests
         "Aow.Game.Magic.Abilities.MultiLevelAbility.LevelCosts",
         "Aow.Game.Magic.Spells.SpellControl.RegisteredSpells",
         "Aow.Game.Net.PackageDataList._list",
-        "Aow.Game.Net.TokenExecutor.TacticalBattleList",
+        "Aow.Game.Net.TokenExecutor.TokenControls",
         "Aow.Game.Net.TokenManager._tokenControls",
         "Aow.Game.UI.Controls.Memo.ColorList",
         "Aow.Game.UI.Controls.MenuBar.Menus",

@@ -1070,12 +1070,12 @@ internal static class ClassRegistry
         DiplomaticProposal.Register(OfferPeace.Kind, static (gold, mana) => new OfferPeace(gold, mana));
         DiplomaticProposal.Register(ProposeAlliance.Kind, static (gold, mana) => new ProposeAlliance(gold, mana));
         DiplomaticProposal.Register(SendMessage.Kind, static (gold, mana) => new SendMessage());
-        DiplomaticProposal.Register(Player.ThreatenToAttack.Kind, static (gold, mana) => new Player.ThreatenToAttack());
-        DiplomaticProposal.Register(Player.MakeTribute.Kind, static (gold, mana) => new Player.MakeTribute(gold, mana));
+        DiplomaticProposal.Register(ThreatenToAttack.Kind, static (gold, mana) => new ThreatenToAttack());
+        DiplomaticProposal.Register(MakeTribute.Kind, static (gold, mana) => new MakeTribute(gold, mana));
         DiplomaticProposal.Register(BreakAlliance.Kind, static (gold, mana) => new BreakAlliance());
-        DiplomaticProposal.Register(Player.ImpersonatedMessage.Kind, static (gold, mana) => new Player.ImpersonatedMessage());
-        DiplomaticProposal.Register(Player.SuggestAllianceBreak.Kind, static (gold, mana) => new Player.SuggestAllianceBreak(gold, mana));
-        DiplomaticProposal.Register(Player.SuggestWarDeclaration.Kind, static (gold, mana) => new Player.SuggestWarDeclaration(gold, mana));
+        DiplomaticProposal.Register(ImpersonatedMessage.Kind, static (gold, mana) => new ImpersonatedMessage());
+        DiplomaticProposal.Register(SuggestAllianceBreak.Kind, static (gold, mana) => new SuggestAllianceBreak(gold, mana));
+        DiplomaticProposal.Register(SuggestWarDeclaration.Kind, static (gold, mana) => new SuggestWarDeclaration(gold, mana));
         // Issue 158: the typed token event list keeps the stored class id of TEReferenceNode. It is
         // registered last, so the compiler's names of the registrations above stay the same.
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new TokenEventReferenceList(owner));

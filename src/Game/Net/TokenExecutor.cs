@@ -10,17 +10,17 @@ using static Aow.Rtl.LegacyApplication;
 
 namespace Aow.Game.Net;
 
-// _activeTacticalBattle, _prefetchTacticalBattle, _activeTacticalBattleIndex, Events, TacticalBattleList, _tokenCounter, _round,
-// _executeCount, _state, EventsExecuted, TacticalBattleActivating, OnSyncError, OnGetSyncValue,
-// OnExecuteTokenEvent, _executing, _lockCount, SystemEvents, _holdTacticalBattle, TokenManager
+// _activeTokenControl, _prefetchTokenControl, _activeTokenControlIndex, Events, TokenControls, _tokenCounter, _round,
+// _executeCount, _state, EventsExecuted, TokenControlActivating, OnSyncError, OnGetSyncValue,
+// OnExecuteTokenEvent, _executing, _lockCount, SystemEvents, _holdTokenControl, TokenManager
 public sealed class TokenExecutor : IDisposable
 {
     internal TokenEventList Events { get; }
-    internal List<TokenControl> TacticalBattleList { get; }
+    internal List<TokenControl> TokenControls { get; }
 
     internal event EventHandler? EventsExecuted;
 
-    internal event EventHandler? TacticalBattleActivating;
+    internal event EventHandler? TokenControlActivating;
 
     private NotifyEvent<object>? _syncError;
 
@@ -175,7 +175,7 @@ public sealed class TokenExecutor : IDisposable
         TokenManager = manager;
         // A construction test passes no manager.
         Events = new TokenEventList(null) { Holder = manager?.Owner };
-        TacticalBattleList = [];
+        TokenControls = [];
         SystemEvents = new TokenEventList(null) { Holder = manager?.Owner };
     }
 
@@ -184,9 +184,9 @@ public sealed class TokenExecutor : IDisposable
     {
         Reset();
         Events?.Dispose();
-        TacticalBattleList?.Clear();
+        TokenControls?.Clear();
         EventsExecuted = null;
-        TacticalBattleActivating = null;
+        TokenControlActivating = null;
         SystemEvents?.Dispose();
     }
 
@@ -207,26 +207,26 @@ public sealed class TokenExecutor : IDisposable
     }
 
     // NetworkE.pas:1380
-    public TokenControl GetTacticalBattle(PlayerId? index) => TacticalBattleList[PlayerIdExtensions.ToOriginal(index)];
+    public TokenControl GetTokenControl(PlayerId? index) => TokenControls[PlayerIdExtensions.ToOriginal(index)];
 
     // NetworkE.pas:1385
-    public void AddTacticalBattle(TokenControl tacticalBattle) => TacticalBattleList.Add(tacticalBattle);
+    public void AddTokenControl(TokenControl tokenControl) => TokenControls.Add(tokenControl);
 
     // NetworkE.pas:1390
-    public void DeleteTacticalBattle(int index) => TacticalBattleList.RemoveAt(index);
+    public void DeleteTokenControl(int index) => TokenControls.RemoveAt(index);
 
     // NetworkE.pas:1395
-    public void RemoveTacticalBattle(TokenControl tacticalBattle) => TacticalBattleList.Remove(tacticalBattle);
+    public void RemoveTokenControl(TokenControl tokenControl) => TokenControls.Remove(tokenControl);
 
     // NetworkE.pas:1400
-    public void InsertTacticalBattle(int index, TokenControl tacticalBattle) => TacticalBattleList.Insert(index, item: tacticalBattle);
+    public void InsertTokenControl(int index, TokenControl tokenControl) => TokenControls.Insert(index, item: tokenControl);
 
     // NetworkE.pas:1405
     public void Reset()
     {
-        TacticalBattleList.Clear();
-        ActiveTacticalBattle = null;
-        ActiveTacticalBattleIndex = -1;
+        TokenControls.Clear();
+        ActiveTokenControl = null;
+        ActiveTokenControlIndex = -1;
         State = TokenExecutorStates.None;
         Round = 0;
         TokenCounter = 0;
@@ -281,53 +281,53 @@ public sealed class TokenExecutor : IDisposable
     public void Initialize(int index)
     {
         State = TokenExecutorStates.None;
-        if (index < TacticalBattleList.Count)
+        if (index < TokenControls.Count)
         {
-            ActiveTacticalBattle = TacticalBattleList[index];
-            ActiveTacticalBattleIndex = index;
+            ActiveTokenControl = TokenControls[index];
+            ActiveTokenControlIndex = index;
             Round = 0;
         }
     }
 
     // NetworkE.pas:1474
-    public void ActivateTacticalBattle(int index)
+    public void ActivateTokenControl(int index)
     {
-        ActiveTacticalBattle = TacticalBattleList[index];
-        ActiveTacticalBattle.Active = true;
-        ActiveTacticalBattleIndex = index;
-        EventHandler? handlers = TacticalBattleActivating;
-        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(TacticalBattleActivating));
+        ActiveTokenControl = TokenControls[index];
+        ActiveTokenControl.Active = true;
+        ActiveTokenControlIndex = index;
+        EventHandler? handlers = TokenControlActivating;
+        EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(TokenControlActivating));
         handlers?.Invoke(this, e: EventArgs.Empty);
         if (State.Contains(TokenExecutorStates.Executing))
         {
-            State |= TokenExecutorStates.TacticalBattleActivated;
+            State |= TokenExecutorStates.TokenControlActivated;
         }
     }
 
     // NetworkE.pas:1485
     // { The next active token control after the current one; a wrap starts the next round }
-    public void ActivateNextTacticalBattle()
+    public void ActivateNextTokenControl()
     {
         int n = 0;
         while (true)
         {
-            ActiveTacticalBattleIndex += 1;
+            ActiveTokenControlIndex += 1;
             n += 1;
-            if (TacticalBattleList.Count <= ActiveTacticalBattleIndex)
+            if (TokenControls.Count <= ActiveTokenControlIndex)
             {
-                ActiveTacticalBattleIndex = 0;
+                ActiveTokenControlIndex = 0;
                 Round += 1;
             }
 
-            if (TacticalBattleList[ActiveTacticalBattleIndex].Active || n > TacticalBattleList.Count)
+            if (TokenControls[ActiveTokenControlIndex].Active || n > TokenControls.Count)
             {
                 break;
             }
         }
 
-        if (TacticalBattleList[ActiveTacticalBattleIndex].Active)
+        if (TokenControls[ActiveTokenControlIndex].Active)
         {
-            ActivateTacticalBattle(ActiveTacticalBattleIndex);
+            ActivateTokenControl(ActiveTokenControlIndex);
         }
     }
 
@@ -389,24 +389,24 @@ public sealed class TokenExecutor : IDisposable
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
         }
 
-        if (ActiveTacticalBattle is not null && !ProcessSystemTokenEvents())
+        if (ActiveTokenControl is not null && !ProcessSystemTokenEvents())
         {
             int i = 0;
             bool prefetched = true;
             ExecuteResult r = ExecuteResult.Done;
-            while (_lockCount == 0 && prefetched && r == ExecuteResult.Done && i < TacticalBattleList.Count)
+            while (_lockCount == 0 && prefetched && r == ExecuteResult.Done && i < TokenControls.Count)
             {
                 if (!State.Contains(TokenExecutorStates.Executing))
                 {
                     State |= TokenExecutorStates.Prefetching;
                     Events.Clear();
-                    prefetched = ActiveTacticalBattle.PrefetchTokenEvents(this);
+                    prefetched = ActiveTokenControl.PrefetchTokenEvents(this);
                     State &= ~TokenExecutorStates.Prefetching;
                     if (prefetched)
                     {
                         State |= TokenExecutorStates.Executing;
-                        PrefetchTacticalBattle = ActiveTacticalBattle;
-                        ActiveTacticalBattle.TokenEventsPrefetched(this, Events);
+                        PrefetchTokenControl = ActiveTokenControl;
+                        ActiveTokenControl.TokenEventsPrefetched(this, Events);
                     }
                 }
 
@@ -429,13 +429,13 @@ public sealed class TokenExecutor : IDisposable
                         EventHandler? handlers = EventsExecuted;
                         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(EventsExecuted));
                         handlers?.Invoke(this, e: EventArgs.Empty);
-                        if (!HoldTacticalBattle && !State.Contains(TokenExecutorStates.TacticalBattleActivated))
+                        if (!HoldTokenControl && !State.Contains(TokenExecutorStates.TokenControlActivated))
                         {
-                            ActivateNextTacticalBattle();
+                            ActivateNextTokenControl();
                         }
 
-                        State &= ~TokenExecutorStates.TacticalBattleActivated;
-                        PrefetchTacticalBattle = null;
+                        State &= ~TokenExecutorStates.TokenControlActivated;
+                        PrefetchTokenControl = null;
                         i += 1;
                     }
                 }
@@ -452,14 +452,14 @@ public sealed class TokenExecutor : IDisposable
         }
     }
 
-    public TokenControl? ActiveTacticalBattle { get; private set; }
-    public TokenControl? PrefetchTacticalBattle { get; private set; }
-    public int ActiveTacticalBattleIndex { get; private set; }
+    public TokenControl? ActiveTokenControl { get; private set; }
+    public TokenControl? PrefetchTokenControl { get; private set; }
+    public int ActiveTokenControlIndex { get; private set; }
     public int TokenCounter { get; private set; }
     public int Round { get; private set; }
     public int ExecuteCount { get; internal set; }
     public TokenExecutorStates State { get; private set; }
-    public bool HoldTacticalBattle { get; set; }
+    public bool HoldTokenControl { get; set; }
     public bool Executing { get; private set; }
 
     public delegate void GetSyncValueEvent(out int Value);

@@ -422,7 +422,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
             ArmyHexSprite attackingSprite = Place(attackingPlayer, field: Map.MapContainer!.GetField(from.X, from.Y, from.MapLevel), units: [attacker]);
             DirectoryInfo user = Directory.CreateTempSubdirectory("openaow-f469-tcmap-");
             IFileSystem savedFiles = RtlHost.Files;
-            bool turnHold = Map.TokenManager!.TokenExecutor.HoldTacticalBattle;
+            bool turnHold = Map.TokenManager!.TokenExecutor.HoldTokenControl;
             try
             {
                 LayeredFileSystem layered = new(InstalledSave.Root, userDirectory: user.FullName);
@@ -446,14 +446,14 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                 int executionsBefore = HeadlessHooks.TacticalExecutions;
                 // Turn setup sets the hold. Clear it before the move. A refused tactical
                 // file does not set the hold, so the fact checks that it stays clear.
-                Map.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+                Map.TokenManager.TokenExecutor.HoldTokenControl = false;
                 FileLogRecord? previousFailure = FileBoundary.LastFailure;
                 Exception? error = Record.Exception(tokenEvent.ExecuteCombat);
                 // LastFailure is process state. This attack has a failure only when it creates a new record.
                 string failure = FileBoundary.LastFailure is { } record && !ReferenceEquals(record, previousFailure) ? record.Path + " " + record : "";
                 return new RefusedTacticalAttack(
                     error,
-                    Hold: Map.TokenManager.TokenExecutor.HoldTacticalBattle,
+                    Hold: Map.TokenManager.TokenExecutor.HoldTokenControl,
                     CityPlayer: city.Player ?? PlayerId.Independent,
                     Defender: defendingPlayer,
                     Failure: failure,
@@ -464,7 +464,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
             }
             finally
             {
-                Map.TokenManager!.TokenExecutor.HoldTacticalBattle = turnHold;
+                Map.TokenManager!.TokenExecutor.HoldTokenControl = turnHold;
                 RtlHost.Files = savedFiles;
                 user.Delete(recursive: true);
             }

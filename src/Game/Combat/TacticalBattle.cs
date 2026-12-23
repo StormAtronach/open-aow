@@ -172,7 +172,7 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
                     }
                     else
                     {
-                        GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = true;
+                        GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTokenControl = true;
                         StrategicMap strategicMap = GetEngine().StrategicMap;
                         bool condition = strategicMap.StartingGame || strategicMap.VisibleForPlayer(CombatData.Location.X, CombatData.Location.Y, CombatData.Location.MapLevel, player: strategicMap.SeatedPlayer);
                         combatMap.PlaySounds = condition;

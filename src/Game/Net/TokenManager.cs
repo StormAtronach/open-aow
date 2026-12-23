@@ -62,7 +62,7 @@ public sealed class TokenManager : IDisposable
             if (!condition)
             {
                 TokenControl? item = _tokenControls[PlayerIdExtensions.ToOriginal(player)];
-                condition = TokenExecutor.PrefetchTacticalBattle == item && TokenExecutor.State.Contains(TokenExecutorStates.Executing);
+                condition = TokenExecutor.PrefetchTokenControl == item && TokenExecutor.State.Contains(TokenExecutorStates.Executing);
             }
 
             return !condition;

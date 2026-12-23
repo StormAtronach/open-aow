@@ -27,7 +27,7 @@ type,BoolCodec,Aow.Formats.Original.BooleanCodec
 type,BoolNode,Aow.Formats.Tree.BooleanNode
 type,BoolRecordField,Aow.Formats.Tree.BooleanRecordField
 type,BreakAlliance,Aow.Game.Session.BreakAlliance
-type,BreakAllianceWithY,Aow.Game.Session.Player.SuggestAllianceBreak
+type,BreakAllianceWithY,Aow.Game.Session.SuggestAllianceBreak,Player.SuggestAllianceBreak
 type,ByteBuffer,Aow.Formats.Original.ByteBuffer
 type,Bytes,Aow.Rtl.Bytes
 type,BytesNode,Aow.Formats.Tree.BytesNode
@@ -68,7 +68,7 @@ type,Crc32,Aow.Formats.Original.Crc32
 type,CreatedObjectCodec,Aow.Formats.Original.CreatedObjectCodec
 type,DataCodec,Aow.Formats.Original.DataCodec
 type,DeclareWar,Aow.Game.Session.DeclareWar
-type,DeclareWarToY,Aow.Game.Session.Player.SuggestWarDeclaration
+type,DeclareWarToY,Aow.Game.Session.SuggestWarDeclaration,Player.SuggestWarDeclaration
 type,DecodeContext,Aow.Formats.Original.DecodeContext
 type,DefenseRequirementsQuery,Aow.Game.World.Structures.DefenseRequirementsQuery
 type,DetectedFormat,Aow.Formats.DetectedFormat
@@ -256,7 +256,7 @@ type,LongRec,Aow.Rtl.LongRec
 type,LookupTablesAccessor,Aow.Game.Draw.LookupBlendTableCollection100.LookupTablesAccessor
 type,Loot,Aow.Game.World.Structures.Loot
 type,MORsAccessor,Aow.Game.World.MapObjectResourceList.ResourcesAccessor
-type,MakeTribute,Aow.Game.Session.Player.MakeTribute
+type,MakeTribute,Aow.Game.Session.MakeTribute,Player.MakeTribute
 type,MapChangedNotification,Aow.Game.World.Map.MapChangedNotification
 type,MapFieldsCodec,Aow.Formats.Original.MapFieldsCodec
 type,MapLevelsAccessor,Aow.Game.World.Map.MapContainer.MapLevelsAccessor
@@ -383,7 +383,7 @@ type,SdlSampleData,Aow.Platform.SdlSampleData
 type,SdlShell,Aow.Platform.SdlHost.SdlShell
 type,SdlVerification,Aow.SdlVerification
 type,SendMessage,Aow.Game.Session.SendMessage
-type,SendMessageAsY,Aow.Game.Session.Player.ImpersonatedMessage
+type,SendMessageAsY,Aow.Game.Session.ImpersonatedMessage,Player.ImpersonatedMessage
 type,SetCodec,Aow.Formats.Original.SetCodec
 type,SetNode,Aow.Formats.Tree.SetNode
 type,SetRecordField,Aow.Formats.Tree.SetRecordField
@@ -1954,7 +1954,7 @@ type,TextProblem,Aow.Formats.Original.TextCodec.TextProblem
 type,TextSpan,Aow.Formats.TextSpan
 type,TfxHS,Aow.Game.Draw.BattleEffectSprite
 type,TfxType,Aow.Game.Combat.BattleEffectType
-type,ThreatenToAttack,Aow.Game.Session.Player.ThreatenToAttack
+type,ThreatenToAttack,Aow.Game.Session.ThreatenToAttack,Player.ThreatenToAttack
 type,TimedDisplay,Aow.PacingVerification.TimedDisplay
 type,TitleCaptions,Aow.Game.UI.Dialogs.TitleCaptions
 type,TmsAddressList,Aow.Game.Net.MailAddressList
@@ -2370,9 +2370,9 @@ type,PassiveAGC,Aow.Game.AI.Groups.PassiveAIGroupControl
 type,PasswordDlg,Aow.Game.UI.Dialogs.PasswordDialog
 type,PatrolAG,Aow.Game.AI.Groups.PatrolAIGroup
 type,PatrolAGC,Aow.Game.AI.Groups.PatrolAIGroupControl
-type,Player.BreakAllianceWithY,Aow.Game.Session.Player.SuggestAllianceBreak
-type,Player.DeclareWarToY,Aow.Game.Session.Player.SuggestWarDeclaration
-type,Player.SendMessageAsY,Aow.Game.Session.Player.ImpersonatedMessage
+type,Player.BreakAllianceWithY,Aow.Game.Session.SuggestAllianceBreak,Player.SuggestAllianceBreak
+type,Player.DeclareWarToY,Aow.Game.Session.SuggestWarDeclaration,Player.SuggestWarDeclaration
+type,Player.SendMessageAsY,Aow.Game.Session.ImpersonatedMessage,Player.ImpersonatedMessage
 type,PlayerMagicEventLog.PlayerMagicEventMode,Aow.Game.Events.PlayerMagicEventLog.EventMode
 type,PlugInControl,Aow.Engine.PluginControl
 type,PlugInMissingException,Aow.Engine.PluginMissingException
@@ -3527,7 +3527,7 @@ member,TTerrainCompareModeElement.cmSameOverlayType,Aow.Game.World.Map.TerrainCo
 member,TTerrainCompareModeElement.cmSameTerrainType,Aow.Game.World.Map.TerrainCompareModes.SameTerrainType
 member,TTokenExecuterState.tsExecuting,Aow.Game.Net.TokenExecutorStates.Executing
 member,TTokenExecuterState.tsPrefetching,Aow.Game.Net.TokenExecutorStates.Prefetching
-member,TTokenExecuterState.tsTCActivated,Aow.Game.Net.TokenExecutorStates.TacticalBattleActivated
+member,TTokenExecuterState.tsTCActivated,Aow.Game.Net.TokenExecutorStates.TokenControlActivated
 member,TTokenStep.tokDelayStrike,Aow.Game.Commands.CombatMoveTokenEvent.TokenStep.DelayStrike
 member,TTokenStep.tokEnd,Aow.Game.Commands.CombatMoveTokenEvent.TokenStep.End
 member,TTokenStep.tokEndStrike,Aow.Game.Commands.CombatMoveTokenEvent.TokenStep.EndStrike

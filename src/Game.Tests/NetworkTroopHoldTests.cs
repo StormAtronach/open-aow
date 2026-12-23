@@ -1273,7 +1273,7 @@ public sealed class NetworkTroopHoldTests
                 Map.Players.Update();
                 Map.CurrentPlayer = currentPlayer ?? (playMode == PlayMode.Simultaneous ? PlayerId.Independent : seatedPlayer);
                 Map.SeatedPlayer = seatedPlayer;
-                Map.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(Map.CurrentPlayer));
+                Map.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(Map.CurrentPlayer));
             }
             catch
             {

@@ -546,7 +546,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         Holder = holder;
         ItemControl = new ItemControl(null) { Holder = CreationHolder() };
         TokenManager = new TokenManager(GetEngine(), message: OnTokenManagerMessage);
-        TokenManager.TokenExecutor.TacticalBattleActivating += TokenControlActivatedEvent;
+        TokenManager.TokenExecutor.TokenControlActivating += TokenControlActivatedEvent;
         TokenManager.TokenExecutor.SetExecuteTokenEventHandler(OnExecuteTokenEvent);
         PlayerCommunicator = new PlayerCommunicator(null)
         {
@@ -2106,7 +2106,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     {
         if (CombatMap is null)
         {
-            int player = TokenManager.TokenExecutor.ActiveTacticalBattleIndex;
+            int player = TokenManager.TokenExecutor.ActiveTokenControlIndex;
             if (player != PlayerIdExtensions.ToOriginal(CurrentPlayer))
             {
                 CurrentPlayer = PlayerId.FromOriginal((sbyte)player);
@@ -2448,10 +2448,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 }
             }
 
-            strategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(player);
+            strategicMap.TokenManager.TokenExecutor.ActivateTokenControl(player);
             if (PlayMode == PlayMode.Simultaneous)
             {
-                GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+                GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTokenControl = false;
             }
         });
         teardown.Step("turn log", step: () =>

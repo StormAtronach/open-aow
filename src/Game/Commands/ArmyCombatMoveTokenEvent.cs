@@ -595,9 +595,9 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                 localStrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(player2)).ClearEvents();
             }
 
-            StrategicMap activateTacticalBattleStrategicMap = GetEngine().StrategicMap;
-            activateTacticalBattleStrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = true;
-            activateTacticalBattleStrategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(player2);
+            StrategicMap activateTokenControlStrategicMap = GetEngine().StrategicMap;
+            activateTokenControlStrategicMap.TokenManager.TokenExecutor.HoldTokenControl = true;
+            activateTokenControlStrategicMap.TokenManager.TokenExecutor.ActivateTokenControl(player2);
             if (PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == player2)
             {
                 request = RefCountedInitialization.Run(

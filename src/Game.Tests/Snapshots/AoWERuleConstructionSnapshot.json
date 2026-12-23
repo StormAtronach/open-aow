@@ -18903,8 +18903,8 @@
             "TokenManager.Owner": "$owner",
             "TokenManager.TokenExecutor": {
               "$type": "Aow.Game.Net.TokenExecutor",
-              "TokenExecutor.ActiveTacticalBattle": null,
-              "TokenExecutor.ActiveTacticalBattleIndex": 0,
+              "TokenExecutor.ActiveTokenControl": null,
+              "TokenExecutor.ActiveTokenControlIndex": 0,
               "TokenExecutor.Events": {
                 "$type": "Aow.Game.Net.TokenEventList",
                 "EngineObject.ConstructionHolder": null,
@@ -18925,8 +18925,8 @@
               ],
               "TokenExecutor.ExecuteCount": 0,
               "TokenExecutor.Executing": false,
-              "TokenExecutor.HoldTacticalBattle": false,
-              "TokenExecutor.PrefetchTacticalBattle": null,
+              "TokenExecutor.HoldTokenControl": false,
+              "TokenExecutor.PrefetchTokenControl": null,
               "TokenExecutor.Round": 0,
               "TokenExecutor.State": 0,
               "TokenExecutor.SystemEvents": {
@@ -18944,10 +18944,10 @@
                   }
                 }
               },
-              "TokenExecutor.TacticalBattleActivating": [
+              "TokenExecutor.TokenControlActivating": [
                 "Aow.Game.World.Map.StrategicMap.TokenControlActivatedEvent"
               ],
-              "TokenExecutor.TacticalBattleList": [],
+              "TokenExecutor.TokenControls": [],
               "TokenExecutor.TokenCounter": 0,
               "TokenExecutor.TokenManager": "$ref:$.MoveControl.Map.StrategicMap.TokenManager",
               "TokenExecutor._executeTokenEvent": [

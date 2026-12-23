@@ -108,7 +108,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
     public override void Setup()
     {
         base.Setup();
-        GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+        GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTokenControl = false;
     }
 
     // PlayerC.PAS:1364
@@ -131,8 +131,8 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
         GetEngine().StrategicMap.NotifySeatedPlayerChanged();
         AssertSeatedLocalHuman();
         GetEngine().StrategicMap.ResetSeatedPlayerView();
-        StrategicMap activateTacticalBattleStrategicMap = GetEngine().StrategicMap;
-        activateTacticalBattleStrategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(activateTacticalBattleStrategicMap.CurrentPlayer));
+        StrategicMap activateTokenControlStrategicMap = GetEngine().StrategicMap;
+        activateTokenControlStrategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(activateTokenControlStrategicMap.CurrentPlayer));
         NewTurnEventLog log = RefCountedInitialization.Run(
             () => new NewTurnEventLog(null, holder: CreationHolder()),
             initialize: built =>
@@ -193,7 +193,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
         base.SetPlayerGameOverStatus(player, status);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.Players.GetPlayers(player).Status = PlayerStatus.Terminated;
-        strategicMap.TokenManager.TokenExecutor.GetTacticalBattle(player).Active = false;
+        strategicMap.TokenManager.TokenExecutor.GetTokenControl(player).Active = false;
         strategicMap.Players.Update();
         strategicMap.TriggerPlayerTerminatedEvent(player);
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
@@ -308,7 +308,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
             }
         }
 
-        getPlayersStrategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(getPlayersStrategicMap.CurrentPlayer));
+        getPlayersStrategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(getPlayersStrategicMap.CurrentPlayer));
         NewTurnEventLog log = RefCountedInitialization.Run(
             () => new NewTurnEventLog(null, holder: CreationHolder()),
             initialize: built =>

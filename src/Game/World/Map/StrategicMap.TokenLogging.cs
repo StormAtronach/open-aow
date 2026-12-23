@@ -102,7 +102,7 @@ public sealed partial class StrategicMap
         if (TokenEventLogging && TokenManager.TokenExecutor.ExecuteCount == 0)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            WriteTokenLog($"{token.GetType().Name} (P:{TokenManager.TokenExecutor.ActiveTacticalBattleIndex.ToString(CultureInfo.InvariantCulture)}/T:{token.TokenCounter.ToString(CultureInfo.InvariantCulture)}/S:{DefendersSeed.ToString(CultureInfo.InvariantCulture)}/D:{strategicMap.Day.ToString(CultureInfo.InvariantCulture)}/AIPC:{strategicMap.AIExecutor.ProcessCycles.ToString(CultureInfo.InvariantCulture)}", flush: true);
+            WriteTokenLog($"{token.GetType().Name} (P:{TokenManager.TokenExecutor.ActiveTokenControlIndex.ToString(CultureInfo.InvariantCulture)}/T:{token.TokenCounter.ToString(CultureInfo.InvariantCulture)}/S:{DefendersSeed.ToString(CultureInfo.InvariantCulture)}/D:{strategicMap.Day.ToString(CultureInfo.InvariantCulture)}/AIPC:{strategicMap.AIExecutor.ProcessCycles.ToString(CultureInfo.InvariantCulture)}", flush: true);
         }
     }
 

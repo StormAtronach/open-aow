@@ -457,7 +457,7 @@ public sealed class TokenRecorder : IDisposable
                 Round = _executor.Round,
                 Day = _map.Day,
                 // The batch of a token control executes in the executing state. A system event does not.
-                Seat = _executor.State.Contains(TokenExecutorStates.Executing) ? _executor.PrefetchTacticalBattle?.Player : null,
+                Seat = _executor.State.Contains(TokenExecutorStates.Executing) ? _executor.PrefetchTokenControl?.Player : null,
                 IsInput = added is not null,
                 Order = _executionsBegun,
             };

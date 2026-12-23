@@ -300,9 +300,9 @@ public sealed class MapNetSoundConstructionTests
                 case TokenExecutor executor:
                     Assert.Equal(0, executor.Events.Count);
                     Assert.Equal(0, executor.SystemEvents.Count);
-                    Assert.Empty(executor.TacticalBattleList);
+                    Assert.Empty(executor.TokenControls);
                     Assert.Equal(0, EventHandlers.Count(executor, eventName: nameof(TokenExecutor.EventsExecuted)));
-                    Assert.Equal(0, EventHandlers.Count(executor, eventName: nameof(TokenExecutor.TacticalBattleActivating)));
+                    Assert.Equal(0, EventHandlers.Count(executor, eventName: nameof(TokenExecutor.TokenControlActivating)));
                     break;
                 case TokenManager manager:
                     Assert.Null(manager.Owner);
@@ -353,10 +353,10 @@ public sealed class MapNetSoundConstructionTests
     {
         using TokenManager manager = new(null);
         TokenControl control = new(manager, player: PlayerId.Player7);
-        Assert.Same(control, manager.TokenExecutor.TacticalBattleList[0]);
-        _ = Assert.Single(manager.TokenExecutor.TacticalBattleList);
+        Assert.Same(control, manager.TokenExecutor.TokenControls[0]);
+        _ = Assert.Single(manager.TokenExecutor.TokenControls);
         control.Dispose();
-        Assert.Empty(manager.TokenExecutor.TacticalBattleList);
+        Assert.Empty(manager.TokenExecutor.TokenControls);
     }
 
     [Fact]

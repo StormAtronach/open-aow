@@ -29,7 +29,7 @@ public class SaveGameTokenEvent(CustomNode? owner) : TokenEvent(owner)
     public override ExecuteResult Execute(TokenExecutor tokenEvent)
     {
         _ = base.Execute(tokenEvent);
-        if (PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == tokenEvent.ActiveTacticalBattleIndex)
+        if (PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == tokenEvent.ActiveTokenControlIndex)
         {
             if (tokenEvent.ExecuteCount == 0)
             {

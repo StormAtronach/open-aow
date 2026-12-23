@@ -28,7 +28,7 @@ public class CombatFlowControlTokenEvent(CustomNode owner) : TokenEvent(owner)
     {
         if (Mode.Contains(CombatFlowControlModes.SetAutoSwitch))
         {
-            GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = false;
+            GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTokenControl = false;
         }
 
         if (Mode.Contains(CombatFlowControlModes.LockAIExecutor))
@@ -43,7 +43,7 @@ public class CombatFlowControlTokenEvent(CustomNode owner) : TokenEvent(owner)
 
         if (Mode.Contains(CombatFlowControlModes.ActivateTacticalBattle))
         {
-            GetEngine().StrategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(Player);
+            GetEngine().StrategicMap.TokenManager.TokenExecutor.ActivateTokenControl(Player);
         }
 
         if (Mode.Contains(CombatFlowControlModes.EnableTurnTimer))
