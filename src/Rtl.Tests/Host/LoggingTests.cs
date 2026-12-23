@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Reflection;
 using Aow.Platform.Logging;
 using Microsoft.Extensions.Logging;
 
@@ -54,7 +55,6 @@ public sealed class LoggingTests
             Assert.Equal(Path.GetFullPath(tests), settings.Directory);
             Assert.Equal(3, settings.RetainedFileCount);
             _ = Directory.CreateDirectory(tests);
-            File.WriteAllText(Path.Combine(tests, "openaow.4.log"), contents: "stale");
             for (int run = 0; run < 5; run++)
             {
                 using FileLoggerProvider provider = new(settings);
@@ -62,7 +62,6 @@ public sealed class LoggingTests
             }
 
             Assert.Equal(4, Directory.GetFiles(tests, searchPattern: "openaow*.log").Length);
-            Assert.False(File.Exists(Path.Combine(tests, "openaow.4.log")));
             Assert.False(Directory.Exists(playtest));
         }
         finally
@@ -167,7 +166,7 @@ public sealed class LoggingTests
                 // A held log is locked on Windows, so the provider takes the process file
                 // and the held file stays in place.
                 Assert.NotEqual(current, provider.FilePath);
-                Assert.Equal(Path.Combine(root, $"openaow.{Environment.ProcessId}.log"), provider.FilePath);
+                Assert.StartsWith("openaow.pid.", Path.GetFileName(provider.FilePath));
                 Assert.False(File.Exists(Path.Combine(root, "openaow.1.log")));
             }
             else
@@ -187,6 +186,102 @@ public sealed class LoggingTests
         }
         finally
         {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void ASecondProviderDoesNotRollTheLiveLogOnAnyPlatform()
+    {
+        string root = TemporaryDirectory();
+        try
+        {
+            FileLoggerProvider first = new(new(root, RetainedFileCount: 10));
+            try
+            {
+                ILogger firstLogger = first.CreateLogger("First");
+                HostLog.Information(firstLogger, text: "first-before");
+                Assert.True(File.Exists(Path.Combine(root, "openaow.lock")));
+                using FileLoggerProvider second = new(new(root, RetainedFileCount: 10));
+                Assert.StartsWith("openaow.pid.", Path.GetFileName(second.FilePath));
+                Assert.False(File.Exists(Path.Combine(root, "openaow.1.log")));
+                HostLog.Information(second.CreateLogger("Second"), text: "second-entry");
+                HostLog.Information(firstLogger, text: "first-after");
+                Assert.Contains("first-before", ReadLive(first.FilePath));
+                Assert.Contains("first-after", ReadLive(first.FilePath));
+                Assert.DoesNotContain("second-entry", ReadLive(first.FilePath));
+                Assert.Contains("second-entry", ReadLive(second.FilePath));
+            }
+            finally
+            {
+                first.Dispose();
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void AThirdProviderKeepsTheSecondProvidersLiveLog()
+    {
+        string root = TemporaryDirectory();
+        FileLoggerProvider? second = null;
+        try
+        {
+            string stale = Path.Combine(root, $"openaow.{int.MaxValue}.log");
+            _ = Directory.CreateDirectory(root);
+            File.WriteAllText(stale, contents: "stale");
+            FileLoggerProvider first = new(new(root, RetainedFileCount: 10));
+            second = new(new(root, RetainedFileCount: 10));
+            ILogger secondLogger = second.CreateLogger("Second");
+            HostLog.Information(secondLogger, text: "second-before-third");
+            first.Dispose();
+            using FileLoggerProvider third = new(new(root, RetainedFileCount: 10));
+            Assert.Equal(Path.Combine(root, "openaow.log"), third.FilePath);
+            HostLog.Information(secondLogger, text: "second-after-third");
+            HostLog.Information(third.CreateLogger("Third"), text: "third");
+
+            Assert.Contains("second-before-third", ReadLive(second.FilePath));
+            Assert.Contains("second-after-third", ReadLive(second.FilePath));
+            Assert.Contains("third", ReadLive(third.FilePath));
+            Assert.DoesNotContain("second-after-third", ReadLive(third.FilePath));
+            Assert.False(File.Exists(stale));
+            second.Dispose();
+            second = null;
+        }
+        finally
+        {
+            second?.Dispose();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void ALockImportFailureClosesTheLockAndUsesAUniqueFallback()
+    {
+        string root = TemporaryDirectory();
+        PropertyInfo? failure = typeof(FileLoggerProvider).GetProperty("FailLockForTests", bindingAttr: BindingFlags.Static | BindingFlags.NonPublic);
+        try
+        {
+            failure?.SetValue(null, value: true);
+            using FileLoggerProvider provider = new(new(root, RetainedFileCount: 10));
+            Assert.StartsWith("openaow.pid.", Path.GetFileName(provider.FilePath));
+            Assert.False(File.Exists(Path.Combine(root, "openaow.log")));
+        }
+        finally
+        {
+            failure?.SetValue(null, value: false);
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);
@@ -226,6 +321,13 @@ public sealed class LoggingTests
     }
 
     private static string TemporaryDirectory() => Path.Combine(AppContext.BaseDirectory, "log-tests", Guid.NewGuid().ToString("N"));
+
+    private static string ReadLive(string path)
+    {
+        using FileStream stream = new(path, mode: FileMode.Open, access: FileAccess.Read, share: FileShare.ReadWrite);
+        using StreamReader reader = new(stream);
+        return reader.ReadToEnd();
+    }
 
     private sealed class CollectingLoggerFactory : ILoggerFactory
     {

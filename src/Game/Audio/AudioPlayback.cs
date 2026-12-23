@@ -99,14 +99,14 @@ public static class AudioPlayback
             if (ext == ".IT")
             {
                 _ = stream.Seek(4, origin: SeekOrigin.Begin);
-                stream.ReadExactly(title);
+                _ = stream.Read(title);
                 return StrPasBuffer(title);
             }
             else
             {
                 if (ext == ".S3M")
                 {
-                    stream.ReadExactly(title);
+                    _ = stream.Read(title);
                     return StrPasBuffer(title);
                 }
                 else

@@ -22,10 +22,11 @@ public sealed record WaveData(int SampleRate, int Channels, float[] Samples)
         }
 
         long end = 8L + BinaryPrimitives.ReadUInt32LittleEndian(bytes[4..]);
-        if (end > bytes.Length || end < 12)
+        if (end < 12)
         {
             throw new InvalidDataException("Truncated RIFF data.");
         }
+        end = Math.Min(end, bytes.Length);
 
         WaveFormat format = default;
         bool haveFormat = false, haveData = false;
@@ -34,10 +35,16 @@ public sealed record WaveData(int SampleRate, int Channels, float[] Samples)
         {
             int at = checked((int)offset);
             uint length = BinaryPrimitives.ReadUInt32LittleEndian(bytes[(at + 4)..]);
+            bool isData = bytes.Slice(at, length: 4).SequenceEqual("data"u8);
             long next = offset + 8 + length;
             if (next > end)
             {
-                throw new InvalidDataException("Truncated WAVE chunk.");
+                if (!isData || length != uint.MaxValue)
+                {
+                    throw new InvalidDataException("Truncated WAVE chunk.");
+                }
+                length = (uint)(bytes.Length - at - 8);
+                next = offset + 8 + length;
             }
 
             ReadOnlySpan<byte> chunk = bytes.Slice(at + 8, length: checked((int)length));
@@ -51,7 +58,7 @@ public sealed record WaveData(int SampleRate, int Channels, float[] Samples)
                 format = WaveFormat.Read(chunk);
                 haveFormat = true;
             }
-            else if (bytes.Slice(at, length: 4).SequenceEqual("data"u8))
+            else if (isData)
             {
                 data = chunk;
                 haveData = true;

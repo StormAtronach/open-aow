@@ -165,9 +165,9 @@ public sealed class ControlsReview533Tests
     [Fact]
     public void CommandVIsThePasteShortcutOnMacOS()
     {
-        Assert.True(InputMapper.IsCommandV('V', modifiers: 1_024, macOS: true));
-        Assert.False(InputMapper.IsCommandV('V', modifiers: 1_024, macOS: false));
-        Assert.False(InputMapper.IsCommandV('X', modifiers: 1_024, macOS: true));
+        Assert.True(InputMapper.IsCommandV('V', scancode: 25, modifiers: 1_024, macOS: true));
+        Assert.False(InputMapper.IsCommandV('V', scancode: 25, modifiers: 1_024, macOS: false));
+        Assert.False(InputMapper.IsCommandV('X', scancode: 24, modifiers: 1_024, macOS: true));
     }
 
     [Fact]

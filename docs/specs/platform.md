@@ -269,7 +269,12 @@ for it.
    (`SdlHost.DefaultUserDirectory`). `--user-data <dir>` picks another user directory, and
    `--single-directory <dir>` puts both layers on one directory, which is how the oracle runs
    reproduce the original's layout (`testing.md`). The Headless host layers the game root under
-   the run directory.
+   the run directory. A desktop host also opens an explicitly named host file or directory outside
+   both layers for reading. This covers a command-line save and the Root Directory and Startup
+   Directory settings, including relative reads after SetCurrentDirectory. A relative command-line
+   save first resolves against the process working directory. Reading beside the named outside
+   folder, dot-dot included, stays read-only. Every mutation of that external path is refused. The
+   attachment folder stays inside the user directory because Check E-mail deletes each source attachment.
 2. Case-insensitive names, both separators. The source spells `Int\`, `INT\`, `Sfx\`, `Sfx\`,
    `IMAGES\SCENES\INTRO.AVI` against an install that has `Images\Scenes\Intro.avi`. The service
    resolves each path component live. Two names that differ only in case have one winner, the
@@ -323,18 +328,26 @@ for it.
    interface; the listing and the case-insensitive lookup come from the archive's central directory.
 7. Diagnostic logs. `openaow.log` is the current run. Creating a host factory at every game start
    shifts the previous current file to `openaow.1.log`, increments the older numbered files and
-   deletes the file beyond the kept count. The default count is 10 numbered files. The desktop
+   deletes the file beyond the kept count. The factory holds an advisory lock on `openaow.lock`
+   while it owns the current file. A second factory that cannot take that lock skips rollover and
+   uses a unique `openaow.pid.<pid>.<guid>.log`. Rollover touches only its numbered names. The main
+   lock holder removes a process log only after its owner has exited, which also releases its lock.
+   A network drive that does not carry `flock` between machines is outside this guarantee. The
+   process-log cleanup has that same limit. The operating system releases the lock when the owner
+   closes it or exits, including a crash. The
+   default count is 10 numbered files. The desktop
    directory defaults to the user data directory and the headless directory to its run directory.
    `FileLoggerSettings.Directory` and `RetainedFileCount` configure these values in code.
    `OPENAOW_LOG_DIRECTORY` overrides the directory and `OPENAOW_LOG_RETAINED_COUNT` overrides the
    count, which ranges from 0 to 100. An invalid value keeps its default and logs an Error. A
    directory or file that cannot be opened leaves console-only logging. A locked current log skips
-   rollover and uses `openaow.<pid>.log` for that process. Test, fixture and tool hosts ignore both
+   rollover and uses the unique process form for that process. Test, fixture and tool hosts ignore both
    environment overrides and give the file provider a separate test directory, never the playtest
    directory. The next playtest build's `play.cmd` has no `last-run.log` redirection because console
    and file logging are both active without shell redirection.
-8. A name the host file system refuses, and a drive letter other than the virtual drive, is a
-   missing file for every query. `FileExists` and `DirectoryExists` return false. `GetAttributes`
+8. A name the host file system refuses is a missing file for every query. An explicitly named
+   external host path instead follows the read-only input rule of point 1. `FileExists` and
+   `DirectoryExists` return false for a refused name. `GetAttributes`
    returns -1. `LastWriteTime` returns null. `Enumerate` and `FindEntries` return an empty listing.
    `Layer` returns `none`. `SetCurrentDirectory` returns false and leaves the current directory. A
    read of that name, `ShareDenyWrite` included, throws `FileNotFoundException` whose text is

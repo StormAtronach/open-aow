@@ -723,14 +723,19 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         OnThread();
         _reportedInputThisDrain = false;
         SDL_Event ev;
+        bool closeRequested = false;
         while (SDL_PollEvent(&ev))
         {
             SDL_EventType type = (SDL_EventType)ev.type;
             if (type == SDL_EVENT_QUIT)
             {
-                if (CallClose(sink.CloseRequested))
+                if (!closeRequested)
                 {
-                    IsClosed = true;
+                    closeRequested = true;
+                    if (CallClose(sink.CloseRequested))
+                    {
+                        IsClosed = true;
+                    }
                 }
 
                 continue;
@@ -768,9 +773,13 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             switch (type)
             {
                 case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                    if (CallClose(sink.CloseRequested))
+                    if (!closeRequested)
                     {
-                        IsClosed = true;
+                        closeRequested = true;
+                        if (CallClose(sink.CloseRequested))
+                        {
+                            IsClosed = true;
+                        }
                     }
 
                     break;
@@ -825,7 +834,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     int scancode = (int)ev.key.scancode;
                     int modifiers = (int)ev.key.mod;
                     bool keyDown = type == SDL_EVENT_KEY_DOWN;
-                    CallHandler(() => _input.Key(key, scancode: scancode, keyModifiers: modifiers, down: keyDown, sink));
+                    bool repeat = ev.key.repeat;
+                    CallHandler(() => _input.Key(key, scancode: scancode, keyModifiers: modifiers, down: keyDown, repeat: repeat, sink));
                     break;
                 case SDL_EVENT_TEXT_INPUT:
                     string text = Marshal.PtrToStringUTF8((nint)ev.text.text) ?? "";

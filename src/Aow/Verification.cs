@@ -113,14 +113,14 @@ internal static class Verification
         InputMapper mapper = new();
         foreach (int scan in new[] { 40, 42, 41, 43 })
         {
-            mapper.Key(0, scancode: scan, keyModifiers: 3 | 192 | 768, down: true, sink);
+            mapper.Key(0, scancode: scan, keyModifiers: 3 | 192 | 768, down: true, repeat: false, sink);
         }
 
         Check(sink.Characters.SequenceEqual(new byte[] { 13, 8, 27, 9 }), label: "synthesized WM_CHAR controls");
         Check(sink.Shift.Contains(ShiftStates.Shift) && sink.Shift.Contains(ShiftStates.Ctrl) && sink.Shift.Contains(ShiftStates.Alt), label: "key modifiers");
-        mapper.Key('a', scancode: 4, keyModifiers: 0, down: true, sink);
-        mapper.Key('a', scancode: 4, keyModifiers: 0, down: true, sink);
-        mapper.Key('a', scancode: 4, keyModifiers: 0, down: false, sink);
+        mapper.Key('a', scancode: 4, keyModifiers: 0, down: true, repeat: false, sink);
+        mapper.Key('a', scancode: 4, keyModifiers: 0, down: true, repeat: true, sink);
+        mapper.Key('a', scancode: 4, keyModifiers: 0, down: false, repeat: false, sink);
         Equal(6, sink.Keys.Count, label: "repeat delivery");
         Equal('A', sink.ReleasedKey, label: "key release");
         sink.Characters.Clear();

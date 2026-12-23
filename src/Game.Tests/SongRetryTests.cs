@@ -2,74 +2,107 @@ using Aow.Game.Audio;
 
 namespace Aow.Game.Tests;
 
-/// <summary>
-/// A song that fails to open is not tried again on the next frame. The next try waits for the
-/// song list to change, and that try is one open.
-/// </summary>
+/// <summary>deviations.md section 114. Failures skip within one round, and a full failed round stops.</summary>
 [Collection("Engine")]
 [EngineState]
 public sealed class SongRetryTests
 {
     [Fact]
-    public void AMissingSongIsNotOpenedOnEveryFrame()
+    public void AFailedSongSkipsToTheNextSong()
     {
-        SilentSongs songs = new();
-        SoundSystem? previousSoundSystem = AudioHost.SoundSystem;
-        string previousBase = AudioHost.BaseSoundEnginePath;
-        string missingSongPath = Path.Combine(EngineFixture.Root, "missing.mod");
-        string otherSongPath = Path.Combine(EngineFixture.Root, "other.mod");
-        File.WriteAllBytes(missingSongPath, bytes: []);
-        File.WriteAllBytes(otherSongPath, bytes: []);
-        try
-        {
-            AudioHost.SoundSystem = songs;
-            AudioHost.BaseSoundEnginePath = EngineFixture.Root + Path.DirectorySeparatorChar;
-            SongPlayer player = new();
-            _ = player.Songs.Add("missing.mod");
-            Assert.Equal(0, songs.Opens);
-            Assert.False(player.Play(0));
-            Assert.Equal(1, songs.Opens);
-            Assert.False(player.Status.Contains(SongPlayer.Statuses.Playing));
-            player.Update();
-            player.Update();
-            Assert.Equal(1, songs.Opens);
-            _ = player.Songs.Add("other.mod");
-            Assert.Equal(2, songs.Opens);
-            player.Update();
-            Assert.Equal(2, songs.Opens);
-        }
-        finally
-        {
-            AudioHost.SoundSystem = previousSoundSystem;
-            AudioHost.BaseSoundEnginePath = previousBase;
-            if (File.Exists(missingSongPath))
-            {
-                File.Delete(missingSongPath);
-            }
+        using SongState state = new();
+        SelectiveSongs songs = new(failures: ["bad.mod"]);
+        state.Install(songs);
+        SongPlayer player = new();
+        _ = player.Songs.Add("bad.mod");
+        _ = player.Songs.Add("good.mod");
 
-            if (File.Exists(otherSongPath))
+        Assert.True(player.Play(0));
+        Assert.Equal(["bad.mod", "good.mod"], songs.Opened);
+        Assert.Equal("good.mod", player.CurrentSong);
+        Assert.Equal(1, player.CurrentIndex);
+        Assert.True(player.Status.Contains(SongPlayer.Statuses.Playing));
+    }
+
+    [Fact]
+    public void OneFullFailedRoundStopsWithoutRetryingOnUpdate()
+    {
+        using SongState state = new();
+        SelectiveSongs songs = new(failures: ["first.mod", "second.mod"]);
+        state.Install(songs);
+        SongPlayer player = new();
+        _ = player.Songs.Add("first.mod");
+        _ = player.Songs.Add("second.mod");
+
+        Assert.False(player.Play(0));
+        Assert.Equal(["first.mod", "second.mod"], songs.Opened);
+        Assert.False(player.Status.Contains(SongPlayer.Statuses.Playing));
+        player.Update();
+        player.Update();
+        Assert.Equal(2, songs.Opened.Count);
+    }
+
+    [Fact]
+    public void AListChangeAfterStopDoesNotRestartAStoredFailure()
+    {
+        using SongState state = new();
+        SelectiveSongs songs = new(failures: ["bad.mod"]);
+        state.Install(songs);
+        SongPlayer player = new();
+        _ = player.Songs.Add("bad.mod");
+        Assert.False(player.Play(0));
+        _ = Assert.Single(songs.Opened);
+        Assert.False(player.Stop(stopMusic: false));
+
+        _ = player.Songs.Add("good.mod");
+
+        _ = Assert.Single(songs.Opened);
+        Assert.False(player.Status.Contains(SongPlayer.Statuses.Playing));
+    }
+
+    private sealed class SongState : IDisposable
+    {
+        private readonly SoundSystem? _system = AudioHost.SoundSystem;
+        private readonly string _basePath = AudioHost.BaseSoundEnginePath;
+        private readonly IFileSystem _files = RtlHost.Files;
+        private readonly string _directory = Directory.CreateTempSubdirectory("openaow-songs-").FullName;
+
+        internal SongState()
+        {
+            AudioHost.BaseSoundEnginePath = _directory + Path.DirectorySeparatorChar;
+            RtlHost.Files = new PhysicalFileSystem();
+            foreach (string name in new[] { "bad.mod", "good.mod", "first.mod", "second.mod" })
             {
-                File.Delete(otherSongPath);
+                File.WriteAllBytes(Path.Combine(_directory, name), bytes: []);
             }
+        }
+
+        internal void Install(SelectiveSongs songs) => AudioHost.SoundSystem = songs;
+
+        public void Dispose()
+        {
+            AudioHost.SoundSystem = _system;
+            AudioHost.BaseSoundEnginePath = _basePath;
+            RtlHost.Files = _files;
+            Directory.Delete(_directory, recursive: true);
         }
     }
 
-    private sealed class SilentSongs : SoundSystem
+    private sealed class SelectiveSongs : SoundSystem
     {
-        public int Opens { get; private set; }
+        private readonly HashSet<string> _failures;
 
+        internal SelectiveSongs(string[] failures) => _failures = [with(failures, StringComparer.Ordinal)];
+
+        internal List<string> Opened { get; } = [];
         public override bool MusicEnabled => true;
 
         protected internal override bool GetPlayingSong() => false;
 
         public override bool PlaySong(string fileName, int fadeOut, int fadeIn, bool loop)
         {
-            _ = fileName;
-            _ = fadeOut;
-            _ = fadeIn;
-            _ = loop;
-            Opens++;
-            return false;
+            Opened.Add(fileName);
+            return !_failures.Contains(fileName);
         }
     }
 }

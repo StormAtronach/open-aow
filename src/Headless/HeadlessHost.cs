@@ -205,6 +205,7 @@ internal sealed class RunFiles(string gameRoot, string runDirectory, string? inp
     }
 
     public bool ReplaceFile(string source, string target) => _files.ReplaceFile(Target(source), target: Target(target));
+    public bool IsExternalPath(string path) => IsInput(path);
     public string Layer(string path) => IsInput(path) ? "input" : _files.Layer(Target(path));
 
     public string? UserDirectory => _files.UserDirectory;

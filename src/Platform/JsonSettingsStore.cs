@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Aow.Rtl;
@@ -224,7 +225,7 @@ public sealed class JsonSettingsStore : ISettingsStore
     {
         if (value is string rectangleText && (key.StartsWith("General/rectangles/", comparisonType: StringComparison.OrdinalIgnoreCase) || key.Equals("Workspace/Main Window Position", comparisonType: StringComparison.OrdinalIgnoreCase) || key.Equals("Workspace/Map Window Position", comparisonType: StringComparison.OrdinalIgnoreCase)))
         {
-            int[] coordinates = [.. rectangleText.Split(',').Select(int.Parse)];
+            int[] coordinates = [.. rectangleText.Split(',').Select(text => int.Parse(text, style: NumberStyles.Integer, provider: CultureInfo.InvariantCulture))];
             return coordinates.Length != 4
                 ? throw new ArgumentException("A rectangle has four coordinates.")
                 : (object)(new { kind = "rectangle", value = coordinates });

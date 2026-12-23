@@ -25,8 +25,8 @@ public sealed class InputMapper
 
     public void SetModifiers(int value) => _modifiers = value;
 
-    internal static bool IsCommandV(int keycode, int modifiers, bool macOS)
-        => macOS && keycode is 'V' or 'v' && (modifiers & 3_072) != 0;
+    internal static bool IsCommandV(int keycode, int scancode, int modifiers, bool macOS)
+        => macOS && VirtualKey(keycode, scancode) == 'V' && (modifiers & 3_072) != 0;
 
     private ShiftStates Shift(bool twice = false)
     {
@@ -155,11 +155,12 @@ public sealed class InputMapper
         }
     }
 
-    public void Key(int keycode, int scancode, int keyModifiers, bool down, IDisplayEvents sink)
+    public void Key(int keycode, int scancode, int keyModifiers, bool down, bool repeat, IDisplayEvents sink)
     {
         _modifiers = keyModifiers;
         ushort key = VirtualKey(keycode, scancode);
-        if (key == 0)
+        bool repeatedAltEnter = down && repeat && key == 13 && Shift().Contains(ShiftStates.Alt);
+        if (key == 0 || repeatedAltEnter)
         {
             return;
         }
@@ -170,7 +171,7 @@ public sealed class InputMapper
             return;
         }
         ShiftStates shift = Shift();
-        if (IsCommandV(keycode, _modifiers, macOS: OperatingSystem.IsMacOS()))
+        if (IsCommandV(keycode, scancode, _modifiers, macOS: OperatingSystem.IsMacOS()))
         {
             shift |= ShiftStates.Ctrl;
         }
@@ -205,6 +206,14 @@ public sealed class InputMapper
         if (keycode is (>= 'A' and <= 'Z') or (>= '0' and <= '9'))
         {
             return (ushort)keycode;
+        }
+        if (scancode is >= 4 and <= 29)
+        {
+            return (ushort)('A' + scancode - 4);
+        }
+        if (scancode is >= 30 and <= 39)
+        {
+            return (ushort)(scancode == 39 ? '0' : '1' + scancode - 30);
         }
         // SDL scancodes use the USB HID keyboard usage page, independent of layout.
         return scancode is >= 58 and <= 69

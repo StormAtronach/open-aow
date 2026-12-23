@@ -449,6 +449,74 @@ public sealed class FileDialogPreviewErrorTests
         Assert.Equal(shown, run.Shown.Count);
     }
 
+    [Fact]
+    public void AnExternalStoredExitNameOpensTheSaveDialog()
+    {
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: null);
+        string outside = Path.Combine(Path.GetDirectoryName(run.User)!, "outside");
+        _ = Directory.CreateDirectory(outside);
+        string fileName = Path.Combine(outside, "named.oasg");
+        File.WriteAllText(fileName, contents: "outside");
+        map.FileName = fileName;
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        SaveGameEventLog? save = null;
+        map.ExecutingEventLog += (_, args) => save = args.Info.Log as SaveGameEventLog;
+        MessageEventLog yes = new(null!, holder: map);
+        _ = yes.Yes();
+
+        map.PlayerControl.SaveGameOnExitCallback(yes);
+        map.ExecuteNextEventLog();
+
+        Assert.NotNull(save);
+        Assert.Equal("named", save.DefaultName);
+        Assert.Equal($"{EngineFixture.Engine.StartupDirectory}Save\\", save.Directory);
+        Assert.Equal("outside", File.ReadAllText(fileName));
+        Assert.DoesNotContain(run.Shown, text => text.Contains("Could not save", comparisonType: StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ADeletedExternalSaveOpensTheSaveDialog() => AssertDeletedExternalExitOpensTheSaveDialog(campaign: false);
+
+    [Fact]
+    public void ADeletedExternalCampaignOpensTheSaveDialogWithTheCampaignName() => AssertDeletedExternalExitOpensTheSaveDialog(campaign: true);
+
+    private static void AssertDeletedExternalExitOpensTheSaveDialog(bool campaign)
+    {
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        SetCampaign(EngineFixture.Engine, campaign: campaign ? EngineFixture.Engine.Campaign : null);
+        string outside = Path.Combine(Path.GetDirectoryName(run.User)!, "outside");
+        _ = Directory.CreateDirectory(outside);
+        string fileName = Path.Combine(outside, campaign ? "campaign.oacg" : "named.oasg");
+        File.WriteAllText(fileName, contents: "outside");
+        map.FileName = "world.oasg";
+        if (campaign)
+        {
+            EngineFixture.Engine.Campaign!.FileName = fileName;
+        }
+        else
+        {
+            map.FileName = fileName;
+        }
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        SaveGameEventLog? save = null;
+        map.ExecutingEventLog += (_, args) => save = args.Info.Log as SaveGameEventLog;
+        MessageEventLog yes = new(null!, holder: map);
+        _ = yes.Yes();
+        File.Delete(fileName);
+
+        map.PlayerControl.SaveGameOnExitCallback(yes);
+        map.ExecuteNextEventLog();
+
+        Assert.NotNull(save);
+        Assert.Equal(campaign ? "campaign" : "named", save.DefaultName);
+        Assert.Equal($"{EngineFixture.Engine.StartupDirectory}Save\\", save.Directory);
+        Assert.False(File.Exists(fileName));
+        Assert.DoesNotContain(run.Shown, text => text.Contains("Could not save", comparisonType: StringComparison.Ordinal));
+    }
+
     // A stored map or campaign name the host refuses stays unexpanded. The compare reads a
     // different file, so the load uses ExitGameMode.Load and goes on. There is no postmortem
     // and no fault mark. A NUL in the name is refused on every host.

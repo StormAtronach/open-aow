@@ -32,6 +32,7 @@ public sealed class RefusedNameTests
         char letter = layers.Files.VirtualDrive[0] == 'E' ? 'F' : 'E';
         string name = $"{letter}:\\x.asg";
         AssertMissing(layers.Files, name);
+        Assert.True(layers.Files.IsExternalPath(name));
         AssertReadReportsNoSuchFile(layers.Files, name);
         UnauthorizedAccessException created = Assert.Throws<UnauthorizedAccessException>(() => layers.Files.Open(name, mode: FileOpenMode.Create));
         UnauthorizedAccessException written = Assert.Throws<UnauthorizedAccessException>(() => layers.Files.Open(name, mode: FileOpenMode.Write));
