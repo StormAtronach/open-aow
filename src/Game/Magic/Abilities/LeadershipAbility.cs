@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -51,7 +50,7 @@ public class LeadershipAbility : MultiLevelAbility
     {
         if (owner is not null)
         {
-            LeadershipAbilityData data = GetData(owner);
+            LeadershipAbilityData? data = GetData(owner);
             return data is not null ? data.ExternalLevel > data.Level ? (byte)data.ExternalLevel : data.Level : 0;
         }
         else
@@ -61,23 +60,23 @@ public class LeadershipAbility : MultiLevelAbility
     }
 
     // AoWAb.PAS:1281
-    public override string GetSourceName(AbilityOwner? owner)
+    public override string GetSourceName(AbilityOwner owner)
     {
-        LeadershipAbilityData data = GetData(owner);
+        LeadershipAbilityData? data = GetData(owner);
         return data is not null && data.ExternalLevel > data.Level ? data.ExternalSource : owner.GetOwnerName();
     }
 
     // AoWAb.PAS:1292
     public override bool GetInherent(AbilityOwner owner)
     {
-        LeadershipAbilityData data = GetData(owner);
+        LeadershipAbilityData? data = GetData(owner);
         return data is not null && data.Level > 0;
     }
 
     // AoWAb.PAS:1300
-    public override bool CanExpand(AbilityOwner? owner)
+    public override bool CanExpand(AbilityOwner owner)
     {
-        LeadershipAbilityData data = GetData(owner);
+        LeadershipAbilityData? data = GetData(owner);
         return data is null || data.Level < MaxLevel;
     }
 
@@ -87,7 +86,7 @@ public class LeadershipAbility : MultiLevelAbility
     // AoWAb.PAS:1238
     public void SetExternalSource(AbilityOwner owner, int level, string sourceName)
     {
-        LeadershipAbilityData data = GetData(owner);
+        LeadershipAbilityData? data = GetData(owner);
         if (data is null)
         {
             SetAbility(owner, index: AbilityId, value: 1);
@@ -116,7 +115,7 @@ public class LeadershipAbility : MultiLevelAbility
     // AoWAb.PAS:1261
     public void ResetExternalSource(AbilityOwner owner)
     {
-        LeadershipAbilityData data = GetData(owner);
+        LeadershipAbilityData? data = GetData(owner);
         if (data is not null)
         {
             if (data.Level != 0)
@@ -140,7 +139,7 @@ public class LeadershipAbility : MultiLevelAbility
     // AoWAb.PAS:1187
     public override EngineClass AbilityDataClass() => EngineClass.Of<LeadershipAbilityData>();
 
-    public override LeadershipAbilityData GetData(AbilityOwner? owner) => owner.GetAbilityData<LeadershipAbilityData>(AbilityId);
+    public override LeadershipAbilityData? GetData(AbilityOwner owner) => owner.FindAbilityData<LeadershipAbilityData>(AbilityId);
 
     private const int AttackByteOrigin = 0;
     private const int DefenseByteOrigin = 4;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 
@@ -13,7 +12,7 @@ public class SummonedAbility : UnitEnchantmentAbility
     public SummonedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Summoned) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonedText);
 
     // PassiveAb.pas:1122
-    public override bool Remove(AbilityOwner? owner)
+    public override bool Remove(AbilityOwner owner)
     {
         bool result = base.Remove(owner);
         if (result && owner is Troop troop)

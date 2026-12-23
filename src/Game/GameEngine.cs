@@ -56,14 +56,22 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     public GameSettings Registry { get; set; }
 
-    // Army.PAS:5973. The world map while the engine runs one, null otherwise.
-    public StrategicMap? StrategicMap { get; internal set; }
+    // Army.PAS:5973. The world map while the engine runs one. The rules run only then, so the
+    // readers read on. A reader that runs without a map (a menu, a load, a disposal) asks
+    // StrategicMapOrNull.
+    [AllowNull]
+    public StrategicMap StrategicMap { get => field!; internal set; }
+    public StrategicMap? StrategicMapOrNull => StrategicMap;
 
     // Army.PAS:5955. The rules pack, previously named GameSet and HexSpriteSet.
     public GamePack GamePack { get; internal set; }
 
     // AoWTC.pas:2189 and 2222, aowTCMapEvents.pas:64. The battle map with the global's lifetime.
-    public CombatMap? CombatMap { get; internal set; }
+    // The tactical battle commands run only while the map is there, so the readers read on. A reader that
+    // runs without a battle asks CombatMapOrNull.
+    [AllowNull]
+    public CombatMap CombatMap { get => field!; internal set; }
+    public CombatMap? CombatMapOrNull => CombatMap;
 
     public ImageLibraryFont CombatFont { get; set; }
     public bool Debug { get; set; }

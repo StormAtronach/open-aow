@@ -38,7 +38,10 @@ public class CombatMap : GameMap
     public new const int ClassId = 2_228_480;
 
     public TacticalBattlePlayerList Players { get; }
-    public TacticalBattle? Combat { get; private set; }
+    // Set with the battle, before its first turn. A reader that runs outside a battle asks CombatOrNull.
+    [AllowNull]
+    public TacticalBattle Combat { get => field!; private set; }
+    public TacticalBattle? CombatOrNull => Combat;
     public UnitPositionControl UnitPositions { get; }
     public sbyte SeatedCombatPlayer { get; private set; }
     public sbyte CurrentCombatPlayer { get; private set; }

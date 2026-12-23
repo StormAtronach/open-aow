@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 
@@ -41,7 +40,7 @@ public class DispelMagicAbility : TouchAbility
         {
             if (owner.GetAbilitySetAt(AbilityId.DispelMagic))
             {
-                DispelMagicAbilityData data = GetData(owner);
+                DispelMagicAbilityData? data = GetData(owner);
                 return data is not null ? data.Level : 1;
             }
             else
@@ -56,12 +55,12 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4064
-    public override bool GetEnabled(AbilityOwner? owner)
+    public override bool GetEnabled(AbilityOwner owner)
     {
         bool result = owner.GetAbilitySetAt(AbilityId);
         if (result)
         {
-            DispelMagicAbilityData data = GetData(owner);
+            DispelMagicAbilityData? data = GetData(owner);
             return data is null || data.Enabled;
         }
 
@@ -76,7 +75,7 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4048
-    public override AbilityControlTypes GetControlType(AbilityOwner? owner) => AbilityControlTypes.Action | AbilityControlTypes.CombatAction;
+    public override AbilityControlTypes GetControlType(AbilityOwner owner) => AbilityControlTypes.Action | AbilityControlTypes.CombatAction;
 
     // AoWAb.PAS:4275
     public override void FastBattlePrefetchCombatCommands(FastBattleCommandList commands)
@@ -105,9 +104,10 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4262
-    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
+    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
-        CombatObject? target = command.Target;
+        // The prefetch that made the command set its target.
+        CombatObject target = command.Target!;
         FastBattleValidateMoveOutsideWall(source, target);
         if (source is CombatUnit sourceUnit)
         {
@@ -179,19 +179,19 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4139
-    public override bool CanExpand(AbilityOwner? owner) => (owner.GetAbilitySelectionTypes() & SelectionTypes) != AbilitySelectionTypes.None && GetLevel(owner) < 3;
+    public override bool CanExpand(AbilityOwner owner) => (owner.GetAbilitySelectionTypes() & SelectionTypes) != AbilitySelectionTypes.None && GetLevel(owner) < 3;
 
     // AoWAb.PAS:4135
-    public override int ExpandCost(AbilityOwner? owner) => 5;
+    public override int ExpandCost(AbilityOwner owner) => 5;
 
     // AoWAb.PAS:4125
-    public override string ExpandName(AbilityOwner? owner) => GetLevelName(GetLevel(owner) + 1);
+    public override string ExpandName(AbilityOwner owner) => GetLevelName(GetLevel(owner) + 1);
 
     // AoWAb.PAS:4152
-    public override bool Expand(AbilityOwner? owner)
+    public override bool Expand(AbilityOwner owner)
     {
         bool result = false;
-        DispelMagicAbilityData data = GetData(owner);
+        DispelMagicAbilityData? data = GetData(owner);
         if (data is null)
         {
             data = new DispelMagicAbilityData(null)
@@ -222,9 +222,9 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4175
-    public override bool Remove(AbilityOwner? owner)
+    public override bool Remove(AbilityOwner owner)
     {
-        DispelMagicAbilityData data = GetData(owner);
+        DispelMagicAbilityData? data = GetData(owner);
         if (data is not null)
         {
             if (data.Level == 1)
@@ -265,7 +265,7 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4221
-    public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         // { Original evaluates dispelling with the healing hit-point formula. }
         if (wallSituation == WallSituation.None && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
@@ -294,7 +294,7 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4242
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouch(attacker, target: defender))
         {
@@ -323,7 +323,7 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4202
-    public override bool CanTouch(CombatObject? source, CombatObject? target)
+    public override bool CanTouch(CombatObject source, CombatObject target)
     {
         bool result = base.CanTouch(source, target);
         return result
@@ -332,12 +332,12 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4197
-    public override bool CanTouchUnit(Troop source, Troop? target) => base.CanTouchUnit(source, target) && target.CanDispelEnchantment(source.Player);
+    public override bool CanTouchUnit(Troop source, Troop target) => base.CanTouchUnit(source, target) && target.CanDispelEnchantment(source.Player);
 
     // AoWAb.PAS:4052
-    public void SetEnabled(AbilityOwner? owner, bool enabled)
+    public void SetEnabled(AbilityOwner owner, bool enabled)
     {
-        DispelMagicAbilityData data = GetData(owner);
+        DispelMagicAbilityData? data = GetData(owner);
         if (data is null)
         {
             data = new DispelMagicAbilityData(null) { Holder = CreationHolder() };
@@ -348,7 +348,7 @@ public class DispelMagicAbility : TouchAbility
     }
 
     // AoWAb.PAS:4083
-    public int GetDispelMana(AbilityOwner? owner) => (GetLevel(owner) * 10) + 20;
+    public int GetDispelMana(AbilityOwner owner) => (GetLevel(owner) * 10) + 20;
 
     // AoWAb.PAS:4116
     public string GetLevelName(int level)
@@ -368,13 +368,13 @@ public class DispelMagicAbility : TouchAbility
         => CreateCombatAction(source, target: target);
 
     // Draws the random value the touch event used to draw, then builds the action.
-    public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit? target)
+    public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target)
     {
         RandSeed = GetEngine().StrategicMap.Random(16777215);
         return CreateCombatAction(source, target: target);
     }
 
-    public DispelMagicAbilityCombatAction CreateCombatAction(CombatUnit source, CombatObject? target)
+    public DispelMagicAbilityCombatAction CreateCombatAction(CombatUnit source, CombatObject target)
     {
         DispelMagicAbilityCombatAction result = new(null);
         return RefCountedInitialization.Run(result, initialize: () =>
@@ -392,7 +392,7 @@ public class DispelMagicAbility : TouchAbility
     // AoWAb.PAS:4092
     public override EngineClass AbilityDataClass() => s_dispelMagicDataClass;
 
-    public DispelMagicAbilityData GetData(AbilityOwner? owner) => owner.GetAbilityData<DispelMagicAbilityData>(AbilityId);
+    public DispelMagicAbilityData? GetData(AbilityOwner owner) => owner.FindAbilityData<DispelMagicAbilityData>(AbilityId);
 
     private static readonly EngineClass s_dispelMagicDataClass = EngineClass.Of<DispelMagicAbilityData>();
 

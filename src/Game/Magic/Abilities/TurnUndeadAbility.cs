@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 
@@ -32,7 +31,7 @@ public class TurnUndeadAbility : TouchAbility
     {
         if (owner is not null)
         {
-            MultiLevelAbilityData data = GetData(owner);
+            MultiLevelAbilityData? data = GetData(owner);
             return data is not null ? data.Level : 0;
         }
         else
@@ -49,9 +48,10 @@ public class TurnUndeadAbility : TouchAbility
     }
 
     // AoWAb.PAS:3374
-    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
+    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
-        CombatObject? target = command.Target;
+        // The prefetch that made the command set its target.
+        CombatObject target = command.Target!;
         FastBattleValidateMoveOutsideWall(source, target);
         TurnUndeadCombatAction action = CreateTurnUndeadCombatAction(source, target);
         RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
@@ -59,7 +59,7 @@ public class TurnUndeadAbility : TouchAbility
             source.Combat.ExecuteCombatAction(action);
             if (target.GetEnabled())
             {
-                StrikeCombatAction strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
+                StrikeCombatAction? strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
                 if (strike is not null)
                 {
                     RefCountedInitialization.HandOffAndRelease(strike, handOff: () => source.Combat.ExecuteCombatAction(strike));
@@ -70,23 +70,23 @@ public class TurnUndeadAbility : TouchAbility
     }
 
     // AoWAb.PAS:3204
-    public override bool CanExpand(AbilityOwner? owner) => (owner.GetAbilitySelectionTypes() & SelectionTypes) != AbilitySelectionTypes.None && GetLevel(owner) < 4;
+    public override bool CanExpand(AbilityOwner owner) => (owner.GetAbilitySelectionTypes() & SelectionTypes) != AbilitySelectionTypes.None && GetLevel(owner) < 4;
 
     // AoWAb.PAS:3199
-    public override int ExpandCost(AbilityOwner? owner)
+    public override int ExpandCost(AbilityOwner owner)
     {
         int result = GetLevel(owner);
         return result < 4 ? 5 : 0;
     }
 
     // AoWAb.PAS:3195
-    public override string ExpandName(AbilityOwner? owner) => GetLevelName(GetLevel(owner) + 1);
+    public override string ExpandName(AbilityOwner owner) => GetLevelName(GetLevel(owner) + 1);
 
     // AoWAb.PAS:3217
-    public override bool Expand(AbilityOwner? owner)
+    public override bool Expand(AbilityOwner owner)
     {
         bool result = false;
-        MultiLevelAbilityData data = GetData(owner);
+        MultiLevelAbilityData? data = GetData(owner);
         if (data is null)
         {
             data = new MultiLevelAbilityData(null)
@@ -112,9 +112,9 @@ public class TurnUndeadAbility : TouchAbility
     }
 
     // AoWAb.PAS:3238
-    public override bool Remove(AbilityOwner? owner)
+    public override bool Remove(AbilityOwner owner)
     {
-        MultiLevelAbilityData data = GetData(owner);
+        MultiLevelAbilityData? data = GetData(owner);
         if (data is not null)
         {
             if (data.Level == 1)
@@ -151,7 +151,7 @@ public class TurnUndeadAbility : TouchAbility
     }
 
     // AoWAb.PAS:3305
-    public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouchUnit(attacker, target: defender) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
         {
@@ -193,7 +193,7 @@ public class TurnUndeadAbility : TouchAbility
     }
 
     // AoWAb.PAS:3331
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouch(attacker, target: defender) && attacker is CombatUnit attackerUnit)
         {
@@ -244,7 +244,7 @@ public class TurnUndeadAbility : TouchAbility
     }
 
     // AoWAb.PAS:3137
-    public override bool CanTouch(CombatObject? source, CombatObject? target)
+    public override bool CanTouch(CombatObject source, CombatObject target)
     {
         bool result = base.CanTouch(source, target);
         return result
@@ -253,7 +253,7 @@ public class TurnUndeadAbility : TouchAbility
     }
 
     // AoWAb.PAS:3130
-    public override bool CanTouchUnit(Troop source, Troop? target)
+    public override bool CanTouchUnit(Troop source, Troop target)
     {
         bool result = base.CanTouchUnit(source, target);
         if (result)
@@ -293,13 +293,13 @@ public class TurnUndeadAbility : TouchAbility
     }
 
     // AoWAb.PAS:3356. Draws the random value the touch event used to draw, then builds the action.
-    public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit? target)
+    public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target)
     {
         RandSeed = GetEngine().StrategicMap.Random(16777215);
         return CreateTurnUndeadCombatAction(source, target: target);
     }
 
-    public TurnUndeadCombatAction CreateTurnUndeadCombatAction(CombatObject source, CombatObject? target)
+    public TurnUndeadCombatAction CreateTurnUndeadCombatAction(CombatObject source, CombatObject target)
     {
         // { These eliminated copies preserve the original saved registers. }
         TurnUndeadCombatAction action = new(null);
@@ -322,6 +322,6 @@ public class TurnUndeadAbility : TouchAbility
     // AoWAb.PAS:3164
     public override EngineClass AbilityDataClass() => AbilityRules.MultiLevelDataClass;
 
-    public MultiLevelAbilityData GetData(AbilityOwner? owner) => owner.GetAbilityData<MultiLevelAbilityData>(AbilityId);
+    public MultiLevelAbilityData? GetData(AbilityOwner owner) => owner.FindAbilityData<MultiLevelAbilityData>(AbilityId);
 
 }

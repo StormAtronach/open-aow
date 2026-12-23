@@ -295,7 +295,7 @@ public sealed class EmptyTerrainReadTests
     {
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable restoreMap = EngineFixture.UseMap(map);
-        FrozenWaterHexSprite ice = new(null!) { Holder = EngineFixture.Engine };
+        FrozenWaterHexSprite ice = new(null) { Holder = EngineFixture.Engine };
         try
         {
             MapField field = AttachContainer(map, width: 1, height: 1).GetField(0, 0, level: 0);

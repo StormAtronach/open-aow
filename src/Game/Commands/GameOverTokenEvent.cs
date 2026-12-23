@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -8,7 +7,7 @@ using Aow.Game.Session;
 
 namespace Aow.Game.Commands;
 
-public class GameOverTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class GameOverTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
     public new const int ClassId = 135_441;
 

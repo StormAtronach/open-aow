@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -56,12 +55,12 @@ public sealed class PluginControl : EngineObject
     public override void Dispose()
     {
         _usedPlugins.Clear();
-        _usedPlugins?.Dispose();
+        _usedPlugins.Dispose();
         base.Dispose();
     }
 
     // Engine.pas:9269. Before the engine is set the control reaches it as any node does.
-    public override GameEngine? GetEngine() => Engine ?? base.GetEngine();
+    public override GameEngine GetEngine() => Engine ?? base.GetEngine();
 
     // Engine.pas:9274
     public override ControlStyles GetControlStyle() => EngineServices.Stored | EngineServices.Shared;

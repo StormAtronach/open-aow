@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Spells;
 public class SummonAirElemental : SummonSpell
 {
     // SummonSpells.pas:366
-    public SummonAirElemental(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonAirElemental)
+    public SummonAirElemental(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonAirElemental)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonAirElementalText);
         BaseManaCost = 5;

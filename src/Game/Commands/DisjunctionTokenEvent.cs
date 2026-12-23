@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;

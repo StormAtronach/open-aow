@@ -224,7 +224,7 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
 
     internal static Func<(int Width, int Height)> DesktopSize { get; set; } = () => (1_280, 1_024);
 
-    internal static Func<IReadOnlyList<(int Width, int Height)>> FullscreenSizes { get; set; } = () => null;
+    internal static Func<IReadOnlyList<(int Width, int Height)>?> FullscreenSizes { get; set; } = () => null;
 
     private static readonly (int Width, int Height)[] s_fixedSizes = [(640, 480), (800, 600), (1_024, 768), (1_280, 1_024)];
 

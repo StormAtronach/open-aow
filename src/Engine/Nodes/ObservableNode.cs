@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using Aow.Formats.Tree;
 using Aow.Game;
@@ -15,11 +14,10 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     public new const int ClassId = 265;
 
     // The child slots. Every write of a child goes through AddChild, SetChild or the members
-    // below, so the child check in CheckChild sees each child that enters.
+    // below, so the child check in CheckChild sees each child that enters. Dispose nulls the
+    // list. IsDisposed is the read of that state. Every other read runs on a live node and uses !.
     private EngineObjectList? _children = [];
 
-    // ObservableNode.Dispose is the only write that nulls _children, so this test is truthful for
-    // every ObservableNode subclass (all inherit or call base.Dispose).
     internal bool IsDisposed => _children is null;
 
     // Engine.pas:7212
@@ -27,7 +25,8 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     {
         _ = BeginUpdate();
         base.Dispose();
-        _children?.Dispose();
+        _children!.Dispose();
+        // The mark that IsDisposed reads.
         _children = null;
     }
 
@@ -38,7 +37,7 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
         EngineObject? c;
         for (; i >= 0; i -= 1)
         {
-            c = _children.List[i];
+            c = _children!.List[i];
             if (c is not null && c.Owner == this)
             {
                 if (!c.GetControlStyle().Contains(EngineServices.Shared))
@@ -55,7 +54,7 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
         i = Count - 1;
         for (; i >= 0; i -= 1)
         {
-            c = _children.List[i];
+            c = _children!.List[i];
             if (c is not null)
             {
                 if (!(c.Owner == this && c.GetControlStyle().Contains(EngineServices.Shared)))
@@ -65,10 +64,10 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
             }
         }
 
-        i = _children.Count - 1;
-        while (i >= 0 && _children.List[i] is null)
+        i = _children!.Count - 1;
+        while (i >= 0 && _children!.List[i] is null)
         {
-            _children.Delete(i);
+            _children!.Delete(i);
             i -= 1;
         }
 
@@ -79,19 +78,19 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     }
 
     // Engine.pas:7251
-    public override EngineObject? GetChild(int index) => _children.List[index];
+    public override EngineObject? GetChild(int index) => _children!.List[index];
 
     // Engine.pas:7256
     public override void SetChild(int index, EngineObject? child)
     {
         CheckChild(child);
-        EngineObject? previous = index >= 0 && index < Count ? _children.List[index] : null;
+        EngineObject? previous = index >= 0 && index < Count ? _children!.List[index] : null;
         while (index >= Count)
         {
-            _ = _children.Add(null);
+            _ = _children!.Add(null);
         }
 
-        _children[index] = child;
+        _children![index] = child;
         if (UpdateCount == 0)
         {
             Emit(ObservableChange.Replaced(index, item: child, previous: previous));
@@ -99,7 +98,7 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     }
 
     // Engine.pas:7263
-    public override void Assign(EngineObject? source, GameEngine? engine)
+    public override void Assign(EngineObject source, GameEngine? engine)
     {
         using UpdateBatch batch = BeginUpdate();
         base.Assign(source, engine);
@@ -118,7 +117,7 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
 
     // A child's own state changed (Troop.Changed tells its holder). The holder reacts in OnChange
     // and the event names the child.
-    internal void NotifyChildChanged(EngineObject child) => Emit(ObservableChange.ItemChanged(_children.IndexOf(child), item: child));
+    internal void NotifyChildChanged(EngineObject child) => Emit(ObservableChange.ItemChanged(_children!.IndexOf(child), item: child));
 
     protected virtual void OnChange()
     {
@@ -140,12 +139,12 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     // from the inside out and the count reaches zero once.
     public readonly struct UpdateBatch : IDisposable
     {
-        private readonly ObservableNode _node;
+        // Null in a default batch.
+        private readonly ObservableNode? _node;
 
         internal UpdateBatch(ObservableNode node) => _node = node;
 
         public void Dispose()
-            // A default batch leaves the field null. The units project compiles this file with nullable off.
             => _node?.EndUpdate();
 
         // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
@@ -178,14 +177,14 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     public void Sort(Comparison<EngineObject?> compare)
     {
         using UpdateBatch batch = BeginUpdate();
-        _children.Sort(compare);
+        _children!.Sort(compare);
     }
 
     // Keeps the order of equal items. Reflecting pool ordering is the only caller.
     public void SortStable(Comparison<EngineObject?> compare)
     {
         using UpdateBatch batch = BeginUpdate();
-        _children.SortStable(compare);
+        _children!.SortStable(compare);
     }
 
     // Engine.pas:7971
@@ -196,13 +195,13 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     }
 
     // Engine.pas:7978
-    public override int GetCount() => _children.Count;
+    public override int GetCount() => _children!.Count;
 
     // Engine.pas:7983. Reads _children.List[i] (non-owned) and _children[i] (owned), skipping null
     // slots only under KeepIndex and throwing NullReferenceException otherwise.
     protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
     {
-        EngineObjectList children = _children;
+        EngineObjectList children = _children!;
         if (GetControlStyle().Contains(EngineServices.KeepIndex))
         {
             if (!notice.OwnedOnly)
@@ -260,15 +259,15 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
         int result;
         if (GetControlStyle().Contains(EngineServices.KeepIndex))
         {
-            result = _children.IndexOf(child);
+            result = _children!.IndexOf(child);
             if (result != -1)
             {
-                _children.List[result] = null;
+                _children!.List[result] = null;
             }
         }
         else
         {
-            result = _children.Remove(child);
+            result = _children!.Remove(child);
         }
 
         if (UpdateCount == 0)
@@ -283,68 +282,70 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     public override int AddChild(EngineObject? child)
     {
         CheckChild(child);
-        _ = _children.Add(child);
+        _ = _children!.Add(child);
         if (UpdateCount == 0)
         {
-            Emit(ObservableChange.Added(_children.Count - 1, item: child));
+            Emit(ObservableChange.Added(_children!.Count - 1, item: child));
         }
 
-        return _children.Count - 1;
+        return _children!.Count - 1;
     }
 
     // Engine.pas:8099
     // In range the list indexer returns List[i]. EngineClass caches on the children the loop would cache.
-    public override EngineObject? FindChild(int classId) => _children.FirstOrDefault(child => child is not null && classId == child.EngineClass.ClassId);
+    public override EngineObject? FindChild(int classId) => _children!.FirstOrDefault(child => child is not null && classId == child.EngineClass.ClassId);
 
     // Engine.pas:8117. FindLastIndex walks the indexer from the last slot, as the loop does.
-    public override int FindChildIndex(EngineObject? child) => _children.FindLastIndex(candidate => candidate == child);
+    public override int FindChildIndex(EngineObject? child) => _children!.FindLastIndex(candidate => candidate == child);
 
     public int UpdateCount { get; private set; }
 
     // The child in slot index, with the range check of TList.Get. GetChild reads the slot without it.
-    public EngineObject? GetChildInRange(int index) => _children[index];
+    public EngineObject? GetChildInRange(int index) => _children![index];
 
     // The index selects the child. A child of another class throws, the same way the call site did.
-    public T GetChildInRange<T>(int index) where T : EngineObject => (T)GetChildInRange(index);
+    // The slot is a filled one. A reader of a list with empty slots reads the untyped form and tests it.
+    public T GetChildInRange<T>(int index) where T : EngineObject => (T)GetChildInRange(index)!;
 
     // The first slot that holds the child, or -1. FindChildIndex searches from the last slot.
-    public int IndexOfChild(EngineObject? child) => _children.IndexOf(child);
+    public int IndexOfChild(EngineObject? child) => _children!.IndexOf(child);
 
     // The members below reorder or drop child slots as the original's direct writes of FChildren
     // do: no change notification, no reference count, no release.
-    public void SortChildren(Comparison<EngineObject?> compare) => _children.Sort(compare);
+    public void SortChildren(Comparison<EngineObject?> compare) => _children!.Sort(compare);
 
     // Keeps the order of equal children.
-    public void SortChildrenStable(Comparison<EngineObject?> compare) => _children.SortStable(compare);
+    public void SortChildrenStable(Comparison<EngineObject?> compare) => _children!.SortStable(compare);
 
-    // The same sorts with a comparer of the child type a typed list admits. Each slot is a T or empty.
+    // The same sorts with a comparer of the child type a typed list admits. The lists that sort this
+    // way hold no empty slot, so their comparers take none.
     public void SortChildren<T>(Comparison<T> compare)
-        where T : EngineObject => _children.Sort(compare);
+        where T : EngineObject => _children!.Sort(compare!);
 
     public void SortChildrenStable<T>(Comparison<T> compare)
-        where T : EngineObject => _children.SortStable(compare);
+        where T : EngineObject => _children!.SortStable(compare!);
 
-    public void MoveChild(int current, int target) => _children.Move(current, target: target);
+    public void MoveChild(int current, int target) => _children!.Move(current, target: target);
 
-    public void ExchangeChildren(int first, int second) => _children.Exchange(first, second: second);
+    public void ExchangeChildren(int first, int second) => _children!.Exchange(first, second: second);
 
     // Removes the first slot that holds the child and returns its index, or -1.
-    public virtual int DropChild(EngineObject child) => _children.Remove(child);
+    public virtual int DropChild(EngineObject child) => _children!.Remove(child);
 
-    protected void DeleteChildAt(int index) => _children.Delete(index);
+    protected void DeleteChildAt(int index) => _children!.Delete(index);
 
     // Removes the empty slots.
-    public void PackChildren() => _children.Pack();
+    public void PackChildren() => _children!.Pack();
 
     // Drops every slot without disposing or releasing a child.
-    public virtual void ClearChildren() => _children.Clear();
+    public virtual void ClearChildren() => _children!.Clear();
 
     // Appends the child after the check AddChild makes, for an AddChild override that keeps its
     // own bookkeeping.
     protected int AppendChild(EngineObject child)
     {
         CheckChild(child);
-        return _children.Add(child);
+        return _children!.Add(child);
     }
 
     // Writes the child into slot index after the check, padding the slots before it with empty
@@ -354,9 +355,9 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
         CheckChild(child);
         while (index >= Count)
         {
-            _ = _children.Add(null);
+            _ = _children!.Add(null);
         }
 
-        _children.List[index] = child;
+        _children!.List[index] = child;
     }
 }

@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Spells;
 public class SummonMermaid : SummonSpell
 {
     // SummonSpells.pas:488
-    public SummonMermaid(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonMermaid)
+    public SummonMermaid(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonMermaid)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonMermaidText);
         BaseManaCost = 5;

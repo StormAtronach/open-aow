@@ -26,7 +26,12 @@ public class RaceList : ControlStyleNode, IChildList<Race>
     public int RelationOffset { get; set; }
 
     // Ability.PAS:379
-    public Race? GetRace(int index) => index >= 0 && index < Count ? this[index] : null;
+    // A caller passes a race of the map. Another index still reads as null, and a reader that asks
+    // for one asks FindRace.
+    public Race GetRace(int index) => (index >= 0 && index < Count ? this[index] : null)!;
+
+    /// <summary>The race under the index, or null when the map has none.</summary>
+    public Race? FindRace(int index) => GetRace(index);
 
     // Ability.PAS:385
     public int GetEnabledRaces() => this.Count(static race => race is not null && race.Enabled);

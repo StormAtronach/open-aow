@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -36,7 +35,7 @@ public class SmokeCloudSpell : GlobalTargetSpell
             _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(targetEvent.EventSpellId))].CastSounds.Play(0);
         }
 
-        EngineResource resource = ((CustomNode)(object)GetEngine().GamePack.MapObjectResourceList).FindChild<EngineResource>(SmokeCloud.Resource.ClassId);
+        EngineResource? resource = ((CustomNode)(object)GetEngine().GamePack.MapObjectResourceList).FindChild<EngineResource>(SmokeCloud.Resource.ClassId);
         if (resource is not null)
         {
             SmokeCloud cloud = resource.CreateResourceUser<SmokeCloud>();
@@ -47,7 +46,7 @@ public class SmokeCloudSpell : GlobalTargetSpell
             cloud.Drifting = false;
             if (!GetEngine().StrategicMap.PlaceHex(cloud, targetEvent.Location.X, targetEvent.Location.Y, L: targetEvent.Location.MapLevel))
             {
-                cloud?.Dispose();
+                cloud.Dispose();
             }
 
             GetEngine().GamePack.SpellControl[SpellId].CastingDone(source, mana: BaseManaCost);
@@ -71,7 +70,8 @@ public class SmokeCloudSpell : GlobalTargetSpell
     // GlobalTargetSpells.pas:2356
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         GlobalTargetSpellTokenEvent eventValue = RefCountedInitialization.Run(
             () => new GlobalTargetSpellTokenEvent(null),
             initialize: built =>

@@ -11,7 +11,7 @@ public sealed class VsyncPacingTests
         IClock previousClock = RtlHost.Clock;
         SimulatedClock clock = new();
         VsyncHost host = new(clock);
-        Display display = new(null!) { Host = host };
+        Display display = new(null) { Host = host };
         SdlDisplayController controller = new(host);
         try
         {

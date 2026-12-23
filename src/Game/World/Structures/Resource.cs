@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from City.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -13,7 +12,7 @@ namespace Aow.Game.World.Structures;
 // Size
 public class Resource : PlayerCropStructureResource
 {
-    public Resource(CustomNode owner) : base(owner) => Razeable = true;
+    public Resource(CustomNode? owner) : base(owner) => Razeable = true;
 
     // City.pas:2664 counts terrain cells into FSize with no range check. A count outside 1 to 4 is refused on load.
     public override void PersistFields(IPersister persister)
@@ -46,7 +45,7 @@ public class Resource : PlayerCropStructureResource
         int dX = ImageOffsetX + X;
         int dY = Y;
         dY += ImageOffsetY;
-        LibraryImage image = city.WallBackImage;
+        LibraryImage? image = city.WallBackImage;
         image?.Show(dX, dY, lockedSurface);
 
         if (city.CityImage is not null)

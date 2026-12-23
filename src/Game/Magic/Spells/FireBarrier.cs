@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -39,7 +38,8 @@ public class FireBarrier : GlobalTargetSpell
     // GlobalTargetSpells.pas:926
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         FireBarrierTokenEvent eventValue = RefCountedInitialization.Run(
             () => new FireBarrierTokenEvent(null),
             initialize: built =>
@@ -59,7 +59,7 @@ public class FireBarrier : GlobalTargetSpell
         bool result = base.ValidTargetSelectionMapField(field) && field.TerrainNumber is not ((sbyte)TerrainType.Water or (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundWater or (sbyte)TerrainType.UndergroundIce) && field.FindNoneTransparentHexSprite(typeof(Structure)) is null;
         if (result)
         {
-            ArmyHexSprite army = field.GetArmyHexSprite();
+            ArmyHexSprite? army = field.GetArmyHexSprite();
             if (army is not null)
             {
                 return !army.VisibleForSeatedPlayer();

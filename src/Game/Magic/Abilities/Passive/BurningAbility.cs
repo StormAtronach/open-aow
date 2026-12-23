@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -10,7 +9,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class BurningAbility : DurationAbility
 {
     // PassiveAb.pas:756
-    public BurningAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Burning)
+    public BurningAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Burning)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_burningText);
         AbilityType = AbilityType.Handicap;
@@ -21,7 +20,8 @@ public class BurningAbility : DurationAbility
     // PassiveAb.pas:773
     public override void NewCombatTurn(CombatObject combatObject, PlayerId player)
     {
-        DurationAbilityData data = GetData(combatObject.AbilityOwner);
+        // The combat object runs its own abilities, so it has an ability owner.
+        DurationAbilityData? data = GetData(combatObject.AbilityOwner!);
         if (data is not null)
         {
             if (data.Duration != 0 && data.PlayerIndex == player)
@@ -29,7 +29,8 @@ public class BurningAbility : DurationAbility
                 data.Duration = CountDomain.StepDownByte(data.Duration);
                 if (data.Duration == 0)
                 {
-                    _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
+                    // The combat object runs its own abilities, so it has an ability owner.
+                    _ = combatObject.AbilityOwner!.RemoveAbility(AbilityId);
                 }
 
                 if (combatObject.AbilityOwner is Troop troop)
@@ -43,7 +44,8 @@ public class BurningAbility : DurationAbility
         }
         else
         {
-            _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
+            // The combat object runs its own abilities, so it has an ability owner.
+            _ = combatObject.AbilityOwner!.RemoveAbility(AbilityId);
         }
     }
 

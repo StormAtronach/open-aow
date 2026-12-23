@@ -286,8 +286,8 @@ public sealed class StoredMemberLoadTests
     {
         using MapScope scope = new();
         Player player = new(null) { Holder = EngineFixture.Engine };
-        City first = new(null!, holder: EngineFixture.Engine);
-        City second = new(null!, holder: EngineFixture.Engine);
+        City first = new(null, holder: EngineFixture.Engine);
+        City second = new(null, holder: EngineFixture.Engine);
         _ = player.Structures.AddChild(first);
         _ = player.Structures.AddChild(second);
         _ = player.ProductionControls.Add(second.Production);
@@ -303,7 +303,7 @@ public sealed class StoredMemberLoadTests
     {
         using MapScope scope = new();
         Player player = new(null) { Holder = EngineFixture.Engine };
-        City city = new(null!, holder: EngineFixture.Engine);
+        City city = new(null, holder: EngineFixture.Engine);
         using (EmulatedOriginalBugs emulation = new(isOn: false))
         {
             Assert.Equal(0, player.ProductionControls.Add(city.Production));
@@ -414,7 +414,7 @@ public sealed class StoredMemberLoadTests
         return army;
     }
 
-    private static Enchantment EnchantmentOf(int id) => new(null!) { Holder = EngineFixture.Engine, EnchantmentId = id };
+    private static Enchantment EnchantmentOf(int id) => new(null) { Holder = EngineFixture.Engine, EnchantmentId = id };
 
     private static AIGroup GroupOf(params int[] ids)
     {

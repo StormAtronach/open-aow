@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 
@@ -82,7 +81,7 @@ public class FountainOfLife : CityEnchantmentSpell
 
         if (animation.FrameCounter == 120)
         {
-            animation?.Dispose();
+            animation.Dispose();
         }
     }
 }

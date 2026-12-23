@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Animation.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -8,7 +7,7 @@ using Aow.Game.Net;
 namespace Aow.Game.Commands;
 
 // state, animation
-public class AnimationTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class AnimationTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
 
     // Animation.pas:388

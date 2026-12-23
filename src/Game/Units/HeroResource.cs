@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -45,7 +44,7 @@ public class HeroResource : TroopResource
     // Hero.PAS:2320
     public override void Dispose()
     {
-        Abilities?.Dispose();
+        Abilities.Dispose();
         base.Dispose();
     }
 
@@ -77,7 +76,8 @@ public class HeroResource : TroopResource
     public override int ResourceUserClassId() => Hero.ClassId;
 
     // Hero.PAS:2329
-    public int HeroResourceIndex() => Owner.FindChildIndex(this);
+    // The resource list owns every resource of the game set.
+    public int HeroResourceIndex() => Owner!.FindChildIndex(this);
 
     // Hero.PAS:2332
     public int UsedSkillPoints()

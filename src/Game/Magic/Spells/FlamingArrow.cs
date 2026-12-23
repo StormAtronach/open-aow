@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class FlamingArrow : CombatSpell
 {
     // CombatSpells.pas:1603
-    public FlamingArrow(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FlamingArrow)
+    public FlamingArrow(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FlamingArrow)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_flamingArrowText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

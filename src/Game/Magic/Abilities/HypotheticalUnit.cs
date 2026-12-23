@@ -18,7 +18,7 @@ public class HypotheticalUnit : Troop
     private int _hitPoints;
 
     // Unit.PAS:2534
-    public HypotheticalUnit(CustomNode owner) : base(owner) => MakeDefaultLevelUnit(1);
+    public HypotheticalUnit(CustomNode? owner) : base(owner) => MakeDefaultLevelUnit(1);
 
     // Unit.PAS:2591
     public override int GetAttack() => _attack;

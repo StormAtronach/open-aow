@@ -6,7 +6,7 @@ using Aow.Formats.Tree;
 namespace Aow.Game.Magic.Abilities;
 
 // (level, ability ID)
-public class MultiLevelAbilityData(CustomNode owner) : AbilityData(owner)
+public class MultiLevelAbilityData(CustomNode? owner) : AbilityData(owner)
 {
     public new const int ClassId = 139_265;
 

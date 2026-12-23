@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class FrostBeams : CombatSpell
 {
     // CombatSpells.pas:1553
-    public FrostBeams(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FrostBeam)
+    public FrostBeams(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FrostBeam)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_frostBeamsText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

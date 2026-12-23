@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -39,7 +38,8 @@ public class FreezeWater : GlobalTargetSpell
     // GlobalTargetSpells.pas:823
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         FreezeWaterTokenEvent eventValue = RefCountedInitialization.Run(
             () => new FreezeWaterTokenEvent(null),
             initialize: built =>
@@ -77,7 +77,7 @@ public class FreezeWater : GlobalTargetSpell
             return false;
         }
 
-        ArmyHexSprite army = field.GetArmyHexSprite();
+        ArmyHexSprite? army = field.GetArmyHexSprite();
         return army is null || !army.VisibleForSeatedPlayer();
     }
 

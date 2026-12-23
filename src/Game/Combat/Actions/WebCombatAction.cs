@@ -9,7 +9,7 @@ using Aow.Game.Magic.Abilities;
 namespace Aow.Game.Combat.Actions;
 
 // (successful)
-public class WebCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
+public class WebCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner)
 {
     public new const int ClassId = 131_768;
 

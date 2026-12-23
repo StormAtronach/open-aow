@@ -3,7 +3,7 @@
 namespace Aow.Engine.Nodes;
 
 // Events, notified by Changed
-public class ObservableEventList(CustomNode owner) : ObservableNode(owner)
+public class ObservableEventList(CustomNode? owner) : ObservableNode(owner)
 {
 
     // Engine.pas:8131

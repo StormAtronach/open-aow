@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Engine.Storage;
@@ -223,7 +222,7 @@ public static class PersistSupport
     /// A load returns the stored image, for <see cref="BitListOverRead"/>, and null when the member
     /// is absent.
     /// </summary>
-    public static BitListImage? BitList(this IPersister persister, string name, BitList? list)
+    public static BitListImage? BitList(this IPersister persister, string name, BitList list)
     {
         if (persister.BitList(name, value: list.SaveImage()) is not { } stored || !persister.Loading)
         {
@@ -317,7 +316,7 @@ public static class PersistSupport
     /// returns the stored ids, and an explicit empty list returns an empty array. A load with the
     /// switch on skips a present member. An absent member returns null.
     /// </summary>
-    public static int[] PortIdList(this IPersister persister, string name, IReadOnlyList<int> liveIds, bool storeEmpty = false)
+    public static int[]? PortIdList(this IPersister persister, string name, IReadOnlyList<int> liveIds, bool storeEmpty = false)
     {
         if (persister.Loading)
         {
@@ -365,7 +364,7 @@ public static class PersistSupport
     /// It emulates a bug of the original, so it runs only on a load that emulates them
     /// (<see cref="EmulatesOriginalBugs"/>, deviations.md).
     /// </summary>
-    public static void BitListOverRead(this IPersister persister, BitList? list, BitListImage stored, EngineObject owner, Action<IPersister> following)
+    public static void BitListOverRead(this IPersister persister, BitList list, BitListImage stored, EngineObject owner, Action<IPersister> following)
     {
         int extra = ((list.Count + 7) >> 3) - stored.Bits.Length;
         if (!persister.EmulatesOriginalBugs() || extra <= 0 || stored.ReadPast is not null)
@@ -427,7 +426,7 @@ public static class PersistSupport
         }
     }
 
-    public static void Lines(this IPersister persister, string name, DelphiStringCollection? lines)
+    public static void Lines(this IPersister persister, string name, DelphiStringCollection lines)
     {
         if (persister is TranslatePersister translate)
         {

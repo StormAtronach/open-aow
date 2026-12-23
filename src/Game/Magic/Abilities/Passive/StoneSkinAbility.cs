@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 
@@ -8,10 +7,10 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class StoneSkinAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1029
-    public StoneSkinAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.StoneSkin) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneSkinText);
+    public StoneSkinAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.StoneSkin) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.StoneSkinText);
 
     // PassiveAb.pas:1048
-    public override int GetDefense(AbilityOwner owner) => 2;
+    public override int GetDefense(AbilityOwner? owner) => 2;
 
     // PassiveAb.pas:1037
     public override string GetSourceName(AbilityOwner owner)

@@ -135,7 +135,7 @@ public sealed class Issue510PathTests
         using DriveScope scope = new();
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player1));
         scope.MarkRemote();
-        Assert.True(scope.Map.Players.GetPlayers(PlayerId.Player1)!.GetBusy());
+        Assert.True(scope.Map.Players.GetPlayers(PlayerId.Player1).GetBusy());
 
         scope.Cycle();
 
@@ -157,7 +157,7 @@ public sealed class Issue510PathTests
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player1));
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player2));
         scope.MarkRemote();
-        Assert.True(scope.Map.Players.GetPlayers(PlayerId.Independent)!.GetBusy());
+        Assert.True(scope.Map.Players.GetPlayers(PlayerId.Independent).GetBusy());
 
         scope.Cycle();
         scope.Cycle();
@@ -362,7 +362,7 @@ public sealed class Issue510PathTests
 
                 _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(_communication);
                 _undo.Keep(() => _communication.Release());
-                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.TokenManager.Initialize(Map.PlayerCommunicator);
                 Map.SetupPlayerControl(playMode, connection: PlayerConnectionType.Local);
             }
             catch
@@ -421,7 +421,7 @@ public sealed class Issue510PathTests
                 }
 
                 _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(_communication);
-                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.TokenManager.Initialize(Map.PlayerCommunicator);
                 Map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
             }
             catch

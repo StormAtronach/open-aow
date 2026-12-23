@@ -339,8 +339,8 @@ public sealed class BattleAIOverflowShapeTests
     {
         RunMakeCloud(seed: 1, x: int.MaxValue, y: 0, assert: (sprite, combat, warnings) =>
         {
-            Assert.Equal(int.MaxValue, actual: sprite.Path[0]!.X);
-            Assert.Equal(0, actual: combat.Effects[0].Path[0]!.X);
+            Assert.Equal(int.MaxValue, actual: sprite.Path[0].X);
+            Assert.Equal(0, actual: combat.Effects[0].Path[0].X);
             Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "NewFrame.MakeCloud add 2147483647 1");
         });
     }
@@ -352,9 +352,9 @@ public sealed class BattleAIOverflowShapeTests
     {
         RunMakeCloud(seed: 18, x: 0, y: int.MinValue, assert: (sprite, combat, warnings) =>
         {
-            Assert.Equal(int.MinValue, actual: sprite.Path[0]!.Y);
-            Assert.Equal(1, actual: combat.Effects[0].Path[0]!.X);
-            Assert.Equal(0, actual: combat.Effects[0].Path[0]!.Y);
+            Assert.Equal(int.MinValue, actual: sprite.Path[0].Y);
+            Assert.Equal(1, actual: combat.Effects[0].Path[0].X);
+            Assert.Equal(0, actual: combat.Effects[0].Path[0].Y);
             Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "NewFrame.MakeCloud add -2147483648 -1");
         });
     }

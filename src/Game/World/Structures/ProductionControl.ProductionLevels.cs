@@ -1,5 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-
 using Aow.Game.Units;
 
 namespace Aow.Game.World.Structures;

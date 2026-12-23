@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
@@ -257,7 +256,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
             else
             {
                 result = false;
-                Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_spellId))];
+                Spell spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_spellId))];
                 reason = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_itemSpellAlreadyResearchedFormat), arguments: [spell.SpellName]);
             }
         }
@@ -277,7 +276,8 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         string reason = "";
         if (CanUse(hero, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(hero.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initializer below sets it.
+            TokenControl eventValueControl = null!;
             ItemTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new ItemTokenEvent(null),
                 initialize: built =>
@@ -311,7 +311,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
                     if (GetEngine().StrategicMap.SeatedPlayer == hero.Player)
                     {
                         _ = AudioPlayback.PlaySample("SFX\\ATTACK\\MAGICB01.WAV");
-                        Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_spellId))];
+                        Spell spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(_spellId))];
                         string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ResearchedFormat), arguments: [spell.SpellName]);
                         GetEngine().StrategicMap.ShowMessage(format);
                     }
@@ -341,7 +341,8 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         if (graphics is not null)
         {
             _ = graphics.AddRef();
-            graphics.ItemImage.Show(X, Y, lockedSurface: surface);
+            // The value can be missing here, see issue #636.
+            graphics.ItemImage!.Show(X, Y, lockedSurface: surface);
             _ = graphics.Release();
         }
     }
@@ -475,7 +476,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
 
     // Army.PAS:4474. The border test reads the stored terrain number, as Army.PAS:4479 does, so a field
     // with no terrain (-1) takes the item.
-    public bool PlaceOnMap(GameMap? map, sbyte x, sbyte y, sbyte level)
+    public bool PlaceOnMap(GameMap map, sbyte x, sbyte y, sbyte level)
     {
         ThrowIfDisposed();
         if (x >= 0 && y >= 0 && level >= 0 && x < map.MapContainer.Width && y < map.MapContainer.Height && level < map.MapContainer.LevelCount && map.MapContainer.GetField(x, y, level).TerrainNumber != TerrainType.Border.ToOriginal())
@@ -486,7 +487,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
                 hexSprite = new ItemHexSprite(null) { Holder = CreationHolder() };
                 if (!map.PlaceHex(hexSprite, x, y, L: level))
                 {
-                    hexSprite?.Dispose();
+                    hexSprite.Dispose();
                     hexSprite = null;
                 }
             }

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -75,7 +74,8 @@ public class BirdsView : Spell
         _ = base.Activate(source);
         if (CanActivate(source, messageText: ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl tokenControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenControl = null!;
             SpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new SpellTokenEvent(null),
                 initialize: built =>

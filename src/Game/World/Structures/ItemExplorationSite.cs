@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ItemExpS.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -18,7 +17,7 @@ namespace Aow.Game.World.Structures;
 // ItemCount, Items
 public class ItemExplorationSite : ExplorationSite
 {
-    public ItemExplorationSite(CustomNode owner) : base(owner)
+    public ItemExplorationSite(CustomNode? owner) : base(owner)
     {
         _items = new ExplorationSiteItemList(null) { Holder = CreationHolder() };
         _itemCount = 2;
@@ -28,13 +27,17 @@ public class ItemExplorationSite : ExplorationSite
     public new const int ClassId = 132_083;
 
     private int _itemCount;
-    // 0 user-defined, 4 random
+    // 0 user-defined, 4 random. The constructor creates the list. Dispose nulls it, and the test
+    // there skips a second Dispose of the list. A reader of a live site uses ! because the
+    // constructor stored the list.
     private ExplorationSiteItemList? _items;
 
     // ItemExpS.pas:95
     public override void Dispose()
     {
         base.Dispose();
+        // The item list is an ObservableNode, which fails on a second Dispose. The null makes a second
+        // Dispose of the site skip it, so the test is live.
         _items?.Dispose();
         _items = null;
     }
@@ -43,7 +46,7 @@ public class ItemExplorationSite : ExplorationSite
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        persister.Object("Items", objectValue: _items);
+        persister.Object("Items", objectValue: _items!);
         _itemCount = persister.RawByte("ItemCount", value: _itemCount.TruncateToByte());
     }
 
@@ -51,7 +54,7 @@ public class ItemExplorationSite : ExplorationSite
     public override void Activate()
     {
         base.Activate();
-        _items.RegisterItems();
+        _items!.RegisterItems();
     }
 
     // ItemExpS.pas:120
@@ -68,13 +71,13 @@ public class ItemExplorationSite : ExplorationSite
     }
 
     // ItemExpS.pas:125
-    public override bool Explored => _items.Count == 0;
+    public override bool Explored => _items!.Count == 0;
 
     // ItemExpS.pas:146
     public override void SetupCombat(Battle combat, ArmyHexSprite army)
     {
         base.SetupCombat(combat, army);
-        combat.Items = _items;
+        combat.Items = _items!;
     }
 
     // ItemExpS.pas:152
@@ -82,7 +85,8 @@ public class ItemExplorationSite : ExplorationSite
     {
         if (combatResult is CombatResult.Victory or CombatResult.NoDefenders)
         {
-            ArmyHexSprite army = Owner.GetArmyHexSprite();
+            // The army that searched the site stands on it.
+            ArmyHexSprite army = Owner.GetArmyHexSprite()!;
             ItemExplorationSiteEventLog log = RefCountedInitialization.Run(
                 () => new ItemExplorationSiteEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -93,9 +97,10 @@ public class ItemExplorationSite : ExplorationSite
                 });
             RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
             {
-                for (int i = _items.Count - 1; i >= 0; i--)
+                for (int i = _items!.Count - 1; i >= 0; i--)
                 {
-                    Item? item = _items.GetItem(i);
+                    // The index counts the filled list.
+                    Item item = _items!.GetItem(i)!;
                     log.ItemIds.Add(item.ItemId);
                     _ = item.PlaceOnMap(level: HexLevel, y: HexY, x: HexX, map: GetEngine().StrategicMap);
                 }
@@ -122,11 +127,11 @@ public class ItemExplorationSite : ExplorationSite
                 _itemCount = (GetEngine().StrategicMap.Random(3) + 1).TruncateToByte();
             }
 
-            _items.Clear();
+            _items!.Clear();
             for (int itemOrdinal = 1, last = _itemCount; itemOrdinal <= last; itemOrdinal++)
             {
                 Item? item = GetEngine().StrategicMap.ItemControl.GenerateItem(s_itAll, 0, 65535);
-                item?.Owner = _items;
+                item?.Owner = _items!;
             }
         }
     }

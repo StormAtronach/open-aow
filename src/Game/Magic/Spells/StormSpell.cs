@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Storms.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
@@ -17,7 +16,8 @@ namespace Aow.Game.Magic.Spells;
 public class StormSpell : Spell
 {
     private Storm? _targetStorm;
-    private Troop _source;
+    // Activate sets it before the target selection reads it.
+    private Troop _source = null!;
 
     // Storms.pas:762
     public StormSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : base(owner, holder: holder, spellId: spellId) => SpellType = SpellType.Global;
@@ -63,7 +63,7 @@ public class StormSpell : Spell
                     result = false;
                 }
 
-                storm?.Dispose();
+                storm.Dispose();
             }
             else
             {
@@ -154,7 +154,8 @@ public class StormSpell : Spell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl tokenEventControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenEventControl = null!;
             StormSpellTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new StormSpellTokenEvent(null),
                 initialize: built =>
@@ -197,7 +198,7 @@ public class StormSpell : Spell
                     }
                 }
 
-                storm?.Dispose();
+                storm.Dispose();
             }
         }
         else

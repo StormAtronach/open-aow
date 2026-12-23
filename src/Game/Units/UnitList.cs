@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -79,7 +78,8 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
         int result = base.RemoveChild(child);
         if (result != -1)
         {
-            _ = child.Release();
+            // Found in the list, so it is a troop.
+            _ = child!.Release();
         }
 
         return result;
@@ -90,8 +90,9 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
     {
         // The check refuses a child that is not a troop before the troop is read.
         CheckChild(child);
-        EngineObject? unit = child;
-        if (CanAddUnit((Troop?)child))
+        // A unit list takes a troop, never an empty slot.
+        EngineObject unit = child!;
+        if (CanAddUnit((Troop)unit))
         {
             _ = unit.AddRef();
             return base.AddChild(child);
@@ -123,20 +124,20 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
     public void SortOnMoves() => Units.SortOnMoves();
 
     // Unit.PAS:2188
-    public virtual bool CanAddUnit(Troop? troop) => troop.CanAddToList(Units);
+    public virtual bool CanAddUnit(Troop troop) => troop.CanAddToList(Units);
 
     // Unit.PAS:2192
-    public virtual bool CanDeleteUnit(Troop? troop) => true;
+    public virtual bool CanDeleteUnit(Troop troop) => true;
 
     // Unit.PAS:2196
-    public virtual bool AddUnit(Troop? troop)
+    public virtual bool AddUnit(Troop troop)
     {
         troop.SetOwner(this);
         return troop.Owner == this;
     }
 
     // Unit.PAS:2208
-    public virtual bool DeleteUnit(Troop? troop)
+    public virtual bool DeleteUnit(Troop troop)
     {
         if (CanDeleteUnit(troop))
         {
@@ -163,7 +164,7 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
     }
 
     // Unit.PAS:2217
-    public int IndexOf(Troop troop) => Units.IndexOf(troop);
+    public int IndexOf(Troop? troop) => Units.IndexOf(troop);
 
     // Unit.PAS:2221
     public int IndexOfId(int id) => Units.IndexOfId(id);
@@ -181,7 +182,7 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
     public Troop? FindId(int id) => Units.FindId(id);
 
     // Unit.PAS:2277
-    public Troop? GetUnit(int index) => Units.GetUnit(index);
+    public Troop GetUnit(int index) => Units.GetUnit(index);
 
     // Unit.PAS:2287
     public void SetUnit(int index, Troop troop)

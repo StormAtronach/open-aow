@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -36,7 +35,7 @@ public class ConstructStructureTokenEvent(CustomNode? owner) : TokenEvent(owner)
         string reason = "";
         _ = base.Execute(tokenEvent);
         Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
-        StructureConstructionControl control = GetEngine().GamePack.AbilityControl.GetAbility<ConstructAbility>(AbilityId.Construct).ConstructionControls.FindId<StructureConstructionControl>(ControlId);
+        StructureConstructionControl? control = GetEngine().GamePack.AbilityControl.GetAbility<ConstructAbility>(AbilityId.Construct).ConstructionControls.FindId<StructureConstructionControl>(ControlId);
         if (control is not null && troop is not null && troop.Player == Player && control.CanConstruct(troop, ref reason))
         {
             StructureResource? resource = control.StructureResource(troop);
@@ -60,8 +59,9 @@ public class ConstructStructureTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
                 bool locked = troop.Owner is not IHeroHolder;
                 ObservableNode? owner = locked ? troop.OwnerUnits.Holder : null;
-                using ObservableNode.UpdateBatch batch = locked ? owner.BeginUpdate() : default;
-                Structure structure = resource.PlaceResourceUser<Structure>(GetEngine().StrategicMap, hexX: x, hexY: y, hexLevel: l);
+                // The owner is there when locked is true.
+                using ObservableNode.UpdateBatch batch = locked ? owner!.BeginUpdate() : default;
+                Structure? structure = resource.PlaceResourceUser<Structure>(GetEngine().StrategicMap, hexX: x, hexY: y, hexLevel: l);
                 if (structure is not null)
                 {
                     control.GetInfo(troop, out string text, out int gold, out int days);

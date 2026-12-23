@@ -94,8 +94,8 @@ public sealed class LinqHandCombatNodeTests
         EnchantmentList empty = new(null) { Holder = EngineFixture.Engine };
         Assert.Equal(-1, empty.IndexOfId(4));
 
-        Enchantment first = new(null!) { Holder = EngineFixture.Engine, EnchantmentId = 4 };
-        Enchantment last = new(null!) { Holder = EngineFixture.Engine, EnchantmentId = 4 };
+        Enchantment first = new(null) { Holder = EngineFixture.Engine, EnchantmentId = 4 };
+        Enchantment last = new(null) { Holder = EngineFixture.Engine, EnchantmentId = 4 };
         EnchantmentList list = new(null) { Holder = EngineFixture.Engine };
         _ = list.AddChild(first);
         _ = list.AddChild(null);

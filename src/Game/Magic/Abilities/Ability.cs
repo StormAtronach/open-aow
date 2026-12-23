@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Collections.Immutable;
 using System.Globalization;
@@ -32,7 +31,7 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
         SfxLibrary = new SfxLibrary(null) { Holder = CreationHolder() };
         // An ability is built for one engine and takes the image library manager of that engine's pack.
         // Construction needs a holder or an owner that reaches an engine, and no global pack stands in.
-        GameEngine engine = GetEngine() ?? throw new InvalidOperationException($"{GetType().Name} is built with no holder or owner that reaches an engine.");
+        GameEngine engine = FindEngine() ?? throw new InvalidOperationException($"{GetType().Name} is built with no holder or owner that reaches an engine.");
         ImageSequences = new ImageSequenceList(engine.GamePack.ImageLibraryManager, imageLibrary: null);
     }
 
@@ -52,17 +51,18 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     }
 
     /// <summary>Equal when the catalog names match.</summary>
-    public override bool Equals(object obj) => obj is Ability other && StableKey.Equals(other.StableKey);
+    public override bool Equals(object? obj) => obj is Ability other && StableKey.Equals(other.StableKey);
 
     /// <summary>The catalog name key.</summary>
     public override int GetHashCode() => StableKey.GetHashCode();
 
-    public DelphiStringList Description { get; }
+    // The holder constructor sets the three objects, and every ability class goes through it.
+    public DelphiStringList Description { get; } = null!;
 
     public int SkillPointCost { get; protected set; }
 
-    public SfxLibrary SfxLibrary { get; }
-    public ImageSequenceList ImageSequences { get; init; }
+    public SfxLibrary SfxLibrary { get; } = null!;
+    public ImageSequenceList ImageSequences { get; init; } = null!;
 
     public AbilitySelectionTypes SelectionTypes { get; set; }
 
@@ -75,8 +75,8 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     // Ability.PAS:1245
     public override void Dispose()
     {
-        SfxLibrary?.Dispose();
-        ImageSequences?.Dispose();
+        SfxLibrary.Dispose();
+        ImageSequences.Dispose();
         base.Dispose();
     }
 
@@ -136,13 +136,13 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     public virtual WallCombatFeatures GetWallCombatFeatures(AbilityOwner owner) => s_emptyWallFeatures;
 
     // Ability.PAS:1256
-    public virtual string GetSourceName(AbilityOwner? owner) => owner.GetOwnerName();
+    public virtual string GetSourceName(AbilityOwner owner) => owner.GetOwnerName();
 
     // Ability.PAS:1420
     public virtual int GetInherentLevel(AbilityOwner? owner) => 0;
 
     // Ability.PAS:1264
-    public virtual AbilityControlTypes GetControlType(AbilityOwner? owner) => s_emptyControlType;
+    public virtual AbilityControlTypes GetControlType(AbilityOwner owner) => s_emptyControlType;
 
     // Ability.PAS:1298
     public virtual bool FastBattleValidRoundDistance(CombatObject source, CombatObject target)
@@ -168,7 +168,7 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     }
 
     // Ability.PAS:1574. The one caller, FastBattleUnit.FastBattleExecute, passes that unit.
-    public virtual bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command) => false;
+    public virtual bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command) => false;
 
     // The ranged event asks every ability it does not name. Healing, dispel and the ranged attack
     // family override this. The event's ability id names a ranged attack otherwise, and the type
@@ -179,7 +179,7 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
 
     // A touch ability builds its action here and draws its random value where the touch event drew it.
     // Any other ability does nothing.
-    public virtual CombatAction? CreateTouchMoveCombatAction(CombatUnit source, CombatUnit? target) => null;
+    public virtual CombatAction? CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target) => null;
 
     // Ability.PAS:1582
     public virtual void NewDay(AbilityOwner owner)
@@ -241,7 +241,8 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
                     built.AbilityId = AbilityId;
                     built.UnitId = owner is Troop troop ? troop.UnitId : 0;
                 });
-            RefCountedInitialization.HandOffAndRelease(info, handOff: () => GetEngine().StrategicMap.CombatMap.OnAbilityActivated(info));
+            // A combat activation comes from the battle map.
+            RefCountedInitialization.HandOffAndRelease(info, handOff: () => GetEngine().StrategicMap.CombatMap!.OnAbilityActivated(info));
             return true;
         }
         else
@@ -256,10 +257,10 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     }
 
     // Ability.PAS:1374
-    public virtual string ExpandName(AbilityOwner? owner) => AbilityName;
+    public virtual string ExpandName(AbilityOwner owner) => AbilityName;
 
     // Ability.PAS:1382
-    public virtual bool Expand(AbilityOwner? owner)
+    public virtual bool Expand(AbilityOwner owner)
     {
         owner.SetAbilitySet(AbilityId, value: 1);
         return true;
@@ -269,7 +270,7 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     public virtual int GetDamageValue(Troop attacker, Troop defender) => 0;
 
     // Ability.PAS:1276
-    public virtual void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public virtual void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         damageValues.SourceDamage = 0;
         damageValues.SourceCost = 0;
@@ -286,7 +287,7 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
 
     // Ability.PAS:1287
     // { Original leaves the value at offset 16 untouched. }
-    public virtual void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public virtual void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         damageValues.SourceDamage = 0;
         damageValues.SourceCost = 0;
@@ -303,10 +304,10 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     }
 
     // Ability.PAS:1320
-    public virtual void TacticalBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, ref AbilityDamageValues damageValues) => FastBattleGetDamageValues(attacker, defender, wallSituation: WallSituation.None, ref damageValues);
+    public virtual void TacticalBattleGetDamageValues(CombatObject attacker, CombatObject defender, ref AbilityDamageValues damageValues) => FastBattleGetDamageValues(attacker, defender, wallSituation: WallSituation.None, ref damageValues);
 
     // Ability.PAS:1324
-    public virtual int TacticalBattleGetDamageValue(CombatObject source, CombatObject? target)
+    public virtual int TacticalBattleGetDamageValue(CombatObject source, CombatObject target)
     {
         AbilityDamageValues values = default;
         TacticalBattleGetDamageValues(source, defender: target, damageValues: ref values);
@@ -439,15 +440,15 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     public void ShowInfo(AbilityOwner owner, ImageLibraryFont font, int X, int Y, in LockedSurface surface) => font.SetText(X, Y, text: GetName(owner), lockedSurface: surface);
 
     // Ability.PAS:1260
-    public void SetAbility(AbilityOwner? owner, AbilityId index, byte value) => owner.SetAbilitySet(index, value);
+    public void SetAbility(AbilityOwner owner, AbilityId index, byte value) => owner.SetAbilitySet(index, value);
 
     // Ability.PAS:1445
     public virtual EngineClass? AbilityDataClass() => default;
 
-    public virtual bool CanExpand(AbilityOwner? owner) => !owner.GetAbilitySetAt(AbilityId) && (owner.GetAbilitySelectionTypes() & SelectionTypes) != default;
-    public virtual int ExpandCost(AbilityOwner? owner) => SkillPointCost;
+    public virtual bool CanExpand(AbilityOwner owner) => !owner.GetAbilitySetAt(AbilityId) && (owner.GetAbilitySelectionTypes() & SelectionTypes) != default;
+    public virtual int ExpandCost(AbilityOwner owner) => SkillPointCost;
 
-    public virtual bool Remove(AbilityOwner? owner)
+    public virtual bool Remove(AbilityOwner owner)
     {
         if (!owner.GetAbilitySetAt(AbilityId))
         {
@@ -460,7 +461,7 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
 
     public virtual bool GetInherent(AbilityOwner owner) => owner.GetAbilitySetAt(AbilityId);
     public virtual int GetSkillPoints(AbilityOwner owner) => owner.GetAbilitySetAt(AbilityId) ? SkillPointCost : 0;
-    public virtual bool GetEnabled(AbilityOwner? owner) => owner.GetAbilitySetAt(AbilityId);
+    public virtual bool GetEnabled(AbilityOwner owner) => owner.GetAbilitySetAt(AbilityId);
 
     // The original fills this table from resource strings in its package initialization (AoWEPACK.dpl InitResStrings table, slots 558E8100 to 558E8114).
     private static readonly ImmutableArray<string> s_combatModeTexts = [GameText.NoneText, "Melee", "Touch", "Short Range", "Medium Range", "Long Range"];

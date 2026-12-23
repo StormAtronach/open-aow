@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Spring.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -12,14 +11,14 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Structures;
 
-public partial class SpringOfLife(CustomNode owner) : Structure(owner)
+public partial class SpringOfLife(CustomNode? owner) : Structure(owner)
 {
 
     // Spring.pas:73
     public new const int ClassId = 131_328;
 
     // Spring.pas:111
-    public override void ArmyPlaced(ArmyHexSprite? placedArmy)
+    public override void ArmyPlaced(ArmyHexSprite placedArmy)
     {
         base.ArmyPlaced(placedArmy);
         if (Owner.TerrainNumber is not ((sbyte)Map.TerrainType.Snow or (sbyte)Map.TerrainType.Wasteland))
@@ -34,11 +33,12 @@ public partial class SpringOfLife(CustomNode owner) : Structure(owner)
         HexGeometry.HexToPixel(StoredHexX, StoredHexY, out int pixelX, out int pixelY);
         pixelX -= pixelXSurface;
         pixelY -= pixelYSurface;
-        _ = base.Resource.ImageSequenceList.Show(20, pixelX, pixelY, frame: animation.FrameCounter, lockedSurface);
+        // The image file of the shrine holds sequences.
+        _ = base.Resource.ImageSequenceList!.Show(20, pixelX, pixelY, frame: animation.FrameCounter, lockedSurface);
     }
 
     // Spring.pas:86
-    public void ExecuteNaturesBlessing(ArmyHexSprite? armyHexSprite)
+    public void ExecuteNaturesBlessing(ArmyHexSprite armyHexSprite)
     {
         // { Keep the parameter in its original stack slot. }
         for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
@@ -80,7 +80,7 @@ public partial class SpringOfLife(CustomNode owner) : Structure(owner)
 
     public new class Resource : StructureResource
     {
-        public Resource(CustomNode owner) : base(owner) => TerrainBound = false;
+        public Resource(CustomNode? owner) : base(owner) => TerrainBound = false;
 
         // Spring.pas:123
         public new const int ClassId = 131_329;

@@ -100,7 +100,7 @@ internal static class PacingVerification
 
     private sealed class TimedDisplay : Display
     {
-        public TimedDisplay() : base(null!) { }
+        public TimedDisplay() : base(null) { }
 
         public void SetUpdate(Action<object, DisplayController, int> action) => SetUpdateFrameHandler(action);
     }

@@ -22,7 +22,7 @@ internal sealed class UnitMapScope : IDisposable
     /// <summary>Registers <paramref name="troop"/> in the map's unit table and returns it.</summary>
     public T Register<T>(T troop) where T : Troop
     {
-        Map.UnitControl!.RegisterUnit(troop);
+        Map.UnitControl.RegisterUnit(troop);
         return troop;
     }
 

@@ -11,7 +11,7 @@ using Aow.Game.Session;
 namespace Aow.Game.Combat.Actions;
 
 // (successful)
-public class EntangleCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
+public class EntangleCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner)
 {
     public new const int ClassId = 131_774;
 

@@ -11,7 +11,7 @@ using Aow.Game.Magic.Abilities;
 namespace Aow.Game.Combat.Actions;
 
 // (ability ID, success)
-public class CommandCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
+public class CommandCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner)
 {
     public new const int ClassId = 131_763;
 

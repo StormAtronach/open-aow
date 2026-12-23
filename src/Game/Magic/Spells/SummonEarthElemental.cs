@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Spells;
 public class SummonEarthElemental : SummonSpell
 {
     // SummonSpells.pas:379
-    public SummonEarthElemental(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonEarthElemental)
+    public SummonEarthElemental(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonEarthElemental)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonEarthElementalText);
         BaseManaCost = 5;

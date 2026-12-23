@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from SummonSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -97,7 +96,7 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             if (engineStrategicMap.Visible(x, y, l, radius: 0))
             {
                 GamePack gamePack = GetEngine().GamePack;
-                if (gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0] is not null)
+                if (gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.GetImageSequence(0) is not null)
                 {
                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
                     animation.SetImageSequence(gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);

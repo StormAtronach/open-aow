@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Spells;
 public class SummonGoldDragon : SummonSpell
 {
     // SummonSpells.pas:418
-    public SummonGoldDragon(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonGoldDragon)
+    public SummonGoldDragon(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonGoldDragon)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonGoldDragonText);
         BaseManaCost = 5;

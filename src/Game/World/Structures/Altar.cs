@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Altar.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -18,7 +17,7 @@ namespace Aow.Game.World.Structures;
 
 // { ot=1 }
 // Storm, Mode, RechargeDays
-public partial class Altar(CustomNode owner) : PlayerStructure(owner)
+public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
 {
 
     // Altar.pas:59
@@ -85,7 +84,7 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
                 if (!_storm.UpdateStorm())
                 {
                     _storm.FinalizeStorm();
-                    _storm?.Dispose();
+                    _storm.Dispose();
                     _storm = null;
                     result = ExecuteResult.Done;
                     Update();
@@ -133,7 +132,7 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
     {
         if (player == Player && (phase is 1 or 2))
         {
-            Storm? storm = CreateStorm();
+            Storm storm = CreateStorm();
             int hexLevel = HexLevel;
             int hexY = HexY;
             if (storm.GetBestTarget(player, HexX, hexY, L: hexLevel, range: 12, out MapCoordinate target, info: out StormDamageInfo damage))
@@ -171,7 +170,7 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
                 }
             }
 
-            storm?.Dispose();
+            storm.Dispose();
         }
 
         return false;
@@ -194,7 +193,9 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
     public override int DefaultAITargetPriority => (RechargeDays * 10) + 10;
 
     // Altar.pas:62
-    public virtual Storm? CreateStorm() => null;
+    // Every altar of the game overrides this. The plain altar has no storm, and its readers fail on
+    // that as the original does.
+    public virtual Storm CreateStorm() => null!;
 
     // Altar.pas:110
     public virtual bool StormTargetSelected(int X, int Y, int L)
@@ -202,7 +203,8 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
         string reason = "";
         if (CanTarget(ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
-            TokenControl eventControl = null;
+            // The initialization below sets it.
+            TokenControl? eventControl = null;
             StructureTokenEvent eventValue = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
@@ -212,7 +214,7 @@ public partial class Altar(CustomNode owner) : PlayerStructure(owner)
                     built.Action = 0;
                     eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl!.AddEvent(eventValue));
             return true;
         }
         else

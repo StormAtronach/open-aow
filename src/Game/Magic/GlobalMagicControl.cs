@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -39,7 +38,7 @@ public sealed class GlobalMagicControl : EngineObject
     public override void Dispose()
     {
         base.Dispose();
-        Enchantments?.Dispose();
+        Enchantments.Dispose();
         Changed = null;
     }
 
@@ -230,7 +229,8 @@ public sealed class GlobalMagicControl : EngineObject
             string reason = "";
             if (enchantment.CanDispel(player, ref reason))
             {
-                TokenControl eventControl = null;
+                // The initializer below sets it.
+                TokenControl eventControl = null!;
                 ChangeGlobalMagicTokenEvent eventValue = RefCountedInitialization.Run(
                     CreateChangeMagicTokenEvent,
                     initialize: built =>
@@ -268,14 +268,15 @@ public sealed class GlobalMagicControl : EngineObject
     }
 
     // Spells.PAS:2716
-    public bool RemoveEnchantment(PlayerId? player, GlobalEnchantment? enchantment)
+    public bool RemoveEnchantment(PlayerId? player, GlobalEnchantment enchantment)
     {
         if (!GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy() && IndexOfId(enchantment.EnchantmentId) != -1)
         {
             string reason = "";
             if (enchantment.CanRemove(player, ref reason))
             {
-                TokenControl eventControl = null;
+                // The initializer below sets it.
+                TokenControl eventControl = null!;
                 ChangeGlobalMagicTokenEvent eventValue = RefCountedInitialization.Run(
                     CreateChangeMagicTokenEvent,
                     initialize: built =>

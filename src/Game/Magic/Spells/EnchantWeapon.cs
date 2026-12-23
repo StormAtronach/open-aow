@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -10,7 +9,7 @@ namespace Aow.Game.Magic.Spells;
 public class EnchantWeapon : UnitSpell
 {
     // UnitSpells.pas:296
-    public EnchantWeapon(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.EnchantWeapon)
+    public EnchantWeapon(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.EnchantWeapon)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_enchantWeaponText);
         BaseManaCost = 5;

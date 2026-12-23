@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -35,6 +34,7 @@ public partial class UnitSpellCaster : SpellCaster
     // Spells.PAS:864
     public override void Dispose()
     {
+        // A constructor that fails disposes the object before it has set the member.
         TargetUnits?.Dispose();
         base.Dispose();
     }
@@ -43,7 +43,7 @@ public partial class UnitSpellCaster : SpellCaster
     public override bool CanCast(ref string reason)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        Hero hero = strategicMap.UnitControl.FindUnit<Hero>(CasterSourceId);
+        Hero? hero = strategicMap.UnitControl.FindUnit<Hero>(CasterSourceId);
         bool result;
         if (hero is not null && !hero.UnitStatus.Contains(UnitStatuses.Killed))
         {
@@ -120,7 +120,7 @@ public partial class UnitSpellCaster : SpellCaster
                 }
 
                 result = GetEngine().GamePack.SpellControl.GetSpell<UnitSpell>(CasterSpellId).CastSpell(source, targets);
-                targets?.Dispose();
+                targets.Dispose();
             }
             else
             {
@@ -156,7 +156,7 @@ public partial class UnitSpellCaster : SpellCaster
     // Spells.PAS:1085
     public bool Valid()
     {
-        Troop source = GetEngine().StrategicMap.UnitControl.FindUnit<Troop>(CasterSourceId);
+        Troop? source = GetEngine().StrategicMap.UnitControl.FindUnit<Troop>(CasterSourceId);
         return source is not null && (((byte)source.UnitStatus) & 16) == 0;
     }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -13,7 +12,7 @@ using static Aow.Rtl.DelphiAssert;
 
 namespace Aow.Game.Commands;
 
-public class StructureTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class StructureTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
     public new const int ClassId = 135_440;
 
@@ -54,8 +53,9 @@ public class StructureTokenEvent(CustomNode owner) : TokenEvent(owner)
             tokenEvent.ReportValidated(this, isValid: valid);
         }
 
+        // Validate found the structure in the first run, and a later run of the event still has it.
         return valid
-            ? GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Structure>(_structureClassId).ExecuteTokenEvent(this, executor: tokenEvent)
+            ? GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Structure>(_structureClassId)!.ExecuteTokenEvent(this, executor: tokenEvent)
             : ExecuteResult.DoneHalt;
     }
 
@@ -63,7 +63,7 @@ public class StructureTokenEvent(CustomNode owner) : TokenEvent(owner)
     public override bool Validate()
     {
         MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel);
-        Structure structure = mapField.FindOwnedChild<Structure>(_structureClassId);
+        Structure? structure = mapField.FindOwnedChild<Structure>(_structureClassId);
         return structure is not null && structure.EngineClass.ClassId == _structureClassId && mapField.GetPlayer() == Player;
     }
 
@@ -77,7 +77,8 @@ public class StructureTokenEvent(CustomNode owner) : TokenEvent(owner)
         Location = Location with { MapLevel = (sbyte)mapLevel };
         StrategicMap strategicMap = GetEngine().StrategicMap;
         MapField mapField = strategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel);
-        Structure structure = mapField.FindOwnedChild<Structure>(classId);
+        // The structure itself starts the event at its own place.
+        Structure structure = mapField.FindOwnedChild<Structure>(classId)!;
         Assert(classId == structure.EngineClass.ClassId, message: "Invalid position (StructureTE)", file: "Structur.PAS", line: 3045);
         _structureClassId = classId;
         _razed = structure.GetRazed();

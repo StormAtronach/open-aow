@@ -11,7 +11,7 @@ public class SpellWardEnchantment : GlobalEnchantment
     public new const int ClassId = 135_971;
 
     // GlobalEnchantmentSpells.pas:1935
-    public SpellWardEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public SpellWardEnchantment(CustomNode? owner, EngineObject holder) : base(owner)
     {
         Holder = holder;
         Name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SpellWardText);

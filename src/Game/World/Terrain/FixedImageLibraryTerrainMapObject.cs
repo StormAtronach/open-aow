@@ -6,7 +6,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Terrain;
 
-public class FixedImageLibraryTerrainMapObject(CustomNode owner) : ImageLibraryTerrainMapObject(owner)
+public class FixedImageLibraryTerrainMapObject(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
 {
     public new const int ClassId = 131_464;
 

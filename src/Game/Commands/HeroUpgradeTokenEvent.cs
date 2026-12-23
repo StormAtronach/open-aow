@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -30,6 +29,7 @@ public class HeroUpgradeTokenEvent : TokenEvent
     // Hero.PAS:7
     public override void Dispose()
     {
+        // Null when the constructor failed before it was created.
         Abilities?.Dispose();
         base.Dispose();
     }
@@ -64,10 +64,10 @@ public class HeroUpgradeTokenEvent : TokenEvent
     }
 
     // Hero.PAS:30
-    public override ExecuteResult Execute(TokenExecutor? tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor tokenEvent)
     {
         ExecuteResult result = base.Execute(tokenEvent);
-        Hero hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
+        Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
         if (hero is not null && hero.GetHitPoints() != 0 && hero.Player == Player)
         {
             hero.SetUnitAttack((hero.UnitAttack + Attack).TruncateToSByte());

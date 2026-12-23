@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
@@ -27,7 +26,7 @@ public partial class ArmyCombatMoveTokenEvent
         int defender = PlayerIdExtensions.ToOriginal(field.GetPlayer());
         MapField? source = ArmyHexSprite.Owner;
         ArmyHexSprite.SetOwner(null);
-        ArmyHexSprite otherArmyHexSprite = source.GetArmyHexSprite();
+        ArmyHexSprite? otherArmyHexSprite = source.GetArmyHexSprite();
         ArmyHexSprite.SetOwner(source);
         foreach (Troop? troop2 in ArmyHexSprite.Army.Units)
         {
@@ -104,7 +103,8 @@ public partial class ArmyCombatMoveTokenEvent
                 combat.Finalize();
                 if (combat is FastBattle)
                 {
-                    DistributeCombatEvent(combat.Logbook, execute: true);
+                    // The battle creates its logbook in its constructor.
+                    DistributeCombatEvent(combat.Logbook!, execute: true);
                     StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                     if (engineStrategicMap.RequestCombatType && PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) == defender)
                     {
@@ -177,13 +177,13 @@ public partial class ArmyCombatMoveTokenEvent
         if (combatResult != CombatResult.Busy)
         {
             ArmyHexSprite = GetMapField(Path[MoveIndex].Location).GetArmyHexSprite();
-            if (ArmyHexSprite is not null && combatResult is CombatResult.CannotInflictDamage or (>= CombatResult.Undecided and <= CombatResult.Fled))
+            if (ArmyHexSpriteOrNull is not null && combatResult is CombatResult.CannotInflictDamage or (>= CombatResult.Undecided and <= CombatResult.Fled))
             {
                 FinishMove();
                 ArmyHexSprite = null;
             }
 
-            if (ArmyHexSprite is not null)
+            if (ArmyHexSpriteOrNull is not null)
             {
                 ArmyHexSprite.CancelMove();
                 bool moved;

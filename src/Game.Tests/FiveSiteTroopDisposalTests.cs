@@ -56,12 +56,12 @@ public sealed class FiveSiteTroopDisposalTests
         world.Map.Players[PlayerId.Player1].MagicControl.Spells.Add(SpellIdExtensions.ToOriginal(SpellId.DispelMagic));
 
         Assert.True(target.ExpandAbility(AbilityId.Summoned));
-        UnitEnchantment summonedEnchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment!;
+        UnitEnchantment summonedEnchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
         summonedEnchantment.SetSource(PlayerId.Player1);
         summonedEnchantment.DispelResistance = 0;
 
         Assert.True(target.ExpandAbility(AbilityId.Blessed));
-        UnitEnchantment foreignEnchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Blessed).Enchantment!;
+        UnitEnchantment foreignEnchantment = target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Blessed).Enchantment;
         foreignEnchantment.SetSource(PlayerId.Player2);
         foreignEnchantment.DispelResistance = 0;
 
@@ -90,14 +90,14 @@ public sealed class FiveSiteTroopDisposalTests
         world.Map.UnitDestroyed += OnUnitDestroyed;
         try
         {
-            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(spellEvent);
+            ExecuteResult result = world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(spellEvent);
 
             Assert.Equal(ExecuteResult.Done, result);
             Assert.True(target.IsRetired);
             Assert.Null(target.Owner);
             Assert.True(target.UnitStatus.Contains(UnitStatuses.Killed));
             Assert.False(target.UnitStatus.Contains(UnitStatuses.Activated));
-            Assert.Null(world.Map.UnitControl!.FindUnit(target.UnitId));
+            Assert.Null(world.Map.UnitControl.FindUnit(target.UnitId));
 
             // After Process finishes, _targetUnits still pins target and target is not yet disposed.
             Assert.False(target.IsDisposed);
@@ -253,7 +253,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.True(summoned.IsDisposed);
         Assert.True(summoned.IsRetired);
         Assert.Null(summoned.Owner);
-        Assert.Null(world.Map.UnitControl!.FindUnit(summoned.UnitId));
+        Assert.Null(world.Map.UnitControl.FindUnit(summoned.UnitId));
 
         // Create a live army to test SetOwner(liveArmy) as well as SetOwner(null) on the disposed unit.
         (Army survivorArmy, _) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
@@ -311,7 +311,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.True(hero.HeroStatus.Contains(HeroStatuses.Died));
         Assert.Null(hero.Owner);
         Assert.False(keeper.IsDisposed);
-        Assert.NotEqual(-1, world.Map.HeroControl!.IndexOf(hero));
+        Assert.NotEqual(-1, world.Map.HeroControl.IndexOf(hero));
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
 
@@ -359,7 +359,7 @@ public sealed class FiveSiteTroopDisposalTests
         (_, Hero hero) = world.PlaceHeroArmy(x: 2, y: 2, player: PlayerId.Player1);
         Item item = new(null) { Holder = EngineFixture.Engine, ItemId = 9_001, ItemType = ItemType.Head, Name = "Helm", LibraryId = -1 };
         item.SetArrayOwner(hero.Inventory, index: 0);
-        world.Map.ItemControl!.RegisterItem(item);
+        world.Map.ItemControl.RegisterItem(item);
 
         // In play the map is the engine's sprite map, and the item sprite reports changes to it. A terrain
         // change runs inside a token, so the map is synchronized for the event log.
@@ -873,7 +873,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.True(summoned.IsRetired);
         Assert.False(summoned.IsDisposed);
         Assert.Same(summoned, combatUnit.Troop);
-        Assert.True(combatUnit.Troop!.GetAbilityEnabled(AbilityId.Summoned));
+        Assert.True(combatUnit.Troop.GetAbilityEnabled(AbilityId.Summoned));
 
         combatUnit.SetUnit(null);
 
@@ -2870,8 +2870,8 @@ public sealed class FiveSiteTroopDisposalTests
         // selectable ability removal, and tree serialization under HexSpriteMapStatuses.Editting
         // produces zero Troop.RemoveAbility retirements.
         using DisposalWorld world = new();
-        Ability summonedAbility = EngineFixture.Engine.GamePack.AbilityControl[AbilityId.Summoned]!;
-        Ability crusaderAbility = EngineFixture.Engine.GamePack.AbilityControl[AbilityId.Crusader]!;
+        Ability summonedAbility = EngineFixture.Engine.GamePack.AbilityControl[AbilityId.Summoned];
+        Ability crusaderAbility = EngineFixture.Engine.GamePack.AbilityControl[AbilityId.Crusader];
         Assert.Equal(AbilitySelectionTypes.None, summonedAbility.SelectionTypes);
         Assert.Equal(AbilitySelectionTypes.None, crusaderAbility.SelectionTypes);
 
@@ -2920,7 +2920,7 @@ public sealed class FiveSiteTroopDisposalTests
         (_, Unit summonedTarget) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
         Assert.True(caster.ExpandAbility(AbilityId.DispelMagic));
         Assert.True(summonedTarget.ExpandAbility(AbilityId.Summoned));
-        UnitEnchantment summonedEnchantment = summonedTarget.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        UnitEnchantment summonedEnchantment = summonedTarget.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
         summonedEnchantment.SetSource(PlayerId.Player2);
         summonedEnchantment.DispelResistance = 0;
 
@@ -2948,7 +2948,7 @@ public sealed class FiveSiteTroopDisposalTests
         world.Map.UnitDestroyed += OnUnitDestroyed;
         try
         {
-            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(tokenEvent);
+            ExecuteResult result = world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(tokenEvent);
             Assert.Equal(ExecuteResult.Done, result);
             Assert.True(summonedTarget.IsRetired);
             Assert.True(summonedTarget.IsDisposed);
@@ -2973,7 +2973,7 @@ public sealed class FiveSiteTroopDisposalTests
             return new ActionDisposable(static () => { });
         }
 
-        DarkGiftEnchantment ability = new(null!, holder: EngineFixture.Engine);
+        DarkGiftEnchantment ability = new(null, holder: EngineFixture.Engine);
         control.RegisterAbility(ability);
         return new ActionDisposable(() => control.UnregisterAbility(ability));
     }
@@ -2997,7 +2997,7 @@ public sealed class FiveSiteTroopDisposalTests
         using EmulatedOriginalBugs emulation = new(isOn: false);
         Hero unit = new(null) { Holder = EngineFixture.Engine, UnitId = 116, Player = PlayerId.Player1 };
         Assert.True(unit.ExpandAbility(AbilityId.DarkGift));
-        UnitEnchantment enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.DarkGift)!.Enchantment!;
+        UnitEnchantment enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.DarkGift).Enchantment;
         enchantment.SetSource(PlayerId.Player1);
 
         unit.Killed();
@@ -3015,7 +3015,7 @@ public sealed class FiveSiteTroopDisposalTests
         using EmulatedOriginalBugs emulation = new(isOn: true);
         Hero unit = new(null) { Holder = EngineFixture.Engine, UnitId = 116, Player = PlayerId.Player1 };
         Assert.True(unit.ExpandAbility(AbilityId.DarkGift));
-        UnitEnchantment enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.DarkGift)!.Enchantment!;
+        UnitEnchantment enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.DarkGift).Enchantment;
         enchantment.SetSource(PlayerId.Player1);
 
         unit.Killed();
@@ -3035,7 +3035,7 @@ public sealed class FiveSiteTroopDisposalTests
         (Army army, Unit summoned) = world.PlaceUnitArmy(x: 2, y: 2, player: PlayerId.Player1);
         Unit keeper = world.AddUnitToArmy(army, player: PlayerId.Player1);
         Assert.True(summoned.ExpandAbility(AbilityId.Summoned));
-        UnitEnchantment summonedEnchantment = summoned.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        UnitEnchantment summonedEnchantment = summoned.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
         summonedEnchantment.SetSource(PlayerId.Player1);
 
         DisbandUnitTokenEvent tokenEvent = new(null)
@@ -3057,7 +3057,7 @@ public sealed class FiveSiteTroopDisposalTests
         world.Map.UnitDestroyed += OnUnitDestroyed;
         try
         {
-            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(tokenEvent);
+            ExecuteResult result = world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(tokenEvent);
             Assert.Equal(ExecuteResult.Done, result);
             Assert.True(summoned.IsRetired);
             Assert.True(summoned.IsDisposed);
@@ -3086,12 +3086,12 @@ public sealed class FiveSiteTroopDisposalTests
         Unit removeEnchantmentsUnit = world.AddUnitToArmy(army, player: PlayerId.Player1);
 
         Assert.True(manualDispelUnit.ExpandAbility(AbilityId.Summoned));
-        UnitEnchantment manualEnchantment = manualDispelUnit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        UnitEnchantment manualEnchantment = manualDispelUnit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
         manualEnchantment.SetSource(PlayerId.Player1);
         _ = world.Map.Players[PlayerId.Player1].MagicControl.RegisterEnchantment(manualEnchantment);
 
         Assert.True(upkeepUnit.ExpandAbility(AbilityId.Summoned));
-        UnitEnchantment upkeepEnchantment = upkeepUnit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        UnitEnchantment upkeepEnchantment = upkeepUnit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
         upkeepEnchantment.SetSource(PlayerId.Player1);
         upkeepEnchantment.Upkeep = 5;
         _ = world.Map.Players[PlayerId.Player1].MagicControl.RegisterEnchantment(upkeepEnchantment);
@@ -3485,9 +3485,9 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.False(registeredHero.IsDisposed);
         Assert.True(registeredHero.HeroStatus.Contains(HeroStatuses.Died));
 
-        using (HeroList deadHeroes = new(null!) { Holder = EngineFixture.Engine })
+        using (HeroList deadHeroes = new(null) { Holder = EngineFixture.Engine })
         {
-            world.Map.HeroControl!.ListDeadHeroes(deadHeroes);
+            world.Map.HeroControl.ListDeadHeroes(deadHeroes);
             Assert.Contains(registeredHero, collection: deadHeroes);
         }
 
@@ -3563,7 +3563,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.False(armyLeader.IsRetired);
         Assert.False(armyLeader.IsDisposed);
         Assert.Same(armyLeader, player2.Leader);
-        Assert.Contains(armyLeader, collection: world.Map.HeroControl!.Heroes);
+        Assert.Contains(armyLeader, collection: world.Map.HeroControl.Heroes);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
 
@@ -4388,7 +4388,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.Null(targetUnit.Troop);
         Assert.False(newUnit.IsRetired);
         Assert.True(newUnit.GetAbilityEnabled(AbilityId.Possessed));
-        PossessedAbilityData data = EngineFixture.Engine.GamePack.AbilityControl.GetAbility<PossessedAbility>(AbilityId.Possessed).GetData(newUnit);
+        PossessedAbilityData data = EngineFixture.Engine.GamePack.AbilityControl.GetAbility<PossessedAbility>(AbilityId.Possessed).GetData(newUnit)!;
         Assert.Equal(newUnit.UnitLevel + 12, data.SourceExperience);
 
         battle.Deactivate();
@@ -4996,7 +4996,7 @@ public sealed class FiveSiteTroopDisposalTests
         // The same clear used to release the hero and leave it alive.
         using DisposalWorld world = new();
         Hero hero = NewUnregisteredHero(unitId: 8_010);
-        HeroControl control = world.Map.HeroControl!;
+        HeroControl control = world.Map.HeroControl;
         Assert.True(control.RegisterHero(hero));
         _ = hero.Release();
         Assert.Null(hero.Owner);
@@ -5037,7 +5037,7 @@ public sealed class FiveSiteTroopDisposalTests
         // Package 5 fold. A list that alone holds an ownerless hero disposes it and drops the link.
         // A later release of that hero is rejected.
         using DisposalWorld world = new();
-        using HeroList list = new(null!) { Holder = EngineFixture.Engine };
+        using HeroList list = new(null) { Holder = EngineFixture.Engine };
         Hero hero = NewUnregisteredHero(unitId: 8_011);
         _ = list.AddChild(hero);
         Assert.Null(hero.Owner);
@@ -5080,11 +5080,11 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.Null(hero.Owner);
         Assert.False(hero.IsDisposed);
         Assert.True(hero.Registered);
-        HeroList resurrect = new(null!) { Holder = EngineFixture.Engine };
+        HeroList resurrect = new(null) { Holder = EngineFixture.Engine };
         bool ended = false;
         try
         {
-            world.Map.HeroControl!.ListDeadHeroes(resurrect);
+            world.Map.HeroControl.ListDeadHeroes(resurrect);
             Assert.True(resurrect.IndexOfChild(hero) >= 0);
             ended = true;
             resurrect.Dispose();
@@ -5261,7 +5261,7 @@ public sealed class FiveSiteTroopDisposalTests
 
         try
         {
-            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(tokenEvent);
+            ExecuteResult result = world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(tokenEvent);
             Assert.Equal(ExecuteResult.Done, result);
             Assert.True(independent.IsRetired);
             Assert.False(independent.IsDisposed);
@@ -5301,7 +5301,7 @@ public sealed class FiveSiteTroopDisposalTests
 
         try
         {
-            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(tokenEvent);
+            ExecuteResult result = world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(tokenEvent);
             Assert.Equal(ExecuteResult.Done, result);
         }
         finally
@@ -6268,7 +6268,7 @@ public sealed class FiveSiteTroopDisposalTests
         field.SetTerrain(TerrainType.Water);
         Assert.True(possessed.ExpandAbility(AbilityId.Possessed));
         possessed.SetHitPoints(0);
-        UnitResource replacementResource = EngineFixture.Engine.GamePack.UnitResources.GetUnitResource(152)!;
+        UnitResource replacementResource = EngineFixture.Engine.GamePack.UnitResources.GetUnitResource(152);
         Unit probe = new(null)
         {
             Holder = EngineFixture.Engine,
@@ -6399,7 +6399,7 @@ public sealed class FiveSiteTroopDisposalTests
             added.SetOwner(resources);
         }
 
-        UnitResource resource = resources.GetUnitResource(index)!;
+        UnitResource resource = resources.GetUnitResource(index);
         _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Walking);
     }
 
@@ -6705,39 +6705,39 @@ public sealed class FiveSiteTroopDisposalTests
                 }
 
                 UnitGraphicsResource unitGraphics = new(null) { Holder = EngineFixture.Engine, Name = "TestUnit" };
-                _ = _pack.UnitGraphicsResources!.AddChild(unitGraphics);
+                _ = _pack.UnitGraphicsResources.AddChild(unitGraphics);
                 _heroResourceIndex = _pack.HeroResources.AddChild(_heroResource);
                 _pack.AbilityControl.RegisterAbility(PassiveAbilities.CreateMovementAbility(AbilityId.Walking, name: "Walking", moveTypes: MoveTypes.Walking, engine: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new LeadershipAbility(null, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new TransportAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new VisionAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new TransportAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new VisionAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.TrueVision, name: "TrueVision", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new SpellCastingAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SpellCastingAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new SummonedAbility(null, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new CrusaderAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new CrusaderAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new DispelMagicAbility(null, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new BlessedEnchantment(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new StunnedAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new SeduceAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new SeducedAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new DominateAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new DominatedAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new CharmAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new CharmedAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new DecayAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new BlessedEnchantment(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new StunnedAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SeduceAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SeducedAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new DominateAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new DominatedAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new CharmAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new CharmedAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new DecayAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new PossessAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new PossessedAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new HealingAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new EntangleAbility(null, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new EntangledAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new EntangledAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new WebAbility(null, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new WebbedAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new SlowEnchantmentAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new WebbedAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new SlowEnchantmentAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(new TurnUndeadAbility(null, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new TurnedUndeadAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new BurningAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new PanickedAbility(null!, holder: EngineFixture.Engine));
-                _pack.AbilityControl.RegisterAbility(new HighPrayerBlessingAbility(null!, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new TurnedUndeadAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new BurningAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new PanickedAbility(null, holder: EngineFixture.Engine));
+                _pack.AbilityControl.RegisterAbility(new HighPrayerBlessingAbility(null, holder: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Resurrected, name: "Resurrected", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Animated, name: "Animated", selectionTypes: AbilitySelectionTypes.Unit, engine: EngineFixture.Engine));
                 _pack.AbilityControl.RegisterAbility(AbilityRules.CreateEnhancementAbility(AbilityId.Cursed, name: "Cursed", selectionTypes: AbilitySelectionTypes.None, engine: EngineFixture.Engine));
@@ -6811,9 +6811,9 @@ public sealed class FiveSiteTroopDisposalTests
                 Map.TurnOrder.Add(2);
                 PlayerCommunicationControl localComm = new(EngineFixture.Engine);
                 _ = localComm.Setup(Map.Players.Count);
-                _ = Map.PlayerCommunicator!.ActivatePlayerCommunicationControl(localComm);
+                _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(localComm);
                 localComm.Release();
-                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.TokenManager.Initialize(Map.PlayerCommunicator);
                 Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
                 Map.Players.Update();
                 Map.CurrentPlayer = PlayerId.Player1;
@@ -6830,7 +6830,7 @@ public sealed class FiveSiteTroopDisposalTests
         internal MapField Field(int x, int y)
         {
             ObjectDisposedException.ThrowIf(IsDisposed, instance: this);
-            return Map.MapContainer!.GetField(x, y, level: 0);
+            return Map.MapContainer.GetField(x, y, level: 0);
         }
 
         internal (Army Army, Unit Unit) PlaceUnitArmy(int x, int y, PlayerId player)
@@ -6873,7 +6873,7 @@ public sealed class FiveSiteTroopDisposalTests
             hero.SetHitPoints(10);
             hero.SetMovePoints(40);
             JoinInPlay(army, troop: hero);
-            _ = Map.HeroControl!.RegisterHero(hero);
+            _ = Map.HeroControl.RegisterHero(hero);
             _ = Map.Players[player].Heroes.AddChild(hero);
             return (army, hero);
         }
@@ -6892,7 +6892,7 @@ public sealed class FiveSiteTroopDisposalTests
             leader.SetHitPoints(12);
             leader.SetMovePoints(40);
             JoinInPlay(army, troop: leader);
-            _ = Map.HeroControl!.RegisterHero(leader);
+            _ = Map.HeroControl.RegisterHero(leader);
             _ = Map.Players[player].Heroes.AddChild(leader);
             Map.Players[player].SetLeader(leader);
             return leader;
@@ -6904,7 +6904,7 @@ public sealed class FiveSiteTroopDisposalTests
             ArmyHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
             sprite.SetOwner(field);
             sprite.Connect();
-            Army army = sprite.Army!;
+            Army army = sprite.Army;
             army.Player = player;
             army.Location = field.Location;
             army.Status |= ArmyStatuses.Activated;
@@ -6942,7 +6942,7 @@ public sealed class FiveSiteTroopDisposalTests
             // The army owns the troop. Release does not end it.
             _ = troop.Release();
             troop.UnitStatus |= UnitStatuses.Registered | UnitStatuses.Activated;
-            Map.UnitControl!.UnitTable.Add(troop.UnitId, value: troop);
+            Map.UnitControl.UnitTable.Add(troop.UnitId, value: troop);
             Map.UnitControl.Units.Add(troop);
         }
 

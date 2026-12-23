@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -31,7 +30,8 @@ public class CosmagicSurgerySpellCaster(CustomNode? owner) : SpellCaster(owner)
         Troop? target = strategicMap.UnitControl.FindUnit(TargetUnitId);
         if (source is not null && target is not null && CanCast(ref reason) && !strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             UnitSpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new UnitSpellTokenEvent(null),
                 initialize: built =>

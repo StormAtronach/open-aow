@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -63,9 +62,9 @@ public class UnitEnchantmentAbility : AdjustableAbility
     }
 
     // AoWAb.PAS:637
-    public override string GetSourceName(AbilityOwner? owner)
+    public override string GetSourceName(AbilityOwner owner)
     {
-        StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             UnitEnchantmentAbilityData data = owner.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId);
@@ -75,7 +74,8 @@ public class UnitEnchantmentAbility : AdjustableAbility
                 ? AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.UnknownText)
                 : source is not null && PlayerIdExtensions.ToOriginal(source.Player) == data.Enchantment.Source
                     ? AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ManaText)
-                    : GetEngine().StrategicMap.Players.GetPlayers(data.Enchantment.Source).Leader.HeroName;
+                    // The value can be missing here, see issue #636.
+                    : GetEngine().StrategicMap.Players.GetPlayers(data.Enchantment.Source).Leader!.HeroName;
         }
         else
         {
@@ -88,7 +88,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
     {
         if (GetDurationMode() == DurationMode.Day)
         {
-            UnitEnchantmentAbilityData data = owner.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId);
+            UnitEnchantmentAbilityData? data = owner.FindAbilityData<UnitEnchantmentAbilityData>(AbilityId);
             if (data is not null)
             {
                 if (data.EnchantmentDuration > 0 && player == data.EnchantmentPlayerIndex)
@@ -108,7 +108,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
     }
 
     // AoWAb.PAS:668
-    public override bool Expand(AbilityOwner? owner)
+    public override bool Expand(AbilityOwner owner)
     {
         if (owner is not Troop troop)
         {
@@ -116,7 +116,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
             Assert(false, message: "Assertion failure", file: "D:\\AoWDev\\AoWE\\inc\\AoWAb.PAS", line: 46175);
             return false;
         }
-        UnitEnchantmentAbilityData data = owner.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId);
+        UnitEnchantmentAbilityData? data = owner.FindAbilityData<UnitEnchantmentAbilityData>(AbilityId);
         if (data is null)
         {
             if (troop.UnitId <= 0)
@@ -148,13 +148,13 @@ public class UnitEnchantmentAbility : AdjustableAbility
     }
 
     // AoWAb.PAS:694
-    public override bool Remove(AbilityOwner? owner)
+    public override bool Remove(AbilityOwner owner)
     {
-        UnitEnchantmentAbilityData data = owner.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId);
+        UnitEnchantmentAbilityData? data = owner.FindAbilityData<UnitEnchantmentAbilityData>(AbilityId);
         if (data is not null)
         {
             // The removal runs for the owner's engine, and a guard on the global map tests that engine's map.
-            StrategicMap? strategicMap = owner.GetEngine()?.StrategicMap;
+            StrategicMap? strategicMap = owner.FindEngine()?.StrategicMapOrNull;
             if (strategicMap is not null && data.Enchantment.Source > -1)
             {
                 _ = strategicMap.Players.GetPlayers(data.Enchantment.Source).MagicControl.UnregisterEnchantment(data.Enchantment);
@@ -177,7 +177,8 @@ public class UnitEnchantmentAbility : AdjustableAbility
     {
         if (GetDurationMode() == DurationMode.CombatTurn)
         {
-            UnitEnchantmentAbilityData data = combatObject.AbilityOwner.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId);
+            // The combat object runs its own abilities, so it has an ability owner.
+            UnitEnchantmentAbilityData? data = combatObject.AbilityOwner!.FindAbilityData<UnitEnchantmentAbilityData>(AbilityId);
             if (data is not null)
             {
                 if (data.EnchantmentDuration > 0 && player == data.EnchantmentPlayerIndex)
@@ -185,13 +186,15 @@ public class UnitEnchantmentAbility : AdjustableAbility
                     data.EnchantmentDuration = CountDomain.StepDownSigned(data.EnchantmentDuration);
                     if (data.EnchantmentDuration == 0)
                     {
-                        _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
+                        // The combat object runs its own abilities, so it has an ability owner.
+                        _ = combatObject.AbilityOwner!.RemoveAbility(AbilityId);
                     }
                 }
             }
             else
             {
-                _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
+                // The combat object runs its own abilities, so it has an ability owner.
+                _ = combatObject.AbilityOwner!.RemoveAbility(AbilityId);
             }
         }
     }
@@ -203,7 +206,8 @@ public class UnitEnchantmentAbility : AdjustableAbility
         {
             case DurationMode.CombatTurn:
             case DurationMode.EntireCombat:
-                _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
+                // The combat object runs its own abilities, so it has an ability owner.
+                _ = combatObject.AbilityOwner!.RemoveAbility(AbilityId);
                 break;
             case DurationMode.None:
             case DurationMode.Day:
@@ -218,7 +222,7 @@ public class UnitEnchantmentAbility : AdjustableAbility
     // AoWAb.PAS:933
     public virtual int GetDuration(AbilityOwner owner)
     {
-        UnitEnchantmentAbilityData data = owner.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId);
+        UnitEnchantmentAbilityData? data = owner.FindAbilityData<UnitEnchantmentAbilityData>(AbilityId);
         return data is not null ? CountDomain.WholeOrByte(data.EnchantmentDuration) : 0;
     }
 

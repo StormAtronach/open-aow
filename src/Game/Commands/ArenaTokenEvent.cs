@@ -6,7 +6,7 @@ using Aow.Formats.Tree;
 namespace Aow.Game.Commands;
 
 // UnitIds
-public class ArenaTokenEvent(CustomNode owner) : StructureTokenEvent(owner)
+public class ArenaTokenEvent(CustomNode? owner) : StructureTokenEvent(owner)
 {
 
     // Arena.pas:86

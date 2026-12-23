@@ -29,10 +29,11 @@ public sealed class VisibilityList(CustomNode owner) : ControlStyleInverseSorted
     public override void QuickClear() => StoredCount = 0;
 
     // HSEngine.pas:3876
-    public override int RemoveChild(EngineObject child)
+    public override int RemoveChild(EngineObject? child)
     {
-        // The list stores hex sprites, so the override's EngineObject child always is one.
-        HexSprite hexSprite = (HexSprite)child;
+        // The list stores hex sprites, so the override's EngineObject child always is one. A removal
+        // names a sprite of the list, never an empty slot.
+        HexSprite hexSprite = (HexSprite)child!;
         if (hexSprite.Visible)
         {
             hexSprite.Visible = false;

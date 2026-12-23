@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class SacredWrath : CombatSpell
 {
     // CombatSpells.pas:1649
-    public SacredWrath(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SacredWrath)
+    public SacredWrath(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SacredWrath)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_sacredWrathText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

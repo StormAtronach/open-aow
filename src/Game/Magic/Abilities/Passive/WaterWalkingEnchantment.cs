@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 
@@ -11,7 +10,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class WaterWalkingEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1315
-    public WaterWalkingEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.WaterWalking) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterWalkingText);
+    public WaterWalkingEnchantment(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.WaterWalking) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterWalkingText);
 
     // PassiveAb.pas:1322
     public override bool Remove(AbilityOwner owner)

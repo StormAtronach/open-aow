@@ -60,10 +60,10 @@ public sealed class MultiLevelSkillPointsTests
         MultiLevelAbility[] abilities =
         [
             new LeadershipAbility(null, holder: EngineFixture.Engine),
-            new TransportAbility(null!, holder: EngineFixture.Engine),
-            new VisionAbility(null!, holder: EngineFixture.Engine),
-            new MarksmanshipAbility(null!, holder: EngineFixture.Engine),
-            new SpellCastingAbility(null!, holder: EngineFixture.Engine),
+            new TransportAbility(null, holder: EngineFixture.Engine),
+            new VisionAbility(null, holder: EngineFixture.Engine),
+            new MarksmanshipAbility(null, holder: EngineFixture.Engine),
+            new SpellCastingAbility(null, holder: EngineFixture.Engine),
         ];
         foreach (MultiLevelAbility ability in abilities)
         {

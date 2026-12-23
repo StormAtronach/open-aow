@@ -1,6 +1,7 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
 
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
@@ -28,7 +29,10 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
 
     public new const int ClassId = 131_607;
 
-    public Army? Army { get; private set; }
+    // Created with the sprite. Null after Dispose, for which a reader asks ArmyOrNull.
+    [AllowNull]
+    public Army Army { get => field!; private set; }
+    public Army? ArmyOrNull => Army;
 
     private byte _unitIndex;
     private int _unitYOffset;
@@ -66,7 +70,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     // step (EngineNoticeTests pins that).
     protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
-        if (Army is not null)
+        if (ArmyOrNull is not null)
         {
             visit(Army);
         }

@@ -129,8 +129,8 @@ public sealed partial class PersistEquivalenceTests
     [Fact]
     public void TheTreeRoundTripsACityEnchantmentAndAnArmyId()
     {
-        GlobalMagicControl control = new(null!) { Holder = EngineFixture.Engine };
-        CityEnchantment city = new(null!)
+        GlobalMagicControl control = new(null) { Holder = EngineFixture.Engine };
+        CityEnchantment city = new(null)
         {
             Holder = EngineFixture.Engine,
             CityEnchantmentId = CityEnchantmentId.GoldRush,
@@ -138,7 +138,7 @@ public sealed partial class PersistEquivalenceTests
         };
         city.SetOwner(control.Enchantments);
         Check("GlobalMagicControl", control, converterRead: false);
-        ArmyId army = new(null!) { Holder = EngineFixture.Engine, Player = PlayerId.Player2, Location = new MapCoordinate(-1, 7, 2) };
+        ArmyId army = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player2, Location = new MapCoordinate(-1, 7, 2) };
         Check("ArmyId", army);
     }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -8,7 +7,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.World.Structures;
 
 // Structur.PAS:2422
-public class PlayerStructureResource(CustomNode owner) : StructureResource(owner)
+public class PlayerStructureResource(CustomNode? owner) : StructureResource(owner)
 {
 
     public new const int ClassId = 131_917;
@@ -16,7 +15,8 @@ public class PlayerStructureResource(CustomNode owner) : StructureResource(owner
     public bool Claimed { get; protected init; } = true;
     public int FlagX { get; private set; } = 20;
     public int FlagY { get; private set; } = -35;
-    public FlagControl FlagControl { get; private set; }
+    // The activation of the resource sets it, before a structure draws a flag.
+    public FlagControl FlagControl { get; private set; } = null!;
 
     // Structur.PAS:2456
     public override void PersistFields(IPersister persister)

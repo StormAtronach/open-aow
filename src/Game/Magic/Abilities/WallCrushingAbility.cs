@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -34,7 +33,7 @@ public partial class WallCrushingAbility : TouchAbility
     }
 
     // AoWAb.PAS:2006
-    public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None)
         {
@@ -72,7 +71,7 @@ public partial class WallCrushingAbility : TouchAbility
     }
 
     // AoWAb.PAS:2027
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (CanTouch(attacker, target: defender))
         {
@@ -99,7 +98,7 @@ public partial class WallCrushingAbility : TouchAbility
     }
 
     // AoWAb.PAS:2047
-    public override void TacticalBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, ref AbilityDamageValues damageValues)
+    public override void TacticalBattleGetDamageValues(CombatObject attacker, CombatObject defender, ref AbilityDamageValues damageValues)
     {
         if (CanTouch(attacker, target: defender))
         {
@@ -136,7 +135,7 @@ public partial class WallCrushingAbility : TouchAbility
     }
 
     // AoWAb.PAS:2105
-    public override bool CanTouch(CombatObject? source, CombatObject? target)
+    public override bool CanTouch(CombatObject source, CombatObject target)
     {
         bool result = base.CanTouch(source, target);
         return result && target is not CombatUnit;

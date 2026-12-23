@@ -6,7 +6,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.Combat.Actions;
 
-public class DispelMagicAbilityCombatAction(CustomNode owner) : DispelMagicCombatAction(owner)
+public class DispelMagicAbilityCombatAction(CustomNode? owner) : DispelMagicCombatAction(owner)
 {
     public new const int ClassId = 131_775;
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from WizardsTower.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -23,7 +22,7 @@ using Aow.Rtl;
 namespace Aow.Game.World.Structures;
 
 // generate, spheres, level, spell ID
-public partial class WizardsTower(CustomNode owner) : Structure(owner)
+public partial class WizardsTower(CustomNode? owner) : Structure(owner)
 {
 
     // WizardsTower.pas:84
@@ -78,7 +77,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
     }
 
     // WizardsTower.pas:126
-    public override void ArmyPlaced(ArmyHexSprite? placedArmy)
+    public override void ArmyPlaced(ArmyHexSprite placedArmy)
     {
         base.ArmyPlaced(placedArmy);
         Player? player = GetEngine().StrategicMap.Players.GetPlayers(placedArmy.Army.Player);
@@ -100,7 +99,8 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
             string reason = "";
             if (found && CanBuy(army.Player, ref reason))
             {
-                group.ReturnTargetExpense();
+                // The loop ended on a group.
+                group!.ReturnTargetExpense();
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 Player? playerGems = strategicMap.Players.GetPlayers(army.Player);
                 strategicMap.Players.GetPlayers(army.Player).SetGems(playerGems.Gems - cost);
@@ -118,7 +118,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
             {
                 case AITargetMode.Attack:
                     sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Owner.GetPlayer());
-                    if (player != PlayerIdExtensions.ToOriginal(info.Player) && (player <= 0 || AbilityRules.ValidAttackRelation(info.Player, independentRelation: 0, targetPlayer: PlayerId.FromOriginal(player), targetRace: 0, engine: GetEngine()!)) && ValidAITarget(info.Player))
+                    if (player != PlayerIdExtensions.ToOriginal(info.Player) && (player <= 0 || AbilityRules.ValidAttackRelation(info.Player, independentRelation: 0, targetPlayer: PlayerId.FromOriginal(player), targetRace: 0, engine: GetEngine())) && ValidAITarget(info.Player))
                     {
                         if (data.Priority < 10)
                         {
@@ -156,7 +156,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
     // WizardsTower.pas:174
     public bool CanEnter(PlayerId? player)
     {
-        ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite();
+        ArmyHexSprite? armyHexSprite = Owner.GetArmyHexSprite();
         return armyHexSprite is not null && armyHexSprite.Army.Player == player;
     }
 
@@ -223,7 +223,8 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
         reason = "";
         if (CanBuy(player, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy())
         {
-            TokenControl eventControl = null;
+            // The initialization below sets it.
+            TokenControl? eventControl = null;
             StructureTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
@@ -233,7 +234,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
                     built.Param = PlayerIdExtensions.ToOriginal(player);
                     eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
                 });
-            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl.AddEvent(tokenEvent));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl!.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -246,7 +247,7 @@ public partial class WizardsTower(CustomNode owner) : Structure(owner)
     private static readonly string s_theyTaughtYouSpellFormat = "They taught you the spell %s";
     private static readonly MagicSpheres s_allMagicSpheres = MagicSpheres.Cosmos | MagicSpheres.Life | MagicSpheres.Death | MagicSpheres.Earth | MagicSpheres.Air | MagicSpheres.Fire | MagicSpheres.Water | MagicSpheres.Secret;
 
-    public new class Resource(CustomNode owner) : StructureResource(owner)
+    public new class Resource(CustomNode? owner) : StructureResource(owner)
     {
 
         // WizardsTower.pas:263

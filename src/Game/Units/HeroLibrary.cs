@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -29,7 +28,7 @@ public sealed class HeroLibrary(CustomNode? owner) : Engine.Nodes.ReferenceNode(
     {
         while (Count > 0)
         {
-            EngineObject child = GetChild(Count - 1);
+            EngineObject? child = GetChild(Count - 1);
             if (child is Hero hero && !hero.IsDisposed && !HeroList.HasLiveHolder(hero, listBeingCleared: this))
             {
                 hero.RetireForLeavePlay();
@@ -60,7 +59,8 @@ public sealed class HeroLibrary(CustomNode? owner) : Engine.Nodes.ReferenceNode(
     {
         CheckChild(child);
         // CheckChild refuses a non-hero. The cast names the child the library id is written on.
-        Hero? hero = (Hero?)child;
+        // The library takes a hero, never an empty slot.
+        Hero hero = (Hero)child!;
         // { Original checks unit IDs rather than library IDs for a collision. }
         if (hero.LibraryId == 0 || Heroes.FindHero(hero.LibraryId) is not null)
         {
@@ -70,7 +70,7 @@ public sealed class HeroLibrary(CustomNode? owner) : Engine.Nodes.ReferenceNode(
         // The library takes its reference before it stores the hero, so a stored hero always holds
         // it. The original stored first. After the reference only the store runs, and its check
         // repeats the one above.
-        if (child.AddRef() == -1)
+        if (child!.AddRef() == -1)
         {
             throw new NotSupportedException("EObject doesn't support ReferenceCounting");
         }

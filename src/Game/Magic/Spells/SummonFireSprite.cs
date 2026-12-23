@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Spells;
 public class SummonFireSprite : SummonSpell
 {
     // SummonSpells.pas:457
-    public SummonFireSprite(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonFireSprite)
+    public SummonFireSprite(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonFireSprite)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonFireSpriteText);
         BaseManaCost = 5;

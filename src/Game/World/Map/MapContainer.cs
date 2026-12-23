@@ -38,7 +38,7 @@ public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChild
     }
 
     // HSEngine.pas:3203. Before the activation message or a load the map reaches the engine as any node does.
-    public override GameEngine? GetEngine() => _engine ?? base.GetEngine();
+    public override GameEngine GetEngine() => _engine ?? base.GetEngine();
 
     // HSEngine.pas:3173
     public override void PersistFields(IPersister persister)

@@ -73,7 +73,7 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         public Window(int scale)
         {
             Host = new SdlDisplayHost("OpenAoW test", scale: scale, hidden: true);
-            Display = new Display(null!) { Host = Host, EventSink = Sink };
+            Display = new Display(null) { Host = Host, EventSink = Sink };
             Controller = new SdlDisplayController(Host);
             Sink.Display = Display;
             Assert.Equal(DisplayControllerError.Ok, Display.ActivateDisplayController(Controller));

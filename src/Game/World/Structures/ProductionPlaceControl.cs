@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from PrdPlace.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -15,7 +14,8 @@ namespace Aow.Game.World.Structures;
 // production place
 public sealed partial class ProductionPlaceControl(CustomNode? owner) : ProductionControl(owner)
 {
-    public ProductionPlace ProductionPlace { get; set; }
+    // The place sets itself right after it creates its control.
+    public ProductionPlace ProductionPlace { get; set; } = null!;
 
     // PrdPlace.pas:169
     public override MapCoordinate Location => new(
@@ -29,34 +29,36 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
     // PrdPlace.pas:179
     public override bool UnitProduced()
     {
+        // The control calls this for the unit whose production ends here, and the settings hold it.
         ProductionPlace productionPlace = ProductionPlace;
         int hexY = productionPlace.HexY;
         int hexX = productionPlace.HexX;
-        bool result = Settings.Unit.Place(hexX, hexY, L: productionPlace.HexLevel, productionPlace.Player, mode: UnitPlaceModes.ScanArea) is not null;
-        if (result && ProductionPlace.GetMagicSphere() != Magic.MagicSphere.None && Settings.Unit.ExpandAbility(AbilityId.Summoned))
+        bool result = Settings.Unit!.Place(hexX, hexY, L: productionPlace.HexLevel, productionPlace.Player, mode: UnitPlaceModes.ScanArea) is not null;
+        if (result && ProductionPlace.GetMagicSphere() != Magic.MagicSphere.None && Settings.Unit!.ExpandAbility(AbilityId.Summoned))
         {
-            UnitEnchantment? enchantment = Settings.Unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
-            enchantment.SetUpkeep((Settings.Unit.UnitLevel + 1) * 2);
+            UnitEnchantment enchantment = Settings.Unit!.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
+            enchantment.SetUpkeep((Settings.Unit!.UnitLevel + 1) * 2);
             enchantment.SetSource(ProductionPlace.Player);
-            enchantment.DispelResistance = (Settings.Unit.UnitLevel + 3).TruncateToSByte();
+            enchantment.DispelResistance = (Settings.Unit!.UnitLevel + 3).TruncateToSByte();
         }
 
-        EventLogbook logControl = null;
-        StrategicMap strategicMap = null;
+        // The initialization below sets it.
+        EventLogbook? logControl = null;
+        StrategicMap? strategicMap = null;
         ProductionPlaceEventLog log = RefCountedInitialization.Run(
             () => new ProductionPlaceEventLog(null, holder: CreationHolder()),
             initialize: built =>
             {
                 strategicMap = GetEngine().StrategicMap;
                 built.Player = productionPlace.Player;
-                string name = Settings.Unit.GetName();
+                string name = Settings.Unit!.GetName();
                 string fProductionPlaceName = ProductionPlace.GetName();
                 built.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ProducedFormat), args: [name, fProductionPlaceName]);
                 built.SetLocation(y: productionPlace.HexY, x: productionPlace.HexX, level: productionPlace.HexLevel);
                 // The built reads the day and player of its creator engine, so it lands on that engine's map too.
                 logControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
             });
-        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl!.AddEvent(log));
 
         return result;
     }
@@ -66,8 +68,9 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
     {
         base.UnitResearched();
         ProductionPlace productionPlace = ProductionPlace;
-        EventLogbook logControl = null;
-        StrategicMap strategicMap = null;
+        // The initialization below sets it.
+        EventLogbook? logControl = null;
+        StrategicMap? strategicMap = null;
         ProductionPlaceEventLog log = RefCountedInitialization.Run(
             () => new ProductionPlaceEventLog(null, holder: CreationHolder()),
             initialize: built =>
@@ -82,7 +85,7 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
                 // The built reads the day and player of its creator engine, so it lands on that engine's map too.
                 logControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
             });
-        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl!.AddEvent(log));
     }
 
     // PrdPlace.pas:219
@@ -130,7 +133,8 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
             if (player > 0)
             {
                 MagicSphere magicSphere = ProductionPlace.GetMagicSphere();
-                picks = GetEngine().StrategicMap.Players.GetPlayers(player).Leader.GetSpherePicks(magicSphere);
+                // Every player above the independents has a leader.
+                picks = GetEngine().StrategicMap.Players.GetPlayers(player).Leader!.GetSpherePicks(magicSphere);
             }
             else
             {

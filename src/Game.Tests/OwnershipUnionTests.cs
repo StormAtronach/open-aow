@@ -91,10 +91,10 @@ public sealed class OwnershipUnionTests
     [Fact]
     public void SetChildrenAreResourceListsTerrainControlsAndControlObjects()
     {
-        GamePack set = new(null!, holder: EngineFixture.Engine);
-        UnitResourceList units = new(null!) { Holder = EngineFixture.Engine };
-        OwningNode stranger = new(null!) { Holder = EngineFixture.Engine };
-        TokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
+        GamePack set = new(null, holder: EngineFixture.Engine);
+        UnitResourceList units = new(null) { Holder = EngineFixture.Engine };
+        OwningNode stranger = new(null) { Holder = EngineFixture.Engine };
+        TokenEvent tokenEvent = new(null) { Holder = EngineFixture.Engine };
         try
         {
             // The engine part of the constructor makes the hexagon and road controls, the map object

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -19,7 +18,7 @@ public sealed class FaceResourceList : ResourceCollection, IChildList<FaceResour
     int IChildSink<FaceResource>.AddChild(FaceResource child) => AddChild(child);
 
     // Ability.PAS:520
-    public FaceResourceList(CustomNode owner) : base(owner) => SetControlStyle(ControlStyles.SaveLoad | ControlStyles.FixedChild | ControlStyles.ArrayMode);
+    public FaceResourceList(CustomNode? owner) : base(owner) => SetControlStyle(ControlStyles.SaveLoad | ControlStyles.FixedChild | ControlStyles.ArrayMode);
 
     // Ability.PAS:526
     public int IndexOfFaceImage(LibraryImage image)

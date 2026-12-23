@@ -10,7 +10,7 @@ using Aow.Game.World.Structures;
 
 namespace Aow.Game.World;
 
-public class BuildRoadsControl(CustomNode owner) : ConstructionControl(owner)
+public class BuildRoadsControl(CustomNode? owner) : ConstructionControl(owner)
 {
 
     // AoWAb.PAS:5458

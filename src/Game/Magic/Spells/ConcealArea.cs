@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -61,7 +60,8 @@ public class ConcealArea : Spell
                             mapField.SetExplored(PlayerId.FromOriginal(player), value: false);
                             if (log is null)
                             {
-                                EventLogbook logControl = null;
+                                // The initialize step below sets it.
+                                EventLogbook logControl = null!;
                                 log = RefCountedInitialization.Run(
                                     () => new LocationTextEventLog(null, holder: CreationHolder()),
                                     initialize: built =>
@@ -84,7 +84,8 @@ public class ConcealArea : Spell
             {
                 if (GetEngine().StrategicMap.VisibleForPlayer(x, y, layer, player: PlayerId.FromOriginal((sbyte)player)))
                 {
-                    EventLogbook logControl = null;
+                    // The initialize step below sets it.
+                    EventLogbook logControl = null!;
                     log = RefCountedInitialization.Run(
                         () => new LocationTextEventLog(null, holder: CreationHolder()),
                         initialize: built =>
@@ -137,7 +138,8 @@ public class ConcealArea : Spell
         _ = base.Activate(source);
         if (CanActivate(source, messageText: ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             SpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new SpellTokenEvent(null),
                 initialize: built =>

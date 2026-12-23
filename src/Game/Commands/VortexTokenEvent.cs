@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -26,7 +25,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
 
     private int _angle;
     [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
-    private Animation _animation;
+    private Animation? _animation;
 
     public ArmyId? ArmyId { get; set; }
 
@@ -93,7 +92,8 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                     string vortex = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.VortexText);
                     _ = log.ArmyMessages.Add(vortex);
                     log.ArmyIcon = 2;
-                    log.ArmyView.Setup(army.Army, selection: 255);
+                    // RetrieveArmy returned true, so it set the army.
+                    log.ArmyView.Setup(army!.Army, selection: 255);
                     using (army.Army.BeginUpdate())
                     {
                         bool damaged = false;
@@ -157,7 +157,8 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
             HexGeometry.HexToPixel(Location.X, Location.Y, out int pixelX, out int pixelY);
             pixelX -= pixelXSurface;
             pixelY -= pixelYSurface;
-            _angle = _angle + 20 + (_animation.FrameCounter / 5);
+            // The animation that calls this is the one that Process created.
+            _angle = _angle + 20 + (_animation!.FrameCounter / 5);
             PresentationRandom.Seed = strategicMap.InitialRandomSeed;
             for (int i = 0; i <= 200; i++)
             {

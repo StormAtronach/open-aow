@@ -1,10 +1,9 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Engine.pas.
 using Aow.Formats.Tree;
 
 namespace Aow.Engine.Nodes;
 
-public class SortedNode(CustomNode owner) : CustomNode(owner)
+public class SortedNode(CustomNode? owner) : CustomNode(owner)
 {
 
     // Engine.pas:1478
@@ -54,11 +53,12 @@ public class SortedNode(CustomNode owner) : CustomNode(owner)
     public override EngineObject GetChild(int index) => Items[index].Child;
 
     // Engine.pas:1493
-    public override void SetChild(int index, EngineObject child)
+    public override void SetChild(int index, EngineObject? child)
     {
         CheckChild(child);
         SortItem[] items = Items;
-        items[index].Child = child;
+        // SetArrayOwner is the caller, and it passes the node it places.
+        items[index].Child = child!;
         Items = items;
     }
 
@@ -69,7 +69,7 @@ public class SortedNode(CustomNode owner) : CustomNode(owner)
     public virtual void Grow() => Resize(Capacity + 2);
 
     // Engine.pas:1525
-    public override int RemoveChild(EngineObject child)
+    public override int RemoveChild(EngineObject? child)
     {
         int result = StoredCount - 1;
         while (result >= 0 && child != Items[result].Child)
@@ -90,7 +90,8 @@ public class SortedNode(CustomNode owner) : CustomNode(owner)
     }
 
     // Engine.pas:1537
-    public override int AddChild(EngineObject child) => AddSortChild(child, sortValue: 0);
+    // A sorted list takes no empty slot.
+    public override int AddChild(EngineObject? child) => AddSortChild(child!, sortValue: 0);
 
     // Engine.pas:1542
     public virtual int AddSortChild(EngineObject child, int sortValue)

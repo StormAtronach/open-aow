@@ -8,7 +8,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.Combat.Actions;
 
-public class HealingCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
+public class HealingCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner)
 {
     public new const int ClassId = 131_773;
 

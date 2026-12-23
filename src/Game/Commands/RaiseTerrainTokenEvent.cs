@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Mountain.pas.
 using Aow.Engine.Nodes;
 

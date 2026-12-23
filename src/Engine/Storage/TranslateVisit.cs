@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -14,7 +13,7 @@ public class TranslateVisit(GameEngine engine) : IDisposable
 {
     public delegate void TranslateErrorHandler(string message, ref bool handled);
 
-    private TranslateErrorHandler _onError;
+    private TranslateErrorHandler? _onError;
 
     public GameEngine Engine { get; } = engine;
 

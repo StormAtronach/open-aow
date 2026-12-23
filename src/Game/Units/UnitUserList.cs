@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -140,7 +139,8 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
             }
             else
             {
-                _ = child.Release();
+                // Found in the list, so it is not empty.
+                _ = child!.Release();
             }
         }
 
@@ -152,9 +152,10 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
     {
         // The check refuses a child that is not a troop before the troop is read.
         CheckChild(child);
-        if (CanAddUnit((Troop?)child))
+        // A unit user list takes a troop, never an empty slot.
+        if (CanAddUnit((Troop)child!))
         {
-            _ = child.AddRef();
+            _ = child!.AddRef();
             int index;
             try
             {
@@ -230,13 +231,13 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
     public void SortOnMoves() => Units.SortOnMoves();
 
     // Unit.PAS:2188
-    public bool CanAddUnit(Troop? troop) => troop.CanAddToList(Units);
+    public bool CanAddUnit(Troop troop) => troop.CanAddToList(Units);
 
     // Unit.PAS:2192
-    public bool CanDeleteUnit(Troop? troop) => true;
+    public bool CanDeleteUnit(Troop troop) => true;
 
     // Unit.PAS:2386
-    public bool AddUnit(Troop? troop)
+    public bool AddUnit(Troop troop)
     {
         if (CanAddUnit(troop))
         {
@@ -248,7 +249,7 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
     }
 
     // Unit.PAS:2396
-    public bool DeleteUnit(Troop? troop)
+    public bool DeleteUnit(Troop troop)
     {
         if (CanDeleteUnit(troop))
         {
@@ -309,7 +310,7 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
     public Troop? FindId(int id) => Units.FindId(id);
 
     // Unit.PAS:2277
-    public Troop? GetUnit(int index) => Units.GetUnit(index);
+    public Troop GetUnit(int index) => Units.GetUnit(index);
 
     // Unit.PAS:2287
     public void SetUnit(int index, Troop troop)

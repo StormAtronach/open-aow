@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from HSEngine.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw;
@@ -40,7 +41,7 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     public override int ClassVersion() => 1;
 
     // MAPOBJ.PAS:400. Before the activation message the resource reaches the engine as any node does.
-    public override GameEngine? GetEngine() => Engine ?? base.GetEngine();
+    public override GameEngine GetEngine() => EngineOrNull ?? base.GetEngine();
 
     // MAPOBJ.PAS:470
     public override void PersistFields(IPersister persister)
@@ -284,7 +285,11 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
         }
     }
 
-    public GameEngine? Engine { get; private set; }
+    // The engine activates every resource of its game set before the rules read one. A reader that runs
+    // before the activation asks EngineOrNull.
+    [AllowNull]
+    public GameEngine Engine { get => field!; private set; }
+    public GameEngine? EngineOrNull => Engine;
     public int ShowPriorityOffset { get; private set; }
     public ImageLibrary ImageLibrary { get; }
     public ImageSequenceList? ImageSequenceList { get; set; }

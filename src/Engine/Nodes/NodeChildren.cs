@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Formats.Tree;
 
 namespace Aow.Engine.Nodes;

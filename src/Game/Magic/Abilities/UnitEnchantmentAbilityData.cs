@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 
@@ -20,12 +20,16 @@ public class UnitEnchantmentAbilityData(CustomNode? owner) : AbilityData(owner)
     public int EnchantmentDuration { get; set; } = -1;
     // -1 is permanent
     public PlayerId? EnchantmentPlayerIndex { get; set; } = null;
-    public UnitEnchantment? Enchantment { get; set; }
+    // UnitEnchantmentAbility.Expand sets it right after the construction, and a load reads it. A
+    // reader that runs for data without one asks EnchantmentOrNull.
+    [AllowNull]
+    public UnitEnchantment Enchantment { get => field!; set; }
+    public UnitEnchantment? EnchantmentOrNull => Enchantment;
 
     // AoWAb.PAS:567
     public override void Dispose()
     {
-        UnitEnchantment? enchantment = Enchantment;
+        UnitEnchantment? enchantment = EnchantmentOrNull;
         enchantment?.Dispose();
 
         base.Dispose();
@@ -36,7 +40,7 @@ public class UnitEnchantmentAbilityData(CustomNode? owner) : AbilityData(owner)
     {
         base.PersistFields(persister);
         EnchantmentAbilityId = (ushort)persister.UInt16("EnchantmentAbilityId", value: EnchantmentAbilityId);
-        Enchantment = persister.Created("Enchantment", objectValue: Enchantment);
+        Enchantment = persister.Created("Enchantment", objectValue: EnchantmentOrNull);
         EnchantmentPlayerIndex = persister.OptionalPlayer("EnchantmentPlayerIndex", value: EnchantmentPlayerIndex, fallback: -1, width: IdWidth.SByte);
         EnchantmentDuration = CountDomain.RequireLoaded(
             persister,
@@ -53,7 +57,7 @@ public class UnitEnchantmentAbilityData(CustomNode? owner) : AbilityData(owner)
     // AoWAb.PAS:582
     public void SetEnchantment(UnitEnchantment enchantment)
     {
-        UnitEnchantment? oldEnchantment = Enchantment;
+        UnitEnchantment? oldEnchantment = EnchantmentOrNull;
         oldEnchantment?.Dispose();
 
         Enchantment = enchantment;

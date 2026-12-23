@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -28,7 +29,11 @@ public class MoveSelector : IDisposable
     public MoveControlSettings MoveControlSettings { get; }
     public MoveSettingsList MoveSettingsList { get; }
     public int CurrentMove { get; protected set; }
-    public GameMap? Map { get; private set; }
+    // Activate sets the map and Deactivate clears it. The mouse and the path calculation of an active
+    // selector read it. Another reader asks MapOrNull.
+    [AllowNull]
+    public GameMap Map { get => field!; private set; }
+    public GameMap? MapOrNull => Map;
     public MoveSelectorStatuses Status { get; private set; }
 
     // Structur.PAS:4118

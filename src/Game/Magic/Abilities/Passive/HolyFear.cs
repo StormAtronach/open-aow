@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class HolyFear : DurationAbility
 {
     // PassiveAb.pas:816
-    public HolyFear(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.HolyFear)
+    public HolyFear(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.HolyFear)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_holyFearText);
         AbilityType = AbilityType.Handicap;
@@ -20,8 +19,8 @@ public class HolyFear : DurationAbility
     public override string GetSourceName(AbilityOwner owner)
     {
         // { Original assumes the ability data exists. }
-        DurationAbilityData durationAbilityData = GetData(owner);
-        return durationAbilityData.Source == 1
+        DurationAbilityData? durationAbilityData = GetData(owner);
+        return durationAbilityData!.Source == 1
             ? AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LifeMasteryText)
             : base.GetSourceName(owner);
     }

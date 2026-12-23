@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -172,7 +171,8 @@ public class CityTargetSpell : Spell
         if (!GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             bool accepted = false;
-            TokenControl eventControl = null;
+            // The initialize step below sets it when the spell accepts the target, and the hand off reads it only then.
+            TokenControl eventControl = null!;
             CityTargetSpellTokenEvent eventValue = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
@@ -205,7 +205,7 @@ public class CityTargetSpell : Spell
     }
 
     // CitySpells.pas:248
-    public virtual bool ValidTargetCity(Troop source, City? targetCity)
+    public virtual bool ValidTargetCity(Troop source, City targetCity)
     {
         bool result = (CityTargetMode.Contains(CityTargetModes.Own) && targetCity.Player == source.Player) || (CityTargetMode.Contains(CityTargetModes.Enemy) && targetCity.Player != source.Player);
         result = result && (!targetCity.GetRazed() || CityTargetMode.Contains(CityTargetModes.Razed));
@@ -215,7 +215,7 @@ public class CityTargetSpell : Spell
             int x = coordinate59.X;
             int y = coordinate59.Y;
             int l = coordinate59.MapLevel;
-            City found = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<City>();
+            City? found = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<City>();
             return targetCity != found;
         }
 
@@ -255,7 +255,7 @@ public class CityTargetSpell : Spell
             valid = !strategicMap.ExplorationEnabled || field.GetExplored(source.Player);
             if (valid)
             {
-                City targetCity = field.FindNoneTransparentHexSprite<City>();
+                City? targetCity = field.FindNoneTransparentHexSprite<City>();
                 valid = targetCity is not null && ValidTargetCity(source, targetCity);
             }
         }

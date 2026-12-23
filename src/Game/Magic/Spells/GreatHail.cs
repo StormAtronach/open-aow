@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class GreatHail : CombatSpell
 {
     // CombatSpells.pas:1472
-    public GreatHail(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.GreatHail)
+    public GreatHail(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.GreatHail)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_greatHailText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

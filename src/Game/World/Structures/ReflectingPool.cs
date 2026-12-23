@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ReflectingPool.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -212,7 +211,7 @@ public partial class ReflectingPool(CustomNode? owner) : PlayerStructure(owner)
                     DeactivatePoolCentering();
                 }
 
-                list?.Dispose();
+                list.Dispose();
             }
         }
         else
@@ -290,7 +289,7 @@ public partial class ReflectingPool(CustomNode? owner) : PlayerStructure(owner)
 
     public new class Resource : PlayerStructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = true;
             ConnectRoads = false;

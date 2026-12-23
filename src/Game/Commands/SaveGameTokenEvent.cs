@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -49,7 +48,8 @@ public class SaveGameTokenEvent(CustomNode? owner) : TokenEvent(owner)
                     if (GetEngine().Campaign is not null)
                     {
                         GetEngine().SaveCampaign(FileName);
-                        GetEngine().Campaign.FileName = FileName;
+                        // The test above found the campaign.
+                        GetEngine().Campaign!.FileName = FileName;
                     }
                     else
                     {

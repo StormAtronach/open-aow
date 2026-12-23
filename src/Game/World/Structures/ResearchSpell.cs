@@ -1,5 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -87,7 +85,8 @@ public sealed record ResearchSpell(int Index) : ProductionOrder
 
     public override void ActivityLines(ProductionControl control, DelphiStringCollection lines)
     {
-        Unit unit = control.CreateUnitProduction(Index);
+        // The screens draw the running order, and its index names a production of the control.
+        Unit unit = control.CreateUnitProduction(Index)!;
         _ = lines.Add(AbilityRules.TranslateResourceString(control.GetEngine(), S: s_installingText));
         _ = lines.Add(unit.GetName());
         unit.Dispose();

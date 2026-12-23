@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from PoisonP.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -38,7 +37,8 @@ public class PoisonPlantSpell : GlobalTargetSpell
     // PoisonP.pas:414
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         PoisonPlantSpellTokenEvent eventValue = RefCountedInitialization.Run(
             () => new PoisonPlantSpellTokenEvent(null),
             initialize: built =>
@@ -61,7 +61,7 @@ public class PoisonPlantSpell : GlobalTargetSpell
         result = result && field.FindNoneTransparentHexSprite(typeof(Structure)) is null && field.GetArmyHexSprite() is null;
         if (result)
         {
-            ArmyHexSprite armyHexSprite = field.GetArmyHexSprite();
+            ArmyHexSprite? armyHexSprite = field.GetArmyHexSprite();
             if (armyHexSprite is not null)
             {
                 return !armyHexSprite.VisibleForSeatedPlayer();

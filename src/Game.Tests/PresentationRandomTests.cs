@@ -205,7 +205,7 @@ public sealed class PresentationRandomTests
     {
         using EmulatedOriginalBugs emulation = new(emulate);
         using MapScope scope = new();
-        BirdsViewHexSprite sprite = new(null!) { Holder = EngineFixture.Engine };
+        BirdsViewHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
         int level = scope.Map.ViewMapLevel;
         SetField(sprite, "_layer", level);
         SetField(sprite, "_frame", -2);
@@ -714,13 +714,13 @@ public sealed class PresentationRandomTests
         {
             case City city:
                 {
-                    using ArmyHSList armies = new(null!) { Holder = engine };
+                    using ArmyHSList armies = new(null) { Holder = engine };
                     _ = city.ListArmies(armies);
                     for (int armyIndex = 0; armyIndex < armies.GetCount(); armyIndex++)
                     {
                         ArmyHexSprite army = armies[armyIndex];
                         int direction = HexGeometry.DeltaHexToHexNumber(city.HexX, city.HexY, army.HexX, army.HexY);
-                        for (int unitIndex = 0; unitIndex < army.Army!.Units.Count; unitIndex++)
+                        for (int unitIndex = 0; unitIndex < army.Army.Units.Count; unitIndex++)
                         {
                             placedUnitCount += CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(unitIndex), map: preview, position: direction, index: unitIndex) ? 1 : 0;
                         }
@@ -731,10 +731,10 @@ public sealed class PresentationRandomTests
 
             case ProductionPlace place:
                 {
-                    ArmyHexSprite? army = place.Owner!.GetArmyHexSprite();
+                    ArmyHexSprite? army = place.Owner.GetArmyHexSprite();
                     if (army is not null)
                     {
-                        for (int unitIndex = 0; unitIndex < army.Army!.Units.Count; unitIndex++)
+                        for (int unitIndex = 0; unitIndex < army.Army.Units.Count; unitIndex++)
                         {
                             placedUnitCount += CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(unitIndex), map: preview, position: 0, index: unitIndex) ? 1 : 0;
                         }
@@ -1051,7 +1051,7 @@ public sealed class PresentationRandomTests
     {
         public int Result { get; private set; }
 
-        protected override void ExecuteCore(Battle combat) => Result = combat.GetEngine()!.StrategicMap!.Random(100);
+        protected override void ExecuteCore(Battle combat) => Result = combat.GetEngine().StrategicMap.Random(100);
 
         public override bool Play(CombatViewer viewer)
         {
@@ -1071,7 +1071,7 @@ public sealed class PresentationRandomTests
     {
         public int Result { get; private set; }
 
-        protected override void ExecuteCore(Battle combat) => Result = combat.GetEngine()!.StrategicMap!.Random(100);
+        protected override void ExecuteCore(Battle combat) => Result = combat.GetEngine().StrategicMap.Random(100);
 
         public override bool Play(CombatViewer viewer)
         {

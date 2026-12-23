@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Collections;
 
 using Aow.Engine.Nodes;
@@ -144,9 +143,14 @@ public readonly struct UnitCollection : IReadOnlyList<Troop>
     public Troop? FindId(int id) => this.FindLast(item => item.UnitId == id);
 
     // Unit.PAS:2277
-    public Troop? GetUnit(int index)
+    // A caller passes a slot of the list. A slot past the end still reads as null, and a reader that
+    // asks for one asks GetUnitOrNull.
+    public Troop GetUnit(int index)
         // { Original accepts negative indexes and reads the backing array directly. }
-        => index < Count ? this[index] : null;
+        => (index < Count ? this[index] : null)!;
+
+    /// <summary>The troop in the slot, or null when the slot is past the end of the list.</summary>
+    public Troop? GetUnitOrNull(int index) => GetUnit(index);
 
     private static int CompareUnits(Troop item1, Troop item2)
     {

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -34,7 +33,7 @@ public class CombatSpell : Spell
     }
 
     // CombatSpells.pas:655
-    public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
+    public override CombatAction CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana)
     {
         CombatSpellCombatAction action = new(null);
         return RefCountedInitialization.Run(action, initialize: () =>
@@ -64,7 +63,7 @@ public class CombatSpell : Spell
     }
 
     // CombatSpells.pas:668
-    public override void GetCombatDamageValues(CombatObject? source, CombatObject? target, ref AbilityDamageValues values)
+    public override void GetCombatDamageValues(CombatObject source, CombatObject target, ref AbilityDamageValues values)
     {
         DamageTypes protection = target.GetProtectionTypes();
         DamageTypes immunity = target.GetImmunityTypes();
@@ -151,8 +150,9 @@ public class CombatSpell : Spell
     // CombatSpells.pas:791
     public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
-        CombatObject? target = command.Target;
-        CombatAction action;
+        // The prefetch gives every spell command its target.
+        CombatObject target = command.Target!;
+        CombatAction? action;
         for (int i = 0, last = CombatInfo.RepeatCount - 1; i <= last; i++)
         {
             if (!target.Status.Contains(CombatObjectStatuses.Destroyed))
@@ -186,7 +186,7 @@ public class CombatSpell : Spell
                 }
             }
 
-            CombatObject? other;
+            CombatObject other;
             for (int i = combat.Sides[(int)target.Side].GetCount() - 1; i >= 0; i--)
             {
                 CombatSideIndex side = target.Side;
@@ -208,7 +208,8 @@ public class CombatSpell : Spell
             int count = (GetEngine().StrategicMap.Random(4) >>> 2) + CombatInfo.Radius;
             while (count != 0 && targets.Count != 0)
             {
-                other = targets[GetEngine().StrategicMap.Random(targets.Count)];
+                // The index is below the count, and the list holds no empty slot.
+                other = targets[GetEngine().StrategicMap.Random(targets.Count)]!;
                 for (int j = 0, last = CombatInfo.RepeatCount - 1; j <= last; j++)
                 {
                     if (!other.Status.Contains(CombatObjectStatuses.Destroyed))

@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWTC.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Commands;
@@ -22,7 +23,11 @@ namespace Aow.Game.Combat;
 public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
 {
     public int MovePoints { get; set; }
-    public TacticalBattleUnitHexSprite? UnitHexSprite { get; set; }
+    // The sprite of a unit on the battle map. Null before the unit is placed and after it left the map,
+    // for which a reader asks UnitHexSpriteOrNull.
+    [AllowNull]
+    public TacticalBattleUnitHexSprite UnitHexSprite { get => field!; set; }
+    public TacticalBattleUnitHexSprite? UnitHexSpriteOrNull => UnitHexSprite;
     public byte PositionIndex { get; set; }
     public byte PositionGroup { get; set; }
     public bool CanFlee { get; set; }

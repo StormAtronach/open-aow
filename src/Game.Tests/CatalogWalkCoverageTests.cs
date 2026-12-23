@@ -40,7 +40,7 @@ public sealed class CatalogWalkCoverageTests
             Assert.False(kept.Enabled);
             Assert.Null(map.Races.GetRace(1));
             Assert.True(occupyingHole.Owner is null);
-            Race placed = map.Races.GetRace(2)!;
+            Race placed = map.Races.GetRace(2);
             Assert.NotNull(placed);
             Assert.Equal(2, placed.RaceIndex);
             Assert.True(placed.Enabled);

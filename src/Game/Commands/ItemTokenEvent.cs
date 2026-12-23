@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -10,7 +9,7 @@ using Aow.Rtl;
 namespace Aow.Game.Commands;
 
 // item ID, action, hero ID
-public class ItemTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class ItemTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
     public new const int ClassId = 131_698;
 
@@ -36,13 +35,13 @@ public class ItemTokenEvent(CustomNode owner) : TokenEvent(owner)
         _ = base.Execute(tokenEvent);
         bool done = false;
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        Item item = strategicMap.ItemControl.FindItem(ItemId);
+        Item? item = strategicMap.ItemControl.FindItem(ItemId);
         if (item is not null)
         {
             switch (_action)
             {
                 case 0:
-                    Hero hero = strategicMap.HeroControl.FindId(HeroId);
+                    Hero? hero = strategicMap.HeroControl.FindId(HeroId);
                     done = hero is not null && item.ExecuteUse(hero);
 
                     break;

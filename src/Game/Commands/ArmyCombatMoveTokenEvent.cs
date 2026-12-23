@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
 using Aow.Engine.Nodes;
@@ -70,7 +69,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                         if (_combatType != CombatType.None)
                         {
                             ExecuteCombat();
-                            return ArmyHexSprite is null ? MoveStatus.Done : MoveStatus.Moving;
+                            return ArmyHexSpriteOrNull is null ? MoveStatus.Done : MoveStatus.Moving;
                         }
                         else
                         {
@@ -166,7 +165,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
     }
 
     // MoveT.PAS:2504
-    public override bool Setup(ArmyHexSprite? armyHexSprite, int selection, MovePath path, ArmyMoveModes mode)
+    public override bool Setup(ArmyHexSprite armyHexSprite, int selection, MovePath path, ArmyMoveModes mode)
     {
         bool result = base.Setup(armyHexSprite, selection, path, mode);
         if (result && armyHexSprite.Army.Player == TargetPlayer)
@@ -193,8 +192,10 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
             CombatFlowControlTokenEvent flow;
             if (_combatType != CombatType.None)
             {
-                TokenControl flowControl = null;
-                StrategicMap strategicMap = null;
+                // The initialize step below sets it.
+                TokenControl flowControl = null!;
+                // The initialize step below sets it.
+                StrategicMap strategicMap = null!;
                 flow = RefCountedInitialization.Run(
                     () => new CombatFlowControlTokenEvent(null),
                     initialize: built =>
@@ -249,7 +250,8 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                 StrategicMap addEventStrategicMap = GetEngine().StrategicMap;
                 if (addEventStrategicMap.PlayMode == PlayMode.Simultaneous)
                 {
-                    TokenControl flowControl = null;
+                    // The initialize step below sets it.
+                    TokenControl flowControl = null!;
                     flow = RefCountedInitialization.Run(
                         () => new CombatFlowControlTokenEvent(null),
                         initialize: built =>
@@ -824,7 +826,8 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
             }
 
             GetEngine().StrategicMap.SynchronizeBegin();
-            DistributeCombatEvent(combat.Logbook, execute: false);
+            // The battle creates its logbook in its constructor.
+            DistributeCombatEvent(combat.Logbook!, execute: false);
             GetEngine().StrategicMap.SynchronizeEnd();
         }
     }
@@ -849,7 +852,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
 
     private static readonly string s_youAreBeingAttackedText = "You're being attacked!";
 
-    private static void DistributeCombatEvent(CombatLogbook? logbook, bool execute)
+    private static void DistributeCombatEvent(CombatLogbook logbook, bool execute)
     {
         CombatData fFinalData = logbook.FinalData;
         int i = 1;
@@ -857,7 +860,8 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
         {
             if (logbook.GetEngine().StrategicMap.VisibleForPlayer(fFinalData.Location.X, fFinalData.Location.Y, fFinalData.Location.MapLevel, player: PlayerId.FromOriginal((sbyte)i)) || logbook.InitialData.Players.IndexOfPlayer((byte)i) != -1)
             {
-                EventLogbook combatEventLogControl = null;
+                // The initialize step below sets it.
+                EventLogbook combatEventLogControl = null!;
                 CombatEventLog combatEventLog = RefCountedInitialization.Run(
                     () => new CombatEventLog(null, holder: logbook),
                     initialize: built =>

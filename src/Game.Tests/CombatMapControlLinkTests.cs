@@ -47,7 +47,7 @@ public sealed class CombatMapControlLinkTests
         int most = EventHandlers.Count(world, eventName: nameof(StrategicMap.ExecutingEventLog));
         for (int i = 0; i < world.Players.Count; i++)
         {
-            Player player = world.Players.GetPlayers(i)!;
+            Player player = world.Players.GetPlayers(i);
             foreach (string eventName in new[] { nameof(Player.GemsChanged), nameof(Player.IncomeChanged), nameof(Player.UpkeepChanged), nameof(Player.LogbookChanged) })
             {
                 most = Math.Max(most, EventHandlers.Count(player, eventName: eventName));

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -9,7 +8,7 @@ using Aow.Game.Session;
 namespace Aow.Game.Magic.Abilities;
 
 // (duration mode)
-public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId abilityId) : AdjustableAbility(owner, holder: holder, abilityId: abilityId)
+public class DurationAbility(CustomNode? owner, EngineObject holder, AbilityId abilityId) : AdjustableAbility(owner, holder: holder, abilityId: abilityId)
 {
     public DurationMode DurationMode { get; protected init; }
 
@@ -69,7 +68,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
     {
         if (DurationMode == DurationMode.Day)
         {
-            DurationAbilityData data = GetData(owner);
+            DurationAbilityData? data = GetData(owner);
             if (data is not null)
             {
                 if (data.Duration != 0 && data.PlayerIndex == player)
@@ -89,10 +88,10 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
     }
 
     // AoWAb.PAS:103
-    public override bool Expand(AbilityOwner? owner)
+    public override bool Expand(AbilityOwner owner)
     {
         bool result = false;
-        DurationAbilityData data = GetData(owner);
+        DurationAbilityData? data = GetData(owner);
         if (data is null)
         {
             data = new DurationAbilityData(null)
@@ -122,7 +121,8 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
     {
         if (DurationMode == DurationMode.CombatTurn)
         {
-            DurationAbilityData data = GetData(combatObject.AbilityOwner);
+            // The combat object runs its own abilities, so it has an ability owner.
+            DurationAbilityData? data = GetData(combatObject.AbilityOwner!);
             if (data is not null)
             {
                 if (data.Duration != 0 && data.PlayerIndex == player)
@@ -130,13 +130,15 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
                     data.Duration = CountDomain.StepDownByte(data.Duration);
                     if (data.Duration == 0)
                     {
-                        _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
+                        // The combat object runs its own abilities, so it has an ability owner.
+                        _ = combatObject.AbilityOwner!.RemoveAbility(AbilityId);
                     }
                 }
             }
             else
             {
-                _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
+                // The combat object runs its own abilities, so it has an ability owner.
+                _ = combatObject.AbilityOwner!.RemoveAbility(AbilityId);
             }
         }
     }
@@ -148,7 +150,8 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
         {
             case DurationMode.CombatTurn:
             case DurationMode.EntireCombat:
-                _ = combatObject.AbilityOwner.RemoveAbility(AbilityId);
+                // The combat object runs its own abilities, so it has an ability owner.
+                _ = combatObject.AbilityOwner!.RemoveAbility(AbilityId);
                 break;
             case DurationMode.None:
             case DurationMode.Day:
@@ -160,7 +163,7 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
     // AoWAb.PAS:120
     public virtual int GetDuration(AbilityOwner abilityOwner)
     {
-        DurationAbilityData data = GetData(abilityOwner);
+        DurationAbilityData? data = GetData(abilityOwner);
         return data is not null ? data.Duration : 0;
     }
 
@@ -170,9 +173,9 @@ public class DurationAbility(CustomNode owner, EngineObject holder, AbilityId ab
     // AoWAb.PAS:30
     public override EngineClass AbilityDataClass() => EngineClass.Of<DurationAbilityData>();
 
-    public DurationAbilityData GetData(AbilityOwner? owner) => owner.GetAbilityData<DurationAbilityData>(AbilityId);
+    public DurationAbilityData? GetData(AbilityOwner owner) => owner.FindAbilityData<DurationAbilityData>(AbilityId);
 
-    public override bool Remove(AbilityOwner? owner)
+    public override bool Remove(AbilityOwner owner)
     {
         AbilityData? data = owner.GetAbilityData(AbilityId);
         SetAbility(owner, index: AbilityId, value: 0);

@@ -11,7 +11,7 @@ using Aow.Rtl;
 namespace Aow.Game.Draw;
 
 // signed days remaining, caster player
-public class FrozenWaterHexSprite(CustomNode owner) : SingleHexSprite(owner), ITurnCycle
+public class FrozenWaterHexSprite(CustomNode? owner) : SingleHexSprite(owner), ITurnCycle
 {
     public new const int ClassId = 131_436;
 

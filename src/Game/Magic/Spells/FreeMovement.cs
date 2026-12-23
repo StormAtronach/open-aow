@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -10,7 +9,7 @@ namespace Aow.Game.Magic.Spells;
 public class FreeMovement : UnitSpell
 {
     // UnitSpells.pas:386
-    public FreeMovement(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FreeMovement)
+    public FreeMovement(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FreeMovement)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FreeMovementText);
         BaseManaCost = 5;

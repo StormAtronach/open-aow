@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -39,7 +38,8 @@ public class LevelTerrain : GlobalTargetSpell
     // GlobalTargetSpells.pas:1022
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         LevelTerrainTokenEvent eventValue = RefCountedInitialization.Run(
             () => new LevelTerrainTokenEvent(null),
             initialize: built =>
@@ -59,7 +59,7 @@ public class LevelTerrain : GlobalTargetSpell
         bool result = base.ValidTargetSelectionMapField(field) && field.TerrainNumber is not ((sbyte)TerrainType.Water or (sbyte)TerrainType.Ice or (sbyte)TerrainType.Rock or (sbyte)TerrainType.UndergroundWater or (sbyte)TerrainType.UndergroundIce) && field.FindNoneTransparentHexSprite(typeof(Structure)) is null;
         if (result)
         {
-            ArmyHexSprite army = field.GetArmyHexSprite();
+            ArmyHexSprite? army = field.GetArmyHexSprite();
             if (army is not null)
             {
                 return !army.VisibleForSeatedPlayer();

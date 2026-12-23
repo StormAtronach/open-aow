@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HolyG.pas.
 using Aow.Engine.Nodes;
 
@@ -35,7 +34,8 @@ public class HolyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellTok
     {
         MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(Location.MapLevel);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, Location.X, Location.Y, radius: 0);
-        HolyGround.Resource resource = GetEngine().GamePack.MapObjectResourceList.FindChild<HolyGround.Resource>(HolyGround.Resource.ClassId);
+        // The pack of the game holds this resource.
+        HolyGround.Resource resource = GetEngine().GamePack.MapObjectResourceList.FindChild<HolyGround.Resource>(HolyGround.Resource.ClassId)!;
         while (walk.Radius <= 1)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
@@ -62,7 +62,7 @@ public class HolyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellTok
                         }
                         else
                         {
-                            ground?.Dispose();
+                            ground.Dispose();
                         }
                     }
                 }

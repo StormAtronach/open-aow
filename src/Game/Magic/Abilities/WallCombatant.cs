@@ -8,7 +8,7 @@ using Aow.Game.Units;
 namespace Aow.Game.Magic.Abilities;
 
 // WallType. HitPoints. Hits
-public class WallCombatant(CustomNode owner) : Troop(owner)
+public class WallCombatant(CustomNode? owner) : Troop(owner)
 {
     private WallType _wallType;
 

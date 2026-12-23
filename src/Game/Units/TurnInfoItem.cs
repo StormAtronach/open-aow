@@ -6,7 +6,7 @@ using Aow.Rtl;
 namespace Aow.Game.Units;
 
 // gold, mana, structures, army strength, heroes
-public sealed class TurnInfoItem(CustomNode owner) : EngineObject(owner)
+public sealed class TurnInfoItem(CustomNode? owner) : EngineObject(owner)
 {
     public new const int ClassId = 131_739;
 

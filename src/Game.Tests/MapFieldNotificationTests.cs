@@ -124,7 +124,7 @@ public sealed class MapFieldNotificationTests
 
     private sealed class TestImageLibraryResource : ImageLibraryTerrainMapObjectResource
     {
-        public TestImageLibraryResource() : base(null!)
+        public TestImageLibraryResource() : base(null)
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
@@ -134,7 +134,7 @@ public sealed class MapFieldNotificationTests
 
     private sealed class TestMultiHexResource : MultiHexMapObjectResource
     {
-        public TestMultiHexResource(bool setHex0 = true, bool setHex1 = false) : base(null!)
+        public TestMultiHexResource(bool setHex0 = true, bool setHex1 = false) : base(null)
         {
             Holder = EngineFixture.Engine;
             if (setHex0)
@@ -153,7 +153,7 @@ public sealed class MapFieldNotificationTests
 
     private sealed class TestTeleportResource : Teleport.Resource
     {
-        public TestTeleportResource() : base(null!)
+        public TestTeleportResource() : base(null)
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
@@ -198,7 +198,7 @@ public sealed class MapFieldNotificationTests
         ArmyHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
         sprite.SetOwner(field);
         sprite.Connect();
-        sprite.Army!.Player = player;
+        sprite.Army.Player = player;
         MinimalUnit unit = new(null, immunities: immunities) { Holder = EngineFixture.Engine, Player = player };
         _ = sprite.Army.AddChild(unit);
         unit.SetOwnerWithoutNotify(sprite.Army);

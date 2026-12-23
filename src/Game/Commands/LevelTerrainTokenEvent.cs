@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -38,7 +37,7 @@ public class LevelTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
                 MapField mapField = level.Field[walk.X, walk.Y];
-                if (((GlobalTargetSpell)(object?)GetEngine().GamePack.SpellControl[SpellId.LevelTerrain]).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
+                if (((GlobalTargetSpell)(object)GetEngine().GamePack.SpellControl[SpellId.LevelTerrain]).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
                 {
                     GetEngine().StrategicMap.ClearTerrain(walk.X, walk.Y, L: Location.MapLevel, radius: 0, terrainType: -1);
                     if (mapField.TerrainNumber == TerrainType.Earth.ToOriginal())

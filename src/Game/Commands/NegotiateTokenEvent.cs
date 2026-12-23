@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -128,10 +127,11 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
     {
         using MovePath path = [];
         _ = path.AddMapCoordinate(Location.X, Location.Y, Location.MapLevel);
-        _ = path.AddMapCoordinate(y: ArmyHexSprite.HexY, x: ArmyHexSprite.HexX, mapLevel: ArmyHexSprite.HexLevel);
+        // PrepareAnswer calls this only after it has tested the sprite.
+        _ = path.AddMapCoordinate(y: ArmyHexSprite!.HexY, x: ArmyHexSprite!.HexX, mapLevel: ArmyHexSprite!.HexLevel);
         path.List[0] = path.List[0] with { MoveCost = (sbyte)MovePoints };
         // Execute refuses an impossible answer before any target effect (deviations.md section 110).
-        return ArmyHexSprite.CreateArmyMoveTokenEvent(ArmyHexSprite, _selection, path, action, mode: ArmyMoveModes.SelectEndLocation);
+        return ArmyHexSprite.CreateArmyMoveTokenEvent(ArmyHexSprite!, _selection, path, action, mode: ArmyMoveModes.SelectEndLocation);
     }
 
     // Diplomacy.pas:158

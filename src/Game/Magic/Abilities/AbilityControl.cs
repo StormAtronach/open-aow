@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -40,10 +39,10 @@ public sealed class AbilityControl : EngineObject
         for (int kindOrdinal = (int)AbilityType.Enhancement; kindOrdinal <= (int)AbilityType.Enchantment; kindOrdinal++)
         {
             AbilityType kind = (AbilityType)kindOrdinal;
-            AbilitiesByType[(int)kind]?.Dispose();
+            AbilitiesByType[(int)kind].Dispose();
         }
 
-        Abilities?.Clear();
+        Abilities.Clear();
         base.Dispose();
     }
 
@@ -94,7 +93,7 @@ public sealed class AbilityControl : EngineObject
     }
 
     // Ability.PAS:2096
-    public void UnregisterAbility(Ability? ability)
+    public void UnregisterAbility(Ability ability)
     {
         int id = ability.AbilityId.Value;
         if (id != -1)
@@ -104,11 +103,12 @@ public sealed class AbilityControl : EngineObject
                 throw new InvalidOperationException($"Cannot Unregister Ability ({id.ToString(CultureInfo.InvariantCulture)})");
             }
 
+            // The slot holds the ability until the last line.
             if (Abilities[id] is not null)
             {
                 AbilityType abilityType = ability.GetAbilityType();
                 _ = AbilitiesByType[(int)abilityType].Remove(ability);
-                Abilities[id].ImageSequences.ReleaseImageLibrary();
+                Abilities[id]!.ImageSequences.ReleaseImageLibrary();
                 (Abilities[id] as IDisposable)?.Dispose();
                 Abilities[id] = null;
             }
@@ -122,11 +122,6 @@ public sealed class AbilityControl : EngineObject
     // Ability.PAS:2116
     public void UnregisterAll()
     {
-        if (Abilities is null)
-        {
-            return;
-        }
-
         foreach (CatalogSlot<Ability?> row in CatalogSequence.Reverse(Abilities))
         {
             if (row.Entry is not null)
@@ -169,10 +164,11 @@ public sealed class AbilityControl : EngineObject
             list.Sort(CompareAbilityNames);
         }
 
+        // The loop above adds registered abilities only, so no entry is empty.
         // { Original frees the temporary list only after all ability callbacks succeed. }
         for (int i = 0, last = list.Count - 1; i <= last; i++)
         {
-            list[i].ListInfo(text, mode);
+            list[i]!.ListInfo(text, mode);
             _ = text.Add("-------------------------------------------------");
             _ = text.Add("");
         }
@@ -187,21 +183,28 @@ public sealed class AbilityControl : EngineObject
         }
     }
 
-    public Ability? this[AbilityId index]
+    // An ability id in play names a registered ability: a load clears the bits of the others
+    // (CustomAbilityList.PersistFields). An id that no ability registers still reads as null, and a
+    // reader that asks whether an ability is registered asks FindAbility.
+    public Ability this[AbilityId index]
     {
         get
         {
             Assert(index.Value >= 0, message: "Invalid AbilityID", file: "Ability.PAS", line: 2069);
-            return index.Value < Abilities.Count ? Abilities[index.Value] : null;
+            return (index.Value < Abilities.Count ? Abilities[index.Value] : null)!;
         }
     }
 
+    /// <summary>The ability registered under the id, or null when none is.</summary>
+    public Ability? FindAbility(AbilityId id) => this[id];
+
     // RegisterAbility stores exactly one instance per id and refuses a second registration. The caller names
-    // the kind registered at that id. Another class throws InvalidCastException. An id past the list returns
-    // null, as GetAbility does.
+    // the kind registered at that id. Another class throws InvalidCastException. An id past the list
+    // passes null through, as the indexer does.
     public T GetAbility<T>(AbilityId id) where T : Ability => (T)this[id];
 
-    public static int CompareAbilityNames(Ability? item1, Ability? item2) => CompareStr(b: item2.GetName(null), a: item1.GetName(null));
+    // The sorted list holds registered abilities only.
+    public static int CompareAbilityNames(Ability? item1, Ability? item2) => CompareStr(b: item2!.GetName(null), a: item1!.GetName(null));
 
     internal static void UnregisterPassiveAbilities(AbilityControl control)
     {

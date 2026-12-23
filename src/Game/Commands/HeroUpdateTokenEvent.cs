@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -42,7 +41,7 @@ public class HeroUpdateTokenEvent(CustomNode? owner) : TokenEvent(owner)
             // A missing id is a nil hero. The original reads FPlayer and faults.
             // ExecuteTokenEvent catches the fault, shows the message and returns erDone.
             // Returning erDoneHalt stops the rest of Process.
-            _ = troop.Player;
+            _ = troop!.Player;
         }
 
         if (troop is Hero hero && ((strategicMap.Combat is null && strategicMap.CurrentPlayer == hero.Player) || (strategicMap.Combat is not null && strategicMap.Combat.CombatData.Players.GetPlayers((sbyte)strategicMap.Combat.CombatData.CurrentPlayer).Player == PlayerIdExtensions.ToOriginal(hero.Player))))

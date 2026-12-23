@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Shipyard.pas.
 using Aow.Engine.Nodes;
 
@@ -10,7 +9,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Structures;
 
-public class ShipyardConstructionControl(CustomNode owner) : StructureConstructionControl(owner)
+public class ShipyardConstructionControl(CustomNode? owner) : StructureConstructionControl(owner)
 {
 
     // Shipyard.pas:93
@@ -56,7 +55,7 @@ public class ShipyardConstructionControl(CustomNode owner) : StructureConstructi
     }
 
     // Shipyard.pas:81
-    public override StructureResource StructureResource(Troop troop)
+    public override StructureResource? StructureResource(Troop troop)
     {
         MapCoordinate coordinate38 = troop.GetLocation();
         _ = coordinate38.X;

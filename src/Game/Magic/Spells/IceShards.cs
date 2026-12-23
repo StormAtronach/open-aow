@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class IceShards : CombatSpell
 {
     // CombatSpells.pas:1537
-    public IceShards(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.IceShards)
+    public IceShards(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.IceShards)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_iceShardsText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

@@ -7,7 +7,7 @@ using Aow.Game.Session;
 
 namespace Aow.Game.Combat.Actions;
 
-public class EntangleSpellCombatAction(CustomNode owner) : ExclusiveCombatSpellCombatAction(owner)
+public class EntangleSpellCombatAction(CustomNode? owner) : ExclusiveCombatSpellCombatAction(owner)
 {
     // CombatSpells.pas:1328
     public new const int ClassId = 131_784;

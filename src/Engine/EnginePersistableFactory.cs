@@ -14,7 +14,7 @@ namespace Aow.Engine;
 /// names the engine the load reads (<c>Stream.Engine</c> of <c>ReadWrite</c>) and the progress
 /// handler the storage stream held (<c>OnProgress</c>).
 /// </summary>
-public sealed class EnginePersistableFactory(GameEngine engine, ProgressEvent? progress = null) : IEnginePersistableFactory
+public sealed class EnginePersistableFactory(GameEngine? engine, ProgressEvent? progress = null) : IEnginePersistableFactory
 {
     // The classes by stored name, indexed at the first creation. A copy of an object that creates
     // nothing never builds it.

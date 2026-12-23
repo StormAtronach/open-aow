@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -39,7 +38,7 @@ public class UnitEnchantment : Enchantment
     // AoWAb.PAS:804
     public override string GetName()
     {
-        StrategicMap strategicMap = GetEngine().StrategicMap;
+        StrategicMap? strategicMap = GetEngine().StrategicMapOrNull;
         if (strategicMap is not null)
         {
             Troop? source = strategicMap.UnitControl.FindUnit(UnitId);
@@ -98,7 +97,7 @@ public class UnitEnchantment : Enchantment
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.Visible(hexX, hexY, L: hexLevel, radius: 0))
             {
-                ArmyHexSprite armyHexSprite = strategicMap.MapContainer.GetField(hexX, hexY, hexLevel).GetArmyHexSprite();
+                ArmyHexSprite? armyHexSprite = strategicMap.MapContainer.GetField(hexX, hexY, hexLevel).GetArmyHexSprite();
                 if (armyHexSprite is not null)
                 {
                     strategicMap.Select(armyHexSprite, center: true);

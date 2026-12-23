@@ -72,16 +72,16 @@ public sealed class MapFieldCombatStrikeTests
             GameEngine engine = EngineFixture.Engine;
             _spells =
             [
-                new DiseaseCloud(null!, holder: engine),
-                new ColdBreath(null!, holder: engine),
-                new Tremors(null!, holder: engine),
-                new CallFlames(null!, holder: engine),
-                new FireBreath(null!, holder: engine),
-                new GreatHail(null!, holder: engine),
-                new FireBall(null!, holder: engine),
-                new FrostBeams(null!, holder: engine),
-                new Shockwave(null!, holder: engine),
-                new SacrificialFlame(null!, holder: engine),
+                new DiseaseCloud(null, holder: engine),
+                new ColdBreath(null, holder: engine),
+                new Tremors(null, holder: engine),
+                new CallFlames(null, holder: engine),
+                new FireBreath(null, holder: engine),
+                new GreatHail(null, holder: engine),
+                new FireBall(null, holder: engine),
+                new FrostBeams(null, holder: engine),
+                new Shockwave(null, holder: engine),
+                new SacrificialFlame(null, holder: engine),
             ];
             try
             {

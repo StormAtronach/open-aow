@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Collections;
 
 using Aow.Engine.Nodes;
@@ -66,10 +65,11 @@ public readonly struct ItemCollection : IReadOnlyList<Item>
     {
         for (int i = Count - 1; i >= 0; i--)
         {
-            Item item = this[i];
+            Item? item = this[i];
             if (item is not null && !item.Status.Contains(ItemStatuses.Registered))
             {
-                StrategicMap.Current.ItemControl.RegisterItem(item);
+                // Items register while their map is the current one.
+                StrategicMap.Current!.ItemControl.RegisterItem(item);
             }
         }
     }

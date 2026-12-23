@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -19,7 +18,7 @@ public class RebuildConstructionControl(CustomNode? owner) : ConstructionControl
         int x = coordinate36.X;
         int y = coordinate36.Y;
         int l = coordinate36.MapLevel;
-        Structure result = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<Structure>();
+        Structure? result = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<Structure>();
         if (result is not null)
         {
             if (!result.GetRazed() || result.Building)
@@ -68,7 +67,8 @@ public class RebuildConstructionControl(CustomNode? owner) : ConstructionControl
     public override bool Construct(Troop troop)
     {
         string reason = "";
-        return CanConstruct(troop, ref reason) && GetStructure(troop).Rebuild(troop);
+        // CanConstruct has found the structure.
+        return CanConstruct(troop, ref reason) && GetStructure(troop)!.Rebuild(troop);
     }
 
     // AoWAb.PAS:5400

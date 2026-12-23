@@ -28,7 +28,7 @@ public sealed class TokenInjectorTests
     [Fact]
     public void TokenEventDocumentRoundTripsRealTokenEvents()
     {
-        using EndTurnTokenEvent endTurn = new(null!)
+        using EndTurnTokenEvent endTurn = new(null)
         {
             Holder = EngineFixture.Engine,
             Day = 9,
@@ -43,7 +43,7 @@ public sealed class TokenInjectorTests
         Assert.Equal(PlayerId.Player2, materializedEndTurn.Player);
         Assert.Equal(EndTurnTokenEventMode.CancelEndTurn, materializedEndTurn.Mode);
 
-        using ArmyDefaultMoveTokenEvent move = new(null!) { Holder = EngineFixture.Engine };
+        using ArmyDefaultMoveTokenEvent move = new(null) { Holder = EngineFixture.Engine };
         _ = move.Path.Add(new PathStep(Location: new MapCoordinate(X: 3, Y: 4, MapLevel: 0), MoveCost: 2));
         _ = move.Path.Add(new PathStep(Location: new MapCoordinate(X: 4, Y: 4, MapLevel: 0), MoveCost: 0));
         FormatJson.JsonObject moveDocument = TokenEventDocument.Write(move, engine: EngineFixture.Engine);
@@ -80,17 +80,17 @@ public sealed class TokenInjectorTests
         using (TokenRecorder recorder = new(map.Map, events: events, trace: trace))
         {
             // Add index 0: plain input before any host action.
-            map.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 11 });
+            map.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 11 });
             // Outside-stream host action covering add index 1.
             using (recorder.HostInput("capture-locations", alwaysMarks: true, outsideStream: true))
             {
-                map.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 22 });
+                map.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 22 });
             }
 
             // In-stream host action covering add index 2.
             using (recorder.HostInput("leader-attack", alwaysMarks: true, outsideStream: false))
             {
-                map.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 33 });
+                map.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 33 });
             }
 
             map.Drain();
@@ -103,7 +103,7 @@ public sealed class TokenInjectorTests
         using ReplayMap replay = new();
         replay.Map.Day = 3;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        replay.Map.TokenManager!.TokenExecutor.SetExecuteTokenEventHandler(tokenEvent =>
+        replay.Map.TokenManager.TokenExecutor.SetExecuteTokenEventHandler(tokenEvent =>
         {
             if (tokenEvent is SyncTokenEvent sync)
             {
@@ -114,7 +114,7 @@ public sealed class TokenInjectorTests
         using TokenInjector injector = new(replay.Map, stream: stream, runHostAction: action =>
         {
             actionsReRun.Add(action.Action);
-            replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 22 });
+            replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 22 });
             return true;
         });
 
@@ -207,7 +207,7 @@ public sealed class TokenInjectorTests
         for (int i = 0; i < 5 && !injector.IsStalled; i++)
         {
             injector.Step();
-            replay.Map.TokenManager!.Process();
+            replay.Map.TokenManager.Process();
         }
 
         Assert.True(injector.IsStalled);
@@ -293,7 +293,7 @@ public sealed class TokenInjectorTests
     public void ThrowingExecuteTokenEventHandlerStillDeletesTheEventAndAdvances()
     {
         using ReplayMap replay = new();
-        TokenExecutor executor = replay.Map.TokenManager!.TokenExecutor;
+        TokenExecutor executor = replay.Map.TokenManager.TokenExecutor;
         int logCalls = 0;
         executor.SetExecuteTokenEventHandler(_ =>
         {
@@ -301,11 +301,11 @@ public sealed class TokenInjectorTests
             throw new InvalidOperationException("token log fault");
         });
 
-        TokenEvent systemEvent = new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 1 };
+        TokenEvent systemEvent = new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 1 };
         executor.AddSystemEvent(systemEvent);
         _ = systemEvent.Release();
-        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 2 });
-        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 3 });
+        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 2 });
+        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 3 });
 
         replay.Drain();
 
@@ -320,7 +320,7 @@ public sealed class TokenInjectorTests
     public void ThrowingRecorderObserversStillDeleteTheEventAndAdvance()
     {
         using ReplayMap replay = new();
-        TokenExecutor executor = replay.Map.TokenManager!.TokenExecutor;
+        TokenExecutor executor = replay.Map.TokenManager.TokenExecutor;
         int addedCalls = 0;
         int executingCalls = 0;
         int executedCalls = 0;
@@ -367,11 +367,11 @@ public sealed class TokenInjectorTests
         TokenExecutor.TokenEventValidated += OnValidated;
         try
         {
-            TokenEvent systemEvent = new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 10 };
+            TokenEvent systemEvent = new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 10 };
             executor.AddSystemEvent(systemEvent);
             _ = systemEvent.Release();
-            replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 20 });
-            executor.ReportValidated(new SyncTokenEvent(null!) { Holder = EngineFixture.Engine }, isValid: true);
+            replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 20 });
+            executor.ReportValidated(new SyncTokenEvent(null) { Holder = EngineFixture.Engine }, isValid: true);
             replay.Drain();
         }
         finally
@@ -399,7 +399,7 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        replay.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Cpu3;
+        replay.Map.Players.GetPlayers(PlayerId.Player1).PlayerType = PlayerType.Cpu3;
         _ = replay.Map.AIExecutor.ActivatePlayer(PlayerId.Player1);
         Assert.True(replay.Map.AIExecutor.Status.Contains(AIExecutorStatuses.Enabled));
 
@@ -415,7 +415,7 @@ public sealed class TokenInjectorTests
         for (int i = 0; i < 15 && !injector.IsStalled; i++)
         {
             injector.Step();
-            replay.Map.TokenManager!.Process();
+            replay.Map.TokenManager.Process();
         }
 
         Assert.True(injector.IsStalled);
@@ -433,7 +433,7 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 1;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        Player player = replay.Map.Players.GetPlayers(PlayerId.Player1)!;
+        Player player = replay.Map.Players.GetPlayers(PlayerId.Player1);
         player.LockBusy();
 
         string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"addFrames\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":11}}\n";
@@ -444,7 +444,7 @@ public sealed class TokenInjectorTests
         for (int i = 0; i < 7; i++)
         {
             injector.Step();
-            replay.Map.TokenManager!.Process();
+            replay.Map.TokenManager.Process();
             Assert.False(injector.IsStalled);
         }
 
@@ -515,7 +515,7 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        replay.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Human;
+        replay.Map.Players.GetPlayers(PlayerId.Player1).PlayerType = PlayerType.Human;
 
         // First human input is flipped to ai (skipped), leaving the second input waiting at addIndex 1.
         string eventsText =
@@ -527,7 +527,7 @@ public sealed class TokenInjectorTests
         for (int i = 0; i < 6 && !injector.IsStalled; i++)
         {
             injector.Step();
-            replay.Map.TokenManager!.Process();
+            replay.Map.TokenManager.Process();
         }
 
         Assert.True(injector.IsStalled);
@@ -544,8 +544,8 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        replay.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Human;
-        replay.Map.Players.GetPlayers(PlayerId.Player2)!.PlayerType = PlayerType.Cpu3;
+        replay.Map.Players.GetPlayers(PlayerId.Player1).PlayerType = PlayerType.Human;
+        replay.Map.Players.GetPlayers(PlayerId.Player2).PlayerType = PlayerType.Cpu3;
 
         // Human input on seat 1 is flipped to ai at addIndex 0 while AI activity on seat 2 adds
         // NegotiateTokenEvent, advancing the add clock to 1.
@@ -556,7 +556,7 @@ public sealed class TokenInjectorTests
         RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10, mode: TokenReplayMode.LiveAI);
 
-        replay.Add(PlayerId.Player2, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
+        replay.Add(PlayerId.Player2, tokenEvent: new NegotiateTokenEvent(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
 
         Assert.True(injector.IsStalled);
         Assert.NotNull(injector.StallReason);
@@ -574,14 +574,14 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        replay.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Cpu3;
+        replay.Map.Players.GetPlayers(PlayerId.Player1).PlayerType = PlayerType.Cpu3;
 
         string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"host\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"addFrames\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":25}}\n";
         RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10, mode: TokenReplayMode.LiveAI);
 
         // Live AI adds at addIndex 0 where the recording had a host input: the add-clock gate stalls.
-        replay.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
+        replay.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
         injector.Step();
 
         Assert.True(injector.IsStalled);
@@ -597,7 +597,7 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        TokenExecutor executor = replay.Map.TokenManager!.TokenExecutor;
+        TokenExecutor executor = replay.Map.TokenManager.TokenExecutor;
         int derivedAdded = 0;
 
         // Input A (Player1, addIndex 0) derives a system event when executed. Input B (Player2,
@@ -614,11 +614,11 @@ public sealed class TokenInjectorTests
                 ? new DerivingProbeTokenEvent(() =>
                 {
                     derivedAdded += 1;
-                    TokenEvent derived = new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 99 };
+                    TokenEvent derived = new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 99 };
                     executor.AddSystemEvent(derived);
                     _ = derived.Release();
                 })
-                : new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = (int)input.AddIndex + 1 },
+                : new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = (int)input.AddIndex + 1 },
             stallFrames: 10);
 
         // First Step must inject all three co-queued inputs before Process executes A and derives.
@@ -626,8 +626,8 @@ public sealed class TokenInjectorTests
         Assert.False(injector.IsStalled, userMessage: injector.StallReason ?? "");
         Assert.Equal(3, injector.InjectedCount);
         Assert.True(injector.IsExhausted);
-        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player1)!.Count);
-        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player2)!.Count);
+        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player1).Count);
+        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player2).Count);
         Assert.Equal(1, executor.SystemEvents.Count);
 
         replay.Map.TokenManager.Process();
@@ -695,11 +695,11 @@ public sealed class TokenInjectorTests
             mode: TokenReplayMode.LiveAI,
             runHostAction: _ =>
             {
-                replay.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!.AddEvent(new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 1 });
-                replay.Map.TokenManager.GetTokenControl(PlayerId.Player1)!.AddEvent(new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 2 });
+                replay.Map.TokenManager.GetTokenControl(PlayerId.Player1).AddEvent(new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 1 });
+                replay.Map.TokenManager.GetTokenControl(PlayerId.Player1).AddEvent(new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 2 });
                 return true;
             },
-            materialize: static _ => new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 9 },
+            materialize: static _ => new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 9 },
             stallFrames: 10);
 
         injector.Step();
@@ -720,7 +720,7 @@ public sealed class TokenInjectorTests
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
         List<int> executedValues = [];
-        replay.Map.TokenManager!.TokenExecutor.SetExecuteTokenEventHandler(tokenEvent =>
+        replay.Map.TokenManager.TokenExecutor.SetExecuteTokenEventHandler(tokenEvent =>
         {
             if (tokenEvent is SyncTokenEvent sync)
             {
@@ -738,7 +738,7 @@ public sealed class TokenInjectorTests
         Assert.False(injector.IsStalled);
 
         // Adding and executing one prior event advances the add clock and token counter to 1.
-        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 101 });
+        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 101 });
         replay.Map.TokenManager.Process();
 
         injector.Step();
@@ -757,7 +757,7 @@ public sealed class TokenInjectorTests
         replay.Map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        TokenExecutor executor = replay.Map.TokenManager!.TokenExecutor;
+        TokenExecutor executor = replay.Map.TokenManager.TokenExecutor;
         void AdvanceToRound(int targetRound)
         {
             while (executor.Round < targetRound)
@@ -782,7 +782,7 @@ public sealed class TokenInjectorTests
         AdvanceToRound(2);
         injector.Step();
         Assert.Equal(1, injector.InjectedCount);
-        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player2)!.Count);
+        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player2).Count);
 
         // System event at addRound 3 waits until Round reaches 3.
         injector.Step();
@@ -812,7 +812,7 @@ public sealed class TokenInjectorTests
         Assert.False(injector.IsStalled, userMessage: injector.StallReason ?? "");
         Assert.True(injector.IsExhausted);
         Assert.Equal(1, injector.InjectedCount);
-        Assert.Equal(1, replay.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!.Count);
+        Assert.Equal(1, replay.Map.TokenManager.GetTokenControl(PlayerId.Player1).Count);
     }
 
     [Fact]
@@ -828,7 +828,7 @@ public sealed class TokenInjectorTests
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10);
 
         // Advance the add clock to 1 before Step runs.
-        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 1 });
+        replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 1 });
         injector.Step();
 
         Assert.True(injector.IsStalled);
@@ -844,7 +844,7 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 1;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        Player player = replay.Map.Players.GetPlayers(PlayerId.Player1)!;
+        Player player = replay.Map.Players.GetPlayers(PlayerId.Player1);
         player.LockBusy();
 
         string eventsText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"addFrames\":0,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":707}}\n";
@@ -894,7 +894,7 @@ public sealed class TokenInjectorTests
                 using StringWriter traceWriter = new() { NewLine = "\n" };
                 using (TokenRecorder recorder = new(recorded.Map, events: eventsWriter, trace: traceWriter))
                 {
-                    ArmyDefaultMoveTokenEvent move = new(null!) { Holder = EngineFixture.Engine };
+                    ArmyDefaultMoveTokenEvent move = new(null) { Holder = EngineFixture.Engine };
                     _ = move.Path.AddMapCoordinate(0, 0, 0);
                     recorded.Add(PlayerId.Player1, tokenEvent: move);
                     recorded.Drain();
@@ -928,7 +928,7 @@ public sealed class TokenInjectorTests
                     for (int i = 0; i < 16 && !injector.IsStalled && !injector.IsExhausted; i++)
                     {
                         injector.Step();
-                        replay.Map.TokenManager!.Process();
+                        replay.Map.TokenManager.Process();
                     }
 
                     replay.Drain();
@@ -977,9 +977,9 @@ public sealed class TokenInjectorTests
             using StringWriter trace = new() { NewLine = "\n" };
             using (TokenRecorder recorder = new(recorded.Map, events: events, trace: trace))
             {
-                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 11 });
-                recorded.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!.ClearEvents();
-                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 22 });
+                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 11 });
+                recorded.Map.TokenManager.GetTokenControl(PlayerId.Player1).ClearEvents();
+                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 22 });
                 recorded.Map.TokenManager.Process();
             }
 
@@ -1003,13 +1003,13 @@ public sealed class TokenInjectorTests
 
             // Clear seat 1's queue right after addIndex 0 enters it, mirroring a battle start
             // clearing the local control before the queued input executes.
-            TokenExecutor executor = replay.Map.TokenManager!.TokenExecutor;
+            TokenExecutor executor = replay.Map.TokenManager.TokenExecutor;
             int addsSeen = 0;
             void ClearFirstAdd(object? sender, TokenEventAddedEventArgs e)
             {
                 if (ReferenceEquals(sender, executor) && ++addsSeen == 1)
                 {
-                    replay.Map.TokenManager.GetTokenControl(PlayerId.Player1)!.ClearEvents();
+                    replay.Map.TokenManager.GetTokenControl(PlayerId.Player1).ClearEvents();
                 }
             }
 
@@ -1057,7 +1057,7 @@ public sealed class TokenInjectorTests
             injector.Step();
             Assert.False(injector.IsStalled, userMessage: injector.StallReason ?? "");
             Assert.Equal(0, injector.InjectedCount);
-            replay.Map.TokenManager!.Process();
+            replay.Map.TokenManager.Process();
         }
 
         injector.Step();
@@ -1072,7 +1072,7 @@ public sealed class TokenInjectorTests
         late.Map.CurrentPlayer = PlayerId.Player1;
         string lateText = "{\"seat\":1,\"queue\":\"player\",\"origin\":\"human\",\"counter\":0,\"round\":0,\"addCounter\":0,\"addRound\":0,\"addDay\":2,\"addIndex\":0,\"addFrames\":1,\"day\":2,\"class\":\"SyncTokenEvent\",\"event\":{\"TokenCounter\":-1,\"SyncValue\":809}}\n";
         using TokenInjector lateInjector = new(late.Map, stream: RecordedStream.Parse(new StringReader(lateText)), stallFrames: 10);
-        late.Map.TokenManager!.Process();
+        late.Map.TokenManager.Process();
         late.Map.TokenManager.Process();
         lateInjector.Step();
 
@@ -1095,7 +1095,7 @@ public sealed class TokenInjectorTests
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10, mode: TokenReplayMode.LiveAI);
 
         injector.Step();
-        replay.Map.TokenManager!.Process();
+        replay.Map.TokenManager.Process();
 
         Assert.Equal(1, injector.InjectedCount);
         Assert.Equal(1, injector.KeptAICount);
@@ -1126,8 +1126,8 @@ public sealed class TokenInjectorTests
         using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10, mode: TokenReplayMode.LiveAI);
 
         injector.Step();
-        replay.Map.TokenManager!.Process();
-        replay.Add(PlayerId.Player2, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
+        replay.Map.TokenManager.Process();
+        replay.Add(PlayerId.Player2, tokenEvent: new NegotiateTokenEvent(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
         replay.Map.TokenManager.Process();
         injector.VerifyComplete();
 
@@ -1148,12 +1148,12 @@ public sealed class TokenInjectorTests
         {
             recorded.InstallField();
             recorded.Map.Day = 2;
-            recorded.Map.TokenManager!.TokenExecutor.RestoreCounters(tokenCounter: 5, round: 0, executeCount: 0);
+            recorded.Map.TokenManager.TokenExecutor.RestoreCounters(tokenCounter: 5, round: 0, executeCount: 0);
             using StringWriter events = new() { NewLine = "\n" };
             using StringWriter trace = new() { NewLine = "\n" };
             using (TokenRecorder recorder = new(recorded.Map, events: events, trace: trace))
             {
-                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, TokenCounter = 1, SyncValue = 55 });
+                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, TokenCounter = 1, SyncValue = 55 });
                 recorded.Map.TokenManager.Process();
             }
 
@@ -1164,7 +1164,7 @@ public sealed class TokenInjectorTests
         using ReplayMap replay = new();
         replay.InstallField();
         replay.Map.Day = 2;
-        replay.Map.TokenManager!.TokenExecutor.RestoreCounters(tokenCounter: 5, round: 0, executeCount: 0);
+        replay.Map.TokenManager.TokenExecutor.RestoreCounters(tokenCounter: 5, round: 0, executeCount: 0);
         using StringWriter replayEvents = new() { NewLine = "\n" };
         using StringWriter replayTrace = new() { NewLine = "\n" };
         using TokenRecorder replayRecorder = new(replay.Map, events: replayEvents, trace: replayTrace);
@@ -1198,11 +1198,11 @@ public sealed class TokenInjectorTests
             RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
             using TokenInjector injector = new(full.Map, stream: stream, stallFrames: 10, mode: TokenReplayMode.LiveAI, initialAddCount: 0, endAddIndexExclusive: 2);
             injector.Step();
-            full.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 1 });
-            full.Map.TokenManager!.Process();
+            full.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 1 });
             full.Map.TokenManager.Process();
             full.Map.TokenManager.Process();
-            full.Add(PlayerId.Player1, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine, Day = 2, Player = PlayerId.Player1, Mode = EndTurnTokenEventMode.EndTurn });
+            full.Map.TokenManager.Process();
+            full.Add(PlayerId.Player1, tokenEvent: new EndTurnTokenEvent(null) { Holder = EngineFixture.Engine, Day = 2, Player = PlayerId.Player1, Mode = EndTurnTokenEventMode.EndTurn });
             injector.VerifyComplete();
 
             Assert.False(injector.IsStalled, userMessage: injector.StallReason ?? "");
@@ -1219,8 +1219,8 @@ public sealed class TokenInjectorTests
             RecordedStream stream = RecordedStream.Parse(new StringReader(eventsText));
             using TokenInjector injector = new(earlyStop.Map, stream: stream, stallFrames: 10, mode: TokenReplayMode.LiveAI, initialAddCount: 0, endAddIndexExclusive: 2);
             injector.Step();
-            earlyStop.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 1 });
-            earlyStop.Map.TokenManager!.Process();
+            earlyStop.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 1 });
+            earlyStop.Map.TokenManager.Process();
             injector.VerifyComplete();
 
             Assert.True(injector.IsStalled);
@@ -1264,8 +1264,8 @@ public sealed class TokenInjectorTests
             nonePlaying.Map.TurnOrder.Clear();
             nonePlaying.Map.TurnOrder.Add(0);
             nonePlaying.Map.TurnOrder.Add(1);
-            nonePlaying.Map.Players.GetPlayers(0)!.Status = PlayerStatus.Terminated;
-            nonePlaying.Map.Players.GetPlayers(1)!.Status = PlayerStatus.Terminated;
+            nonePlaying.Map.Players.GetPlayers(0).Status = PlayerStatus.Terminated;
+            nonePlaying.Map.Players.GetPlayers(1).Status = PlayerStatus.Terminated;
             nonePlaying.Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
             TurnPlayerControl control = Assert.IsType<TurnPlayerControl>(nonePlaying.Map.PlayerControl);
 
@@ -1280,10 +1280,10 @@ public sealed class TokenInjectorTests
         {
             allCpu.InstallField();
             allCpu.Map.Day = 1;
-            allCpu.Map.Players.GetPlayers(0)!.PlayerType = PlayerType.Independent;
-            allCpu.Map.Players.GetPlayers(0)!.Status = PlayerStatus.Playing;
-            allCpu.Map.Players.GetPlayers(1)!.PlayerType = PlayerType.Cpu1;
-            allCpu.Map.Players.GetPlayers(1)!.Status = PlayerStatus.Playing;
+            allCpu.Map.Players.GetPlayers(0).PlayerType = PlayerType.Independent;
+            allCpu.Map.Players.GetPlayers(0).Status = PlayerStatus.Playing;
+            allCpu.Map.Players.GetPlayers(1).PlayerType = PlayerType.Cpu1;
+            allCpu.Map.Players.GetPlayers(1).Status = PlayerStatus.Playing;
             allCpu.Map.Players.Update();
             Assert.Empty(allCpu.Map.Players.LocalHumanPlayers);
             allCpu.Map.TurnOrder.Clear();
@@ -1392,11 +1392,11 @@ public sealed class TokenInjectorTests
         IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
 
         resumeMap.Map.Day = 2;
-        Player independent = resumeMap.Map.Players.GetPlayers(0)!;
+        Player independent = resumeMap.Map.Players.GetPlayers(0);
         independent.PlayerType = PlayerType.Independent;
         independent.Status = PlayerStatus.Playing;
         independent.View = new MapCoordinate(X: 5, Y: 5, MapLevel: 0);
-        Player playerOne = resumeMap.Map.Players.GetPlayers(1)!;
+        Player playerOne = resumeMap.Map.Players.GetPlayers(1);
         playerOne.PlayerType = PlayerType.Cpu1;
         playerOne.Status = PlayerStatus.Playing;
         resumeMap.Map.Players.Update();
@@ -1471,9 +1471,9 @@ public sealed class TokenInjectorTests
     public void SegmentStateSnapshotCapturesUnitControlOrder()
     {
         using ReplayMap map = new();
-        Hero later = new(null!) { Holder = EngineFixture.Engine, UnitId = 22 };
-        Hero earlier = new(null!) { Holder = EngineFixture.Engine, UnitId = 11 };
-        map.Map.UnitControl!.RegisterUnit(later);
+        Hero later = new(null) { Holder = EngineFixture.Engine, UnitId = 22 };
+        Hero earlier = new(null) { Holder = EngineFixture.Engine, UnitId = 11 };
+        map.Map.UnitControl.RegisterUnit(later);
         map.Map.UnitControl.RegisterUnit(earlier);
 
         SegmentStateSnapshot snapshot = SegmentStateSnapshot.Capture(map.Map);
@@ -1559,10 +1559,10 @@ public sealed class TokenInjectorTests
     {
         using EmulatedOriginalBugs emulation = new(isOn: false);
         using ReplayMap map = new();
-        Troop troop = new(null!) { Holder = EngineFixture.Engine, UnitId = 70, UnitStatus = UnitStatuses.Activated };
+        Troop troop = new(null) { Holder = EngineFixture.Engine, UnitId = 70, UnitStatus = UnitStatuses.Activated };
         troop.OffensiveStrengths[0] = 7;
         troop.DefensiveStrength = 11;
-        map.Map.UnitControl!.RegisterUnit(troop);
+        map.Map.UnitControl.RegisterUnit(troop);
         map.Map.SynchronizeBegin();
         TurnPlayerControl control = new(map.Map);
 
@@ -1577,10 +1577,10 @@ public sealed class TokenInjectorTests
     {
         using EmulatedOriginalBugs emulation = new(isOn: false);
         using ReplayMap map = new();
-        Troop troop = new(null!) { Holder = EngineFixture.Engine, UnitId = 70, UnitStatus = UnitStatuses.Activated };
+        Troop troop = new(null) { Holder = EngineFixture.Engine, UnitId = 70, UnitStatus = UnitStatuses.Activated };
         troop.OffensiveStrengths[0] = 7;
         troop.DefensiveStrength = 11;
-        map.Map.UnitControl!.RegisterUnit(troop);
+        map.Map.UnitControl.RegisterUnit(troop);
         int offensiveInHook = -1;
         int defensiveInHook = -1;
         Func<StrategicMap, bool>? previous = HeadlessHooks.TryResumeLoadedMap;
@@ -1608,10 +1608,10 @@ public sealed class TokenInjectorTests
     {
         using EmulatedOriginalBugs emulation = new(isOn: true);
         using ReplayMap map = new();
-        Troop troop = new(null!) { Holder = EngineFixture.Engine, UnitId = 70, UnitStatus = UnitStatuses.Activated };
+        Troop troop = new(null) { Holder = EngineFixture.Engine, UnitId = 70, UnitStatus = UnitStatuses.Activated };
         troop.OffensiveStrengths[0] = 7;
         troop.DefensiveStrength = 11;
-        map.Map.UnitControl!.RegisterUnit(troop);
+        map.Map.UnitControl.RegisterUnit(troop);
         map.Map.SynchronizeBegin();
         TurnPlayerControl control = new(map.Map);
 
@@ -1635,12 +1635,12 @@ public sealed class TokenInjectorTests
         IEngineAttachment.WalkAttachToEngine(level, engine: EngineFixture.Engine);
 
         resumeMap.Map.Day = 1;
-        Player independent = resumeMap.Map.Players.GetPlayers(0)!;
+        Player independent = resumeMap.Map.Players.GetPlayers(0);
         independent.PlayerType = PlayerType.Independent;
         independent.Status = PlayerStatus.Playing;
         // A saved Player.View at (26, 15) causes ResetSeatedPlayerView to compute pixel Y = 28 (height 31).
         independent.View = new MapCoordinate(X: 26, Y: 15, MapLevel: 0);
-        Player playerOne = resumeMap.Map.Players.GetPlayers(1)!;
+        Player playerOne = resumeMap.Map.Players.GetPlayers(1);
         playerOne.PlayerType = PlayerType.Cpu1;
         playerOne.Status = PlayerStatus.Playing;
         resumeMap.Map.Players.Update();
@@ -1689,7 +1689,7 @@ public sealed class TokenInjectorTests
         recorded.InstallField();
         recorded.Map.Day = 2;
         recorded.Map.CurrentPlayer = PlayerId.Player1;
-        recorded.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Cpu3;
+        recorded.Map.Players.GetPlayers(PlayerId.Player1).PlayerType = PlayerType.Cpu3;
         DelphiRandom.RandSeed = 123_456_789;
         recorded.Map.DefendersSeed = 123_456_789;
         using StringWriter events = new() { NewLine = "\n" };
@@ -1698,20 +1698,20 @@ public sealed class TokenInjectorTests
         {
             using (recorder.HostInput("capture-locations", alwaysMarks: true, outsideStream: true))
             {
-                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 7 });
+                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 7 });
             }
 
-            recorded.Map.TokenManager!.Process();
+            recorded.Map.TokenManager.Process();
             using (recorder.HostInput("leader-attack", alwaysMarks: true, outsideStream: false))
             {
-                recorded.Add(PlayerId.Player1, tokenEvent: new StructureTokenEvent(null!) { Holder = EngineFixture.Engine });
+                recorded.Add(PlayerId.Player1, tokenEvent: new StructureTokenEvent(null) { Holder = EngineFixture.Engine });
             }
 
             recorded.Map.TokenManager.Process();
-            recorded.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
+            recorded.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
             recorded.Map.TokenManager.Process();
             recorded.Map.Day = 3;
-            recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 42 });
+            recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 42 });
             recorded.Map.TokenManager.Process();
         }
 
@@ -1729,7 +1729,7 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        replay.Map.Players.GetPlayers(PlayerId.Player1)!.PlayerType = PlayerType.Cpu3;
+        replay.Map.Players.GetPlayers(PlayerId.Player1).PlayerType = PlayerType.Cpu3;
         DelphiRandom.RandSeed = 123_456_789;
         replay.Map.DefendersSeed = 123_456_789;
         using StringWriter events = new() { NewLine = "\n" };
@@ -1745,7 +1745,7 @@ public sealed class TokenInjectorTests
 
             using (recorder.HostInput("capture-locations", alwaysMarks: true, outsideStream: true))
             {
-                replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 7 });
+                replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 7 });
             }
 
             return true;
@@ -1756,16 +1756,16 @@ public sealed class TokenInjectorTests
         {
             injector.Step();
             // After day-2 host actions finish, the live AI acts on day 2 and advances to day 3.
-            if (!aiActed && replay.Map.Day == 2 && replay.Map.TokenManager!.PlayerReady(PlayerId.Player1))
+            if (!aiActed && replay.Map.Day == 2 && replay.Map.TokenManager.PlayerReady(PlayerId.Player1))
             {
                 aiActed = true;
-                replay.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
+                replay.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
                 replay.Drain();
                 replay.Map.Day = 3;
                 continue;
             }
 
-            replay.Map.TokenManager!.Process();
+            replay.Map.TokenManager.Process();
         }
 
         replay.Drain();
@@ -1794,13 +1794,13 @@ public sealed class TokenInjectorTests
         {
             using (recorder.HostInput("capture-locations", alwaysMarks: true, outsideStream: true))
             {
-                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 7 });
+                recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 7 });
             }
 
             recorded.Drain();
-            recorded.Add(PlayerId.Player1, tokenEvent: new StructureTokenEvent(null!) { Holder = EngineFixture.Engine });
+            recorded.Add(PlayerId.Player1, tokenEvent: new StructureTokenEvent(null) { Holder = EngineFixture.Engine });
             recorded.Drain();
-            recorded.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
+            recorded.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
             recorded.Drain();
         }
 
@@ -1832,7 +1832,7 @@ public sealed class TokenInjectorTests
 
                 using (recorder.HostInput("capture-locations", alwaysMarks: true, outsideStream: true))
                 {
-                    replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 7 });
+                    replay.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 7 });
                 }
 
                 return true;
@@ -1841,7 +1841,7 @@ public sealed class TokenInjectorTests
             for (int i = 0; i < 30 && !injector.IsStalled && !injector.IsExhausted; i++)
             {
                 injector.Step();
-                replay.Map.TokenManager!.Process();
+                replay.Map.TokenManager.Process();
             }
 
             replay.Drain();
@@ -1931,7 +1931,7 @@ public sealed class TokenInjectorTests
 
             _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
             communication.Release();
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+            Map.TokenManager.Initialize(Map.PlayerCommunicator);
             Map.TokenManager.TokenExecutor.HoldTokenControl = true;
             Map.TokenManager.TokenExecutor.ActivateTokenControl(PlayerId.Player1.Value);
         }
@@ -1950,7 +1950,7 @@ public sealed class TokenInjectorTests
 
         internal void Add(PlayerId player, TokenEvent tokenEvent)
         {
-            Map.TokenManager!.GetTokenControl(player)!.AddEvent(tokenEvent);
+            Map.TokenManager.GetTokenControl(player).AddEvent(tokenEvent);
             _ = tokenEvent.Release();
         }
 
@@ -1958,7 +1958,7 @@ public sealed class TokenInjectorTests
         {
             for (int i = 0; i < 8; i++)
             {
-                Map.TokenManager!.Process();
+                Map.TokenManager.Process();
             }
         }
 

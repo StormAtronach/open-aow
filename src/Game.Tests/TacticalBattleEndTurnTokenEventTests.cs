@@ -68,7 +68,7 @@ public sealed class TacticalBattleEndTurnTokenEventTests
 
             sbyte? startedPlayerIndex = null;
             combatMap.TurnChanged += (_, args) => startedPlayerIndex = args.PlayerIndex;
-            using TacticalBattleEndTurnTokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
+            using TacticalBattleEndTurnTokenEvent tokenEvent = new(null) { Holder = EngineFixture.Engine };
             Assert.Equal(ExecuteResult.Done, actual: tokenEvent.Execute(manager.TokenExecutor));
             Assert.Equal((sbyte)2, actual: combatMap.CurrentCombatPlayer);
             Assert.Equal((sbyte?)2, actual: startedPlayerIndex);

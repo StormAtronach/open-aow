@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from ImageLib.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Formats.Tree;
 using Aow.Rtl;
@@ -466,7 +467,10 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
 
     public sealed class ImageSequencesAccessor(ImageSequenceList target)
     {
-        public ImageSequence? this[int index] { get => target.GetImageSequence(index); set => target.SetImageSequence(index, value); }
+        // The image files of the game fill the slots the rules name, so the readers read on. An empty
+        // slot still answers null. A reader that tests the slot asks GetImageSequence.
+        [AllowNull]
+        public ImageSequence this[int index] { get => target.GetImageSequence(index)!; set => target.SetImageSequence(index, value); }
     }
 
     public ImageSequencesAccessor ImageSequences => new(this);

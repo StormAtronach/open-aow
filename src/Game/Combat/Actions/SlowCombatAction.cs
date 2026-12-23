@@ -8,7 +8,7 @@ using Aow.Game.Units;
 
 namespace Aow.Game.Combat.Actions;
 
-public class SlowCombatAction(CustomNode owner) : ExclusiveCombatSpellCombatAction(owner)
+public class SlowCombatAction(CustomNode? owner) : ExclusiveCombatSpellCombatAction(owner)
 {
     // CombatSpells.pas:1257
     public new const int ClassId = 131_792;

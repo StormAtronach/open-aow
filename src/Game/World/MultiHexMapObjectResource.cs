@@ -10,7 +10,7 @@ public class MultiHexMapObjectResource : MapObjectResource
 {
     public new const int ClassId = 65_877;
 
-    public MultiHexMapObjectResource(CustomNode owner) : base(owner)
+    public MultiHexMapObjectResource(CustomNode? owner) : base(owner)
     {
         SetMainPointOffsetX(16);
         SetMainPointOffsetY(32);

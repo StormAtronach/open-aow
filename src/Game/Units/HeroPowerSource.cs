@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -15,7 +14,8 @@ namespace Aow.Game.Units;
 // Hero
 public class HeroPowerSource(CustomNode? owner) : PowerSource(owner)
 {
-    public Hero Hero { get; init; }
+    // The hero constructor sets it in the initializer. The class registry creates one without it.
+    public Hero Hero { get; init; } = null!;
 
     // Hero.PAS:587
     public override string Name() => Hero.HeroName;
@@ -36,7 +36,7 @@ public class HeroPowerSource(CustomNode? owner) : PowerSource(owner)
         if (x != -1)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            ArmyHexSprite armyHexSprite = strategicMap.MapContainer.GetField(x, y, l).GetArmyHexSprite();
+            ArmyHexSprite? armyHexSprite = strategicMap.MapContainer.GetField(x, y, l).GetArmyHexSprite();
             if (armyHexSprite is not null)
             {
                 strategicMap.Select(armyHexSprite, center: true);

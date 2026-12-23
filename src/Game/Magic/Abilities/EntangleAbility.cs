@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -20,9 +19,10 @@ public class EntangleAbility : TouchAbility
     }
 
     // AoWAb.PAS:3058
-    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
+    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
-        CombatObject? target = command.Target;
+        // The prefetch that made the command set its target.
+        CombatObject target = command.Target!;
         FastBattleValidateMoveOutsideWall(source, target);
         EntangleCombatAction action = CreateEntangleCombatAction(source, target);
         RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
@@ -30,7 +30,7 @@ public class EntangleAbility : TouchAbility
             source.Combat.ExecuteCombatAction(action);
             if (!action.Successful)
             {
-                StrikeCombatAction strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
+                StrikeCombatAction? strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
                 if (strike is not null)
                 {
                     RefCountedInitialization.HandOffAndRelease(strike, handOff: () => source.Combat.ExecuteCombatAction(strike));
@@ -55,7 +55,7 @@ public class EntangleAbility : TouchAbility
     }
 
     // AoWAb.PAS:3012
-    public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouchUnit(attacker, target: defender) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
         {
@@ -91,7 +91,7 @@ public class EntangleAbility : TouchAbility
     }
 
     // AoWAb.PAS:3035
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouch(attacker, target: defender) && attacker is CombatUnit attackerUnit)
         {
@@ -120,16 +120,16 @@ public class EntangleAbility : TouchAbility
     public override int GetTouchAttack(int level) => 7;
 
     // AoWAb.PAS:2984
-    public override bool CanTouch(CombatObject? source, CombatObject? target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit && !target.GetAbilityEnabled(AbilityId.Entangled);
+    public override bool CanTouch(CombatObject source, CombatObject target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit && !target.GetAbilityEnabled(AbilityId.Entangled);
 
     // AoWAb.PAS:2979. Draws the random value the touch event used to draw, then builds the action.
-    public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit? target)
+    public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target)
     {
         RandSeed = GetEngine().StrategicMap.Random(16777215);
         return CreateEntangleCombatAction(source, target: target);
     }
 
-    public EntangleCombatAction CreateEntangleCombatAction(CombatObject source, CombatObject? target)
+    public EntangleCombatAction CreateEntangleCombatAction(CombatObject source, CombatObject target)
     {
         EntangleCombatAction result = new(null);
         return RefCountedInitialization.Run(result, initialize: () =>

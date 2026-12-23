@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using System.Diagnostics;
 using System.Globalization;
@@ -112,7 +111,7 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
     // it, else this node, through which the created node reaches the engine later. The engine
     // itself keeps a holder walk short and stops it from looping through a node that comes to own
     // its creator (a troop creates the army sprite that then holds it).
-    public EngineObject CreationHolder() => (EngineObject?)GetEngine() ?? this;
+    public EngineObject CreationHolder() => (EngineObject?)FindEngine() ?? this;
 
     // Engine.pas:2558. The original walks the owners only and reads the engine global where a node
     // has no owner.
@@ -134,17 +133,22 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
     // clears it, so a node that left its owner still reaches the engine of its latest owner.
     private GameEngine? _rememberedEngine;
 
-    public virtual GameEngine? GetEngine()
+    // Every node of a running game reaches the engine, so the return is not null and its readers
+    // read on. The walk of a node that has no owner, no holder and no remembered engine still ends
+    // at null. A reader that runs for such a node asks FindEngine.
+    public virtual GameEngine GetEngine()
     {
         if (s_engineDepth > MaxEngineDepth)
         {
-            return null;
+            // The walk loops, and each caller in the loop goes on to its next source.
+            return null!;
         }
 
         s_engineDepth++;
         try
         {
-            return WalkEngine();
+            // Null is left to FindEngine and to the walk itself, as the comment above says.
+            return WalkEngine()!;
         }
         finally
         {
@@ -152,9 +156,12 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
         }
     }
 
+    /// <summary>The engine this node reaches, or null when it reaches none. The same walk as <see cref="GetEngine"/>.</summary>
+    public GameEngine? FindEngine() => GetEngine();
+
     // The base walk, without this node's override. A holder that is the engine answers itself.
     private GameEngine? WalkEngine()
-        => _owner?.GetEngine() ?? _rememberedEngine ?? (Holder is null || ReferenceEquals(Holder, this) ? null : Holder.GetEngine());
+        => _owner?.FindEngine() ?? _rememberedEngine ?? (Holder is null || ReferenceEquals(Holder, this) ? null : Holder.FindEngine());
 
     // Engine.pas:2590
     // The stored fields. MainPersist is the stored image.
@@ -187,7 +194,7 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
         if (persister.Loading)
         {
             Clear();
-            if (GetEngine() is null && persister.Factory is IEnginePersistableFactory factory)
+            if (FindEngine() is null && persister.Factory is IEnginePersistableFactory factory)
             {
                 _rememberedEngine = factory.Engine;
             }
@@ -210,7 +217,7 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
     // Engine.pas:2511
     // The original compares the images WriteEObject writes. Two objects of one class whose trees
     // are equal write equal images (persistence-tree.md 13).
-    public virtual bool Compare(EngineObject? objectValue, GameEngine? engine)
+    public virtual bool Compare(EngineObject objectValue, GameEngine? engine)
     {
         if (EngineClass.ClassId != objectValue.EngineClass.ClassId)
         {
@@ -230,10 +237,11 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
     public virtual EditorClass Editor()
     {
         EditorClass? result = null;
-        GameEngine? e = GetEngine();
+        GameEngine? e = FindEngine();
         if (e is not null)
         {
-            for (Type? type = GetType(); type != typeof(EngineObject) && result is null; type = type.BaseType)
+            // The walk ends at EngineObject, so it meets no type without a base.
+            for (Type? type = GetType(); type != typeof(EngineObject) && result is null; type = type!.BaseType)
             {
                 result = e.Editors.FindEditor(EngineClass.Of(type).ClassId);
             }
@@ -249,7 +257,7 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
     // ReadEObject. The source's tree loads into this object the same way: the load clears it
     // first, a member the source leaves out takes its fallback, and a failure goes to the load's
     // handler, of which a copy has none (persistence-tree.md 13).
-    public virtual void Assign(EngineObject? source, GameEngine? engine)
+    public virtual void Assign(EngineObject source, GameEngine? engine)
     {
         EnginePersistableFactory factory = new(engine);
         TreeReader.ReadObject(TreeWriter.WriteObject(source, factory: factory), objectValue: this, factory: factory);
@@ -288,7 +296,7 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
         _ = (_owner?.RemoveChild(this));
 
         _owner = owner;
-        _owner?.SetChild(index, child: this);
+        _owner.SetChild(index, child: this);
         RememberEngine();
     }
 
@@ -317,8 +325,9 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
 
     public CustomNode? Owner { get => _owner; set => SetOwner(value); }
 
-    // AcceptsOwner admits only T, so the cast never fails.
-    protected T GetOwner<T>() where T : CustomNode => (T)_owner;
+    // AcceptsOwner admits only T, so the cast never fails. The readers of a typed owner run while
+    // the object is attached. Null of a detached object passes through, for the readers that test.
+    protected T GetOwner<T>() where T : CustomNode => (T)_owner!;
 
     IOwner? IOwned.Owner => _owner;
 
@@ -341,7 +350,7 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
     // holder keeps its construction meaning.
     private void RememberEngine()
     {
-        if (_owner?.GetEngine() is { } engine)
+        if (_owner?.FindEngine() is { } engine)
         {
             _rememberedEngine = engine;
         }

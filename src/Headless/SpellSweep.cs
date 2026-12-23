@@ -751,7 +751,7 @@ internal static partial class SpellSweep
             return false;
         }
 
-        EndTurnTokenEvent tokenEvent = new(null!)
+        EndTurnTokenEvent tokenEvent = new(null)
         {
             Holder = Engine(map),
             Player = player,

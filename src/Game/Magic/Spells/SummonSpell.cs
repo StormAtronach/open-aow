@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from SummonSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
@@ -85,7 +84,8 @@ public class SummonSpell : Spell
         string reason = "";
         if (CanActivate(source, messageText: ref reason))
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             SummonSpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new SummonSpellTokenEvent(null),
                 initialize: built =>

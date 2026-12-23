@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 
@@ -48,7 +47,8 @@ public class AnimateRuins : CityTargetSpell
             RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: targetCity.HexY, level: targetCity.HexLevel, x: targetCity.HexX, log: log, player: source.Player, execute: false));
             PlayDefaultCityEffects(source, targetCity);
             _ = targetCity.ValidateObservation(source.Player);
-            if (targetCity.Resource.ImageSequenceList.ImageSequences[20] is not null)
+            // The city resources of the game all have image sequences.
+            if (targetCity.Resource.ImageSequenceList!.GetImageSequence(20) is not null)
             {
                 ImageSequenceAnimation a = new(null, show: ShowAnimation) { Holder = CreationHolder() };
                 a.SetImageSequence(targetCity.Resource.ImageSequenceList.ImageSequences[20]);
@@ -93,7 +93,7 @@ public class AnimateRuins : CityTargetSpell
     }
 
     // CitySpells.pas:924
-    public override bool ValidTargetCity(Troop source, City? targetCity)
+    public override bool ValidTargetCity(Troop source, City targetCity)
     {
         bool result = base.ValidTargetCity(source, targetCity);
         return result && targetCity.GetRazed();
@@ -104,7 +104,8 @@ public class AnimateRuins : CityTargetSpell
     {
         // The spell builds an image sequence. Another animation fails. Null stays null.
         ImageSequenceAnimation imageSequenceAnimation = (ImageSequenceAnimation)animation;
-        if (imageSequenceAnimation.ImageSequence.GetUnloopedFrameIndex(imageSequenceAnimation.FrameCounter) == 0 && GetEngine().AnimationDetail != 0)
+        // The spell sets the sequence before it places the animation.
+        if (imageSequenceAnimation.ImageSequence!.GetUnloopedFrameIndex(imageSequenceAnimation.FrameCounter) == 0 && GetEngine().AnimationDetail != 0)
         {
             // The sample is presentation: it comes from the sound generator (issue 417).
             int random = SoundRandom.Pick(2);

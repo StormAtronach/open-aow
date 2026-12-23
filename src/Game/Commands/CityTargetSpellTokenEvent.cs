@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CitySpells.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -12,7 +11,7 @@ namespace Aow.Game.Commands;
 
 // { ot=1 }
 // packed target coordinates. target owner
-public class CityTargetSpellTokenEvent(CustomNode owner) : SpellTokenEvent(owner)
+public class CityTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
 {
 
     // CitySpells.pas:170

@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using System.Collections.Immutable;
 
 using Aow.Rtl;
@@ -34,9 +32,10 @@ public static class EngineServices
 
     internal static void ExchangeLinkedStrings(DelphiList<DelphiStringCollection> lists, int I, int J)
     {
+        // SortStrings fills every slot of the list.
         for (int k = lists.Count - 1; k >= 0; k--)
         {
-            lists.List[k].Exchange(I, second: J);
+            lists.List[k]!.Exchange(I, second: J);
         }
     }
 

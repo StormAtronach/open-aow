@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -11,7 +10,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.World.Structures;
 
 // { Interface declaration run owned by P1. }
-public class StructureConstructionControl(CustomNode owner) : ConstructionControl(owner)
+public class StructureConstructionControl(CustomNode? owner) : ConstructionControl(owner)
 {
 
     // Structur.PAS:3195
@@ -23,7 +22,8 @@ public class StructureConstructionControl(CustomNode owner) : ConstructionContro
         string reason = "";
         if (CanConstruct(troop, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(troop.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialization below sets it.
+            TokenControl? eventValueControl = null;
             ConstructStructureTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new ConstructStructureTokenEvent(null),
                 initialize: built =>
@@ -34,7 +34,7 @@ public class StructureConstructionControl(CustomNode owner) : ConstructionContro
                     built.ControlId = Id();
                     eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl!.AddEvent(eventValue));
             return true;
         }
         else
@@ -54,7 +54,8 @@ public class StructureConstructionControl(CustomNode owner) : ConstructionContro
         int l = coordinate39.MapLevel;
         MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(l);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
-        while (resource.TerrainList.Count > walk.HexNumber && result)
+        // Every construction control that runs names a resource of the game set.
+        while (resource!.TerrainList.Count > walk.HexNumber && result)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {

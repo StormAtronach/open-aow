@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from SmokeCloud.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Session;
@@ -14,7 +13,8 @@ public class SmokeCloudEnchantment : GlobalEnchantment
     // SmokeCloud.pas:99
     public new const int ClassId = 135_748;
 
-    public SmokeCloud Cloud { get; init; }
+    // The cloud sets itself in the enchantment that it creates.
+    public SmokeCloud Cloud { get; init; } = null!;
 
     // SmokeCloud.pas:91
     public SmokeCloudEnchantment(CustomNode? owner) : base(owner)
@@ -57,7 +57,7 @@ public class SmokeCloudEnchantment : GlobalEnchantment
         bool result = base.Deactivate(player);
         if (((ulong)Cloud.Status & 0x20) != 0)
         {
-            Cloud?.Dispose();
+            Cloud.Dispose();
         }
 
         return result;

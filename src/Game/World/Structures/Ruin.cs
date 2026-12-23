@@ -5,13 +5,13 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public partial class Ruin(CustomNode owner) : ItemExplorationSite(owner)
+public partial class Ruin(CustomNode? owner) : ItemExplorationSite(owner)
 {
 
     // Ruin.pas:34
     public new const int ClassId = 131_994;
 
-    public new class Resource(CustomNode owner) : ItemExplorationSiteResource(owner)
+    public new class Resource(CustomNode? owner) : ItemExplorationSiteResource(owner)
     {
 
         // Ruin.pas:40

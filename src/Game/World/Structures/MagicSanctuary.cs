@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from MagicSanctuary.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -12,7 +11,7 @@ namespace Aow.Game.World.Structures;
 // OverlayHexSprite
 public class MagicSanctuary : Structure
 {
-    public MagicSanctuary(CustomNode owner) : base(owner)
+    public MagicSanctuary(CustomNode? owner) : base(owner)
     {
         _overlayHexSprite = new MagicSanctuaryOverlayHexSprite(null)
         {
@@ -30,7 +29,7 @@ public class MagicSanctuary : Structure
     public override void Dispose()
     {
         _ = GetEngine().StrategicMap.DynamicVisibleHexSprite.RemoveChild(_overlayHexSprite);
-        _overlayHexSprite?.Dispose();
+        _overlayHexSprite.Dispose();
         base.Dispose();
     }
 
@@ -48,7 +47,7 @@ public class MagicSanctuary : Structure
     }
 
     // MagicSanctuary.pas:143
-    public override void ArmyPlaced(ArmyHexSprite? placedArmy)
+    public override void ArmyPlaced(ArmyHexSprite placedArmy)
     {
         base.ArmyPlaced(placedArmy);
         _overlayHexSprite.FadeUp();
@@ -56,7 +55,7 @@ public class MagicSanctuary : Structure
 
     public new class Resource : StructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = false;
             Razeable = false;

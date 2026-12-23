@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -19,7 +18,12 @@ public sealed class UnitProductionList(CustomNode? owner) : OwningNode(owner), I
     int IChildSink<UnitProduction>.AddChild(UnitProduction child) => AddChild(child);
 
     // Structur.PAS:14
-    public UnitProduction? GetItem(int index) => index >= 0 && index < Count ? this[index] : null;
+    // A caller passes a slot of the list. Another index still reads as null, and a reader that asks
+    // for one asks GetItemOrNull.
+    public UnitProduction GetItem(int index) => (index >= 0 && index < Count ? this[index] : null)!;
+
+    /// <summary>The production in the slot, or null when the list has no such slot.</summary>
+    public UnitProduction? GetItemOrNull(int index) => GetItem(index);
 
     // Structur.PAS:20
     public void Add(int unitIndex, bool researched)
@@ -42,8 +46,8 @@ public sealed class UnitProductionList(CustomNode? owner) : OwningNode(owner), I
     {
         UnitProduction unitProduction = item1;
         GamePack gamePack = item1.GetEngine().GamePack;
-        int number = (gamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex) is not null) ? (gamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).Level * 2) : 0;
-        int number2 = (gamePack.UnitResources.GetUnitResource(item2.UnitIndex) is not null) ? (gamePack.UnitResources.GetUnitResource(item2.UnitIndex).Level * 2) : 0;
+        int number = (gamePack.UnitResources.GetUnitResourceOrNull(unitProduction.UnitIndex) is not null) ? (gamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).Level * 2) : 0;
+        int number2 = (gamePack.UnitResources.GetUnitResourceOrNull(item2.UnitIndex) is not null) ? (gamePack.UnitResources.GetUnitResource(item2.UnitIndex).Level * 2) : 0;
         int number3 = number - number2;
         if (number3 == 0)
         {

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -13,7 +12,7 @@ using Aow.Rtl;
 namespace Aow.Game.Commands;
 
 // (spell ID, source ID, player, mana)
-public class SpellTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class SpellTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
     public new const int ClassId = 135_936;
 
@@ -42,7 +41,8 @@ public class SpellTokenEvent(CustomNode owner) : TokenEvent(owner)
     }
 
     // Spells.PAS:438
-    public Troop Source => GetEngine().StrategicMap.UnitControl.FindUnit(EventSourceId);
+    // The caster is in play while its spell runs: Execute ends the event when the unit is gone.
+    public Troop Source => GetEngine().StrategicMap.UnitControl.FindUnit(EventSourceId)!;
 
     public virtual bool Validate(Hero source)
     {
@@ -66,7 +66,7 @@ public class SpellTokenEvent(CustomNode owner) : TokenEvent(owner)
     {
         _ = base.Execute(executor);
         // ExecuteCount binds tighter than the null test. A non-hero with a later count still reaches Process.
-        Troop source = GetEngine().StrategicMap.UnitControl.FindUnit(EventSourceId);
+        Troop? source = GetEngine().StrategicMap.UnitControl.FindUnit(EventSourceId);
         return source is null
             ? ExecuteResult.DoneHalt
             : executor.ExecuteCount == 0 && (source is not Hero hero || !Validate(hero))

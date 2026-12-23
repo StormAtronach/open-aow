@@ -13,7 +13,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.Events;
 
 // (unit ID, spell ID)
-public class SpellCastEventLog(CustomNode owner, EngineObject holder) : EventLog(owner, holder: holder)
+public class SpellCastEventLog(CustomNode? owner, EngineObject holder) : EventLog(owner, holder: holder)
 {
     public new const int ClassId = 131_823;
 
@@ -36,7 +36,7 @@ public class SpellCastEventLog(CustomNode owner, EngineObject holder) : EventLog
     }
 
     // Spells.PAS:818
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         bool show = trigger == ExecuteTrigger.User;
         show = show || (GetEngine().StrategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.SpellReady));

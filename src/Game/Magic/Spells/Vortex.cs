@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -36,7 +35,8 @@ public class Vortex : GlobalTargetSpell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             VortexTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new VortexTokenEvent(null),
                 initialize: built =>
@@ -44,7 +44,7 @@ public class Vortex : GlobalTargetSpell
                     built.Holder = CreationHolder();
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
                     built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                    ArmyHexSprite army = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
+                    ArmyHexSprite? army = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
                     if (army is not null)
                     {
                         built.ArmyId = army.Army.CreateId(255);

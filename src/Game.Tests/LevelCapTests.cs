@@ -113,7 +113,7 @@ public sealed class LevelCapTests(ITestOutputHelper output)
     [Fact]
     public void ANamelessCityLoadNamesTheClass()
     {
-        Resource city = new(null!) { Holder = EngineFixture.Engine };
+        Resource city = new(null) { Holder = EngineFixture.Engine };
         try
         {
             JsonArray pairs = new();
@@ -259,7 +259,7 @@ public sealed class LevelCapTests(ITestOutputHelper output)
 
             int size = CitySize(resource);
             Assert.InRange(size, low: 1, high: 4);
-            Resource city = new(null!) { Holder = EngineFixture.Engine };
+            Resource city = new(null) { Holder = EngineFixture.Engine };
             try
             {
                 Read(Stored(resource), className: "Resource", target: city);
@@ -401,8 +401,8 @@ public sealed class LevelCapTests(ITestOutputHelper output)
         => kind switch
         {
             "unit" => (UnitJson(value), "UnitResource", new UnitResource(null) { Holder = EngineFixture.Engine }),
-            "spell" => (SpellJson(value), "Spell", new FireBreath(null!, holder: EngineFixture.Engine)),
-            "city" => (CityJson(value), "Resource", new Resource(null!) { Holder = EngineFixture.Engine }),
+            "spell" => (SpellJson(value), "Spell", new FireBreath(null, holder: EngineFixture.Engine)),
+            "city" => (CityJson(value), "Resource", new Resource(null) { Holder = EngineFixture.Engine }),
             _ => throw new ArgumentException(kind),
         };
 

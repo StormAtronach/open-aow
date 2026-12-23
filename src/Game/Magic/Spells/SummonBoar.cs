@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Spells;
 public class SummonBoar : SummonSpell
 {
     // SummonSpells.pas:354
-    public SummonBoar(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonBoar)
+    public SummonBoar(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonBoar)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonBoarText);
         BaseManaCost = 5;

@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
 using Aow.Game.Session;
@@ -39,7 +37,8 @@ public partial class City
         MapField? field = Owner;
         int terrain = field.TerrainNumber;
         int offset = terrain switch { 3 => 20, 5 or (>= 7 and <= 9) or 12 or 13 => 40, _ => 0 };
-        CustomImageLibrary? images = Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
+        // The image file of a city holds sequences.
+        CustomImageLibrary? images = Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
         if (!GetRazed())
         {
             if (Race >= 0)

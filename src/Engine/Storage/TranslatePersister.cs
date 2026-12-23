@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Rtl;
@@ -23,7 +22,7 @@ internal sealed class TranslatePersister(TranslateVisit stream, EngineObject nod
 
     public bool Preview => false;
 
-    public IPersistableFactory Factory { get; } = new EnginePersistableFactory(stream.Engine ?? node.GetEngine());
+    public IPersistableFactory Factory { get; } = new EnginePersistableFactory(stream.Engine);
 
     // The string list of a member, translated in place as the stream's Lines and LinesWithObjects
     // translate it.

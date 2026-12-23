@@ -170,7 +170,7 @@ public sealed class NegotiateTransactionTests
                 int count = 0;
                 for (int index = 0; index < Map.Players.Count; index++)
                 {
-                    count += Map.Players.GetPlayers(index)!.EventLogbook.GetCount();
+                    count += Map.Players.GetPlayers(index).EventLogbook.GetCount();
                 }
 
                 return count;
@@ -189,7 +189,7 @@ public sealed class NegotiateTransactionTests
             ArmyHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
             sprite.SetOwner(field);
             sprite.Connect();
-            sprite.Army!.Player = player;
+            sprite.Army.Player = player;
             unit = new MinimalUnit(null) { Holder = EngineFixture.Engine, Player = player };
             _ = sprite.Army.AddChild(unit);
             unit.SetOwnerWithoutNotify(sprite.Army);

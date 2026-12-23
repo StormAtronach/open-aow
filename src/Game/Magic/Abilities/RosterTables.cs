@@ -1,4 +1,3 @@
-#nullable disable warnings
 
 using Aow.Game.Combat;
 using Aow.Game.Session;
@@ -11,10 +10,10 @@ namespace Aow.Game.Magic.Abilities;
 internal static class RosterTables
 {
 
-    internal static int GetUnitIndexAIPriority(int unitIndex, PlayerId? player, int relation, GameEngine? engine)
+    internal static int GetUnitIndexAIPriority(int unitIndex, PlayerId? player, int relation, GameEngine engine)
     {
         GamePack gamePack = engine.GamePack;
-        UnitResource? resource = gamePack.UnitResources.GetUnitResource(unitIndex);
+        UnitResource? resource = gamePack.UnitResources.GetUnitResourceOrNull(unitIndex);
         int result;
         if (resource is not null && resource.GetTransportCapacity() == 0)
         {
@@ -27,7 +26,7 @@ internal static class RosterTables
                 }
                 else
                 {
-                    Player? players = engine.StrategicMap.Players.GetPlayers(player);
+                    Player players = engine.StrategicMap.Players.GetPlayers(player);
                     Alignment alignment = gamePack.RaceResources.GetRaceResource(players.PlayerRace).Alignment;
                     value = AlignmentTables.AlignmentStatusValues[(int)resource.Alignment][(int)alignment];
                 }
@@ -60,7 +59,7 @@ internal static class RosterTables
                         result += 150;
                     }
 
-                    StrategicMap strategicMap = engine.StrategicMap;
+                    StrategicMap? strategicMap = engine.StrategicMapOrNull;
                     if (strategicMap is not null && strategicMap.Day > 20 && (resource.Abilities[(int)Unit.Rank.None].GetAbilitySetAt(AbilityId.MagicStrike) || resource.Abilities[(int)Unit.Rank.None].GetAbilitySetAt(AbilityId.HolyStrike) || resource.Abilities[(int)Unit.Rank.None].GetAbilitySetAt(AbilityId.DeathStrike) || resource.Abilities[(int)Unit.Rank.None].GetAbilitySetAt(AbilityId.MagicBolts) || resource.Abilities[(int)Unit.Rank.None].GetAbilitySetAt(AbilityId.BlackBreath) || resource.Abilities[(int)Unit.Rank.None].GetAbilitySetAt(AbilityId.DivineBreath)))
                     {
                         result += 100;
@@ -81,8 +80,8 @@ internal static class RosterTables
                     result = -1;
                 }
 
-                defaultUnit?.Dispose();
-                unit?.Dispose();
+                defaultUnit.Dispose();
+                unit.Dispose();
             }
             else
             {

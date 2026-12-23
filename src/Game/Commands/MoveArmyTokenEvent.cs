@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -30,7 +30,12 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     private int _unitIdsDefault;
 
     public int Selection { get; protected set; }
-    public ArmyHexSprite? ArmyHexSprite { get; protected set; }
+    // The army that moves. Validate and Setup find it, and the steps of the move read on. Null before
+    // that, for a rejected move and after the army left its field, for which a reader asks
+    // ArmyHexSpriteOrNull.
+    [AllowNull]
+    public ArmyHexSprite ArmyHexSprite { get => field!; protected set; }
+    public ArmyHexSprite? ArmyHexSpriteOrNull => ArmyHexSprite;
 
     private PlayerId? _player = PlayerId.Independent;
 
@@ -68,7 +73,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         else
         {
             ArmyHexSprite = GetMapField(Path[i].Location).GetArmyHexSprite();
-            if (ArmyHexSprite is null)
+            if (ArmyHexSpriteOrNull is null)
             {
                 result = false;
             }
@@ -115,7 +120,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                         if (condition)
                         {
                             int movePoints = ArmyHexSprite.Army.MovePoints(Selection);
-                            condition = AbilityRules.RoadConstructionCost(_player, Path, movePoints, engine: GetEngine()!) <= GetEngine().StrategicMap.Players.GetPlayers(_player).Gems;
+                            condition = AbilityRules.RoadConstructionCost(_player, Path, movePoints, engine: GetEngine()) <= GetEngine().StrategicMap.Players.GetPlayers(_player).Gems;
                         }
 
                         result = condition;
@@ -126,9 +131,10 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
 
         // A rejected CPU move invalidates the executor so the group picks another. A driven human
         // does the same. A human who plays the turn leaves the executor alone.
-        if (!result && HeadlessHooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(_player).PlayerType) && GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor.Status == AIMoveExecutorStatus.Busy)
+        // The player creates the executor with its AI control.
+        if (!result && HeadlessHooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(_player).PlayerType) && GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor!.Status == AIMoveExecutorStatus.Busy)
         {
-            GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor.InvalidateMove(ArmyHexSprite, Selection);
+            GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor!.InvalidateMove(ArmyHexSpriteOrNull, Selection);
         }
 
         return result;
@@ -179,7 +185,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     public override void FinishMove()
     {
         base.FinishMove();
-        if (ArmyHexSprite is not null)
+        if (ArmyHexSpriteOrNull is not null)
         {
             bool selected = ArmyHexSprite.GetSelected();
             MapField? field = ArmyHexSprite.Owner;
@@ -380,7 +386,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     }
 
     // MoveT.PAS:2108
-    public virtual bool Setup(ArmyHexSprite? armyHexSprite, int selection, MovePath path, ArmyMoveModes mode)
+    public virtual bool Setup(ArmyHexSprite armyHexSprite, int selection, MovePath path, ArmyMoveModes mode)
     {
         Path.Clear();
         int first = path.MovePointsToPosition(armyHexSprite.Army.MovePoints(selection));
@@ -456,7 +462,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     }
 
     // MoveT.PAS:2075
-    public ArmyHexSprite? GetNoneMovingArmyHexSprite(MapField? field)
+    public ArmyHexSprite? GetNoneMovingArmyHexSprite(MapField field)
     {
         for (int i = field.Count - 1; i >= 0; i--)
         {

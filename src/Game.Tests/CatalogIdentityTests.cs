@@ -156,8 +156,8 @@ public sealed class CatalogIdentityTests
     [Fact]
     public void TwoAbilitiesWithTheSameIdCompareEqualAndHashEqual()
     {
-        using CharmAbility first = new(null!, holder: EngineFixture.Engine);
-        using CharmAbility second = new(null!, holder: EngineFixture.Engine);
+        using CharmAbility first = new(null, holder: EngineFixture.Engine);
+        using CharmAbility second = new(null, holder: EngineFixture.Engine);
         Assert.Equal(first.AbilityId, second.AbilityId);
         Assert.Equal(first, second);
         Assert.Equal(first.GetHashCode(), second.GetHashCode());

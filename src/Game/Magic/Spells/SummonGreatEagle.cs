@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Spells;
 public class SummonGreatEagle : SummonSpell
 {
     // SummonSpells.pas:444
-    public SummonGreatEagle(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonGreatEagle)
+    public SummonGreatEagle(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonGreatEagle)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonGreatEagleText);
         BaseManaCost = 5;

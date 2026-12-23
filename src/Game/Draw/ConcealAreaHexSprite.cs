@@ -9,7 +9,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.Draw;
 
 // X/Y/layer explored hexagons, animation frame
-public sealed class ConcealAreaHexSprite(CustomNode owner) : FixedVisibleHexSprite(owner)
+public sealed class ConcealAreaHexSprite(CustomNode? owner) : FixedVisibleHexSprite(owner)
 {
 
     private int _x;

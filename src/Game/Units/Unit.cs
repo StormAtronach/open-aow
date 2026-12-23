@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -24,7 +23,11 @@ public class Unit(CustomNode? owner) : Troop(owner)
     private int _movePoints;
     private int _hitPoints;
 
-    public UnitResource? UnitResource { get; set; }
+    // SetUnitResource or the load sets it before the unit is read. A reader that runs for a unit
+    // without one asks UnitResourceOrNull.
+    [AllowNull]
+    public UnitResource UnitResource { get => field!; set; }
+    public UnitResource? UnitResourceOrNull => UnitResource;
     public int AbilityAttack { get; set; }
 
     [SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Construction snapshots record this field, and an auto property changes the recorded name.")]
@@ -51,7 +54,7 @@ public class Unit(CustomNode? owner) : Troop(owner)
         if (persister.Loading)
         {
             short resourceIndex = unchecked((short)persister.UInt16("UnitResourceIndex", value: 0));
-            UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResource(resourceIndex);
+            UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResourceOrNull(resourceIndex);
             UnitResource = resource;
             if (resource is null)
             {
@@ -77,7 +80,7 @@ public class Unit(CustomNode? owner) : Troop(owner)
         }
         else
         {
-            short resourceIndex = UnitResource is not null ? (short)UnitResource.UnitResourceIndex() : (short)-1;
+            short resourceIndex = UnitResourceOrNull is not null ? (short)UnitResource.UnitResourceIndex() : (short)-1;
             _ = (ushort)persister.UInt16("UnitResourceIndex", value: unchecked((ushort)resourceIndex));
         }
     }
@@ -242,7 +245,7 @@ public class Unit(CustomNode? owner) : Troop(owner)
             return GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(UnitResource.UnitGraphicsResourceIndex).GetFaceImage();
         }
 
-        int faceIndex = ((CosmagicSurgeryEnchantment)(object?)GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.CosmagicSurgery).Enchantment).FaceIndex;
+        int faceIndex = ((CosmagicSurgeryEnchantment)GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.CosmagicSurgery).Enchantment).FaceIndex;
         return GetEngine().GamePack.FaceResources.GetFaceResource(faceIndex)?.GetCellImage();
     }
 
@@ -339,7 +342,7 @@ public class Unit(CustomNode? owner) : Troop(owner)
     {
         ThrowIfDisposed();
         ThrowIfRetired();
-        if (UnitResource is not null)
+        if (UnitResourceOrNull is not null)
         {
             base.Activate();
             return;
@@ -433,7 +436,7 @@ public class Unit(CustomNode? owner) : Troop(owner)
         {
             base.Clear();
             UnitResource = resource;
-            if (UnitResource is not null)
+            if (UnitResourceOrNull is not null)
             {
                 _ = (sbyte)UpdateMoraleValue();
                 for (int rankOrdinal = (int)Rank.None, last = (int)GetRank(); rankOrdinal <= last; rankOrdinal++)

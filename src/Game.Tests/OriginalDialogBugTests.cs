@@ -53,7 +53,7 @@ public sealed class OriginalDialogBugTests
                     HeroResource = new HeroResource(null) { Holder = EngineFixture.Engine },
                 };
                 Assert.True(army.AddUnit(hero));
-                _ = scope.Map.Players.GetPlayers(PlayerId.Player1)!.Armies.AddChild(army);
+                _ = scope.Map.Players.GetPlayers(PlayerId.Player1).Armies.AddChild(army);
             }
 
             dialog.UpdateHeroes();
@@ -133,7 +133,7 @@ public sealed class OriginalDialogBugTests
         InterfaceImageLibrary endScene = new(owner);
         endScene.SetImageReference(13, value: -1);
         SetProperty(graphics, nameof(UIGraphics.EndScene), endScene);
-        Player player = scope.Map.Players.GetPlayers(PlayerId.Player1)!;
+        Player player = scope.Map.Players.GetPlayers(PlayerId.Player1);
         player.PlayerRace = 0;
         SetProperty(dialog, nameof(ResultsWindow.Players), new List<byte> { (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1) });
         dialog.StrengthCheckBox.Checked = true;
@@ -312,8 +312,8 @@ public sealed class OriginalDialogBugTests
         using UIContext ui = new(EngineFixture.Engine);
         using Component owner = new();
         using WizardsTowerDialog dialog = ui.Add(new WizardsTowerDialog(ui));
-        using WizardsTower firstTower = new(null!) { Holder = EngineFixture.Engine };
-        using WizardsTower secondTower = new(null!) { Holder = EngineFixture.Engine };
+        using WizardsTower firstTower = new(null) { Holder = EngineFixture.Engine };
+        using WizardsTower secondTower = new(null) { Holder = EngineFixture.Engine };
         DialogControls.Fill(dialog, owner);
         dialog.Window.Hidden += (_, _) => dialog.DlgHide();
         CountingEnterWizardsTowerEventLog first = new(null) { Tower = firstTower };
@@ -413,7 +413,7 @@ public sealed class OriginalDialogBugTests
         DialogControls.Fill(dialog, owner);
         dialog.SpellBookCreate();
         dialog.Book.Visible = visible;
-        AbilityActivation activation = new(null!)
+        AbilityActivation activation = new(null)
         {
             Holder = EngineFixture.Engine,
             UnitId = 99,
@@ -512,7 +512,7 @@ public sealed class OriginalDialogBugTests
         using ConstructDialog dialog = ui.Add(new ConstructDialog(ui));
         DialogControls.Fill(dialog, owner);
         dialog.Window.Hidden += (_, _) => dialog.DlgHide();
-        AbilityActivation first = new(null!)
+        AbilityActivation first = new(null)
         {
             Holder = EngineFixture.Engine,
             UnitId = troop.UnitId,
@@ -520,8 +520,8 @@ public sealed class OriginalDialogBugTests
         };
         dialog.Execute(first);
         dialog.Window.Visible = visible;
-        scope.Map.UnitControl!.UnregisterUnit(troop);
-        AbilityActivation second = new(null!)
+        scope.Map.UnitControl.UnregisterUnit(troop);
+        AbilityActivation second = new(null)
         {
             Holder = EngineFixture.Engine,
             UnitId = troop.UnitId,
@@ -551,7 +551,7 @@ public sealed class OriginalDialogBugTests
         using ConstructDialog dialog = ui.Add(new ConstructDialog(ui));
         DialogControls.Fill(dialog, owner);
         dialog.Window.Hidden += (_, _) => dialog.DlgHide();
-        AbilityActivation request = new(null!)
+        AbilityActivation request = new(null)
         {
             Holder = EngineFixture.Engine,
             UnitId = troop.UnitId,
@@ -559,7 +559,7 @@ public sealed class OriginalDialogBugTests
         };
         dialog.Execute(request);
         Assert.True(dialog.Window.Visible);
-        scope.Map.UnitControl!.UnregisterUnit(troop);
+        scope.Map.UnitControl.UnregisterUnit(troop);
 
         if (refresh)
         {

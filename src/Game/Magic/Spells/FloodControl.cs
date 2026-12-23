@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalEnchantmentSpells.pas.
 using System.Runtime.InteropServices;
 using Aow.Engine;
@@ -198,7 +197,8 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
 
                         if (candidates.Count != 0)
                         {
-                            _ = candidates[GetEngine().StrategicMap.Random(candidates.Count)].PlaceResourceUser(GetEngine().StrategicMap, x.TruncateToSByte(), y.TruncateToSByte(), 0);
+                            // The index is below the count, and the list holds no empty slot.
+                            _ = candidates[GetEngine().StrategicMap.Random(candidates.Count)]!.PlaceResourceUser(GetEngine().StrategicMap, x.TruncateToSByte(), y.TruncateToSByte(), 0);
                         }
                     }
                 }

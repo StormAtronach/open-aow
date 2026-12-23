@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -23,23 +22,23 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder, AbilityId
     // AoWAb.PAS:317
     public override EngineClass AbilityDataClass() => AbilityRules.MultiLevelDataClass;
 
-    public virtual MultiLevelAbilityData GetData(AbilityOwner? owner) => owner.GetAbilityData<MultiLevelAbilityData>(AbilityId);
+    public virtual MultiLevelAbilityData? GetData(AbilityOwner owner) => owner.FindAbilityData<MultiLevelAbilityData>(AbilityId);
 
     protected virtual MultiLevelAbilityData CreateData() => AbilityDataClass().Create<MultiLevelAbilityData>(null, holder: CreationHolder());
 
     public override int GetLevel(AbilityOwner? owner) => owner is null ? 0 : GetData(owner)?.Level ?? 0;
     public override int GetInherentLevel(AbilityOwner? owner) => owner is null ? 0 : GetData(owner)?.Level ?? 0;
     public override string GetName(AbilityOwner? owner) => GetLevelName(GetLevel(owner));
-    public override string ExpandName(AbilityOwner? owner) => GetLevelName(GetLevel(owner) + 1);
+    public override string ExpandName(AbilityOwner owner) => GetLevelName(GetLevel(owner) + 1);
 
-    public override int ExpandCost(AbilityOwner? owner)
+    public override int ExpandCost(AbilityOwner owner)
     {
         int level = GetInherentLevel(owner);
         // Leadership stores the cost of level 1 only and Transport none, so a higher level reads the default 0, as TIntegerList.Get does.
         return level >= MaxLevel ? 0 : LevelCosts.ItemOrDefault(level + 1, defaultValue: 0);
     }
 
-    public override bool CanExpand(AbilityOwner? owner) => (owner.GetAbilitySelectionTypes() & SelectionTypes) != default && GetInherentLevel(owner) < MaxLevel;
+    public override bool CanExpand(AbilityOwner owner) => (owner.GetAbilitySelectionTypes() & SelectionTypes) != default && GetInherentLevel(owner) < MaxLevel;
 
     public override int GetSkillPoints(AbilityOwner owner)
     {
@@ -56,9 +55,9 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder, AbilityId
         return sum;
     }
 
-    public override bool Expand(AbilityOwner? owner)
+    public override bool Expand(AbilityOwner owner)
     {
-        MultiLevelAbilityData data = GetData(owner);
+        MultiLevelAbilityData? data = GetData(owner);
         if (data is null)
         {
             data = CreateData();
@@ -77,9 +76,9 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder, AbilityId
         return true;
     }
 
-    public override bool Remove(AbilityOwner? owner)
+    public override bool Remove(AbilityOwner owner)
     {
-        MultiLevelAbilityData data = GetData(owner);
+        MultiLevelAbilityData? data = GetData(owner);
         if (data is null)
         {
             SetAbility(owner, index: AbilityId, value: 0);

@@ -172,11 +172,19 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     }
 
     // Player.PAS:1552
-    public Player? GetPlayers(int index) => index >= 0 && index < Count ? this[index] : null;
+    // The rules ask for players the map has, so the readers read on. The original answers nil
+    // outside the list, and so do these. A reader that asks whether the player exists asks FindPlayer.
+    public Player GetPlayers(int index) => (index >= 0 && index < Count ? this[index] : null)!;
 
-    public Player? GetPlayers(PlayerId player) => GetPlayers(player.Index);
+    public Player GetPlayers(PlayerId player) => GetPlayers(player.Index);
 
-    public Player? GetPlayers(PlayerId? player) => player is PlayerId id ? GetPlayers(id) : null;
+    public Player GetPlayers(PlayerId? player) => (player is PlayerId id ? GetPlayers(id) : null)!;
+
+    /// <summary>The player, or null when the map has none under this index.</summary>
+    public Player? FindPlayer(int index) => GetPlayers(index);
+
+    /// <inheritdoc cref="FindPlayer(int)"/>
+    public Player? FindPlayer(PlayerId? player) => GetPlayers(player);
 
     // Player.PAS:1559
     public bool GetActivePlayersAllied()

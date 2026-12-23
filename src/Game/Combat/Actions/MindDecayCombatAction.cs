@@ -6,7 +6,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.Combat.Actions;
 
-public class MindDecayCombatAction(CustomNode owner) : ExclusiveCombatSpellCombatAction(owner)
+public class MindDecayCombatAction(CustomNode? owner) : ExclusiveCombatSpellCombatAction(owner)
 {
     // CombatSpells.pas:1162
     public new const int ClassId = 131_787;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -48,7 +47,7 @@ public class RangedAttackAbility : AdjustableAbility
     }
 
     // AoWAb.PAS:4659
-    public override AbilityControlTypes GetControlType(AbilityOwner? owner) => AbilityControlTypes.CombatAction;
+    public override AbilityControlTypes GetControlType(AbilityOwner owner) => AbilityControlTypes.CombatAction;
 
     // AoWAb.PAS:4832
     public override bool FastBattleValidRoundDistance(CombatObject source, CombatObject target)
@@ -102,9 +101,10 @@ public class RangedAttackAbility : AdjustableAbility
     }
 
     // AoWAb.PAS:4787
-    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
+    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
-        CombatObject? target = command.Target;
+        // The prefetch that made the command set its target.
+        CombatObject target = command.Target!;
         int penalty = source.Combat.GetWallSituation(source, target) == WallSituation.Target ? 2 : 0;
 
         if (target.GetEnabled())
@@ -141,7 +141,7 @@ public class RangedAttackAbility : AdjustableAbility
 
     // AoWAb.PAS:4717
     // Original leaves both cost fields untouched.
-    public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         int defense = defender.GetDefense();
         if (wallSituation == WallSituation.Target)
@@ -174,7 +174,7 @@ public class RangedAttackAbility : AdjustableAbility
     }
 
     // AoWAb.PAS:4732
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         CombatRange range = GetRangeRangedAttack(attacker.AbilityOwner);
         if (wallSituation == WallSituation.None || range is CombatRange.Medium or CombatRange.Long || attacker.GetAbilityEnabled(AbilityId.Flying))
@@ -285,7 +285,7 @@ public class RangedAttackAbility : AdjustableAbility
     public virtual DamageTypes GetDamageTypesRangedAttack(AbilityOwner? owner) => DamageTypesRangedAttack;
 
     // AoWAb.PAS:4777
-    public RangedAttackCombatAction CreateRangedAttackCombatAction(CombatObject? source, CombatObject? target, int attackPenalty)
+    public RangedAttackCombatAction CreateRangedAttackCombatAction(CombatObject source, CombatObject target, int attackPenalty)
     {
         RangedAttackCombatAction action = new(null);
         return RefCountedInitialization.Run(action, initialize: () =>

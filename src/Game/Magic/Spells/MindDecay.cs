@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -30,7 +29,7 @@ public class MindDecay : CombatSpell
     }
 
     // CombatSpells.pas:1207
-    public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
+    public override CombatAction CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana)
     {
         MindDecayCombatAction action = new(null);
         return RefCountedInitialization.Run(action, initialize: () =>

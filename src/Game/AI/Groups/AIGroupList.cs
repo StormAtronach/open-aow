@@ -25,7 +25,7 @@ public sealed class AIGroupList(CustomNode owner) : OwningNode(owner), IChildLis
     public int IndexOfId(int id) => Groups.IndexOfId(id);
 
     // AIGroup.pas:544
-    public AIGroup FindId(int id) => Groups.FindId(id);
+    public AIGroup? FindId(int id) => Groups.FindId(id);
 
     // AIGroup.pas:559
     public void SortOnProcessPriority() => Groups.SortOnProcessPriority();

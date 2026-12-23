@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -48,6 +47,7 @@ public class LeaderSetupControl : EngineObject, IRefCounted
     // Player.PAS:1766
     public override void Dispose()
     {
+        // A constructor that fails disposes the object before it has set the members.
         OriginalLeader?.Dispose();
         Leader?.Dispose();
         base.Dispose();

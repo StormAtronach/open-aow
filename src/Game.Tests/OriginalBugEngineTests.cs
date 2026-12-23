@@ -37,7 +37,7 @@ public sealed class LeadershipTableTests
         using EmulatedOriginalBugs emulation = new(isOn: emulate);
         using LeadershipAbility ability = new(null, holder: EngineFixture.Engine);
         using AbilityOwner owner = new(null) { Holder = EngineFixture.Engine };
-        LeadershipAbilityData data = new(null!)
+        LeadershipAbilityData data = new(null)
         {
             Holder = EngineFixture.Engine,
             Level = (byte)level,
@@ -132,7 +132,7 @@ public sealed class DayOneLeadershipTests
 
         if (control[AbilityId.Vision] is null)
         {
-            VisionAbility createdVision = new(null!, holder: EngineFixture.Engine);
+            VisionAbility createdVision = new(null, holder: EngineFixture.Engine);
             control.RegisterAbility(createdVision);
             vision = createdVision;
         }
@@ -253,8 +253,8 @@ public sealed class EqualPrioritySpriteOrderTests
     private static MapField FieldInLiveOrder()
     {
         MapField field = new(null) { Holder = EngineFixture.Engine };
-        FrozenWaterHexSprite first = new(null!) { Holder = EngineFixture.Engine, DaysRemaining = 1, CasterPlayer = PlayerId.Independent };
-        FrozenWaterHexSprite second = new(null!) { Holder = EngineFixture.Engine, DaysRemaining = 2, CasterPlayer = PlayerId.Independent };
+        FrozenWaterHexSprite first = new(null) { Holder = EngineFixture.Engine, DaysRemaining = 1, CasterPlayer = PlayerId.Independent };
+        FrozenWaterHexSprite second = new(null) { Holder = EngineFixture.Engine, DaysRemaining = 2, CasterPlayer = PlayerId.Independent };
         first.SetOwner(field);
         second.SetOwner(field);
         return field;

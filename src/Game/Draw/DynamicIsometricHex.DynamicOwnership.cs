@@ -19,7 +19,7 @@ public sealed partial class DynamicIsometricHex
         _ = Field.AddHexSprite(this, hexNumber: 0);
     }
 
-    public override GameEngine? GetEngine() => _hex.GetEngine();
+    public override GameEngine GetEngine() => _hex.GetEngine();
 
     public override int Level => ((IsometricHexResource)_hex.Resource).DynamicLevel;
     public override sbyte HexX => (sbyte)Field.HexX;

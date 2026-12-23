@@ -3,9 +3,9 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.Draw.Animations;
 
-public sealed class SpringOfLifeAnimation(CustomNode owner, ShowAnimationEvent? show = null) : Animation(owner, show: show)
+public sealed class SpringOfLifeAnimation(CustomNode? owner, ShowAnimationEvent? show = null) : Animation(owner, show: show)
 {
-    public SpringOfLifeAnimation(CustomNode owner) : this(owner, show: null)
+    public SpringOfLifeAnimation(CustomNode? owner) : this(owner, show: null)
     {
     }
 

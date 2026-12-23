@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -37,7 +36,8 @@ public class HealingShowers : GlobalTargetSpell
     // GlobalTargetSpells.pas:2308
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         HealingShowersTokenEvent eventValue = RefCountedInitialization.Run(
             () => new HealingShowersTokenEvent(null),
             initialize: built =>

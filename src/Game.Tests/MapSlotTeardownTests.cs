@@ -820,10 +820,10 @@ public sealed class MapSlotTeardownTests : IDisposable
 
         internal void LoseLastCity(PlayerId player)
         {
-            Resource resource = new(owner: null!) { Holder = Engine };
+            Resource resource = new(owner: null) { Holder = Engine };
             resource.TerrainList.SetTerrain(0, value: 1);
             IEngineAttachment.WalkAttachToEngine(resource, engine: Engine);
-            City city = new(owner: null!, holder: Engine);
+            City city = new(owner: null, holder: Engine);
             city.SetResource(resource);
             MapContainer container = Map.MapContainer ?? throw new InvalidOperationException("The map has no container.");
             MapField field = container.GetField(1, 1, level: 0);

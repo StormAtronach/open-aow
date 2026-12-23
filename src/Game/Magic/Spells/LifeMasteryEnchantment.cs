@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -14,7 +13,7 @@ public class LifeMasteryEnchantment : GlobalEnchantment
     public new const int ClassId = 135_967;
 
     // GlobalEnchantmentSpells.pas:1387
-    public LifeMasteryEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public LifeMasteryEnchantment(CustomNode? owner, EngineObject holder) : base(owner)
     {
         Holder = holder;
         Name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LifeMasteryText);

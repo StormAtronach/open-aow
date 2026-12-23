@@ -9,7 +9,7 @@ using Aow.Game.Magic.Abilities;
 namespace Aow.Game.Combat.Actions;
 
 // (successful)
-public class InvokeDeathCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
+public class InvokeDeathCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner)
 {
     public new const int ClassId = 131_780;
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -35,7 +34,8 @@ public class TerminatePlayerTokenEvent(CustomNode? owner) : TokenEvent(owner)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.Players.GetPlayers(Player).PlayerType = PlayerType.Cpu3;
-        RemotePlayerCommunicationControl? remotePlayerCommunicationControl = (RemotePlayerCommunicationControl?)strategicMap.PlayerCommunicator.PlayerCommunicationControl;
+        // Only a player who leaves a network game sends this event, and such a game has the control.
+        RemotePlayerCommunicationControl remotePlayerCommunicationControl = (RemotePlayerCommunicationControl)strategicMap.PlayerCommunicator.PlayerCommunicationControl!;
         remotePlayerCommunicationControl.SetConnectionMode(PlayerIdExtensions.ToOriginal(Player), mode: ConnectionMode.Global);
         remotePlayerCommunicationControl.SetSystemId(PlayerIdExtensions.ToOriginal(Player), systemId: 0);
 

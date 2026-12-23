@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -67,13 +66,15 @@ public sealed class ItemGraphics(CustomNode? owner) : EngineResource(owner)
     public LibraryImage? GetCellImage()
     {
         _ = AddRef();
-        LibraryImage? image = _imageLibrary[ImageIndex];
+        // The value can be missing here, see issue #636.
+        LibraryImage? image = _imageLibrary![ImageIndex];
         _ = Release();
         return image;
     }
 
     // Army.PAS:5103
-    public int ItemGraphicsIndex() => Owner.FindChildIndex(this);
+    // The resource list owns every resource of the game set.
+    public int ItemGraphicsIndex() => Owner!.FindChildIndex(this);
 
     // Army.PAS:5108
     public void LinkToImageLibrary()

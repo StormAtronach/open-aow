@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -44,14 +43,14 @@ public class TroopResource(CustomNode? owner) : EngineResource(owner), IEditorDr
     // UnitRes.PAS:19
     public virtual LibraryImage? GetPreviewImage()
     {
-        UnitGraphicsResource? resource = GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(UnitGraphicsResourceIndex);
+        UnitGraphicsResource? resource = GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResourceOrNull(UnitGraphicsResourceIndex);
         return resource?.GetCellImage();
     }
 
     // UnitRes.PAS:9
     public virtual LibraryImage? GetFace()
     {
-        UnitGraphicsResource? resource = GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(UnitGraphicsResourceIndex);
+        UnitGraphicsResource? resource = GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResourceOrNull(UnitGraphicsResourceIndex);
         return resource?.GetFaceImage();
     }
 

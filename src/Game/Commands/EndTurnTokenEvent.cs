@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -11,7 +10,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.Commands;
 
 // player, day, end-turn mode
-public class EndTurnTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class EndTurnTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
     public new const int ClassId = 135_425;
 

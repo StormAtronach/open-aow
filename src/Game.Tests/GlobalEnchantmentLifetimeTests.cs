@@ -179,7 +179,7 @@ public sealed class GlobalEnchantmentLifetimeTests
 
         public override GlobalEnchantment CreateEnchantment()
         {
-            HatredEnchantment enchantment = new(null!, holder: CreationHolder());
+            HatredEnchantment enchantment = new(null, holder: CreationHolder());
             LastCreated = enchantment;
             return enchantment;
         }
@@ -195,13 +195,13 @@ public sealed class GlobalEnchantmentLifetimeTests
     public void DispelDisposesOwnedEnchantmentAndRemovesItFromAllLists()
     {
         using MapScope scope = new();
-        HatredEnchantment enchantment = new(null!, holder: EngineFixture.Engine)
+        HatredEnchantment enchantment = new(null, holder: EngineFixture.Engine)
         {
             EnchantmentManaUpkeep = 10
         };
         Assert.True(enchantment.Activate(PlayerId.Player1));
         Assert.False(enchantment.IsDisposed);
-        Assert.Same(scope.Map.GlobalMagicControl!.Enchantments, enchantment.Owner);
+        Assert.Same(scope.Map.GlobalMagicControl.Enchantments, enchantment.Owner);
         Assert.Equal(1, scope.Map.GlobalMagicControl.Enchantments.Count);
         Assert.True(scope.Map.GlobalMagicControl.ActiveEnchantments.Contains(GlobalEnchantmentTypes.Hatred));
 
@@ -220,15 +220,15 @@ public sealed class GlobalEnchantmentLifetimeTests
     public void UpkeepOverrideDisposesOwnedEnchantmentAndRemovesItFromAllLists()
     {
         using MapScope scope = new();
-        HatredEnchantment enchantment = new(null!, holder: EngineFixture.Engine)
+        HatredEnchantment enchantment = new(null, holder: EngineFixture.Engine)
         {
             EnchantmentManaUpkeep = 10
         };
         Assert.True(enchantment.Activate(PlayerId.Player1));
         Assert.False(enchantment.IsDisposed);
-        Assert.Equal(1, scope.Map.GlobalMagicControl!.Enchantments.Count);
+        Assert.Equal(1, scope.Map.GlobalMagicControl.Enchantments.Count);
 
-        Player player = scope.Map.Players.GetPlayers(PlayerId.Player1)!;
+        Player player = scope.Map.Players.GetPlayers(PlayerId.Player1);
         _ = player.MagicControl.AIOverrideUpkeep(1_000, amount: 10);
 
         Assert.True(enchantment.IsDisposed);
@@ -243,13 +243,13 @@ public sealed class GlobalEnchantmentLifetimeTests
     public void OutOfManaDisposesOwnedEnchantmentAndRemovesItFromAllLists()
     {
         using MapScope scope = new();
-        HatredEnchantment enchantment = new(null!, holder: EngineFixture.Engine)
+        HatredEnchantment enchantment = new(null, holder: EngineFixture.Engine)
         {
             EnchantmentManaUpkeep = 10
         };
         Assert.True(enchantment.Activate(PlayerId.Player1));
 
-        scope.Map.GlobalMagicControl!.OutOfMana(PlayerId.Player1, mana: 10);
+        scope.Map.GlobalMagicControl.OutOfMana(PlayerId.Player1, mana: 10);
 
         Assert.True(enchantment.IsDisposed);
         Assert.Null(enchantment.Owner);
@@ -270,9 +270,9 @@ public sealed class GlobalEnchantmentLifetimeTests
         Assert.NotNull(firstTemporary);
         Assert.True(firstTemporary.IsDisposed);
         Assert.Null(firstTemporary.Owner);
-        Assert.Equal(0, scope.Map.GlobalMagicControl!.Enchantments.Count);
+        Assert.Equal(0, scope.Map.GlobalMagicControl.Enchantments.Count);
 
-        HatredEnchantment active = new(null!, holder: EngineFixture.Engine);
+        HatredEnchantment active = new(null, holder: EngineFixture.Engine);
         Assert.True(active.Activate(PlayerId.Player1));
 
         Assert.False(spell.CanActivate(caster, messageText: ref reason));
@@ -319,7 +319,7 @@ public sealed class GlobalEnchantmentLifetimeTests
 
         Assert.True(enchantment.Activate(PlayerId.Player1));
         Assert.Same(externalOwner, enchantment.Owner);
-        Assert.Equal(1, scope.Map.GlobalMagicControl!.Enchantments.Count);
+        Assert.Equal(1, scope.Map.GlobalMagicControl.Enchantments.Count);
         Assert.Same(enchantment, scope.Map.GlobalMagicControl.Enchantments.GetEnchantments(0));
         Assert.True(enchantment.EnchantmentStatus.Contains(GlobalEnchantmentStatuses.Activated));
 
@@ -372,7 +372,7 @@ public sealed class GlobalEnchantmentLifetimeTests
     {
         using MapScope scope = new();
 
-        HatredEnchantment uncast = new(null!, holder: EngineFixture.Engine);
+        HatredEnchantment uncast = new(null, holder: EngineFixture.Engine);
         GlobalEnchantmentSpellTokenEvent uncastEvent = new(null)
         {
             Holder = EngineFixture.Engine,
@@ -380,9 +380,9 @@ public sealed class GlobalEnchantmentLifetimeTests
         };
         uncastEvent.Dispose();
         Assert.True(uncast.IsDisposed);
-        Assert.Equal(0, scope.Map.GlobalMagicControl!.Enchantments.Count);
+        Assert.Equal(0, scope.Map.GlobalMagicControl.Enchantments.Count);
 
-        HatredEnchantment cast = new(null!, holder: EngineFixture.Engine);
+        HatredEnchantment cast = new(null, holder: EngineFixture.Engine);
         GlobalEnchantmentSpellTokenEvent castEvent = new(null)
         {
             Holder = EngineFixture.Engine,
@@ -405,7 +405,7 @@ public sealed class GlobalEnchantmentLifetimeTests
         Assert.True(flood.Activate(PlayerId.Player1));
         int id = flood.EnchantmentId;
 
-        Assert.True(scope.Map.GlobalMagicControl!.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: id));
+        Assert.True(scope.Map.GlobalMagicControl.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: id));
         Assert.True(flood.Removed);
         Assert.Equal(1, flood.RestoreDays);
         Assert.False(flood.IsDisposed);
@@ -442,7 +442,7 @@ public sealed class GlobalEnchantmentLifetimeTests
                 _ = scope.AddGrid(3, 3);
                 FloodEnchantment flood = new(null, holder: EngineFixture.Engine) { EnchantmentManaUpkeep = 10 };
                 Assert.True(flood.Activate(PlayerId.Player1));
-                Assert.True(scope.Map.GlobalMagicControl!.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: flood.EnchantmentId));
+                Assert.True(scope.Map.GlobalMagicControl.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: flood.EnchantmentId));
                 Assert.True(flood.Removed);
                 Assert.Equal(1, flood.RestoreDays);
                 Assert.False(flood.IsDisposed);
@@ -454,11 +454,11 @@ public sealed class GlobalEnchantmentLifetimeTests
             _ = reloadedScope.AddGrid(3, 3);
             TreeReader.Read(
                 savedControl,
-                objectValue: reloadedScope.Map.GlobalMagicControl!,
+                objectValue: reloadedScope.Map.GlobalMagicControl,
                 factory: factory,
                 onError: static (_, out continueLoad) => continueLoad = false);
 
-            Assert.Equal(1, reloadedScope.Map.GlobalMagicControl!.Enchantments.Count);
+            Assert.Equal(1, reloadedScope.Map.GlobalMagicControl.Enchantments.Count);
             FloodEnchantment reloaded = Assert.IsType<FloodEnchantment>(reloadedScope.Map.GlobalMagicControl.Enchantments.GetEnchantments(0));
             Assert.True(reloaded.Removed);
             Assert.Equal(1, reloaded.RestoreDays);
@@ -495,7 +495,7 @@ public sealed class GlobalEnchantmentLifetimeTests
         Assert.True(flood.Activate(PlayerId.Player1));
         int id = flood.EnchantmentId;
 
-        Assert.True(scope.Map.GlobalMagicControl!.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: id));
+        Assert.True(scope.Map.GlobalMagicControl.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: id));
         Assert.True(flood.Removed);
         Assert.Equal(1, flood.RestoreDays);
         Assert.False(flood.IsDisposed);
@@ -548,10 +548,10 @@ public sealed class GlobalEnchantmentLifetimeTests
         using UiHost host = new();
         using MapScope scope = new();
         scope.Map.SeatedPlayer = PlayerId.Player1;
-        Player player = scope.Map.Players.GetPlayers(PlayerId.Player1)!;
+        Player player = scope.Map.Players.GetPlayers(PlayerId.Player1);
         player.SetLeader(player.LeaderSetup);
 
-        HatredEnchantment first = new(null!, holder: EngineFixture.Engine) { EnchantmentManaUpkeep = 10 };
+        HatredEnchantment first = new(null, holder: EngineFixture.Engine) { EnchantmentManaUpkeep = 10 };
         GlobalEnchantment second = new(null) { Holder = EngineFixture.Engine, Name = "Second", EnchantmentManaUpkeep = 5 };
         Assert.True(first.Activate(PlayerId.Player1));
         Assert.True(second.Activate(PlayerId.Player1));
@@ -562,7 +562,7 @@ public sealed class GlobalEnchantmentLifetimeTests
 
         host.UI.General.HideWindows();
         Assert.False(host.UI.MagicWindow.Window.Visible);
-        Assert.True(scope.Map.GlobalMagicControl!.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: first.EnchantmentId));
+        Assert.True(scope.Map.GlobalMagicControl.ExecuteDispelEnchantment(PlayerId.Player2, enchantmentId: first.EnchantmentId));
         Assert.True(first.IsDisposed);
 
         host.UI.General.ShowWindows();

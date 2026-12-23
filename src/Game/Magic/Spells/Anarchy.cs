@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -30,7 +29,8 @@ public class Anarchy : CityTargetSpell
         if (executeCount == 0)
         {
             targetCity = eventValue.GetSelectedCity();
-            EventLogbook logControl = null;
+            // The initialize step below sets it.
+            EventLogbook logControl = null!;
             LocationTextEventLog log = RefCountedInitialization.Run(
                 () => new LocationTextEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -43,7 +43,8 @@ public class Anarchy : CityTargetSpell
             RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
             PlayDefaultCityEffects(source, targetCity);
             _ = targetCity.ValidateObservation(source.Player);
-            if (targetCity.Resource.ImageSequenceList.ImageSequences[16] is not null)
+            // The city resources of the game all have image sequences.
+            if (targetCity.Resource.ImageSequenceList!.GetImageSequence(16) is not null)
             {
                 ImageSequenceAnimation a = new(null, show: ShowAnimation) { Holder = CreationHolder() };
                 a.SetImageSequence(targetCity.Resource.ImageSequenceList.ImageSequences[16]);
@@ -76,7 +77,7 @@ public class Anarchy : CityTargetSpell
     }
 
     // CitySpells.pas:858
-    public override bool ValidTargetCity(Troop source, City? targetCity)
+    public override bool ValidTargetCity(Troop source, City targetCity)
     {
         bool result = base.ValidTargetCity(source, targetCity);
         return result && targetCity.Player != PlayerId.Independent && !targetCity.Enchantments.Contains(CityEnchantmentIds.AntiMagicShell);
@@ -87,7 +88,8 @@ public class Anarchy : CityTargetSpell
     {
         // The spell builds an image sequence. Another animation fails. Null stays null.
         ImageSequenceAnimation imageSequenceAnimation = (ImageSequenceAnimation)animation;
-        if (imageSequenceAnimation.ImageSequence.GetUnloopedFrameIndex(imageSequenceAnimation.FrameCounter) == 0 && GetEngine().AnimationDetail != 0)
+        // The spell sets the sequence before it places the animation.
+        if (imageSequenceAnimation.ImageSequence!.GetUnloopedFrameIndex(imageSequenceAnimation.FrameCounter) == 0 && GetEngine().AnimationDetail != 0)
         {
             // The sample is presentation: it comes from the sound generator (issue 417).
             int random = SoundRandom.Pick(2);

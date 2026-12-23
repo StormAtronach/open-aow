@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -28,7 +27,7 @@ public class Entangle : CombatSpell
     }
 
     // CombatSpells.pas:1368
-    public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
+    public override CombatAction CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana)
     {
         EntangleSpellCombatAction action = new(null);
         return RefCountedInitialization.Run(action, initialize: () =>
@@ -51,7 +50,7 @@ public class Entangle : CombatSpell
     }
 
     // CombatSpells.pas:1383
-    public override void GetCombatDamageValues(CombatObject? source, CombatObject? target, ref AbilityDamageValues values)
+    public override void GetCombatDamageValues(CombatObject source, CombatObject target, ref AbilityDamageValues values)
     {
         if (!target.GetAbilityEnabled(AbilityId.Flying) && !target.GetAbilityEnabled(AbilityId.Entangled))
         {

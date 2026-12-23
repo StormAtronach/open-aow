@@ -3,7 +3,7 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.Commands;
 
-public class CityEnchantmentSpellTokenEvent(CustomNode owner) : CityTargetSpellTokenEvent(owner)
+public class CityEnchantmentSpellTokenEvent(CustomNode? owner) : CityTargetSpellTokenEvent(owner)
 {
 
     // CitySpells.pas:551

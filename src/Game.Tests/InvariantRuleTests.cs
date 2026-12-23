@@ -58,7 +58,7 @@ public sealed class InvariantRuleTests
         InvariantChecks.Violated += Record;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 });
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 });
         }
         finally
         {
@@ -88,11 +88,11 @@ public sealed class InvariantRuleTests
         long checks = InvariantChecks.CheckCount;
 
         TokenExecutor detached = new(null);
-        _ = detached.ExecuteTokenEvent(new TokenEvent(null!) { Holder = EngineFixture.Engine });
+        _ = detached.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
         Assert.Equal(checks, InvariantChecks.CheckCount);
 
         using TokenManager manager = new(EngineFixture.Engine);
-        _ = manager.TokenExecutor.ExecuteTokenEvent(new TokenEvent(null!) { Holder = EngineFixture.Engine });
+        _ = manager.TokenExecutor.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
         Assert.Equal(checks + 1, InvariantChecks.CheckCount);
     }
 
@@ -144,7 +144,7 @@ public sealed class InvariantRuleTests
         using World world = new();
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         Hero strayHero = new(null) { Holder = EngineFixture.Engine, UnitId = 101, Player = PlayerId.Player1 };
-        _ = world.Map.HeroControl!.RegisterHero(strayHero);
+        _ = world.Map.HeroControl.RegisterHero(strayHero);
         _ = world.Map.Players[PlayerId.Player1].Heroes.AddChild(strayHero);
         world.Register(strayHero);
 
@@ -320,8 +320,8 @@ public sealed class InvariantRuleTests
     {
         using World world = new();
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
-        Dungeon dungeon = new(null!) { Holder = EngineFixture.Engine };
-        world.Map.StructureControl!.Register(dungeon);
+        Dungeon dungeon = new(null) { Holder = EngineFixture.Engine };
+        world.Map.StructureControl.Register(dungeon);
         DefendersArmy defenders = dungeon.GetDefenders();
         defenders.Player = PlayerId.Independent;
         defenders.Status |= ArmyStatuses.Activated;
@@ -338,8 +338,8 @@ public sealed class InvariantRuleTests
     {
         using World world = new();
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
-        Dungeon dungeon = new(null!) { Holder = EngineFixture.Engine };
-        world.Map.StructureControl!.Register(dungeon);
+        Dungeon dungeon = new(null) { Holder = EngineFixture.Engine };
+        world.Map.StructureControl.Register(dungeon);
         DefendersArmy defenders = dungeon.GetDefenders();
         defenders.Player = PlayerId.Independent;
         defenders.Status |= ArmyStatuses.Activated;
@@ -404,7 +404,7 @@ public sealed class InvariantRuleTests
         using World world = new();
         PlayerStructure first = new(null) { Holder = EngineFixture.Engine };
         PlayerStructure second = new(null) { Holder = EngineFixture.Engine };
-        world.Map.StructureControl!.Register(first);
+        world.Map.StructureControl.Register(first);
         world.Map.StructureControl.Register(second);
         second.StructureId = first.StructureId;
 
@@ -428,7 +428,7 @@ public sealed class InvariantRuleTests
         (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         Hero hero = new(null) { Holder = EngineFixture.Engine, UnitId = 55, Player = PlayerId.Player1 };
         world.JoinHero(army, hero: hero);
-        _ = world.Map.HeroControl!.RegisterHero(hero);
+        _ = world.Map.HeroControl.RegisterHero(hero);
 
         AssertBroken(world, rule: "player-heroes");
     }
@@ -525,8 +525,8 @@ public sealed class InvariantRuleTests
     {
         using World world = new();
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
-        Dungeon dungeon = new(null!) { Holder = EngineFixture.Engine };
-        world.Map.StructureControl!.Register(dungeon);
+        Dungeon dungeon = new(null) { Holder = EngineFixture.Engine };
+        world.Map.StructureControl.Register(dungeon);
         DefendersArmy defenders = dungeon.GetDefenders();
         defenders.Player = PlayerId.Independent;
         defenders.Status |= ArmyStatuses.Activated;
@@ -570,7 +570,7 @@ public sealed class InvariantRuleTests
     {
         using World world = new();
         (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
-        PassiveAIGroup group = new(world.Map.AIGroupManager!) { Holder = EngineFixture.Engine, GroupId = 7 };
+        PassiveAIGroup group = new(world.Map.AIGroupManager) { Holder = EngineFixture.Engine, GroupId = 7 };
 
         Item strayItem = new(null) { Holder = EngineFixture.Engine };
         InjectRawChild(army, child: strayItem);
@@ -605,7 +605,7 @@ public sealed class InvariantRuleTests
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         using TokenManager manager = new(EngineFixture.Engine);
         TokenExecutor executor = manager.TokenExecutor;
-        TokenEvent queued = new(null!) { Holder = EngineFixture.Engine };
+        TokenEvent queued = new(null) { Holder = EngineFixture.Engine };
         executor.AddSystemEvent(queued);
 
         List<InvariantViolation> reported = [];
@@ -649,7 +649,7 @@ public sealed class InvariantRuleTests
         InvariantChecks.Violated += Record;
         try
         {
-            TokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
+            TokenEvent tokenEvent = new(null) { Holder = EngineFixture.Engine };
             InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: tokenEvent);
             army.Location = new MapCoordinate(X: 1, Y: 1, MapLevel: 0);
             world.Map.Day = 4;
@@ -712,7 +712,7 @@ public sealed class InvariantRuleTests
         (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         Hero hero = new(null) { Holder = EngineFixture.Engine, UnitId = 77, Player = PlayerId.Player1, HitPoints = 5 };
         world.JoinHero(army, hero: hero);
-        _ = world.Map.HeroControl!.RegisterHero(hero);
+        _ = world.Map.HeroControl.RegisterHero(hero);
         _ = world.Map.Players[PlayerId.Player1].Heroes.AddChild(hero);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
 
@@ -738,12 +738,12 @@ public sealed class InvariantRuleTests
         InvariantChecks.Violated += Record;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
             Assert.Contains(reported, violation => violation.Rule == InvariantChecks.CheckerFaultRule);
             Assert.Contains(reported, violation => violation.Rule == "ai-group-membership");
 
             second.GroupId = 9;
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
         }
         finally
         {
@@ -760,7 +760,7 @@ public sealed class InvariantRuleTests
         using World world = new();
         (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         Item strayItem = new(null) { Holder = EngineFixture.Engine };
-        InjectRawChild(world.Map.AIGroupManager!, child: strayItem);
+        InjectRawChild(world.Map.AIGroupManager, child: strayItem);
         unit.SetOwnerWithoutNotify(null);
 
         List<InvariantViolation> reported = [];
@@ -771,7 +771,7 @@ public sealed class InvariantRuleTests
         InvariantChecks.Violated += Record;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
         }
         finally
         {
@@ -799,7 +799,7 @@ public sealed class InvariantRuleTests
         InvariantChecks.Violated += ThrowOnViolation;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
         }
         finally
         {
@@ -818,7 +818,7 @@ public sealed class InvariantRuleTests
         (Army army, _) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         Hero hero = new(null) { Holder = EngineFixture.Engine, UnitId = 88, Player = PlayerId.Player1 };
         world.JoinHero(army, hero: hero);
-        _ = world.Map.HeroControl!.RegisterHero(hero);
+        _ = world.Map.HeroControl.RegisterHero(hero);
         _ = world.Map.Players[PlayerId.Player1].Heroes.AddChild(hero);
         world.Map.Day = 0;
 
@@ -831,7 +831,7 @@ public sealed class InvariantRuleTests
         InvariantChecks.Violated += Record;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
+            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null) { Holder = EngineFixture.Engine });
         }
         finally
         {
@@ -1065,7 +1065,7 @@ public sealed class InvariantRuleTests
     [Fact]
     public void TokenRecorderRecordsForbidEqualsAndGetHashCode()
     {
-        using TokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
+        using TokenEvent tokenEvent = new(null) { Holder = EngineFixture.Engine };
         AssertObserverRecordForbidsEqualityAndHash("InputEvent", arguments: [tokenEvent, default(TokenEventQueue), PlayerId.Player1, TokenEventOrigin.Host, 0, 0, 0, 0L, 0, "SyncTokenEvent", (Func<JsonObject>)(static () => new JsonObject()), null]);
         AssertObserverRecordForbidsEqualityAndHash("HostAction", arguments: ["end-turn", false, false, 0, 0, 1, 0L, 0, null]);
         AssertObserverRecordForbidsEqualityAndHash("DerivedEvent", arguments: [typeof(TokenEvent), default(TokenEventQueue), PlayerId.Player1, null]);
@@ -1558,8 +1558,8 @@ public sealed class InvariantRuleTests
     {
         public override ExecuteResult Execute(TokenExecutor tokenExecutor)
         {
-            _ = tokenExecutor.ExecuteTokenEvent(new TokenEvent(null!) { Holder = EngineFixture.Engine });
-            _ = tokenExecutor.ExecuteTokenEvent(new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            _ = tokenExecutor.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
+            _ = tokenExecutor.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
             return ExecuteResult.Done;
         }
     }
@@ -1603,7 +1603,7 @@ public sealed class InvariantRuleTests
 
         public InvariantWorld Invariants => InvariantWorld.Of(Map);
 
-        public MapField Field(int x, int y) => Map.MapContainer!.GetField(x, y, level: 0);
+        public MapField Field(int x, int y) => Map.MapContainer.GetField(x, y, level: 0);
 
         public Unit NewUnit(PlayerId player)
         {
@@ -1629,14 +1629,14 @@ public sealed class InvariantRuleTests
         public void Register(Troop troop)
         {
             troop.UnitStatus |= UnitStatuses.Registered | UnitStatuses.Activated;
-            Map.UnitControl!.UnitTable.Add(troop.UnitId, value: troop);
+            Map.UnitControl.UnitTable.Add(troop.UnitId, value: troop);
             Map.UnitControl.Units.Add(troop);
         }
 
         public void Unregister(Troop troop)
         {
             troop.UnitStatus &= ~(UnitStatuses.Registered | UnitStatuses.Activated);
-            _ = Map.UnitControl!.UnitTable.Remove(troop.UnitId);
+            _ = Map.UnitControl.UnitTable.Remove(troop.UnitId);
             _ = Map.UnitControl.Units.Remove(troop);
         }
 
@@ -1661,7 +1661,7 @@ public sealed class InvariantRuleTests
             ArmyHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
             _ = field.AddHexSprite(sprite, hexNumber: 0);
             sprite.SetOwnerWithoutNotify(field);
-            Army army = sprite.Army!;
+            Army army = sprite.Army;
             army.Player = player;
             army.Location = field.Location;
             army.Status |= ArmyStatuses.Activated;

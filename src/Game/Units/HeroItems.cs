@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -177,7 +176,7 @@ public sealed partial class HeroItems : ObservableNode, IChildList<Item>, IItemH
         AbilityOwner? result = null;
         for (int i = 0, last = Items.Count - 1; i <= last; i++)
         {
-            Item item = Items[i];
+            Item? item = Items[i];
             if (item is not null && item.GetOwnAbilityEnabled(abilityId))
             {
                 if (result is null || item.GetOwnAbilityLevel(abilityId) > result.GetOwnAbilityLevel(abilityId))
@@ -196,7 +195,7 @@ public sealed partial class HeroItems : ObservableNode, IChildList<Item>, IItemH
         AbilityOwner? result = null;
         for (int i = 0, last = Items.Count - 1; i <= last; i++)
         {
-            Item item = Items[i];
+            Item? item = Items[i];
             if (item is not null && item.GetAbilitySetAt(abilityId))
             {
                 if (result is null || item.GetOwnAbilityLevel(abilityId) > result.GetOwnAbilityLevel(abilityId))
@@ -246,7 +245,8 @@ public sealed partial class HeroItems : ObservableNode, IChildList<Item>, IItemH
     {
         if (CanPlaceItem(item, position))
         {
-            item.SetArrayOwner(this, index: (int)position);
+            // CanPlaceItem refuses null.
+            item!.SetArrayOwner(this, index: (int)position);
             return true;
         }
         else

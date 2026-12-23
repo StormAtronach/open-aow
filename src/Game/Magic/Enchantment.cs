@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 
@@ -14,7 +13,7 @@ using Aow.Rtl;
 namespace Aow.Game.Magic;
 
 // (ID, source, upkeep, signed dispel resistance)
-public class Enchantment(CustomNode owner) : EngineObject(owner)
+public class Enchantment(CustomNode? owner) : EngineObject(owner)
 {
 
     public int EnchantmentId { get; set; }

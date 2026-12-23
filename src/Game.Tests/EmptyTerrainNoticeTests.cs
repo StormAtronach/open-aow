@@ -139,8 +139,8 @@ public sealed class EmptyTerrainNoticeTests
             // ends an army update, and an empty army destroys itself (Army.PAS:2757).
             map.Status |= HexSpriteMapStatuses.Editting;
             map.SeatedPlayer = null;
-            ArmyHexSprite army = new(null!) { Holder = EngineFixture.Engine };
-            army.Army!.Player = null;
+            ArmyHexSprite army = new(null) { Holder = EngineFixture.Engine };
+            army.Army.Player = null;
             Assert.True(gameMap.PlaceHex(army, hexX: 0, hexY: 0, L: 0));
             MapField field = container.GetField(0, 0, level: 0);
             Assert.Same(army, field.GetArmyHexSprite());
@@ -166,7 +166,7 @@ public sealed class EmptyTerrainNoticeTests
         field.SetTerrain(TerrainType.Grass);
         (ArmyHexSprite army, LandUnit unit) = CreateLandArmy();
         Assert.True(map.PlaceHex(army, hexX: 0, hexY: 0, L: 0));
-        Assert.True(army.Army!.Status.Contains(ArmyStatuses.Activated));
+        Assert.True(army.Army.Status.Contains(ArmyStatuses.Activated));
 
         // The brush stores -1. The army gate fails the water test and asks ValidTerrain (Army.PAS:3063 to
         // 3065). A walking unit has a non-empty move set, and the original reads cost -1 for terrain -1
@@ -188,7 +188,7 @@ public sealed class EmptyTerrainNoticeTests
         (ArmyHexSprite army, LandUnit unit) = CreateLandArmy();
         Assert.True(map.PlaceHex(army, hexX: 0, hexY: 0, L: 0));
         Assert.Equal(TerrainType.Grass, field.Terrain);
-        Assert.True(army.Army!.Status.Contains(ArmyStatuses.Activated));
+        Assert.True(army.Army.Status.Contains(ArmyStatuses.Activated));
 
         // The removal leaves no terrain and the notice carries -1 to the activated army (Army.PAS:3072,
         // 3075). The walking unit reads cost -1 there, as every non-empty move set does in the original
@@ -443,8 +443,8 @@ public sealed class EmptyTerrainNoticeTests
 
     private static (ArmyHexSprite Army, LandUnit Unit) CreateLandArmy()
     {
-        ArmyHexSprite army = new(null!) { Holder = EngineFixture.Engine };
-        army.Army!.SetPlayer(null);
+        ArmyHexSprite army = new(null) { Holder = EngineFixture.Engine };
+        army.Army.SetPlayer(null);
         LandUnit unit = new(null) { Holder = EngineFixture.Engine };
         Assert.True(army.Army.AddUnit(unit));
         return (army, unit);

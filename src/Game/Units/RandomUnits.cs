@@ -17,7 +17,7 @@ internal static class RandomUnits
     {
         bool CanUse(Unit unit)
         {
-            bool condition = unit.UnitResource is not null;
+            bool condition = unit.UnitResourceOrNull is not null;
             if (condition)
             {
                 condition = types.Contains(unit.GetUnitType().ToFlag());

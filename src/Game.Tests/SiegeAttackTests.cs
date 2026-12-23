@@ -56,7 +56,7 @@ public sealed class SiegeAttackTests
         // One attacker round of the termination guard, as phase 0 counts it (BattleAI.EvalBattle).
         public void CountRound(int round) => Map.AI.CountSiegeRound(round);
 
-        public static void SetHitPoints(TacticalBattleUnit unit, int hitPoints) => ((FixedTroop)unit.Troop!).HitPointsValue = hitPoints;
+        public static void SetHitPoints(TacticalBattleUnit unit, int hitPoints) => ((FixedTroop)unit.Troop).HitPointsValue = hitPoints;
 
         public TacticalBattleUnit AddDefender(int hitPoints)
         {

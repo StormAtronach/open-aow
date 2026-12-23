@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Game;
 
@@ -10,7 +9,8 @@ namespace Aow.Engine.Storage;
 
 public sealed class TranslateTextStream(GameEngine engine) : TranslateVisit(engine)
 {
-    public IvDictionary FDictionary { get; internal set; }
+    // The creator sets the dictionary right after construction, before the stream visits an object.
+    public IvDictionary FDictionary { get; internal set; } = null!;
 
     // Army.PAS:5614
     public override void TranslateStrings(DelphiStringCollection lines)

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -41,7 +40,8 @@ public class GlobalEnchantmentSpellTokenEvent(CustomNode? owner) : SpellTokenEve
     {
         string reason = "";
         bool result = base.Validate(source);
-        return result && Enchantment.CanCast(source.Player, ref reason);
+        // The spell gives the event its enchantment, or the load reads it.
+        return result && Enchantment!.CanCast(source.Player, ref reason);
     }
 
     // GlobalEnchantmentSpells.pas:408

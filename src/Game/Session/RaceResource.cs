@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -25,7 +26,11 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     public new const int ClassId = 131_585;
     private CustomImageLibrary? _faceLibrary;
 
-    public CustomImageLibrary? ImageLibrary { get; private set; }
+    // The activation of the race links it and Dispose releases it. A race that names no library has
+    // none, and a reader that runs for one asks ImageLibraryOrNull.
+    [AllowNull]
+    public CustomImageLibrary ImageLibrary { get => field!; private set; }
+    public CustomImageLibrary? ImageLibraryOrNull => ImageLibrary;
 
     private string _imageLibraryName = "";
     private string _name = "";
@@ -108,7 +113,7 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     {
         _ = AddRef();
         LibraryImage? result = null;
-        if (ImageLibrary is not null)
+        if (ImageLibraryOrNull is not null)
         {
             int i = 0;
             while (i < ImageLibrary.Count && result is null)
@@ -144,7 +149,7 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     // PlayerC.PAS:1766
     public void LinkToImageLibrary()
     {
-        if (ImageLibrary is null)
+        if (ImageLibraryOrNull is null)
         {
             if (!IsEmpty(_imageLibraryName))
             {
@@ -159,7 +164,7 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     public void ReleaseImageLibrary()
     {
         // { Original leaves the face library linked when the city library is nil. }
-        if (ImageLibrary is not null)
+        if (ImageLibraryOrNull is not null)
         {
             if (!IsEmpty(_imageLibraryName))
             {
@@ -191,7 +196,7 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     {
         // PlayerC.PAS:1839 probes both slots with ImageExist and returns nil when both are empty.
         // City.pas:1914 draws the structure image in that case, and that later read records a miss.
-        CustomImageLibrary? library = ImageLibrary;
+        CustomImageLibrary? library = ImageLibraryOrNull;
         int index = terrain == 5 ? size + 60 - 1 : (terrain * 10) + 70 + (size - 1);
         LibraryImage? result = library.GetSafe(index);
         if (result is not null)

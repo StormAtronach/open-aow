@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using Aow.Formats.Tree;
 
@@ -44,8 +43,8 @@ public class EngineResource(CustomNode? owner) : EngineObject(owner)
     }
 
     // The caller names the user class ResourceUserClassId registers. Another class throws. A zero
-    // class id returns null, as CreateResourceUser does.
-    public T CreateResourceUser<T>() where T : EngineObject => (T)CreateResourceUser();
+    // class id has no user class, and a caller of this form has one.
+    public T CreateResourceUser<T>() where T : EngineObject => (T)CreateResourceUser()!;
 
     public CustomNode? ResourceList { get; private set; }
     public int EditId { get; set; }

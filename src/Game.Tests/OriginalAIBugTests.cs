@@ -266,7 +266,7 @@ public sealed class OriginalAIBugTests
         SetField(production, name: "_control", value: groupControl);
         SetRemainingStrength(production, strength: 1);
         using TestUnit unit = CreateUnit();
-        int rosterPriority = RosterTables.GetUnitIndexAIPriority(unit.UnitResource!.UnitResourceIndex(), player: groupControl.Group.Player, relation: groupControl.Group.IndependentRelation, engine: EngineFixture.Engine);
+        int rosterPriority = RosterTables.GetUnitIndexAIPriority(unit.UnitResource.UnitResourceIndex(), player: groupControl.Group.Player, relation: groupControl.Group.IndependentRelation, engine: EngineFixture.Engine);
         Assert.Equal(-1, actual: rosterPriority);
 
         int priority = production.UnitProductionPriority(unit);
@@ -612,7 +612,7 @@ public sealed class OriginalAIBugTests
 
     private static void AddBattleStrength(MapScope map, MapCoordinate location, int strength)
     {
-        MapField field = map.Map.MapContainer!.GetFieldMapCoordinate(location);
+        MapField field = map.Map.MapContainer.GetFieldMapCoordinate(location);
         _ = field.AddHexSprite(new BattleStrengthSprite(strength) { Holder = EngineFixture.Engine }, hexNumber: 0);
         field.FieldFlags |= MapField.BattleFieldInfoFlag;
     }
@@ -783,7 +783,7 @@ public sealed class OriginalAIBugTests
 
             _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
             communication.Release();
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+            Map.TokenManager.Initialize(Map.PlayerCommunicator);
         }
 
         public StrategicMap Map { get; }

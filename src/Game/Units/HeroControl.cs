@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
@@ -34,7 +33,7 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
     internal HeroList Heroes => _heroes;
 
     // The stored hero order of a load. ApplyStoredLoad writes it after activation.
-    private int[] _pendingHeroOrder;
+    private int[]? _pendingHeroOrder;
 
     // Hero.PAS:2421
     public override void Dispose()
@@ -52,7 +51,7 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
             }
         }
 
-        _heroes?.Dispose();
+        _heroes.Dispose();
         HeroChanged = null;
         Changed = null;
         base.Dispose();
@@ -84,7 +83,7 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
     /// <summary>Moves the stored hero ids to the front. An absent list leaves the live order.</summary>
     internal void ApplyStoredLoad()
     {
-        int[] order = _pendingHeroOrder;
+        int[]? order = _pendingHeroOrder;
         _pendingHeroOrder = null;
         if (order is null)
         {
@@ -175,7 +174,7 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
     internal EngineObject? GetRawChild(int index) => _heroes.GetChild(index);
 
     // Hero.PAS:2464
-    public Hero FindId(int id) => _heroes.FindHero(id);
+    public Hero? FindId(int id) => _heroes.FindHero(id);
 
     // Hero.PAS:2467
     public int IndexOf(Hero hero) => _heroes.IndexOfChild(hero);
@@ -195,7 +194,7 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
             {
                 if (hero.Owner is null)
                 {
-                    hero?.Dispose();
+                    hero.Dispose();
                 }
                 else
                 {

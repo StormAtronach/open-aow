@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using System.Collections;
 
@@ -69,7 +68,7 @@ public abstract class CustomNode : EngineObject, IOwner
     }
 
     // Engine.pas:2648
-    public override void Assign(EngineObject? source, GameEngine? engine)
+    public override void Assign(EngineObject source, GameEngine? engine)
     {
         Clear();
         base.Assign(source, engine);
@@ -184,16 +183,17 @@ public abstract class CustomNode : EngineObject, IOwner
     public virtual EngineObject? FindChild(int classId) => ((IOwner)this).Children.OfType<EngineObject>().FirstOrDefault(child => child.EngineClass.ClassId == classId);
 
     // The class id selects the child. A child of another class throws, the same way the call site did.
-    public T FindChild<T>(int classId) where T : EngineObject => (T)FindChild(classId);
+    public T? FindChild<T>(int classId) where T : EngineObject => (T?)FindChild(classId);
 
     // Engine.pas:2744. Owner is a field read. The class id caches on the children the loop would cache.
     public virtual EngineObject? FindOwnedChild(int classId) => ((IOwner)this).Children.OfType<EngineObject>().FirstOrDefault(child => child.Owner == this && classId == child.EngineClass.ClassId);
 
     // The class id selects the child. A child of another class throws, the same way the call site did.
-    public T FindOwnedChild<T>(int classId) where T : EngineObject => (T)FindOwnedChild(classId);
+    public T? FindOwnedChild<T>(int classId) where T : EngineObject => (T?)FindOwnedChild(classId);
 
     // The index selects the child. A child of another class throws, the same way the call site did.
-    public T GetChild<T>(int index) where T : EngineObject => (T)GetChild(index);
+    // The slot is a filled one. A reader of a list with empty slots reads GetChild and tests it.
+    public T GetChild<T>(int index) where T : EngineObject => (T)GetChild(index)!;
 
     // Engine.pas:2762
     public virtual int FindChildIndex(EngineObject? child)

@@ -336,7 +336,7 @@ public sealed class FileDialogPreviewErrorTests
         map.FileName = "blocked.asg";
         string written = FileBoundary.WriteName(map.FileName);
         _ = Directory.CreateDirectory(Path.Combine(run.User, "Save", written));
-        MessageEventLog yes = new(null!, holder: map);
+        MessageEventLog yes = new(null, holder: map);
         _ = yes.Yes();
         Exception? error = Record.Exception(() => map.PlayerControl.SaveGameOnExitCallback(yes));
         Assert.Null(error);
@@ -352,7 +352,7 @@ public sealed class FileDialogPreviewErrorTests
             lastExited = exited;
         });
         Assert.Equal(1, calls);
-        MessageEventLog cancel = new(null!, holder: map);
+        MessageEventLog cancel = new(null, holder: map);
         _ = cancel.Cancel();
         map.PlayerControl.SaveGameOnExitCallback(cancel);
         Assert.True(stillModified && calls == 2, userMessage: $"modified={stillModified} calls={calls} exited={lastExited}");
@@ -562,7 +562,7 @@ public sealed class FileDialogPreviewErrorTests
     {
         using DialogRun run = new();
         LoadOwnScenario(run);
-        StrategicMap map = EngineFixture.Engine.StrategicMap!;
+        StrategicMap map = EngineFixture.Engine.StrategicMap;
         SetCampaign(EngineFixture.Engine, campaign: null);
         map.SeatedPlayer = PlayerId.Independent;
         map.FileName = "ab:c";
@@ -578,7 +578,7 @@ public sealed class FileDialogPreviewErrorTests
     {
         using DialogRun run = new();
         LoadOwnScenario(run);
-        StrategicMap map = EngineFixture.Engine.StrategicMap!;
+        StrategicMap map = EngineFixture.Engine.StrategicMap;
         SetCampaign(EngineFixture.Engine, campaign: null);
         map.FileName = "ok.asg";
         map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
@@ -592,7 +592,7 @@ public sealed class FileDialogPreviewErrorTests
             throw new InvalidOperationException("continuation");
         });
         Assert.Equal(0, calls);
-        MessageEventLog yes = new(null!, holder: map);
+        MessageEventLog yes = new(null, holder: map);
         _ = yes.Yes();
         Exception? error = Record.Exception(() => map.PlayerControl.SaveGameOnExitCallback(yes));
         bool warned = warnings.Exists(text => text.Contains("Could not save", comparisonType: StringComparison.Ordinal));
@@ -1849,7 +1849,7 @@ public sealed class FileDialogPreviewErrorTests
         using DialogRun run = new();
         LoadOwnScenario(run);
         SetCampaign(EngineFixture.Engine, campaign: null);
-        StrategicMap map = EngineFixture.Engine.StrategicMap!;
+        StrategicMap map = EngineFixture.Engine.StrategicMap;
         map.SetModified();
         string path = PostmortemSave.Write(EngineFixture.Engine);
         Assert.True(map.Status.Contains(HexSpriteMapStatuses.Modified));

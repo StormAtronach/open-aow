@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -58,7 +57,7 @@ public class TownQuake : CityTargetSpell
                     TriggerArmyDamage(source, army: armies[i]);
                 }
 
-                armies?.Dispose();
+                armies.Dispose();
                 CastingDone(source, mana: eventValue.EventMana);
                 return false;
             }
@@ -70,7 +69,7 @@ public class TownQuake : CityTargetSpell
     }
 
     // CitySpells.pas:812
-    public override bool ValidTargetCity(Troop source, City? targetCity)
+    public override bool ValidTargetCity(Troop source, City targetCity)
     {
         bool result = base.ValidTargetCity(source, targetCity);
         return result && !targetCity.Enchantments.Contains(CityEnchantmentIds.AntiMagicShell);

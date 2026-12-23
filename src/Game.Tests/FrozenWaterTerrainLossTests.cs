@@ -47,7 +47,7 @@ public sealed class FrozenWaterTerrainLossTests
             field.UpdateTerrain();
             Assert.Equal(TerrainType.Ice, field.Terrain);
 
-            FrozenWaterHexSprite ice = new(null!) { Holder = EngineFixture.Engine };
+            FrozenWaterHexSprite ice = new(null) { Holder = EngineFixture.Engine };
             Assert.True(map.PlaceHex(ice, hexX: 1, hexY: 1, L: 0));
             Assert.NotNull(field.FindOwnedHexSprite(typeof(FrozenWaterHexSprite)));
 
