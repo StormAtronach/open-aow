@@ -254,15 +254,15 @@ public sealed class PhysicalFileSystem : IFileSystem
     // /var stays the path the caller gave.
     private string Resolve(string full)
     {
-        string current = Path.GetPathRoot(full)!;
-        foreach (string part in full[current.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
+        string currentPath = Path.GetPathRoot(full)!;
+        foreach (string part in full[currentPath.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries))
         {
             string? stored = null;
-            if (Directory.Exists(current))
+            if (Directory.Exists(currentPath))
             {
                 try
                 {
-                    stored = ListedName(part, names: Directory.EnumerateFileSystemEntries(current).Select(Path.GetFileName));
+                    stored = ListedName(part, names: Directory.EnumerateFileSystemEntries(currentPath).Select(Path.GetFileName));
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException or OverflowException)
                 {
@@ -271,10 +271,10 @@ public sealed class PhysicalFileSystem : IFileSystem
                 }
             }
 
-            current = Path.Combine(current, stored ?? part);
+            currentPath = Path.Combine(currentPath, stored ?? part);
         }
 
-        return current;
+        return currentPath;
     }
 
     // The canonical spelling of one path. Existing ancestors that are links are
@@ -327,14 +327,14 @@ public sealed class PhysicalFileSystem : IFileSystem
     private static string Walk(string full, bool followFinalLink, string origin, int steps)
     {
         string root = Path.GetPathRoot(full) ?? "";
-        string current = root;
+        string currentPath = root;
         string[] parts = full.Length <= root.Length
             ? []
             : full[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
         for (int i = 0; i < parts.Length; i++)
         {
-            current = Path.Combine(current, ListPart(current, part: parts[i]));
-            string? link = LinkText(current);
+            currentPath = Path.Combine(currentPath, ListPart(currentPath, part: parts[i]));
+            string? link = LinkText(currentPath);
             if (link is null)
             {
                 continue;
@@ -345,7 +345,7 @@ public sealed class PhysicalFileSystem : IFileSystem
                 break;
             }
 
-            string parent = Path.GetDirectoryName(current) ?? current;
+            string parent = Path.GetDirectoryName(currentPath) ?? currentPath;
             string target = Path.IsPathFullyQualified(link) ? link : Path.GetFullPath(link, basePath: parent);
             // A missing target stays the link path when the caller asked for
             // ancestors only. The link remains in the path for the layer to refuse.
@@ -364,7 +364,7 @@ public sealed class PhysicalFileSystem : IFileSystem
             return Walk(Path.GetFullPath(target), followFinalLink: followFinalLink, origin: origin, steps: steps);
         }
 
-        return current.Length <= root.Length ? current : current.TrimEnd(Path.DirectorySeparatorChar);
+        return currentPath.Length <= root.Length ? currentPath : currentPath.TrimEnd(Path.DirectorySeparatorChar);
     }
 
     private static string ListPart(string directory, string part)
@@ -430,30 +430,30 @@ public sealed class PhysicalFileSystem : IFileSystem
         string secondStored)
     {
         string root = Path.GetPathRoot(full) ?? "";
-        string current = root;
+        string currentPath = root;
         string[] parts = full.Length <= root.Length
             ? []
             : full[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
         for (int i = 0; i < parts.Length; i++)
         {
-            current = Path.Combine(current, ListPart(current, part: parts[i]));
-            if (SameCanonical(current, firstCanonical))
+            currentPath = Path.Combine(currentPath, ListPart(currentPath, part: parts[i]));
+            if (SameCanonical(currentPath, firstCanonical))
             {
                 return AppendRest(firstStored, parts, start: i + 1);
             }
 
-            if (SameCanonical(current, secondCanonical))
+            if (SameCanonical(currentPath, secondCanonical))
             {
                 return AppendRest(secondStored, parts, start: i + 1);
             }
 
-            string? link = LinkText(current);
+            string? link = LinkText(currentPath);
             if (link is null)
             {
                 continue;
             }
 
-            string parent = Path.GetDirectoryName(current) ?? current;
+            string parent = Path.GetDirectoryName(currentPath) ?? currentPath;
             string target = Path.IsPathFullyQualified(link) ? link : Path.GetFullPath(link, basePath: parent);
             steps = NextLinkStep(steps, origin);
 
@@ -499,23 +499,23 @@ public sealed class PhysicalFileSystem : IFileSystem
 
     private static string AppendRest(string stored, string[] parts, int start)
     {
-        string current = stored;
+        string currentPath = stored;
         for (int i = start; i < parts.Length; i++)
         {
-            if (StopsListing(current))
+            if (StopsListing(currentPath))
             {
                 for (int j = i; j < parts.Length; j++)
                 {
-                    current = Path.Combine(current, parts[j]);
+                    currentPath = Path.Combine(currentPath, parts[j]);
                 }
 
-                return current;
+                return currentPath;
             }
 
-            current = Path.Combine(current, ListPart(current, part: parts[i]));
+            currentPath = Path.Combine(currentPath, ListPart(currentPath, part: parts[i]));
         }
 
-        return current;
+        return currentPath;
     }
 
     // A link is not a directory to list. LinkTarget covers a symbolic link and
@@ -550,19 +550,19 @@ public sealed class PhysicalFileSystem : IFileSystem
 
         for (int i = 0; i < left.Length; i++)
         {
-            int one = left[i];
-            int other = right[i];
-            if (one is >= 'A' and <= 'Z')
+            int leftCode = left[i];
+            int rightCode = right[i];
+            if (leftCode is >= 'A' and <= 'Z')
             {
-                one += 32;
+                leftCode += 32;
             }
 
-            if (other is >= 'A' and <= 'Z')
+            if (rightCode is >= 'A' and <= 'Z')
             {
-                other += 32;
+                rightCode += 32;
             }
 
-            if (one != other)
+            if (leftCode != rightCode)
             {
                 return false;
             }
@@ -596,9 +596,9 @@ public sealed class PhysicalFileSystem : IFileSystem
             action();
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or OverflowException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or OverflowException)
         {
-            HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             return false;
         }
     }
@@ -626,9 +626,9 @@ public sealed class PhysicalFileSystem : IFileSystem
         {
             return (int)File.GetAttributes(full);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or OverflowException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or OverflowException)
         {
-            HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             return -1;
         }
     }
@@ -709,8 +709,8 @@ public sealed class PhysicalFileSystem : IFileSystem
         try
         {
             FileAttributes attribute = File.GetAttributes(path);
-            int size = (attribute & FileAttributes.Directory) != 0 ? 0 : unchecked((int)new FileInfo(path).Length);
-            entry = new(Path.GetFileName(path), Size: size, Attribute: (int)attribute, Modified: RtlFileTime.LastWriteTime(path));
+            int byteCount = (attribute & FileAttributes.Directory) != 0 ? 0 : unchecked((int)new FileInfo(path).Length);
+            entry = new(Path.GetFileName(path), Size: byteCount, Attribute: (int)attribute, Modified: RtlFileTime.LastWriteTime(path));
             return true;
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)

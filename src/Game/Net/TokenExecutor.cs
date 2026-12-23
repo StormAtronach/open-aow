@@ -115,7 +115,7 @@ public sealed class TokenExecutor : IDisposable
 
         InvariantChecks.BeginTokenEvent();
         ExecuteResult result = ExecuteResult.Done;
-        bool completed = false;
+        bool isCompleted = false;
         try
         {
             Executing = true;
@@ -157,13 +157,13 @@ public sealed class TokenExecutor : IDisposable
                 HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             }
 
-            completed = true;
+            isCompleted = true;
         }
         finally
         {
             // An event that finished is checked against the invariants (issue 404). An event that
             // runs on in the next frame, or one that another event executes, leaves its work half done.
-            InvariantChecks.EndTokenEvent(TokenManager?.Owner?.StrategicMap, tokenEvent: tokenEvent, result: result, shouldCheck: completed && result != ExecuteResult.Retry);
+            InvariantChecks.EndTokenEvent(TokenManager?.Owner?.StrategicMap, tokenEvent: tokenEvent, result: result, shouldCheck: isCompleted && result != ExecuteResult.Retry);
         }
 
         return result;
@@ -308,18 +308,18 @@ public sealed class TokenExecutor : IDisposable
     // { The next active token control after the current one; a wrap starts the next round }
     public void ActivateNextTokenControl()
     {
-        int n = 0;
+        int visitedCount = 0;
         while (true)
         {
             ActiveTokenControlIndex += 1;
-            n += 1;
+            visitedCount += 1;
             if (TokenControls.Count <= ActiveTokenControlIndex)
             {
                 ActiveTokenControlIndex = 0;
                 Round += 1;
             }
 
-            if (TokenControls[ActiveTokenControlIndex].Active || n > TokenControls.Count)
+            if (TokenControls[ActiveTokenControlIndex].Active || visitedCount > TokenControls.Count)
             {
                 break;
             }
@@ -352,8 +352,8 @@ public sealed class TokenExecutor : IDisposable
                 SystemEvents[0].TokenCounter = TokenCounter;
             }
 
-            ExecuteResult r = ExecuteTokenEvent(SystemEvents[0]);
-            if (r is ExecuteResult.Done or ExecuteResult.DoneHalt)
+            ExecuteResult result = ExecuteTokenEvent(SystemEvents[0]);
+            if (result is ExecuteResult.Done or ExecuteResult.DoneHalt)
             {
                 SystemEvents.Delete(0);
                 TokenCounter += 1;
@@ -391,18 +391,18 @@ public sealed class TokenExecutor : IDisposable
 
         if (ActiveTokenControl is not null && !ProcessSystemTokenEvents())
         {
-            int i = 0;
-            bool prefetched = true;
-            ExecuteResult r = ExecuteResult.Done;
-            while (_lockCount == 0 && prefetched && r == ExecuteResult.Done && i < TokenControls.Count)
+            int processedCount = 0;
+            bool isPrefetched = true;
+            ExecuteResult result = ExecuteResult.Done;
+            while (_lockCount == 0 && isPrefetched && result == ExecuteResult.Done && processedCount < TokenControls.Count)
             {
                 if (!State.Contains(TokenExecutorStates.Executing))
                 {
                     State |= TokenExecutorStates.Prefetching;
                     Events.Clear();
-                    prefetched = ActiveTokenControl.PrefetchTokenEvents(this);
+                    isPrefetched = ActiveTokenControl.PrefetchTokenEvents(this);
                     State &= ~TokenExecutorStates.Prefetching;
-                    if (prefetched)
+                    if (isPrefetched)
                     {
                         State |= TokenExecutorStates.Executing;
                         PrefetchTokenControl = ActiveTokenControl;
@@ -412,10 +412,10 @@ public sealed class TokenExecutor : IDisposable
 
                 if (State.Contains(TokenExecutorStates.Executing))
                 {
-                    while (r == ExecuteResult.Done && Events.Count != 0)
+                    while (result == ExecuteResult.Done && Events.Count != 0)
                     {
-                        r = ExecuteTokenEvent(Events[0]);
-                        if (r is ExecuteResult.Done or ExecuteResult.DoneHalt)
+                        result = ExecuteTokenEvent(Events[0]);
+                        if (result is ExecuteResult.Done or ExecuteResult.DoneHalt)
                         {
                             Events.Delete(0);
                             TokenCounter += 1;
@@ -436,7 +436,7 @@ public sealed class TokenExecutor : IDisposable
 
                         State &= ~TokenExecutorStates.TokenControlActivated;
                         PrefetchTokenControl = null;
-                        i += 1;
+                        processedCount += 1;
                     }
                 }
             }
@@ -462,5 +462,5 @@ public sealed class TokenExecutor : IDisposable
     public bool HoldTokenControl { get; set; }
     public bool Executing { get; private set; }
 
-    public delegate void GetSyncValueEvent(out int Value);
+    public delegate void GetSyncValueEvent(out int syncValue);
 }

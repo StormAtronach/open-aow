@@ -22,7 +22,7 @@ public sealed class SessionReview524Tests
             return valid;
         }
 
-        public override ExecuteResult Execute(TokenExecutor tokenEvent) => ExecuteResult.Done;
+        public override ExecuteResult Execute(TokenExecutor executor) => ExecuteResult.Done;
     }
 
     [InstalledManifestFact(playedSave: true)]

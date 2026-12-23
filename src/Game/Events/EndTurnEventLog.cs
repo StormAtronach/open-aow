@@ -14,6 +14,6 @@ public class EndTurnEventLog(CustomNode owner, EngineObject holder) : EventLog(o
     public override bool Visible => false;
 
     // EventLog.pas:756
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done) => false;
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done) => false;
 
 }

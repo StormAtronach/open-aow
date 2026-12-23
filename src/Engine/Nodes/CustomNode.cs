@@ -36,31 +36,31 @@ public abstract class CustomNode : EngineObject, IOwner
     {
         if (Count != 0)
         {
-            EngineObject? c;
+            EngineObject? child;
             for (int i = Count - 1; i >= 0; i--)
             {
-                c = Children[i];
-                if (c is not null && c.Owner == this)
+                child = Children[i];
+                if (child is not null && child.Owner == this)
                 {
-                    if (!c.GetControlStyle().Contains(EngineServices.Shared))
+                    if (!child.GetControlStyle().Contains(EngineServices.Shared))
                     {
-                        c.Dispose();
+                        child.Dispose();
                     }
                     else
                     {
-                        c.Clear();
+                        child.Clear();
                     }
                 }
             }
 
             for (int i = Count - 1; i >= 0; i--)
             {
-                c = Children[i];
-                if (c is not null)
+                child = Children[i];
+                if (child is not null)
                 {
-                    if (!(c.Owner == this && c.GetControlStyle().Contains(EngineServices.Shared)))
+                    if (!(child.Owner == this && child.GetControlStyle().Contains(EngineServices.Shared)))
                     {
-                        _ = RemoveChild(c);
+                        _ = RemoveChild(child);
                     }
                 }
             }
@@ -89,13 +89,13 @@ public abstract class CustomNode : EngineObject, IOwner
     // Engine.pas:2608
     public virtual void DestroyAllChildren()
     {
-        EngineObject? c;
+        EngineObject? child;
         for (int i = Count - 1; i >= 0; i--)
         {
-            c = Children[i];
-            if (c is not null && c.Owner == this)
+            child = Children[i];
+            if (child is not null && child.Owner == this)
             {
-                c.Dispose();
+                child.Dispose();
             }
         }
 
@@ -103,10 +103,10 @@ public abstract class CustomNode : EngineObject, IOwner
         {
             for (int i = Count - 1; i >= 0; i--)
             {
-                c = Children[i];
-                if (c is not null)
+                child = Children[i];
+                if (child is not null)
                 {
-                    _ = RemoveChild(c);
+                    _ = RemoveChild(child);
                 }
             }
         }
@@ -144,18 +144,18 @@ public abstract class CustomNode : EngineObject, IOwner
     // Engine.pas:2786
     public virtual int DestroyChildren(int classId)
     {
-        int n = 0;
+        int destroyedCount = 0;
         for (int i = Count - 1; i >= 0; i--)
         {
-            EngineObject? c = Children[i];
-            if (c is not null && c.EngineClass.ClassId == classId)
+            EngineObject? child = Children[i];
+            if (child is not null && child.EngineClass.ClassId == classId)
             {
-                c.Dispose();
-                n += 1;
+                child.Dispose();
+                destroyedCount += 1;
             }
         }
 
-        return n;
+        return destroyedCount;
     }
 
     // Engine.pas:2768. Children[i] reads GetChild. The walk is the original forward loop: the

@@ -145,9 +145,9 @@ internal static class PersistenceMeasurement
         return stream.Length;
     }
 
-    private static void Require(bool condition, string step)
+    private static void Require(bool isMet, string step)
     {
-        if (!condition)
+        if (!isMet)
         {
             throw new InvalidDataException($"{step} failed{(FileBoundary.LastFailure is { } refused ? $": {refused}" : "")}");
         }

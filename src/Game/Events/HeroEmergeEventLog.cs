@@ -40,13 +40,13 @@ public partial class HeroEmergeEventLog(CustomNode? owner, EngineObject holder) 
     public override string GetText() => _text;
 
     // Hero.PAS:254
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         HeroJoinEventLog? log = CreateHeroJoinEventLog();
         bool result = false;
         if (log is not null)
         {
-            RefCountedInitialization.HandOffAndRelease(log, handOff: () => result = log.Execute(mode, trigger, done));
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => result = log.Execute(immediate, trigger, done));
         }
         else
         {
@@ -74,16 +74,16 @@ public partial class HeroEmergeEventLog(CustomNode? owner, EngineObject holder) 
     // Hero.PAS:203
     public override void ViewLocation()
     {
-        Troop? u = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
-        if (u is not null)
+        Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
+        if (troop is not null)
         {
-            MapCoordinate coordinate17 = u.GetLocation();
-            int x = coordinate17.X;
-            int y = coordinate17.Y;
-            int l = coordinate17.MapLevel;
+            MapCoordinate location = troop.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
             if (x != -1)
             {
-                CenterViewTo(x, y, l);
+                CenterViewTo(x, y, mapLevel);
             }
         }
     }

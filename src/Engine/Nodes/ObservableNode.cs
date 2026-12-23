@@ -33,42 +33,42 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
     // Engine.pas:7220
     public override void Clear()
     {
-        int i = Count - 1;
-        EngineObject? c;
-        for (; i >= 0; i -= 1)
+        int index = Count - 1;
+        EngineObject? child;
+        for (; index >= 0; index -= 1)
         {
-            c = _children!.List[i];
-            if (c is not null && c.Owner == this)
+            child = _children!.List[index];
+            if (child is not null && child.Owner == this)
             {
-                if (!c.GetControlStyle().Contains(EngineServices.Shared))
+                if (!child.GetControlStyle().Contains(EngineServices.Shared))
                 {
-                    c.Dispose();
+                    child.Dispose();
                 }
                 else
                 {
-                    c.Clear();
+                    child.Clear();
                 }
             }
         }
 
-        i = Count - 1;
-        for (; i >= 0; i -= 1)
+        index = Count - 1;
+        for (; index >= 0; index -= 1)
         {
-            c = _children!.List[i];
-            if (c is not null)
+            child = _children!.List[index];
+            if (child is not null)
             {
-                if (!(c.Owner == this && c.GetControlStyle().Contains(EngineServices.Shared)))
+                if (!(child.Owner == this && child.GetControlStyle().Contains(EngineServices.Shared)))
                 {
-                    _ = RemoveChild(c);
+                    _ = RemoveChild(child);
                 }
             }
         }
 
-        i = _children!.Count - 1;
-        while (i >= 0 && _children!.List[i] is null)
+        index = _children!.Count - 1;
+        while (index >= 0 && _children!.List[index] is null)
         {
-            _children!.Delete(i);
-            i -= 1;
+            _children!.Delete(index);
+            index -= 1;
         }
 
         if (UpdateCount == 0)

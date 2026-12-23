@@ -33,9 +33,9 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // AoWAb.PAS:4345
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         EnchantmentList enchantments = new(null)
         {
             Holder = CreationHolder()
@@ -44,17 +44,17 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
         Troop? source = strategicMap.UnitControl.FindUnit(SourceId);
         Troop? target = strategicMap.UnitControl.FindUnit(TargetId);
         DispelMagicAbility ability = GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic);
-        bool success = source is not null && (byte)PlayerIdExtensions.ToOriginal(source.Player) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) && target is not null && (byte)PlayerIdExtensions.ToOriginal(target.Player) == (byte)PlayerIdExtensions.ToOriginal(TargetPlayer);
-        success = success && ability.GetEnabled(source!);
-        if (success)
+        bool hasSucceeded = source is not null && (byte)PlayerIdExtensions.ToOriginal(source.Player) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) && target is not null && (byte)PlayerIdExtensions.ToOriginal(target.Player) == (byte)PlayerIdExtensions.ToOriginal(TargetPlayer);
+        hasSucceeded = hasSucceeded && ability.GetEnabled(source!);
+        if (hasSucceeded)
         {
             // Success says here and below that the source and the target are there.
             target!.ListEnchantments(enchantments);
-            success = enchantments.GetCount() > 0;
+            hasSucceeded = enchantments.GetCount() > 0;
         }
 
         ExecuteResult result;
-        if (success)
+        if (hasSucceeded)
         {
             using Troop.OperationPin pin = target!.PinOperation();
             int count = 0;
@@ -84,21 +84,21 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
             }
 
             ability.SetEnabled(source, enabled: false);
-            MapCoordinate coordinate8 = target.GetLocation();
-            int x = coordinate8.X;
-            int y = coordinate8.Y;
-            int l = coordinate8.MapLevel;
-            _ = GetEngine().StrategicMap.ValidateObservation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(SourcePlayer)), x, y, l, radius: 0);
+            MapCoordinate location = target.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
+            _ = GetEngine().StrategicMap.ValidateObservation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(SourcePlayer)), x, y, mapLevel, radius: 0);
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-            if (engineStrategicMap.Visible(x, y, l, radius: 0))
+            if (engineStrategicMap.Visible(x, y, L: mapLevel, radius: 0))
             {
                 ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
                 animation.SetImageSequence(ability.ImageSequences.GetImageSequence(0));
-                _ = engineStrategicMap.PlaceHex(animation, x, y, l);
+                _ = engineStrategicMap.PlaceHex(animation, x, y, L: mapLevel);
             }
 
             StrategicMap toOriginalStrategicMap = GetEngine().StrategicMap;
-            if ((byte)PlayerIdExtensions.ToOriginal(toOriginalStrategicMap.SeatedPlayer) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) || toOriginalStrategicMap.Watching(x, y, l, radius: 0))
+            if ((byte)PlayerIdExtensions.ToOriginal(toOriginalStrategicMap.SeatedPlayer) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) || toOriginalStrategicMap.Watching(x, y, L: mapLevel, radius: 0))
             {
                 _ = ability.SfxLibrary.Play(0);
             }

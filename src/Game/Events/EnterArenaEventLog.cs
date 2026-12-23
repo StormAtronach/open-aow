@@ -41,58 +41,58 @@ public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) 
     }
 
     // Arena.pas:281
-    public void SetSelection(int value) => Selection = value & Trainable;
+    public void SetSelection(int selection) => Selection = selection & Trainable;
 
     // Arena.pas:284
     public bool Train(out string errorText)
     {
-        List<int> units = [];
-        for (int i = 0, last = UnitIds.Count - 1; i <= last; i++)
+        List<int> unitIds = [];
+        for (int index = 0, last = UnitIds.Count - 1; index <= last; index++)
         {
-            if (((1 << i) & Selection) != 0)
+            if (((1 << index) & Selection) != 0)
             {
-                units.Add(UnitIds[i]);
+                unitIds.Add(UnitIds[index]);
             }
         }
 
-        bool result = Arena.TrainUnits(GetEngine().StrategicMap.SeatedPlayer, units, out errorText);
+        bool result = Arena.TrainUnits(GetEngine().StrategicMap.SeatedPlayer, units: unitIds, out errorText);
         return result;
     }
 
     // Arena.pas:294
     public bool CanTrain(ref string errorText)
     {
-        List<int> units = [];
-        for (int i = 0, last = UnitIds.Count - 1; i <= last; i++)
+        List<int> unitIds = [];
+        for (int index = 0, last = UnitIds.Count - 1; index <= last; index++)
         {
-            if (((1 << i) & Selection) != 0)
+            if (((1 << index) & Selection) != 0)
             {
-                units.Add(UnitIds[i]);
+                unitIds.Add(UnitIds[index]);
             }
         }
 
-        bool result = Arena.CanTrainUnits(GetEngine().StrategicMap.SeatedPlayer, units, ref errorText);
+        bool result = Arena.CanTrainUnits(GetEngine().StrategicMap.SeatedPlayer, units: unitIds, ref errorText);
         return result;
     }
 
     // Arena.pas:304
     public string GetSelectionInfo()
     {
-        int total = 0;
-        for (int i = 0, last = UnitIds.Count - 1; i <= last; i++)
+        int totalCost = 0;
+        for (int index = 0, last = UnitIds.Count - 1; index <= last; index++)
         {
-            if (((1 << i) & Selection) != 0)
+            if (((1 << index) & Selection) != 0)
             {
-                int unitId = UnitIds[i];
+                int unitId = UnitIds[index];
                 Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
                 if (troop is not null)
                 {
-                    total += Arena.UnitTrainCost(troop);
+                    totalCost += Arena.UnitTrainCost(troop);
                 }
             }
         }
 
-        return total != 0 ? Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_totalCostFormat), args: [total.ToString(CultureInfo.InvariantCulture)]) : "";
+        return totalCost != 0 ? Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_totalCostFormat), args: [totalCost.ToString(CultureInfo.InvariantCulture)]) : "";
     }
 
     private static readonly string s_totalCostFormat = "Total Cost: %s";

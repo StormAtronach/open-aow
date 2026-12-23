@@ -81,26 +81,26 @@ public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceLis
     public void StartDayAfterChildren() => NewDay();
 
     // Ability.PAS:229
-    public int GetRelationValue(int race)
+    public int GetRelationValue(int raceIndex)
     {
-        int player = GetEngine().StrategicMap.Players.RaceToPlayer(race);
+        int playerNumber = GetEngine().StrategicMap.Players.RaceToPlayer(raceIndex);
         // A player without a stored relation reads the stored default, as TIntegerList.Get does.
         // A race outside the relation row (no row when the race index is outside 0 to 11) reads the stored default, as TByteList.Get does.
-        int result = player == -1 ? StatusToStatusValue((Status)DefaultRelations.ItemOrDefault(race, defaultValue: DefaultRelationsDefault)) : _playerRelations.ItemOrDefault(player - 1, defaultValue: _playerRelationsDefault);
+        int result = playerNumber == -1 ? StatusToStatusValue((Status)DefaultRelations.ItemOrDefault(raceIndex, defaultValue: DefaultRelationsDefault)) : _playerRelations.ItemOrDefault(playerNumber - 1, defaultValue: _playerRelationsDefault);
 
         return result + Owner.RelationOffset;
     }
 
     // Ability.PAS:239
-    public Status GetRelation(int race)
+    public Status GetRelation(int raceIndex)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        int player = strategicMap.Players.RaceToPlayer(race);
+        int playerNumber = strategicMap.Players.RaceToPlayer(raceIndex);
         // A player without a stored relation reads the stored default, as TIntegerList.Get does.
         // A race outside the relation row (no row when the race index is outside 0 to 11) reads the stored default, as TByteList.Get does.
-        return player == -1
-            ? StatusValueToStatus(StatusToStatusValue((Status)DefaultRelations.ItemOrDefault(race, defaultValue: DefaultRelationsDefault)) + strategicMap.Races.RelationOffset)
-            : StatusValueToStatus(_playerRelations.ItemOrDefault(player - 1, defaultValue: _playerRelationsDefault) + strategicMap.Races.RelationOffset);
+        return playerNumber == -1
+            ? StatusValueToStatus(StatusToStatusValue((Status)DefaultRelations.ItemOrDefault(raceIndex, defaultValue: DefaultRelationsDefault)) + strategicMap.Races.RelationOffset)
+            : StatusValueToStatus(_playerRelations.ItemOrDefault(playerNumber - 1, defaultValue: _playerRelationsDefault) + strategicMap.Races.RelationOffset);
     }
 
     // Ability.PAS:249
@@ -132,26 +132,26 @@ public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceLis
             {
                 for (int i = 0, last = _playerRelations.Count - 1; i <= last; i++)
                 {
-                    Player players = strategicMap.Players.GetPlayers(i + 1);
+                    Player player = strategicMap.Players.GetPlayers(i + 1);
                     // A player race outside the relation row (a race of -1, or no row) reads the stored default, as TByteList.Get does.
-                    int defaultValue = StatusToStatusValue((Status)DefaultRelations.ItemOrDefault(players.PlayerRace, defaultValue: DefaultRelationsDefault));
-                    if (_playerRelations[i] > defaultValue)
+                    int defaultRelationValue = StatusToStatusValue((Status)DefaultRelations.ItemOrDefault(player.PlayerRace, defaultValue: DefaultRelationsDefault));
+                    if (_playerRelations[i] > defaultRelationValue)
                     {
-                        int item = _playerRelations[i];
-                        _playerRelations[i] = item - 1;
-                        if (_playerRelations[i] < defaultValue)
+                        int relationValue = _playerRelations[i];
+                        _playerRelations[i] = relationValue - 1;
+                        if (_playerRelations[i] < defaultRelationValue)
                         {
-                            _playerRelations[i] = defaultValue;
+                            _playerRelations[i] = defaultRelationValue;
                         }
                     }
 
-                    if (_playerRelations[i] < defaultValue)
+                    if (_playerRelations[i] < defaultRelationValue)
                     {
-                        int item = _playerRelations[i];
-                        _playerRelations[i] = item + 1;
-                        if (_playerRelations[i] > defaultValue)
+                        int relationValue = _playerRelations[i];
+                        _playerRelations[i] = relationValue + 1;
+                        if (_playerRelations[i] > defaultRelationValue)
                         {
-                            _playerRelations[i] = defaultValue;
+                            _playerRelations[i] = defaultRelationValue;
                         }
                     }
                 }
@@ -164,7 +164,7 @@ public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceLis
     }
 
     // Ability.PAS:298
-    public Status GetDefaultRaceRelation(int race) => race >= 0 && race < DefaultRelations.Count ? (Status)DefaultRelations[race] : Status.Neutral;
+    public Status GetDefaultRaceRelation(int raceIndex) => raceIndex >= 0 && raceIndex < DefaultRelations.Count ? (Status)DefaultRelations[raceIndex] : Status.Neutral;
 
     // Ability.PAS:308
     public void ResetDefaultRaceRelations()
@@ -186,33 +186,33 @@ public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceLis
         StrategicMap strategicMap = GetEngine().StrategicMap;
         for (int i = 1, last = strategicMap.Players.GetCount() - 1; i <= last; i++)
         {
-            Player players = strategicMap.Players.GetPlayers(i);
+            Player player = strategicMap.Players.GetPlayers(i);
             // A player race outside the relation row (a race of -1, or no row) reads the stored default, as TByteList.Get does.
-            int statusToStatusValue = StatusToStatusValue((Status)DefaultRelations.ItemOrDefault(players.PlayerRace, defaultValue: DefaultRelationsDefault));
-            _playerRelations.Add(statusToStatusValue);
+            int relationValue = StatusToStatusValue((Status)DefaultRelations.ItemOrDefault(player.PlayerRace, defaultValue: DefaultRelationsDefault));
+            _playerRelations.Add(relationValue);
         }
     }
 
     // Ability.PAS:326
-    public void SetRace(int value)
+    public void SetRace(int raceIndex)
     {
-        RaceIndex = value;
+        RaceIndex = raceIndex;
         ResetDefaultRaceRelations();
     }
 
     // Ability.PAS:332
-    public void SetEnabled(bool value)
+    public void SetEnabled(bool enabled)
     {
-        if (value != Enabled)
+        if (enabled != Enabled)
         {
             GamePack gamePack = GetEngine().GamePack;
             if (gamePack.RaceResources.GetRaceResource(RaceIndex) is not null)
             {
-                _ = value
+                _ = enabled
                     ? gamePack.RaceResources.GetRaceResource(RaceIndex).AddRef()
                     : GetEngine().GamePack.RaceResources.GetRaceResource(RaceIndex).Release();
 
-                Enabled = value;
+                Enabled = enabled;
             }
         }
     }
@@ -240,19 +240,19 @@ public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceLis
         return 50;
     }
 
-    internal static Status StatusValueToStatus(int value)
+    internal static Status StatusValueToStatus(int statusValue)
     {
-        if (value <= 20)
+        if (statusValue <= 20)
         {
             return Status.Hostile;
         }
-        else if (value > 80)
+        else if (statusValue > 80)
         {
             return Status.Friendly;
         }
         else
         {
-            switch (value)
+            switch (statusValue)
             {
                 case 21:
                 case 22:

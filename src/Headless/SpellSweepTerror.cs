@@ -547,7 +547,7 @@ internal static partial class SpellSweep
             return null;
         }
 
-        byte combatPlayer = anchor is not null && anchor.CombatPlayer >= 0 ? (byte)anchor.CombatPlayer : party.PlayerIndex;
+        byte combatPlayerIndex = anchor is not null && anchor.CombatPlayer >= 0 ? (byte)anchor.CombatPlayer : party.PlayerIndex;
         Unit recruit = new(null) { Holder = Engine(map) };
         recruit.SetUnitResource(resource);
         using (recruit.PinOperation())
@@ -558,7 +558,7 @@ internal static partial class SpellSweep
                 side: (int)CombatSideIndex.Defender,
                 troop: recruit,
                 position: (byte)((party.Position << 4) + slot),
-                combatPlayerIndex: combatPlayer);
+                combatPlayerIndex: combatPlayerIndex);
             int hits = recruit.GetHits();
             if (hits is > 0 and <= 127 && recruit.GetHitPoints() < hits)
             {

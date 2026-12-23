@@ -17,7 +17,7 @@ public class ControlStyleNode : OwningNode
     public override ControlStyles GetControlStyle() => _controlStyle;
 
     // Engine.pas:8209
-    public void SetControlStyle(ControlStyles value) => _controlStyle = value;
+    public void SetControlStyle(ControlStyles controlStyle) => _controlStyle = controlStyle;
 
     // Engine.pas:8214
     public override void PersistFields(IPersister persister)

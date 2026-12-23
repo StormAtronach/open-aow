@@ -128,16 +128,16 @@ public abstract record DiplomaticProposal
     }
 
     // How the proposal moves the relation of Race to Player (Diplomacy.pas:527).
-    public virtual int RelationModifier(DiplomaticAction action, PlayerId? player, int race) => 0;
+    public virtual int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex) => 0;
 
     // Modifier, scaled by how Race regards the race of Other, or Modifier itself for Other's own race.
-    protected static int RaceModifier(PlayerId? other, int race, int modifier, GameEngine engine)
+    protected static int RaceModifier(PlayerId? other, int raceIndex, int modifier, GameEngine engine)
     {
         StrategicMap strategicMap = engine.StrategicMap;
-        if (strategicMap.Players.GetPlayers(other).PlayerRace != race)
+        if (strategicMap.Players.GetPlayers(other).PlayerRace != raceIndex)
         {
-            Player? players = strategicMap.Players.GetPlayers(other);
-            return Round((strategicMap.Races.GetRace(race).GetRelationValue(players.PlayerRace) - 50) * modifier * 0.01);
+            Player? otherPlayer = strategicMap.Players.GetPlayers(other);
+            return Round((strategicMap.Races.GetRace(raceIndex).GetRelationValue(otherPlayer.PlayerRace) - 50) * modifier * 0.01);
         }
 
         return modifier;
@@ -157,12 +157,12 @@ public abstract record DiplomaticProposal
     }
 
     // Announces the action to every player who knows both sides but Exclude, and shows it to Viewer.
-    protected static void Broadcast(DiplomaticAction action, int exclude, PlayerId? viewer)
+    protected static void Broadcast(DiplomaticAction action, int excludedPlayerNumber, PlayerId? viewer)
     {
         DiplomaticActionEventLog log = action.CreateEventLog();
         RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
         {
-            BroadcastDiplomaticEvent(log, exclude);
+            BroadcastDiplomaticEvent(log, excludedPlayerNumber);
             ShowTo(log, player: viewer);
         });
     }
@@ -222,17 +222,17 @@ public abstract record DiplomaticProposal
     internal static string AcceptedFormat { get; } = "%s accepted";
     internal static string IgnoredFormat { get; } = "%s ignored";
 
-    private static void BroadcastDiplomaticEvent(DiplomaticActionEventLog log, int exclude)
+    private static void BroadcastDiplomaticEvent(DiplomaticActionEventLog log, int excludedPlayerNumber)
     {
-        int i = 0;
-        for (int number = log.GetEngine().StrategicMap.Players.Count - 1; i <= number; i++)
+        int playerNumber = 0;
+        for (int lastPlayerNumber = log.GetEngine().StrategicMap.Players.Count - 1; playerNumber <= lastPlayerNumber; playerNumber++)
         {
             StrategicMap strategicMap = log.GetEngine().StrategicMap;
-            Player? players = strategicMap.Players.GetPlayers(i);
-            if (players.Status == PlayerStatus.Playing && i != exclude && (i == PlayerIdExtensions.ToOriginal(log.Action.Source) || i == PlayerIdExtensions.ToOriginal(log.Action.Target) || (strategicMap.Players.GetPlayers(i).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(log.Action.Source))) != -1 && strategicMap.Players.GetPlayers(i).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(log.Action.Target))) != -1)))
+            Player? player = strategicMap.Players.GetPlayers(playerNumber);
+            if (player.Status == PlayerStatus.Playing && playerNumber != excludedPlayerNumber && (playerNumber == PlayerIdExtensions.ToOriginal(log.Action.Source) || playerNumber == PlayerIdExtensions.ToOriginal(log.Action.Target) || (strategicMap.Players.GetPlayers(playerNumber).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(log.Action.Source))) != -1 && strategicMap.Players.GetPlayers(playerNumber).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(log.Action.Target))) != -1)))
             {
                 EventLog eventLog = log.Copy<EventLog>(log.GetEngine());
-                RefCountedInitialization.HandOffAndRelease(eventLog, handOff: () => players.EventLogbook.AddEvent(eventLog));
+                RefCountedInitialization.HandOffAndRelease(eventLog, handOff: () => player.EventLogbook.AddEvent(eventLog));
             }
         }
     }

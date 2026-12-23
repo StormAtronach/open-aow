@@ -12,11 +12,11 @@ public sealed class EngineObjectEditorList
     public EditorClass this[int index] => _list[index];
 
     // Engine.pas:8356
-    public void RegisterClass(EditorClass classValue)
+    public void RegisterClass(EditorClass editorClass)
     {
-        if (FindEditor(classValue.EditorClassId) is null)
+        if (FindEditor(editorClass.EditorClassId) is null)
         {
-            _list.Add(classValue);
+            _list.Add(editorClass);
         }
         else
         {

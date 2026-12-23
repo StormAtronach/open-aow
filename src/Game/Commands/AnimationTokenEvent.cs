@@ -24,14 +24,14 @@ public class AnimationTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Animation.pas:405
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        ExecuteResult result = base.Execute(tokenEvent);
+        ExecuteResult result = base.Execute(executor);
         if (_animation is not null)
         {
             if (_state == AnimationTokenEventState.Idle)
             {
-                if (_animation.PlaceTokenEvent(this, executor: tokenEvent))
+                if (_animation.PlaceTokenEvent(this, executor: executor))
                 {
                     _state = AnimationTokenEventState.Playing;
                 }
@@ -43,9 +43,9 @@ public class AnimationTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
             if (_state == AnimationTokenEventState.Playing)
             {
-                if (!_animation.ExecuteTokenEvent(this, executor: tokenEvent))
+                if (!_animation.ExecuteTokenEvent(this, executor: executor))
                 {
-                    _ = _animation.RemoveTokenEvent(this, executor: tokenEvent);
+                    _ = _animation.RemoveTokenEvent(this, executor: executor);
                     _state = AnimationTokenEventState.Done;
                 }
             }

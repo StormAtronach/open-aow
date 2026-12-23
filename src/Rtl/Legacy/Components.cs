@@ -65,14 +65,14 @@ public class Component : Persistent
     public int ComponentCount => children.Count;
 
     // CLASSES.PAS TComponent.GetComponent uses TList's range error.
-    public IndexedProperty<int, Component> Components => new(i =>
+    public IndexedProperty<int, Component> Components => new(index =>
     {
-        if (i < 0 || i >= children.Count)
+        if (index < 0 || index >= children.Count)
         {
-            DelphiListCore.Error("List index out of bounds (%d)", data: i);
+            DelphiListCore.Error("List index out of bounds (%d)", value: index);
         }
 
-        return children[i];
+        return children[index];
     });
 
     // CLASSES.PAS TComponent.SetName and ValidateRename.
@@ -86,8 +86,8 @@ public class Component : Persistent
                 return;
             }
 
-            static bool Letter(byte c) => c is (>= 65 and <= 90) or (>= 97 and <= 122) or 95;
-            if (value.Length > 0 && (!Letter(Cp1252.Byte(value[0])) || Cp1252.Encode(value).Skip(1).Any(c => !Letter(c) && c is not (>= 48 and <= 57))))
+            static bool Letter(byte code) => code is (>= 65 and <= 90) or (>= 97 and <= 122) or 95;
+            if (value.Length > 0 && (!Letter(Cp1252.Byte(value[0])) || Cp1252.Encode(value).Skip(1).Any(code => !Letter(code) && code is not (>= 48 and <= 57))))
             {
                 throw new ArgumentException($"''{value}'' is not a valid component name");
             }
@@ -116,11 +116,11 @@ public class Component : Persistent
                 return;
             }
 
-            int i = ComponentIndex, target = Math.Clamp(value, 0, Owner.children.Count - 1);
-            if (i >= 0 && i != target)
+            int currentIndex = ComponentIndex, targetIndex = Math.Clamp(value, 0, Owner.children.Count - 1);
+            if (currentIndex >= 0 && currentIndex != targetIndex)
             {
-                Owner.children.RemoveAt(i);
-                Owner.children.Insert(target, item: this);
+                Owner.children.RemoveAt(currentIndex);
+                Owner.children.Insert(targetIndex, item: this);
             }
         }
     }
@@ -149,7 +149,7 @@ public class Component : Persistent
     }
 
     // CLASSES.PAS TComponent.FindComponent.
-    public Component? FindComponent(string value) => value.Length == 0 ? null : children.FirstOrDefault(c => DelphiTextCompare.CompareText(c.Name, value) == 0);
+    public Component? FindComponent(string name) => name.Length == 0 ? null : children.FirstOrDefault(component => DelphiTextCompare.CompareText(component.Name, name) == 0);
 
     // CLASSES.PAS TComponent.FreeNotification establishes reciprocal notifications.
     public void FreeNotification(Component component)

@@ -12,14 +12,14 @@ public static class DelphiStreams
         {
             return Files.Open(name, mode: mode);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             if (mode == FileOpenMode.Create)
             {
                 throw new IOException($"Cannot create file {name}");
             }
 
-            if (e is FileNotFoundException or DirectoryNotFoundException)
+            if (error is FileNotFoundException or DirectoryNotFoundException)
             {
                 throw new FileNotFoundException($"Cannot open file {name}");
             }
@@ -107,10 +107,10 @@ public static class StreamExtensions
         byte[] buffer = new byte[Math.Min(count, 61440)];
         while (count != 0)
         {
-            int n = Math.Min(count, buffer.Length);
-            ReadBufferExact(source, buffer: buffer.AsSpan(0, length: n));
-            WriteBufferExact(stream, buffer: buffer.AsSpan(0, length: n));
-            count -= n;
+            int chunkLength = Math.Min(count, buffer.Length);
+            ReadBufferExact(source, buffer: buffer.AsSpan(0, length: chunkLength));
+            WriteBufferExact(stream, buffer: buffer.AsSpan(0, length: chunkLength));
+            count -= chunkLength;
         }
 
         return result;

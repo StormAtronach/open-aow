@@ -339,7 +339,7 @@ internal sealed class SegmentStateSnapshot
                 .Add(new JsonInteger(group.LeaderId)));
         }
 
-        JsonObject structuresObj = new();
+        JsonObject structuresObject = new();
         foreach ((int seat, List<int[]> structures) in StructuresBySeat)
         {
             JsonArray list = new();
@@ -348,13 +348,13 @@ internal sealed class SegmentStateSnapshot
                 _ = list.Add(IntArrayToJson(structures[i]));
             }
 
-            _ = structuresObj.Add(SeatKey(seat), list);
+            _ = structuresObject.Add(SeatKey(seat), list);
         }
 
-        JsonObject heroesObj = new();
+        JsonObject heroesObject = new();
         foreach ((int seat, int[] heroes) in HeroesBySeat)
         {
-            _ = heroesObj.Add(SeatKey(seat), IntArrayToJson(heroes));
+            _ = heroesObject.Add(SeatKey(seat), IntArrayToJson(heroes));
         }
 
         JsonArray detachedArray = new();
@@ -363,10 +363,10 @@ internal sealed class SegmentStateSnapshot
             _ = detachedArray.Add(IntArrayToJson(DetachedLeaders[i]));
         }
 
-        JsonObject enchantmentsObj = new();
+        JsonObject enchantmentsObject = new();
         foreach ((int seat, int[] enchantments) in EnchantmentsBySeat)
         {
-            _ = enchantmentsObj.Add(SeatKey(seat), IntArrayToJson(enchantments));
+            _ = enchantmentsObject.Add(SeatKey(seat), IntArrayToJson(enchantments));
         }
 
         JsonArray slotsArray = new();
@@ -377,38 +377,38 @@ internal sealed class SegmentStateSnapshot
 
         JsonArray unitControlArray = IntArrayToJson(UnitControlOrder);
 
-        JsonObject bitCountsObj = new();
+        JsonObject bitCountsObject = new();
         foreach ((int seat, int count) in AttackPlayersBitCounts)
         {
-            _ = bitCountsObj.Add(SeatKey(seat), new JsonInteger(count));
+            _ = bitCountsObject.Add(SeatKey(seat), new JsonInteger(count));
         }
 
-        JsonObject seatControlsObj = new();
+        JsonObject seatControlsObject = new();
         foreach ((int seat, SeatControlSnapshot control) in SeatControls)
         {
-            _ = seatControlsObj.Add(
+            _ = seatControlsObject.Add(
                 SeatKey(seat),
                 new JsonObject()
                     .Add("connectionMode", new JsonString(control.ConnectionMode))
                     .Add("hasSavingsBudget", new JsonBoolean(control.HasSavingsBudget)));
         }
 
-        JsonObject powerCountsObj = new();
+        JsonObject powerCountsObject = new();
         foreach ((int seat, int count) in PowerSourceCountsBySeat)
         {
-            _ = powerCountsObj.Add(SeatKey(seat), new JsonInteger(count));
+            _ = powerCountsObject.Add(SeatKey(seat), new JsonInteger(count));
         }
 
-        JsonObject armiesObj = new();
+        JsonObject armiesObject = new();
         foreach ((int seat, int[] armies) in ArmiesBySeat)
         {
-            _ = armiesObj.Add(SeatKey(seat), IntArrayToJson(armies));
+            _ = armiesObject.Add(SeatKey(seat), IntArrayToJson(armies));
         }
 
-        JsonObject aiGroupsObj = new();
+        JsonObject aiGroupsObject = new();
         foreach ((int seat, int[] groupsForSeat) in AIGroupsBySeat)
         {
-            _ = aiGroupsObj.Add(SeatKey(seat), IntArrayToJson(groupsForSeat));
+            _ = aiGroupsObject.Add(SeatKey(seat), IntArrayToJson(groupsForSeat));
         }
 
         JsonArray troopStatesArray = new();
@@ -417,19 +417,19 @@ internal sealed class SegmentStateSnapshot
             _ = troopStatesArray.Add(IntArrayToJson(TroopStates[index]));
         }
 
-        JsonObject budgetInputsObj = new();
+        JsonObject budgetInputsObject = new();
         foreach ((int seat, int[] inputs) in BudgetInputsBySeat)
         {
-            _ = budgetInputsObj.Add(SeatKey(seat), IntArrayToJson(inputs));
+            _ = budgetInputsObject.Add(SeatKey(seat), IntArrayToJson(inputs));
         }
 
-        JsonObject armyRelationsObj = new();
+        JsonObject armyRelationsObject = new();
         foreach ((int seat, int[] relations) in ArmyRelationsBySeat)
         {
-            _ = armyRelationsObj.Add(SeatKey(seat), IntArrayToJson(relations));
+            _ = armyRelationsObject.Add(SeatKey(seat), IntArrayToJson(relations));
         }
 
-        JsonObject productionStatesObj = new();
+        JsonObject productionStatesObject = new();
         foreach ((int seat, List<int[]> controls) in ProductionStatesBySeat)
         {
             JsonArray controlArray = new();
@@ -438,29 +438,29 @@ internal sealed class SegmentStateSnapshot
                 _ = controlArray.Add(IntArrayToJson(controls[index]));
             }
 
-            _ = productionStatesObj.Add(SeatKey(seat), controlArray);
+            _ = productionStatesObject.Add(SeatKey(seat), controlArray);
         }
 
         return new JsonObject()
             .Add("seatedPlayer", new JsonInteger(SeatedPlayer))
             .Add("viewRect", IntArrayToJson(ViewRect))
             .Add("groups", groupsArray)
-            .Add("structuresBySeat", structuresObj)
-            .Add("heroesBySeat", heroesObj)
+            .Add("structuresBySeat", structuresObject)
+            .Add("heroesBySeat", heroesObject)
             .Add("detachedLeaders", detachedArray)
-            .Add("enchantmentsBySeat", enchantmentsObj)
+            .Add("enchantmentsBySeat", enchantmentsObject)
             .Add("heroControlSlots", slotsArray)
             .Add("unitControlOrder", unitControlArray)
-            .Add("attackPlayersBitCounts", bitCountsObj)
-            .Add("seatControls", seatControlsObj)
+            .Add("attackPlayersBitCounts", bitCountsObject)
+            .Add("seatControls", seatControlsObject)
             .Add("fogNonZeroByLevel", IntArrayToJson(FogNonZeroByLevel))
-            .Add("powerSourceCountsBySeat", powerCountsObj)
-            .Add("armiesBySeat", armiesObj)
-            .Add("aiGroupsBySeat", aiGroupsObj)
+            .Add("powerSourceCountsBySeat", powerCountsObject)
+            .Add("armiesBySeat", armiesObject)
+            .Add("aiGroupsBySeat", aiGroupsObject)
             .Add("troopStates", troopStatesArray)
-            .Add("budgetInputsBySeat", budgetInputsObj)
-            .Add("productionStatesBySeat", productionStatesObj)
-            .Add("armyRelationsBySeat", armyRelationsObj);
+            .Add("budgetInputsBySeat", budgetInputsObject)
+            .Add("productionStatesBySeat", productionStatesObject)
+            .Add("armyRelationsBySeat", armyRelationsObject);
     }
 
     public object ToDiagnosticsObject()

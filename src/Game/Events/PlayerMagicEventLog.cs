@@ -61,7 +61,7 @@ public partial class PlayerMagicEventLog(CustomNode? owner, EngineObject holder)
     }
 
     // Spells.PAS:1874
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
     {
         bool show = Mode switch
         {
@@ -72,7 +72,7 @@ public partial class PlayerMagicEventLog(CustomNode? owner, EngineObject holder)
             EventMode.StartResearch => true,
             _ => false,
         };
-        return show && base.Execute(mode, trigger, done);
+        return show && base.Execute(immediate, trigger, done);
     }
 
     // Spells.PAS:1863

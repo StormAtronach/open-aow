@@ -45,11 +45,11 @@ public sealed class SdlSoundSystem : SoundSystem
     protected internal override SampleClass SampleClass() => Samples;
     protected internal override SampleDataClass SampleDataClass() => SampleData;
 
-    protected internal override bool Activate(in SoundSettings value)
+    protected internal override bool Activate(in SoundSettings settings)
     {
         s_active = this;
         Status = SoundSystemStatuses.Activated;
-        return SetSoundSettings(value);
+        return SetSoundSettings(settings);
     }
 
     protected internal override bool Deactivate()
@@ -67,9 +67,9 @@ public sealed class SdlSoundSystem : SoundSystem
         return true;
     }
 
-    public override bool SetSoundSettings(in SoundSettings value)
+    public override bool SetSoundSettings(in SoundSettings settings)
     {
-        if (value.SampleRate <= 0 || value.SampleVoices <= 0)
+        if (settings.SampleRate <= 0 || settings.SampleVoices <= 0)
         {
             return false;
         }
@@ -78,21 +78,21 @@ public sealed class SdlSoundSystem : SoundSystem
         _output = null;
         lock (Mixer.Sync)
         {
-            _settings = value;
-            Mixer.Rate = value.SampleRate;
-            Mixer.VoiceLimit = value.SampleVoices;
-            Mixer.MusicEnabled = value.MusicEnabled;
-            Mixer.SfxEnabled = value.SfxEnabled;
+            _settings = settings;
+            Mixer.Rate = settings.SampleRate;
+            Mixer.VoiceLimit = settings.SampleVoices;
+            Mixer.MusicEnabled = settings.MusicEnabled;
+            Mixer.SfxEnabled = settings.SfxEnabled;
         }
         if (s_useOutput)
         {
             try
             {
-                _output = new(Mixer, settings: value, s_muted);
+                _output = new(Mixer, settings: settings, s_muted);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException)
+            catch (Exception error) when (error is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException)
             {
-                HostLog.FallbackWithText(RtlHost.Logger, error: ex, text: "Audio output is silent", location: "SdlSoundSystem.SetSoundSettings");
+                HostLog.FallbackWithText(RtlHost.Logger, error: error, text: "Audio output is silent", location: "SdlSoundSystem.SetSoundSettings");
             }
         }
         return true;
@@ -102,12 +102,12 @@ public sealed class SdlSoundSystem : SoundSystem
     public override bool MusicEnabled => _settings.MusicEnabled;
     public override bool SfxEnabled => _settings.SfxEnabled;
 
-    public override bool SetMusicEnabled(bool value)
+    public override bool SetMusicEnabled(bool enabled)
     {
         lock (Mixer.Sync)
         {
-            _settings.MusicEnabled = Mixer.MusicEnabled = value;
-            if (!value)
+            _settings.MusicEnabled = Mixer.MusicEnabled = enabled;
+            if (!enabled)
             {
                 Mixer.ReplaceSong(null);
             }
@@ -115,24 +115,24 @@ public sealed class SdlSoundSystem : SoundSystem
         return true;
     }
 
-    public override bool SetSfxEnabled(bool value)
+    public override bool SetSfxEnabled(bool enabled)
     {
         lock (Mixer.Sync)
         {
-            _settings.SfxEnabled = Mixer.SfxEnabled = value;
+            _settings.SfxEnabled = Mixer.SfxEnabled = enabled;
         }
 
         return true;
     }
 
-    private static int Scale(int value) => (int)Math.Round(Math.Clamp(value, 0, 100) * 127.0 / 100);
-    public override bool SetMusicVolume(int value) => FadeMusicVolume(value, speed: 0);
+    private static int Scale(int percentage) => (int)Math.Round(Math.Clamp(percentage, 0, 100) * 127.0 / 100);
+    public override bool SetMusicVolume(int volume) => FadeMusicVolume(volume, speed: 0);
 
-    public override bool FadeMusicVolume(int value, int speed)
+    public override bool FadeMusicVolume(int volume, int speed)
     {
         lock (Mixer.Sync)
         {
-            _volume = Scale(value);
+            _volume = Scale(volume);
             if (State != SongState.WaitingForFadeIn)
             {
                 Mixer.MusicGain.Set(_volume, speed);
@@ -143,13 +143,13 @@ public sealed class SdlSoundSystem : SoundSystem
 
     public override int MusicVolume => (int)Math.Round(_volume * 100.0 / 127);
 
-    public override bool SetSfxVolume(int value) => FadeSfxVolume(value, speed: 0);
+    public override bool SetSfxVolume(int volume) => FadeSfxVolume(volume, speed: 0);
 
-    public override bool FadeSfxVolume(int value, int speed)
+    public override bool FadeSfxVolume(int volume, int speed)
     {
         lock (Mixer.Sync)
         {
-            Mixer.SfxGain.Set(Scale(value), speed);
+            Mixer.SfxGain.Set(Scale(volume), speed);
         }
 
         return true;
@@ -224,9 +224,9 @@ public sealed class SdlSoundSystem : SoundSystem
                 Mixer.MusicGain.Set(_volume, speed: newFadeIn);
                 return true;
             }
-            catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException)
+            catch (Exception error) when (error is IOException or ArgumentException or NotSupportedException)
             {
-                HostLog.FallbackWithText(RtlHost.Logger, error: ex, text: "Music is silent", location: "SdlSoundSystem.PlaySong");
+                HostLog.FallbackWithText(RtlHost.Logger, error: error, text: "Music is silent", location: "SdlSoundSystem.PlaySong");
                 return false;
             }
         }

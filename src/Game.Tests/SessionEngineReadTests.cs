@@ -97,7 +97,7 @@ public sealed class SessionEngineReadTests
         foreach (DiplomaticAction action in new[] { created, loaded, copied })
         {
             Assert.Same(EngineFixture.Engine, action.GetEngine());
-            Assert.Equal(-40, new BreakAlliance().RelationModifier(action, player: PlayerId.Player1, race: source.PlayerRace));
+            Assert.Equal(-40, new BreakAlliance().RelationModifier(action, player: PlayerId.Player1, raceIndex: source.PlayerRace));
             Assert.True(new OfferPeace().LapsesUnanswered(action));
             Assert.Equal(DiplomaticActionReaction.Reject, new OfferPeace().RejectReaction(action));
         }

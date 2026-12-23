@@ -77,8 +77,8 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
         if (executeCount == 80)
         {
             int selection = default;
-            ArmyHexSprite? army = default;
-            if (ArmyId is not null && ArmyId.RetrieveArmy(ref army, ref selection))
+            ArmyHexSprite? armyHexSprite = default;
+            if (ArmyId is not null && ArmyId.RetrieveArmy(ref armyHexSprite, ref selection))
             {
                 ArmyEventLog log = RefCountedInitialization.Run(
                     () => new ArmyEventLog(null, holder: CreationHolder()),
@@ -93,13 +93,13 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                     _ = log.ArmyMessages.Add(vortex);
                     log.ArmyIcon = 2;
                     // RetrieveArmy returned true, so it set the army.
-                    log.ArmyView.Setup(army!.Army, selection: 255);
-                    using (army.Army.BeginUpdate())
+                    log.ArmyView.Setup(armyHexSprite!.Army, selection: 255);
+                    using (armyHexSprite.Army.BeginUpdate())
                     {
-                        bool damaged = false;
-                        for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
+                        bool isDamaged = false;
+                        for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
                         {
-                            Troop? troopObject = army.Army.Units.GetUnit(i);
+                            Troop? troopObject = armyHexSprite.Army.Units.GetUnit(i);
                             int damage;
                             if (!troopObject.GetMoveTypes().Contains(MoveTypes.Flying))
                             {
@@ -114,7 +114,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                                 if (damage > 0)
                                 {
                                     troopObject.SetHitPoints((sbyte)(troopObject.GetHitPoints() - damage));
-                                    damaged = true;
+                                    isDamaged = true;
                                 }
                             }
                             else
@@ -126,15 +126,15 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                             log.DamageTypes.Add(7);
                         }
 
-                        if (damaged)
+                        if (isDamaged)
                         {
                             log.ValidateGameOver();
-                            EventLog.DistributeLocationEventLog(y: army.HexY, x: army.HexX, log: log, player: army.Army.Player, level: army.HexLevel, execute: true);
+                            EventLog.DistributeLocationEventLog(y: armyHexSprite.HexY, x: armyHexSprite.HexX, log: log, player: armyHexSprite.Army.Player, level: armyHexSprite.HexLevel, execute: true);
                         }
 
                         releaseLog();
-                        army.Army.Validate();
-                        army.Army.ValidateTerrain(terrainType: army.Owner.TerrainNumber, overlayType: army.Owner.OverlayType.ToOriginal(), source.Player);
+                        armyHexSprite.Army.Validate();
+                        armyHexSprite.Army.ValidateTerrain(terrainType: armyHexSprite.Owner.TerrainNumber, overlayType: armyHexSprite.Owner.OverlayType.ToOriginal(), source.Player);
                     }
                 });
             }
@@ -160,20 +160,20 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
             // The animation that calls this is the one that Process created.
             _angle = _angle + 20 + (_animation!.FrameCounter / 5);
             PresentationRandom.Seed = strategicMap.InitialRandomSeed;
-            for (int i = 0; i <= 200; i++)
+            for (int particleIndex = 0; particleIndex <= 200; particleIndex++)
             {
                 int direction = PresentationRandom.Draw(360);
-                if (animation.FrameCounter >= (200 - i) >>> 2 && animation.FrameCounter <= (i >>> 4) + 68)
+                if (animation.FrameCounter >= (200 - particleIndex) >>> 2 && animation.FrameCounter <= (particleIndex >>> 4) + 68)
                 {
                     // GlobalTargetSpells.pas:1965. AoWEPACK.dpl 0x557A1398 holds 25.0f (0x41C80000).
-                    int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 25) + 18;
+                    int radius = Round((double)((double)2.997 - Math.Log((double)(particleIndex * 19 * 0.005) + 1)) * 25) + 18;
                     int height = -16;
                     int xShift = 16;
                     double pi = Math.PI;
                     float angle = (float)((double)(-(direction + _angle) * pi) / 180);
                     int count = GetEngine().AnimationDetail == 0
                         ? 1
-                        : GetEngine().AnimationDetail == 1 ? (200 - i) >>> 5 : (200 - i) >>> 4;
+                        : GetEngine().AnimationDetail == 1 ? (200 - particleIndex) >>> 5 : (200 - particleIndex) >>> 4;
 
                     for (int j = count; j >= 0; j--)
                     {

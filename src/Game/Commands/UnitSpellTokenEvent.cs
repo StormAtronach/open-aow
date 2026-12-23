@@ -64,22 +64,22 @@ public class UnitSpellTokenEvent : SpellTokenEvent
     public override bool Validate(Hero source)
     {
         bool result = base.Validate(source);
-        MapCoordinate coordinate12 = source.GetLocation();
-        int x = coordinate12.X;
-        int y = coordinate12.Y;
-        _ = coordinate12.MapLevel;
-        int i = TargetUnitIds.Count;
-        while (result && i != 0)
+        MapCoordinate sourceLocation = source.GetLocation();
+        int x = sourceLocation.X;
+        int y = sourceLocation.Y;
+        _ = sourceLocation.MapLevel;
+        int index = TargetUnitIds.Count;
+        while (result && index != 0)
         {
-            i -= 1;
-            int item = TargetUnitIds[i];
-            Troop? target = GetEngine().StrategicMap.UnitControl.FindUnit(item);
+            index -= 1;
+            int unitId = TargetUnitIds[index];
+            Troop? target = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
             if (target is not null)
             {
-                MapCoordinate coordinate13 = target.GetLocation();
-                int targetX = coordinate13.X;
-                int targetY = coordinate13.Y;
-                _ = coordinate13.MapLevel;
+                MapCoordinate targetLocation = target.GetLocation();
+                int targetX = targetLocation.X;
+                int targetY = targetLocation.Y;
+                _ = targetLocation.MapLevel;
                 result = target.GetHitPoints() != 0 && (byte)PlayerIdExtensions.ToOriginal(target.Player) == (byte)PlayerIdExtensions.ToOriginal(TargetPlayer);
                 if (result)
                 {
@@ -107,11 +107,11 @@ public class UnitSpellTokenEvent : SpellTokenEvent
         _ = base.Process(source, executeCount);
         if (_targetUnits.GetCount() != 0)
         {
-            MapCoordinate coordinate14 = _targetUnits.GetUnit(0).GetLocation();
-            int x = coordinate14.X;
-            int y = coordinate14.Y;
-            int l = coordinate14.MapLevel;
-            GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].PlayDefaultCastEffects(source.Player, x, y, layer: l.TruncateToSByte());
+            MapCoordinate location = _targetUnits.GetUnit(0).GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
+            GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].PlayDefaultCastEffects(source.Player, x, y, layer: mapLevel.TruncateToSByte());
             for (int i = 0, last = _targetUnits.GetCount() - 1; i <= last; i++)
             {
                 Troop? target = _targetUnits.GetUnit(i);

@@ -67,21 +67,21 @@ public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.Day == 0 && !strategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            for (int i = 1, last = strategicMap.Players.Count - 1; i <= last; i++)
+            for (int playerNumber = 1, last = strategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
             {
                 // { The loop index supplies the player. }
-                DiplomaticRelation diplomaticRelation = GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)i));
-                GetHistory(PlayerId.FromOriginal((sbyte)i)).Add(diplomaticRelation, day: 0);
+                DiplomaticRelation diplomaticRelation = GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)playerNumber));
+                GetHistory(PlayerId.FromOriginal((sbyte)playerNumber)).Add(diplomaticRelation, day: 0);
             }
         }
         else
         {
             if (Player.LegacyRelations.Count != 0)
             {
-                for (int i = 1, last = strategicMap.Players.Count - 1; i <= last; i++)
+                for (int playerNumber = 1, last = strategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
                 {
-                    DiplomaticRelation diplomaticRelation = GetLegacyRelation(i);
-                    GetHistory(PlayerId.FromOriginal((sbyte)i)).Add(diplomaticRelation, day: 0);
+                    DiplomaticRelation diplomaticRelation = GetLegacyRelation(playerNumber);
+                    GetHistory(PlayerId.FromOriginal((sbyte)playerNumber)).Add(diplomaticRelation, day: 0);
                 }
 
                 Player.LegacyRelations.Clear();

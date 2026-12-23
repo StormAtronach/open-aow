@@ -1002,9 +1002,9 @@ public sealed class TokenEventFailureTests
 
     private sealed class ThrowingToken() : TokenEvent(null!)
     {
-        public override ExecuteResult Execute(TokenExecutor tokenEvent)
+        public override ExecuteResult Execute(TokenExecutor executor)
         {
-            _ = tokenEvent;
+            _ = executor;
             throw new InvalidOperationException("token failed");
         }
     }

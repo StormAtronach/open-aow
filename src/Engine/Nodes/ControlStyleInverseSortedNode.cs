@@ -16,5 +16,5 @@ public class ControlStyleInverseSortedNode : InverseSortedNode
     public override ControlStyles GetControlStyle() => _controlStyle;
 
     // Engine.pas:1705
-    public void SetControlStyle(ControlStyles value) => _controlStyle = value;
+    public void SetControlStyle(ControlStyles controlStyle) => _controlStyle = controlStyle;
 }

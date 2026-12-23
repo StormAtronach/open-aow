@@ -17,20 +17,20 @@ public sealed class TokenControl : IDisposable
     {
         if (tokenEvent.TokenCounter != -1)
         {
-            int i = 0;
-            while (i != Events.Count && Events[i].TokenCounter < tokenEvent.TokenCounter)
+            int index = 0;
+            while (index != Events.Count && Events[index].TokenCounter < tokenEvent.TokenCounter)
             {
-                i += 1;
+                index += 1;
             }
 
-            if (i < Events.Count)
+            if (index < Events.Count)
             {
-                if (Events[i].TokenCounter == tokenEvent.TokenCounter)
+                if (Events[index].TokenCounter == tokenEvent.TokenCounter)
                 {
                     throw new InvalidOperationException("Double TokenCounter defined");
                 }
 
-                Events.Insert(i, tokenEvent);
+                Events.Insert(index, tokenEvent);
             }
             else
             {
@@ -91,15 +91,15 @@ public sealed class TokenControl : IDisposable
         {
             if (Remote())
             {
-                int n = GetPrefetchableTokenEvents(executor);
-                if (n > 0)
+                int prefetchableCount = GetPrefetchableTokenEvents(executor);
+                if (prefetchableCount > 0)
                 {
-                    for (int i = 0; i <= n - 1; i++)
+                    for (int i = 0; i <= prefetchableCount - 1; i++)
                     {
                         executor.PrefetchTokenEvent(Events[i]);
                     }
 
-                    for (int i = n - 1; i >= 0; i--)
+                    for (int i = prefetchableCount - 1; i >= 0; i--)
                     {
                         Events.Delete(i);
                     }
@@ -213,17 +213,17 @@ public sealed class TokenControl : IDisposable
     {
         if (Remote())
         {
-            int i = 0;
-            bool inOrder = true;
-            bool passToken = false;
-            while (inOrder && !passToken && i < Events.Count)
+            int eventCount = 0;
+            bool isInOrder = true;
+            bool isPassToken = false;
+            while (isInOrder && !isPassToken && eventCount < Events.Count)
             {
-                inOrder = Events[i].TokenCounter == executor.TokenCounter + i;
-                passToken = Events[i].EngineClass.ClassId == NetworkSession.ClassIdPassTokenTokenEvent;
-                i += 1;
+                isInOrder = Events[eventCount].TokenCounter == executor.TokenCounter + eventCount;
+                isPassToken = Events[eventCount].EngineClass.ClassId == NetworkSession.ClassIdPassTokenTokenEvent;
+                eventCount += 1;
             }
 
-            return inOrder ? i : 0;
+            return isInOrder ? eventCount : 0;
         }
         else
         {

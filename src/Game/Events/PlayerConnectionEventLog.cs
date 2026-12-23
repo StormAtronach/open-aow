@@ -68,8 +68,8 @@ public class PlayerConnectionEventLog(CustomNode? owner, EngineObject holder) : 
                 Buttons = MessageEventLogButtons.YesNo;
                 if (_disconnectedPlayer is not null)
                 {
-                    string name2 = GetEngine().StrategicMap.Players.GetPlayers(_disconnectedPlayer).GetName();
-                    string formattedText = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_connectionLostFormat), arguments: [name2]);
+                    string disconnectedPlayerName = GetEngine().StrategicMap.Players.GetPlayers(_disconnectedPlayer).GetName();
+                    string formattedText = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_connectionLostFormat), arguments: [disconnectedPlayerName]);
                     Message.Text = formattedText;
                 }
                 else

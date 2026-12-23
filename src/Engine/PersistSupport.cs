@@ -31,7 +31,7 @@ public static class PersistSupport
 
     /// <summary>Reports load progress the way <c>Stream.ShowProgress</c> does: to the load's handler, when it has one.</summary>
     public static void ShowProgress(this IPersister persister, EngineObject sender, string message, int percent)
-        => persister.Progress()?.Invoke(sender, Message: message, Progression: percent);
+        => persister.Progress()?.Invoke(sender, message: message, progression: percent);
 
     /// <summary>
     /// A catalog record. The value moves through its I/O image, which maps it without loss and

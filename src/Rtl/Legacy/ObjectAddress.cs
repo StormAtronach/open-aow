@@ -40,5 +40,5 @@ public static class ObjectAddress
 
     // A multiplicative spread: the odd factor maps the sequence one to one onto 32 bits, and the
     // mask keeps the value non-negative for the modulo readers.
-    private static int Spread(int number) => unchecked((int)((uint)number * 0x9E37_79B1u)) & int.MaxValue;
+    private static int Spread(int sequence) => unchecked((int)((uint)sequence * 0x9E37_79B1u)) & int.MaxValue;
 }

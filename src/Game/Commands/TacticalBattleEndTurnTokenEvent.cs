@@ -18,9 +18,9 @@ public class TacticalBattleEndTurnTokenEvent(CustomNode? owner) : TokenEvent(own
     public new const int ClassId = 2_236_420;
 
     // CombatTE.pas:178
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         RandSeed = GetEngine().StrategicMap.Random(16777215);
         CombatMap combatMap = GetEngine().CombatMap;
         int turnIndex = combatMap.Combat.CombatData.TurnOrder.IndexOf((byte)combatMap.CurrentCombatPlayer);
@@ -38,16 +38,16 @@ public class TacticalBattleEndTurnTokenEvent(CustomNode? owner) : TokenEvent(own
             CombatMap getCountCombatMap = GetEngine().CombatMap;
             for (int i = 0, last = getCountCombatMap.Combat.CombatData.GetCount() - 1; i <= last; i++)
             {
-                bool condition = getCountCombatMap.Combat.CombatData.GetObjects(i) is not null and CombatUnit;
-                if (condition)
+                bool isOnTurn = getCountCombatMap.Combat.CombatData.GetObjects(i) is not null and CombatUnit;
+                if (isOnTurn)
                 {
                     CombatObject combatObject = getCountCombatMap.Combat.CombatData.GetObjects(i);
                     // An empty combat turn order wraps to index 0 and reads the stored default, as TByteList.Get does.
-                    int turnOrder = getCountCombatMap.Combat.CombatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: getCountCombatMap.Combat.CombatData.TurnOrderDefault);
-                    condition = combatObject.CombatPlayer == turnOrder;
+                    int combatPlayerIndex = getCountCombatMap.Combat.CombatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: getCountCombatMap.Combat.CombatData.TurnOrderDefault);
+                    isOnTurn = combatObject.CombatPlayer == combatPlayerIndex;
                 }
 
-                if (condition && getCountCombatMap.Combat.CombatData.GetObjects(i).GetEnabled())
+                if (isOnTurn && getCountCombatMap.Combat.CombatData.GetObjects(i).GetEnabled())
                 {
                     found = true;
                 }
@@ -56,8 +56,8 @@ public class TacticalBattleEndTurnTokenEvent(CustomNode? owner) : TokenEvent(own
 
         CombatMap newTurnCombatMap = GetEngine().CombatMap;
         // The same empty turn order reads the stored default again for NewTurn, as TByteList.Get does.
-        int turnOrder2 = newTurnCombatMap.Combat.CombatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: newTurnCombatMap.Combat.CombatData.TurnOrderDefault);
-        newTurnCombatMap.NewTurn((sbyte)turnOrder2);
+        int nextCombatPlayerIndex = newTurnCombatMap.Combat.CombatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: newTurnCombatMap.Combat.CombatData.TurnOrderDefault);
+        newTurnCombatMap.NewTurn((sbyte)nextCombatPlayerIndex);
         return ExecuteResult.Done;
     }
 }

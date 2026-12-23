@@ -104,12 +104,12 @@ public sealed class JsonReader
     {
         while (_position < _text.Length)
         {
-            char c = _text[_position];
-            if (c is ' ' or '\t' or '\r')
+            char character = _text[_position];
+            if (character is ' ' or '\t' or '\r')
             {
                 _position++;
             }
-            else if (c == '\n')
+            else if (character == '\n')
             {
                 _position++;
                 _line++;
@@ -139,9 +139,9 @@ public sealed class JsonReader
 
         TextSpan span = Here;
         CountNode(span);
-        char c = _text[_position];
+        char character = _text[_position];
         JsonValue value;
-        switch (c)
+        switch (character)
         {
             case '{':
                 value = ReadObject(depth + 1);
@@ -165,7 +165,7 @@ public sealed class JsonReader
                 value = new JsonNull();
                 break;
             default:
-                value = c is '-' or (>= '0' and <= '9') ? ReadNumber() : throw Error(Codes.Syntax, message: $"Unexpected character '{Printable(c)}'.");
+                value = character is '-' or (>= '0' and <= '9') ? ReadNumber() : throw Error(Codes.Syntax, message: $"Unexpected character '{Printable(character)}'.");
 
                 break;
         }
@@ -173,7 +173,7 @@ public sealed class JsonReader
         return value;
     }
 
-    private static string Printable(char c) => c < ' ' ? $"\\u{(int)c:x4}" : c.ToString();
+    private static string Printable(char character) => character < ' ' ? $"\\u{(int)character:x4}" : character.ToString();
 
     private void Expect(string word)
     {
@@ -237,14 +237,14 @@ public sealed class JsonReader
             }
 
             SkipWhitespace();
-            char c = Peek();
+            char character = Peek();
             _position++;
-            if (c == '}')
+            if (character == '}')
             {
                 return result;
             }
 
-            if (c != ',')
+            if (character != ',')
             {
                 _position--;
                 throw Error(Codes.Syntax, message: "',' or '}' is expected.");
@@ -278,14 +278,14 @@ public sealed class JsonReader
             }
 
             SkipWhitespace();
-            char c = Peek();
+            char character = Peek();
             _position++;
-            if (c == ']')
+            if (character == ']')
             {
                 return result;
             }
 
-            if (c != ',')
+            if (character != ',')
             {
                 _position--;
                 throw Error(Codes.Syntax, message: "',' or ']' is expected.");
@@ -305,23 +305,23 @@ public sealed class JsonReader
                 throw Error(Codes.Syntax, message: "The string is not closed.", span: start);
             }
 
-            char c = _text[_position];
-            if (c == '"')
+            char character = _text[_position];
+            if (character == '"')
             {
                 _position++;
                 break;
             }
-            if (c < ' ')
+            if (character < ' ')
             {
                 throw Error(Codes.Syntax, message: "A control character in a string is not escaped.");
             }
 
-            if (c == '\\')
+            if (character == '\\')
             {
                 _position++;
-                char e = Peek();
+                char escape = Peek();
                 _position++;
-                switch (e)
+                switch (escape)
                 {
                     case '"': _ = builder.Append('"'); break;
                     case '\\': _ = builder.Append('\\'); break;
@@ -347,7 +347,7 @@ public sealed class JsonReader
             }
             else
             {
-                _ = builder.Append(c);
+                _ = builder.Append(character);
                 _position++;
             }
             if (builder.Length > _limits.StringBytes)

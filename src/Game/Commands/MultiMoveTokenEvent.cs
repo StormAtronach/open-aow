@@ -48,42 +48,42 @@ public class MultiMoveTokenEvent : TokenEvent
     }
 
     // MoveT.PAS:3309
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
         TokenEventList events = Events;
-        bool valid;
-        int i;
-        if (tokenEvent.ExecuteCount == 0)
+        bool isValid;
+        int index;
+        if (executor.ExecuteCount == 0)
         {
-            i = events.Count;
-            valid = true;
-            while (i != 0)
+            index = events.Count;
+            isValid = true;
+            while (index != 0)
             {
-                i -= 1;
+                index -= 1;
                 // Port mode combines every result. The original retains the first event's result
                 // (deviations.md section 108).
-                valid = GateSwitches.EmulateOriginalBugs ? events[i].Validate() : valid & events[i].Validate();
+                isValid = GateSwitches.EmulateOriginalBugs ? events[index].Validate() : isValid & events[index].Validate();
             }
 
-            tokenEvent.ReportValidated(this, isValid: valid);
+            executor.ReportValidated(this, isValid: isValid);
         }
         else
         {
-            valid = true;
+            isValid = true;
         }
 
         ExecuteResult moveResult;
-        if (valid)
+        if (isValid)
         {
             if (Simultaneous)
             {
-                i = events.Count - 1;
-                for (; i >= 0; i -= 1)
+                index = events.Count - 1;
+                for (; index >= 0; index -= 1)
                 {
-                    moveResult = events[i].Execute(tokenEvent);
+                    moveResult = events[index].Execute(executor);
                     if (moveResult is ExecuteResult.Done or ExecuteResult.DoneHalt)
                     {
-                        events.Delete(i);
+                        events.Delete(index);
                     }
                 }
             }
@@ -92,7 +92,7 @@ public class MultiMoveTokenEvent : TokenEvent
                 moveResult = ExecuteResult.Done;
                 while (moveResult is ExecuteResult.Done or ExecuteResult.DoneHalt && Events.Count > 0)
                 {
-                    moveResult = events[0].Execute(tokenEvent);
+                    moveResult = events[0].Execute(executor);
                     if (moveResult is ExecuteResult.Done or ExecuteResult.DoneHalt)
                     {
                         events.Delete(0);
@@ -101,7 +101,7 @@ public class MultiMoveTokenEvent : TokenEvent
             }
         }
 
-        moveResult = !valid || Events.Count == 0 ? ExecuteResult.Done : ExecuteResult.Retry;
+        moveResult = !isValid || Events.Count == 0 ? ExecuteResult.Done : ExecuteResult.Retry;
 
         return moveResult;
     }

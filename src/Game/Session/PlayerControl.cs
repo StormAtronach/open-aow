@@ -59,9 +59,9 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         strategicMap.Day += 1;
         strategicMap.Players.BeginUpdate();
         strategicMap.LockRelationsChanged();
-        for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            EventLogbook logControl = null;
+            EventLogbook logbook = null;
             TextEventLog log = RefCountedInitialization.Run(
                 () => new NewDayEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -73,10 +73,10 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                         string formatDaysLeftString = DurationText.FormatDaysLeftString(GetEngine(), days: engineStrategicMap.DayLimit - engineStrategicMap.Day);
                         built.Text = $"{built.Text} ({formatDaysLeftString})";
                     }
-                    built.Player = PlayerId.FromOriginal((sbyte)i);
-                    logControl = GetEngine().StrategicMap.Players.GetPlayers(i).EventLogbook;
+                    built.Player = PlayerId.FromOriginal((sbyte)playerNumber);
+                    logbook = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).EventLogbook;
                 });
-            RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook.AddEvent(log));
         }
 
         StrategicMap generateNewTurnOrderStrategicMap = GetEngine().StrategicMap;
@@ -133,9 +133,9 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             RefCountedInitialization.HandOffAndRelease(messageLog, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(messageLog, immediate: false, done: null));
             StrategicMap gameOverStrategicMap = GetEngine().StrategicMap;
             gameOverStrategicMap.GameOver(gameOverStrategicMap.SeatedPlayer, status: GameOverStatus.Lost);
-            for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+            for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
             {
-                GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Lost);
+                GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal((sbyte)playerNumber), status: GameOverStatus.Lost);
             }
         }
 
@@ -165,17 +165,17 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                 strategicMap.Players.GetPlayers(player).RefreshCropIncome();
             }
 
-            Player? players = strategicMap.Players.GetPlayers(player);
-            Player? fPlayersPlayers = strategicMap.Players.GetPlayers(player);
+            Player? turnPlayer = strategicMap.Players.GetPlayers(player);
+            Player? turnPlayerForIncome = strategicMap.Players.GetPlayers(player);
             int upkeep = strategicMap.Players.GetPlayers(player).GetUpkeep();
-            strategicMap.Players.GetPlayers(player).SetGems(players.Gems + fPlayersPlayers.Income - upkeep);
+            strategicMap.Players.GetPlayers(player).SetGems(turnPlayer.Gems + turnPlayerForIncome.Income - upkeep);
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
             if (engineStrategicMap.Players.GetPlayers(player).Gems < 0)
             {
                 engineStrategicMap.Players.GetPlayers(player).SetGems(0);
                 StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
-                Player? players2 = getPlayersStrategicMap.Players.GetPlayers(player);
-                players2.MoraleValue = (players2.MoraleValue - 5).TruncateToSByte();
+                Player? turnPlayerForMorale = getPlayersStrategicMap.Players.GetPlayers(player);
+                turnPlayerForMorale.MoraleValue = (turnPlayerForMorale.MoraleValue - 5).TruncateToSByte();
                 if (getPlayersStrategicMap.Players.GetPlayers(player).MoraleValue < -50)
                 {
                     getPlayersStrategicMap.Players.GetPlayers(player).MoraleValue = -50;
@@ -190,8 +190,8 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         }
 
         StrategicMap lockUpdateVisibilityStrategicMap = GetEngine().StrategicMap;
-        Player? players3 = lockUpdateVisibilityStrategicMap.Players.GetPlayers(player);
-        players3.Day += 1;
+        Player? turnPlayerForDay = lockUpdateVisibilityStrategicMap.Players.GetPlayers(player);
+        turnPlayerForDay.Day += 1;
         lockUpdateVisibilityStrategicMap.LockUpdateVisibility();
         ITurnCycle.WalkStartTurnBelow(lockUpdateVisibilityStrategicMap, player: player);
         lockUpdateVisibilityStrategicMap.UpdateSelectedArmyAfterTurnStart(player);
@@ -284,15 +284,15 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                 LocalPlayerCommunicationControl playerCommunicationControl = new(this);
                 playerCommunicationControl.Setup(engineStrategicMap.Players.Count);
                 StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
-                for (int i = 0, last = getPlayersStrategicMap.Players.Count - 1; i <= last; i++)
+                for (int playerNumber = 0, last = getPlayersStrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
                 {
-                    if (getPlayersStrategicMap.Players.GetPlayers(i).PlayerType == PlayerType.Human)
+                    if (getPlayersStrategicMap.Players.GetPlayers(playerNumber).PlayerType == PlayerType.Human)
                     {
-                        playerCommunicationControl.SetConnectionMode(PlayerId.FromInt32(i), mode: ConnectionMode.Local);
+                        playerCommunicationControl.SetConnectionMode(PlayerId.FromInt32(playerNumber), mode: ConnectionMode.Local);
                     }
                     else
                     {
-                        playerCommunicationControl.SetConnectionMode(PlayerId.FromInt32(i), mode: ConnectionMode.Global);
+                        playerCommunicationControl.SetConnectionMode(PlayerId.FromInt32(playerNumber), mode: ConnectionMode.Global);
                     }
                 }
 
@@ -307,11 +307,11 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     public virtual void StartNewMap()
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        for (int i = 0, last = strategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 0, last = strategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            if (i == 0 || strategicMap.Players.GetPlayers(i).PlayerType != PlayerType.Independent)
+            if (playerNumber == 0 || strategicMap.Players.GetPlayers(playerNumber).PlayerType != PlayerType.Independent)
             {
-                strategicMap.Players.GetPlayers(i).Status = PlayerStatus.Playing;
+                strategicMap.Players.GetPlayers(playerNumber).Status = PlayerStatus.Playing;
             }
         }
     }
@@ -355,11 +355,11 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                     {
                         if (GetEngine().StrategicMap.Players.GetActivePlayersAllied())
                         {
-                            for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+                            for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
                             {
-                                if (i != PlayerIdExtensions.ToOriginal(player) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(i).GameOverStatus != GameOverStatus.Lost)
+                                if (playerNumber != PlayerIdExtensions.ToOriginal(player) && GetEngine().StrategicMap.Players.GetPlayers(playerNumber).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(playerNumber).GameOverStatus != GameOverStatus.Lost)
                                 {
-                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Won);
+                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)playerNumber), status: GameOverStatus.Won);
                                 }
                             }
                         }
@@ -369,18 +369,18 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                 {
                     if (status == GameOverStatus.Won)
                     {
-                        for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+                        for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
                         {
-                            if (i != PlayerIdExtensions.ToOriginal(player) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(i).GameOverStatus != GameOverStatus.Lost)
+                            if (playerNumber != PlayerIdExtensions.ToOriginal(player) && GetEngine().StrategicMap.Players.GetPlayers(playerNumber).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(playerNumber).GameOverStatus != GameOverStatus.Lost)
                             {
                                 StrategicMap getDiplomaticRelationStrategicMap = GetEngine().StrategicMap;
-                                if (getDiplomaticRelationStrategicMap.Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)i)) == DiplomaticRelation.Alliance && getDiplomaticRelationStrategicMap.AlliedVictory)
+                                if (getDiplomaticRelationStrategicMap.Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)playerNumber)) == DiplomaticRelation.Alliance && getDiplomaticRelationStrategicMap.AlliedVictory)
                                 {
-                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Won);
+                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)playerNumber), status: GameOverStatus.Won);
                                 }
                                 else
                                 {
-                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)i), status: GameOverStatus.Lost);
+                                    SetPlayerGameOverStatus(PlayerId.FromOriginal((sbyte)playerNumber), status: GameOverStatus.Lost);
                                 }
                             }
                         }
@@ -529,12 +529,12 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         strategicMap.LockRelationsChanged();
         if (player == strategicMap.SeatedPlayer)
         {
-            Player? p = strategicMap.Players.GetPlayers(player);
-            p.SetEndTurn(true);
-            if (p is not null)
+            Player? endingPlayer = strategicMap.Players.GetPlayers(player);
+            endingPlayer.SetEndTurn(true);
+            if (endingPlayer is not null)
             {
-                GetEngine().StrategicMap.GetViewCenter(out int x, out int y, out int l);
-                p.View = new MapCoordinate(unchecked((sbyte)(byte)x), unchecked((sbyte)(byte)y), unchecked((sbyte)(byte)l));
+                GetEngine().StrategicMap.GetViewCenter(out int x, out int y, out int mapLevel);
+                endingPlayer.View = new MapCoordinate(unchecked((sbyte)(byte)x), unchecked((sbyte)(byte)y), unchecked((sbyte)(byte)mapLevel));
             }
         }
 
@@ -573,26 +573,26 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     {
         for (int i = _disconnectedPlayers.Count - 1; i >= 0; i--)
         {
-            int player = _disconnectedPlayers[i].PlayerIndex;
+            int playerNumber = _disconnectedPlayers[i].PlayerIndex;
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (strategicMap.Players.GetPlayers(player).GameOverStatus == GameOverStatus.None)
+            if (strategicMap.Players.GetPlayers(playerNumber).GameOverStatus == GameOverStatus.None)
             {
                 if (strategicMap.TokenManager.PlayerReady(strategicMap.CurrentPlayer) && strategicMap.TokenManager.TokenExecutor.ActiveTokenControl.Count == 0)
                 {
-                    int count = _disconnectedPlayers[i].FramesLeft;
-                    if (count > 0)
+                    int framesLeft = _disconnectedPlayers[i].FramesLeft;
+                    if (framesLeft > 0)
                     {
-                        count -= 1;
-                        _disconnectedPlayers[i] = _disconnectedPlayers[i] with { FramesLeft = count };
+                        framesLeft -= 1;
+                        _disconnectedPlayers[i] = _disconnectedPlayers[i] with { FramesLeft = framesLeft };
                     }
 
-                    if (count == 0)
+                    if (framesLeft == 0)
                     {
                         PlayerConnectionEventLog log = RefCountedInitialization.Run(
                             () => new PlayerConnectionEventLog(null, holder: CreationHolder()),
                             initialize: built =>
                             {
-                                built.Setup(PlayerId.FromOriginal((sbyte)player), reason: 2);
+                                built.Setup(PlayerId.FromOriginal((sbyte)playerNumber), reason: 2);
                             });
                         RefCountedInitialization.HandOffAndRelease(log, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate: false, done: null));
                         _disconnectedPlayers.RemoveAt(i);
@@ -626,7 +626,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     }
 
     // PlayerC.PAS:49
-    public void GetSyncValue(out int value) => value = GetEngine().StrategicMap.DefendersSeed;
+    public void GetSyncValue(out int syncValue) => syncValue = GetEngine().StrategicMap.DefendersSeed;
 
     // PlayerC.PAS:54
     public void OutOfSync(object sender)
@@ -657,17 +657,17 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     public void ListPlayerInfo(DelphiStringCollection strings)
     {
         PlayerCommunicationControl? playerCommunicationControl = GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl;
-        for (int i = 0, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 0, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            string text = $"Player {i.ToString(CultureInfo.InvariantCulture)}";
-            int race = GetEngine().StrategicMap.Players.GetPlayers(i).PlayerRace;
-            if (race != -1)
+            string text = $"Player {playerNumber.ToString(CultureInfo.InvariantCulture)}";
+            int raceIndex = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).PlayerRace;
+            if (raceIndex != -1)
             {
-                string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[race]);
+                string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[raceIndex]);
                 text = $"{text}({raceNamesPlural})";
             }
 
-            text = $"{text} at system {playerCommunicationControl.Players[i].SystemId.ToString(CultureInfo.InvariantCulture)}";
+            text = $"{text} at system {playerCommunicationControl.Players[playerNumber].SystemId.ToString(CultureInfo.InvariantCulture)}";
             _ = (strings?.Add(text));
 
             GetEngine().OutputDebugString(text);
@@ -675,17 +675,17 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     }
 
     // The field is cleared before the continuation runs, so a throw leaves no callback set.
-    private void InvokeExitCallback(bool exited)
+    private void InvokeExitCallback(bool hasExited)
     {
         ExitGameCallBack? callback = _exitCallback;
         _exitCallback = null;
-        callback?.Invoke(_exitMode, Exited: exited);
+        callback?.Invoke(_exitMode, Exited: hasExited);
     }
 
     // PlayerC.PAS:313
     public void ExitSaveGameCallback(SaveGameEventLog log)
     {
-        bool exited = false;
+        bool hasExited = false;
         if (!IsEmpty(log.FileName))
         {
             try
@@ -700,7 +700,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                 }
 
                 GetEngine().StrategicMap.ExecuteExitGame();
-                exited = true;
+                hasExited = true;
             }
             catch
             {
@@ -709,7 +709,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             }
         }
 
-        InvokeExitCallback(exited);
+        InvokeExitCallback(hasExited);
     }
 
     // PlayerC.PAS:326
@@ -743,7 +743,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                 string savedName = currentFileName;
                 // The save writes the own sibling of an original's name, which stays untouched
                 // (own-formats.md 4.2). A throwing exit continuation warns nothing and runs once.
-                bool exited = false;
+                bool hasExited = false;
                 try
                 {
                     if (engine.Campaign is not null)
@@ -756,7 +756,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                     }
 
                     engine.StrategicMap.ExecuteExitGame();
-                    exited = true;
+                    hasExited = true;
                 }
                 catch
                 {
@@ -764,7 +764,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                     engine.StrategicMap.ShowWarning(format);
                 }
 
-                InvokeExitCallback(exited);
+                InvokeExitCallback(hasExited);
             }
         }
         else
@@ -772,13 +772,13 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             if (log.PressedButton == PressedEventLogButton.No)
             {
                 GetEngine().StrategicMap.ExecuteExitGame();
-                InvokeExitCallback(exited: true);
+                InvokeExitCallback(hasExited: true);
             }
             else
             {
                 if (log.PressedButton == PressedEventLogButton.Cancel)
                 {
-                    InvokeExitCallback(exited: false);
+                    InvokeExitCallback(hasExited: false);
                 }
             }
         }

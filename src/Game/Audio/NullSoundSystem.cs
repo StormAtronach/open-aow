@@ -26,9 +26,9 @@ public sealed class NullSoundSystem : SoundSystem
     protected internal override SampleClass SampleClass() => Samples;
     protected internal override SampleDataClass SampleDataClass() => SampleData.Descriptor;
 
-    protected internal override bool Activate(in SoundSettings value)
+    protected internal override bool Activate(in SoundSettings settings)
     {
-        _settings = value;
+        _settings = settings;
         Status = SoundSystemStatuses.Activated;
         return true;
     }
@@ -56,21 +56,21 @@ public sealed class NullSoundSystem : SoundSystem
     public override bool SfxEnabled => _sfxEnabled;
     public override bool MusicEnabled => _musicEnabled;
 
-    public override bool SetSfxEnabled(bool value)
+    public override bool SetSfxEnabled(bool enabled)
     {
-        _sfxEnabled = value;
+        _sfxEnabled = enabled;
         return true;
     }
 
-    public override bool SetMusicEnabled(bool value)
+    public override bool SetMusicEnabled(bool enabled)
     {
-        _musicEnabled = value;
+        _musicEnabled = enabled;
         return true;
     }
 
-    public override bool SetSoundSettings(in SoundSettings value)
+    public override bool SetSoundSettings(in SoundSettings settings)
     {
-        _settings = value;
+        _settings = settings;
         return true;
     }
 

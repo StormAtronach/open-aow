@@ -28,7 +28,7 @@ public partial class MoveTokenEvent(CustomNode? owner) : TokenEvent(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        bool present = persister.Has("Path");
+        bool isPresent = persister.Has("Path");
         List<int> items = [with(Path.Count)];
         for (int index = 0; index < Path.Count; index++)
         {
@@ -36,7 +36,7 @@ public partial class MoveTokenEvent(CustomNode? owner) : TokenEvent(owner)
         }
 
         int stored = persister.Int32List("Path", items: items, defaultValue: PathStepImage.From(Path.Default).ToInt32());
-        if (!persister.Loading || !present)
+        if (!persister.Loading || !isPresent)
         {
             return;
         }
@@ -49,23 +49,23 @@ public partial class MoveTokenEvent(CustomNode? owner) : TokenEvent(owner)
         }
     }
 
-    private static PathStep Step(int value)
+    private static PathStep Step(int packedStep)
         => new(
             Location: new MapCoordinate(
-                X: unchecked((sbyte)(byte)value),
-                Y: unchecked((sbyte)(byte)(value >> 8)),
-                MapLevel: unchecked((sbyte)(byte)(value >> 16))),
-            MoveCost: unchecked((sbyte)(byte)(value >> 24)));
+                X: unchecked((sbyte)(byte)packedStep),
+                Y: unchecked((sbyte)(byte)(packedStep >> 8)),
+                MapLevel: unchecked((sbyte)(byte)(packedStep >> 16))),
+            MoveCost: unchecked((sbyte)(byte)(packedStep >> 24)));
 
     // MoveT.PAS:2027
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         if (_status == MoveStatus.Idle)
         {
-            bool valid = Validate();
-            tokenEvent.ReportValidated(this, isValid: valid);
-            if (valid)
+            bool isValid = Validate();
+            executor.ReportValidated(this, isValid: isValid);
+            if (isValid)
             {
                 _status = MoveStatus.Moving;
                 InitializeMove();
@@ -138,23 +138,23 @@ public partial class MoveTokenEvent(CustomNode? owner) : TokenEvent(owner)
     {
         if (index > 0 && index < Path.Count)
         {
-            PathStep item = Path[index];
-            PathStep fPathItem = Path[index - 1];
-            bool condition = item.Location.MapLevel == fPathItem.Location.MapLevel;
-            if (condition)
+            PathStep stepForLevel = Path[index];
+            PathStep previousStepForLevel = Path[index - 1];
+            bool isAdjacent = stepForLevel.Location.MapLevel == previousStepForLevel.Location.MapLevel;
+            if (isAdjacent)
             {
-                PathStep item2 = Path[index - 1];
-                PathStep item3 = Path[index - 1];
-                PathStep item4 = Path[index];
-                condition = HexGeometry.DeltaHexToRadius(Path[index].Location.X, item4.Location.Y, item3.Location.X, item2.Location.Y) == 1;
+                PathStep previousStepForY = Path[index - 1];
+                PathStep previousStepForX = Path[index - 1];
+                PathStep stepForY = Path[index];
+                isAdjacent = HexGeometry.DeltaHexToRadius(Path[index].Location.X, stepForY.Location.Y, previousStepForX.Location.X, previousStepForY.Location.Y) == 1;
             }
 
-            if (condition)
+            if (isAdjacent)
             {
-                PathStep item2 = Path[index - 1];
-                PathStep item3 = Path[index - 1];
-                PathStep item4 = Path[index];
-                return HexGeometry.DeltaHexToHexNumberFast(Path[index].Location.X, item4.Location.Y, item3.Location.X, item2.Location.Y);
+                PathStep previousStepForY = Path[index - 1];
+                PathStep previousStepForX = Path[index - 1];
+                PathStep stepForY = Path[index];
+                return HexGeometry.DeltaHexToHexNumberFast(Path[index].Location.X, stepForY.Location.Y, previousStepForX.Location.X, previousStepForY.Location.Y);
             }
             else
             {
@@ -172,10 +172,10 @@ public partial class MoveTokenEvent(CustomNode? owner) : TokenEvent(owner)
     {
         if (index > 0 && index < Path.Count)
         {
-            PathStep item = Path[index - 1];
-            PathStep fPathItem = Path[index - 1];
-            PathStep item2 = Path[index];
-            return HexGeometry.DeltaHexToHexDirection(Path[index].Location.X, item2.Location.Y, fPathItem.Location.X, item.Location.Y);
+            PathStep previousStepForY = Path[index - 1];
+            PathStep previousStepForX = Path[index - 1];
+            PathStep stepForY = Path[index];
+            return HexGeometry.DeltaHexToHexDirection(Path[index].Location.X, stepForY.Location.Y, previousStepForX.Location.X, previousStepForY.Location.Y);
         }
         else
         {

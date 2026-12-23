@@ -29,7 +29,7 @@ internal sealed class RandomTrace(string path, Func<long> frame) : IDisposable
     {
         kind = "path",
         frame = frame(),
-        path = Enumerable.Range(0, move.Path.Count).Select(i => unchecked((uint)PathStepImage.From(move.Path.List[i]).ToInt32()))
+        path = Enumerable.Range(0, move.Path.Count).Select(index => unchecked((uint)PathStepImage.From(move.Path.List[index]).ToInt32()))
     }));
 
     public void Sort(DelphiList<EngineObject> list, Delegate compare)
@@ -44,9 +44,9 @@ internal sealed class RandomTrace(string path, Func<long> frame) : IDisposable
             kind = "targets",
             frame = frame(),
             compare = compare.Method.Name,
-            targets = Enumerable.Range(0, list.Count).Select(i =>
+            targets = Enumerable.Range(0, list.Count).Select(index =>
             {
-                AIGroupControlTarget target = (AIGroupControlTarget)list[i]!;
+                AIGroupControlTarget target = (AIGroupControlTarget)list[index]!;
                 return new
                 {
                     location = StoredCoordinateImage.From(target.Location).ToInt32(),
@@ -63,7 +63,7 @@ internal sealed class RandomTrace(string path, Func<long> frame) : IDisposable
     public void Rounding(double value, int result, int singleResult)
     {
         StackFrame? caller = new StackTrace(1, fNeedFileInfo: true).GetFrames()
-            .FirstOrDefault(f => f.GetMethod()?.DeclaringType?.Assembly.GetName().Name == "Aow.Game");
+            .FirstOrDefault(stackFrame => stackFrame.GetMethod()?.DeclaringType?.Assembly.GetName().Name == "Aow.Game");
         _writer.WriteLine(JsonSerializer.Serialize(new
         {
             kind = "rounding",
@@ -78,7 +78,7 @@ internal sealed class RandomTrace(string path, Func<long> frame) : IDisposable
 
     public void Record(RandomTraceEvent entry)
     {
-        StackFrame[] stack = [.. new StackTrace(1, fNeedFileInfo: true).GetFrames().Where(f => f.GetMethod()?.DeclaringType?.Assembly.GetName().Name == "Aow.Game")];
+        StackFrame[] stack = [.. new StackTrace(1, fNeedFileInfo: true).GetFrames().Where(stackFrame => stackFrame.GetMethod()?.DeclaringType?.Assembly.GetName().Name == "Aow.Game")];
         bool map = stack.FirstOrDefault()?.GetMethod() is { Name: "Random", DeclaringType.Name: nameof(StrategicMap) };
         StackFrame? caller = stack.Skip(map ? 1 : 0).FirstOrDefault();
         _writer.WriteLine(JsonSerializer.Serialize(new
@@ -92,7 +92,7 @@ internal sealed class RandomTrace(string path, Func<long> frame) : IDisposable
             after = unchecked((uint)entry.After),
             caller = Name(caller),
             source = Source(caller),
-            stack = stack.Take(8).Select(f => new { method = Name(f), source = Source(f) })
+            stack = stack.Take(8).Select(stackFrame => new { method = Name(stackFrame), source = Source(stackFrame) })
         }));
     }
 

@@ -233,13 +233,13 @@ internal sealed record HostRequest
                     request = request with { CampaignVictory = true };
                     break;
                 case "--capture-locations":
-                    int capturePlayer = int.Parse(Value(), provider: CultureInfo.InvariantCulture);
-                    if (capturePlayer <= 0)
+                    int capturePlayerNumber = int.Parse(Value(), provider: CultureInfo.InvariantCulture);
+                    if (capturePlayerNumber <= 0)
                     {
                         throw new ArgumentException("--capture-locations takes a player");
                     }
 
-                    request = request with { CaptureLocations = capturePlayer };
+                    request = request with { CaptureLocations = capturePlayerNumber };
                     break;
                 case "--trace-random":
                     request = request with { RandomTracePath = Path.GetFullPath(Value()) };

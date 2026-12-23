@@ -248,7 +248,7 @@ internal static class Verification
                         case "boolean": registry.WriteBool(name, value: true); break;
                         case "string": registry.WriteString(name, "é test €"); break;
                         case "rectangle": registry.WriteString(name, "-10,20,640,480"); break;
-                        case "bytes": registry.WriteBinaryData(name, buffer: [0xA5], size: 1); break;
+                        case "bytes": registry.WriteBinaryData(name, buffer: [0xA5], byteCount: 1); break;
                         default:
                             break;
                     }
@@ -271,7 +271,7 @@ internal static class Verification
                         case "boolean": Equal(true, actual: registry.ReadBool(name), label: name); break;
                         case "string": Equal("é test €", registry.ReadString(name), label: name); break;
                         case "rectangle": Equal("-10,20,640,480", registry.ReadString(name), label: name); break;
-                        case "bytes": byte[] bytes = [0]; Equal(1, registry.ReadBinaryData(name, buffer: bytes, size: 1), label: name); Equal((byte)0xA5, bytes[0], label: name); break;
+                        case "bytes": byte[] bytes = [0]; Equal(1, registry.ReadBinaryData(name, buffer: bytes, byteCount: 1), label: name); Equal((byte)0xA5, bytes[0], label: name); break;
                         default:
                             break;
                     }

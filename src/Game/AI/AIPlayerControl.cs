@@ -370,7 +370,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                 Player? otherPlayer = strategicMap.Players.GetPlayers(playerNumber);
                 Player? ownPlayer = strategicMap.Players.GetPlayers(Player.PlayerIndex);
                 Status raceRelation = strategicMap.Races.GetRace(ownPlayer.PlayerRace).GetDefaultRaceRelation(otherPlayer.PlayerRace);
-                DiplomaticAction action = Player.DiplomaticActions.FindLastAction(DeclareWar.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber.TruncateToSByte()), target: Player.PlayerIndex, other: -1);
+                DiplomaticAction action = Player.DiplomaticActions.FindLastAction(DeclareWar.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber.TruncateToSByte()), target: Player.PlayerIndex, otherPlayerNumber: -1);
                 if (action is not null)
                 {
                     int days = GetEngine().StrategicMap.Day - action.Day;

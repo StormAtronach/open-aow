@@ -19,12 +19,12 @@ public class SyncTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // NetworkE.pas:1744
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        ExecuteResult result = base.Execute(tokenEvent);
-        if (tokenEvent.GetSyncValue() != SyncValue)
+        ExecuteResult result = base.Execute(executor);
+        if (executor.GetSyncValue() != SyncValue)
         {
-            tokenEvent.ReportSyncError(tokenEvent);
+            executor.ReportSyncError(executor);
         }
 
         return result;

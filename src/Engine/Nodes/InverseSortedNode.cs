@@ -19,24 +19,24 @@ public class InverseSortedNode(CustomNode owner) : SortedNode(owner)
         int result;
         if (Sorted)
         {
-            int i = StoredCount;
-            while (i > 0 && sortValue < Items[i - 1].SortValue)
+            int index = StoredCount;
+            while (index > 0 && sortValue < Items[index - 1].SortValue)
             {
-                i -= 1;
+                index -= 1;
             }
 
-            if (i != StoredCount)
+            if (index != StoredCount)
             {
-                Array.Copy(Items, sourceIndex: i, destinationArray: Items, destinationIndex: i + 1, length: StoredCount - i);
+                Array.Copy(Items, sourceIndex: index, destinationArray: Items, destinationIndex: index + 1, length: StoredCount - index);
             }
 
             SortItem[] items = Items;
-            items[i].Child = child;
+            items[index].Child = child;
             Items = items;
             SortItem[] items2 = Items;
-            items2[i].SortValue = sortValue;
+            items2[index].SortValue = sortValue;
             Items = items2;
-            result = i;
+            result = index;
         }
         else
         {
@@ -58,48 +58,48 @@ public class InverseSortedNode(CustomNode owner) : SortedNode(owner)
     {
         if (!Sorted && StoredCount > 0)
         {
-            InverseSortItems(Items, L: 0, R: StoredCount - 1);
+            InverseSortItems(Items, first: 0, last: StoredCount - 1);
         }
 
         Sorted = true;
     }
 
-    private static void InverseSortItems(Span<SortItem> sortList, int L, int R)
+    private static void InverseSortItems(Span<SortItem> sortList, int first, int last)
     {
-        int number;
+        int leftIndex;
         do
         {
-            number = L;
-            int number2 = R;
-            int sortValue = sortList[L + R >>> 1].SortValue;
+            leftIndex = first;
+            int rightIndex = last;
+            int sortValue = sortList[first + last >>> 1].SortValue;
             while (true)
             {
-                if (sortValue < sortList[number].SortValue)
+                if (sortValue < sortList[leftIndex].SortValue)
                 {
-                    number++;
+                    leftIndex++;
                     continue;
                 }
-                while (sortValue > sortList[number2].SortValue)
+                while (sortValue > sortList[rightIndex].SortValue)
                 {
-                    number2--;
+                    rightIndex--;
                 }
-                if (number <= number2)
+                if (leftIndex <= rightIndex)
                 {
-                    (sortList[number2], sortList[number]) = (sortList[number], sortList[number2]);
-                    number++;
-                    number2--;
+                    (sortList[rightIndex], sortList[leftIndex]) = (sortList[leftIndex], sortList[rightIndex]);
+                    leftIndex++;
+                    rightIndex--;
                 }
-                if (number > number2)
+                if (leftIndex > rightIndex)
                 {
                     break;
                 }
             }
-            if (L < number2)
+            if (first < rightIndex)
             {
-                InverseSortItems(sortList, L, R: number2);
+                InverseSortItems(sortList, first, last: rightIndex);
             }
-            L = number;
+            first = leftIndex;
         }
-        while (number < R);
+        while (leftIndex < last);
     }
 }

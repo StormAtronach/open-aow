@@ -36,7 +36,7 @@ internal static class StringSorting
             }
 
             int count = strings.Count;
-            SortStringsContext.QuickSortStrings(ref context, L: 0, R: count - 1);
+            SortStringsContext.QuickSortStrings(ref context, first: 0, last: count - 1);
             if (lists is not null)
             {
                 for (int i = 0, last = linkedStrings.Length - 1; i <= last; i++)
@@ -59,29 +59,29 @@ internal static class StringSorting
 
     internal static void SortStringsNumericalDescending(this DelphiStringCollection strings, ReadOnlySpan<DelphiStringCollection> linkedStrings) => strings.SortStrings(compare: CompareNumericalDescending, linkedStrings: linkedStrings);
 
-    internal static int CompareAscending(string s1, string s2, object? o1, object? o2)
+    internal static int CompareAscending(string firstText, string secondText, object? firstObject, object? secondObject)
     {
-        int result = CompareText(s1, s2);
-        return result == 0 ? s1.Length - s2.Length : result;
+        int result = CompareText(firstText, secondText);
+        return result == 0 ? firstText.Length - secondText.Length : result;
     }
 
-    internal static int CompareDescending(string s1, string s2, object? o1, object? o2)
+    internal static int CompareDescending(string firstText, string secondText, object? firstObject, object? secondObject)
     {
-        int result = CompareText(s2, s1);
-        return result == 0 ? s2.Length - s1.Length : result;
+        int result = CompareText(secondText, firstText);
+        return result == 0 ? secondText.Length - firstText.Length : result;
     }
 
-    internal static int CompareNumericalAscending(string s1, string s2, object? o1, object? o2)
+    internal static int CompareNumericalAscending(string firstText, string secondText, object? firstObject, object? secondObject)
     {
-        int v1 = StrToIntDef(s1, fallback: -1);
-        int v2 = StrToIntDef(s2, fallback: -1);
-        return v1 - v2;
+        int firstNumber = StrToIntDef(firstText, fallback: -1);
+        int secondNumber = StrToIntDef(secondText, fallback: -1);
+        return firstNumber - secondNumber;
     }
 
-    internal static int CompareNumericalDescending(string s1, string s2, object? o1, object? o2)
+    internal static int CompareNumericalDescending(string firstText, string secondText, object? firstObject, object? secondObject)
     {
-        int v1 = StrToIntDef(s1, fallback: -1);
-        int v2 = StrToIntDef(s2, fallback: -1);
-        return v2 - v1;
+        int firstNumber = StrToIntDef(firstText, fallback: -1);
+        int secondNumber = StrToIntDef(secondText, fallback: -1);
+        return secondNumber - firstNumber;
     }
 }

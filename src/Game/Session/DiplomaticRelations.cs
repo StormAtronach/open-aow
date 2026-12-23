@@ -15,17 +15,17 @@ public enum DiplomaticRelations : byte
 /// <summary>The conversions between a single <see cref="DiplomaticRelation"/> and its flag in <see cref="DiplomaticRelations"/>.</summary>
 public static class DiplomaticRelationConversions
 {
-    extension(DiplomaticRelation value)
+    extension(DiplomaticRelation relation)
     {
-        /// <summary>The flag of the value. A value outside the members' ordinals has no flag, as it is in no Delphi set.</summary>
-        public DiplomaticRelations ToFlag() => (int)value is >= 0 and <= 3 ? (DiplomaticRelations)(1U << (int)value) : DiplomaticRelations.None;
+        /// <summary>The flag of the relation. A value outside the members' ordinals has no flag, as it is in no Delphi set.</summary>
+        public DiplomaticRelations ToFlag() => (int)relation is >= 0 and <= 3 ? (DiplomaticRelations)(1U << (int)relation) : DiplomaticRelations.None;
     }
 
-    extension(DiplomaticRelations flags)
+    extension(DiplomaticRelations relations)
     {
         /// <summary>The member of a value that holds exactly one member.</summary>
-        public DiplomaticRelation ToDiplomaticRelation() => System.Numerics.BitOperations.IsPow2((uint)flags)
-            ? (DiplomaticRelation)System.Numerics.BitOperations.TrailingZeroCount((uint)flags)
-            : throw new ArgumentOutOfRangeException(paramName: nameof(flags), message: "The value does not hold exactly one member.");
+        public DiplomaticRelation ToDiplomaticRelation() => System.Numerics.BitOperations.IsPow2((uint)relations)
+            ? (DiplomaticRelation)System.Numerics.BitOperations.TrailingZeroCount((uint)relations)
+            : throw new ArgumentOutOfRangeException(paramName: nameof(relations), message: "The value does not hold exactly one member.");
     }
 }

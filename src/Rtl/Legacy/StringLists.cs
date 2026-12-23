@@ -33,51 +33,51 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
 
     protected virtual void PutObject(int index, object? value) { }
 
-    public IndexedProperty<int, string> Strings => new(i => this[i], (i, s) => this[i] = s);
+    public IndexedProperty<int, string> Strings => new(index => this[index], (index, text) => this[index] = text);
     public IndexedProperty<int, object?> Objects => new(GetObject, set: PutObject);
 
     // CLASSES.PAS TStrings.GetName, GetValue and SetValue.
-    public IndexedProperty<int, string> Names => new(i =>
+    public IndexedProperty<int, string> Names => new(index =>
     {
-        string s = this[i];
-        return Copy(s, index: 1, count: Pos((string?)"=", haystack: (string?)s) - 1);
+        string line = this[index];
+        return Copy(line, index: 1, count: Pos((string?)"=", haystack: (string?)line) - 1);
     });
 
     public IndexedProperty<string, string> Values => new(name =>
     {
-        int i = IndexOfName(name);
-        return i < 0 ? "" : Copy(this[i], index: name.Length + 2, count: int.MaxValue);
+        int index = IndexOfName(name);
+        return index < 0 ? "" : Copy(this[index], index: name.Length + 2, count: int.MaxValue);
     }, (name, value) =>
     {
-        int i = IndexOfName(name);
+        int index = IndexOfName(name);
         if (value.Length > 0)
         {
-            if (i < 0)
+            if (index < 0)
             {
-                i = Add("");
+                index = Add("");
             }
 
-            this[i] = $"{name}={value}";
+            this[index] = $"{name}={value}";
         }
-        else if (i >= 0)
+        else if (index >= 0)
         {
-            Delete(i);
+            Delete(index);
         }
     });
 
     // CLASSES.PAS TStrings.Add, AddObject and InsertObject.
     public virtual int Add(string value)
     {
-        int i = Count;
-        Insert(i, value);
-        return i;
+        int index = Count;
+        Insert(index, value);
+        return index;
     }
 
     public int AddObject(string value, object? item)
     {
-        int i = Add(value);
-        PutObject(i, value: item);
-        return i;
+        int index = Add(value);
+        PutObject(index, value: item);
+        return index;
     }
 
     public void InsertObject(int index, string value, object? item)
@@ -91,13 +91,13 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
     public abstract void Clear();
 
     // CLASSES.PAS TStrings.IndexOf, IndexOfName and IndexOfObject.
-    public virtual int IndexOf(string value) => this.FindIndex(item => AnsiCompareText(item, value) == 0);
+    public virtual int IndexOf(string value) => this.FindIndex(text => AnsiCompareText(text, value) == 0);
 
     // Pos, Copy and AnsiCompareText only read the string. The enumerator yields this[i].
-    public int IndexOfName(string name) => this.FindIndex(value =>
+    public int IndexOfName(string name) => this.FindIndex(line =>
     {
-        int separator = Pos((string?)"=", haystack: (string?)value);
-        return separator > 0 && AnsiCompareText(Copy(value, index: 1, count: separator - 1), b: name) == 0;
+        int separator = Pos((string?)"=", haystack: (string?)line);
+        return separator > 0 && AnsiCompareText(Copy(line, index: 1, count: separator - 1), right: name) == 0;
     });
 
     public int IndexOfObject(object? item)
@@ -123,24 +123,24 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
             try
             {
                 Clear();
-                int p = 1;
-                while (p <= value.Length && value[p - 1] != 0)
+                int position = 1;
+                while (position <= value.Length && value[position - 1] != 0)
                 {
-                    int start = p;
-                    while (p <= value.Length && value[p - 1] is not ('\0' or '\n' or '\r'))
+                    int start = position;
+                    while (position <= value.Length && value[position - 1] is not ('\0' or '\n' or '\r'))
                     {
-                        p++;
+                        position++;
                     }
 
-                    _ = Add(Copy(value, index: start, count: p - start));
-                    if (p <= value.Length && value[p - 1] == 13)
+                    _ = Add(Copy(value, index: start, count: position - start));
+                    if (position <= value.Length && value[position - 1] == 13)
                     {
-                        p++;
+                        position++;
                     }
 
-                    if (p <= value.Length && value[p - 1] == 10)
+                    if (position <= value.Length && value[position - 1] == 10)
                     {
-                        p++;
+                        position++;
                     }
                 }
             }
@@ -164,20 +164,20 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
             string text = "";
             for (int i = 0; i < Count; i++)
             {
-                string s = this[i];
-                bool quote = false;
-                for (int p = 1; p <= s.Length && s[p - 1] != 0; p++)
+                string itemText = this[i];
+                bool needsQuotes = false;
+                for (int position = 1; position <= itemText.Length && itemText[position - 1] != 0; position++)
                 {
-                    if (s[p - 1] is <= (char)32 or '"' or ',')
+                    if (itemText[position - 1] is <= (char)32 or '"' or ',')
                     {
-                        quote = true;
+                        needsQuotes = true;
                         break;
                     }
                 }
 
-                if (quote)
+                if (needsQuotes)
                 {
-                    s = $"\"{s.Replace("\"", "\"\"")}\"";
+                    itemText = $"\"{itemText.Replace("\"", "\"\"")}\"";
                 }
 
                 if (i > 0)
@@ -185,7 +185,7 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
                     text += ",";
                 }
 
-                text += s;
+                text += itemText;
             }
             return text;
         }
@@ -195,55 +195,55 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
             try
             {
                 Clear();
-                int p = 1;
-                byte At() => p <= value.Length ? Cp1252.Byte(value[p - 1]) : (byte)0;
+                int position = 1;
+                byte At() => position <= value.Length ? Cp1252.Byte(value[position - 1]) : (byte)0;
                 void Spaces()
                 {
                     while (At() is >= 1 and <= 32)
                     {
-                        p++;
+                        position++;
                     }
                 }
                 Spaces();
                 while (At() != 0)
                 {
-                    string s = "";
+                    string itemText = "";
                     if (At() == 34)
                     {
-                        p++;
+                        position++;
                         while (At() != 0)
                         {
                             // The char itself, so a char outside the table stays itself (strings.md 2.6).
-                            char character = value[p - 1];
-                            byte c = At();
-                            p++;
-                            if (c == 34)
+                            char character = value[position - 1];
+                            byte code = At();
+                            position++;
+                            if (code == 34)
                             {
                                 if (At() != 34)
                                 {
                                     break;
                                 }
 
-                                p++;
+                                position++;
                             }
-                            s += character;
+                            itemText += character;
                         }
                     }
                     else
                     {
-                        int start = p;
+                        int start = position;
                         while (At() is > 32 and not 44)
                         {
-                            p++;
+                            position++;
                         }
 
-                        s = Copy(value, index: start, count: p - start);
+                        itemText = Copy(value, index: start, count: position - start);
                     }
-                    _ = Add(s);
+                    _ = Add(itemText);
                     Spaces();
                     if (At() == 44)
                     {
-                        p++;
+                        position++;
                         Spaces();
                     }
                 }
@@ -320,12 +320,12 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
         BeginUpdate();
         try
         {
-            string s = this[first];
-            object? o = GetObject(first);
+            string firstText = this[first];
+            object? firstObject = GetObject(first);
             this[first] = this[second];
             PutObject(first, value: GetObject(second));
-            this[second] = s;
-            PutObject(second, value: o);
+            this[second] = firstText;
+            PutObject(second, value: firstObject);
         }
         finally
         {
@@ -343,10 +343,10 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
         BeginUpdate();
         try
         {
-            string s = this[current];
-            object? o = GetObject(current);
+            string text = this[current];
+            object? storedObject = GetObject(current);
             Delete(current);
-            InsertObject(target, value: s, item: o);
+            InsertObject(target, value: text, item: storedObject);
         }
         finally
         {
@@ -391,9 +391,9 @@ public abstract class DelphiStringCollection : Persistent, IReadOnlyList<string>
     }
 
     // CLASSES.PAS TStrings.Error. The message selects the .NET exception.
-    public static void Error(string message, int data)
+    public static void Error(string message, int value)
     {
-        string text = Format(message, data);
+        string text = Format(message, value);
         if (message.AsSpan().StartsWith("List index out of bounds")
             || message.AsSpan().StartsWith("List capacity out of bounds"))
         {
@@ -444,7 +444,7 @@ public class DelphiStringList : DelphiStringCollection
         {
             if (value < count)
             {
-                Error("List capacity out of bounds (%d)", data: value);
+                Error("List capacity out of bounds (%d)", value: value);
             }
 
             Array.Resize(ref items, newSize: value);
@@ -488,7 +488,7 @@ public class DelphiStringList : DelphiStringCollection
     {
         if (index < 0 || index >= count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
     }
 
@@ -504,7 +504,7 @@ public class DelphiStringList : DelphiStringCollection
         {
             if (Sorted)
             {
-                Error("Operation not allowed on sorted string list", data: 0);
+                Error("Operation not allowed on sorted string list", value: 0);
             }
 
             Check(index);
@@ -569,21 +569,21 @@ public class DelphiStringList : DelphiStringCollection
     // CLASSES.PAS TStringList.Add.
     public override int Add(string value)
     {
-        int i = count;
-        if (Sorted && Find(value, index: out i))
+        int index = count;
+        if (Sorted && Find(value, index: out index))
         {
             if (Duplicates == Duplicates.Ignore)
             {
-                return i;
+                return index;
             }
 
             if (Duplicates == Duplicates.Error)
             {
-                Error("String list does not allow duplicates", data: 0);
+                Error("String list does not allow duplicates", value: 0);
             }
         }
-        InsertItem(i, value);
-        return i;
+        InsertItem(index, value);
+        return index;
     }
 
     // CLASSES.PAS TStringList.Insert, Delete and Clear.
@@ -591,12 +591,12 @@ public class DelphiStringList : DelphiStringCollection
     {
         if (Sorted)
         {
-            Error("Operation not allowed on sorted string list", data: 0);
+            Error("Operation not allowed on sorted string list", value: 0);
         }
 
         if (index < 0 || index > count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         InsertItem(index, value);
@@ -642,20 +642,20 @@ public class DelphiStringList : DelphiStringCollection
         int low = 0, high = count - 1;
         while (low <= high)
         {
-            int i = (low + high) >> 1, c = AnsiCompareText(items[i].Text, value);
-            if (c < 0)
+            int middle = (low + high) >> 1, comparison = AnsiCompareText(items[middle].Text, value);
+            if (comparison < 0)
             {
-                low = i + 1;
+                low = middle + 1;
             }
             else
             {
-                high = i - 1;
-                if (c == 0)
+                high = middle - 1;
+                if (comparison == 0)
                 {
                     result = true;
                     if (Duplicates != Duplicates.Accept)
                     {
-                        low = i;
+                        low = middle;
                     }
                 }
             }
@@ -682,38 +682,38 @@ public class DelphiStringList : DelphiStringCollection
 
     private void QuickSort(int left, int right)
     {
-        int i;
+        int leftIndex;
         do
         {
-            i = left;
-            int j = right;
+            leftIndex = left;
+            int rightIndex = right;
             string pivot = items[(left + right) >> 1].Text;
             do
             {
-                while (AnsiCompareText(items[i].Text, pivot) < 0)
+                while (AnsiCompareText(items[leftIndex].Text, pivot) < 0)
                 {
-                    i++;
+                    leftIndex++;
                 }
 
-                while (AnsiCompareText(items[j].Text, pivot) > 0)
+                while (AnsiCompareText(items[rightIndex].Text, pivot) > 0)
                 {
-                    j--;
+                    rightIndex--;
                 }
 
-                if (i <= j)
+                if (leftIndex <= rightIndex)
                 {
-                    (items[i], items[j]) = (items[j], items[i]);
-                    i++;
-                    j--;
+                    (items[leftIndex], items[rightIndex]) = (items[rightIndex], items[leftIndex]);
+                    leftIndex++;
+                    rightIndex--;
                 }
-            } while (i <= j);
-            if (left < j)
+            } while (leftIndex <= rightIndex);
+            if (left < rightIndex)
             {
-                QuickSort(left, j);
+                QuickSort(left, rightIndex);
             }
 
-            left = i;
-        } while (i < right);
+            left = leftIndex;
+        } while (leftIndex < right);
     }
 
     // CLASSES.PAS TStringList.Destroy does not destroy associated objects.

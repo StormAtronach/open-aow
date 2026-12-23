@@ -17,7 +17,7 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
     {
         if (index < 0)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         if (index >= _count)
@@ -32,7 +32,7 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
     {
         if (newCapacity < _count || newCapacity > EngineServices.MaxListSize)
         {
-            Error("List capacity out of bounds (%d)", data: newCapacity);
+            Error("List capacity out of bounds (%d)", value: newCapacity);
         }
 
         if (newCapacity != _capacity)
@@ -46,7 +46,7 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
     {
         if (newCount is < 0 or > EngineServices.MaxListSize)
         {
-            Error("List count out of bounds (%d)", data: newCount);
+            Error("List count out of bounds (%d)", value: newCount);
         }
 
         if (newCount > _capacity)
@@ -116,7 +116,7 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
     {
         if (index < 0 || index >= _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         _count -= 1;
@@ -124,19 +124,19 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
         _list[_count] = default;
     }
 
-    public void Exchange(int index1, int index2)
+    public void Exchange(int firstIndex, int secondIndex)
     {
-        if (index1 < 0 || index1 >= _count)
+        if (firstIndex < 0 || firstIndex >= _count)
         {
-            Error("List index out of bounds (%d)", data: index1);
+            Error("List index out of bounds (%d)", value: firstIndex);
         }
 
-        if (index2 < 0 || index2 >= _count)
+        if (secondIndex < 0 || secondIndex >= _count)
         {
-            Error("List index out of bounds (%d)", data: index2);
+            Error("List index out of bounds (%d)", value: secondIndex);
         }
 
-        (_list[index1], _list[index2]) = (_list[index2], _list[index1]);
+        (_list[firstIndex], _list[secondIndex]) = (_list[secondIndex], _list[firstIndex]);
     }
 
     public TRecord First() => Get(0);
@@ -145,7 +145,7 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
     {
         if (index < 0 || index > _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         if (_count == _capacity)
@@ -164,47 +164,47 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
     {
         if (_count > 0)
         {
-            QuickSort(_list, L: 0, R: _count - 1, sCompare: compare);
+            QuickSort(_list, first: 0, last: _count - 1, compare: compare);
         }
     }
 
     // Engine.pas:5254, the quicksort of QuickSortDoubleItem.
-    private static void QuickSort(Span<TRecord> sortList, int L, int R, RecordSortCompare<TRecord> sCompare)
+    private static void QuickSort(Span<TRecord> sortList, int first, int last, RecordSortCompare<TRecord> compare)
     {
-        int i;
+        int leftIndex;
         do
         {
-            i = L;
-            int j = R;
-            TRecord p = sortList[(L + R) >>> 1];
+            leftIndex = first;
+            int rightIndex = last;
+            TRecord pivot = sortList[(first + last) >>> 1];
             do
             {
-                while (sCompare(sortList[i], p) < 0)
+                while (compare(sortList[leftIndex], secondItem: pivot) < 0)
                 {
-                    i += 1;
+                    leftIndex += 1;
                 }
 
-                while (sCompare(sortList[j], p) > 0)
+                while (compare(sortList[rightIndex], secondItem: pivot) > 0)
                 {
-                    j -= 1;
+                    rightIndex -= 1;
                 }
 
-                if (i <= j)
+                if (leftIndex <= rightIndex)
                 {
-                    (sortList[i], sortList[j]) = (sortList[j], sortList[i]);
-                    i += 1;
-                    j -= 1;
+                    (sortList[leftIndex], sortList[rightIndex]) = (sortList[rightIndex], sortList[leftIndex]);
+                    leftIndex += 1;
+                    rightIndex -= 1;
                 }
             }
-            while (!(i > j));
-            if (L < j)
+            while (!(leftIndex > rightIndex));
+            if (first < rightIndex)
             {
-                QuickSort(sortList, L, R: j, sCompare);
+                QuickSort(sortList, first, last: rightIndex, compare);
             }
 
-            L = i;
+            first = leftIndex;
         }
-        while (!(i >= R));
+        while (!(leftIndex >= last));
     }
 
     public int Capacity { get => _capacity; set => SetCapacity(value); }
@@ -214,13 +214,13 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
 
     public TRecord[] List => _list;
 
-    protected internal static void Error(string message, int data) => throw new ArgumentOutOfRangeException(paramName: null, message: DelphiFormat.Format(message, args: [data]));
+    protected internal static void Error(string message, int value) => throw new ArgumentOutOfRangeException(paramName: null, message: DelphiFormat.Format(message, args: [value]));
 
     // The record lists above with an object column. These lists keep the reference itself,
     // so no id table holds the object and the owner of the list alone decides its lifetime. Every
     // column that held a number stays an int. Sort runs the quicksort of EngineUnit.QuickSortDoubleItem,
     // so a list sorted on its int columns keeps the original order.
-    public delegate int RecordSortCompare<TItem>(in TItem Item1, in TItem Item2);
+    public delegate int RecordSortCompare<TItem>(in TItem firstItem, in TItem secondItem);
 
     // The records from the first to the last in index order, read through the indexer. Each step
     // reads the count again, as the index loop over a live count does.

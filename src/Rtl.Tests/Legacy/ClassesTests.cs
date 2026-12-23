@@ -47,7 +47,7 @@ public sealed class ClassesTests
         l.Move(-1, target: -1);
         Assert.Same(l, l.Expand());
         Assert.Equal(9, l.Capacity);
-        Assert.Equal("problem 7", Assert.Throws<ArgumentOutOfRangeException>(() => DelphiListCore.Error("problem %d", data: 7)).Message);
+        Assert.Equal("problem 7", Assert.Throws<ArgumentOutOfRangeException>(() => DelphiListCore.Error("problem %d", value: 7)).Message);
         l.Dispose();
         Assert.Empty(l);
         Assert.Empty(l.List);

@@ -24,7 +24,7 @@ public sealed record MakeTribute(int Gold = 0, int Mana = 0) : OfferProposal(Gol
     public override string LoggedSample => "SFX\\EVENTS\\MESSAGE2.WAV";
 
     public override void DefaultMessage(DiplomaticMessageText text, DiplomaticActionReaction reaction, DiplomaticRelation relation)
-        => text.Exchange(reaction, proposed: 118, accepted: 133, rejected: 136);
+        => text.Exchange(reaction, proposedTextNumber: 118, acceptedTextNumber: 133, rejectedTextNumber: 136);
 
     public override bool CanSend(DiplomaticAction action, ref string errorText)
     {

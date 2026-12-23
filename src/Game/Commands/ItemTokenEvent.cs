@@ -30,9 +30,9 @@ public class ItemTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Army.PAS:4193
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         bool done = false;
         StrategicMap strategicMap = GetEngine().StrategicMap;
         Item? item = strategicMap.ItemControl.FindItem(ItemId);

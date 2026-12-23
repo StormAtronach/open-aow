@@ -104,8 +104,8 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     {
         if (PlayerIdExtensions.ToOriginal(player) == PlayerIdExtensions.ToOriginal(Source) && Reaction == DiplomaticActionReaction.None)
         {
-            bool ignore = Proposal.LapsesUnanswered(this);
-            if (ignore && (GetEngine().StrategicMap.PlayMode != PlayMode.Simultaneous || GetEngine().StrategicMap.Day > Day + 1))
+            bool isIgnored = Proposal.LapsesUnanswered(this);
+            if (isIgnored && (GetEngine().StrategicMap.PlayMode != PlayMode.Simultaneous || GetEngine().StrategicMap.Day > Day + 1))
             {
                 Reaction = DiplomaticActionReaction.Ignore;
                 StrategicMap strategicMap = GetEngine().StrategicMap;
@@ -113,11 +113,11 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
                 Assert(log is DiplomaticActionEventLog, message: "", file: "Diplomacy.pas", line: 697);
                 strategicMap.Players.GetPlayers(Source).EventLogbook.AddEvent(log);
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                Player? players = engineStrategicMap.Players.GetPlayers(Source);
-                engineStrategicMap.Players.GetPlayers(Source).SetGems(players.Gems + EscrowGold);
+                Player? sourcePlayer = engineStrategicMap.Players.GetPlayers(Source);
+                engineStrategicMap.Players.GetPlayers(Source).SetGems(sourcePlayer.Gems + EscrowGold);
                 StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
-                Player? fPlayersPlayers = getPlayersStrategicMap.Players.GetPlayers(Source);
-                getPlayersStrategicMap.Players.GetPlayers(Source).MagicControl.SetMana(fPlayersPlayers.MagicControl.Mana + EscrowMana);
+                Player? sourcePlayerForMana = getPlayersStrategicMap.Players.GetPlayers(Source);
+                getPlayersStrategicMap.Players.GetPlayers(Source).MagicControl.SetMana(sourcePlayerForMana.MagicControl.Mana + EscrowMana);
                 EscrowGold = 0;
                 EscrowMana = 0;
             }
@@ -132,12 +132,12 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
             (byte _, int gold, int mana) = Proposal.ToFields();
             EscrowGold = gold;
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            Player? players = strategicMap.Players.GetPlayers(Source);
-            strategicMap.Players.GetPlayers(Source).SetGems(players.Gems - gold);
+            Player? sourcePlayer = strategicMap.Players.GetPlayers(Source);
+            strategicMap.Players.GetPlayers(Source).SetGems(sourcePlayer.Gems - gold);
             EscrowMana = mana;
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-            Player? fPlayersPlayers = engineStrategicMap.Players.GetPlayers(Source);
-            engineStrategicMap.Players.GetPlayers(Source).MagicControl.SetMana(fPlayersPlayers.MagicControl.Mana - mana);
+            Player? sourcePlayerForMana = engineStrategicMap.Players.GetPlayers(Source);
+            engineStrategicMap.Players.GetPlayers(Source).MagicControl.SetMana(sourcePlayerForMana.MagicControl.Mana - mana);
             Proposal.Sent(this);
             _sent = true;
         }
@@ -149,12 +149,12 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         Reaction = DiplomaticActionReaction.Accept;
         RetrieveDefaultMessage(Source, target: PlayerIdExtensions.ToOriginal(Target), other: OtherPlayer, Reaction);
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        Player? players = strategicMap.Players.GetPlayers(Target);
-        strategicMap.Players.GetPlayers(Target).SetGems(players.Gems + EscrowGold);
+        Player? targetPlayer = strategicMap.Players.GetPlayers(Target);
+        strategicMap.Players.GetPlayers(Target).SetGems(targetPlayer.Gems + EscrowGold);
         EscrowGold = 0;
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-        Player? fPlayersPlayers = engineStrategicMap.Players.GetPlayers(Target);
-        engineStrategicMap.Players.GetPlayers(Target).MagicControl.SetMana(fPlayersPlayers.MagicControl.Mana + EscrowMana);
+        Player? targetPlayerForMana = engineStrategicMap.Players.GetPlayers(Target);
+        engineStrategicMap.Players.GetPlayers(Target).MagicControl.SetMana(targetPlayerForMana.MagicControl.Mana + EscrowMana);
         EscrowMana = 0;
         ApplyRelationModifiers();
         Proposal.Accepted(this);
@@ -165,12 +165,12 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     {
         Reaction = Proposal.RejectReaction(this);
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        Player? players = strategicMap.Players.GetPlayers(Source);
-        strategicMap.Players.GetPlayers(Source).SetGems(players.Gems + EscrowGold);
+        Player? sourcePlayer = strategicMap.Players.GetPlayers(Source);
+        strategicMap.Players.GetPlayers(Source).SetGems(sourcePlayer.Gems + EscrowGold);
         EscrowGold = 0;
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-        Player? fPlayersPlayers = engineStrategicMap.Players.GetPlayers(Source);
-        engineStrategicMap.Players.GetPlayers(Source).MagicControl.SetMana(fPlayersPlayers.MagicControl.Mana + EscrowMana);
+        Player? sourcePlayerForMana = engineStrategicMap.Players.GetPlayers(Source);
+        engineStrategicMap.Players.GetPlayers(Source).MagicControl.SetMana(sourcePlayerForMana.MagicControl.Mana + EscrowMana);
         EscrowMana = 0;
         RetrieveDefaultMessage(Source, target: PlayerIdExtensions.ToOriginal(Target), other: OtherPlayer, Reaction);
         DiplomaticActionEventLog log = GetEngine().StrategicMap.Players.GetPlayers(Target).EventLogbook.FindId<DiplomaticActionEventLog>(EventLogId);
@@ -319,7 +319,7 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     public string GetName(PlayerId? player) => Proposal.Name(this);
 
     // Diplomacy.pas:527
-    public int GetRelationModifier(PlayerId? player, int race) => Proposal.RelationModifier(this, player, race);
+    public int GetRelationModifier(PlayerId? player, int race) => Proposal.RelationModifier(this, player, raceIndex: race);
 
     // Diplomacy.pas:707
     public DiplomaticActionEventLog CreateEventLog()
@@ -336,8 +336,8 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     // Diplomacy.pas:938
     public void UpdateAIDiplomaticActionsLog(PlayerId? player)
     {
-        Player? players = GetEngine().StrategicMap.Players.GetPlayers(player);
-        if (players.PlayerType is (>= PlayerType.Cpu1 and <= PlayerType.Cpu3) or PlayerType.Cpu4 or PlayerType.Cpu5)
+        Player? recordingPlayer = GetEngine().StrategicMap.Players.GetPlayers(player);
+        if (recordingPlayer.PlayerType is (>= PlayerType.Cpu1 and <= PlayerType.Cpu3) or PlayerType.Cpu4 or PlayerType.Cpu5)
         {
             DiplomaticAction action = Copy<DiplomaticAction>(GetEngine());
             RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
@@ -348,31 +348,31 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         }
     }
 
-    private static void RetrieveDefaultDiplomaticActionMessage(PlayerId? source, PlayerId? target, int other, DiplomaticProposal proposal, DiplomaticActionReaction reaction, DelphiStringCollection text, GameEngine? engine)
+    private static void RetrieveDefaultDiplomaticActionMessage(PlayerId? source, PlayerId? target, int otherPlayerNumber, DiplomaticProposal proposal, DiplomaticActionReaction reaction, DelphiStringCollection text, GameEngine? engine)
     {
         text.Clear();
-        TextControl fTextControl = engine.GamePack.TextControl;
+        TextControl textControl = engine.GamePack.TextControl;
         StrategicMap strategicMap = engine.StrategicMap;
         DiplomaticRelation diplomaticRelation = strategicMap.Players.GetDiplomaticRelation(source, otherPlayer: target);
-        Player? players = strategicMap.Players.GetPlayers(source);
-        string sourceRace = AbilityRules.TranslateResourceString(engine, S: GameTables.RaceNamesPluralTexts[players.PlayerRace]);
-        Player? players2 = engine.StrategicMap.Players.GetPlayers(target);
-        string targetRace = AbilityRules.TranslateResourceString(engine, S: GameTables.RaceNamesPluralTexts[players2.PlayerRace]);
+        Player? sourcePlayer = strategicMap.Players.GetPlayers(source);
+        string sourceRace = AbilityRules.TranslateResourceString(engine, S: GameTables.RaceNamesPluralTexts[sourcePlayer.PlayerRace]);
+        Player? targetPlayer = engine.StrategicMap.Players.GetPlayers(target);
+        string targetRace = AbilityRules.TranslateResourceString(engine, S: GameTables.RaceNamesPluralTexts[targetPlayer.PlayerRace]);
         string otherRace;
-        if (other > 0)
+        if (otherPlayerNumber > 0)
         {
-            Player? players3 = engine.StrategicMap.Players.GetPlayers(other);
-            otherRace = AbilityRules.TranslateResourceString(engine, S: GameTables.RaceNamesPluralTexts[players3.PlayerRace]);
+            Player? otherPlayer = engine.StrategicMap.Players.GetPlayers(otherPlayerNumber);
+            otherRace = AbilityRules.TranslateResourceString(engine, S: GameTables.RaceNamesPluralTexts[otherPlayer.PlayerRace]);
         }
         else
         {
             otherRace = "";
         }
-        Player? players4 = engine.StrategicMap.Players.GetPlayers(source);
-        Alignment alignment = engine.GamePack.RaceResources.GetRaceResource(players4.PlayerRace).Alignment;
+        Player? sourcePlayerForAlignment = engine.StrategicMap.Players.GetPlayers(source);
+        Alignment alignment = engine.GamePack.RaceResources.GetRaceResource(sourcePlayerForAlignment.PlayerRace).Alignment;
         proposal.DefaultMessage(new DiplomaticMessageText(alignment: (alignment is not (Alignment.PureGood or Alignment.Good)) ? ((alignment is not (Alignment.Evil or Alignment.PureEvil))
             ? 1
             : 2)
-            : 0, textControl: fTextControl, sourceRace: sourceRace, targetRace: targetRace, otherRace: otherRace, text: text), reaction, relation: diplomaticRelation);
+            : 0, textControl: textControl, sourceRace: sourceRace, targetRace: targetRace, otherRace: otherRace, text: text), reaction, relation: diplomaticRelation);
     }
 }

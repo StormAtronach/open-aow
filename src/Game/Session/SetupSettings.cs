@@ -114,5 +114,5 @@ public sealed class SetupSettings : OwningNode, IChildList<PlayerSetupSettings>
     public int IndexOfRemoteId(int remoteId) => this.FindIndex(remoteId, match: static (sought, setting) => setting.Behavior.Flags == sought);
 
     // AoWSetup.pas:390
-    public int IndexOfRace(int race) => this.FindIndex(race, match: static (sought, setting) => sought == (byte)setting.Race);
+    public int IndexOfRace(int raceIndex) => this.FindIndex(raceIndex, match: static (sought, setting) => sought == (byte)setting.Race);
 }

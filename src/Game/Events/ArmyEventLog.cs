@@ -92,7 +92,7 @@ public partial class ArmyEventLog : EventLog
     public override int LeftIcon => PlayerIdExtensions.ToOriginal(ArmyView.Player) > 0 ? GetEngine().StrategicMap.Players.GetPlayers(ArmyView.Player).PlayerRace : 12;
 
     // Army.PAS:218
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         switch (trigger)
         {
@@ -129,23 +129,23 @@ public partial class ArmyEventLog : EventLog
         ArmyView army = ArmyView;
         if (army is not null && army.Location.X != -1)
         {
-            CenterViewTo(army.Location.X, army.Location.Y, L: army.Location.MapLevel);
+            CenterViewTo(army.Location.X, army.Location.Y, mapLevel: army.Location.MapLevel);
         }
     }
 
     // Army.PAS:181
-    public void SetArmyView(ArmyView value) => ArmyView.Assign(value, engine: GetEngine());
+    public void SetArmyView(ArmyView armyView) => ArmyView.Assign(armyView, engine: GetEngine());
 
     // Army.PAS:187
     public bool LeaderKilled()
     {
         bool result = false;
-        int i = ArmyView.Units.Count;
-        while (!result && i != 0)
+        int index = ArmyView.Units.Count;
+        while (!result && index != 0)
         {
-            i -= 1;
+            index -= 1;
             // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
-            result = ArmyView.Units.GetUnit(i) is Leader && ArmyView.Units.GetUnit(i).GetHitPoints() <= DamageValues.ItemOrDefault(i, defaultValue: DamageValuesDefault);
+            result = ArmyView.Units.GetUnit(index) is Leader && ArmyView.Units.GetUnit(index).GetHitPoints() <= DamageValues.ItemOrDefault(index, defaultValue: DamageValuesDefault);
         }
 
         return result;
@@ -155,12 +155,12 @@ public partial class ArmyEventLog : EventLog
     public bool PartyDestroyed()
     {
         bool result = true;
-        int i = ArmyView.Units.Count;
-        while (result && i != 0)
+        int index = ArmyView.Units.Count;
+        while (result && index != 0)
         {
-            i -= 1;
+            index -= 1;
             // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
-            result = result && ArmyView.Units.GetUnit(i).GetHitPoints() <= DamageValues.ItemOrDefault(i, defaultValue: DamageValuesDefault);
+            result = result && ArmyView.Units.GetUnit(index).GetHitPoints() <= DamageValues.ItemOrDefault(index, defaultValue: DamageValuesDefault);
         }
 
         return result;

@@ -54,9 +54,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
     }
 
     // CombatTE.pas:931
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         ExecuteResult result = ExecuteResult.Retry;
         bool reported = false;
         bool soundDisposed = false;
@@ -94,15 +94,15 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             }
 
                             CombatMap combatMap = GetEngine().CombatMap;
-                            bool notExplorationEnabled = !combatMap.ExplorationEnabled;
-                            if (!notExplorationEnabled)
+                            bool isExplored = !combatMap.ExplorationEnabled;
+                            if (!isExplored)
                             {
                                 int hexY = _unit!.UnitHexSprite.HexY;
                                 int hexX = _unit!.UnitHexSprite.HexX;
-                                notExplorationEnabled = combatMap.MapContainer.GetField(hexX, hexY, 0).GetExplored(combatMap.SeatedPlayer);
+                                isExplored = combatMap.MapContainer.GetField(hexX, hexY, 0).GetExplored(combatMap.SeatedPlayer);
                             }
 
-                            if (notExplorationEnabled)
+                            if (isExplored)
                             {
                                 int hexY = _unit!.UnitHexSprite.HexY;
                                 int hexX = _unit!.UnitHexSprite.HexX;
@@ -347,12 +347,12 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                             HexGeometry.HexToPixel(hexSprite.HexX, hexY, out i, out x);
                                             if ((damage.DamageTypes & ~damage.Effects) != DamageTypes.None)
                                             {
-                                                CombatEvents.MakeDamageEffectHexSpriteList(i, x, damageTypes: damage.DamageTypes & ~damage.Effects, resisted: false, engine: GetEngine());
+                                                CombatEvents.MakeDamageEffectHexSpriteList(i, x, damageTypes: damage.DamageTypes & ~damage.Effects, isResisted: false, engine: GetEngine());
                                             }
 
                                             if (damage.Effects != DamageTypes.None)
                                             {
-                                                CombatEvents.MakeDamageEffectHexSpriteList(i, x, damageTypes: damage.Effects, resisted: true, engine: GetEngine());
+                                                CombatEvents.MakeDamageEffectHexSpriteList(i, x, damageTypes: damage.Effects, isResisted: true, engine: GetEngine());
                                             }
 
                                             ranEffects.Add(effect);
@@ -506,11 +506,11 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                             case 100:
                                                                 int hexY = _unit!.UnitHexSprite.HexY;
                                                                 EffectPaths.CreateFire(50, _unit!.UnitHexSprite.HexX, hexY, engine: GetEngine());
-                                                                int fUnitHexSpriteHexY = _unit!.UnitHexSprite.HexY;
+                                                                int unitHexY = _unit!.UnitHexSprite.HexY;
                                                                 int hexX = _unit!.UnitHexSprite.HexX;
                                                                 Spell casterHexSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.SacrificialFlame];
                                                                 CombatStrike casterHexStrike = new(_unit!);
-                                                                GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(hexX, fUnitHexSpriteHexY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(casterHexSpell, strike: casterHexStrike, visit: visit));
+                                                                GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(hexX, unitHexY).Visit<ICombatStrikeTarget>((target, visit) => target.TakeSpellStrike(casterHexSpell, strike: casterHexStrike, visit: visit));
                                                                 break;
                                                             case 175:
                                                                 Spell sacrificialFlameSpell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.SacrificialFlame];
@@ -639,12 +639,12 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                             HexGeometry.HexToPixel(effect.Target.UnitHexSprite.HexX, hexY, out x, out y);
                                                                             if ((damage.DamageTypes & ~damage.Effects) != DamageTypes.None)
                                                                             {
-                                                                                CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: damage.DamageTypes & ~damage.Effects, resisted: false, engine: GetEngine());
+                                                                                CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: damage.DamageTypes & ~damage.Effects, isResisted: false, engine: GetEngine());
                                                                             }
 
                                                                             if (damage.Effects != DamageTypes.None)
                                                                             {
-                                                                                CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: damage.Effects, resisted: true, engine: GetEngine());
+                                                                                CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: damage.Effects, isResisted: true, engine: GetEngine());
                                                                             }
                                                                         }
                                                                         else
@@ -674,8 +674,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                     {
                                                                         int count = effect.Path.Count;
                                                                         Point3D? path = effect.Path[count - 1];
-                                                                        int fPathCount = effect.Path.Count;
-                                                                        HexGeometry.PixelToHex(effect.Path[fPathCount - 1].X, vertical: path.Y, out endX, out endY);
+                                                                        int pathCount = effect.Path.Count;
+                                                                        HexGeometry.PixelToHex(effect.Path[pathCount - 1].X, vertical: path.Y, out endX, out endY);
                                                                         if (effect.CombatAction is not null && effect.Target is not null)
                                                                         {
                                                                             ranEffects.Add(effect);
@@ -908,14 +908,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         // A step flag is set before the body. The normal end lets a throw leave. The failure end
         // logs that throw at debug and runs the later steps. GetEnabled is read apart from the
         // selection writes, so a throw from that read still clears the selection.
-        void RunStep(bool failureEnd, ref bool done, Action body)
+        void RunStep(bool failureEnd, ref bool isDone, Action body)
         {
-            if (done)
+            if (isDone)
             {
                 return;
             }
 
-            done = true;
+            isDone = true;
             if (!failureEnd)
             {
                 body();
@@ -946,8 +946,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
 
         void FinishDone(bool failureEnd)
         {
-            RunStep(failureEnd, done: ref soundDisposed, body: () => (_sound as IDisposable)?.Dispose());
-            RunStep(failureEnd, done: ref selectionCleared, body: () =>
+            RunStep(failureEnd, isDone: ref soundDisposed, body: () => (_sound as IDisposable)?.Dispose());
+            RunStep(failureEnd, isDone: ref selectionCleared, body: () =>
             {
                 if (TacticalArithmetic.ReadEnabled(_unit!, failureEnd))
                 {
@@ -977,14 +977,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
             }
 
             result = ExecuteResult.Done;
-            bool first = !reported;
+            bool isFirst = !reported;
             _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
-            if (!first)
+            if (!isFirst)
             {
                 return;
             }
 
-            RunStep(failureEnd: true, done: ref activationSpent, body: () => _unit?.MovePoints = 0);
+            RunStep(failureEnd: true, isDone: ref activationSpent, body: () => _unit?.MovePoints = 0);
             ReleaseCreated();
             FinishDone(failureEnd: true);
         }
@@ -1070,36 +1070,36 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
     // CombatTE.pas:1373
     public void NextStrike(List<BattleEffectSprite>? created = null)
     {
-        DelphiList<TacticalBattleUnit> used;
+        DelphiList<TacticalBattleUnit> usedTargets;
         int deltaX = default;
         int deltaY = default;
         int j = default;
         int k = default;
-        TacticalBattleUnit? FindTarget(int X, int Y)
+        TacticalBattleUnit? FindTarget(int x, int y)
         {
             TacticalBattleUnit? result = null;
             int bestDistance = 6;
             CombatMap combatMap = GetEngine().CombatMap;
-            for (int i2 = 0, last = combatMap.Combat.CombatData.GetCount() - 1; i2 <= last; i2++)
+            for (int objectIndex = 0, last = combatMap.Combat.CombatData.GetCount() - 1; objectIndex <= last; objectIndex++)
             {
-                if (combatMap.Combat.CombatData.GetObjects(i2) is CombatUnit && combatMap.Combat.CombatData.GetObjects(i2).GetEnabled() && combatMap.Combat.CombatData.GetObjects(i2).Side != _unit!.Side)
+                if (combatMap.Combat.CombatData.GetObjects(objectIndex) is CombatUnit && combatMap.Combat.CombatData.GetObjects(objectIndex).GetEnabled() && combatMap.Combat.CombatData.GetObjects(objectIndex).Side != _unit!.Side)
                 {
-                    bool available = true;
-                    foreach (TacticalBattleUnit? unit in used)
+                    bool isAvailable = true;
+                    foreach (TacticalBattleUnit? unit in usedTargets)
                     {
-                        if (combatMap.Combat.CombatData.GetObjects(i2) == unit)
+                        if (combatMap.Combat.CombatData.GetObjects(objectIndex) == unit)
                         {
-                            available = false;
+                            isAvailable = false;
                         }
                     }
 
-                    if (available)
+                    if (isAvailable)
                     {
-                        int hexY = combatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i2).UnitHexSprite.HexY;
-                        int distance = HexGeometry.DeltaHexToRadius(X, Y, combatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i2).UnitHexSprite.HexX, hexY);
+                        int hexY = combatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(objectIndex).UnitHexSprite.HexY;
+                        int distance = HexGeometry.DeltaHexToRadius(x, y, combatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(objectIndex).UnitHexSprite.HexX, hexY);
                         if (distance < bestDistance)
                         {
-                            result = combatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i2);
+                            result = combatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(objectIndex);
                             bestDistance = distance;
                         }
                     }
@@ -1112,9 +1112,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         TacticalBattleUnit? target;
         void ChooseTarget()
         {
-            used = [];
+            usedTargets = [];
             List<int> weights = [];
-            int total = 0;
+            int totalWeight = 0;
             int i2 = 0;
             CombatMap engineCombatMap = GetEngine().CombatMap;
             int last = engineCombatMap.Combat.CombatData.GetCount() - 1;
@@ -1127,8 +1127,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     int distance = HexGeometry.DeltaHexToRadius(TargetX, TargetY, hexX, hexY);
                     if (distance < 13)
                     {
-                        total += 13 - distance;
-                        _ = used.Add(engineCombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i2));
+                        totalWeight += 13 - distance;
+                        _ = usedTargets.Add(engineCombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i2));
                         weights.Add(13 - distance);
                     }
                 }
@@ -1136,25 +1136,25 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
 
             if (target is not null)
             {
-                _ = used.Add(target);
-                weights.Add(total);
-                total += total;
+                _ = usedTargets.Add(target);
+                weights.Add(totalWeight);
+                totalWeight += totalWeight;
             }
 
-            if (used.Count > 0)
+            if (usedTargets.Count > 0)
             {
-                i2 = GetEngine().StrategicMap.Random(total) - weights[0];
+                i2 = GetEngine().StrategicMap.Random(totalWeight) - weights[0];
                 int index = 0;
-                while (index < used.Count - 1 && i2 > 0)
+                while (index < usedTargets.Count - 1 && i2 > 0)
                 {
                     index++;
                     i2 -= weights[index];
                 }
 
-                target = used[index];
+                target = usedTargets[index];
             }
 
-            used.Dispose();
+            usedTargets.Dispose();
         }
 
         if (_strikeIndex >= _strikeCount)
@@ -1195,8 +1195,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     break;
                 }
 
-                int fUnitHexSpriteHexY = _unit!.UnitHexSprite.HexY;
-                HexGeometry.CenterHexNumberToHex(_unit!.UnitHexSprite.HexX, fUnitHexSpriteHexY, hexNumber: TacticalTables.BreathHexNumber[(aim * 12) - 3], ref j, ref k);
+                int unitHexY = _unit!.UnitHexSprite.HexY;
+                HexGeometry.CenterHexNumberToHex(_unit!.UnitHexSprite.HexX, unitHexY, hexNumber: TacticalTables.BreathHexNumber[(aim * 12) - 3], ref j, ref k);
                 int hexY2 = _unit!.UnitHexSprite.HexY;
                 HexGeometry.HexToPixel(_unit!.UnitHexSprite.HexX, hexY2, out x1, out y1);
                 HexGeometry.HexToPixel(j, k, out x2, out y2);
@@ -1206,18 +1206,18 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     sweep = (float)((double)19 - sweep);
                 }
 
-                float a = y2 == y1 ? 0 : x2 == x1 ? (float)(Math.PI / 2) : (float)Math.Atan((double)Math.Abs(x2 - x1) / Math.Abs(y2 - y1));
+                float baseAngle = y2 == y1 ? 0 : x2 == x1 ? (float)(Math.PI / 2) : (float)Math.Atan((double)Math.Abs(x2 - x1) / Math.Abs(y2 - y1));
 
                 float angle;
                 if (y2 == y1 || x2 == x1)
                 {
                     double pi = Math.PI;
                     double mathPI = Math.PI;
-                    angle = (float)((double)((double)((double)pi / 2) - a) + ((double)((double)((double)((double)sweep * 6) - 30) * mathPI) / 180));
+                    angle = (float)((double)((double)((double)pi / 2) - baseAngle) + ((double)((double)((double)((double)sweep * 6) - 30) * mathPI) / 180));
                 }
                 else
                 {
-                    angle = (float)((double)a + ((double)((double)((double)((double)sweep * 6) - 30) * Math.PI) / 180));
+                    angle = (float)((double)baseAngle + ((double)((double)((double)((double)sweep * 6) - 30) * Math.PI) / 180));
                 }
 
                 float radius = (float)Math.Sqrt(((x2 - x1) * (x2 - x1)) + ((y2 - y1) * (y2 - y1)));
@@ -1273,8 +1273,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                         break;
                     case BattleEffectType.ShockWave:
                         int hexY4 = _unit!.UnitHexSprite.HexY;
-                        int fUnitHexSpriteHexX = _unit!.UnitHexSprite.HexX;
-                        GetEngine().CombatMap.CenterViewTo(fUnitHexSpriteHexX, hexY4, 0);
+                        int unitHexX = _unit!.UnitHexSprite.HexX;
+                        GetEngine().CombatMap.CenterViewTo(unitHexX, hexY4, 0);
                         break;
                     case BattleEffectType.SacFlame:
                         int hexY5 = _unit!.UnitHexSprite.HexY;
@@ -1364,37 +1364,37 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 while (!found)
                 {
                     HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: i, ref j, ref k);
-                    bool condition = j is > 5 and < 60 && k is > 5 and < 53 && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null;
-                    if (condition)
+                    bool isFreeHex = j is > 5 and < 60 && k is > 5 and < 53 && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null;
+                    if (isFreeHex)
                     {
                         CombatMap getFieldCombatMap = GetEngine().CombatMap;
-                        bool test = getFieldCombatMap.MapContainer.MapLevels[0].GetField(j, k).OverlayType != OverlayType.Obstacle;
-                        if (!test)
+                        bool hasMatchingOverlay = getFieldCombatMap.MapContainer.MapLevels[0].GetField(j, k).OverlayType != OverlayType.Obstacle;
+                        if (!hasMatchingOverlay)
                         {
-                            MapField fieldValue = getFieldCombatMap.MapContainer.MapLevels[0].GetField(j, k);
-                            MapField fieldValue2 = getFieldCombatMap.MapContainer.MapLevels[0].GetField(TargetX, TargetY);
-                            test = fieldValue.OverlayType == fieldValue2.OverlayType;
+                            MapField landingField = getFieldCombatMap.MapContainer.MapLevels[0].GetField(j, k);
+                            MapField targetField = getFieldCombatMap.MapContainer.MapLevels[0].GetField(TargetX, TargetY);
+                            hasMatchingOverlay = landingField.OverlayType == targetField.OverlayType;
                         }
 
-                        condition = test;
+                        isFreeHex = hasMatchingOverlay;
                     }
 
-                    bool passed = condition && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber != TerrainType.Border.ToOriginal() && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber != TerrainType.Earth.ToOriginal();
-                    if (passed)
+                    bool isUsableTerrain = isFreeHex && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber != TerrainType.Border.ToOriginal() && GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber != TerrainType.Earth.ToOriginal();
+                    if (isUsableTerrain)
                     {
                         CombatMap mapContainerCombatMap = GetEngine().CombatMap;
-                        bool test = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber is not (sbyte)TerrainType.Water and not (sbyte)TerrainType.UndergroundWater and not (sbyte)TerrainType.Lava;
-                        if (!test)
+                        bool hasMatchingTerrain = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(j, k).TerrainNumber is not (sbyte)TerrainType.Water and not (sbyte)TerrainType.UndergroundWater and not (sbyte)TerrainType.Lava;
+                        if (!hasMatchingTerrain)
                         {
-                            MapField fieldValue = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(j, k);
-                            MapField fieldValue2 = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(TargetX, TargetY);
-                            test = fieldValue.TerrainNumber == fieldValue2.TerrainNumber;
+                            MapField landingField = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(j, k);
+                            MapField targetField = mapContainerCombatMap.MapContainer.MapLevels[0].GetField(TargetX, TargetY);
+                            hasMatchingTerrain = landingField.TerrainNumber == targetField.TerrainNumber;
                         }
 
-                        passed = test;
+                        isUsableTerrain = hasMatchingTerrain;
                     }
 
-                    if (passed)
+                    if (isUsableTerrain)
                     {
                         found = true;
                     }
@@ -1410,8 +1410,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     i = 0;
                     for (; i <= 29; i += 1)
                     {
-                        Point3D xyz = new();
-                        effect.Path.Add(xyz);
+                        Point3D pathPoint = new();
+                        effect.Path.Add(pathPoint);
                         Point3D? pathX = effect.Path[0];
                         int random = Random(30);
                         int count = effect.Path.Count;
@@ -1420,9 +1420,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                         effect.Path = path20;
                         Point3D? pathY = effect.Path[0];
                         int random2 = Random(30);
-                        int fPathCount = effect.Path.Count;
+                        int pathCount = effect.Path.Count;
                         Point3DList path21 = effect.Path;
-                        path21[fPathCount - 1].Y = pathY.Y + random2 - 15;
+                        path21[pathCount - 1].Y = pathY.Y + random2 - 15;
                         effect.Path = path21;
                     }
                 }
@@ -1462,9 +1462,9 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 effect.Path = path23;
                 effect.TargetY = effect.Path.Count;
                 int count14 = effect.Path.Count;
-                Point3D? item = effect.Path[count14 - 1];
+                Point3D? lastPointForY = effect.Path[count14 - 1];
                 int count15 = effect.Path.Count;
-                Point3D? fPathItem = effect.Path[count15 - 1];
+                Point3D? lastPointForZ = effect.Path[count15 - 1];
                 int count16 = effect.Path.Count;
                 Point3D? path10 = effect.Path[count16 - 1];
                 int count17 = effect.Path.Count;
@@ -1473,7 +1473,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 Point3D? path12 = effect.Path[count18 - 1];
                 int count19 = effect.Path.Count;
                 Point3DList path24 = effect.Path;
-                EffectPaths.MakeArcPathXY(effect.Path[count19 - 1].X.TruncateToInt16(), (path11.Y - path12.Z).TruncateToInt16(), (deltaX + 16).TruncateToInt16(), (deltaY + 16).TruncateToInt16(), stepSize: (((Math.Abs(item.Y - fPathItem.Z - deltaY) + Math.Abs(path10.X - deltaX)) / 50) + 4).TruncateToInt16(), height: 100, list: path24);
+                EffectPaths.MakeArcPathXY(effect.Path[count19 - 1].X.TruncateToInt16(), (path11.Y - path12.Z).TruncateToInt16(), (deltaX + 16).TruncateToInt16(), (deltaY + 16).TruncateToInt16(), stepSize: (((Math.Abs(lastPointForY.Y - lastPointForZ.Z - deltaY) + Math.Abs(path10.X - deltaX)) / 50) + 4).TruncateToInt16(), height: 100, list: path24);
                 effect.Path = path24;
                 break;
             case BattleEffectType.ScreenNESW:
@@ -1533,18 +1533,18 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 path27[count20 - 1].Z = 16;
                 effect.Path = path27;
                 i = 3;
-                used = [];
-                _ = used.Add(_unit!);
+                usedTargets = [];
+                _ = usedTargets.Add(_unit!);
                 hexSprite = GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(TargetX, TargetY).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
                 if (hexSprite is not null)
                 {
-                    _ = used.Add(hexSprite.Unit);
+                    _ = usedTargets.Add(hexSprite.Unit);
                 }
 
                 target = FindTarget(TargetX, TargetY);
                 while (target is not null && i > 0)
                 {
-                    _ = used.Add(target);
+                    _ = usedTargets.Add(target);
                     x1 = x2 + 16;
                     y1 = y2 + 16;
                     int hexY4 = target.UnitHexSprite.HexY;
@@ -1557,7 +1557,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     target = FindTarget(target.UnitHexSprite.HexX, hexY5);
                 }
 
-                used.Dispose();
+                usedTargets.Dispose();
                 break;
             case BattleEffectType.Swarm:
                 int hexY7 = _unit!.UnitHexSprite.HexY;
@@ -1597,7 +1597,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 Point3DList path30 = effect.Path;
                 EffectPaths.MakeLinePath(effect.Path[count22 - 1].X, path13.Y, x2 + 16, y2, steps: 15, list: path30);
                 effect.Path = path30;
-                Point3DList point3DList = new();
+                Point3DList swarmPath = new();
                 int random9 = Random(360);
                 int count23 = effect.Path.Count;
                 Point3D? path14 = effect.Path[count23 - 1];
@@ -1606,28 +1606,28 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 int random10 = Random(2);
                 int random11 = Random(90);
                 int random12 = Random(5);
-                EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random12 + 20, phase: random11, angle: random9, path14.X, path15.Y, direction: (SwarmDirection)random10, list: point3DList);
-                Point3D? pathItem = point3DList[0];
+                EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random12 + 20, phase: random11, angle: random9, path14.X, path15.Y, direction: (SwarmDirection)random10, list: swarmPath);
+                Point3D? swarmStartForY = swarmPath[0];
                 int count25 = effect.Path.Count;
                 Point3D? path16 = effect.Path[count25 - 1];
                 int count26 = effect.Path.Count;
                 Point3D? path17 = effect.Path[count26 - 1];
-                Point3D? pathX2 = point3DList[0];
+                Point3D? swarmStartForX = swarmPath[0];
                 Point3DList path31 = effect.Path;
-                EffectPaths.MakeLinePath(path17.X, path16.Y, pathX2.X, pathItem.Y, steps: 5, list: path31);
+                EffectPaths.MakeLinePath(path17.X, path16.Y, swarmStartForX.X, swarmStartForY.Y, steps: 5, list: path31);
                 effect.Path = path31;
                 {
                     i = 0;
-                    int last = point3DList.Count - 1;
+                    int last = swarmPath.Count - 1;
                     for (; i <= last; i += 1)
                     {
                         // { Original shares the points, then frees Path. }
-                        Point3D? path18 = point3DList[i];
+                        Point3D? path18 = swarmPath[i];
                         effect.Path.Add(path18);
                     }
                 }
 
-                k = point3DList.Count - 1;
+                k = swarmPath.Count - 1;
                 {
                     i = 0;
                     for (; i <= 2; i += 1)
@@ -1638,8 +1638,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                         {
                             point = new Point3D
                             {
-                                X = point3DList[j].X,
-                                Y = point3DList[j].Y
+                                X = swarmPath[j].X,
+                                Y = swarmPath[j].Y
                             };
                             effect.Path.Add(point);
                         }

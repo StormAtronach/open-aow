@@ -27,7 +27,7 @@ public sealed record OfferPeace(int Gold = 0, int Mana = 0) : OfferProposal(Gold
     public override string LoggedSample => "SFX\\EVENTS\\MESSAGE2.WAV";
 
     public override void DefaultMessage(DiplomaticMessageText text, DiplomaticActionReaction reaction, DiplomaticRelation relation)
-        => text.Exchange(reaction, proposed: relation == DiplomaticRelation.Unknown ? 103 : 154, accepted: 127, rejected: 130);
+        => text.Exchange(reaction, proposedTextNumber: relation == DiplomaticRelation.Unknown ? 103 : 154, acceptedTextNumber: 127, rejectedTextNumber: 130);
 
     public override void Sent(DiplomaticAction action) => Deliver(action);
 
@@ -37,7 +37,7 @@ public sealed record OfferPeace(int Gold = 0, int Mana = 0) : OfferProposal(Gold
     public override void Accepted(DiplomaticAction action)
     {
         action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(action.Source, otherPlayer: action.Target, relation: DiplomaticRelation.Peace);
-        Broadcast(action, exclude: -1, viewer: action.Source);
+        Broadcast(action, excludedPlayerNumber: -1, viewer: action.Source);
         RemoveTargetLog(action);
     }
 
@@ -47,24 +47,24 @@ public sealed record OfferPeace(int Gold = 0, int Mana = 0) : OfferProposal(Gold
     public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
     {
         string errorText = "";
-        int source = PlayerIdExtensions.ToOriginal(action.Source);
-        int target = PlayerIdExtensions.ToOriginal(action.Target);
-        DiplomaticAction last = action.GetEngine().StrategicMap.Players.GetPlayers(target).DiplomaticActions.FindLastAction(Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(target), target: PlayerId.FromOriginal(source), other: -1);
-        if (idealPeace.IndexOf((byte)source) != -1 || (last is not null && action.GetEngine().StrategicMap.Day - last.Day <= 1))
+        int sourcePlayerNumber = PlayerIdExtensions.ToOriginal(action.Source);
+        int targetPlayerNumber = PlayerIdExtensions.ToOriginal(action.Target);
+        DiplomaticAction lastAction = action.GetEngine().StrategicMap.Players.GetPlayers(targetPlayerNumber).DiplomaticActions.FindLastAction(Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(targetPlayerNumber), target: PlayerId.FromOriginal(sourcePlayerNumber), otherPlayerNumber: -1);
+        if (idealPeace.IndexOf((byte)sourcePlayerNumber) != -1 || (lastAction is not null && action.GetEngine().StrategicMap.Day - lastAction.Day <= 1))
         {
-            _ = action.GetEngine().StrategicMap.Players.GetPlayers(target).AIControl.CanOfferPeace(PlayerId.FromOriginal((byte)source))
+            _ = action.GetEngine().StrategicMap.Players.GetPlayers(targetPlayerNumber).AIControl.CanOfferPeace(PlayerId.FromOriginal((byte)sourcePlayerNumber))
                 ? action.Accept(errorText)
                 : action.Reject(errorText);
         }
         else
         {
-            if (action.GetEngine().StrategicMap.Players.GetPlayers(target).AIControl.CanOfferPeace(PlayerId.FromOriginal((byte)source)))
+            if (action.GetEngine().StrategicMap.Players.GetPlayers(targetPlayerNumber).AIControl.CanOfferPeace(PlayerId.FromOriginal((byte)sourcePlayerNumber)))
             {
                 StrategicMap strategicMap = action.GetEngine().StrategicMap;
-                if (strategicMap.Players.GetDiplomaticRelationCount(PlayerId.FromOriginal((sbyte)(byte)source), relations: DiplomaticRelations.Peace | DiplomaticRelations.Alliance) + 1 < strategicMap.Players.GetDiplomaticRelationCount(PlayerId.FromOriginal((sbyte)(byte)source), relations: DiplomaticRelations.War))
+                if (strategicMap.Players.GetDiplomaticRelationCount(PlayerId.FromOriginal((sbyte)(byte)sourcePlayerNumber), relations: DiplomaticRelations.Peace | DiplomaticRelations.Alliance) + 1 < strategicMap.Players.GetDiplomaticRelationCount(PlayerId.FromOriginal((sbyte)(byte)sourcePlayerNumber), relations: DiplomaticRelations.War))
                 {
-                    last = strategicMap.Players.GetPlayers(target).DiplomaticActions.FindLastAction(Kind, reaction: DiplomaticActionReaction.Reject, source: PlayerId.FromOriginal(source), target: PlayerId.FromOriginal(target), other: -1);
-                    if (last is null || action.GetEngine().StrategicMap.Day - last.Day > 8)
+                    lastAction = strategicMap.Players.GetPlayers(targetPlayerNumber).DiplomaticActions.FindLastAction(Kind, reaction: DiplomaticActionReaction.Reject, source: PlayerId.FromOriginal(sourcePlayerNumber), target: PlayerId.FromOriginal(targetPlayerNumber), otherPlayerNumber: -1);
+                    if (lastAction is null || action.GetEngine().StrategicMap.Day - lastAction.Day > 8)
                     {
                         // Port mode counts gold and mana. The original counts gold twice
                         // (deviations.md section 98).
@@ -94,30 +94,30 @@ public sealed record OfferPeace(int Gold = 0, int Mana = 0) : OfferProposal(Gold
         DiplomaticRelation diplomaticRelation = Relation(action.Source, second: action.Target, engine: action.GetEngine()!);
         if (diplomaticRelation is not (DiplomaticRelation.Peace or DiplomaticRelation.War))
         {
-            DiplomaticAction last = action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).CreateDiplomaticAction(new DeclareWar(), action.Target, other: null);
-            if (last is not null)
+            DiplomaticAction warDeclaration = action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).CreateDiplomaticAction(new DeclareWar(), action.Target, other: null);
+            if (warDeclaration is not null)
             {
-                RefCountedInitialization.HandOffAndRelease(last, handOff: () =>
+                RefCountedInitialization.HandOffAndRelease(warDeclaration, handOff: () =>
                 {
                     string errorText = "";
-                    _ = last.Send(ref errorText);
+                    _ = warDeclaration.Send(ref errorText);
                 });
             }
         }
     }
 
-    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int race)
+    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
     {
         if (Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.Peace)
         {
             if (player == action.Source)
             {
-                return RaceModifier(action.Target, race: race, modifier: 10, engine: action.GetEngine()!);
+                return RaceModifier(action.Target, raceIndex: raceIndex, modifier: 10, engine: action.GetEngine()!);
             }
 
             if (player == action.Target)
             {
-                return RaceModifier(action.Source, race: race, modifier: 10, engine: action.GetEngine()!);
+                return RaceModifier(action.Source, raceIndex: raceIndex, modifier: 10, engine: action.GetEngine()!);
             }
         }
 

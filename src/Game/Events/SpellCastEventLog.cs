@@ -36,7 +36,7 @@ public class SpellCastEventLog(CustomNode? owner, EngineObject holder) : EventLo
     }
 
     // Spells.PAS:818
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         bool show = trigger == ExecuteTrigger.User;
         show = show || (GetEngine().StrategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.SpellReady));
@@ -60,11 +60,11 @@ public class SpellCastEventLog(CustomNode? owner, EngineObject holder) : EventLo
         Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
         if (troop is not null)
         {
-            MapCoordinate coordinate21 = troop.GetLocation();
-            int x = coordinate21.X;
-            int y = coordinate21.Y;
-            int l = coordinate21.MapLevel;
-            CenterViewTo(x, y, l);
+            MapCoordinate location = troop.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
+            CenterViewTo(x, y, mapLevel);
         }
     }
 

@@ -67,9 +67,9 @@ public sealed unsafe class TrackerSong : IDisposable
             LastError = null;
             return song;
         }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or InvalidDataException)
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or InvalidDataException)
         {
-            LastError = ex.Message;
+            LastError = error.Message;
             if (LastError != s_reported)
             {
                 HostLog.Warning(RtlHost.Logger, text: s_reported = LastError);
@@ -119,7 +119,7 @@ public sealed unsafe class TrackerSong : IDisposable
         int count;
         fixed (float* data = stereo)
         {
-            count = checked((int)Read(_module, rate, count: (nuint)(stereo.Length / 2), data));
+            count = checked((int)Read(_module, rate, count: (nuint)(stereo.Length / 2), buffer: data));
         }
 
         return GetError(_module) != 0 ? throw new InvalidDataException("libopenmpt failed while rendering the song.") : count;
@@ -142,11 +142,11 @@ public sealed unsafe class TrackerSong : IDisposable
     [DllImport(Library, EntryPoint = "openmpt_module_create_from_memory2", CallingConvention = CallingConvention.Cdecl)]
     private static extern nint Create(byte* data, nuint size, LogCallback log, nint logUser, ErrorCallback error, nint errorUser, int* code, nint* message, nint controls);
     [DllImport(Library, EntryPoint = "openmpt_free_string", CallingConvention = CallingConvention.Cdecl)] private static extern void FreeString(nint value);
-    [DllImport(Library, EntryPoint = "openmpt_module_destroy", CallingConvention = CallingConvention.Cdecl)] private static extern void Destroy(nint mod);
-    [DllImport(Library, EntryPoint = "openmpt_module_error_get_last", CallingConvention = CallingConvention.Cdecl)] private static extern int GetError(nint mod);
-    [DllImport(Library, EntryPoint = "openmpt_module_set_repeat_count", CallingConvention = CallingConvention.Cdecl)] private static extern int SetRepeat(nint mod, int count);
-    [DllImport(Library, EntryPoint = "openmpt_module_read_interleaved_float_stereo", CallingConvention = CallingConvention.Cdecl)] private static extern nuint Read(nint mod, int rate, nuint count, float* data);
-    [DllImport(Library, EntryPoint = "openmpt_module_get_current_order", CallingConvention = CallingConvention.Cdecl)] private static extern int GetOrder(nint mod);
-    [DllImport(Library, EntryPoint = "openmpt_module_set_position_order_row", CallingConvention = CallingConvention.Cdecl)] private static extern double SetOrder(nint mod, int order, int row);
-    [DllImport(Library, EntryPoint = "openmpt_module_get_current_speed", CallingConvention = CallingConvention.Cdecl)] private static extern int GetSpeed(nint mod);
+    [DllImport(Library, EntryPoint = "openmpt_module_destroy", CallingConvention = CallingConvention.Cdecl)] private static extern void Destroy(nint module);
+    [DllImport(Library, EntryPoint = "openmpt_module_error_get_last", CallingConvention = CallingConvention.Cdecl)] private static extern int GetError(nint module);
+    [DllImport(Library, EntryPoint = "openmpt_module_set_repeat_count", CallingConvention = CallingConvention.Cdecl)] private static extern int SetRepeat(nint module, int count);
+    [DllImport(Library, EntryPoint = "openmpt_module_read_interleaved_float_stereo", CallingConvention = CallingConvention.Cdecl)] private static extern nuint Read(nint module, int rate, nuint count, float* buffer);
+    [DllImport(Library, EntryPoint = "openmpt_module_get_current_order", CallingConvention = CallingConvention.Cdecl)] private static extern int GetOrder(nint module);
+    [DllImport(Library, EntryPoint = "openmpt_module_set_position_order_row", CallingConvention = CallingConvention.Cdecl)] private static extern double SetOrder(nint module, int order, int row);
+    [DllImport(Library, EntryPoint = "openmpt_module_get_current_speed", CallingConvention = CallingConvention.Cdecl)] private static extern int GetSpeed(nint module);
 }

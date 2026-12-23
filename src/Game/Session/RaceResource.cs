@@ -115,11 +115,11 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
         LibraryImage? result = null;
         if (ImageLibraryOrNull is not null)
         {
-            int i = 0;
-            while (i < ImageLibrary.Count && result is null)
+            int index = 0;
+            while (index < ImageLibrary.Count && result is null)
             {
-                result = ImageLibrary[i];
-                i += 1;
+                result = ImageLibrary[index];
+                index += 1;
             }
         }
 
@@ -128,7 +128,7 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     }
 
     // PlayerC.PAS:1836
-    public void SetCellImage(LibraryImage value)
+    public void SetCellImage(LibraryImage image)
     {
     }
 
@@ -136,8 +136,8 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     public LibraryImage? GetFace()
     {
         _ = AddRef();
-        CustomImageLibrary? images = _faceLibrary;
-        LibraryImage? result = images?.GetSafe(RaceIndex);
+        CustomImageLibrary? library = _faceLibrary;
+        LibraryImage? result = library?.GetSafe(RaceIndex);
 
         _ = Release();
         return result;
@@ -178,12 +178,12 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     }
 
     // PlayerC.PAS:1788
-    public void SetImageLibraryName(string value)
+    public void SetImageLibraryName(string imageLibraryName)
     {
-        if (value != _imageLibraryName)
+        if (imageLibraryName != _imageLibraryName)
         {
             ReleaseImageLibrary();
-            _imageLibraryName = value;
+            _imageLibraryName = imageLibraryName;
             if (_references != 0)
             {
                 LinkToImageLibrary();

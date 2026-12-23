@@ -1311,13 +1311,13 @@ public sealed class TokenInjectorTests
         MoveSfxDrawTracker tracker = new();
 
         // Earlier trace line draws survive a later event's mid-event reseed.
-        tracker.RecordOpportunity(traceLine: 1, counter: 10, executeCount: 1, seatedPlayer: 0, viewHexX: 2, viewHexY: 3, viewWidthHex: 12, viewHeightHex: 10, viewMapLevel: 0);
+        tracker.RecordOpportunity(traceLine: 1, counter: 10, executeCount: 1, seatedPlayerNumber: 0, viewHexX: 2, viewHexY: 3, viewWidthHex: 12, viewHeightHex: 10, viewMapLevel: 0);
         tracker.RecordPlay(traceLine: 1, counter: 10, executeCount: 1, sfxIndex: 4, childCount: 2);
         // Zero child count does not draw Random and is ignored.
         tracker.RecordPlay(traceLine: 1, counter: 10, executeCount: 2, sfxIndex: 5, childCount: 0);
 
         // Active event draws before and after a mid-event reseed.
-        tracker.RecordOpportunity(traceLine: 2, counter: 11, executeCount: 1, seatedPlayer: 0, viewHexX: 2, viewHexY: 3, viewWidthHex: 12, viewHeightHex: 10, viewMapLevel: 0);
+        tracker.RecordOpportunity(traceLine: 2, counter: 11, executeCount: 1, seatedPlayerNumber: 0, viewHexX: 2, viewHexY: 3, viewWidthHex: 12, viewHeightHex: 10, viewMapLevel: 0);
         tracker.RecordPlay(traceLine: 2, counter: 11, executeCount: 1, sfxIndex: 3, childCount: 2);
         tracker.RecordPlay(traceLine: 2, counter: 11, executeCount: 3, sfxIndex: 6, childCount: 4);
         tracker.OnSeedAssigned(traceLine: 2, counter: 11);
@@ -1896,7 +1896,7 @@ public sealed class TokenInjectorTests
     {
         public int Attempts { get; private set; }
 
-        public override ExecuteResult Execute(TokenExecutor? tokenExecutor)
+        public override ExecuteResult Execute(TokenExecutor? executor)
         {
             Attempts += 1;
             return ExecuteResult.Retry;
@@ -1905,7 +1905,7 @@ public sealed class TokenInjectorTests
 
     private sealed class DerivingProbeTokenEvent(Action onExecute) : TokenEvent(null!)
     {
-        public override ExecuteResult Execute(TokenExecutor? tokenExecutor)
+        public override ExecuteResult Execute(TokenExecutor? executor)
         {
             onExecute();
             return ExecuteResult.Done;

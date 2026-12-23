@@ -27,10 +27,10 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
     // Combat2.pas:405
     public override void Dispose()
     {
-        CombatLogbook? l = Logbook;
-        if (l is not null)
+        CombatLogbook? logbook = Logbook;
+        if (logbook is not null)
         {
-            _ = l.Release();
+            _ = logbook.Release();
             Logbook = null;
         }
 
@@ -53,9 +53,9 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
         CombatData data = Logbook.FinalData;
         if (data.Players.GetPlayers(data.AttackerPlayer).Player != 0)
         {
-            CombatPlayer players = data.Players.GetPlayers(data.AttackerPlayer);
-            Player? fPlayersPlayers = GetEngine().StrategicMap.Players.GetPlayers(players.Player);
-            return AbilityRules.RaceColors[fPlayersPlayers.PlayerRace];
+            CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
+            Player? attackingPlayer = GetEngine().StrategicMap.Players.GetPlayers(attacker.Player);
+            return AbilityRules.RaceColors[attackingPlayer.PlayerRace];
         }
         else
         {
@@ -71,8 +71,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
             CombatData data = Logbook.FinalData;
             if (data.Players.GetPlayers(data.AttackerPlayer).Player != 0)
             {
-                CombatPlayer players = data.Players.GetPlayers(data.AttackerPlayer);
-                return GetEngine().StrategicMap.Players.GetPlayers(players.Player).PlayerRace;
+                CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
+                return GetEngine().StrategicMap.Players.GetPlayers(attacker.Player).PlayerRace;
             }
             else
             {
@@ -92,8 +92,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
             CombatData data = Logbook.FinalData;
             if (data.Players.GetPlayers(data.DefenderPlayer).Player != 0)
             {
-                CombatPlayer players = data.Players.GetPlayers(data.DefenderPlayer);
-                return GetEngine().StrategicMap.Players.GetPlayers(players.Player).PlayerRace;
+                CombatPlayer defender = data.Players.GetPlayers(data.DefenderPlayer);
+                return GetEngine().StrategicMap.Players.GetPlayers(defender.Player).PlayerRace;
             }
             else
             {
@@ -106,7 +106,7 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
     public override void PlayLoggedSfx(EventLogbook logbook) => _ = AudioPlayback.PlaySample(Logbook.InitialData.Players.IndexOfPlayer((byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer)) != -1 ? "SFX\\EVENTS\\ROLL.WAV" : "SFX\\EVENTS\\NEWEVENT.WAV");
 
     // Combat2.pas:474
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         switch (trigger)
         {
@@ -151,10 +151,10 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
     // Combat2.pas:416
     public void SetCombatLogbook(CombatLogbook logbook)
     {
-        CombatLogbook? old = Logbook;
-        if (old != logbook)
+        CombatLogbook? previousLogbook = Logbook;
+        if (previousLogbook != logbook)
         {
-            _ = (old?.Release());
+            _ = (previousLogbook?.Release());
 
             _ = (logbook?.AddRef());
             Logbook = logbook;
@@ -164,6 +164,6 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
     public override void ViewLocation()
     {
         CombatData data = Logbook.FinalData;
-        CenterViewTo(data.Location.X, data.Location.Y, L: data.Location.MapLevel);
+        CenterViewTo(data.Location.X, data.Location.Y, mapLevel: data.Location.MapLevel);
     }
 }

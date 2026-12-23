@@ -77,7 +77,7 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
     public DiplomaticAction? CreateDA(DiplomaticProposal action, PlayerId? target, int other, int minDays)
     {
         sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex);
-        DiplomaticAction lastAction = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).DiplomaticActions.FindLastAction(action.ToFields().Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber), target, other);
+        DiplomaticAction lastAction = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).DiplomaticActions.FindLastAction(action.ToFields().Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber), target, otherPlayerNumber: other);
         return lastAction is null || GetEngine().StrategicMap.Day - lastAction.Day >= minDays
             ? GetEngine().StrategicMap.Players.GetPlayers(playerNumber).CreateDiplomaticAction(action, target, other: PlayerId.FromOriginal(other))
             : null;
@@ -164,7 +164,7 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
                         candidate = idealPeace[i].TruncateToSByte();
                         if (war.IndexOf((byte)candidate) != -1 && Control.CanOfferPeace(PlayerId.FromOriginal((byte)candidate)))
                         {
-                            action = GetEngine().StrategicMap.Players.GetPlayers(source).DiplomaticActions.FindLastAction(OfferPeace.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(source), target: PlayerId.FromOriginal(candidate), other: -1);
+                            action = GetEngine().StrategicMap.Players.GetPlayers(source).DiplomaticActions.FindLastAction(OfferPeace.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(source), target: PlayerId.FromOriginal(candidate), otherPlayerNumber: -1);
                             if (action is null || GetEngine().StrategicMap.Day - action.Day > 12)
                             {
                                 score = -i;
@@ -185,7 +185,7 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
                             candidate = idealWar[j].TruncateToSByte();
                             if (war.IndexOf((byte)candidate) != -1)
                             {
-                                action = GetEngine().StrategicMap.Players.GetPlayers(source).DiplomaticActions.FindLastAction(OfferPeace.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(source), target: PlayerId.FromOriginal(candidate), other: -1);
+                                action = GetEngine().StrategicMap.Players.GetPlayers(source).DiplomaticActions.FindLastAction(OfferPeace.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(source), target: PlayerId.FromOriginal(candidate), otherPlayerNumber: -1);
                                 if (action is null || GetEngine().StrategicMap.Day - action.Day > 12)
                                 {
                                     score = j;

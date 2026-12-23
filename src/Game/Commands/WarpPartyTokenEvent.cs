@@ -45,10 +45,10 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         if (result)
         {
             int selection = default;
-            ArmyHexSprite? army = default;
-            _ = ArmyId!.RetrieveArmy(ref army, ref selection);
+            ArmyHexSprite? armyHexSprite = default;
+            _ = ArmyId!.RetrieveArmy(ref armyHexSprite, ref selection);
             // Valid says that the army is there.
-            return GetEngine().GamePack.SpellControl.GetSpell<WarpParty>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTarget(army!, WarpLocation.X, WarpLocation.Y, layer: WarpLocation.MapLevel);
+            return GetEngine().GamePack.SpellControl.GetSpell<WarpParty>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTarget(armyHexSprite!, WarpLocation.X, WarpLocation.Y, layer: WarpLocation.MapLevel);
         }
 
         return result;
@@ -58,18 +58,18 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
     public override bool Process(Troop source, int executeCount)
     {
         int selection = default;
-        ArmyHexSprite? army = default;
+        ArmyHexSprite? armyHexSprite = default;
         _ = base.Process(source, executeCount);
-        MapCoordinate coordinate15 = source.GetLocation();
-        int x = coordinate15.X;
-        int y = coordinate15.Y;
-        int layer = coordinate15.MapLevel;
-        _ = ArmyId!.RetrieveArmy(ref army, ref selection);
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
+        _ = ArmyId!.RetrieveArmy(ref armyHexSprite, ref selection);
         MapField field = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(WarpLocation);
         // Validate found the army by this id in the same run of the event.
-        _ = army!.MoveTo(field, moveCost: 0);
+        _ = armyHexSprite!.MoveTo(field, moveCost: 0);
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        bool showSource = strategicMap.SeatedPlayer == source.Player || strategicMap.VisibleForPlayer(x, y, layer, player: strategicMap.SeatedPlayer);
+        bool showSource = strategicMap.SeatedPlayer == source.Player || strategicMap.VisibleForPlayer(x, y, mapLevel, player: strategicMap.SeatedPlayer);
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
         bool showTarget = engineStrategicMap.SeatedPlayer == source.Player || engineStrategicMap.VisibleForPlayer(field.HexX, field.HexY, field.HexLevel, player: engineStrategicMap.SeatedPlayer);
         ImageSequenceAnimation animation;
@@ -77,7 +77,7 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         {
             animation = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
             animation.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);
-            _ = GetEngine().StrategicMap.PlaceHex(animation, x, y, L: layer);
+            _ = GetEngine().StrategicMap.PlaceHex(animation, x, y, L: mapLevel);
         }
 
         if (showTarget && GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.GetImageSequence(0) is not null)
@@ -98,7 +98,7 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         }
 
         StrategicMap watchingStrategicMap = GetEngine().StrategicMap;
-        if (source.Player == watchingStrategicMap.SeatedPlayer || watchingStrategicMap.Watching(x, y, L: layer, radius: 0) || watchingStrategicMap.Watching(field.HexX, field.HexY, L: field.HexLevel, radius: 0))
+        if (source.Player == watchingStrategicMap.SeatedPlayer || watchingStrategicMap.Watching(x, y, L: mapLevel, radius: 0) || watchingStrategicMap.Watching(field.HexX, field.HexY, L: field.HexLevel, radius: 0))
         {
             _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);
         }

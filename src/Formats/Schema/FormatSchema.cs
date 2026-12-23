@@ -70,41 +70,41 @@ public sealed class FormatSchema
         JsonArray list = (JsonArray)root["classes"]!;
         foreach (JsonValue item in list.Items)
         {
-            SchemaClass c = new((JsonObject)item, schema: this);
-            _classes.Add(c.Name, c);
+            SchemaClass schemaClass = new((JsonObject)item, schema: this);
+            _classes.Add(schemaClass.Name, schemaClass);
         }
         if (root["legacyShapes"] is JsonArray shapes)
         {
             foreach (JsonValue item in shapes.Items)
             {
                 JsonObject shape = (JsonObject)item;
-                SchemaClass c = new(shape, schema: this, shapeOf: ((JsonString)shape["class"]!).Value);
-                _legacyShapes.Add((((JsonString)shape["context"]!).Value, c.Name), (((JsonString)shape["name"]!).Value, c));
+                SchemaClass schemaClass = new(shape, schema: this, shapeOf: ((JsonString)shape["class"]!).Value);
+                _legacyShapes.Add((((JsonString)shape["context"]!).Value, schemaClass.Name), (((JsonString)shape["name"]!).Value, schemaClass));
             }
         }
 
-        foreach (SchemaClass c in _classes.Values)
+        foreach (SchemaClass schemaClass in _classes.Values)
         {
-            c.Link(this);
+            schemaClass.Link(this);
         }
 
-        foreach ((_, SchemaClass? c) in _legacyShapes.Values)
+        foreach ((_, SchemaClass? schemaClass) in _legacyShapes.Values)
         {
-            c.Complete();
+            schemaClass.Complete();
         }
 
-        foreach (SchemaClass c in _classes.Values)
+        foreach (SchemaClass schemaClass in _classes.Values)
         {
-            c.Complete();
+            schemaClass.Complete();
         }
 
-        foreach (SchemaClass c in _classes.Values)
+        foreach (SchemaClass schemaClass in _classes.Values)
         {
-            foreach (string engine in c.Engines)
+            foreach (string engine in schemaClass.Engines)
             {
-                if (c.Id is not int id)
+                if (schemaClass.Id is not int id)
                 {
-                    throw new InvalidOperationException($"Class {c.Name} is enlisted without an id.");
+                    throw new InvalidOperationException($"Class {schemaClass.Name} is enlisted without an id.");
                 }
 
                 if (!_engines.TryGetValue(engine, out Dictionary<int, SchemaClass>? table))
@@ -112,9 +112,9 @@ public sealed class FormatSchema
                     _engines[engine] = table = [];
                 }
 
-                if (!table.TryAdd(id, c))
+                if (!table.TryAdd(id, schemaClass))
                 {
-                    _ambiguities.Add($"engine {engine} class id {id}: {table[id].Name} and {c.Name}");
+                    _ambiguities.Add($"engine {engine} class id {id}: {table[id].Name} and {schemaClass.Name}");
                     _ambiguous.Add((engine, id));
                 }
             }
@@ -229,7 +229,7 @@ public static class FormatVersions
     public static IReadOnlyList<string> FlatMappings => Names("flatMappings");
 
     private static string[] Names(string member)
-        => s_current.Value[member] is JsonArray names ? [.. names.Items.Select(n => ((JsonString)n).Value)] : [];
+        => s_current.Value[member] is JsonArray names ? [.. names.Items.Select(name => ((JsonString)name).Value)] : [];
 }
 
 public sealed class SchemaClass
@@ -265,14 +265,14 @@ public sealed class SchemaClass
         }
         _parentName = (source["parent"] as JsonString)?.Value;
         Id = source["id"] is JsonInteger id ? (int)id.Value : null;
-        Engines = source["engines"] is JsonArray e ? e.Items.Select(i => ((JsonString)i).Value).ToArray() : [];
+        Engines = source["engines"] is JsonArray engines ? engines.Items.Select(engine => ((JsonString)engine).Value).ToArray() : [];
         Inherits = source["inherits"] is not JsonBoolean { Value: false };
         KeepsChildren = source["children"] is not JsonBoolean { Value: false };
         FieldClassName = (source["fieldClass"] as JsonString)?.Value;
         Mapping = source["mapping"] is JsonObject mapping ? new SchemaMapping(mapping) : null;
-        if (source["properties"] is JsonArray props)
+        if (source["properties"] is JsonArray properties)
         {
-            _own.AddRange(props.Items.Select(item => new SchemaProperty((JsonObject)item, owner: this, schema: schema)));
+            _own.AddRange(properties.Items.Select(item => new SchemaProperty((JsonObject)item, owner: this, schema: schema)));
         }
         if (source["skippedIds"] is JsonArray skipped)
         {
@@ -326,9 +326,9 @@ public sealed class SchemaClass
 
     public bool InheritsFrom(SchemaClass ancestor)
     {
-        for (SchemaClass? c = this; c is not null; c = c.Parent)
+        for (SchemaClass? current = this; current is not null; current = current.Parent)
         {
-            if (c == ancestor)
+            if (current == ancestor)
             {
                 return true;
             }
@@ -341,14 +341,14 @@ public sealed class SchemaClass
     {
         ArgumentNullException.ThrowIfNull(ancestor);
         string? resolved = StoredName(ancestor);
-        for (SchemaClass? c = this; c is not null; c = c.Parent)
+        for (SchemaClass? current = this; current is not null; current = current.Parent)
         {
-            if (c.Name == ancestor || (resolved is not null && c.Name == resolved))
+            if (current.Name == ancestor || (resolved is not null && current.Name == resolved))
             {
                 return true;
             }
 
-            string? stored = StoredName(c.Name);
+            string? stored = StoredName(current.Name);
             if (stored is not null && (stored == ancestor || (resolved is not null && stored == resolved)))
             {
                 return true;
@@ -382,43 +382,43 @@ public sealed class SchemaClass
         List<SchemaProperty> readWrite = [];
         List<SchemaProperty> children = [];
         bool keepChildren = true;
-        for (SchemaClass? c = this; c is not null; c = c.Parent)
+        for (SchemaClass? schemaClass = this; schemaClass is not null; schemaClass = schemaClass.Parent)
         {
-            if (!c.KeepsChildren)
+            if (!schemaClass.KeepsChildren)
             {
                 keepChildren = false;
             }
         }
         // Walk the chain base first, stopping at the first class whose ReadWrite skips its base.
         List<SchemaClass> chain = [];
-        for (SchemaClass? c = this; c is not null; c = c.Parent)
+        for (SchemaClass? schemaClass = this; schemaClass is not null; schemaClass = schemaClass.Parent)
         {
-            chain.Add(c);
-            if (!c.Inherits)
+            chain.Add(schemaClass);
+            if (!schemaClass.Inherits)
             {
                 break;
             }
         }
         chain.Reverse();
-        foreach (SchemaClass c in chain)
+        foreach (SchemaClass schemaClass in chain)
         {
-            foreach (SchemaProperty p in c._own)
+            foreach (SchemaProperty property in schemaClass._own)
             {
                 // A subclass property with an inherited id shadows the inherited one: the base
                 // never writes it for this class (THuntAG id 30, TAoWTerrainResource id 20).
                 // A coordinate shadows on any of its three ids, and a subclass id that matches
                 // any of those three drops the whole coordinate.
-                _ = readWrite.RemoveAll(q => SharesImageId(q, incoming: p));
-                (p.IsChildrenPhase ? children : readWrite).Add(p);
+                _ = readWrite.RemoveAll(existing => SharesImageId(existing, incoming: property));
+                (property.IsChildrenPhase ? children : readWrite).Add(property);
             }
         }
 
         if (keepChildren && children.Count == 0)
         {
             // Children come from the custom node's main visit even when the field visit skips the base.
-            for (SchemaClass? c = Parent; c is not null; c = c.Parent)
+            for (SchemaClass? schemaClass = Parent; schemaClass is not null; schemaClass = schemaClass.Parent)
             {
-                foreach (SchemaProperty property in c._own.Where(candidate => candidate.IsChildrenPhase && !children.Contains(candidate)))
+                foreach (SchemaProperty property in schemaClass._own.Where(candidate => candidate.IsChildrenPhase && !children.Contains(candidate)))
                 {
                     children.Add(property);
                 }
@@ -432,17 +432,17 @@ public sealed class SchemaClass
         List<SchemaProperty> all = [.. readWrite, .. children];
         if (_source["order"] is JsonArray order)
         {
-            Dictionary<string, SchemaProperty> named = all.ToDictionary(p => p.Name, comparer: StringComparer.Ordinal);
+            Dictionary<string, SchemaProperty> named = all.ToDictionary(property => property.Name, comparer: StringComparer.Ordinal);
             List<SchemaProperty> ordered = [];
             foreach (JsonValue item in order.Items)
             {
-                string n = ((JsonString)item).Value;
-                if (!named.Remove(n, out SchemaProperty? p))
+                string memberName = ((JsonString)item).Value;
+                if (!named.Remove(memberName, out SchemaProperty? property))
                 {
-                    throw new InvalidOperationException($"Class {Name} orders an unknown member {n}.");
+                    throw new InvalidOperationException($"Class {Name} orders an unknown member {memberName}.");
                 }
 
-                ordered.Add(p);
+                ordered.Add(property);
             }
             if (named.Count != 0)
             {
@@ -452,32 +452,32 @@ public sealed class SchemaClass
             all = ordered;
         }
         _effective = all;
-        foreach (SchemaProperty p in _effective)
+        foreach (SchemaProperty property in _effective)
         {
-            if (!_byName.TryAdd(p.Name, p))
+            if (!_byName.TryAdd(property.Name, property))
             {
-                throw new InvalidOperationException($"Class {Name} has two members named {p.Name}.");
+                throw new InvalidOperationException($"Class {Name} has two members named {property.Name}.");
             }
 
-            foreach (int imageId in p.ImageIds)
+            foreach (int imageId in property.ImageIds)
             {
-                if (!_byId.TryAdd(imageId, p))
+                if (!_byId.TryAdd(imageId, property))
                 {
                     throw new InvalidOperationException($"Class {Name} has two properties with id {imageId}.");
                 }
             }
 
-            if (p.DynamicMinimum is not null)
+            if (property.DynamicMinimum is not null)
             {
-                _dynamic.Add(p);
+                _dynamic.Add(property);
             }
         }
-        _dynamic.Sort((a, b) => b.DynamicMinimum!.Value.CompareTo(a.DynamicMinimum!.Value));
-        foreach (SchemaClass c in chain)
+        _dynamic.Sort((left, right) => right.DynamicMinimum!.Value.CompareTo(left.DynamicMinimum!.Value));
+        foreach (SchemaClass schemaClass in chain)
         {
-            foreach (int skippedId in c._ownSkippedIds)
+            foreach (int skippedId in schemaClass._ownSkippedIds)
             {
-                if (c == this && _own.Any(p => p.ImageIds.Contains(skippedId)))
+                if (schemaClass == this && _own.Any(property => property.ImageIds.Contains(skippedId)))
                 {
                     throw new InvalidOperationException($"Class {Name} both declares and skips property id {skippedId}.");
                 }
@@ -491,20 +491,20 @@ public sealed class SchemaClass
     }
 
     // True when the two properties share an original id. A coordinate counts each part id.
-    private static bool SharesImageId(SchemaProperty existing, SchemaProperty incoming) => incoming.ImageIds.Any(item => existing.ImageIds.Contains(item));
+    private static bool SharesImageId(SchemaProperty existing, SchemaProperty incoming) => incoming.ImageIds.Any(imageId => existing.ImageIds.Contains(imageId));
 
     public SchemaProperty? PropertyById(int id)
     {
-        if (_byId.TryGetValue(id, out SchemaProperty? p))
+        if (_byId.TryGetValue(id, out SchemaProperty? property))
         {
-            return p;
+            return property;
         }
 
-        foreach (SchemaProperty d in _dynamic)
+        foreach (SchemaProperty dynamicProperty in _dynamic)
         {
-            if (id >= d.DynamicMinimum)
+            if (id >= dynamicProperty.DynamicMinimum)
             {
-                return d;
+                return dynamicProperty;
             }
         }
 
@@ -530,8 +530,8 @@ public sealed class SchemaProperty
         Name = ((JsonString)source["name"]!).Value;
         Id = source["id"] is JsonInteger id ? (int)id.Value : null;
         DataId = source["dataId"] is JsonInteger dataId ? (int)dataId.Value : null;
-        DynamicMinimum = source["dynamic"] is JsonInteger d ? (int)d.Value : null;
-        SlotBase = source["slotBase"] is JsonInteger s ? (int)s.Value : null;
+        DynamicMinimum = source["dynamic"] is JsonInteger dynamicMinimum ? (int)dynamicMinimum.Value : null;
+        SlotBase = source["slotBase"] is JsonInteger slotBase ? (int)slotBase.Value : null;
         IsChildrenPhase = source["phase"] is JsonString { Value: "children" };
         Codec = PropertyCodec.Create(source, schema, path: $"{owner.Name}.{Name}");
         Projection = source["projection"] is JsonString projection ? projection.Value : null;
@@ -546,14 +546,14 @@ public sealed class SchemaProperty
             ids.Add(own);
         }
 
-        if (dataId is int data && !ids.Contains(data))
+        if (dataId is int storedDataId && !ids.Contains(storedDataId))
         {
-            ids.Add(data);
+            ids.Add(storedDataId);
         }
 
         if (codec is CoordinateCodec coordinate)
         {
-            ids.AddRange(coordinate.ImageIds.Where(item => !ids.Contains(item)));
+            ids.AddRange(coordinate.ImageIds.Where(imageId => !ids.Contains(imageId)));
         }
 
         return [.. ids];
@@ -596,18 +596,18 @@ public sealed class SchemaMapping
         Name = ((JsonString)source["name"]!).Value;
         Discriminator = ((JsonString)source["discriminator"]!).Value;
         Cases = ((JsonArray)source["cases"]!).Items.Cast<JsonObject>()
-            .Select(c => new SchemaCase(((JsonInteger)c["key"]!).Value, Name: ((JsonString)c["case"]!).Value, Fields: Fields(c), Refused: Refused(c))).ToArray();
+            .Select(caseObject => new SchemaCase(((JsonInteger)caseObject["key"]!).Value, Name: ((JsonString)caseObject["case"]!).Value, Fields: Fields(caseObject), Refused: Refused(caseObject))).ToArray();
         JsonObject unknown = (JsonObject)source["unknown"]!;
         Unknown = new SchemaCase(null, Name: ((JsonString)unknown["case"]!).Value, Fields: Fields(unknown), Refused: Refused(unknown));
-        StoredMembers = [.. Cases.Append(Unknown).SelectMany(c => c.Fields.Select(f => f.Member)).Append(Discriminator).Distinct()];
+        StoredMembers = [.. Cases.Append(Unknown).SelectMany(schemaCase => schemaCase.Fields.Select(field => field.Member)).Append(Discriminator).Distinct()];
     }
 
-    private static (string Field, string Member)[] Fields(JsonObject c)
-        => [.. ((JsonArray)c["fields"]!).Items.Cast<JsonArray>().Select(f => (((JsonString)f.Items[0]).Value, ((JsonString)f.Items[1]).Value))];
+    private static (string Field, string Member)[] Fields(JsonObject caseObject)
+        => [.. ((JsonArray)caseObject["fields"]!).Items.Cast<JsonArray>().Select(pair => (((JsonString)pair.Items[0]).Value, ((JsonString)pair.Items[1]).Value))];
 
-    private static HashSet<string> Refused(JsonObject c)
-        => c["refuse"] is JsonArray list
-            ? [with(StringComparer.Ordinal), .. list.Items.Cast<JsonString>().Select(s => s.Value)]
+    private static HashSet<string> Refused(JsonObject caseObject)
+        => caseObject["refuse"] is JsonArray list
+            ? [with(StringComparer.Ordinal), .. list.Items.Cast<JsonString>().Select(fieldName => fieldName.Value)]
             : [with(StringComparer.Ordinal)];
 
     /// <summary>The name of the unit mapping, such as ProductionOrder.</summary>

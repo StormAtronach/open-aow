@@ -11,61 +11,61 @@ public struct SortStringsContext
     public Action<DelphiList<DelphiStringCollection>, int, int>? ExchangeProc { get; set; }
     public DelphiList<DelphiStringCollection>? ExchangeData { get; set; }
 
-    internal static void QuickSortStrings(ref SortStringsContext context, int L, int R)
+    internal static void QuickSortStrings(ref SortStringsContext context, int first, int last)
     {
-        int i;
+        int leftIndex;
         do
         {
-            i = L;
-            int j = R;
-            int m = (L + R) >>> 1;
-            string p = context.Strings[m];
-            object? po = context.Strings.Objects[m];
+            leftIndex = first;
+            int rightIndex = last;
+            int middle = (first + last) >>> 1;
+            string pivot = context.Strings[middle];
+            object? pivotObject = context.Strings.Objects[middle];
             do
             {
                 while (true)
                 {
-                    object? item = context.Strings.Objects[i];
-                    string stringsItem = context.Strings[i];
-                    if (!(context.Compare(stringsItem, p, item, po) < 0))
+                    object? itemObject = context.Strings.Objects[leftIndex];
+                    string itemText = context.Strings[leftIndex];
+                    if (!(context.Compare(itemText, pivot, itemObject, pivotObject) < 0))
                     {
                         break;
                     }
 
-                    i += 1;
+                    leftIndex += 1;
                 }
 
                 while (true)
                 {
-                    object? item = context.Strings.Objects[j];
-                    string stringsItem = context.Strings[j];
-                    if (!(context.Compare(stringsItem, p, item, po) > 0))
+                    object? itemObject = context.Strings.Objects[rightIndex];
+                    string itemText = context.Strings[rightIndex];
+                    if (!(context.Compare(itemText, pivot, itemObject, pivotObject) > 0))
                     {
                         break;
                     }
 
-                    j -= 1;
+                    rightIndex -= 1;
                 }
 
-                if (i <= j)
+                if (leftIndex <= rightIndex)
                 {
-                    context.Strings.Exchange(i, second: j);
+                    context.Strings.Exchange(leftIndex, second: rightIndex);
                     // SortStrings sets the data with the procedure.
-                    context.ExchangeProc?.Invoke(context.ExchangeData!, i, j);
+                    context.ExchangeProc?.Invoke(context.ExchangeData!, leftIndex, rightIndex);
 
-                    i += 1;
-                    j -= 1;
+                    leftIndex += 1;
+                    rightIndex -= 1;
                 }
             }
-            while (!(i > j));
-            if (L < j)
+            while (!(leftIndex > rightIndex));
+            if (first < rightIndex)
             {
-                QuickSortStrings(ref context, L, R: j);
+                QuickSortStrings(ref context, first, last: rightIndex);
             }
 
-            L = i;
+            first = leftIndex;
         }
-        while (!(i >= R));
+        while (!(leftIndex >= last));
     }
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).

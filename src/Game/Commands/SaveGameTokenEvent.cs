@@ -25,12 +25,12 @@ public class SaveGameTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // MoveT.PAS:1854
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
-        if (PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == tokenEvent.ActiveTokenControlIndex)
+        _ = base.Execute(executor);
+        if (PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == executor.ActiveTokenControlIndex)
         {
-            if (tokenEvent.ExecuteCount == 0)
+            if (executor.ExecuteCount == 0)
             {
                 string fileName = ExtractFileName(FileName);
                 string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_savingGameFormat), arguments: [fileName]);

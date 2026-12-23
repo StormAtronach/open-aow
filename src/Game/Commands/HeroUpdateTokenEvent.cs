@@ -31,9 +31,9 @@ public class HeroUpdateTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Hero.PAS:2291
-    public override ExecuteResult Execute(TokenExecutor? tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor? executor)
     {
-        bool success = false;
+        bool hasSucceeded = false;
         StrategicMap strategicMap = GetEngine().StrategicMap;
         Troop? troop = strategicMap.UnitControl.FindUnit(UnitId);
         if (troop is null)
@@ -49,23 +49,23 @@ public class HeroUpdateTokenEvent(CustomNode? owner) : TokenEvent(owner)
             switch (Mode)
             {
                 case HeroUpdateTokenEventMode.PlaceItem:
-                    success = hero.ExecutePlaceItem(ItemId, position: (HeroItemPosition)Parameter);
+                    hasSucceeded = hero.ExecutePlaceItem(ItemId, position: (HeroItemPosition)Parameter);
                     break;
                 case HeroUpdateTokenEventMode.SwapItem:
-                    success = hero.ExecuteSwapItem(ItemId, Parameter);
+                    hasSucceeded = hero.ExecuteSwapItem(ItemId, Parameter);
                     break;
                 case HeroUpdateTokenEventMode.StartCasting:
-                    success = hero.ExecuteStartCasting(SpellId.FromInt32(ItemId));
+                    hasSucceeded = hero.ExecuteStartCasting(SpellId.FromInt32(ItemId));
                     break;
                 case HeroUpdateTokenEventMode.CancelCasting:
-                    success = hero.ExecuteCancelCasting();
+                    hasSucceeded = hero.ExecuteCancelCasting();
                     break;
                 default:
                     break;
             }
         }
 
-        return success ? ExecuteResult.Done : ExecuteResult.DoneHalt;
+        return hasSucceeded ? ExecuteResult.Done : ExecuteResult.DoneHalt;
     }
 }
 

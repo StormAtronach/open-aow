@@ -37,49 +37,49 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
     {
         _ = base.Process(source, executeCount);
         bool done = false;
-        MapCoordinate coordinate11 = source.GetLocation();
-        int x = coordinate11.X;
-        int y = coordinate11.Y;
-        int l = coordinate11.MapLevel;
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
         foreach (CatalogSlot<int> unitRow in CatalogSequence.Forward(UnitIndices.Items))
         {
-            int i = unitRow.Slot;
-            Unit u = new(null) { Holder = CreationHolder() };
-            int unitIndex = UnitIndices.Items[i];
-            u.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex));
-            using (u.PinOperation())
+            int slot = unitRow.Slot;
+            Unit unit = new(null) { Holder = CreationHolder() };
+            int unitIndex = UnitIndices.Items[slot];
+            unit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex));
+            using (unit.PinOperation())
             {
-                ArmyHexSprite? army = u.Place(x, y, l, source.Player, mode: UnitPlaceModes.ScanArea);
-                if (army is not null)
+                ArmyHexSprite? armyHexSprite = unit.Place(x, y, L: mapLevel, source.Player, mode: UnitPlaceModes.ScanArea);
+                if (armyHexSprite is not null)
                 {
-                    int hexY = army.HexY;
-                    int hexX = army.HexX;
+                    int hexY = armyHexSprite.HexY;
+                    int hexX = armyHexSprite.HexX;
                     if (HexGeometry.DeltaHexToRadius(x, y, hexX, hexY) <= 2)
                     {
-                        if (u.ExpandAbility(AbilityId.Summoned))
+                        if (unit.ExpandAbility(AbilityId.Summoned))
                         {
-                            UnitEnchantment? enchantment = u.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
+                            UnitEnchantment? enchantment = unit.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
                             enchantment.SetUpkeep(GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].ManaUpkeep);
                             enchantment.SetSource(source.Player);
-                            enchantment.DispelResistance = GetEngine().GamePack.SpellControl.GetSpell<SummonSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).GetDispelResistance(u).TruncateToSByte();
+                            enchantment.DispelResistance = GetEngine().GamePack.SpellControl.GetSpell<SummonSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).GetDispelResistance(unit).TruncateToSByte();
                             AIGroup? group = source.Group;
-                            _ = (group?.AddUnit(u));
+                            _ = (group?.AddUnit(unit));
                         }
 
                         done = true;
                     }
                     else
                     {
-                        u.RetireForLeavePlay();
-                        u.SetOwner(null);
+                        unit.RetireForLeavePlay();
+                        unit.SetOwner(null);
                     }
                 }
                 else
                 {
-                    u.RetireForLeavePlay();
+                    unit.RetireForLeavePlay();
                 }
 
-                u.EndCreationHold();
+                unit.EndCreationHold();
             }
         }
 
@@ -88,23 +88,23 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (source.Player == strategicMap.SeatedPlayer)
             {
-                strategicMap.MakeVisible(x, y, l, radius: 3);
+                strategicMap.MakeVisible(x, y, mapLevel, radius: 3);
             }
 
-            _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
+            _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, mapLevel, radius: 0);
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-            if (engineStrategicMap.Visible(x, y, l, radius: 0))
+            if (engineStrategicMap.Visible(x, y, L: mapLevel, radius: 0))
             {
                 GamePack gamePack = GetEngine().GamePack;
                 if (gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.GetImageSequence(0) is not null)
                 {
                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
                     animation.SetImageSequence(gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);
-                    _ = engineStrategicMap.PlaceHex(animation, x, y, l);
+                    _ = engineStrategicMap.PlaceHex(animation, x, y, L: mapLevel);
                 }
 
                 StrategicMap watchingStrategicMap = GetEngine().StrategicMap;
-                if (source.Player == watchingStrategicMap.SeatedPlayer || watchingStrategicMap.Watching(x, y, l, radius: 0))
+                if (source.Player == watchingStrategicMap.SeatedPlayer || watchingStrategicMap.Watching(x, y, L: mapLevel, radius: 0))
                 {
                     _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);
                 }

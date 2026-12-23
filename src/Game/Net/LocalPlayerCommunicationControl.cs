@@ -23,8 +23,8 @@ public sealed class LocalPlayerCommunicationControl(EngineObject creator) : Play
         if (PackageDataList.Count != 0)
         {
             stream.SetLength(PackageDataList.PackageData[0].Length);
-            int size = (int)stream.Length;
-            Move(PackageDataList.PackageData[0].GetBuffer().AsSpan(0, length: size), destination: stream.GetBuffer().AsSpan(0, length: size), count: size);
+            int byteCount = (int)stream.Length;
+            Move(PackageDataList.PackageData[0].GetBuffer().AsSpan(0, length: byteCount), destination: stream.GetBuffer().AsSpan(0, length: byteCount), count: byteCount);
             PackageDataList.Delete(0);
             return true;
         }
@@ -35,7 +35,7 @@ public sealed class LocalPlayerCommunicationControl(EngineObject creator) : Play
     }
 
     // NetworkE.pas:737
-    public override bool SendPackageData(int player, MemoryStream stream)
+    public override bool SendPackageData(int playerNumber, MemoryStream stream)
     {
         PackageDataList.Add(stream);
         return true;

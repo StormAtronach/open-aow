@@ -369,15 +369,15 @@ public static class NameTable
             List<string[]> records = [];
             List<string> fields = [];
             StringBuilder field = new();
-            bool quoted = false;
-            bool begin = true;
+            bool isQuoted = false;
+            bool isRecordStart = true;
             string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
             for (int i = 0; i < normalized.Length; i++)
             {
-                char c = normalized[i];
-                if (quoted)
+                char character = normalized[i];
+                if (isQuoted)
                 {
-                    if (c == '"')
+                    if (character == '"')
                     {
                         if (i + 1 < normalized.Length && normalized[i + 1] == '"')
                         {
@@ -386,44 +386,44 @@ public static class NameTable
                         }
                         else
                         {
-                            quoted = false;
+                            isQuoted = false;
                         }
                     }
                     else
                     {
-                        _ = field.Append(c);
+                        _ = field.Append(character);
                     }
 
-                    begin = false;
+                    isRecordStart = false;
                     continue;
                 }
-                if (begin && c == '#')
+                if (isRecordStart && character == '#')
                 {
                     int end = normalized.IndexOf('\n', startIndex: i);
                     i = end < 0 ? normalized.Length - 1 : end;
                     continue;
                 }
-                if (c == '"')
+                if (character == '"')
                 {
                     if (field.Length != 0)
                     {
                         throw new InvalidOperationException("A name table quote sits inside a field.");
                     }
 
-                    quoted = true;
-                    begin = false;
+                    isQuoted = true;
+                    isRecordStart = false;
                     continue;
                 }
-                if (c == ',')
+                if (character == ',')
                 {
                     fields.Add(field.ToString());
                     _ = field.Clear();
-                    begin = false;
+                    isRecordStart = false;
                     continue;
                 }
-                if (c == '\n')
+                if (character == '\n')
                 {
-                    if (begin && field.Length == 0 && fields.Count == 0)
+                    if (isRecordStart && field.Length == 0 && fields.Count == 0)
                     {
                         continue;
                     }
@@ -432,13 +432,13 @@ public static class NameTable
                     _ = field.Clear();
                     records.Add([.. fields]);
                     fields.Clear();
-                    begin = true;
+                    isRecordStart = true;
                     continue;
                 }
-                _ = field.Append(c);
-                begin = false;
+                _ = field.Append(character);
+                isRecordStart = false;
             }
-            if (quoted)
+            if (isQuoted)
             {
                 throw new InvalidOperationException("A quoted name table field is not closed.");
             }

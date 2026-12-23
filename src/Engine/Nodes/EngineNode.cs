@@ -35,7 +35,7 @@ public class EngineNode : OwningNode, IEngineAttachment
     public override ControlStyles GetControlStyle() => _controlStyle;
 
     // Engine.pas:8277
-    public void SetControlStyle(ControlStyles value) => _controlStyle = value;
+    public void SetControlStyle(ControlStyles controlStyle) => _controlStyle = controlStyle;
 
     // Engine.pas:8282
     public override void PersistFields(IPersister persister)

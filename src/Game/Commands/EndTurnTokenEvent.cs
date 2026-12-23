@@ -30,9 +30,9 @@ public class EndTurnTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // MoveT.PAS:1915
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.Day == Day)
         {
@@ -42,8 +42,8 @@ public class EndTurnTokenEvent(CustomNode? owner) : TokenEvent(owner)
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                 if (engineStrategicMap.PlayMode == PlayMode.Simultaneous && engineStrategicMap.Players.GetPlayers(Player).PlayerRace != -1)
                 {
-                    Player players = engineStrategicMap.Players.GetPlayers(Player);
-                    string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[players.PlayerRace]);
+                    Player player = engineStrategicMap.Players.GetPlayers(Player);
+                    string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[player.PlayerRace]);
                     string translatedText = AbilityRules.TranslateResourceString(GetEngine(), S: s_finishedTheirTurnText);
                     GetEngine().StrategicMap.ShowMessage($"{raceNamesPlural} {translatedText}");
                 }

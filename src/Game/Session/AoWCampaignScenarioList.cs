@@ -34,7 +34,7 @@ public sealed class AoWCampaignScenarioList(CustomNode? owner) : OwningNode(owne
     }
 
     // Diplomacy.pas:2227
-    public int IndexOfId(int id) => this.FindLastIndex(item => item.Id == id);
+    public int IndexOfId(int id) => this.FindLastIndex(scenario => scenario.Id == id);
 
     // Diplomacy.pas:2238
     public CampaignScenario? FindId(int id)

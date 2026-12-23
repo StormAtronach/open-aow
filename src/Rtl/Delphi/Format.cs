@@ -13,61 +13,61 @@ public static class DelphiFormat
         StringBuilder result = new();
         string text = RequireString(format);
         int next = 0;
-        for (int i = 0; i < text.Length; i++)
+        for (int position = 0; position < text.Length; position++)
         {
-            if (text[i] != '%')
+            if (text[position] != '%')
             {
-                _ = result.Append(text[i]);
+                _ = result.Append(text[position]);
                 continue;
             }
-            if (++i >= text.Length)
+            if (++position >= text.Length)
             {
                 break;
             }
 
-            if (text[i] == '%')
+            if (text[position] == '%')
             {
                 _ = result.Append('%');
                 continue;
             }
-            int start = i;
+            int start = position;
             int width;
-            bool left;
+            bool isLeftAligned;
             // FormatBuf's A0 loop permits another index after each colon.
             while (true)
             {
-                if (i >= text.Length)
+                if (position >= text.Length)
                 {
                     return result.ToString();
                 }
 
-                left = text[i] == '-';
-                if (left)
+                isLeftAligned = text[position] == '-';
+                if (isLeftAligned)
                 {
-                    i++;
+                    position++;
                 }
 
-                width = ReadNumber(text, position: ref i, args, ref next);
-                if (i >= text.Length)
+                width = ReadNumber(text, position: ref position, args, ref next);
+                if (position >= text.Length)
                 {
                     return result.ToString();
                 }
 
-                if (text[i] != ':')
+                if (text[position] != ':')
                 {
                     break;
                 }
 
                 next = width;
-                i++;
+                position++;
             }
             int precision = -1;
-            if (i < text.Length && text[i] == '.')
+            if (position < text.Length && text[position] == '.')
             {
-                i++;
-                precision = ReadNumber(text, position: ref i, args, ref next);
+                position++;
+                precision = ReadNumber(text, position: ref position, args, ref next);
             }
-            if (i >= text.Length)
+            if (position >= text.Length)
             {
                 break;
             }
@@ -77,8 +77,8 @@ public static class DelphiFormat
                 throw new FormatException("Missing format argument");
             }
 
-            char conversion = UpCase(text[i]);
-            string output = args[next++] switch
+            char conversion = UpCase(text[position]);
+            string formatted = args[next++] switch
             {
                 int value when conversion is 'D' or 'U' or 'X' => FormatInteger(conversion, value, precision),
                 string value when conversion == 'S' => Truncate(value, precision),
@@ -86,7 +86,7 @@ public static class DelphiFormat
                 PointerArg value when conversion == 'P' => value.Value.ToString("X8", provider: CultureInfo.InvariantCulture),
                 int or bool or char or double or string or object or PointerArg or null => throw Mismatch(conversion, start),
             };
-            _ = result.Append(left ? output.PadRight(Math.Max(0, width)) : output.PadLeft(Math.Max(0, width)));
+            _ = result.Append(isLeftAligned ? formatted.PadRight(Math.Max(0, width)) : formatted.PadLeft(Math.Max(0, width)));
         }
         return result.ToString();
     }
@@ -109,14 +109,14 @@ public static class DelphiFormat
 
     private static string FormatInteger(char conversion, int value, int precision)
     {
-        string output = conversion == 'D' ? value.ToString(CultureInfo.InvariantCulture)
+        string formatted = conversion == 'D' ? value.ToString(CultureInfo.InvariantCulture)
             : unchecked((uint)value).ToString(conversion == 'X' ? "X" : "D", provider: CultureInfo.InvariantCulture);
         if (precision is > 0 and < 16)
         {
-            output = output.StartsWith('-') ? $"-{output[1..].PadLeft(precision, paddingChar: '0')}" : output.PadLeft(precision, paddingChar: '0');
+            formatted = formatted.StartsWith('-') ? $"-{formatted[1..].PadLeft(precision, paddingChar: '0')}" : formatted.PadLeft(precision, paddingChar: '0');
         }
 
-        return output;
+        return formatted;
     }
 
     private static string Truncate(string value, int precision)

@@ -64,55 +64,55 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                 {
                     if (!level.GetField(walk.X, walk.Y).GetMagicShieldActive())
                     {
-                        ArmyHexSprite? army = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
-                        if (army is not null)
+                        ArmyHexSprite? armyHexSprite = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
+                        if (armyHexSprite is not null)
                         {
-                            bool healed2 = false;
-                            for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
+                            bool isHealed = false;
+                            for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
                             {
-                                Troop? troopObject = army.Army.Units.GetUnit(i);
+                                Troop? troopObject = armyHexSprite.Army.Units.GetUnit(i);
                                 if (troopObject.GetHitPoints() < troopObject.GetHits())
                                 {
                                     troopObject.SetHitPoints((sbyte)(troopObject.GetHitPoints() + 5));
-                                    healed2 = true;
+                                    isHealed = true;
                                 }
 
                                 if (troopObject.GetAbilityEnabled(AbilityId.Poisoned))
                                 {
                                     _ = troopObject.RemoveAbility(AbilityId.Poisoned);
-                                    healed2 = true;
+                                    isHealed = true;
                                 }
                             }
 
-                            army.Army.Update();
-                            if (healed2)
+                            armyHexSprite.Army.Update();
+                            if (isHealed)
                             {
-                                int hexY = army.HexY;
-                                int hexX = army.HexX;
+                                int hexY = armyHexSprite.HexY;
+                                int hexX = armyHexSprite.HexX;
                                 StrategicMap visibleForPlayerStrategicMap = GetEngine().StrategicMap;
-                                bool visible = visibleForPlayerStrategicMap.VisibleForPlayer(hexX, hexY, army.HexLevel, player: visibleForPlayerStrategicMap.SeatedPlayer);
-                                if (visible)
+                                bool isVisible = visibleForPlayerStrategicMap.VisibleForPlayer(hexX, hexY, armyHexSprite.HexLevel, player: visibleForPlayerStrategicMap.SeatedPlayer);
+                                if (isVisible)
                                 {
-                                    bool condition = playSound || (byte)PlayerIdExtensions.ToOriginal(army.Army.Player) == (byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer);
-                                    if (!condition)
+                                    bool shouldPlaySound = playSound || (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player) == (byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer);
+                                    if (!shouldPlaySound)
                                     {
-                                        condition = GetEngine().StrategicMap.Watching(hexX, hexY, L: army.HexLevel, radius: 1);
+                                        shouldPlaySound = GetEngine().StrategicMap.Watching(hexX, hexY, L: armyHexSprite.HexLevel, radius: 1);
                                     }
 
-                                    playSound = condition;
+                                    playSound = shouldPlaySound;
                                 }
 
                                 // GlobalTargetSpells.pas THealingShowersTE.Process places the animation for every
                                 // healed army. Port mode gates it on visibility so a fogged hex does not reveal
                                 // hidden units (docs/specs/deviations.md section 82).
-                                if (visible || GateSwitches.EmulateOriginalBugs)
+                                if (isVisible || GateSwitches.EmulateOriginalBugs)
                                 {
                                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
                                     animation.SetImageSequence(GetEngine().GamePack.AbilityControl[AbilityId.Healing].ImageSequences.ImageSequences[0]);
                                     animation.AnimationLevel = 27;
-                                    int armyHexY = army.HexY;
-                                    int armyHexX = army.HexX;
-                                    _ = GetEngine().StrategicMap.PlaceHex(animation, armyHexX, armyHexY, L: army.HexLevel);
+                                    int armyHexY = armyHexSprite.HexY;
+                                    int armyHexX = armyHexSprite.HexX;
+                                    _ = GetEngine().StrategicMap.PlaceHex(animation, armyHexX, armyHexY, L: armyHexSprite.HexLevel);
                                 }
                             }
                         }
@@ -171,10 +171,10 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                     y += Round(frame * 20 * (speed * 0.2));
                     if (y < 500)
                     {
-                        for (int j = 0; j <= 10; j++)
+                        for (int dropIndex = 0; dropIndex <= 10; dropIndex++)
                         {
-                            int xShift = x - Round(j * 2 * 0.1);
-                            int yShift = y + Round(j * 10 * 0.1);
+                            int xShift = x - Round(dropIndex * 2 * 0.1);
+                            int yShift = y + Round(dropIndex * 10 * 0.1);
                             _ = GetEngine().GamePack.SpellControl[SpellId.HealingShowers].CastImages.Show(0, pixelX + xShift + 120, pixelY + yShift - 500 + 30, frame: 0, lockedSurface);
                         }
                     }

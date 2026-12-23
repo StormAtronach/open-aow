@@ -138,60 +138,60 @@ public sealed class EmailGameControl : EngineObject
 
     internal string ValidateIncomingGame(string fileName, string destination, Action<Exception>? onFailure)
     {
-        StrategicMap map = null;
+        StrategicMap incomingMap = null;
         StrategicMap previousMap = null;
         // { Addressability survives elimination of this assignment. }
         try
         {
             destination = "";
-            map = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
-            bool condition = map is not null && map.ConnectionType == PlayerConnectionType.Email && PlayerIdExtensions.ToOriginal(map.CurrentPlayer) > 0;
-            if (condition)
+            incomingMap = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
+            bool isCurrentPlayerValid = incomingMap is not null && incomingMap.ConnectionType == PlayerConnectionType.Email && PlayerIdExtensions.ToOriginal(incomingMap.CurrentPlayer) > 0;
+            if (isCurrentPlayerValid)
             {
-                int count = map.Players.Count;
-                condition = PlayerIdExtensions.ToOriginal(map.CurrentPlayer) < count;
+                int count = incomingMap.Players.Count;
+                isCurrentPlayerValid = PlayerIdExtensions.ToOriginal(incomingMap.CurrentPlayer) < count;
             }
 
-            if (condition && map.Players.GetPlayers(map.CurrentPlayer).PbemSettings.Status.Contains(PbemPlayerStatuses.NewTurn))
+            if (isCurrentPlayerValid && incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer).PbemSettings.Status.Contains(PbemPlayerStatuses.NewTurn))
             {
-                if (CompareText(b: GetEngine().Registry.GetLocalEmailAddress(), a: map.Players.GetPlayers(map.CurrentPlayer).PbemSettings.EmailGame.EmailAddress) == 0)
+                if (CompareText(b: GetEngine().Registry.GetLocalEmailAddress(), a: incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer).PbemSettings.EmailGame.EmailAddress) == 0)
                 {
-                    EmailGame? localGame = FindEmailGame(map.Players.GetPlayers(map.CurrentPlayer).PbemSettings.EmailGame);
+                    EmailGame? localGame = FindEmailGame(incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer).PbemSettings.EmailGame);
                     string name = "";
-                    bool overwrite = false;
+                    bool canOverwrite = false;
                     if (localGame is not null)
                     {
-                        if (map.Day > localGame.LastDay)
+                        if (incomingMap.Day > localGame.LastDay)
                         {
-                            name = map.Players.GetPlayers(map.CurrentPlayer).PbemSettings.EmailGame.Name;
+                            name = incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer).PbemSettings.EmailGame.Name;
                             if (RtlHost.Files.FileExists($"{GetEngine().StartupDirectory}EmailIn\\{name}.asg"))
                             {
                                 previousMap = GetEngine().CreatePreviewHsm<StrategicMap>($"{GetEngine().StartupDirectory}EmailIn\\{name}.asg", profile: GameProfile.WorldMap);
                                 if (previousMap is not null)
                                 {
                                     // The previous map has its own player count (deviations.md section 100).
-                                    bool test = PlayerIdExtensions.ToOriginal(previousMap.CurrentPlayer) > 0;
-                                    if (test)
+                                    bool isPreviousPlayerValid = PlayerIdExtensions.ToOriginal(previousMap.CurrentPlayer) > 0;
+                                    if (isPreviousPlayerValid)
                                     {
                                         int count = previousMap.Players.Count;
-                                        test = PlayerIdExtensions.ToOriginal(previousMap.CurrentPlayer) < count;
+                                        isPreviousPlayerValid = PlayerIdExtensions.ToOriginal(previousMap.CurrentPlayer) < count;
                                     }
 
-                                    if (test)
+                                    if (isPreviousPlayerValid)
                                     {
-                                        Player? players = previousMap.Players.GetPlayers(previousMap.CurrentPlayer);
-                                        Player? fPlayersPlayers = map.Players.GetPlayers(map.CurrentPlayer);
-                                        bool passed = players.PbemSettings.EmailGame.UniqueLocalId == fPlayersPlayers.PbemSettings.EmailGame.UniqueLocalId;
-                                        if (passed)
+                                        Player? previousPlayer = previousMap.Players.GetPlayers(previousMap.CurrentPlayer);
+                                        Player? incomingPlayer = incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer);
+                                        bool isSameGame = previousPlayer.PbemSettings.EmailGame.UniqueLocalId == incomingPlayer.PbemSettings.EmailGame.UniqueLocalId;
+                                        if (isSameGame)
                                         {
-                                            Player? players2 = previousMap.Players.GetPlayers(previousMap.CurrentPlayer);
-                                            Player? players3 = map.Players.GetPlayers(map.CurrentPlayer);
-                                            passed = players2.PbemSettings.EmailGame.UniqueId == players3.PbemSettings.EmailGame.UniqueId;
+                                            Player? previousPlayerForId = previousMap.Players.GetPlayers(previousMap.CurrentPlayer);
+                                            Player? incomingPlayerForId = incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer);
+                                            isSameGame = previousPlayerForId.PbemSettings.EmailGame.UniqueId == incomingPlayerForId.PbemSettings.EmailGame.UniqueId;
                                         }
 
-                                        if (passed)
+                                        if (isSameGame)
                                         {
-                                            overwrite = true;
+                                            canOverwrite = true;
                                         }
                                     }
                                 }
@@ -200,17 +200,17 @@ public sealed class EmailGameControl : EngineObject
                     }
                     else
                     {
-                        name = map.Players.GetPlayers(map.CurrentPlayer).PbemSettings.EmailGame.Name;
+                        name = incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer).PbemSettings.EmailGame.Name;
                     }
 
                     if (!IsEmpty(name))
                     {
-                        int i = 0;
+                        int fileNumber = 0;
                         destination = $"{GetEngine().StartupDirectory}EmailIn\\{name}.asg";
-                        while (!overwrite && RtlHost.Files.FileExists(destination))
+                        while (!canOverwrite && RtlHost.Files.FileExists(destination))
                         {
-                            i += 1;
-                            destination = $"{GetEngine().StartupDirectory}EmailIn\\{name}{i.ToString(CultureInfo.InvariantCulture)}.asg";
+                            fileNumber += 1;
+                            destination = $"{GetEngine().StartupDirectory}EmailIn\\{name}{fileNumber.ToString(CultureInfo.InvariantCulture)}.asg";
                         }
                     }
                 }
@@ -236,7 +236,7 @@ public sealed class EmailGameControl : EngineObject
             finally
             {
                 // A previous-map teardown failure still releases the incoming map (deviations.md section 112).
-                map?.Dispose();
+                incomingMap?.Dispose();
             }
         }
         return destination;
@@ -244,23 +244,23 @@ public sealed class EmailGameControl : EngineObject
 
     private static int GetFileCrc32(string fileName)
     {
-        MemoryStream value = new();
+        MemoryStream contents = new();
         try
         {
-            Stream value2 = OpenFile(fileName, mode: FileOpenMode.Read);
+            Stream fileStream = OpenFile(fileName, mode: FileOpenMode.Read);
             try
             {
-                StreamExtensions.LoadFromStream(value, source: value2);
-                return EngineServices.GetCrc32(size: (int)value.Length, buffer: (ReadOnlySpan<byte>)value.GetBuffer());
+                StreamExtensions.LoadFromStream(contents, source: fileStream);
+                return EngineServices.GetCrc32(size: (int)contents.Length, buffer: (ReadOnlySpan<byte>)contents.GetBuffer());
             }
             finally
             {
-                value2?.Dispose();
+                fileStream?.Dispose();
             }
         }
         finally
         {
-            value?.Dispose();
+            contents?.Dispose();
         }
     }
 }

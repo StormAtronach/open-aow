@@ -12,14 +12,14 @@ public class DelphiList<T> : IDisposable, IReadOnlyList<T?> where T : class
     {
         get => count;
         // CLASSES.PAS TList.SetCount.
-        set => DelphiListCore.SetCount(ref items, ref count, value);
+        set => DelphiListCore.SetCount(ref items, ref count, newCount: value);
     }
 
     public int Capacity
     {
         get => items.Length;
         // CLASSES.PAS TList.SetCapacity.
-        set => DelphiListCore.SetCapacity(ref items, count, value);
+        set => DelphiListCore.SetCapacity(ref items, count, newCapacity: value);
     }
 
     // CLASSES.PAS TList.Get and TList.Put.

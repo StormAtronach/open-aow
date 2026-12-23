@@ -18,7 +18,7 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
     public new const int ClassId = 131_828;
 
     // Hero.PAS:116
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         UnitControl? unitControl = GetEngine().StrategicMap.UnitControl;
         Hero hero = unitControl.FindUnit<Hero>(FirstUnitId);
@@ -27,7 +27,7 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
             bool executeNow = trigger == ExecuteTrigger.User;
             executeNow = executeNow || (GetEngine().StrategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.HeroJoin));
             executeNow = executeNow || (GetEngine().StrategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.HeroJoin));
-            return executeNow && base.Execute(mode, trigger, done);
+            return executeNow && base.Execute(immediate, trigger, done);
         }
         else
         {
@@ -42,11 +42,11 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
         if (result && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            Troop? u = strategicMap.UnitControl.FindUnit(FirstUnitId);
-            MapCoordinate coordinate18 = u.GetLocation();
-            int locationX = coordinate18.X;
-            int locationY = coordinate18.Y;
-            int locationMapLevel = coordinate18.MapLevel;
+            Troop? troop = strategicMap.UnitControl.FindUnit(FirstUnitId);
+            MapCoordinate unitLocation = troop.GetLocation();
+            int locationX = unitLocation.X;
+            int locationY = unitLocation.Y;
+            int locationMapLevel = unitLocation.MapLevel;
             MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
             TokenControl tokenEventControl = null;
             NegotiateTokenEvent tokenEvent = RefCountedInitialization.Run(
@@ -80,15 +80,15 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
         if (hero is not null && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player))
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            Player? players = strategicMap.Players.GetPlayers(Player);
-            if (strategicMap.Players.GetPlayers(Player).AIBudget.RequestBudgetExpense(Gold, mana: 0, budget: players.AIBudget.DefaultBudget, usePool: true))
+            Player? ownPlayer = strategicMap.Players.GetPlayers(Player);
+            if (strategicMap.Players.GetPlayers(Player).AIBudget.RequestBudgetExpense(Gold, mana: 0, budget: ownPlayer.AIBudget.DefaultBudget, usePool: true))
             {
                 string errorText = "";
                 if (Accept(ref errorText))
                 {
                     StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                    Player? fPlayersPlayers = engineStrategicMap.Players.GetPlayers(Player);
-                    _ = engineStrategicMap.Players.GetPlayers(Player).AIBudget.BudgetExpenseMade(Gold, mana: 0, budget: fPlayersPlayers.AIBudget.DefaultBudget, mode: AIBudgetManager.ExpenseMode.BudgetThenPool);
+                    Player? ownPlayerForExpense = engineStrategicMap.Players.GetPlayers(Player);
+                    _ = engineStrategicMap.Players.GetPlayers(Player).AIBudget.BudgetExpenseMade(Gold, mana: 0, budget: ownPlayerForExpense.AIBudget.DefaultBudget, mode: AIBudgetManager.ExpenseMode.BudgetThenPool);
                 }
 
                 return true;

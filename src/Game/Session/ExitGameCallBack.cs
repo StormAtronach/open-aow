@@ -2,4 +2,4 @@
 
 namespace Aow.Game.Session;
 
-public delegate void ExitGameCallBack(ExitGameMode Mode, bool Exited);
+public delegate void ExitGameCallBack(ExitGameMode mode, bool Exited);

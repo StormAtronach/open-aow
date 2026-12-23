@@ -100,12 +100,12 @@ public sealed partial class GameSettings : DelphiRegistry
                 case ReadWriteMode.Read:
                     if (ValueExists(name))
                     {
-                        _ = ReadBinaryData(name, buffer: value, size);
+                        _ = ReadBinaryData(name, buffer: value, byteCount: size);
                     }
 
                     break;
                 case ReadWriteMode.Write:
-                    WriteBinaryData(name, buffer: value, size);
+                    WriteBinaryData(name, buffer: value, byteCount: size);
                     break;
                 default:
                     break;

@@ -61,19 +61,19 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
     public virtual bool Validate()
     {
         bool result = true;
-        int i = UnitIds.Count;
-        while (result && i != 0)
+        int index = UnitIds.Count;
+        while (result && index != 0)
         {
-            i -= 1;
-            int item = UnitIds[i];
-            Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(item);
+            index -= 1;
+            int unitId = UnitIds[index];
+            Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
             // { Original behavior: missing and dead units do not invalidate the offer. }
             if (troop is not null && troop.Player == PlayerId.Independent)
             {
-                MapCoordinate coordinate20 = troop.GetLocation();
-                int locationX = coordinate20.X;
-                int locationY = coordinate20.Y;
-                int locationMapLevel = coordinate20.MapLevel;
+                MapCoordinate unitLocation = troop.GetLocation();
+                int locationX = unitLocation.X;
+                int locationY = unitLocation.Y;
+                int locationMapLevel = unitLocation.MapLevel;
                 MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
                 result = _location.X == location.X && _location.Y == location.Y && _location.MapLevel == location.MapLevel;
             }
@@ -142,16 +142,16 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
         Gold = army.JoinAmount(player, Selection);
         JoinMode = joinMode;
         UnitIds.Clear();
-        for (int i = 0, last = army.Units.Count - 1; i <= last; i++)
+        for (int index = 0, last = army.Units.Count - 1; index <= last; index++)
         {
-            if (FirstUnitId == 0 && ((1 << i) & Selection) != 0)
+            if (FirstUnitId == 0 && ((1 << index) & Selection) != 0)
             {
-                FirstUnitId = army.Units.GetUnit(i).UnitId;
+                FirstUnitId = army.Units.GetUnit(index).UnitId;
                 int selectionCount = army.SelectionCount(Selection);
-                army.Units.GetUnit(i).GetJoinMessage(player, count: selectionCount - 1, amount: Gold, mode: joinMode, messages: JoinMessage);
+                army.Units.GetUnit(index).GetJoinMessage(player, count: selectionCount - 1, amount: Gold, mode: joinMode, messages: JoinMessage);
             }
 
-            Troop troop = army.Units.GetUnit(i);
+            Troop troop = army.Units.GetUnit(index);
             UnitIds.Add(troop.UnitId);
         }
 

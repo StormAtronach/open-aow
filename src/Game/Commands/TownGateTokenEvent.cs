@@ -44,10 +44,10 @@ public class TownGateTokenEvent(CustomNode? owner) : CityTargetSpellTokenEvent(o
         if (result)
         {
             int selection = default;
-            ArmyHexSprite? army = default;
-            _ = ArmyId!.RetrieveArmy(ref army, ref selection);
+            ArmyHexSprite? armyHexSprite = default;
+            _ = ArmyId!.RetrieveArmy(ref armyHexSprite, ref selection);
             // Valid says that the army is there.
-            return GetEngine().GamePack.SpellControl.GetSpell<TownGate>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTeleportLocation(army!, selection, TeleportLocation.X, TeleportLocation.Y, L: TeleportLocation.MapLevel);
+            return GetEngine().GamePack.SpellControl.GetSpell<TownGate>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTeleportLocation(armyHexSprite!, selection, TeleportLocation.X, TeleportLocation.Y, L: TeleportLocation.MapLevel);
         }
 
         return result;

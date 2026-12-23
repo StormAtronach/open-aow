@@ -177,7 +177,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         try
         {
             _ = Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            string body = $"{JsonSerializer.Serialize(next.OrderBy(p => p.Key, comparer: StringComparer.Ordinal).ToDictionary(p => p.Key, p => Encode(p.Key, p.Value)), options: new JsonSerializerOptions { WriteIndented = true })}\n";
+            string body = $"{JsonSerializer.Serialize(next.OrderBy(pair => pair.Key, comparer: StringComparer.Ordinal).ToDictionary(pair => pair.Key, pair => Encode(pair.Key, pair.Value)), options: new JsonSerializerOptions { WriteIndented = true })}\n";
             byte[] written = Encoding.UTF8.GetBytes(body);
             File.WriteAllBytes(temporary, bytes: written);
             byte[]? rejectedCopy = _rejected ? _snapshot : _rejectedBytes;
@@ -251,7 +251,7 @@ public sealed class JsonSettingsStore : ISettingsStore
                 JsonValueKind.True => true,
                 JsonValueKind.False => false,
                 JsonValueKind.String => ReadText(key, item.GetString()!),
-                JsonValueKind.Array => item.EnumerateArray().Select(e => e.GetByte()).ToArray(),
+                JsonValueKind.Array => item.EnumerateArray().Select(element => element.GetByte()).ToArray(),
                 JsonValueKind.Undefined or JsonValueKind.Object or JsonValueKind.Null or _ => throw new InvalidDataException("Unsupported setting.")
             };
         }
@@ -264,7 +264,7 @@ public sealed class JsonSettingsStore : ISettingsStore
             "string" => ReadText(key, value.GetString()!),
             "bytes" => Convert.FromBase64String(value.GetString()!),
             // TAoWRegistry.rwRect uses a comma separated string through TRegistry.ReadString.
-            "rectangle" => string.Join(",", values: value.EnumerateArray().Select(e => e.GetInt32())),
+            "rectangle" => string.Join(",", values: value.EnumerateArray().Select(element => element.GetInt32())),
             _ => throw new InvalidDataException("Unsupported setting kind.")
         };
     }

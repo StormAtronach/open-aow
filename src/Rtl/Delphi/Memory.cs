@@ -73,10 +73,10 @@ public static class DelphiMemory
         }
     }
 
-    public static bool CompareMem(ReadOnlySpan<byte> a, ReadOnlySpan<byte> b, int count)
+    public static bool CompareMem(ReadOnlySpan<byte> left, ReadOnlySpan<byte> right, int count)
     {
-        return count > a.Length || count > b.Length
+        return count > left.Length || count > right.Length
             ? throw new ArgumentOutOfRangeException(paramName: null, message: "CompareMem exceeds the buffer")
-            : count <= 0 || a[..count].SequenceEqual(b[..count]);
+            : count <= 0 || left[..count].SequenceEqual(right[..count]);
     }
 }

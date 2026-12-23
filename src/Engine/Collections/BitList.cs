@@ -28,7 +28,7 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     {
         if (newCapacity < _count || newCapacity > EngineServices.MaxListSize)
         {
-            Error("List capacity out of bounds (%d)", data: newCapacity);
+            Error("List capacity out of bounds (%d)", value: newCapacity);
         }
 
         newCapacity = (newCapacity + 31) & ~0b0001_1111;
@@ -45,9 +45,9 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
                 List = resized;
             }
             _capacity = newCapacity;
-            for (int i = _count; i <= newCapacity - 1; i++)
+            for (int index = _count; index <= newCapacity - 1; index++)
             {
-                Put(i, item: _default != 0);
+                Put(index, bit: _default != 0);
             }
         }
     }
@@ -57,7 +57,7 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     {
         if (newCount is < 0 or > EngineServices.MaxListSize)
         {
-            Error("List count out of bounds (%d)", data: newCount);
+            Error("List count out of bounds (%d)", value: newCount);
         }
 
         if (newCount > _capacity)
@@ -69,9 +69,9 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
         {
             int oldCount = _count;
             _count = newCount;
-            for (int i = oldCount, last = _count - 1; i <= last; i++)
+            for (int index = oldCount, last = _count - 1; index <= last; index++)
             {
-                Put(i, item: _default != 0);
+                Put(index, bit: _default != 0);
             }
         }
         else
@@ -84,11 +84,11 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     internal string GetItemString()
     {
         string result = "";
-        for (int i = 0, last = _count - 1; i <= last; i++)
+        for (int index = 0, last = _count - 1; index <= last; index++)
         {
-            if (DefaultByte(Get(i)) != _default)
+            if (DefaultByte(Get(index)) != _default)
             {
-                result = $"{result}{i.ToString(CultureInfo.InvariantCulture)},";
+                result = $"{result}{index.ToString(CultureInfo.InvariantCulture)},";
             }
         }
 
@@ -96,30 +96,30 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     }
 
     // Engine.pas:4810
-    internal void SetItemString(string S)
+    internal void SetItemString(string itemText)
     {
         Clear();
-        int p = Pos(",", haystack: S);
-        while (!IsEmpty(S))
+        int commaPosition = Pos(",", haystack: itemText);
+        while (!IsEmpty(itemText))
         {
-            string item;
-            if (p != 0)
+            string indexText;
+            if (commaPosition != 0)
             {
-                item = Copy(S, index: 1, count: p - 1);
-                S = DelphiStrings.Delete(S, index: 1, count: p);
+                indexText = Copy(itemText, index: 1, count: commaPosition - 1);
+                itemText = DelphiStrings.Delete(itemText, index: 1, count: commaPosition);
             }
             else
             {
-                item = S;
-                S = "";
+                indexText = itemText;
+                itemText = "";
             }
 
-            if (!IsEmpty(item))
+            if (!IsEmpty(indexText))
             {
-                Put(StrToInt(item), item: _default == 0);
+                Put(StrToInt(indexText), bit: _default == 0);
             }
 
-            p = Pos(",", haystack: S);
+            commaPosition = Pos(",", haystack: itemText);
         }
     }
 
@@ -152,7 +152,7 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     }
 
     // Engine.pas:4590
-    public int Add(bool item)
+    public int Add(bool bit)
     {
         int result = _count;
         if (result == _capacity)
@@ -160,7 +160,7 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
             Grow();
         }
 
-        Put(_count, item);
+        Put(_count, bit);
         return result;
     }
 
@@ -176,35 +176,35 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     {
         if (index < 0 || index >= _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         _count -= 1;
         if (index < _count)
         {
-            for (int i = index, last = _count - 1; i <= last; i++)
+            for (int position = index, last = _count - 1; position <= last; position++)
             {
-                Put(i, item: Get(i + 1));
+                Put(position, bit: Get(position + 1));
             }
         }
     }
 
     // Engine.pas:4624
-    public void Exchange(int index1, int index2)
+    public void Exchange(int firstIndex, int secondIndex)
     {
-        if (index1 < 0 || index1 >= _count)
+        if (firstIndex < 0 || firstIndex >= _count)
         {
-            Error("List index out of bounds (%d)", data: index1);
+            Error("List index out of bounds (%d)", value: firstIndex);
         }
 
-        if (index2 < 0 || index2 >= _count)
+        if (secondIndex < 0 || secondIndex >= _count)
         {
-            Error("List index out of bounds (%d)", data: index2);
+            Error("List index out of bounds (%d)", value: secondIndex);
         }
 
-        bool item = Get(index1);
-        Put(index1, item: Get(index2));
-        Put(index2, item);
+        bool bit = Get(firstIndex);
+        Put(firstIndex, bit: Get(secondIndex));
+        Put(secondIndex, bit);
     }
 
     // Engine.pas:4635
@@ -222,14 +222,14 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     public bool First() => Get(0);
 
     // Engine.pas:4688. Get(i) is the enumerated bit while i is in range.
-    public int IndexOf(bool item) => this.FindIndex(bit => bit == item);
+    public int IndexOf(bool bit) => this.FindIndex(storedBit => storedBit == bit);
 
     // Engine.pas:4695
-    public void Insert(int index, bool item)
+    public void Insert(int index, bool bit)
     {
         if (index < 0 || index > _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         if (_count == _capacity)
@@ -243,7 +243,7 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
             // { sic: the original copies the same bit FCount - Index - 1 times instead of moving the tail }
             for (int i = _count - 2; i >= index; i--)
             {
-                Put(index + 1, item: Get(index));
+                Put(index + 1, bit: Get(index));
             }
         }
         else
@@ -251,7 +251,7 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
             _count += 1;
         }
 
-        Put(index, item);
+        Put(index, bit);
     }
 
     // Engine.pas:4712
@@ -264,19 +264,19 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
         {
             if (newIndex < 0 || newIndex >= _count)
             {
-                Error("List index out of bounds (%d)", data: newIndex);
+                Error("List index out of bounds (%d)", value: newIndex);
             }
 
-            bool item = Get(currentIndex);
+            bool bit = Get(currentIndex);
             Delete(currentIndex);
-            Insert(newIndex, item);
+            Insert(newIndex, bit);
         }
     }
 
     // Engine.pas:4730
-    public int Remove(bool item)
+    public int Remove(bool bit)
     {
-        int result = IndexOf(item);
+        int result = IndexOf(bit);
         if (result != -1)
         {
             Delete(result);
@@ -288,11 +288,11 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     // Engine.pas:4736
     public void Pack()
     {
-        for (int i = _count - 1; i >= 0; i--)
+        for (int index = _count - 1; index >= 0; index--)
         {
-            if (DefaultByte(this[i]) == _default)
+            if (DefaultByte(this[index]) == _default)
             {
-                Delete(i);
+                Delete(index);
             }
         }
     }
@@ -337,16 +337,16 @@ public partial class BitList : Persistent, IReadOnlyList<bool>
     public int Count { get => _count; internal set => SetCount(value); }
     public bool Default { get => _default != 0; internal set => _default = DefaultByte(value); }
 
-    public bool this[int index] { get => Get(index); set => Put(index, item: value); }
+    public bool this[int index] { get => Get(index); set => Put(index, bit: value); }
 
     public string ItemString => GetItemString();
     public int BitsSet => GetBitsSet();
     public int BitsCleared => GetBitsCleared();
 
-    private static int DefaultByte(bool item) => item ? 1 : 0;
+    private static int DefaultByte(bool bit) => bit ? 1 : 0;
 
     // Engine.pas:4613
-    protected internal static void Error(string message, int data) => throw new ArgumentOutOfRangeException(paramName: null, message: Format(message, args: [data]));
+    protected internal static void Error(string message, int value) => throw new ArgumentOutOfRangeException(paramName: null, message: Format(message, args: [value]));
 
     // The bits from the first to the last in index order, read through the indexer. Each step
     // reads the count again, as the index loop over a live count does.

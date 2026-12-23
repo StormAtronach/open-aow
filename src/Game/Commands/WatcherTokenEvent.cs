@@ -20,20 +20,20 @@ public class WatcherTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
     public override bool Process(Troop source, int executeCount)
     {
         _ = base.Process(source, executeCount);
-        PlayDefaultEffects(Location.X, Location.Y, layer: Location.MapLevel);
-        WatcherHexSprite watcher = new(null) { Holder = CreationHolder() };
-        watcher.Enchantment.PlayerIndex = source.Player;
-        Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Watcher];
-        watcher.Enchantment.EnchantmentManaUpkeep = spell.ManaUpkeep;
-        _ = GetEngine().StrategicMap.PlaceHex(watcher, Location.X, Location.Y, L: Location.MapLevel);
+        PlayDefaultEffects(Location.X, Location.Y, mapLevel: Location.MapLevel);
+        WatcherHexSprite watcherSprite = new(null) { Holder = CreationHolder() };
+        watcherSprite.Enchantment.PlayerIndex = source.Player;
+        Spell? watcherSpell = GetEngine().GamePack.SpellControl[SpellId.Watcher];
+        watcherSprite.Enchantment.EnchantmentManaUpkeep = watcherSpell.ManaUpkeep;
+        _ = GetEngine().StrategicMap.PlaceHex(watcherSprite, Location.X, Location.Y, L: Location.MapLevel);
         if ((byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == (byte)PlayerIdExtensions.ToOriginal(EventPlayerIndex))
         {
-            watcher.StartAnimation(Location.X, Location.Y, layer: Location.MapLevel);
+            watcherSprite.StartAnimation(Location.X, Location.Y, layer: Location.MapLevel);
         }
 
         GamePack gamePack = GetEngine().GamePack;
-        Spell? fSpellControlSpell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
-        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: fSpellControlSpell.BaseManaCost);
+        Spell? eventSpell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: eventSpell.BaseManaCost);
         return false;
     }
 }

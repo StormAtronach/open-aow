@@ -45,7 +45,7 @@ internal sealed class HeadlessHost : IRtlHost, IDialogService, IClock, IShellSer
             string kind = value.GetProperty("kind").GetString() ?? "";
             JsonElement data = value.GetProperty("value");
             return kind == "rectangle" && data.ValueKind == JsonValueKind.Array
-                ? string.Join(",", values: data.EnumerateArray().Select(v => v.GetInt32()))
+                ? string.Join(",", values: data.EnumerateArray().Select(element => element.GetInt32()))
                 : kind == "bytes" && data.ValueKind == JsonValueKind.String
                 ? Convert.FromBase64String(data.GetString()!) : ReadSetting(key, data);
         }
@@ -54,7 +54,7 @@ internal sealed class HeadlessHost : IRtlHost, IDialogService, IClock, IShellSer
             JsonValueKind.Number => value.GetInt32(),
             JsonValueKind.True => true,
             JsonValueKind.False => false,
-            JsonValueKind.Array => value.EnumerateArray().Select(v => v.GetByte()).ToArray(),
+            JsonValueKind.Array => value.EnumerateArray().Select(element => element.GetByte()).ToArray(),
             JsonValueKind.String => JsonSettingsStore.ReadText(key, value.GetString() ?? ""),
             JsonValueKind.Undefined or JsonValueKind.Object or JsonValueKind.Null or _ => throw new InvalidDataException("unsupported setting value")
         };

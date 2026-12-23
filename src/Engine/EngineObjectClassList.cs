@@ -25,20 +25,20 @@ public class EngineObjectClassList : DelphiList<EngineClass>
     }
 
     // Engine.pas:8338
-    public void RegisterClass(EngineClass classValue)
+    public void RegisterClass(EngineClass engineClass)
     {
-        _ = FindClass(classValue.ClassId) is null && classValue.ClassId != 0
-            ? Add(classValue)
+        _ = FindClass(engineClass.ClassId) is null && engineClass.ClassId != 0
+            ? Add(engineClass)
             : throw new InvalidOperationException("EObject Class ID double defined!");
     }
 
     // Engine.pas:8346
-    public void UnregisterClass(EngineClass classValue)
+    public void UnregisterClass(EngineClass engineClass)
     {
-        int i = FindClassIndex(classValue.ClassId);
-        if (i != -1)
+        int index = FindClassIndex(engineClass.ClassId);
+        if (index != -1)
         {
-            Delete(i);
+            Delete(index);
         }
     }
 

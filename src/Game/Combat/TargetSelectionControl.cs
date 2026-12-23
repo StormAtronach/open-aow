@@ -130,7 +130,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
             result = result && mapField.TerrainNumber != TerrainType.Border.ToOriginal();
             if (result && _validateTarget is not null)
             {
-                _validateTarget(this, (sbyte)x, (sbyte)y, Lt: (sbyte)mapLevel, Valid: ref result);
+                _validateTarget(this, (sbyte)x, (sbyte)y, targetLevel: (sbyte)mapLevel, isValid: ref result);
             }
         }
         else
@@ -201,7 +201,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
                     int pixelY = y + deltaY;
                     if (TargetMode.Contains(TargetSelectionModes.OwnerDraw))
                     {
-                        _show?.Invoke(this, HN: hexNumber, pixelX, pixelY, SurfaceDesc: lockedSurface);
+                        _show?.Invoke(this, hexNumber: hexNumber, pixelX, pixelY, surface: lockedSurface);
                     }
                     else
                     {

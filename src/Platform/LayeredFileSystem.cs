@@ -22,7 +22,7 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public LayeredFileSystem(string gameRoot, string userDirectory, IEnumerable<string>? userOnlyDirectories = null)
     {
-        _userOnly = userOnlyDirectories?.Select(p => p.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar)).ToArray() ?? [];
+        _userOnly = userOnlyDirectories?.Select(path => path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar)).ToArray() ?? [];
         GameRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameRoot));
         UserDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(userDirectory));
         // Separation uses the canonical forms. Later work keeps the stored spellings.
@@ -63,13 +63,13 @@ public sealed class LayeredFileSystem : IFileSystem
 
     private string PublicPath(string relative) => OperatingSystem.IsWindows() ? Path.Combine(GameRoot, relative) : $"{VirtualDrive}\\{relative.Replace(Path.DirectorySeparatorChar, '\\')}";
 
-    private static bool Same(string a, string b)
-        => string.Equals(PhysicalFileSystem.FormC(a), PhysicalFileSystem.FormC(b), comparisonType: StringComparison.OrdinalIgnoreCase);
+    private static bool Same(string left, string right)
+        => string.Equals(PhysicalFileSystem.FormC(left), PhysicalFileSystem.FormC(right), comparisonType: StringComparison.OrdinalIgnoreCase);
 
     private static StringComparison HostComparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    private static bool SameHost(string a, string b)
-        => string.Equals(PhysicalFileSystem.FormC(a), PhysicalFileSystem.FormC(b), comparisonType: HostComparison);
+    private static bool SameHost(string left, string right)
+        => string.Equals(PhysicalFileSystem.FormC(left), PhysicalFileSystem.FormC(right), comparisonType: HostComparison);
 
     private static bool Within(string parent, string child)
     {
@@ -163,7 +163,7 @@ public sealed class LayeredFileSystem : IFileSystem
             }
 
             string key = Path.Combine(relative, Path.GetFileName(entry));
-            if (_userOnly.Any(p => Same(p, key)))
+            if (_userOnly.Any(userPath => Same(userPath, key)))
             {
                 continue;
             }
@@ -609,7 +609,7 @@ public sealed class LayeredFileSystem : IFileSystem
 
         try
         {
-            return !GetFileInformationByHandleEx(handle, FileInformationClass: 23, lpFileInformation: out CaseSensitiveDirectory info, dwBufferSize: (uint)Marshal.SizeOf<CaseSensitiveDirectory>())
+            return !GetFileInformationByHandleEx(handle, fileInformationClass: 23, fileInformation: out CaseSensitiveDirectory info, bufferSize: (uint)Marshal.SizeOf<CaseSensitiveDirectory>())
                 || (info.Flags & 1) != 0;
         }
         finally
@@ -628,7 +628,7 @@ public sealed class LayeredFileSystem : IFileSystem
     private static extern IntPtr CreateFileW(string fileName, uint dwDesiredAccess, uint dwShareMode, nint lpSecurityAttributes, uint dwCreationDisposition, uint dwFlagsAndAttributes, nint hTemplateFile);
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetFileInformationByHandleEx(IntPtr handle, int FileInformationClass, out CaseSensitiveDirectory lpFileInformation, uint dwBufferSize);
+    private static extern bool GetFileInformationByHandleEx(IntPtr handle, int fileInformationClass, out CaseSensitiveDirectory fileInformation, uint bufferSize);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
@@ -835,9 +835,9 @@ public sealed class LayeredFileSystem : IFileSystem
             action();
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or OverflowException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or OverflowException)
         {
-            HostLog.FallbackAtCallSite(RtlHost.Logger, error: e);
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             return false;
         }
     }
@@ -1106,8 +1106,8 @@ public sealed class LayeredFileSystem : IFileSystem
                 {
                     continue;
                 }
-                int size = isDirectory ? 0 : unchecked((int)new FileInfo(path).Length);
-                listed.Add(new RtlFileEntry(Path.GetFileName(path), Size: size, Attribute: (int)File.GetAttributes(path), Modified: RtlFileTime.LastWriteTime(path)));
+                int byteCount = isDirectory ? 0 : unchecked((int)new FileInfo(path).Length);
+                listed.Add(new RtlFileEntry(Path.GetFileName(path), Size: byteCount, Attribute: (int)File.GetAttributes(path), Modified: RtlFileTime.LastWriteTime(path)));
             }
             return listed.OrderBy(entry => entry.Name.ToUpperInvariant(), comparer: StringComparer.Ordinal).ThenBy(entry => entry.Name, comparer: StringComparer.Ordinal).ToArray();
         }
@@ -1190,8 +1190,8 @@ public sealed class LayeredFileSystem : IFileSystem
                     continue;
                 }
 
-                int size = isDirectory ? 0 : unchecked((int)new FileInfo(path).Length);
-                listed.Add(new RtlFileEntry(Path.GetFileName(path), Size: size, Attribute: (int)File.GetAttributes(path), Modified: RtlFileTime.LastWriteTime(path)));
+                int byteCount = isDirectory ? 0 : unchecked((int)new FileInfo(path).Length);
+                listed.Add(new RtlFileEntry(Path.GetFileName(path), Size: byteCount, Attribute: (int)File.GetAttributes(path), Modified: RtlFileTime.LastWriteTime(path)));
             }
             catch (Exception error) when (error is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException or OverflowException)
             {

@@ -14,9 +14,9 @@ public class TacticalBattleEndCombatTokenEvent(CustomNode? owner) : TokenEvent(o
     public new const int ClassId = 2_236_421;
 
     // CombatTE.pas:161
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         for (int i = 0, last = GetEngine().CombatMap.Combat.CombatData.GetCount() - 1; i <= last; i++)
         {
             CombatMap combatMap = GetEngine().CombatMap;
