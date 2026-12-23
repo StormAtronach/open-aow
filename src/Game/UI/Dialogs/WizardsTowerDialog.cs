@@ -11,6 +11,7 @@ using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -105,7 +106,8 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
         {
             int buyCost = dialog._event.Tower.BuyCost();
             string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.ForGoldFormat), arguments: [buyCost.ToString(CultureInfo.InvariantCulture)]);
-            dialog.PriceLabel.Text = $"{format}.";
+            // The shipped game ends this price with a comma. That is a slip. The port uses a full stop unless the original-bug switch is on (deviations.md section 117).
+            dialog.PriceLabel.Text = GateSwitches.EmulateOriginalBugs ? $"{format}," : $"{format}.";
             Spell? spell = dialog.UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(tower.SpellId))];
             dialog.SpellNameLabel.Text = spell.SpellName;
             string magicSphere = dialog.UI.Engine.TranslateResourceString(GameTables.MagicSphereTexts[(int)spell.MagicSphere]);

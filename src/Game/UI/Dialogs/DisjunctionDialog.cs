@@ -103,7 +103,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         int mana = _caster.GetMana();
         Spell? fSpellControlSpell = UI.Engine.GamePack.SpellControl[SpellId.Disjunction];
         int fCasterMana = _caster.GetMana();
-        DisjunctionManaLabel.Text = $"{spell.BaseManaCost.ToString(CultureInfo.InvariantCulture)}+{mana.ToString(CultureInfo.InvariantCulture)}={(fSpellControlSpell.BaseManaCost + fCasterMana).ToString(CultureInfo.InvariantCulture)}";
+        DisjunctionManaLabel.Text = $"{spell.BaseManaCost.ToString(CultureInfo.InvariantCulture)} + {mana.ToString(CultureInfo.InvariantCulture)} = {(fSpellControlSpell.BaseManaCost + fCasterMana).ToString(CultureInfo.InvariantCulture)}";
         DisjunctionChanceLabel.Text = $"{_caster.DispelChance.ToString(CultureInfo.InvariantCulture)}%";
         int dispelChanceMax = _caster.DispelChanceMax;
         ChanceSlider.Max = dispelChanceMax;

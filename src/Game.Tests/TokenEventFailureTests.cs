@@ -172,7 +172,7 @@ public sealed class TokenEventFailureTests
             Assert.Equal(ExecuteResult.Done, actual: step);
             DialogRequest shown = Assert.Single(dialogs.Requests);
             Assert.Equal("Error during Token", shown.Text);
-            Assert.Contains("TCMelMoveToken", actualString: shown.Caption, comparisonType: StringComparison.Ordinal);
+            Assert.Contains("TCMeleeToken", actualString: shown.Caption, comparisonType: StringComparison.Ordinal);
             Assert.Contains(errors.Entries, filter: entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is InvalidOperationException);
             Assert.Equal(0, attacker.MovePoints);
             Assert.Null(token.Held);

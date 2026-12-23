@@ -1514,7 +1514,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
         string loading = UI.Engine.TranslateResourceString(LayerText.LoadingText);
         string fileName = ExtractFileName(name);
-        progress.TitleLabel.Text = $"{loading} {fileName}...";
+        progress.TitleLabel.Text = $"{loading}: {fileName}...";
         progress.StatusLabel.Text = "";
         progress.ProgressBar.Position = 0;
         progress.ProgressBar.Max = 100;

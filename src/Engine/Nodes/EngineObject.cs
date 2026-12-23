@@ -69,7 +69,7 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
         string path = GetType().Name;
         for (IOwner? owner = ((IOwned)this).Owner; owner is not null; owner = (owner as IOwned)?.Owner)
         {
-            path = owner.GetType().Name + path;
+            path = owner.GetType().Name + "\\" + path;
         }
 
         return path;

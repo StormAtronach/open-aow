@@ -1209,22 +1209,22 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
 
         if (Enchantments.Contains(CityEnchantmentIds.FountainOfLife))
         {
-            _ = list.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FountainOfLifeText)}: {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.EnchantmentText)}");
+            _ = list.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FountainOfLifeText)} {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.EnchantmentText)}");
         }
 
         if (Enchantments.Contains(CityEnchantmentIds.GoldRush))
         {
-            _ = list.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.GoldRushText)}: {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.EnchantmentText)}");
+            _ = list.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.GoldRushText)} {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.EnchantmentText)}");
         }
 
         if (Enchantments.Contains(CityEnchantmentIds.AntiMagicShell))
         {
-            _ = list.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.AntiMagicShellText)}: {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.EnchantmentText)}");
+            _ = list.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.AntiMagicShellText)} {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.EnchantmentText)}");
         }
 
         if (Enchantments.Contains(CityEnchantmentIds.Warmonger))
         {
-            _ = list.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WarmongerText)}: {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.EnchantmentText)}");
+            _ = list.Add($"{AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WarmongerText)} {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.EnchantmentText)}");
         }
     }
 

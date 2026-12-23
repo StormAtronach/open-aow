@@ -336,6 +336,49 @@ public sealed class OriginalDialogBugTests
         Assert.Equal(0, second.Release());
     }
 
+    [Theory]
+    [InlineData(false, ".")]
+    [InlineData(true, ",")]
+    public void WizardTowerPriceEndsWithAFullStopUnlessOriginalBugsAreEmulated(bool emulate, string mark)
+    {
+        using EmulatedOriginalBugs emulation = new(emulate);
+        using UnitMapScope scope = new();
+        using UIContext ui = new(EngineFixture.Engine);
+        using Component owner = new();
+        using WizardsTowerDialog dialog = ui.Add(new WizardsTowerDialog(ui));
+        using WizardsTower tower = new(null!) { Holder = EngineFixture.Engine };
+        DialogControls.Fill(dialog, owner);
+        dialog.Window.Hidden += (_, _) => dialog.DlgHide();
+        SpellControl spellControl = EngineFixture.Engine.GamePack.SpellControl;
+        SpellId spellId = SpellId.Bless;
+        Bless? added = null;
+        if (spellControl[spellId] is null)
+        {
+            added = new Bless(null!, holder: EngineFixture.Engine);
+            spellControl.RegisterSpell(added);
+        }
+
+        try
+        {
+            MemberNames.Field(typeof(WizardsTower), name: "SpellId")!.SetValue(tower, value: spellId);
+            CountingEnterWizardsTowerEventLog visit = new(null) { Tower = tower };
+
+            WizardsTowerDialog.ShowTower(dialog, eventValue: visit, done: static _ => { });
+
+            Assert.EndsWith("gold" + mark, actualString: dialog.PriceLabel.Text, comparisonType: StringComparison.Ordinal);
+            Assert.StartsWith("For ", actualString: dialog.PriceLabel.Text, comparisonType: StringComparison.Ordinal);
+            dialog.Window.Visible = false;
+            Assert.Equal(0, visit.Release());
+        }
+        finally
+        {
+            if (added is not null && ReferenceEquals(spellControl[spellId], added))
+            {
+                spellControl.UnregisterSpell(added);
+            }
+        }
+    }
+
     [Fact]
     public void HeroJoinDoesNotShowAClearedEventAfterAFailedReplacementLookup()
     {

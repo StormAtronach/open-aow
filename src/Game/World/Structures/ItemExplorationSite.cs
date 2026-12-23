@@ -133,5 +133,6 @@ public class ItemExplorationSite : ExplorationSite
 
     private static readonly string s_itemsExploredFormat = "\"From the %s\",\"you recovered the following items:\"";
     private static readonly string s_itemsFoundText = "Items Found";
-    private static readonly ItemTypes s_itAll = ItemTypes.Head | ItemTypes.Torso | ItemTypes.Attack | ItemTypes.Defense | ItemTypes.Ring | ItemTypes.Scroll | ItemTypes.Use;
+    // The shipped mask is $5F. The scroll bit is clear, so a site never offers a scroll.
+    private static readonly ItemTypes s_itAll = ItemTypes.Head | ItemTypes.Torso | ItemTypes.Attack | ItemTypes.Defense | ItemTypes.Ring | ItemTypes.Use;
 }

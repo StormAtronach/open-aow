@@ -245,7 +245,7 @@ public sealed class BattleAIOverflowShapeTests
             SetField(token, name: "_state", value: 1);
             SetField(token, name: "_strikeCount", value: 1);
             SetField(token, name: "_strikeIndex", value: 0);
-            string caption = $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(token.AbilityId).ToString(CultureInfo.InvariantCulture)}/{token.SpellId.ToString(CultureInfo.InvariantCulture)}";
+            string caption = $"Error - TCRangedToken {AbilityIdExtensions.ToOriginal(token.AbilityId).ToString(CultureInfo.InvariantCulture)} {token.SpellId.ToString(CultureInfo.InvariantCulture)}";
             List<LoggedLine> warnings = [];
             using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(new WarningList(warnings)));
             using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);

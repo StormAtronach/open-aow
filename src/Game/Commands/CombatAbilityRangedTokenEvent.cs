@@ -968,7 +968,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         void Fail(Exception exception, string stage)
         {
             string DialogText() => stage.Length == 0 ? "Error during Token" : "Error during Token " + stage;
-            string Caption() => "Error - TCRangedToken " + AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture) + "/" + SpellId.ToString(CultureInfo.InvariantCulture);
+            string Caption() => "Error - TCRangedToken " + AbilityIdExtensions.ToOriginal(AbilityId).ToString(CultureInfo.InvariantCulture) + " " + SpellId.ToString(CultureInfo.InvariantCulture);
             if (exception is TacticalArithmeticOverflowException)
             {
                 _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);

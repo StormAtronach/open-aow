@@ -197,29 +197,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             {
                 dictionary.FileName = fileName;
                 dictionary.Open();
-                switch (Registry.GetLanguage())
-                {
-                    case GameSettings.Language.Auto:
-                        dictionary.SetLanguage(-1);
-                        break;
-                    case GameSettings.Language.English:
-                        dictionary.SetLanguage(1);
-                        break;
-                    case GameSettings.Language.German:
-                        dictionary.SetLanguage(2);
-                        break;
-                    case GameSettings.Language.French:
-                        dictionary.SetLanguage(3);
-                        break;
-                    case GameSettings.Language.Italian:
-                        dictionary.SetLanguage(4);
-                        break;
-                    case GameSettings.Language.Spanish:
-                        dictionary.SetLanguage(5);
-                        break;
-                    default:
-                        break;
-                }
+                dictionary.SetLanguage(LocalizationLanguage.Column((int)Registry.GetLanguage()));
 
                 TranslateEngineObject(objectValue, dictionary);
                 dictionary.Close();

@@ -312,7 +312,7 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
         void Fail(Exception exception, string stage)
         {
             string DialogText() => stage.Length == 0 ? "Error during Token" : "Error during Token " + stage;
-            string Caption() => "Error - TCMelMoveToken";
+            string Caption() => "Error - TCMeleeToken";
             if (exception is TacticalArithmeticOverflowException)
             {
                 _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);

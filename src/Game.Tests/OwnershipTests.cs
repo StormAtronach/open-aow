@@ -32,7 +32,7 @@ public sealed class OwnershipTests
             Assert.Same(root, ((IOwned)first).Owner);
             Assert.Null(((IOwned)shared).Owner);
             Assert.Equal(new IOwned[] { first }, owner.Children.OfType<IOwned>().Where(child => child.Owner == owner));
-            Assert.Equal("OwningNodeOwningNodeOwningNode", second.EngineObjectPath);
+            Assert.Equal("OwningNode\\OwningNode\\OwningNode", second.EngineObjectPath);
             List<IOwner> owners = [];
             for (IOwner? current = ((IOwned)second).Owner; current is not null; current = (current as IOwned)?.Owner)
             {

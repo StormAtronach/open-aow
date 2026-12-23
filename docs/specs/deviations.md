@@ -1818,13 +1818,13 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 
 **Original.** `SetupControl.ValidatePlayerName` reads the last character of a duplicate name without checking its length (`AoWSetup.pas` 986 to 990). Two empty names fault.
 
-**Port.** An empty name takes the no-digit arm and becomes `1`. No emulation branch exists because emulation never reproduces a crash.
+**Port.** An empty name takes the no-digit arm and becomes `2`. A duplicate nonempty name without a trailing digit from 1 to 8 gains that same shipped suffix. No emulation branch exists because emulation never reproduces a crash.
 
 | layer | handling |
 |---|---|
-| product tests | `SessionReview524Tests.DuplicateEmptyPlayerNameGetsANumericSuffix` validates the second empty name (deviations.md section 106) |
+| product tests | `SessionReview524Tests.DuplicateEmptyPlayerNameGetsANumericSuffix` validates the second empty name, a duplicate `Bob`, and a duplicate `Ann8` (deviations.md section 106) |
 | oracle, scenarios, frames | unaffected. They do not join a setup session with an empty name |
-| persistence | unaffected. The generated player name is unchanged for nonempty input |
+| persistence | A duplicate nonempty name without a trailing digit from 1 to 8 is stored with the shipped suffix `2` |
 
 ## 107. A rejected setup preview is disposed (issue 524)
 
@@ -1925,3 +1925,16 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `FileDialogRegressionTests.SaveNamesFollowTheOriginalBugSwitch` pins both switch states. `FileNamesLoseExactlyOneLastEnding` covers a file-derived default. `MapTitlesKeepTheirDots` covers a title inside the map (deviations.md section 116) |
 | oracle, scenarios, frames | emulated. Dialog text and written names keep the original first-dot truncation |
 | persistence | qualified. Port mode removes one file ending from file-derived names and preserves dots in typed names and map titles. Emulation truncates at the first dot as the original does |
+
+
+## 117. The wizard tower price ends with a full stop (issue 631)
+
+**Original.** `WizardsTowerDialog.ShowTower` ends the gold price with a comma (`AoW.exe`, `ShowTower`). The comma is a slip. A full stop is the mark this sentence takes.
+
+**Port.** The price ends with a full stop. With `GateSwitches.EmulateOriginalBugs` the price ends with the shipped comma.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalDialogBugTests.WizardTowerPriceEndsWithAFullStopUnlessOriginalBugsAreEmulated` pins both switch states (deviations.md section 117) |
+| oracle, scenarios, frames | unaffected. No expectation records this label |
+| persistence | unaffected. The price is a label and is not stored |

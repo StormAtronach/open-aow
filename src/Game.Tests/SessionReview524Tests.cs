@@ -40,7 +40,11 @@ public sealed class SessionReview524Tests
         using SetupControl control = new(events) { Status = SetupStatuses.Remote };
         _ = new RemotePlayer(control.Settings.RemotePlayers) { Name = "" };
 
-        Assert.Equal("1", control.ValidatePlayerName(""));
+        Assert.Equal("2", control.ValidatePlayerName(""));
+        _ = new RemotePlayer(control.Settings.RemotePlayers) { Name = "Bob" };
+        Assert.Equal("Bob2", control.ValidatePlayerName("Bob"));
+        _ = new RemotePlayer(control.Settings.RemotePlayers) { Name = "Ann8" };
+        Assert.Equal("Ann9", control.ValidatePlayerName("Ann8"));
     }
 
     [Theory]

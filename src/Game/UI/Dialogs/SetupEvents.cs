@@ -184,7 +184,7 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
                 if (loaded)
                 {
                     string fileName2 = ExtractFileName(fileName);
-                    UI.Engine.StrategicMap.FileName = $"{UI.Engine.StartupDirectory}Scenario\\{fileName2}";
+                    UI.Engine.StrategicMap.FileName = Combine(Combine(UI.Engine.StartupDirectory, name: "Save"), name: fileName2);
                 }
             }
             else

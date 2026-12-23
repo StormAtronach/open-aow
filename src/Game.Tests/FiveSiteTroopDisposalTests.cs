@@ -2097,6 +2097,24 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
 
+    private readonly struct RegisteredSpell(SpellControl control, Spell spell) : IDisposable
+    {
+        public static RegisteredSpell OnSharedEngine(Spell added)
+        {
+            SpellControl spellControl = EngineFixture.Engine.GamePack.SpellControl;
+            spellControl.RegisterSpell(added);
+            return new RegisteredSpell(spellControl, spell: added);
+        }
+
+        public void Dispose()
+        {
+            if (ReferenceEquals(control[spell.SpellId], spell))
+            {
+                control.UnregisterSpell(spell);
+            }
+        }
+    }
+
     [Fact]
     public void RetiredTargetSkipsTargetBodyWhileSourceSideCostsAndEffectsStillRun()
     {
@@ -2108,10 +2126,10 @@ public sealed class FiveSiteTroopDisposalTests
         using DisposalWorld world = new();
         world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
         world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
-        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(new Entangle(null, holder: EngineFixture.Engine));
-        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(new Terror(null, holder: EngineFixture.Engine));
-        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(new Bless(null!, holder: EngineFixture.Engine));
-        EngineFixture.Engine.GamePack.SpellControl.RegisterSpell(new AnimateDead(null, holder: EngineFixture.Engine));
+        using RegisteredSpell registeredEntangle = RegisteredSpell.OnSharedEngine(new Entangle(null, holder: EngineFixture.Engine));
+        using RegisteredSpell registeredTerror = RegisteredSpell.OnSharedEngine(new Terror(null, holder: EngineFixture.Engine));
+        using RegisteredSpell registeredBless = RegisteredSpell.OnSharedEngine(new Bless(null!, holder: EngineFixture.Engine));
+        using RegisteredSpell registeredAnimateDead = RegisteredSpell.OnSharedEngine(new AnimateDead(null, holder: EngineFixture.Engine));
 
         (Army attackerArmy, Hero casterHero) = world.PlaceHeroArmy(x: 1, y: 1, player: PlayerId.Player1);
         Unit abilitySource = world.AddUnitToArmy(attackerArmy, player: PlayerId.Player1);
