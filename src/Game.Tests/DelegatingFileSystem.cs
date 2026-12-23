@@ -39,6 +39,8 @@ internal class DelegatingFileSystem(IFileSystem inner) : IFileSystem
 
     public string HostPath(string path) => Inner.HostPath(path);
 
+    public bool IsExternalPath(string path) => Inner.IsExternalPath(path);
+
     public string? UserFolder(string path) => Inner.UserFolder(path);
 
     public bool CreateDirectory(string path) => Inner.CreateDirectory(path);

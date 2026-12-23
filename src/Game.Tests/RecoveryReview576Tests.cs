@@ -2,6 +2,7 @@ using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
+using Aow.Formats.Json;
 using Aow.Formats.Tree;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
@@ -309,6 +310,7 @@ public sealed class RecoveryReview576Tests
         DemoLoadEngine engine = new();
         Component owner = new();
         UIContext? ui = null;
+        string? tutorial = null;
         try
         {
             AudioHost.SoundSystem = null;
@@ -321,6 +323,8 @@ public sealed class RecoveryReview576Tests
             // HideWindows copies the control window. The base copy copies the realm window, which stays visible.
             ui.ControlWindow.MainWindow.Visible = false;
             HoldVisible(ui.RealmWindow.Window);
+            tutorial = Path.Combine(RtlHost.Files.CurrentDirectory, "TUTORIAL.HSM");
+            File.WriteAllBytes(tutorial, bytes: GameFiles.Write(TutorialMap()));
             try
             {
                 _ = General.LoadGame(ui.General, name: "TUTORIAL.HSM");
@@ -338,6 +342,11 @@ public sealed class RecoveryReview576Tests
         }
         finally
         {
+            if (tutorial is not null && File.Exists(tutorial))
+            {
+                File.Delete(tutorial);
+            }
+
             ui?.Dispose();
             owner.Dispose();
             engine.Dispose();
@@ -358,7 +367,7 @@ public sealed class RecoveryReview576Tests
         }
     }
 
-    // A bare engine. LoadHsm installs a map and does not read a file. The borrowed registry is the fixture's.
+    // A bare engine. ReadGameBeside returns a map and does not read a file. The borrowed registry is the fixture's.
     private sealed class DemoLoadEngine : GameEngine
     {
         public DemoLoadEngine() : base(null)
@@ -374,8 +383,41 @@ public sealed class RecoveryReview576Tests
             base.Dispose();
         }
 
-        public override void LoadHsm(string fileName, bool edit, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
-            => SetHexSpriteMap(new StrategicMap(null, holder: this));
+        public override GameMap ReadGameBeside(string fileName, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
+            => new StrategicMap(null, holder: this);
+    }
+
+    // LoadGame reads the file before it changes the screen. This engine installs a map and does not read these bytes.
+    private static JsonObject TutorialMap()
+    {
+        JsonObject level = new JsonObject()
+            .Add("$class", new JsonString("MapLevel"))
+            .Add("$slot", new JsonInteger(0))
+            .Add("Width", new JsonInteger(1))
+            .Add("Height", new JsonInteger(1))
+            .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
+        JsonObject container = new JsonObject()
+            .Add("$class", new JsonString("MapContainer"))
+            .Add("$slot", new JsonInteger(6))
+            .Add("Width", new JsonInteger(48))
+            .Add("Height", new JsonInteger(1))
+            .Add("LevelCount", new JsonInteger(1))
+            .Add("Children", new JsonArray().Add(level));
+        JsonObject players = new JsonObject().Add("Children", new JsonArray()
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(0)).Add("PlayerIndex", new JsonInteger(0)))
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(1)).Add("PlayerIndex", new JsonInteger(1))));
+        JsonObject root = new JsonObject()
+            .Add("$class", new JsonString("StrategicMap"))
+            .Add("Day", new JsonInteger(4))
+            .Add("Players", players)
+            .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(2)))
+            .Add("Children", new JsonArray().Add(container));
+        return new JsonObject()
+            .Add("$format", new JsonString(OwnFormat.FormatName))
+            .Add("$version", new JsonInteger(OwnFormat.CurrentVersion))
+            .Add("$kind", new JsonString("save"))
+            .Add("$container", new JsonObject().Add("profile", new JsonString("world-hsm")).Add("compression", new JsonString("cfs")).Add("level", new JsonInteger(2)))
+            .Add("root", root);
     }
 
     private static void SetDemo(GameEngine engine, bool enabled)

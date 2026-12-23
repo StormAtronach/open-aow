@@ -2128,3 +2128,16 @@ A picture draw can advance a presentation counter and the presentation random st
 | product tests | `DrawFaultTests`, including a missing fog picture and a missing highlight picture as two records. `BattleAIOverflowShapeTests` pins the overflow warning, including the unit sprite Show, and the effect that keeps running. `RecoveryReview576Tests.NewFrameReportsTheErrorTextBeforeTheCaption` pins the world-effect dialog (deviations.md section 130) |
 | oracle, scenarios, frames | unaffected. Fail-fast hosts rethrow, and a draw that is left out writes the pixels of the items that finished |
 | persistence | unaffected. A draw failure is not saved state |
+
+
+## 131. A stored spell page, an untranslated relation, a sorted file list and an empty seat (issues 645, 646 and 647)
+
+**Original.** `TSpellBook.ShowCasting` (`AoWSpellBook.pas` 536) keeps the stored page when that page has no spell of the recalled type, and the page store lives for the process. `TRelationWindow.HighlightPlayer` adds `TDiplomaticRelationRStr` with no `TranslateRStr`. `TFileDialog.SortByName` (`AoWFileDialog.pas` 522) returns the folder rows to two of the three file lists, and a click then reads another row. The task bar and the start menu run a seated player's command while the seat is empty.
+
+**Port.** The book opens that type on page 0, and starting a game clears the stored pages. The relation under a player shield goes through `TranslateResourceString`. The file window keeps one list of rows and copies that list into the three boxes. Those commands do nothing while the seat is empty. There is no emulation switch. The page is a view, the tooltip is a label, and the file rows are the dialog's own list.
+
+| layer | handling |
+|---|---|
+| product tests | `DialogReview645Tests.SpellBookOpensAShortListOnPageZero`, `GameStartTests.StartGameClearsTheStoredSpellPage`, `RelationBandTests.APlayerShieldNamesTheRelationInTheActiveLanguage`, `FileDialogSortTests.AClickAfterANameSortUsesTheClickedFile` and `DialogReview646Tests.TaskBarAndStartMenuDoNothingWhileNobodyIsSeated` |
+| oracle, scenarios, frames | unaffected. The page is not part of a compared trace, the tooltip is not drawn into a capture, and neither the file list nor the empty seat is a compared picture |
+| persistence | unaffected. None of these values is a stored field |

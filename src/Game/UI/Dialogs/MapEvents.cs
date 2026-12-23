@@ -101,7 +101,16 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
                 TheMapArmySelected(army);
                 if (UI.UnitWindow.MainWindow.Visible)
                 {
-                    UI.UnitWindow.ShowUnit();
+                    Troop? selected = UI.General.SelectedUnit;
+                    if (selected is null || selected.IsDisposed || UI.General.IndexOfUnit(selected) < 0)
+                    {
+                        UI.General.SelectedUnit = null;
+                        UI.UnitWindow.MainWindow.Visible = false;
+                    }
+                    else
+                    {
+                        UI.UnitWindow.ShowUnit();
+                    }
                 }
 
                 if (UI.UnitBanner.BannerMenu.Visible)

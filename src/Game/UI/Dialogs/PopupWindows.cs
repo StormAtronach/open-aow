@@ -30,7 +30,11 @@ public sealed partial class PopupWindows(UIContext ui) : UIModule(ui)
                 ShowSoundSettings(UI.SoundDialog);
                 break;
             case 2:
-                UI.GamePlayDialog.Window.Visible = true;
+                if (SeatedCommand.Available(UI))
+                {
+                    UI.GamePlayDialog.Window.Visible = true;
+                }
+
                 break;
             case 3:
                 UI.General.ResetLayout();
@@ -110,6 +114,11 @@ public sealed partial class PopupWindows(UIContext ui) : UIModule(ui)
     // AOWDialogWin.pas:73, action 4: the seated player gives up the game.
     private void SurrenderEmpire()
     {
+        if (!SeatedCommand.Available(UI))
+        {
+            return;
+        }
+
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         _ = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Surrender();
     }
@@ -144,10 +153,14 @@ public sealed partial class PopupWindows(UIContext ui) : UIModule(ui)
         switch (sender.SelectedItem)
         {
             case 0:
-                UI.ConfirmationDialog.Confirm(
-                    UI.Engine.TranslateResourceString(LobbyText.ConfirmText),
-                    text: UI.Engine.TranslateResourceString(s_surrenderYourEmpireText),
-                    onConfirmed: SurrenderEmpire);
+                if (SeatedCommand.Available(UI))
+                {
+                    UI.ConfirmationDialog.Confirm(
+                        UI.Engine.TranslateResourceString(LobbyText.ConfirmText),
+                        text: UI.Engine.TranslateResourceString(s_surrenderYourEmpireText),
+                        onConfirmed: SurrenderEmpire);
+                }
+
                 break;
             case 1:
                 UI.Engine.StrategicMap.ExitGame(ExitGameMode.Terminate, done: null);

@@ -103,6 +103,11 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
     // AoWTBWindow.pas:153
     public void TBNextButtonClick()
     {
+        if (!SeatedCommand.Available(UI))
+        {
+            return;
+        }
+
         UI.General.PlayButtonSound(0);
         _ = UI.Engine.StrategicMap.SelectNextArmy();
     }
@@ -388,15 +393,20 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
     // AoWTBWindow.pas:337
     public void OV2BtnClick()
     {
-        UI.General.PlayButtonSound(0);
         if (UI.MagicWindow.Window.Visible)
         {
+            UI.General.PlayButtonSound(0);
             MagicWindow.HideMagic(UI.MagicWindow);
+            return;
         }
-        else
+
+        if (!SeatedCommand.Available(UI))
         {
-            ShowMagicWindow(UI.MagicWindow);
+            return;
         }
+
+        UI.General.PlayButtonSound(0);
+        ShowMagicWindow(UI.MagicWindow);
     }
 
     // AoWTBWindow.pas:344
@@ -412,16 +422,21 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
     // AoWTBWindow.pas:355
     public void RelationsBtnClick()
     {
-        UI.General.PlayButtonSound(0);
         RelationWindow relationWindow = UI.RelationWindow;
         if (relationWindow.MainWindow.Visible)
         {
+            UI.General.PlayButtonSound(0);
             relationWindow.MainWindow.Visible = false;
+            return;
         }
-        else
+
+        if (!SeatedCommand.Available(UI))
         {
-            UI.RelationWindow.ShowRelations(UI.Engine.StrategicMap.SeatedPlayer);
+            return;
         }
+
+        UI.General.PlayButtonSound(0);
+        relationWindow.ShowRelations(UI.Engine.StrategicMap.SeatedPlayer);
     }
 
     // AoWTBWindow.pas:363
@@ -467,6 +482,11 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
 
     internal static void ShowMagicWindow(MagicWindow window)
     {
+        if (!SeatedCommand.Available(window.UI))
+        {
+            return;
+        }
+
         if (!window.Window.Visible)
         {
             MagicWindow.RefreshMagicWindow(window);

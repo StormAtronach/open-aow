@@ -25,10 +25,18 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
 
     private ExecuteDoneEvent? _done;
     private MessageEventLog? _event;
+    private ExecuteDoneEvent? _heldDone;
+    private MessageEventLog? _heldEvent;
 
     // AoWMessageDlg.pas:68
     public void FinishDialog()
     {
+        if (_event is null && _heldEvent is not null)
+        {
+            ShowHeldMessage();
+            return;
+        }
+
         Window.Visible = false;
         ExecuteDoneEvent? done = _done;
         MessageEventLog? log = _event;
@@ -69,6 +77,15 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
             {
                 return;
             }
+
+            Window.Visible = false;
+            return;
+        }
+
+        if (_heldEvent is not null)
+        {
+            ShowHeldMessage();
+            return;
         }
 
         Window.Visible = false;
@@ -116,6 +133,30 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     }
 
     internal static void ShowMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent done)
+    {
+        // A notice with no event, such as the dropped-object list, stays until the player dismisses it.
+        if (dialog.Window.Visible && dialog._event is null && dialog._heldEvent is null && dialog.MessageMemo.Items.Count > 0)
+        {
+            dialog._heldDone = done;
+            _ = eventValue.AddRef();
+            dialog._heldEvent = eventValue;
+            return;
+        }
+
+        PresentMessageEvent(dialog, eventValue, done);
+    }
+
+    private void ShowHeldMessage()
+    {
+        MessageEventLog held = _heldEvent;
+        ExecuteDoneEvent heldDone = _heldDone;
+        _heldEvent = null;
+        _heldDone = null;
+        PresentMessageEvent(this, eventValue: held, done: heldDone);
+        _ = held.Release();
+    }
+
+    private static void PresentMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent done)
     {
         ResetMessageDialog(dialog);
         dialog._done = done;

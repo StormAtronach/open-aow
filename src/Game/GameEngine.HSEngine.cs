@@ -425,6 +425,85 @@ public partial class GameEngine : OwningNode
         where T : GameMap
         => (T?)LoadHsmMap(fileName, edit: edit, progress: progress, profile: profile, dropped: dropped);
 
+    // Reads and activates a map beside the installed one. A failure disposes only the new map
+    // and leaves the installed map in place. The loaded event waits for InstallReadMap.
+    public virtual GameMap? ReadGameBeside(string fileName, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
+    {
+        GameMap result = null;
+        string fullName;
+        try
+        {
+            fullName = ExpandFileName(fileName);
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            fullName = fileName;
+        }
+
+        List<DroppedObject> owned = null;
+        ICollection<DroppedObject> drops = dropped ?? (owned = []);
+        GameFileTree tree = FileBoundary.Open(fullName, profile: profile);
+        if (tree == null)
+        {
+            return null;
+        }
+
+        GameMap previousMap = _hexSpriteMap;
+        bool swapped = false;
+        try
+        {
+            result = CreateEngineObject<GameMap>(tree.ClassId, owner: this);
+            result.FileName = fullName;
+            Status |= HexSpriteEngineStatuses.LoadingHsm;
+            // Sign text and activation run while the map being read is the current map.
+            // The installed map is put back before this returns.
+            SetHexSpriteMap(result);
+            swapped = true;
+            try
+            {
+                result.SetProgressHandler(progress);
+                ReadTree(tree, objectValue: result, progress: progress, onError: EditorErrorHandler(result), dropped: drops);
+                FailMapActivation?.Invoke(result);
+                ActivateEngineObject(result);
+                result.SetProgressHandler(null);
+                RecordOwnedDrop(fullName, profile, operation: "open", owned: owned);
+            }
+            catch (Exception error)
+            {
+                NoteTreeFailure(fullName, profile: profile, operation: "open", error: error);
+                result?.SetProgressHandler(null);
+                DiscardFailedMap(result, installed: false);
+                result = null;
+                RestoreInstalledMap(previousMap);
+                swapped = false;
+            }
+            finally
+            {
+                Status &= ~HexSpriteEngineStatuses.LoadingHsm;
+                if (result is not null)
+                {
+                    result.SetProgressHandler(null);
+                    RestoreInstalledMap(previousMap);
+                    swapped = false;
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            NoteTreeFailure(fullName, profile: profile, operation: "open", error: error);
+            if (swapped)
+            {
+                RestoreInstalledMap(previousMap);
+            }
+
+            DiscardFailedMap(result, installed: false);
+            result = null;
+            HostLog.FallbackAtCallSite(Logger, error: error);
+        }
+
+        return result;
+    }
+
     // HSEngine.pas:5251
     // The stream holds an original map file (a campaign's map, a map a network host sent) or the
     // map's own document. An image inflates and the original backend reads its root. A document

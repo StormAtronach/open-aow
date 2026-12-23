@@ -10225,6 +10225,7 @@
             "FileDialogWindow._attemptStamped": false,
             "FileDialogWindow._attemptStartedMap": null,
             "FileDialogWindow._done": null,
+            "FileDialogWindow._rows": [],
             "FileDialogWindow._hasLayout": false,
             "FileDialogWindow._saveErrorRows": null,
             "FileDialogWindow._saveEvent": null,
@@ -11033,6 +11034,8 @@
               "Rect.Right": 0,
               "Rect.Top": 0
             },
+            "MapWindow._endTurnEHeld": false,
+            "MapWindow._endTurnEnterHeld": false,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -11077,6 +11080,8 @@
             "MessageDialog.YesNoPanel": null,
             "MessageDialog._done": null,
             "MessageDialog._event": null,
+            "MessageDialog._heldDone": null,
+            "MessageDialog._heldEvent": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }

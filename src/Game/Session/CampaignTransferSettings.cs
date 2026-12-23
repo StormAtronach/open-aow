@@ -468,16 +468,16 @@ public sealed class CampaignTransferSettings : EngineObject
     }
 
     // Diplomacy.pas:2044
-    // A refused preview leaves the selection clear and returns false. The caller shows the file.
+    // A refused preview leaves the selection as it was and returns false. The caller shows the file.
     public bool SetupSelection(string fileName)
     {
-        ClearSelection();
         StrategicMap map = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
         if (map is null)
         {
             return false;
         }
 
+        ClearSelection();
         try
         {
             TransferPointsMax = map.CampaignSettings.TransferPointsMax;

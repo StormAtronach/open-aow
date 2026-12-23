@@ -118,10 +118,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     // AoWFileDialog.pas:137
     // The attempt that can fail runs first and installs nothing. A refusal shows the error and
-    // leaves the map, the campaign and ExitPending as they were. The deferred load compares the
-    // file length and the last write time, and a mismatch prepares again, which can refuse and
-    // keep the installed game. A success closes the current game and loads. A map load reads the
-    // file again after that success.
+    // leaves the map, the campaign and ExitPending as they were. The deferred load reads the file
+    // again beside the installed game. A failure leaves that game. A success closes it and starts
+    // the map that was read.
     public void LoadSelectedGame(string name)
     {
         if (DocumentKind.CampaignSave.HasExtension(ExtractFileExt(name)))
@@ -738,27 +737,10 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         FileList.ListOffset = 0;
         SaveList.ListOffset = 0;
         DateList.ListOffset = 0;
-        FileList.Items.Clear();
-        SaveList.Items.Clear();
-        DateList.Items.Clear();
         Directories.Sort();
         Files.Sort();
-        FileList.Items.AddStrings(Directories);
-        FileList.Items.AddStrings(Files);
-        SaveList.Items.AddStrings(FileList.Items);
         PathEdit.Text = $"{directory}\\";
-        for (int i = 0, last = Directories.Count - 1; i <= last; i++)
-        {
-            _ = DateList.Items.Add("");
-        }
-
-        for (int i = 0, last = Files.Count - 1; i <= last; i++)
-        {
-            string dateTimeToString = DateTimeToStr(Files.Objects[i].Time);
-            FileTime? objectValue = Files.Objects[i];
-            _ = DateList.Items.AddObject(dateTimeToString, item: objectValue);
-        }
-
+        ShowListedFiles();
         RestoreSortOrder();
     }
 
@@ -793,8 +775,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     public void OpenbutClick()
     {
         UI.General.PlayButtonSound(0);
-        int count = Directories.Count;
-        if (FileList.Selected < count && FileList.Selected > -1)
+        if (RowIsDirectory(FileList.Selected))
         {
             string directory = RtlHost.Files.CurrentDirectory;
             if (Copy(directory, index: directory.Length, count: 1) == "\\")
@@ -802,7 +783,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                 directory = Copy(directory, index: 1, count: directory.Length - 1);
             }
 
-            string item = FileList.Items[FileList.Selected];
+            string item = RowName(FileList.Selected);
             if (RtlHost.Files.SetCurrentDirectory($"{directory}\\{item}"))
             {
                 FindFiles();
@@ -987,9 +968,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         FileList.Selected = list.Selected;
         SaveList.Selected = list.Selected;
         DateList.Selected = list.Selected;
-        if (Directories.Count - 1 < FileList.Selected)
+        if ((uint)FileList.Selected < (uint)_rows.Count && !_rows[FileList.Selected].IsDirectory)
         {
-            string item = FileList.Items[FileList.Selected];
+            string item = RowName(FileList.Selected);
             SaveFileNameEdit.Text = item;
             if (!DocumentKind.CampaignSave.HasExtension(ExtractFileExt(SaveFileNameEdit.Text)))
             {
@@ -1078,7 +1059,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     // AoWFileDialog.pas:586
     public void FileLBDrawItem(in Rect drawRectangle, int drawItem, ref readonly LockedSurface lockedSurface)
     {
-        if (Directories.Count > drawItem)
+        if (RowIsDirectory(drawItem))
         {
             ImageDraw.Required(UI.Graphics.ListIcons, index: 0).ShowClipped(drawRectangle.Left + 2, drawRectangle.Top + 1, lockedSurface);
         }
@@ -1185,48 +1166,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         SortByName();
     }
 
-    internal void SortByName()
-    {
-        string selected = "";
-        if (FileList.Selected != -1)
-        {
-            selected = FileList.Items[FileList.Selected];
-        }
-
-        for (int i = 0, last = Directories.Count - 1; i <= last; i++)
-        {
-            SaveList.Items.Delete(0);
-            DateList.Items.Delete(0);
-        }
-
-        if (Mode is 1 or 0)
-        {
-            SaveList.Items.SortStringsAscending(linkedStrings: [DateList.Items, FileList.Items]);
-            FileList.Items.Assign(SaveList.Items);
-        }
-        else
-        {
-            if (Mode == 2)
-            {
-                FileList.Items.SortStringsAscending(linkedStrings: [DateList.Items, SaveList.Items]);
-            }
-        }
-
-        for (int i = 0, last = Directories.Count - 1; i <= last; i++)
-        {
-            string directory = Directories[i];
-            SaveList.Items.Insert(i, value: directory);
-            DateList.Items.Insert(i, value: "");
-        }
-
-        if (!IsEmpty(selected))
-        {
-            int indexOf = FileList.Items.IndexOf(selected);
-            FileList.Selected = indexOf;
-        }
-
-        FileLBChange(FileList);
-    }
+    internal void SortByName() => SortRowsByName();
 
     // AoWFileDialog.pas:549
     public void DateBtnClick()
@@ -1236,46 +1176,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         SortByDate();
     }
 
-    internal void SortByDate()
-    {
-        string selected = "";
-        if (FileList.Selected != -1)
-        {
-            selected = FileList.Items[FileList.Selected];
-        }
-
-        if (Mode is 1 or 0)
-        {
-            for (int i = 0, last = SaveList.Items.Count - 1; i <= last; i++)
-            {
-                FileTime? objectValue = DateList.Items.Objects[i];
-                SaveList.Items.Objects[i] = objectValue;
-            }
-
-            SaveList.Items.SortStrings(compare: CompareFileDates, linkedStrings: [DateList.Items, FileList.Items]);
-        }
-        else
-        {
-            if (Mode == 2)
-            {
-                for (int i = 0, last = FileList.Items.Count - 1; i <= last; i++)
-                {
-                    FileTime? objectValue = DateList.Items.Objects[i];
-                    FileList.Items.Objects[i] = objectValue;
-                }
-
-                FileList.Items.SortStrings(compare: CompareFileDates, linkedStrings: [DateList.Items, SaveList.Items]);
-            }
-        }
-
-        if (!IsEmpty(selected))
-        {
-            int indexOf = FileList.Items.IndexOf(selected);
-            FileList.Selected = indexOf;
-        }
-
-        FileLBChange(FileList);
-    }
+    internal void SortByDate() => SortRowsByDate();
 
     // AoWFileDialog.pas:570
     public void SSBarChange() => SaveList.ListOffset = SaveScrollBar.Position;
@@ -1575,12 +1476,11 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         ClearAttempt();
         try
         {
-            UI.Engine.CloseCampaign();
-            UI.Engine.CloseHsm(null);
             if (map.ConnectionType != PlayerConnectionType.Network)
             {
                 if (General.LoadGame(UI.General, name))
                 {
+                    UI.Engine.CloseCampaign();
                     General.StartGame(UI.General);
                 }
                 else
@@ -1590,6 +1490,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             }
             else
             {
+                UI.Engine.CloseCampaign();
+                UI.Engine.CloseHsm(null);
                 UI.TitleScene.HideScene();
                 UI.General.HideWindows();
                 UI.TaskBar.TaskWindow.Visible = false;

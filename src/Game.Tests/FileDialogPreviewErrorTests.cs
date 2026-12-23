@@ -791,11 +791,14 @@ public sealed class FileDialogPreviewErrorTests
     }
 
     [Fact]
-    public void AGoodPreviewWhoseLoadThenFailsReportsAndTheGameIsClosed()
+    public void AGoodPreviewWhoseLoadThenFailsReportsAndKeepsTheGame()
     {
         using DialogRun run = new();
         StrategicMap prior = run.InstallGame();
+        WorldMapCampaign? campaign = EngineFixture.Engine.Campaign;
+        Assert.NotNull(campaign);
         run.PrepareLoadSurface();
+        run.Ui.MapWindow.MainWindow.Visible = true;
         run.WriteDocument("good.oasg");
         run.List("good.oasg");
         run.Dialog.SaveFileNameEdit.Text = "good.oasg";
@@ -807,17 +810,21 @@ public sealed class FileDialogPreviewErrorTests
         Assert.True(run.Shown.Count > shownBefore);
         AssertNames("good.oasg", code: "E_OUTPUT", text: run.Shown[^1]);
         Assert.Contains("cannot be read", run.Shown[^1], comparisonType: StringComparison.OrdinalIgnoreCase);
-        Assert.Null(EngineFixture.Engine.StrategicMap);
-        Assert.Null(EngineFixture.Engine.Campaign);
-        Assert.NotSame(prior, EngineFixture.Engine.HexSpriteMap);
+        Assert.Same(prior, EngineFixture.Engine.StrategicMap);
+        Assert.Same(prior, EngineFixture.Engine.HexSpriteMap);
+        Assert.Same(campaign, EngineFixture.Engine.Campaign);
+        Assert.True(run.Ui.MapWindow.MainWindow.Visible);
     }
 
     [Fact]
-    public void ASecondReadThatFailsAtActivationShowsTheErrorAndStartsNothing()
+    public void ASecondReadThatFailsAtActivationShowsTheErrorAndKeepsTheGame()
     {
         using DialogRun run = new();
-        _ = run.InstallGame();
+        StrategicMap prior = run.InstallGame();
+        WorldMapCampaign? campaign = EngineFixture.Engine.Campaign;
+        Assert.NotNull(campaign);
         run.PrepareLoadSurface();
+        run.Ui.MapWindow.MainWindow.Visible = true;
         run.WriteDocument("good.oasg");
         run.List("good.oasg");
         run.Dialog.SaveFileNameEdit.Text = "good.oasg";
@@ -839,9 +846,11 @@ public sealed class FileDialogPreviewErrorTests
             Assert.True(run.Shown.Count > shownBefore);
             Assert.Contains("good.oasg", run.Shown[^1], comparisonType: StringComparison.OrdinalIgnoreCase);
             Assert.Contains("missing image library", run.Shown[^1], comparisonType: StringComparison.Ordinal);
-            Assert.Null(EngineFixture.Engine.StrategicMap);
-            Assert.Null(EngineFixture.Engine.HexSpriteMap);
-            Assert.Null(StrategicMap.Current);
+            Assert.Same(prior, EngineFixture.Engine.StrategicMap);
+            Assert.Same(prior, EngineFixture.Engine.HexSpriteMap);
+            Assert.Same(prior, StrategicMap.Current);
+            Assert.Same(campaign, EngineFixture.Engine.Campaign);
+            Assert.True(run.Ui.MapWindow.MainWindow.Visible);
             Assert.Equal(0, startedCount);
         }
         finally

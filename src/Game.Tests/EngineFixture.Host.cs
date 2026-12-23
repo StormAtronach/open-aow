@@ -143,6 +143,8 @@ public sealed partial class EngineFixture
 
         public string HostPath(string path) => ((IFileSystem)_files).HostPath(path);
 
+        public bool IsExternalPath(string path) => _files.IsExternalPath(path);
+
         public string? UserFolder(string path) => ((IFileSystem)_files).UserFolder(path);
 
         private string Checked(string path)

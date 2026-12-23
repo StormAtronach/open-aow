@@ -137,8 +137,11 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
         Simultaneous7CheckBox.Checked = events.Contains(WindowPopupEvents.HeroUpgrade);
         Simultaneous8CheckBox.Checked = events.Contains(WindowPopupEvents.HeroJoin);
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        Player? player = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer);
-        PasswordEdit.Text = player.Settings;
+        if (strategicMap?.SeatedPlayer is not null)
+        {
+            Player player = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer);
+            PasswordEdit.Text = player.Settings;
+        }
     }
 
     // AoWGamePlayDlg.pas:133

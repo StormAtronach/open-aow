@@ -54,11 +54,35 @@ public sealed class WorldMapLoadFailureTests : IDisposable
 
             Assert.Equal(1, campaign.State);
             Assert.Equal(0, campaign.CurrentScenarioId);
-            Assert.Equal(1, campaign.NextScenarioId);
+            Assert.Equal(-1, campaign.NextScenarioId);
             Assert.True(world.SetButton.Visible);
             Assert.True(world.ShowButton.Visible);
             Assert.True(world.QuitButton.Visible);
             Assert.True(world.Path1Image.Visible);
+        }
+    }
+
+    [Fact]
+    public void AFailedTransferLeavesTheWorldControlsAndTheSelection()
+    {
+        WorldMap world = Prepare(state: 3, out WorldMapCampaign campaign, out Component owner, out UIContext ui);
+        using (owner)
+        using (ui)
+        {
+            _ = ui.Add(new CampaignTransferDialog(ui));
+            campaign.TransferSettings.SelectedHeroes.Add(7);
+            world.SetButton.Visible = false;
+            world.ShowButton.Visible = false;
+            world.QuitButton.Visible = false;
+
+            world.UpdateCampaignState();
+
+            Assert.Equal(1, campaign.State);
+            Assert.Equal(-1, campaign.NextScenarioId);
+            Assert.True(world.SetButton.Visible);
+            Assert.True(world.ShowButton.Visible);
+            Assert.True(world.QuitButton.Visible);
+            Assert.Contains(7, collection: campaign.TransferSettings.SelectedHeroes);
         }
     }
 
@@ -76,11 +100,12 @@ public sealed class WorldMapLoadFailureTests : IDisposable
             campaign.Stream.Write(mapBytes);
             for (int attempt = 0; attempt < 2; attempt++)
             {
+                campaign.SelectNextScenario(1);
                 campaign.State = state;
                 world.UpdateCampaignState();
                 Assert.Equal(mapBytes, campaign.Stream.ToArray());
                 Assert.Equal(0, campaign.CurrentScenarioId);
-                Assert.Equal(1, campaign.NextScenarioId);
+                Assert.Equal(-1, campaign.NextScenarioId);
             }
 
             Assert.Equal([@"Songs\Title.IT", @"Songs\Title.IT"], sound.SongRequests);

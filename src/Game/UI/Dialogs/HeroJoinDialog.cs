@@ -237,11 +237,7 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         dialog.MiddleButton.Visible = false;
         string cancel = dialog.UI.Engine.TranslateResourceString(GameText.CancelText);
         dialog.RightButton.Text = cancel;
-        UpdateHeroJoin(dialog);
-        if (dialog._joinEvent is not null)
-        {
-            dialog.Window.Visible = true;
-        }
+        OpenHeroJoin(dialog);
     }
 
     internal static void ShowHeroNegotiation(HeroJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
@@ -256,11 +252,7 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         dialog.MiddleButton.Text = attack;
         string cancel = dialog.UI.Engine.TranslateResourceString(GameText.CancelText);
         dialog.RightButton.Text = cancel;
-        UpdateHeroJoin(dialog);
-        if (dialog._joinEvent is not null)
-        {
-            dialog.Window.Visible = true;
-        }
+        OpenHeroJoin(dialog);
     }
 
     internal static void ResetHeroJoin(HeroJoinDialog dialog)
@@ -281,10 +273,20 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         dialog.MiddleButton.Visible = false;
         string reject = dialog.UI.Engine.TranslateResourceString(GameText.RejectText);
         dialog.RightButton.Text = reject;
-        UpdateHeroJoin(dialog);
-        if (dialog._joinEvent is not null)
+        OpenHeroJoin(dialog);
+    }
+
+    // A hero who left play finishes the offer here. ValidateJoin only hides a window that is
+    // already visible, so the finish has to be explicit, as CityJoinDialog does it.
+    private static void OpenHeroJoin(HeroJoinDialog dialog)
+    {
+        if (!dialog.ValidateJoin())
         {
-            dialog.Window.Visible = true;
+            dialog.FinishDialog();
+            return;
         }
+
+        UpdateHeroJoin(dialog);
+        dialog.Window.Visible = true;
     }
 }
