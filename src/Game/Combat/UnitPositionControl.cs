@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 using Aow.Game.World.Map;
@@ -23,7 +23,7 @@ public sealed class UnitPositionControl : EngineObject, IEditorDropTarget
                 hexSprite = new UnitPositionHexSprite(null) { Holder = CreationHolder() };
                 if (!combatMap.PlaceHex(hexSprite, x, y, L: mapLevel))
                 {
-                    hexSprite?.Dispose();
+                    hexSprite.Dispose();
                     hexSprite = null;
                 }
             }
@@ -34,12 +34,15 @@ public sealed class UnitPositionControl : EngineObject, IEditorDropTarget
         }
     }
 
-    public DefaultItemList<UnitPosition>? Positions { get; private set; }
+    // The constructor makes it. Only a disposed control has none, and Dispose asks the nullable twin.
+    [AllowNull]
+    public DefaultItemList<UnitPosition> Positions { get => field!; private set; }
+    public DefaultItemList<UnitPosition>? PositionsOrNull => Positions;
 
     // AoWTC.pas:4943
     public override void Dispose()
     {
-        Positions?.Dispose();
+        PositionsOrNull?.Dispose();
         Positions = null;
         base.Dispose();
     }

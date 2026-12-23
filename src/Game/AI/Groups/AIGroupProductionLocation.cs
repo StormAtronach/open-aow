@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -21,7 +20,8 @@ public sealed class AIGroupProductionLocation(CustomNode? owner) : EngineObject(
 
     private int _refCount = 1;
 
-    public ProductionControl ProductionControl { get; set; }
+    // The finder sets it when it makes the location.
+    public ProductionControl ProductionControl { get; set; } = null!;
     public MapCoordinate Location { get; set; }
     public int MovePoints { get; set; }
     public int TransporterId { get; set; }

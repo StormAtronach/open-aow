@@ -11,7 +11,7 @@ public class RefugeAIGroup : AIGroup, IAIGroupClass
     public new const int ClassId = 136_289;
 
     // IndependentAG.pas:544
-    public RefugeAIGroup(CustomNode owner) : base(owner)
+    public RefugeAIGroup(CustomNode? owner) : base(owner)
     {
         ProcessPriority = 1;
         RecruitmentPriority = 2;

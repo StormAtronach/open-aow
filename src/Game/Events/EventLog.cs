@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from EventLog.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
@@ -25,7 +24,7 @@ public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<E
         // joins the owner, as the original read the global map before it set the owner. With no map
         // the day stays 0 and the player is Independent. The original leaves player index 0 there,
         // and Independent is the port's own choice, kept from the earlier property initializers.
-        StrategicMap? strategicMap = (owner?.GetEngine() ?? GetEngine())?.StrategicMap;
+        StrategicMap? strategicMap = (owner?.FindEngine() ?? FindEngine())?.StrategicMapOrNull;
         Day = strategicMap is not null ? strategicMap.Day : 0;
         Player = strategicMap is not null ? strategicMap.CurrentPlayer : PlayerId.Independent;
         SetOwner(owner);

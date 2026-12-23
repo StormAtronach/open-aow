@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -64,7 +63,8 @@ public sealed class AIMoveTargetSelector : EngineObject
 
     public UnitUserList Units { get; }
 
-    private AIGroupControl _control;
+    // Search sets it before the task runs.
+    private AIGroupControl _control = null!;
 
     // AIGroup.pas:6384
     // A second call returns. The child lists null their storage on the first call, and a repeat Clear reads that null.
@@ -78,9 +78,9 @@ public sealed class AIMoveTargetSelector : EngineObject
         _disposed = true;
         SetTransporter(null);
         _ = _settings.Release();
-        _targets?.Dispose();
-        _bufferedTargets?.Dispose();
-        Units?.Dispose();
+        _targets.Dispose();
+        _bufferedTargets.Dispose();
+        Units.Dispose();
         base.Dispose();
     }
 
@@ -330,7 +330,8 @@ public sealed class AIMoveTargetSelector : EngineObject
                 while (fieldIndex > 0 && !found)
                 {
                     fieldIndex -= 1;
-                    field = settings.ProcessedMapFields.List[fieldIndex];
+                    // The index is below the count, and the move control lists only fields.
+                    field = settings.ProcessedMapFields.List[fieldIndex]!;
                     if (field.HasAITarget)
                     {
                         MapCoordinate mapCoordinate = field.MapCoordinate;
@@ -465,7 +466,8 @@ public sealed class AIMoveTargetSelector : EngineObject
                 while (fieldIndex > 0 && !found)
                 {
                     fieldIndex -= 1;
-                    field = settings.ProcessedMapFields.List[fieldIndex];
+                    // The index is below the count, and the move control lists only fields.
+                    field = settings.ProcessedMapFields.List[fieldIndex]!;
                     if (field.HasAITarget)
                     {
                         MapCoordinate mapCoordinate = field.MapCoordinate;
@@ -558,7 +560,7 @@ public sealed class AIMoveTargetSelector : EngineObject
         }
     }
 
-    private static int ListMovementGaps(StrategicMap? map, MovePath path, MovePointTable table, List<int> starts, List<int>? ends)
+    private static int ListMovementGaps(StrategicMap map, MovePath path, MovePointTable table, List<int> starts, List<int>? ends)
     {
         int index = path.Count - 1;
         int gapCount = 0;

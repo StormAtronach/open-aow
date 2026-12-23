@@ -3723,7 +3723,7 @@ internal static partial class SpellSweep
 
     private static void MakeLocal(StrategicMap map, Player player)
     {
-        PlayerCommunicationControl? communication = map.PlayerCommunicator.PlayerCommunicationControl;
+        PlayerCommunicationControl? communication = map.PlayerCommunicator.PlayerCommunicationControlOrNull;
         if (communication is null)
         {
             return;

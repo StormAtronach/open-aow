@@ -100,7 +100,8 @@ public sealed record ProduceUnit(int Index, int GroupId) : ProductionOrder
         {
             if (control.GetEngine().StrategicMap.Players.GetPlayers(player).PlayerType != PlayerType.Human && control.Settings.GroupId != 0)
             {
-                control.GroupProductionProduced(control.Settings.Unit, control.Settings.GroupId);
+                // The order of the settings is a unit, so they have it.
+                control.GroupProductionProduced(control.Settings.Unit!, control.Settings.GroupId);
             }
 
             control.Settings.Clear();

@@ -25,7 +25,7 @@ public class LocationTextEventLog(CustomNode? owner, EngineObject holder) : Text
     public override MapCoordinate GetLocation() => Location;
 
     // EventLog.pas:743
-    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         _ = base.Execute(immediate, trigger, done);
         if (trigger == ExecuteTrigger.User)

@@ -10,7 +10,7 @@ public class AISavingsBudget : AIBudget
     public new const int ClassId = 131_741;
 
     // AI.pas:2180
-    public AISavingsBudget(CustomNode owner) : base(owner)
+    public AISavingsBudget(CustomNode? owner) : base(owner)
     {
         RequiredGold = 150;
         RequiredMana = 150;

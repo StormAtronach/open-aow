@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Dungeon.pas.
 using Aow.Engine.Nodes;
 
@@ -23,10 +22,11 @@ public partial class PrisonersJoinEventLog(CustomNode? owner, EngineObject holde
     public override bool Accept(ref string errorText)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        Dungeon dungeon = strategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Dungeon>(Dungeon.ClassId);
+        Dungeon? dungeon = strategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Dungeon>(Dungeon.ClassId);
         if (dungeon is not null && !strategicMap.Players.GetPlayers(Player).GetBusy())
         {
-            TokenControl eventControl = null;
+            // The initialize step below sets it.
+            TokenControl eventControl = null!;
             StructureTokenEvent tokenEvent = RefCountedInitialization.Run(
                 dungeon.CreateTokenEvent,
                 initialize: built =>
@@ -48,7 +48,7 @@ public partial class PrisonersJoinEventLog(CustomNode? owner, EngineObject holde
     // Dungeon.pas:311
     public override bool Cancel()
     {
-        Dungeon dungeon = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Dungeon>(Dungeon.ClassId);
+        Dungeon? dungeon = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Dungeon>(Dungeon.ClassId);
         if (dungeon is not null)
         {
             for (int i = 0, last = dungeon.Prisoners.Units.Count - 1; i <= last; i++)
@@ -57,7 +57,7 @@ public partial class PrisonersJoinEventLog(CustomNode? owner, EngineObject holde
                 if (unitType is UnitType.Humanoid or UnitType.Creature)
                 {
                     int index = dungeon.Prisoners.Units.GetUnit(i).UnitGraphicsResourceIndex;
-                    if (GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(index) is not null)
+                    if (GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResourceOrNull(index) is not null)
                     {
                         // The sample is presentation: it comes from the sound generator (issue 417).
                         int random = SoundRandom.Pick(15);

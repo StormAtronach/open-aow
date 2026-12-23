@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 
 using Aow.Engine.Nodes;
@@ -39,7 +38,7 @@ public sealed class RandomBattleMapGenerator : IDisposable
     {
         for (int i = 0; i <= 285; i++)
         {
-            _resources[i]?.Clear();
+            _resources[i].Clear();
         }
     }
 
@@ -149,7 +148,7 @@ public sealed class RandomBattleMapGenerator : IDisposable
 
         string fileName = "TCMaps\\";
         StrategicMap engineStrategicMap = Creator.GetEngine().StrategicMap;
-        Structure structure = engineStrategicMap.MapContainer.MapLevels[mapLevel].Field[x, y].FindNoneTransparentHexSprite<Structure>();
+        Structure? structure = engineStrategicMap.MapContainer.MapLevels[mapLevel].Field[x, y].FindNoneTransparentHexSprite<Structure>();
         HexBridge? bridge = null;
         if (structure is null)
         {
@@ -167,7 +166,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
             fileName += structure.CombatMapName(site);
             isTerrainRandom = site.RandomTerrain;
             // Prisoners are an army on the same field. Only an item list is laid out.
-            if (site.TakesCombatItems && combat.Items is ItemList items)
+            // Only an exploration site has combat items. The previews without a battle show cities and production places.
+            if (site.TakesCombatItems && combat!.Items is ItemList items)
             {
                 Items = items;
             }
@@ -210,7 +210,7 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
 
         fileName += ".HSM";
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         string fullName = FileBoundary.ReadName(Creator.GetEngine().StartupDirectory + fileName);
         if (combat is null)
         {
@@ -793,7 +793,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                         if (combatMap.Combat.CombatData.GetObjects(i).Position >>> 4 == position)
                         {
                             _ = units.Add(combatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i));
-                            unit = units[^1];
+                            // The line above added the unit.
+                            unit = units[^1]!;
                             unit.PositionIndex = (byte)(unit.Position & 0xF);
                             unit.PositionGroup = (byte)(unit.Position >>> 4);
                             if (unit.PositionGroup == 7)
@@ -832,12 +833,13 @@ public sealed class RandomBattleMapGenerator : IDisposable
             int limit = units.Count - 1;
             for (; i <= limit; i += 1)
             {
-                unit = units[i];
+                // The loop above filled the list with units of the battle.
+                unit = units[i]!;
                 j = i + 1;
                 int lastUnitIndex = units.Count - 1;
                 for (; j <= lastUnitIndex; j += 1)
                 {
-                    TacticalBattleUnit? otherUnit = units[j];
+                    TacticalBattleUnit otherUnit = units[j]!;
                     if (unit.GetPositionValue() < otherUnit.GetPositionValue())
                     {
                         temporary = unit.PositionIndex;
@@ -932,7 +934,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                 TacticalBattleItemHexSprite itemHexSprite = new(null) { Holder = Creator.CreationHolder() };
                 if (getUnitPositionCombatMap.PlaceHex(itemHexSprite, j, temporary, L: 0))
                 {
-                    Items.GetItem(position).SetOwner(itemHexSprite.Items);
+                    // The items that a site hands to the battle have no empty slot.
+                    Items.GetItem(position)!.SetOwner(itemHexSprite.Items);
                 }
                 else
                 {
@@ -1066,7 +1069,7 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
 
         int hexNumber = 0;
-        TacticalBattleUnitHexSprite targetHexSprite;
+        TacticalBattleUnitHexSprite? targetHexSprite;
         do
         {
             HexGeometry.CenterHexNumberToHex(x, y, hexNumber, ref hexX, ref hexY);

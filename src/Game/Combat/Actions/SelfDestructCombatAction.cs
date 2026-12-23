@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -14,8 +13,9 @@ public class SelfDestructCombatAction(CustomNode? owner) : DamageCombatAction(ow
     // AoWAb.PAS:2116
     protected override void ExecuteCore(Battle combat)
     {
-        CombatObject source = combat.CombatData.FindId(SourceId);
-        CombatObject target = combat.CombatData.FindId(TargetId);
+        // The action names two objects of the battle, which keeps its objects until it ends.
+        CombatObject source = combat.CombatData.FindId(SourceId)!;
+        CombatObject target = combat.CombatData.FindId(TargetId)!;
         DamageDone = source.DoDamage(target, Damage).TruncateToByte();
         if (Effects != DamageTypes.None)
         {
@@ -27,7 +27,8 @@ public class SelfDestructCombatAction(CustomNode? owner) : DamageCombatAction(ow
 
     protected override void ExecuteSourceOnlyCore(Battle combat)
     {
-        CombatObject source = combat.CombatData.FindId(SourceId);
+        // The action names an object of the battle, which keeps its objects until it ends.
+        CombatObject source = combat.CombatData.FindId(SourceId)!;
         _ = source.ExecuteDamage(source.HitPoints);
     }
 

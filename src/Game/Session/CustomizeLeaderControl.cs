@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWSetup.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,8 @@ namespace Aow.Game.Session;
 
 public sealed class CustomizeLeaderControl(CustomNode? owner) : LeaderSetupControl(owner)
 {
-    public SetupControl SetupControl { get; set; }
+    // The setup sets it when it creates the control.
+    public SetupControl SetupControl { get; set; } = null!;
     public PlayerId? PlayerIndex { get; set; } = PlayerId.Independent;
 
     // AoWSetup.pas:427

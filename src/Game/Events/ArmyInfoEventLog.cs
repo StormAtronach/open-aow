@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -47,6 +46,7 @@ public partial class ArmyInfoEventLog : EventLog
     // Army.PAS:263
     public override void Dispose()
     {
+        // A log whose constructor threw is released half built, so this test is live.
         ArmyView?.Dispose();
         base.Dispose();
     }

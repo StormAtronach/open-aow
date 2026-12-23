@@ -94,7 +94,7 @@ public sealed partial class PersistEquivalenceTests
     {
         foreach (MapCoordinate location in new[] { MapCoordinate.None, new MapCoordinate(0, 0, 0), new MapCoordinate(5, -2, 1) })
         {
-            GuardAreaAIGroup group = new(null!) { Holder = EngineFixture.Engine, GuardLocation = location };
+            GuardAreaAIGroup group = new(null) { Holder = EngineFixture.Engine, GuardLocation = location };
             Check("GuardAreaAIGroup", group);
         }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -84,7 +83,7 @@ public class CombatUnit : CombatObject
     {
         if (!Status.Contains(CombatObjectStatuses.Destroyed))
         {
-            Troop? troop = Troop;
+            Troop troop = Troop;
             combatValue = 0;
             damageValue = 0;
             AbilityTypeList abilities = GetEngine().GamePack.AbilityControl.AbilitiesByType[(int)AbilityType.Combat];
@@ -188,12 +187,12 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1136
-    public override bool GetEnabled() => Troop is { IsRetired: false } && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
+    public override bool GetEnabled() => TroopOrNull is { IsRetired: false } && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
 
     // Narrow gate for a summon retired by DispelMagicCombatAction before its lethal damage runs:
     // checks Troop is non-null and retired while not Destroyed, Fled, or Disabled, leaving GetEnabled false.
     internal bool IsDamageableDispelledSummon()
-        => Troop is { IsRetired: true } && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
+        => TroopOrNull is { IsRetired: true } && ((CombatObjectStatuses.Destroyed | CombatObjectStatuses.Fled) & Status) == CombatObjectStatuses.None && !Disabled;
 
     internal virtual int ExecuteDispelledSummonDamageCore(int damage) => ExecuteDamage(damage);
 
@@ -219,16 +218,16 @@ public class CombatUnit : CombatObject
     public override DamageTypes GetProtectionTypes() => Troop.GetProtectionTypes();
 
     // Combat.pas:1282
-    public override int GetHits() => Troop is not null ? Troop.GetHits() : 0;// { Direct field test retains the receiver. }// { No cast temporary. }
+    public override int GetHits() => TroopOrNull is not null ? Troop.GetHits() : 0;// { Direct field test retains the receiver. }// { No cast temporary. }
 
     // Combat.pas:1289
-    public override int HitPoints => Troop is not null ? Troop.GetHitPoints() : 0;// { Direct field test retains the receiver. }// { No cast temporary. }
+    public override int HitPoints => TroopOrNull is not null ? Troop.GetHitPoints() : 0;// { Direct field test retains the receiver. }// { No cast temporary. }
 
     // Combat.pas:1296
     public override void SetHitPoints(int hitPoints)
         // { Direct nil guard. }
         // { No cast temporary. }
-        => Troop?.SetHitPoints((sbyte)hitPoints);
+        => TroopOrNull?.SetHitPoints((sbyte)hitPoints);
 
     // Combat.pas:1260
     public override Alignment GetAlignment() => Troop.GetAlignment();
@@ -242,7 +241,7 @@ public class CombatUnit : CombatObject
     // Combat.pas:1480
     public override void SetExperience(int experience)
     {
-        if (Troop is { IsRetired: false })
+        if (TroopOrNull is { IsRetired: false })
         {
             Troop.SetExperience(experience);
         }
@@ -254,7 +253,7 @@ public class CombatUnit : CombatObject
     // Combat.pas:1095
     public override int GetVisibilityRange()
     {
-        Troop? troop = Troop;
+        Troop? troop = TroopOrNull;
         int result;
         if (troop is not null)
         {
@@ -275,7 +274,7 @@ public class CombatUnit : CombatObject
     }
 
     // Combat.pas:1266
-    public override bool GetAbilityEnabled(AbilityId abilityId) => Troop is not null && Troop.GetAbilityEnabled(abilityId);
+    public override bool GetAbilityEnabled(AbilityId abilityId) => TroopOrNull is not null && Troop.GetAbilityEnabled(abilityId);
 
     // Combat.pas:1271
     public override void SetAbilityEnabled(AbilityId abilityId, bool enabled) => Troop.SetAbilitySet(abilityId, value: enabled ? 1 : 0);
@@ -284,7 +283,7 @@ public class CombatUnit : CombatObject
     public override int GetAbilityLevel(AbilityId abilityId) => Troop.GetAbilityLevel(abilityId);
 
     // Combat.pas:1277
-    public override int GetAbilityCount() => Troop is not null ? Troop.GetAbilityCount() : 0;
+    public override int GetAbilityCount() => TroopOrNull is not null ? Troop.GetAbilityCount() : 0;
 
     // Combat.pas:1263
     public override AbilityOwner? AbilityOwner => Troop;
@@ -312,7 +311,7 @@ public class CombatUnit : CombatObject
         base.ObjectDestroyed(combatObject);
         if (Disabled && combatObject is CombatUnit combatUnit)
         {
-            Troop? troop = combatUnit.Troop;
+            Troop? troop = combatUnit.TroopOrNull;
             if (troop is not null && troop.GetTransporter() && combatUnit.Position >>> 4 == Position >>> 4)
             {
                 DestroyObject();
@@ -333,7 +332,7 @@ public class CombatUnit : CombatObject
     // Combat.pas:1200
     public override void Finalize(FinalizeMode mode)
     {
-        if (!Status.Contains(CombatObjectStatuses.Destroyed) && Troop is { IsRetired: false } && !Troop.GetAbilityEnabled(AbilityId.CombatResurrected) && !Troop.GetAbilityEnabled(AbilityId.Decay))
+        if (!Status.Contains(CombatObjectStatuses.Destroyed) && TroopOrNull is { IsRetired: false } && !Troop.GetAbilityEnabled(AbilityId.CombatResurrected) && !Troop.GetAbilityEnabled(AbilityId.Decay))
         {
             CombatParty? party;
             if (mode != FinalizeMode.All)
@@ -400,7 +399,7 @@ public class CombatUnit : CombatObject
     // Combat.pas:1494
     public override bool SupportCombatMode(CombatModes modes)
     {
-        Troop? troop = Troop;
+        Troop? troop = TroopOrNull;
         bool result;
         if (troop is not null && troop.GetHitPoints() > 0)
         {
@@ -457,7 +456,7 @@ public class CombatUnit : CombatObject
     public override void NewTurn(byte combatPlayerIndex)
     {
         base.NewTurn(combatPlayerIndex);
-        Troop? troop = Troop;
+        Troop? troop = TroopOrNull;
         if (troop is { IsRetired: false })
         {
             troop.TriggerNewCombatTurn(this, player: PlayerId.FromInt32((sbyte)combatPlayerIndex));
@@ -471,7 +470,7 @@ public class CombatUnit : CombatObject
     public override void CombatDone()
     {
         base.CombatDone();
-        Troop? troop = Troop;
+        Troop? troop = TroopOrNull;
         if (troop is { IsRetired: false })
         {
             troop.TriggerCombatDone(this);
@@ -482,7 +481,7 @@ public class CombatUnit : CombatObject
     public override void Show(int frame, int direction, int x, int y, in LockedSurface surface)
     {
         UnitShowInfo info = default;
-        Troop? troop = Troop;
+        Troop? troop = TroopOrNull;
         if (troop is not null)
         {
             info.Direction = (byte)direction;
@@ -512,7 +511,7 @@ public class CombatUnit : CombatObject
     {
         UnitShowInfo info = default;
         // { Direct field receiver. }
-        if (Troop is not null)
+        if (TroopOrNull is not null)
         {
             info.Direction = (byte)direction;
             info.Overlays = UnitOverlayModes.HitPoints | UnitOverlayModes.Rank | UnitOverlayModes.Combat;
@@ -532,7 +531,7 @@ public class CombatUnit : CombatObject
     {
         UnitShowInfo info = default;
         // { Direct field receiver. }
-        if (Troop is not null)
+        if (TroopOrNull is not null)
         {
             info.Direction = (byte)direction;
             info.Overlays = UnitOverlayModes.HitPoints | UnitOverlayModes.Rank | UnitOverlayModes.Combat;
@@ -566,7 +565,7 @@ public class CombatUnit : CombatObject
         }
 
         Combat.ObjectDestroyed(this);
-        if (Troop is not null)
+        if (TroopOrNull is not null)
         {
             KillUnit();
         }
@@ -581,7 +580,7 @@ public class CombatUnit : CombatObject
         }
 
         Status |= CombatObjectStatuses.Destroyed;
-        Troop? troop = Troop;
+        Troop? troop = TroopOrNull;
         if (troop is not null)
         {
             for (int abilityIndex = troop.GetAbilityCount() - 1; abilityIndex >= 0; abilityIndex--)
@@ -602,7 +601,7 @@ public class CombatUnit : CombatObject
             }
 
             Combat.ObjectDestroyed(this);
-            if (Troop is not null)
+            if (TroopOrNull is not null)
             {
                 KillUnit();
             }
@@ -611,13 +610,13 @@ public class CombatUnit : CombatObject
 
     // Combat.pas:1154
     public override DamageTypes ExecuteDamageEffects(DamageTypes damageTypes)
-        => Troop is { IsRetired: false } ? Troop.ExecuteCombatDamageEffects(Combat, damageTypes) : DamageTypes.None;
+        => TroopOrNull is { IsRetired: false } ? Troop.ExecuteCombatDamageEffects(Combat, damageTypes) : DamageTypes.None;
 
     // Combat.pas:1486
     public override string IdString()
     {
         string result = Combat.CombatData.Players.GetPlayers(CombatPlayer).SideIndex == 0 ? "A" : "D";
-        if (Troop is not null)
+        if (TroopOrNull is not null)
         {
             string name = Troop.GetName();
             return $"{result}({((int)Position).ToString(CultureInfo.InvariantCulture)})={name}";
@@ -638,7 +637,7 @@ public class CombatUnit : CombatObject
     // stays.
     public virtual void SetUnit(Troop? troop)
     {
-        Troop? previousTroop = Troop;
+        Troop? previousTroop = TroopOrNull;
         if (previousTroop != troop)
         {
             if (previousTroop is not null)
@@ -740,7 +739,7 @@ public class CombatUnit : CombatObject
     // Combat.pas:1164
     public void UpdateWallCombatFeatures()
     {
-        Troop? troop = Troop;
+        Troop? troop = TroopOrNull;
         if (troop is not null && !Status.Contains(CombatObjectStatuses.Destroyed))
         {
             WallCombatFeaturesValue = troop.GetWallCombatFeatures();
@@ -748,7 +747,7 @@ public class CombatUnit : CombatObject
             // on the battle location's terrain, which the fast battle's siege registration and wall checks
             // read here. The original takes abilities 1, 165, 36 and 66 on any terrain (Unit.PAS:181-184),
             // and the gate's emulation keeps that.
-            if (!GateSwitches.EmulateOriginalBugs && Combat is not null)
+            if (!GateSwitches.EmulateOriginalBugs && CombatOrNull is not null)
             {
                 WallCombatFeaturesValue &= ~Game.Combat.WallCombatFeatures.WallPassing;
                 if (CityWall.CanCross(troop, terrain: Combat.CombatData.TerrainAndOverlayTypes[0]))
@@ -773,17 +772,18 @@ public class CombatUnit : CombatObject
     {
         if (party != _party)
         {
-            if (_party is not null && Troop is { IsDisposed: false })
+            if (_party is not null && TroopOrNull is { IsDisposed: false })
             {
                 Troop.SetOwner(null);
             }
 
             _party = party;
             CombatParty? currentParty = _party;
-            if (currentParty is not null && Troop is { IsDisposed: false, IsRetired: false })
+            if (currentParty is not null && TroopOrNull is { IsDisposed: false, IsRetired: false })
             {
                 Troop.SetOwner(currentParty.Army);
-                _party.Army.UpdateFormation();
+                // The owner change above keeps the party.
+                _party!.Army.UpdateFormation();
             }
         }
     }
@@ -794,8 +794,9 @@ public class CombatUnit : CombatObject
         CombatParty? party;
         if (Status.Contains(CombatObjectStatuses.Activated))
         {
+            // As in the original the party of an active unit is read without a test.
             party = Combat.CombatData.Parties.GetParty((byte)(Position >>> 4));
-            if ((byte)CombatPlayer != party.PlayerIndex || Status.Contains(CombatObjectStatuses.Destroyed) || Troop is { IsRetired: true })
+            if ((byte)CombatPlayer != party!.PlayerIndex || Status.Contains(CombatObjectStatuses.Destroyed) || TroopOrNull is { IsRetired: true })
             {
                 party = null;
             }
@@ -811,7 +812,7 @@ public class CombatUnit : CombatObject
     // Combat.pas:1331
     public void UpdateUnitGraphicsResource()
     {
-        Troop? troop = Troop;
+        Troop? troop = TroopOrNull;
         int index = troop is not null ? troop.UnitGraphicsResourceIndex : -1;
 
         if (index != _unitGraphicsResourceIndex)
@@ -858,7 +859,7 @@ public class CombatUnit : CombatObject
         {
             if (GetAbilityEnabled(CombatAbilityTables.CommandingPriorityAbilityIds[i]))
             {
-                CommandAbilityData data = GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(CombatAbilityTables.CommandingPriorityAbilityIds[i]).GetData(Troop);
+                CommandAbilityData? data = GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(CombatAbilityTables.CommandingPriorityAbilityIds[i]).GetData(Troop);
                 if (data is not null)
                 {
                     result += data.CommandingTargetPriority(Combat);
@@ -877,7 +878,7 @@ public class CombatUnit : CombatObject
         {
             if (GetAbilityEnabled(CombatAbilityTables.CommandingStrengthAbilityIds[i]))
             {
-                CommandAbilityData data = GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(CombatAbilityTables.CommandingStrengthAbilityIds[i]).GetData(Troop);
+                CommandAbilityData? data = GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(CombatAbilityTables.CommandingStrengthAbilityIds[i]).GetData(Troop);
                 if (data is not null)
                 {
                     result += data.CommandingTargetStrength(Combat);

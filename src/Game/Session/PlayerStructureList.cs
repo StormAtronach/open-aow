@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -17,7 +16,8 @@ public sealed class PlayerStructureList(CustomNode? owner) : ObservableEventList
 
     int IChildSink<PlayerStructure>.AddChild(PlayerStructure child) => AddChild(child);
 
-    public Player Player { get; init; }
+    // Only the list of the structures that a player owns names him.
+    public Player? Player { get; init; }
 
     // Player.PAS:1
     public PlayerStructure GetStructure(int index) => this[index];

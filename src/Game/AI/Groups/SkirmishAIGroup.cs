@@ -10,7 +10,7 @@ public class SkirmishAIGroup : BehaviorAIGroup, IAIGroupClass
     public new const int ClassId = 136_294;
 
     // BehaviorAG.pas:722
-    public SkirmishAIGroup(CustomNode owner) : base(owner)
+    public SkirmishAIGroup(CustomNode? owner) : base(owner)
     {
         ProcessPriority = 12;
         RecruitmentPriority = 12;

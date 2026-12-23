@@ -10,7 +10,7 @@ public class NormalAIGroup : BehaviorAIGroup, IAIGroupClass
     public new const int ClassId = 136_292;
 
     // BehaviorAG.pas:156
-    public NormalAIGroup(CustomNode owner) : base(owner)
+    public NormalAIGroup(CustomNode? owner) : base(owner)
     {
         ProcessPriority = 10;
         RecruitmentPriority = 10;

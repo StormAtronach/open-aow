@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -65,9 +64,9 @@ public class Campaign : EngineObject
     // Diplomacy.pas:2261
     public override void Dispose()
     {
-        Stream?.Dispose();
-        TransferSettings?.Dispose();
-        Scenarios?.Dispose();
+        Stream.Dispose();
+        TransferSettings.Dispose();
+        Scenarios.Dispose();
         base.Dispose();
     }
 
@@ -173,7 +172,8 @@ public class Campaign : EngineObject
                     bool isLearnable = spell is not null && spell.SpellLevel <= level;
                     if (isLearnable)
                     {
-                        int spherePicks = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).Leader.GetSpherePicks(spell.MagicSphere);
+                        // The test above found the spell. ValidateLeader gave the player a leader when the map started.
+                        int spherePicks = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).Leader!.GetSpherePicks(spell!.MagicSphere);
                         isLearnable = spell.SpellLevel <= spherePicks;
                     }
 
@@ -249,9 +249,9 @@ public class Campaign : EngineObject
         for (int raceIndex = 0, last = GetEngine().StrategicMap.Races.Count - 1; raceIndex <= last; raceIndex++)
         {
             StrategicMap getRaceStrategicMap = GetEngine().StrategicMap;
-            if (getRaceStrategicMap.Races.GetRace(raceIndex) is not null)
+            if (getRaceStrategicMap.Races.FindRace(raceIndex) is not null)
             {
-                Race? race = getRaceStrategicMap.Races.GetRace(raceIndex);
+                Race? race = getRaceStrategicMap.Races.FindRace(raceIndex);
                 if (race is not null)
                 {
                     for (int otherRaceIndex = 0; otherRaceIndex <= 11; otherRaceIndex++)

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from BehaviorAG.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -7,7 +6,7 @@ using Aow.Game.Session;
 
 namespace Aow.Game.AI.Groups;
 
-public class ExpanderAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(owner)
+public class ExpanderAIGroupControl(CustomNode? owner) : BehaviorAIGroupControl(owner)
 {
 
     // BehaviorAG.pas:511

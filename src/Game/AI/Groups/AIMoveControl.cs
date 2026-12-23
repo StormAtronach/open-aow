@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
 using System.Diagnostics.CodeAnalysis;
@@ -35,7 +34,11 @@ public sealed class AIMoveControl : EngineObject
     }
 
     public AIMoveControlStatus Status { get; private set; }
-    public AIMoveControlSettings? Settings { get; private set; }
+    // Initialize sets it for a calculation. Between two calculations it is null, and a reader that asks for that
+    // state reads the nullable twin.
+    [AllowNull]
+    public AIMoveControlSettings Settings { get => field!; private set; }
+    public AIMoveControlSettings? SettingsOrNull => Settings;
 
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Construction snapshots record this field, and the Delphi field is only written.")]
     private int _processCycles;
@@ -57,7 +60,7 @@ public sealed class AIMoveControl : EngineObject
     // AIGroup.pas:3925
     public override void Clear()
     {
-        AIMoveControlSettings? settings = Settings;
+        AIMoveControlSettings? settings = SettingsOrNull;
         if (settings is not null)
         {
             _ = settings.Release();
@@ -73,7 +76,7 @@ public sealed class AIMoveControl : EngineObject
     // AIGroup.pas:3941
     public void ProcessingDone(AIMoveControlStatus status)
     {
-        if (Settings is not null)
+        if (SettingsOrNull is not null)
         {
             Status = status;
             Settings.Status = status;
@@ -244,7 +247,8 @@ public sealed class AIMoveControl : EngineObject
                     {
                         _state = 2;
                         _pathSettings.MovePointTable = _transportMovePointTable;
-                        MapCoordinate transporterLocation = Settings.Transporter.GetLocation();
+                        // This mode runs only for settings with a transporter.
+                        MapCoordinate transporterLocation = Settings.Transporter!.GetLocation();
                         int locationX = transporterLocation.X;
                         int locationY = transporterLocation.Y;
                         int locationMapLevel = transporterLocation.MapLevel;
@@ -338,14 +342,14 @@ public sealed class AIMoveControl : EngineObject
     }
 
     // AIGroup.pas:4128
-    public void Initialize(AIMoveControlSettings settings)
+    public void Initialize(AIMoveControlSettings? settings)
     {
-        AIMoveControlSettings? oldSettings = Settings;
+        AIMoveControlSettings? oldSettings = SettingsOrNull;
         _ = (oldSettings?.Release());
 
         _ = (settings?.AddRef());
         Settings = settings;
-        if (Settings is not null)
+        if (SettingsOrNull is not null)
         {
             Settings.MovePoints = -1;
             Settings.TransportSource = Settings.TransportSource with { X = -1 };

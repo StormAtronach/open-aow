@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -14,7 +13,8 @@ public class AIGroupTask(CustomNode? owner) : EngineObject(owner), IRefCounted
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Construction snapshots record this field, and the Delphi field is only written.")]
     private int _processCycles;
 
-    public AIGroupControl GroupControl { get; protected set; }
+    // Activate sets it.
+    public AIGroupControl GroupControl { get; protected set; } = null!;
     public AIGroupTaskStatuses Status { get; private set; }
     public int State { get; protected set; } = -1;
 

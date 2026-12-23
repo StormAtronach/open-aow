@@ -87,7 +87,7 @@ public sealed class CombatEstimateCacheTests
     public void TargetPriorityDoesNotOverwriteTargetStrength(bool emulatesOriginalBugs)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
-        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        using FastBattle battle = new(null) { Holder = EngineFixture.Engine };
         using CombatObject host = new FastBattleUnit(null) { Holder = EngineFixture.Engine, Combat = battle };
         using CombatObject target = new(null) { Holder = EngineFixture.Engine, Combat = battle };
         using CombatObject opponent = new(null) { Holder = EngineFixture.Engine, Combat = battle };
@@ -139,7 +139,7 @@ public sealed class CombatEstimateCacheTests
         using MeleeTroop defender = MeleeTroop.Create(DamageTypes.None, AbilityId.Strike);
         if (useCombatObjects)
         {
-            using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+            using FastBattle battle = new(null) { Holder = EngineFixture.Engine };
             using CombatUnit attackerObject = new(null) { Holder = EngineFixture.Engine, Combat = battle };
             using CombatUnit defenderObject = new(null) { Holder = EngineFixture.Engine, Combat = battle };
             attackerObject.SetUnit(attacker);
@@ -168,7 +168,7 @@ public sealed class CombatEstimateCacheTests
     public void CorrectedRetaliationChangesFastBattleTargetRanking(bool emulatesOriginalBugs, int expectedA)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
-        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        using FastBattle battle = new(null) { Holder = EngineFixture.Engine };
         using FastBattleUnit attacker = new(null) { Holder = EngineFixture.Engine, Combat = battle };
         using CombatUnit defenderA = new(null) { Holder = EngineFixture.Engine, Combat = battle };
         using CombatUnit defenderB = new(null) { Holder = EngineFixture.Engine, Combat = battle };
@@ -223,7 +223,7 @@ public sealed class CombatEstimateCacheTests
         _ = scope.AddUnit(side: 0, strength: 11);
         _ = scope.AddUnit(side: 1, strength: 13);
 
-        scope.Predictor.DeleteUnit(deleted.Troop);
+        scope.Predictor.DeleteUnit(deleted.Troop!);
 
         Assert.Equal(emulatesOriginalBugs ? 55 : 21, scope.Predictor.Sides[0].GetStrength(DamageType.Fire));
         Assert.Equal(23, scope.Predictor.Sides[1].GetStrength(DamageType.Fire));
@@ -242,8 +242,8 @@ public sealed class CombatEstimateCacheTests
         CombatPredictorUnit deletedFriendly = scope.AddUnit(side: 0, strength: 5);
         CombatPredictorUnit defender = scope.AddUnit(side: 1, strength: 7);
         CombatPredictorUnit deletedOpponent = scope.AddUnit(side: 1, strength: 9);
-        scope.Predictor.DeleteUnit(deletedFriendly.Troop);
-        scope.Predictor.DeleteUnit(deletedOpponent.Troop);
+        scope.Predictor.DeleteUnit(deletedFriendly.Troop!);
+        scope.Predictor.DeleteUnit(deletedOpponent.Troop!);
         CombatPredictorUnit addedFriendly = scope.AddUnit(side: 0, strength: 11);
         CombatPredictorUnit addedOpponent = scope.AddUnit(side: 1, strength: 13);
 
@@ -271,7 +271,7 @@ public sealed class CombatEstimateCacheTests
     public void CombatObjectCachesEqualARebuildAfterAddsDeletesSideMovesAndDamage()
     {
         using EmulatedOriginalBugs emulation = new(isOn: false);
-        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        using FastBattle battle = new(null) { Holder = EngineFixture.Engine };
         _ = new CombatPlayer(battle.CombatData.Players) { SideIndex = 0, Player = 1 };
         _ = new CombatPlayer(battle.CombatData.Players) { SideIndex = 1, Player = 2 };
         DamageableObject first = AddObject(battle, id: 1, position: 1, side: 0);

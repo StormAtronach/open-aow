@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -48,7 +47,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
 
     public bool CheatEnabled { get; set; }
 
-    public Player Player { get; init; }
+    // The player sets itself in the initializer.
+    public Player Player { get; init; } = null!;
 
     private int _updateCount;
 
@@ -72,7 +72,7 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     public EnchantmentList Enchantments { get; init; }
 
     // The stored enchantment order of a load. ApplyStoredLoad writes it after activation.
-    private int[] _pendingEnchantmentOrder;
+    private int[]? _pendingEnchantmentOrder;
 
     public PowerSourceList PowerSources { get; }
 
@@ -87,11 +87,11 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     {
         try
         {
-            Enchantments?.Dispose();
+            Enchantments.Dispose();
             Changed = null;
             _ = PowerSources.RemoveChild(_externalPowerSource);
             // A control that reaches no map has no destroying map to report and still disposes its sources.
-            if (PowerSources.GetCount() != 0 && GetEngine()?.StrategicMap is { } strategicMap && strategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
+            if (PowerSources.GetCount() != 0 && FindEngine()?.StrategicMapOrNull is { } strategicMap && strategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
             {
                 try
                 {
@@ -104,8 +104,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
             }
 
             // { Original bug: the diagnostic exception is swallowed. }
-            PowerSources?.Dispose();
-            _externalPowerSource?.Dispose();
+            PowerSources.Dispose();
+            _externalPowerSource.Dispose();
             base.Dispose();
         }
         catch (Exception error)
@@ -141,7 +141,7 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     /// <summary>Moves the stored enchantment ids to the front. An absent list leaves the live order.</summary>
     internal void ApplyStoredLoad()
     {
-        int[] order = _pendingEnchantmentOrder;
+        int[]? order = _pendingEnchantmentOrder;
         _pendingEnchantmentOrder = null;
         if (order is null)
         {
@@ -279,7 +279,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
             if (cheapestIndex != -1)
             {
                 mana -= Enchantments.GetEnchantments(cheapestIndex).Upkeep;
-                EventLogbook logbook = null;
+                // The initialize step below sets it.
+                EventLogbook logbook = null!;
                 PlayerMagicEventLog log = RefCountedInitialization.Run(
                     () => new PlayerMagicEventLog(null, holder: CreationHolder()),
                     initialize: built =>
@@ -355,7 +356,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
                 {
                     int spellId = spellRow.Slot;
                     Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(spellId)];
-                    if (spell is not null && Spells.IndexOf(spellId) == -1 && spell.SpellType == kind && (spell.MagicSphere == MagicSphere.Cosmos || Player.Leader.GetSpherePicks(spell.MagicSphere) > 0) && spell.SpellLevel == 1)
+                    // On day 1 the player has the leader that ValidateLeader gave him.
+                    if (spell is not null && Spells.IndexOf(spellId) == -1 && spell.SpellType == kind && (spell.MagicSphere == MagicSphere.Cosmos || Player.Leader!.GetSpherePicks(spell.MagicSphere) > 0) && spell.SpellLevel == 1)
                     {
                         candidates.Add(spellId);
                     }
@@ -501,7 +503,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     public bool ValidResearchSpell(Spell spell)
     {
         Span<int> counts = stackalloc int[4];
-        if (Player.Leader.GetSpherePicks(spell.MagicSphere) >= spell.SpellLevel && Spells.IndexOf(spell.SpellId.Value) == -1)
+        // ValidateLeader gives the player a leader, and a player whose leader dies is out of the game.
+        if (Player.Leader!.GetSpherePicks(spell.MagicSphere) >= spell.SpellLevel && Spells.IndexOf(spell.SpellId.Value) == -1)
         {
             counts.Clear();
             for (int i = Spells.Count - 1; i >= 0; i--)
@@ -737,7 +740,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         int index = Enchantments.IndexOfChild(enchantment);
         if (!Player.GetBusy() && index != -1)
         {
-            TokenControl tokenControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenControl = null!;
             ChangePlayerMagicTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateChangeMagicTokenEvent,
                 initialize: built =>
@@ -770,7 +774,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         {
             if (percentage != ResearchPercentage)
             {
-                TokenControl tokenControl = null;
+                // The initialize step below sets it.
+                TokenControl tokenControl = null!;
                 ChangePlayerMagicTokenEvent tokenEvent = RefCountedInitialization.Run(
                     CreateChangeMagicTokenEvent,
                     initialize: built =>
@@ -812,7 +817,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     {
         if (!Player.GetBusy())
         {
-            TokenControl tokenControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenControl = null!;
             ChangePlayerMagicTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateChangeMagicTokenEvent,
                 initialize: built =>

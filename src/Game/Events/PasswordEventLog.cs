@@ -10,7 +10,7 @@ namespace Aow.Game.Events;
 public partial class PasswordEventLog : EventLog
 {
     // EventLog.pas:877
-    public PasswordEventLog(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public PasswordEventLog(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         try
         {

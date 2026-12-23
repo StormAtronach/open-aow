@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -19,8 +18,9 @@ public class SlowCombatAction(CustomNode? owner) : ExclusiveCombatSpellCombatAct
         base.ExecuteCore(combat);
         if (Succeeded)
         {
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
-            CombatObject source = combat.CombatData.FindId(SourceId);
+            // The action names two objects of the battle, which keeps its objects until it ends.
+            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
+            CombatObject source = combat.CombatData.FindId(SourceId)!;
             if (target.Troop.ExpandAbility(AbilityId.Slow))
             {
                 UnitEnchantment enchantment = target.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Slow).Enchantment;

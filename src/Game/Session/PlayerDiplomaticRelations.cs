@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -20,7 +19,8 @@ public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
         _history = new OwningNode(null) { Holder = CreationHolder() };
     }
 
-    public Player Player { get; init; }
+    // The player sets itself in the initializer.
+    public Player Player { get; init; } = null!;
 
     private readonly List<byte> _relations;
 
@@ -33,7 +33,7 @@ public sealed class PlayerDiplomaticRelations : EngineObject, IEngineAttachment
     // Player.PAS:85
     public override void Dispose()
     {
-        _history?.Dispose();
+        _history.Dispose();
         base.Dispose();
     }
 

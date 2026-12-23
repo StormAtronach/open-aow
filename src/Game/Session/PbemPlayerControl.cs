@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -150,7 +149,8 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
         {
             if (DocumentKind.Map.HasExtension(ExtractFileExt(strategicMap.FileName)))
             {
-                StrategicMap engineStrategicMap = null;
+                // The initialize step below sets it.
+                StrategicMap engineStrategicMap = null!;
                 SaveGameEventLog log = RefCountedInitialization.Run(
                     () => new SaveGameEventLog(null, holder: CreationHolder()),
                     initialize: built =>
@@ -199,7 +199,8 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
         {
             if (DocumentKind.Map.HasExtension(ExtractFileExt(strategicMap.FileName)))
             {
-                StrategicMap engineStrategicMap = null;
+                // The initialize step below sets it.
+                StrategicMap engineStrategicMap = null!;
                 SaveGameEventLog saveLog = RefCountedInitialization.Run(
                     () => new SaveGameEventLog(null, holder: CreationHolder()),
                     initialize: built =>

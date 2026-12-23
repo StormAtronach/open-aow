@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -16,7 +15,9 @@ namespace Aow.Game.AI.Groups;
 // status, move result
 public sealed class AIMoveExecutorUnit(CustomNode? owner) : EngineObject(owner)
 {
-    public Troop? Troop { get; private set; }
+    // Initialize sets it. A unit whose status is Lost has none, and its executor is invalid then.
+    [AllowNull]
+    public Troop Troop { get => field!; private set; }
     public int UnitId { get; private set; }
 
     public MapCoordinate Location { get; private set; }

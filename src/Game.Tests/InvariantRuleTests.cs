@@ -438,7 +438,7 @@ public sealed class InvariantRuleTests
     {
         using World world = new();
         (_, Unit unit) = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
-        unit.Group = new PassiveAIGroup(null!) { Holder = EngineFixture.Engine };
+        unit.Group = new PassiveAIGroup(null) { Holder = EngineFixture.Engine };
 
         AssertBroken(world, rule: "ai-group-membership");
     }

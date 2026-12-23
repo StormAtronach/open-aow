@@ -635,7 +635,7 @@ public partial class ProductionControl : EngineObject
     }
 
     // Structur.PAS:339
-    public void GroupProductionProduced(Troop? troop, int groupId)
+    public void GroupProductionProduced(Troop troop, int groupId)
     {
         sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
         AIGroup? group = GetEngine().StrategicMap.Players.GetPlayers(player).AIGroups.FindId(groupId);

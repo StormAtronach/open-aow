@@ -12,7 +12,7 @@ namespace Aow.Game.AI.Groups;
 
 // { Interface declaration run owned by P5. }
 // children
-public sealed class AIGroupProductionList(CustomNode owner) : OwningNode(owner), IChildList<AIGroupProduction>
+public sealed class AIGroupProductionList(CustomNode? owner) : OwningNode(owner), IChildList<AIGroupProduction>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only an AIGroupProduction.
@@ -39,7 +39,7 @@ public sealed class AIGroupProductionList(CustomNode owner) : OwningNode(owner),
     }
 
     // AIGroup.pas:24
-    public void Delete(int index) => GetProductions(index)?.Dispose();
+    public void Delete(int index) => GetProductions(index).Dispose();
 
     // AIGroup.pas:29
     public void DeleteUnit(Troop troop)
@@ -47,7 +47,7 @@ public sealed class AIGroupProductionList(CustomNode owner) : OwningNode(owner),
         int index = IndexOfU(troop);
         if (index != -1)
         {
-            GetProductions(index)?.Dispose();
+            GetProductions(index).Dispose();
         }
     }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from EventLog.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -24,7 +23,7 @@ public sealed class EventLogbook : EngineObject
     // EventLog.pas:529
     public override void Dispose()
     {
-        _events?.Dispose();
+        _events.Dispose();
         base.Dispose();
     }
 
@@ -94,7 +93,7 @@ public sealed class EventLogbook : EngineObject
     // The kind is fixed by the call flow, not by the logbook. NotifyLogged writes the id when the
     // logbook adds the log, and the original asserts a DiplomaticActionEventLog (Diplomacy.pas:697).
     // A missing id stays null, and a log of another kind throws.
-    public T FindId<T>(int id) where T : EventLog => (T)FindId(id);
+    public T? FindId<T>(int id) where T : EventLog => (T?)FindId(id);
 
     // EventLog.pas:575
     public int FindFirstLog(PlayerId? player, int day)
@@ -121,7 +120,7 @@ public sealed class EventLogbook : EngineObject
     }
 
     // EventLog.pas:600
-    public void AddEvent(EventLog? log)
+    public void AddEvent(EventLog log)
     {
         Assert(GetEngine().StrategicMap.Synchronized, message: "", file: "EventLog.pas", line: 704);
         log.SetOwner(_events);

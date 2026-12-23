@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -15,7 +14,7 @@ public sealed class RaceResourceList : ResourceCollection, IChildList<RaceResour
     int IChildSink<RaceResource>.AddChild(RaceResource child) => AddChild(child);
 
     // PlayerC.PAS:1890
-    public RaceResourceList(CustomNode owner) : base(owner) => SetControlStyle(ControlStyles.SaveLoad | ControlStyles.FixedChild | ControlStyles.ArrayMode);
+    public RaceResourceList(CustomNode? owner) : base(owner) => SetControlStyle(ControlStyles.SaveLoad | ControlStyles.FixedChild | ControlStyles.ArrayMode);
 
     // PlayerC.PAS:1896
     // A caller passes a race of the game set. Another index still reads as null, and a reader that asks

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -37,7 +36,7 @@ public class CombatSpellCombatAction(CustomNode? owner) : DamageCombatAction(own
     {
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
-            CombatObject source = combat.CombatData.FindId(SourceId);
+            CombatObject? source = combat.CombatData.FindId(SourceId);
             GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CombatCastingDone(source, mana: ManaCost);
         }
     }

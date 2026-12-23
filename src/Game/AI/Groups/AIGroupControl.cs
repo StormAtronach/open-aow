@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Collections;
@@ -21,7 +20,7 @@ public class AIGroupControl : EngineObject
 {
 
     // AIGroup.pas:973
-    public AIGroupControl(CustomNode owner) : base(owner)
+    public AIGroupControl(CustomNode? owner) : base(owner)
     {
         Targets = new AIGroupControlTargetList(null)
         {
@@ -35,7 +34,8 @@ public class AIGroupControl : EngineObject
 
     private int _processCycles;
 
-    public AIGroup Group { get; set; }
+    // The group that creates the control sets itself.
+    public AIGroup Group { get; set; } = null!;
 
     // GroupControlClass constructs a control matching its AIGroup subclass.
     protected T GetGroup<T>() where T : AIGroup => (T)Group;
@@ -44,9 +44,13 @@ public class AIGroupControl : EngineObject
     private Statuses _status;
 
     public MapCoordinate Location { get; private set; }
-    public Army? Army { get; private set; }
+    // Validate finds it on the field of the group. A group whose units left the map has none.
+    [AllowNull]
+    public Army Army { get => field!; private set; }
 
-    public ArmyHexSprite ArmyHexSprite { get; private set; }
+    // Validate finds it on the field of the group. A field without an army gives none.
+    [AllowNull]
+    public ArmyHexSprite ArmyHexSprite { get => field!; private set; }
 
     public int Selection { get; private set; }
 
@@ -61,7 +65,8 @@ public class AIGroupControl : EngineObject
     private DamageTypes _immunityTypes;
 
     public CombatPredictor CombatPredictor { get; }
-    public AIMoveExecutor? MoveExecutor { get; private set; }
+    // Activate takes it from the player of the group.
+    public AIMoveExecutor MoveExecutor { get; private set; } = null!;
     public AIRecruitmentGroupList RecruitmentGroups { get; }
     public AIGroupProductionLocationList ProductionLocations { get; }
 
@@ -73,10 +78,10 @@ public class AIGroupControl : EngineObject
     public override void Dispose()
     {
         DeactivatePlugin();
-        CombatPredictor?.Dispose();
-        Targets?.Dispose();
-        RecruitmentGroups?.Dispose();
-        ProductionLocations?.Dispose();
+        CombatPredictor.Dispose();
+        Targets.Dispose();
+        RecruitmentGroups.Dispose();
+        ProductionLocations.Dispose();
         _ = Group.Release();
         base.Dispose();
     }
@@ -136,7 +141,7 @@ public class AIGroupControl : EngineObject
                 ArmyHexSprite = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(Location).GetArmyHexSprite();
                 _ = Army;
                 _ = (byte)Selection;
-                _ = RetrieveGroupArmy(Location.X, Location.Y, mapLevel: Location.MapLevel, out Army army, out int selection);
+                _ = RetrieveGroupArmy(Location.X, Location.Y, mapLevel: Location.MapLevel, out Army? army, out int selection);
                 Army = army;
                 Selection = selection;
                 UpdateGroupChanges();
@@ -184,7 +189,7 @@ public class AIGroupControl : EngineObject
             if (found)
             {
                 GroupBehavior behavior = Group.GroupClass.Behavior;
-                AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior);
+                AIGroup group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior);
                 RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
                 {
                     group.Status |= AIGroupStatuses.Split;
@@ -354,7 +359,7 @@ public class AIGroupControl : EngineObject
     // AIGroup.pas:1040
     public bool RetrieveGroupArmy(int x, int y, int mapLevel, out Army? army, out int selection)
     {
-        ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).GetArmyHexSprite();
+        ArmyHexSprite? armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).GetArmyHexSprite();
         if (armyHexSprite is not null)
         {
             army = armyHexSprite.Army;
@@ -404,11 +409,12 @@ public class AIGroupControl : EngineObject
         CombatPredictor.DeleteOpponents();
         for (int i = CombatPredictor.Sides[0].Count - 1; i >= 0; i--)
         {
-            CombatPredictorUnit? predictorUnit = CombatPredictor.Sides[0].GetUnits(i);
+            CombatPredictorUnit predictorUnit = CombatPredictor.Sides[0].GetUnits(i);
             if (predictorUnit.Troop is null || predictorUnit.Troop.IsDisposed || Group.Units.IndexOf(predictorUnit.Troop) == -1)
             {
-                CombatPredictorUnit? departedUnit = CombatPredictor.Sides[0].GetUnits(i);
-                CombatPredictor.DeleteUnit(departedUnit.Troop);
+                // A unit has its troop until it leaves the lists of the predictor.
+                CombatPredictorUnit departedUnit = CombatPredictor.Sides[0].GetUnits(i);
+                CombatPredictor.DeleteUnit(departedUnit.Troop!);
             }
         }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -249,7 +248,8 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
                         getPlayersStrategicMap.AIExecutor.DeactivatePlayer(PlayerId.FromOriginal((sbyte)playerNumber));
                     }
 
-                    EventLogbook logbook = null;
+                    // The initialize step below sets it.
+                    EventLogbook logbook = null!;
                     EndTurnEventLog log = RefCountedInitialization.Run(
                         () => new EndTurnEventLog(null, holder: CreationHolder()),
                         initialize: built =>

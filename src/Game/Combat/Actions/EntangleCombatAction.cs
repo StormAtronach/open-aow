@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -31,10 +30,11 @@ public class EntangleCombatAction(CustomNode? owner) : SingleTargetCombatAction(
     {
         if (Successful)
         {
-            CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
+            // The action names two objects of the battle, which keeps its objects until it ends.
+            CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId)!;
+            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Entangled].Expand(target.Troop);
-            UnitEnchantmentAbilityData data = target.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Entangled);
+            UnitEnchantmentAbilityData? data = target.Troop.FindAbilityData<UnitEnchantmentAbilityData>(AbilityId.Entangled);
             data?.EnchantmentPlayerIndex = PlayerId.FromOriginal(source.CombatPlayer);
         }
     }

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using System.Collections.Immutable;
 using Aow.Engine;
@@ -13,7 +12,7 @@ namespace Aow.Game.Session;
 
 // { Interface declaration run owned by P1. }
 // race, defaults, player relations, enabled
-public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceList>, IOwnedSink<RaceList>, ITurnCycle
+public sealed class Race(CustomNode? owner) : EngineObject(owner), IOwned<RaceList>, IOwnedSink<RaceList>, ITurnCycle
 {
 
     // The race list the race belongs to. AcceptsOwner admits only a RaceList, so the cast never fails.
@@ -206,7 +205,7 @@ public sealed class Race(CustomNode owner) : EngineObject(owner), IOwned<RaceLis
         if (enabled != Enabled)
         {
             GamePack gamePack = GetEngine().GamePack;
-            if (gamePack.RaceResources.GetRaceResource(RaceIndex) is not null)
+            if (gamePack.RaceResources.FindRaceResource(RaceIndex) is not null)
             {
                 _ = enabled
                     ? gamePack.RaceResources.GetRaceResource(RaceIndex).AddRef()

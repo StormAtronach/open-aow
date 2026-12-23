@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AGCPlugins.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -27,7 +26,8 @@ public class AIGroupWanderControl : AIGroupTask
     public int MovePointsMax { get; set; }
 
     private readonly MoveControlSettings _moveSettings;
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
 
     // AGCPlugins.pas:303
     public override void Dispose()
@@ -106,7 +106,8 @@ public class AIGroupWanderControl : AIGroupTask
                     {
                         if ((index & 0b0011) == 0b0011)
                         {
-                            field = settings.ProcessedMapFields[index];
+                            // The index is below the count, and the move control lists only fields.
+                            field = settings.ProcessedMapFields[index]!;
                             if (_moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel) != 16777215)
                             {
                                 fields.Add(new WanderField(field, MovePoints: _moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel)));
@@ -119,7 +120,8 @@ public class AIGroupWanderControl : AIGroupTask
                     index = settings.ProcessedMapFields.Count - 1;
                     for (; index >= 0; index -= 1)
                     {
-                        field = settings.ProcessedMapFields[index];
+                        // The index is below the count, and the move control lists only fields.
+                        field = settings.ProcessedMapFields[index]!;
                         if (_moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel) != 16777215)
                         {
                             fields.Add(new WanderField(field, MovePoints: _moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel)));

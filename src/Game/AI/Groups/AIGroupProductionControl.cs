@@ -1,6 +1,6 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Combat;
@@ -37,7 +37,8 @@ public class AIGroupProductionControl : AIGroupTask
         }
     }
 
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
 
     public AIGroupProductionControlMode Mode { get; set; }
     public bool Complete { get; private set; }
@@ -47,8 +48,13 @@ public class AIGroupProductionControl : AIGroupTask
     private int _goldUpkeep;
     private int _manaUpkeep;
 
-    public AIGroupUnitProductionList? Productions { get; private set; }
+    // The constructor makes it. Only a disposed control has none, and a reader that asks for that state reads the
+    // nullable twin.
+    [AllowNull]
+    public AIGroupUnitProductionList Productions { get => field!; private set; }
+    public AIGroupUnitProductionList? ProductionsOrNull => Productions;
 
+    // The constructor makes it, and only Dispose drops it, so the readers below read on.
     private AIGroupUnitProductionList? _producibleUnits;
     private readonly int[] _remainingStrengths = new int[10];
     private int _remainingStrength;
@@ -73,7 +79,8 @@ public class AIGroupProductionControl : AIGroupTask
     // AIGroup.pas:2447
     public override void Dispose()
     {
-        Productions?.Dispose();
+        // A task whose constructor threw is released half built, so this test is live.
+        ProductionsOrNull?.Dispose();
         Productions = null;
         _producibleUnits?.Dispose();
         _producibleUnits = null;
@@ -111,16 +118,16 @@ public class AIGroupProductionControl : AIGroupTask
                     while (!Complete && !finished)
                     {
                         UpdateProducibleUnits();
-                        if (_producibleUnits.Count != 0)
+                        if (_producibleUnits!.Count != 0)
                         {
                             int index = 0;
                             while (true)
                             {
-                                bool isNearBest = _producibleUnits.Count > index + 1;
+                                bool isNearBest = _producibleUnits!.Count > index + 1;
                                 if (isNearBest)
                                 {
-                                    AIGroupUnitProduction production = _producibleUnits.GetUnitProductions(index + 1);
-                                    AIGroupUnitProduction bestProduction = _producibleUnits.GetUnitProductions(0);
+                                    AIGroupUnitProduction production = _producibleUnits!.GetUnitProductions(index + 1);
+                                    AIGroupUnitProduction bestProduction = _producibleUnits!.GetUnitProductions(0);
                                     isNearBest = production.Priority > bestProduction.Priority - _priorityRange;
                                 }
 
@@ -133,7 +140,7 @@ public class AIGroupProductionControl : AIGroupTask
                             }
 
                             index = GetEngine().StrategicMap.Random(ProductionCandidateDrawCount(index));
-                            AddProduction(_producibleUnits.GetUnitProductions(index));
+                            AddProduction(_producibleUnits!.GetUnitProductions(index));
                             if (!_multiple)
                             {
                                 finished = true;
@@ -473,7 +480,7 @@ public class AIGroupProductionControl : AIGroupTask
                                         built.Research = false;
                                         built.ProductionTime = location.ProductionControl.UnitProductionTime(i);
                                     });
-                                RefCountedInitialization.HandOffAndRelease(production, handOff: () => _ = _producibleUnits.AddChild(production));
+                                RefCountedInitialization.HandOffAndRelease(production, handOff: () => _ = _producibleUnits!.AddChild(production));
                                 result = true;
                             }
                         }
@@ -509,7 +516,7 @@ public class AIGroupProductionControl : AIGroupTask
                                             built.Priority = (_movePointPriority * location.MovePoints) + priority + _researchPriority;
                                             built.Research = true;
                                         });
-                                    RefCountedInitialization.HandOffAndRelease(production, handOff: () => _ = _producibleUnits.AddChild(production));
+                                    RefCountedInitialization.HandOffAndRelease(production, handOff: () => _ = _producibleUnits!.AddChild(production));
                                     result = true;
                                 }
                             }
@@ -518,7 +525,7 @@ public class AIGroupProductionControl : AIGroupTask
                 }
             }
 
-            testUnit?.Dispose();
+            testUnit.Dispose();
         }
 
         return result;
@@ -530,7 +537,7 @@ public class AIGroupProductionControl : AIGroupTask
     // AIGroup.pas:2761
     public void UpdateProducibleUnits()
     {
-        _producibleUnits.Clear();
+        _producibleUnits!.Clear();
         for (int i = 0, last = _control.ProductionLocations.Count - 1; i <= last; i++)
         {
             if (ValidProductionLocation(_control.ProductionLocations.GetProductionLocation(i)))
@@ -539,7 +546,7 @@ public class AIGroupProductionControl : AIGroupTask
             }
         }
 
-        _producibleUnits.SortChildren<AIGroupUnitProduction>(CompareProducibleUnits);
+        _producibleUnits!.SortChildren<AIGroupUnitProduction>(CompareProducibleUnits);
     }
 
     private static int CompareProducibleUnits(AIGroupUnitProduction firstProduction, AIGroupUnitProduction secondProduction) => secondProduction.Priority - firstProduction.Priority;

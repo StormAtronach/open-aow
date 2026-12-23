@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -31,7 +30,8 @@ public class AIGroupTargetFinder : AIGroupTask
         }
     }
 
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
 
     public AIMoveTargetSelector Selector { get; }
     public AIGroupTargetFinderModes Mode { get; set; }
@@ -43,6 +43,7 @@ public class AIGroupTargetFinder : AIGroupTask
     // AIGroup.pas:1895
     public override void Dispose()
     {
+        // A task whose constructor threw is released half built, so this test is live.
         Selector?.Dispose();
         base.Dispose();
     }

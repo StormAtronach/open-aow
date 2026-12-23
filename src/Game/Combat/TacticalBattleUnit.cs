@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -53,7 +52,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
         void MakeBlood()
         {
             bool bloodAllowed = GetEnabled() || (allowRetiredBlood && IsDamageableDispelledSummon());
-            if (bloodAllowed && UnitHexSprite is not null && Troop.BloodType != BloodType.None)
+            if (bloodAllowed && UnitHexSpriteOrNull is not null && Troop.BloodType != BloodType.None)
             {
                 int hitPoints = HitPoints;
                 int bloodCount = damage >= hitPoints && (GetAbilityEnabled(AbilityId.Decay) || DeathMethod == TacticalBattleUnitDeathMethod.Explode)
@@ -91,7 +90,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
         int result = base.ExecuteDamage(damage);
         if (!GetEnabled())
         {
-            if (UnitHexSprite is not null)
+            if (UnitHexSpriteOrNull is not null)
             {
                 if (GetAbilityEnabled(AbilityId.Decay))
                 {
@@ -152,7 +151,8 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                         {
                             UnitGraphics = UnitHexSprite.UnitGraphicsResource
                         };
-                        ImageSequence? sequence = corpse.UnitGraphics.Sequences.ImageSequences[30];
+                        // The initializer above sets the graphics.
+                        ImageSequence? sequence = corpse.UnitGraphics!.Sequences.ImageSequences[30];
                         if (sequence is not null)
                         {
                             corpse.Frame = PresentationRandom.Draw(sequence.TotalSequenceFrames);
@@ -205,14 +205,14 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 int topHexY = UnitHexSprite.HexY;
                 Rect changedRectangle = new(UnitHexSprite.HexX, topHexY, rightHexX + 1, bottomHexY + 1);
                 GetEngine().CombatMap.UnitSelection.RemoveMoveObject(UnitHexSprite);
-                UnitHexSprite?.Dispose();
+                UnitHexSpriteOrNull?.Dispose();
                 UnitHexSprite = null;
                 GetEngine().CombatMap.TriggerMapChangedEvent(changedRectangle, L: 0);
             }
         }
         else
         {
-            if (UnitHexSprite is not null)
+            if (UnitHexSpriteOrNull is not null)
             {
                 int unitGraphicsResourceIndex = Troop.UnitGraphicsResourceIndex;
                 UnitHexSprite.SetUnitGraphicsResourceIndex(unitGraphicsResourceIndex);
@@ -351,7 +351,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     result = true;
                 }
 
-                newPath?.Dispose();
+                newPath.Dispose();
             }
         }
 

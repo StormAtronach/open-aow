@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -110,8 +109,9 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
                 Reaction = DiplomaticActionReaction.Ignore;
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 EventLog? log = strategicMap.Players.GetPlayers(Target).EventLogbook.FindId(EventLogId);
+                // The assertion proves the log for the lines below.
                 Assert(log is DiplomaticActionEventLog, message: "", file: "Diplomacy.pas", line: 697);
-                strategicMap.Players.GetPlayers(Source).EventLogbook.AddEvent(log);
+                strategicMap.Players.GetPlayers(Source).EventLogbook.AddEvent(log!);
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                 Player? sourcePlayer = engineStrategicMap.Players.GetPlayers(Source);
                 engineStrategicMap.Players.GetPlayers(Source).SetGems(sourcePlayer.Gems + EscrowGold);
@@ -173,7 +173,8 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         engineStrategicMap.Players.GetPlayers(Source).MagicControl.SetMana(sourcePlayerForMana.MagicControl.Mana + EscrowMana);
         EscrowMana = 0;
         RetrieveDefaultMessage(Source, target: PlayerIdExtensions.ToOriginal(Target), other: OtherPlayer, Reaction);
-        DiplomaticActionEventLog log = GetEngine().StrategicMap.Players.GetPlayers(Target).EventLogbook.FindId<DiplomaticActionEventLog>(EventLogId);
+        // As in the original the log is read without a test. The target answers from the log that holds the proposal.
+        DiplomaticActionEventLog log = GetEngine().StrategicMap.Players.GetPlayers(Target).EventLogbook.FindId<DiplomaticActionEventLog>(EventLogId)!;
         log.SetDiplomaticAction(this);
         GetEngine().StrategicMap.Players.GetPlayers(Source).EventLogbook.AddEvent(log);
     }
@@ -242,7 +243,8 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         if (CanSend(ref errorText) && !GetEngine().StrategicMap.Players.GetPlayers(Source).GetBusy())
         {
             Day = GetEngine().StrategicMap.Day;
-            TokenControl tokenEventControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenEventControl = null!;
             DiplomaticActionTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new DiplomaticActionTokenEvent(null),
                 initialize: built =>
@@ -269,7 +271,8 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     {
         if (CanAccept(errorText) && !GetEngine().StrategicMap.Players.GetPlayers(Target).GetBusy())
         {
-            TokenControl tokenEventControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenEventControl = null!;
             DiplomaticActionTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new DiplomaticActionTokenEvent(null),
                 initialize: built =>
@@ -296,7 +299,8 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     {
         if (CanReject(errorText) && !GetEngine().StrategicMap.Players.GetPlayers(Target).GetBusy())
         {
-            TokenControl tokenEventControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenEventControl = null!;
             DiplomaticActionTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new DiplomaticActionTokenEvent(null),
                 initialize: built =>
@@ -348,7 +352,7 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
         }
     }
 
-    private static void RetrieveDefaultDiplomaticActionMessage(PlayerId? source, PlayerId? target, int otherPlayerNumber, DiplomaticProposal proposal, DiplomaticActionReaction reaction, DelphiStringCollection text, GameEngine? engine)
+    private static void RetrieveDefaultDiplomaticActionMessage(PlayerId? source, PlayerId? target, int otherPlayerNumber, DiplomaticProposal proposal, DiplomaticActionReaction reaction, DelphiStringCollection text, GameEngine engine)
     {
         text.Clear();
         TextControl textControl = engine.GamePack.TextControl;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -24,12 +23,14 @@ public sealed partial class CombatPredictorUnit : IDisposable
     public Troop? Troop { get; private set; }
     public int CpuId { get; set; }
 
-    private CombatPredictor _predictor;
+    // Setup sets it right after construction.
+    private CombatPredictor _predictor = null!;
 
     public int InitialHitPoints { get; private set; }
     public int Side { get; private set; }
 
-    private CombatPredictorSide _opponents;
+    // Setup sets it right after construction.
+    private CombatPredictorSide _opponents = null!;
 
     public int Enabled { get; set; }
     public int BehindWall { get; set; }
@@ -139,7 +140,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
         }
 
         int combatValue;
-        CombatPredictorUnit? opponent;
+        CombatPredictorUnit opponent;
         if (Targets.Count != 0)
         {
             for (int i = _opponents.Count - 1; i >= 0; i--)
@@ -177,7 +178,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
                 _predictor.Work += 1;
-                opponent = _opponents.List[i];
+                opponent = _opponents.List[i]!;
                 if (opponent.Troop is null || opponent.Troop.IsDisposed)
                 {
                     Debug.Assert(opponent.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateTargets.");
@@ -241,13 +242,13 @@ public sealed partial class CombatPredictorUnit : IDisposable
         }
 
         int combatValue;
-        CombatPredictorUnit? opponent;
+        CombatPredictorUnit opponent;
         int mode;
         if (WallTargets.Count != 0)
         {
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
-                opponent = _opponents.List[i];
+                opponent = _opponents.List[i]!;
                 if (opponent.Troop is null || opponent.Troop.IsDisposed)
                 {
                     Debug.Assert(opponent.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
@@ -282,7 +283,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
             WallCombatValue = 0;
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
-                opponent = _opponents.List[i];
+                opponent = _opponents.List[i]!;
                 if (opponent.Troop is null || opponent.Troop.IsDisposed)
                 {
                     Debug.Assert(opponent.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
@@ -349,7 +350,8 @@ public sealed partial class CombatPredictorUnit : IDisposable
                 }
 
                 RoundTargets.Clear();
-                RoundTargets.AddRange(WallTargets);
+                // Setup marks the targets invalid, so the first round made the list.
+                RoundTargets.AddRange(WallTargets!);
             }
             else
             {
@@ -359,7 +361,8 @@ public sealed partial class CombatPredictorUnit : IDisposable
                 }
 
                 RoundTargets.Clear();
-                RoundTargets.AddRange(Targets);
+                // Setup marks the targets invalid, so the first round made the list.
+                RoundTargets.AddRange(Targets!);
             }
 
             for (int i = RoundTargets.Count - 1; i >= 0; i--)

@@ -123,8 +123,8 @@ public sealed class UncheckedBoundTests
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable mapScope = EngineFixture.UseMap(map);
         map.LockExecuteEventLog();
-        MessageEventLog message = new(null!, holder: EngineFixture.Engine);
-        PasswordEventLog password = new(null!, holder: EngineFixture.Engine);
+        MessageEventLog message = new(null, holder: EngineFixture.Engine);
+        PasswordEventLog password = new(null, holder: EngineFixture.Engine);
         MessageEventLog? seenMessage = null;
         PasswordEventLog? seenPassword = null;
         map.TriggerTypedExecuteEventLog(message, immediate: false, done: stored => seenMessage = stored);

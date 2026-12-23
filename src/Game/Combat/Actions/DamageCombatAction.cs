@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -34,8 +33,9 @@ public class DamageCombatAction(CustomNode? owner) : SingleTargetCombatAction(ow
     // Combat2.pas:817
     protected override void ExecuteCore(Battle combat)
     {
-        CombatObject source = combat.CombatData.FindId(SourceId);
-        CombatObject target = combat.CombatData.FindId(TargetId);
+        // The action names two objects of the battle, which keeps its objects until it ends.
+        CombatObject source = combat.CombatData.FindId(SourceId)!;
+        CombatObject target = combat.CombatData.FindId(TargetId)!;
         if (Damage != 0)
         {
             DamageDone = source.DoDamage(target, Damage).TruncateToByte();
@@ -55,7 +55,8 @@ public class DamageCombatAction(CustomNode? owner) : SingleTargetCombatAction(ow
         if (hitFrame == viewer.Time)
         {
             Execute(viewer.Combat);
-            CombatObject target = viewer.Combat.CombatData.FindId(TargetId);
+            // The action names an object of the battle, which keeps its objects until it ends.
+            CombatObject target = viewer.Combat.CombatData.FindId(TargetId)!;
             if (DamageDone != 0)
             {
                 if (!target.Status.Contains(CombatObjectStatuses.Destroyed))

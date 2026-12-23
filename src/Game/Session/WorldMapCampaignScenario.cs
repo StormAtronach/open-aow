@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWVideoDlg.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -38,8 +37,8 @@ public sealed class WorldMapCampaignScenario : CampaignScenario
     // AoWVideoDlg.pas:295
     public override void Dispose()
     {
-        IntroPages?.Dispose();
-        OutroPages?.Dispose();
+        IntroPages.Dispose();
+        OutroPages.Dispose();
         base.Dispose();
     }
 

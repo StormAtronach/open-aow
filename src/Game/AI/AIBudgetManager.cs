@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -27,7 +27,8 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
         _manaReserveFactor = (float)0.5;
     }
 
-    public Player Player { get; init; }
+    // The player sets itself in the initializer.
+    public Player Player { get; init; } = null!;
     public AIBudgetList Budgets { get; }
 
     private readonly float _goldIncomeFactor;
@@ -42,12 +43,16 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
     public int Gold { get; set; }
     public int Mana { get; set; }
 
-    public AIBudget DefaultBudget { get; private set; }
+    // The notice that attaches the engine finds or makes it for every player that is not human. A human player has
+    // none, and a reader that asks for that state reads the nullable twin.
+    [AllowNull]
+    public AIBudget DefaultBudget { get => field!; private set; }
+    public AIBudget? DefaultBudgetOrNull => DefaultBudget;
 
     // AI.pas:1722
     public override void Dispose()
     {
-        Budgets?.Dispose();
+        Budgets.Dispose();
         base.Dispose();
     }
 
@@ -71,7 +76,7 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
         if (Player.PlayerType != PlayerType.Human)
         {
             DefaultBudget = Budgets.FindChild<AIBudget>(AISavingsBudget.ClassId);
-            if (DefaultBudget is null && ConstructsMissingSavingsBudget(engine))
+            if (DefaultBudgetOrNull is null && ConstructsMissingSavingsBudget(engine))
             {
                 DefaultBudget = new AISavingsBudget(null) { Holder = CreationHolder() };
                 DefaultBudget.SetOwner(Budgets);

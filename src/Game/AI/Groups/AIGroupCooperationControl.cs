@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -31,7 +30,8 @@ public class AIGroupCooperationControl : AIGroupTask
 
     public bool Complete { get; private set; }
 
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
 
     public AIRecruitmentGroupList Groups { get; }
     public CooperationMode Mode { get; set; }
@@ -51,6 +51,7 @@ public class AIGroupCooperationControl : AIGroupTask
     // AIGroup.pas:2845
     public override void Dispose()
     {
+        // A task whose constructor threw is released half built, so this test is live.
         Groups?.Dispose();
         base.Dispose();
     }
@@ -211,7 +212,8 @@ public class AIGroupCooperationControl : AIGroupTask
     {
         MapCoordinate[] locationCell = new MapCoordinate[1];
         ref MapCoordinate location = ref locationCell[0];
-        if (group.Group.TransporterId == -1 && ((group.Group.TargetLocation == _target.Location && group.Group.TargetType == AIGroupTargetStatus.Setup) || group.Group.TargetType is AIGroupTargetStatus.None or AIGroupTargetStatus.Idle) && group.Group.CooperateWithGroup(_control.Group, _target))
+        // Setup gave the control its target.
+        if (group.Group.TransporterId == -1 && ((group.Group.TargetLocation == _target!.Location && group.Group.TargetType == AIGroupTargetStatus.Setup) || group.Group.TargetType is AIGroupTargetStatus.None or AIGroupTargetStatus.Idle) && group.Group.CooperateWithGroup(_control.Group, _target))
         {
             if (group.PathStrength != 0)
             {
@@ -262,8 +264,9 @@ public class AIGroupCooperationControl : AIGroupTask
     {
         for (int i = Groups.Count - 1; i >= 0; i--)
         {
-            AIGroup? group = Groups.GetRecruitmentGroups(i).Group;
-            Troop? leader = group.TargetType == AIGroupTargetStatus.Setup && _target.MovePoints > group.TargetMovePoints
+            // Setup gave the control its target.
+            AIGroup group = Groups.GetRecruitmentGroups(i).Group;
+            Troop? leader = group.TargetType == AIGroupTargetStatus.Setup && _target!.MovePoints > group.TargetMovePoints
                 ? group.Leader
                 : _control.Group.Leader;
 
@@ -286,13 +289,13 @@ public class AIGroupCooperationControl : AIGroupTask
         info.EnemyRelations = DiplomaticRelations.None;
         info.Units = units;
         info.Requests |= BattleFieldInfoRequests.IgnorePassiveIndependents;
-        StrategicMap.Current.RetrieveBattleFieldInfo(location.X, location.Y, location.MapLevel, radius: friendlyRadius, ref info);
+        StrategicMap.Current!.RetrieveBattleFieldInfo(location.X, location.Y, location.MapLevel, radius: friendlyRadius, ref info);
         int friendlyStrength = info.FriendlyStrength;
         BattleFieldInfo.SetupBattleFieldInfo(out info, player, relation, requests: BattleFieldInfoRequests.None, damageTypes);
         info.FriendlyRelations = DiplomaticRelations.None;
         info.Units = units;
         info.Requests |= BattleFieldInfoRequests.IgnorePassiveIndependents;
-        StrategicMap.Current.RetrieveBattleFieldInfo(location.X, location.Y, location.MapLevel, radius: enemyRadius, ref info);
+        StrategicMap.Current!.RetrieveBattleFieldInfo(location.X, location.Y, location.MapLevel, radius: enemyRadius, ref info);
         int strength = info.Strength;
         return friendlyStrength - strength;
     }

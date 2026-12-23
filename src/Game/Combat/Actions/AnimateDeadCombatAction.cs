@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -22,8 +21,9 @@ public class AnimateDeadCombatAction(CustomNode? owner) : ExclusiveCombatSpellCo
         base.ExecuteCore(combat);
         if (Succeeded)
         {
-            CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
+            // The action names two objects of the battle, which keeps its objects until it ends.
+            CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId)!;
+            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
             Unit newUnit = new(null) { Holder = CreationHolder() };
             newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(201));
             newUnit.SetPlayer(source.Troop.Player);
