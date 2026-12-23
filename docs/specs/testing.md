@@ -537,8 +537,17 @@ independent player to CPU type 1 and sets the play mode to turn based. The seed 
 123456789. Mountain Clash already stores turn based play. Its two playing seats are human
 in the file, and the host changes those seats to CPU type 1. Those settings are what the
 prepared `small` input stores on this map. The sweep then casts every registered spell
-through the player path. The test skips when the installed game is absent, and it skips
-when that scenario is absent. Each skip names its own reason. An engine load of the
+through the player path. A world spell uses the cast and the target click. A combat spell
+uses the ranged token a target click queues. The host advances that effect with the
+combat map frame and, for an effect that reports done from its draw, with that draw,
+until the effect reports done. Each combat spell has its own battle. The host closes
+that battle before the next spell, and the next spell opens another. A spell that rolls
+is cast again in a fresh battle, at most eight times, until an effect is seen. The host
+prepares terrain, razes a city and moves armies inside synchronized play, so a run logs
+no invalid random use.
+The test skips when the installed game is
+absent, and it skips when that scenario is absent. Each skip names its own reason. An
+engine load of the
 scenario also skips when the shipped manifest is incomplete. The sweep does not read
 `AOW_ORACLE_ROOT`.
 

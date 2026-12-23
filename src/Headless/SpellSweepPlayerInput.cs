@@ -1,13 +1,14 @@
 using Aow.Game;
 using Aow.Game.Combat;
-using Aow.Game.Combat.Actions;
+using Aow.Game.Draw;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
-using static Aow.Rtl.DelphiRandom;
+using Aow.Game.World.Movement;
+using Aow.Rtl;
 
 namespace Aow.Headless;
 
@@ -47,7 +48,11 @@ internal sealed class SpellSweepPlayerInput : IPlayerInput
         }
     }
 
-    // The 46 combat spells go through this direct action and not through the ranged token CombatAbilityRangedTokenEvent.
+    // A target click calls AbilityRangedTacticalBattle. That call builds CombatAbilityRangedTokenEvent and queues it.
+    // The token starts the effect and builds the combat action when the effect reports Done.
+    // SelectSpell queues ScreenNESW, SacredWrath, Tremors, HighPrayer and ShockWave at hex 0, 0 with no further click.
+    // Dispel Magic draws StrategicMap.Random inside that token. Execution holds Synchronized, so the draw copies DefendersSeed.
+    // Outside a token the same call returns 0 and logs the invalid use. This method does not draw it.
     public void ChooseCombatSpellTarget(CombatSpellCaster caster)
     {
         try
@@ -77,69 +82,50 @@ internal sealed class SpellSweepPlayerInput : IPlayerInput
             }
 
             CombatUnit? sourceUnit = FindCombatUnit(battle, troop: source);
-            if (sourceUnit is null)
+            if (sourceUnit is not TacticalBattleUnit casterUnit || casterUnit.UnitHexSprite is not TacticalBattleUnitHexSprite casterSprite)
             {
-                LastRefusal = "the caster has no combat unit";
+                LastRefusal = "the caster has no combat hex";
                 return;
             }
 
-            CombatObject? target = FindTarget(battle, source: sourceUnit, spell: spell);
-            if (target is null)
+            int targetX = 0;
+            int targetY = 0;
+            // SelectSpell fires these five at hex 0, 0 and does not wait for a target click.
+            // Ooze is a click on open ground. Every other combat spell clicks a living unit or a corpse.
+            if (!FieldCast(spell))
             {
-                LastRefusal = spell is AnimateDead or RecallSpirit
-                    ? "the fixture battle has no corpse"
-                    : "no combat object passed the spell target check";
-                return;
-            }
-
-            // ExecuteDamageRole returns the full damage when Random(20) is 18 or 19. Seed 29 is that roll.
-            // HitRole hits when Random(100) is under the clamped chance. Seed 0 draws 0, and 0 is under that chance.
-            // Mind Decay, Slow, Entangle and Terror use HitRole. The draw is forced here, so it does not follow earlier casts.
-            // Dispel Magic draws StrategicMap.Random inside Generate. That call copies DefendersSeed onto RandSeed.
-            // Seed 0 draws 0, and a dispel chance is at least 10, so the enchantment comes off.
-            // Both seeds are put back before the action runs, so later casts keep the game's stream.
-            // A missed roll writes no hit points, and the digest then reads the cast as a spell that changed nothing.
-            // The restore sits in finally, so a throw inside CreateCombatAction puts both saved seeds back too.
-            CombatAction? action;
-            int savedSeed = RandSeed;
-            int savedDefendersSeed = map.DefendersSeed;
-            try
-            {
-                if (spell is Terror or MindDecay or Slow or Entangle)
+                if (spell.SpellId == SpellId.Ooze)
                 {
-                    RandSeed = 0;
+                    if (!TryOpenGround(map, originX: casterSprite.HexX, originY: casterSprite.HexY, hexX: out targetX, hexY: out targetY))
+                    {
+                        LastRefusal = "Ooze has no open hex";
+                        return;
+                    }
                 }
-                else if (UsesDamageRoll(spell))
+                else
                 {
-                    RandSeed = 29;
+                    CombatObject? target = FindTarget(battle, source: sourceUnit, spell: spell);
+                    if (target is null)
+                    {
+                        LastRefusal = spell is AnimateDead or RecallSpirit
+                            ? "the fixture battle has no corpse"
+                            : "no combat object passed the spell target check";
+                        return;
+                    }
+
+                    if (!TryTargetHex(map, target: target, hexX: out targetX, hexY: out targetY))
+                    {
+                        LastRefusal = "the combat target has no hex";
+                        return;
+                    }
                 }
-
-                if (spell is DispelMagic)
-                {
-                    map.DefendersSeed = 0;
-                }
-
-                action = spell.CreateCombatAction(sourceUnit, target: target, chargeMana: true);
-            }
-            finally
-            {
-                RandSeed = savedSeed;
-                map.DefendersSeed = savedDefendersSeed;
             }
 
-            if (action is null)
+            casterSprite.SelectedAbility = AbilityIdExtensions.ToOriginal(AbilityId.SpellCasting);
+            casterSprite.SelectedSpell = spell.SpellId.Value;
+            if (!casterSprite.AbilityRangedTacticalBattle(targetX.TruncateToUInt16(), targetY.TruncateToUInt16()))
             {
-                LastRefusal = "the spell builds no combat action";
-                return;
-            }
-
-            try
-            {
-                battle.ExecuteCombatAction(action);
-            }
-            finally
-            {
-                _ = action.Release();
+                LastRefusal = "the ranged token was not queued";
             }
         }
         finally
@@ -233,9 +219,122 @@ internal sealed class SpellSweepPlayerInput : IPlayerInput
         return null;
     }
 
-    // A damage roll is Random(20) inside ExecuteDamageRole. These spells resolve a hit chance or no roll at all.
-    private static bool UsesDamageRoll(Spell spell)
-        => spell is CombatSpell and not (Slow or Entangle or MindDecay or Terror or HighPrayer or AnimateDead or RecallSpirit);
+    // A living unit still has its sprite. A destroyed unit keeps the hex on the corpse sprite.
+    private static bool TryTargetHex(StrategicMap map, CombatObject target, out int hexX, out int hexY)
+    {
+        if (target is TacticalBattleUnit unit && unit.UnitHexSprite is { } sprite)
+        {
+            hexX = sprite.HexX;
+            hexY = sprite.HexY;
+            return true;
+        }
+
+        hexX = 0;
+        hexY = 0;
+        if (target is not TacticalBattleUnit corpseUnit || map.CombatMap is not CombatMap combatMap)
+        {
+            return false;
+        }
+
+        if (combatMap.MapContainer is not MapContainer container || container.LevelCount == 0)
+        {
+            return false;
+        }
+
+        MapLevel level = container.GetMapLevel(0);
+        for (int y = 0; y < level.Height; y++)
+        {
+            for (int x = 0; x < level.Width; x++)
+            {
+                if (level.GetField(x, y: y).FindOwnedChild(TacticalBattleCorpseHexSprite.ClassId) is TacticalBattleCorpseHexSprite corpse
+                    && ReferenceEquals(corpse.Unit, corpseUnit))
+                {
+                    hexX = corpse.HexX;
+                    hexY = corpse.HexY;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // The click prefers a hex where Ooze can leave a sprite. A corpse hex is not open ground. Any other free hex is the fallback.
+    private static bool TryOpenGround(StrategicMap map, int originX, int originY, out int hexX, out int hexY)
+    {
+        hexX = originX;
+        hexY = originY;
+        if (map.CombatMap is not CombatMap combatMap || combatMap.MapContainer is not MapContainer container || container.LevelCount == 0)
+        {
+            return false;
+        }
+
+        MapLevel level = container.GetMapLevel(0);
+        int fallbackX = 0;
+        int fallbackY = 0;
+        bool fallback = false;
+        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, originX, originY, radius: 0);
+        while (walk.Radius <= 3)
+        {
+            if (walk.HexNumber != 0
+                && walk.X >= 0 && walk.Y >= 0
+                && walk.X < level.Width && walk.Y < level.Height
+                && level.GetField(walk.X, y: walk.Y).FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null
+                && level.GetField(walk.X, y: walk.Y).FindOwnedChild(TacticalBattleCorpseHexSprite.ClassId) is null)
+            {
+                if (!fallback)
+                {
+                    fallbackX = walk.X;
+                    fallbackY = walk.Y;
+                    fallback = true;
+                }
+
+                if (AcceptsOoze(level.GetField(walk.X, y: walk.Y)))
+                {
+                    hexX = walk.X;
+                    hexY = walk.Y;
+                    return true;
+                }
+            }
+
+            HexNumberWalkData.WalkToNextHexNumber(ref walk);
+        }
+
+        if (!fallback)
+        {
+            return false;
+        }
+
+        hexX = fallbackX;
+        hexY = fallbackY;
+        return true;
+    }
+
+    // CombatAbilityRangedTokenEvent places Ooze on the end hex unless the field is one of these.
+    private static bool AcceptsOoze(MapField field)
+    {
+        sbyte terrain = field.TerrainNumber;
+        OverlayType? overlay = field.OverlayType;
+        return terrain != TerrainType.Water.ToOriginal()
+            && terrain != TerrainType.UndergroundWater.ToOriginal()
+            && overlay != OverlayType.Hill
+            && overlay != OverlayType.Ooze
+            && overlay != OverlayType.Obstacle
+            && terrain != TerrainType.Lava.ToOriginal()
+            && terrain != TerrainType.Border.ToOriginal()
+            && terrain != TerrainType.Earth.ToOriginal();
+    }
+
+    // SelectSpell fires these effect types at hex 0, 0. Every other combat spell waits for the target click.
+    private static bool FieldCast(Spell spell)
+    {
+        BattleEffectType effectType = TacticalTables.SpellTypes[spell.SpellId.Value];
+        return effectType is BattleEffectType.ScreenNESW
+            or BattleEffectType.SacredWrath
+            or BattleEffectType.Tremors
+            or BattleEffectType.HighPrayer
+            or BattleEffectType.ShockWave;
+    }
 
     // Range, wall and enabled follow the spell's combat info. A corpse spell asks for a destroyed unit.
     // A unit comes ahead of a wall. Tremors and Terror have no range limit, and the first object is often a wall.

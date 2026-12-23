@@ -227,7 +227,7 @@ internal static class Program
                 }
             }
             Startup.InitializeAll();
-            GameEngine engine = Startup.CreateEngine(request.SpellSweep ? new SpellSweepPlayerInput() : new HeadlessPlayerInput());
+            GameEngine engine = Startup.CreateEngine(request.SpellSweep || request.TerrorCheck ? new SpellSweepPlayerInput() : new HeadlessPlayerInput());
             NullSoundSystem.Install();
             CombatClasses.Register(engine);
             // FormCreate loads the release set before any campaign or map load. The transfer list
@@ -789,7 +789,7 @@ internal static class Program
                 }
 
                 HostLog.Information(logger, text: "activating map");
-                if (request.SpellSweep)
+                if (request.SpellSweep || request.TerrorCheck)
                 {
                     // Every player past seat 0 becomes CPU type 1. Play becomes turn based when it is not already. NewDay on the
                     // first day copies RandSeed into InitialRandomSeed and DefendersSeed.
@@ -821,7 +821,13 @@ internal static class Program
                 HostLog.Information(logger, text: "map activated");
                 CheckTodos();
                 // The spell sweep casts on the loaded map and stops. It writes no day save and plays no turn.
-                if (request.SpellSweep)
+                if (request.TerrorCheck)
+                {
+                    HeadlessHooks.SuppressAI = true;
+                    SpellSweep.RunTerror(map);
+                    complete = true;
+                }
+                else if (request.SpellSweep)
                 {
                     HeadlessHooks.SuppressAI = true;
                     SpellSweep.Run(map, fromIndex: request.SpellFrom);

@@ -4,11 +4,12 @@ using Aow.Game.Session;
 
 namespace Aow.Headless;
 
-// The input of the headless host. A directed cast stays accepted, no dialog opens and the
-// handed caster is released, as a raise with no subscriber behaved before the input existed.
+// The input of the headless host. A directed cast stays accepted and no dialog opens.
+// A combat spell uses the ranged token. Any other handed caster is released.
 public sealed class HeadlessPlayerInput : IPlayerInput
 {
     public void ChooseSpellTargets(SpellCaster caster) => _ = caster.Release();
 
-    public void ChooseCombatSpellTarget(CombatSpellCaster caster) => _ = caster.Release();
+    public void ChooseCombatSpellTarget(CombatSpellCaster caster)
+        => new SpellSweepPlayerInput().ChooseCombatSpellTarget(caster);
 }

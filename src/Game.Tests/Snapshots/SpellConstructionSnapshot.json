@@ -356,8 +356,8 @@
         "EngineObject.ConstructionHolder": null,
         "EngineObject._owner": "$owner",
         "TacticalBattleTerrorCombatAction.ManaCost": 0,
+        "TacticalBattleTerrorCombatAction.Succeeded": false,
         "TacticalBattleTerrorCombatAction._sourceId": 0,
-        "TacticalBattleTerrorCombatAction._succeeded": false,
         "TacticalBattleTerrorCombatAction._targetId": 0
       }
     },
@@ -369,8 +369,8 @@
         "EngineObject.ConstructionHolder": null,
         "EngineObject._owner": "$owner",
         "TacticalBattleTerrorCombatAction.ManaCost": 0,
+        "TacticalBattleTerrorCombatAction.Succeeded": false,
         "TacticalBattleTerrorCombatAction._sourceId": 0,
-        "TacticalBattleTerrorCombatAction._succeeded": false,
         "TacticalBattleTerrorCombatAction._targetId": 0
       }
     }

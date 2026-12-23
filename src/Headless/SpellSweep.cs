@@ -27,7 +27,7 @@ namespace Aow.Headless;
 
 // Casts every registered spell through the path a player uses. A hang stays inside this process.
 // The supervising test kills the held process when a cast passes the time limit.
-internal static class SpellSweep
+internal static partial class SpellSweep
 {
     // Spell Casting V stores 50 points. Air Mastery costs 720 and a doubled cost is 1_440, which is 29 caster turns at that rate.
     private const int ChannelTurnCap = 40;
@@ -76,6 +76,7 @@ internal static class SpellSweep
 
     public static void Run(StrategicMap map, int fromIndex)
     {
+        s_casterHome = MapCoordinate.None;
         // The host's gameplay flag is already true here. This watch still has to span the whole run,
         // because the per-cast watch starts later and ends before the battle closes.
         // Both watches share the gate, so the handoff and a handler cannot pass each other.
@@ -173,8 +174,6 @@ internal static class SpellSweep
                 }
             }
 
-            // One tactical battle stays open for the section. Closing it detaches the caster's army, so a fresh battle per spell does not.
-            CloseBattle(map);
             FinishRun(runWatch);
         }
         finally
@@ -302,24 +301,88 @@ internal static class SpellSweep
         FinishCast(map, hero: hero, entry: entry, watch: watch, castWatch: castWatch, before: before, manaBefore: manaBefore, cost: cost);
     }
 
+    // Each combat spell opens its own battle, casts, compares and closes. A roll that leaves the map
+    // unchanged opens another battle with the next seed. Eight tries is the cap.
     private static void CastBattle(StrategicMap map, Player player, Hero hero, CastEntry entry, SpellSweepPlayerInput input, int mana, Stopwatch watch, CastWatch castWatch)
     {
         input.LastRefusal = null;
+        MapCoordinate home = CasterHome(hero);
+        int rollCap = CanMiss(entry.Spell) ? CombatRollCap : 1;
+        for (int attempt = 1; attempt <= rollCap; attempt++)
+        {
+            bool armed = false;
+            int savedRand = 0;
+            int savedDefenders = 0;
+            bool again = false;
+            try
+            {
+                again = CastOneBattle(map, player: player, hero: hero, entry: entry, input: input, mana: mana, watch: watch, castWatch: castWatch, home: home, attempt: attempt, rollCap: rollCap, savedRand: ref savedRand, savedDefenders: ref savedDefenders, armed: ref armed);
+            }
+            finally
+            {
+                CloseBattle(map);
+                if (armed)
+                {
+                    ApplyCombatRollSeed(map, seed: savedRand);
+                    map.DefendersSeed = savedDefenders;
+                }
+            }
+
+            if (!again)
+            {
+                return;
+            }
+        }
+    }
+
+    private static bool CastOneBattle(StrategicMap map, Player player, Hero hero, CastEntry entry, SpellSweepPlayerInput input, int mana, Stopwatch watch, CastWatch castWatch, MapCoordinate home, int attempt, int rollCap, ref int savedRand, ref int savedDefenders, ref bool armed)
+    {
         PrepareCast(map, player: player, hero: hero);
         Refill(player, hero: hero, mana: mana);
         // Earth Mastery and the other sphere masteries stay in place. Their doubling is what pushes a 44-point spell past the 50 points Spell Casting V can pay in one combat cast.
         ReleaseSphereDoubling(map);
         CoverCost(hero);
         SustainCaster(hero, spell: entry.Spell);
+        // Leftover tokens from the previous battle are drained while no battle is open.
+        // Draining them after the next battle starts removes that battle.
+        if (!Tokens(map).PlayerReady(player.PlayerIndex))
+        {
+            Drain(map, player: player);
+        }
+
+        string? army = EnsureCasterArmy(map, hero: hero, home: home, player: player.PlayerIndex);
+        if (army is not null)
+        {
+            FinishRefused(map, hero: hero, entry: entry, watch: watch, castWatch: castWatch, reason: army, cost: hero.CastingMana(entry.Spell));
+            return false;
+        }
+
+        // The enemy leader stays out of the fight, and both seats keep an army outside it.
+        // A battle that kills the leader, or a seat's only army, ends the scenario.
+        KeepCasterInPlay(map, hero: hero);
+        KeepEnemyInPlay(map, hero: hero);
         Battle? battle = TryOpenBattle(map, hero: hero, reason: out string? battleReason);
         if (battle is null || FindCasterUnit(battle, hero: hero) is null)
         {
             FinishRefused(map, hero: hero, entry: entry, watch: watch, castWatch: castWatch, reason: battleReason ?? "the caster has no combat unit", cost: hero.CastingMana(entry.Spell));
-            return;
+            return false;
         }
 
         PrepareBattleSubject(map, battle: battle, hero: hero, spell: entry.Spell);
-        DrawEnemiesClose(map, battle: battle, hero: hero, heal: entry.Spell is not (AnimateDead or RecallSpirit));
+        EnsureLivingStrikeTarget(map, battle: battle, hero: hero);
+        bool corpseSpell = entry.Spell is AnimateDead or RecallSpirit;
+        // The corpse falls on the hex the living enemy already occupies. A later move treats that hex as empty.
+        DrawEnemiesClose(map, battle: battle, hero: hero, heal: !corpseSpell);
+        if (corpseSpell)
+        {
+            string? corpseReason = EnsureCorpse(map, battle: battle, hero: hero);
+            if (corpseReason is not null)
+            {
+                FinishRefused(map, hero: hero, entry: entry, watch: watch, castWatch: castWatch, reason: corpseReason, cost: hero.CastingMana(entry.Spell));
+                return false;
+            }
+        }
+
         // UpdateEnchanted writes the enchanted bit from the type-4 abilities still on the troop.
         // A later Changed call writes that same bit, so a cast that adds no ability leaves status alone.
         // Haste comes off a friend first, because a friend that already has it is not a valid target.
@@ -329,10 +392,20 @@ internal static class SpellSweep
         }
 
         ClearCombatEnchantedBit(battle);
+        // Normalize and the battle setup run after the first health refill. This one is the health the blow sees.
+        SustainCaster(hero, spell: entry.Spell);
 
         // Blood on the combat map draws from the presentation seed. Earlier pictures move that seed.
         // Each cast starts it at 0, so the blood this spell places does not follow earlier casts.
         PresentationRandom.Restart();
+        if (attempt > 1)
+        {
+            savedRand = DelphiRandom.RandSeed;
+            savedDefenders = map.DefendersSeed;
+            armed = true;
+            ApplyCombatRollSeed(map, seed: HostRequest.ShippedSeed + attempt);
+        }
+
         int cost = hero.CastingMana(entry.Spell);
         EffectDigest before = Digest(map);
         int manaBefore = ManaTotal(map);
@@ -341,21 +414,127 @@ internal static class SpellSweep
         if (!accepted)
         {
             FinishRefused(map, hero: hero, entry: entry, watch: watch, castWatch: castWatch, reason: DescribeRefusal(hero, player: player, spell: entry.Spell, reason: reason), cost: cost);
-            return;
+            return false;
         }
 
         if (input.LastRefusal is string refusal)
         {
             FinishRefused(map, hero: hero, entry: entry, watch: watch, castWatch: castWatch, reason: refusal, cost: cost);
-            return;
+            return false;
         }
 
         if (!Tokens(map).PlayerReady(player.PlayerIndex))
         {
-            Drain(map, player: player);
+            // The token stays Retry until the battle effect reports Done. CombatMap.NewFrame is the clock that effect uses.
+            Drain(map, player: player, advanceCombatClock: true, clockSpell: entry.Spell);
         }
 
-        FinishCast(map, hero: hero, entry: entry, watch: watch, castWatch: castWatch, before: before, manaBefore: manaBefore, cost: cost);
+        EffectDigest after = Digest(map);
+        bool missed = Promised(entry.Spell, tactical: entry.Tactical) && after.Equals(before);
+        if (missed && attempt < rollCap)
+        {
+            return true;
+        }
+
+        FinishCast(map, hero: hero, entry: entry, watch: watch, castWatch: castWatch, before: before, manaBefore: manaBefore, cost: cost, tries: attempt);
+        return false;
+    }
+
+    // The last live hex of the caster. A death clears the location, and the next battle places the caster on this hex.
+    private static MapCoordinate s_casterHome = MapCoordinate.None;
+
+    private static MapCoordinate CasterHome(Hero hero)
+    {
+        MapCoordinate location = hero.GetLocation();
+        if (location.MapLevel >= 0)
+        {
+            s_casterHome = location;
+        }
+
+        return s_casterHome;
+    }
+
+    // The caster keeps a second army outside the battle. Losing the stack in the fight then leaves one army, and the seat stays in the game.
+    private static void KeepCasterInPlay(StrategicMap map, Hero hero)
+    {
+        Player? caster = map.Players.GetPlayers(hero.Player);
+        if (caster is null || caster.Armies.Count > 1)
+        {
+            return;
+        }
+
+        if (TryParkHex(map, hero: hero, hexX: out int hexX, hexY: out int hexY, level: out int level))
+        {
+            _ = PlaceNeighbor(map, at: new MapCoordinate((sbyte)hexX, (sbyte)hexY, MapLevel: (sbyte)level), owner: caster.PlayerIndex);
+        }
+    }
+
+    // The enemy leader stays outside the battle disk. A second army stays out there too, so the stack in the fight is not the last one.
+    private static void KeepEnemyInPlay(StrategicMap map, Hero hero)
+    {
+        Player? caster = map.Players.GetPlayers(hero.Player);
+        Player? foreign = caster is null ? null : ForeignPlayer(map, player: caster);
+        MapCoordinate origin = hero.GetLocation();
+        if (foreign is null || origin.MapLevel < 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < foreign.Armies.Count; i++)
+        {
+            Army army = foreign.Armies[i];
+            if (army.GetArmyHexSprite() is not ArmyHexSprite sprite || !ArmyHasHero(army))
+            {
+                continue;
+            }
+
+            MapCoordinate location = army.GetLocation();
+            if (location.MapLevel == origin.MapLevel && HexGeometry.DeltaHexToRadius(origin.X, origin.Y, location.X, location.Y) <= 2)
+            {
+                MoveOutsideDisk(map, army: sprite, hexX: origin.X, hexY: origin.Y, level: origin.MapLevel, hero: hero, diskRadius: 4);
+            }
+        }
+
+        for (int i = 0; i < foreign.Armies.Count; i++)
+        {
+            Army army = foreign.Armies[i];
+            MapCoordinate location = army.GetLocation();
+            if (location.MapLevel == origin.MapLevel && HexGeometry.DeltaHexToRadius(origin.X, origin.Y, location.X, location.Y) > 2)
+            {
+                return;
+            }
+        }
+
+        if (TryParkHex(map, hero: hero, hexX: out int hexX, hexY: out int hexY, level: out int level))
+        {
+            _ = PlaceNeighbor(map, at: new MapCoordinate((sbyte)hexX, (sbyte)hexY, MapLevel: (sbyte)level), owner: foreign.PlayerIndex);
+        }
+    }
+
+    private static bool ArmyHasHero(Army army)
+    {
+        for (int i = 0; i < army.Units.Count; i++)
+        {
+            if (army.Units.GetUnit(i) is Hero)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Dispel Magic, a strike and an attack check can leave the digest unchanged. Ooze, Recall Spirits and Animate Dead do not roll.
+    private static bool CanMiss(Spell spell)
+    {
+        if (spell.SpellId == SpellId.Ooze || spell is RecallSpirit or AnimateDead)
+        {
+            return false;
+        }
+
+        SpellCombatInfo info = default;
+        spell.GetCombatInfo(source: null, info: ref info);
+        return spell.SpellId == SpellId.DispelMagic || info.Attack > 0 || info.Damage > 0;
     }
 
     private static void FinishRefused(StrategicMap map, Hero hero, CastEntry entry, Stopwatch watch, CastWatch castWatch, string reason, int cost)
@@ -377,7 +556,7 @@ internal static class SpellSweep
         Line($"no-target index={entry.Index.ToString(CultureInfo.InvariantCulture)} id={Id(entry)} kind={entry.Kind} ms={watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} cost={cost.ToString(CultureInfo.InvariantCulture)} points={hero.GetCastingPoints().ToString(CultureInfo.InvariantCulture)} casting={CastingId(hero).ToString(CultureInfo.InvariantCulture)} reason={OneLine(reason)} name={OneLine(entry.Spell.SpellName)}");
     }
 
-    private static void FinishCast(StrategicMap map, Hero hero, CastEntry entry, Stopwatch watch, CastWatch castWatch, EffectDigest before, int manaBefore, int cost, bool alreadyHalted = false)
+    private static void FinishCast(StrategicMap map, Hero hero, CastEntry entry, Stopwatch watch, CastWatch castWatch, EffectDigest before, int manaBefore, int cost, bool alreadyHalted = false, int? tries = null)
     {
         EffectDigest after = Digest(map);
         int spent = manaBefore - ManaTotal(map);
@@ -385,6 +564,7 @@ internal static class SpellSweep
         bool changed = !after.Equals(before);
         bool promised = Promised(entry.Spell, tactical: entry.Tactical);
         string effect = !promised ? "open" : changed ? "yes" : "no";
+        string triesText = tries is int tryCount ? $" tries={tryCount.ToString(CultureInfo.InvariantCulture)}" : "";
         string invariant = InvariantText(map);
         watch.Stop();
         if (invariant.Length > 0)
@@ -398,7 +578,7 @@ internal static class SpellSweep
             return;
         }
 
-        Line($"end index={entry.Index.ToString(CultureInfo.InvariantCulture)} id={Id(entry)} kind={entry.Kind} ms={watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} effect={effect} changed={ChangedFields(before, after: after)} cost={cost.ToString(CultureInfo.InvariantCulture)} points={hero.GetCastingPoints().ToString(CultureInfo.InvariantCulture)} casting={CastingId(hero).ToString(CultureInfo.InvariantCulture)} spent={spent.ToString(CultureInfo.InvariantCulture)} name={OneLine(entry.Spell.SpellName)}");
+        Line($"end index={entry.Index.ToString(CultureInfo.InvariantCulture)} id={Id(entry)} kind={entry.Kind} ms={watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} effect={effect}{triesText} changed={ChangedFields(before, after: after)} cost={cost.ToString(CultureInfo.InvariantCulture)} points={hero.GetCastingPoints().ToString(CultureInfo.InvariantCulture)} casting={CastingId(hero).ToString(CultureInfo.InvariantCulture)} spent={spent.ToString(CultureInfo.InvariantCulture)} name={OneLine(entry.Spell.SpellName)}");
     }
 
     private static void ReportThrow(CastEntry entry, Stopwatch watch, List<Exception> errors, CastWatch? recordedWatch = null)
@@ -447,7 +627,7 @@ internal static class SpellSweep
         Line($"halt index={entry.Index.ToString(CultureInfo.InvariantCulture)} id={Id(entry)} kind={entry.Kind} token={string.Join(",", values: tokenTexts)} cost={cost.ToString(CultureInfo.InvariantCulture)} points={points.ToString(CultureInfo.InvariantCulture)} casting={casting.ToString(CultureInfo.InvariantCulture)} reason=the spell token ended DoneHalt name={OneLine(entry.Spell.SpellName)}");
     }
 
-    // The battle start loads a combat map. EndCombat queues the terminate token, and DestroyCombat runs after that token, once, after the section.
+    // The battle start loads a combat map. EndCombat queues the terminate token, and this runs that token before the next spell.
     private static void CloseBattle(StrategicMap map)
     {
         if (map.Combat is null && map.CombatMap is null)
@@ -455,6 +635,8 @@ internal static class SpellSweep
             return;
         }
 
+        // Finalize ends the game for every leader listed on the battle. The blow already landed. The list is empty before that token runs.
+        ReleaseDefeatedLeaders(map);
         if (map.Combat is Battle battle)
         {
             battle.Terminate();
@@ -696,11 +878,27 @@ internal static class SpellSweep
         return string.Join(" | ", values: found);
     }
 
-    private static void Drain(StrategicMap map, Player player, bool forceDamageCrit = false, bool forceRebellion = false, bool forceTokenRoll = false)
+    // A repeated combat cast writes this once, before the token, so the next roll is a different seed.
+    // The drain below still saves both seeds and writes them back when it forced a roll.
+    private static void ReleaseDefeatedLeaders(StrategicMap map)
+    {
+        if (map.Combat is Battle battle)
+        {
+            battle.CombatData.DefeatedLeaders.Clear();
+        }
+    }
+
+    private static void ApplyCombatRollSeed(StrategicMap map, int seed)
+    {
+        DelphiRandom.RandSeed = seed;
+        map.DefendersSeed = seed;
+    }
+
+    private static void Drain(StrategicMap map, Player player, bool forceDamageCrit = false, bool forceRebellion = false, bool forceTokenRoll = false, bool advanceCombatClock = false, Spell? clockSpell = null, Action? sample = null)
     {
         if (player.PlayerIndex is PlayerId playerId)
         {
-            DrainPlayer(map, player: playerId, forceDamageCrit: forceDamageCrit, forceRebellion: forceRebellion, forceTokenRoll: forceTokenRoll);
+            DrainPlayer(map, player: playerId, forceDamageCrit: forceDamageCrit, forceRebellion: forceRebellion, forceTokenRoll: forceTokenRoll, advanceCombatClock: advanceCombatClock, clockSpell: clockSpell, sample: sample);
         }
     }
 
@@ -712,7 +910,13 @@ internal static class SpellSweep
     private static bool RollsOnToken(Spell spell)
         => spell.SpellId == SpellId.DispelMagic || spell.SpellId == SpellId.Disjunction || spell.SpellId == SpellId.Tornado;
 
-    private static void DrainPlayer(StrategicMap map, PlayerId player, bool forceDamageCrit = false, bool forceRebellion = false, bool forceTokenRoll = false)
+    // A combat effect finishes in well under this many frames. Past the cap the token is stuck and the cast is a throw.
+    private const int CombatClockCap = 50_000;
+
+    // A rolling combat spell that misses opens a fresh battle. Eight tries is the cap.
+    private const int CombatRollCap = 8;
+
+    private static void DrainPlayer(StrategicMap map, PlayerId player, bool forceDamageCrit = false, bool forceRebellion = false, bool forceTokenRoll = false, bool advanceCombatClock = false, Spell? clockSpell = null, Action? sample = null)
     {
         if (Tokens(map).GetTokenControl(player) is null)
         {
@@ -725,6 +929,22 @@ internal static class SpellSweep
         int savedSeed = DelphiRandom.RandSeed;
         int savedDefendersSeed = map.DefendersSeed;
         bool holdDefenders = forceRebellion || forceTokenRoll;
+        int savedViewX = 0;
+        int savedViewY = 0;
+        int savedViewLevel = 0;
+        int savedViewWidth = 0;
+        int savedViewHeight = 0;
+        bool restoreView = false;
+        if (map.CombatMap is CombatMap entryMap)
+        {
+            savedViewX = entryMap.ViewPixelX;
+            savedViewY = entryMap.ViewPixelY;
+            savedViewLevel = entryMap.ViewMapLevel;
+            savedViewWidth = entryMap.ViewWidth;
+            savedViewHeight = entryMap.ViewHeight;
+            restoreView = true;
+        }
+
         try
         {
             int index = PlayerIdExtensions.ToOriginal(player);
@@ -733,6 +953,9 @@ internal static class SpellSweep
                 executor.ActivateTacticalBattle(index);
             }
 
+            int frameCount = 0;
+            // The ranged token stays Retry until the battle effect reports Done.
+            // PlayerReady stays false while that token or a system token remains.
             while (!Tokens(map).PlayerReady(player))
             {
                 if (forceDamageCrit)
@@ -747,7 +970,29 @@ internal static class SpellSweep
                     map.DefendersSeed = 0;
                 }
 
+                // The battle-end token runs on the next pass. An empty leader list keeps Finalize from ending the scenario.
+                ReleaseDefeatedLeaders(map);
                 Tokens(map).Process();
+                // The pose is set inside the token and a later frame can return the sprite to Move.
+                sample?.Invoke();
+                // A combat cast advances the effect. A frame that never reports Done ends at the cap, and the spell name is on that throw.
+                if (!advanceCombatClock)
+                {
+                    continue;
+                }
+
+                // StrategicMap.NewFrame also ticks world enchantment pictures that loop for the whole game.
+                // The battle effect listens to the combat map frame, and the game processes the token before that frame.
+                AdvanceCombatFrame(map);
+                sample?.Invoke();
+                frameCount++;
+                if (frameCount > CombatClockCap)
+                {
+                    string unfinished = clockSpell is null
+                        ? "The combat effect did not finish."
+                        : $"The combat effect did not finish ({clockSpell.SpellName}).";
+                    throw new InvalidOperationException(unfinished);
+                }
             }
         }
         finally
@@ -763,8 +1008,89 @@ internal static class SpellSweep
                 map.DefendersSeed = savedDefendersSeed;
             }
 
+            if (restoreView && map.CombatMap is CombatMap openMap)
+            {
+                _ = openMap.SetViewPort(savedViewX, pixelY: savedViewY, mapLevel: savedViewLevel, width: savedViewWidth, height: savedViewHeight);
+            }
+
             executor.HoldTacticalBattle = held;
         }
+    }
+
+    // Sacred Wrath and the comets it launches report Done from Show. NewFrame leaves both running.
+    // The draw uses a memory surface the size of the combat view. No window opens.
+    private static void AdvanceCombatFrame(StrategicMap map)
+    {
+        if (map.CombatMap is not CombatMap combatMap)
+        {
+            return;
+        }
+
+        combatMap.NewFrame();
+        if (!NeedsShownCompletion(combatMap))
+        {
+            return;
+        }
+
+        EnsureCombatView(combatMap);
+        LockedSurface surface = CombatViewSurface(combatMap);
+        int count = combatMap.Effects.Count;
+        for (int i = 0; i < count && i < combatMap.Effects.Count; i++)
+        {
+            BattleEffectSprite effect = combatMap.Effects[i];
+            if (effect.Done || effect.EffectType is not (BattleEffectType.SacredWrath or BattleEffectType.SWComet))
+            {
+                continue;
+            }
+
+            effect.Show(combatMap.ViewPixelX, pixelYSurface: combatMap.ViewPixelY, lockedSurface: surface);
+        }
+    }
+
+    private static bool NeedsShownCompletion(CombatMap combatMap)
+    {
+        for (int i = 0; i < combatMap.Effects.Count; i++)
+        {
+            BattleEffectSprite effect = combatMap.Effects[i];
+            if (!effect.Done && effect.EffectType is BattleEffectType.SacredWrath or BattleEffectType.SWComet)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The headless host has no map viewer, so CenterViewTo leaves the combat view at 0 by 0.
+    // Show places the comet path at the center of that view. The host viewport is the one the sweep already uses.
+    private static void EnsureCombatView(CombatMap combatMap)
+    {
+        if (combatMap.ViewWidth > 0 && combatMap.ViewHeight > 0)
+        {
+            return;
+        }
+
+        const int width = 1_600;
+        const int height = 937;
+        HexGeometry.HexToPixel(32, 29, out int centerX, out int centerY);
+        _ = combatMap.SetViewPort(centerX - (width / 2), pixelY: centerY - (height / 2), mapLevel: 0, width: width, height: height);
+    }
+
+    private static LockedSurface CombatViewSurface(CombatMap combatMap)
+    {
+        int width = combatMap.ViewWidth;
+        int height = combatMap.ViewHeight;
+        int pitch = width * 2;
+        return new LockedSurface
+        {
+            Width = width,
+            Height = height,
+            BitCount = 16,
+            Pitch = pitch,
+            PixelFormatId = PixelFormat.Rgb555,
+            Data = new byte[pitch * height],
+            ClipRectangle = new Rect(0, top: 0, right: width, bottom: height),
+        };
     }
 
     private static void Settle(StrategicMap map, Player player)
@@ -1000,7 +1326,6 @@ internal static class SpellSweep
 
         if (spell is AnimateDead or RecallSpirit)
         {
-            EnsureCorpse(battle, hero: hero);
             return;
         }
 
@@ -1124,39 +1449,87 @@ internal static class SpellSweep
         }
     }
 
-    private static void EnsureCorpse(Battle battle, Hero hero)
+    private static string? EnsureCorpse(StrategicMap map, Battle battle, Hero hero)
     {
-        CombatUnit? source = FindCasterUnit(battle, hero: hero);
-        if (source is null)
+        if (FindCasterUnit(battle, hero: hero) is not CombatUnit source)
         {
-            return;
+            return "the caster has no combat unit";
         }
 
-        CombatUnit? spare = null;
-        int livingEnemyCount = 0;
+        TacticalBattleUnit? spare = null;
         for (int i = 0; i < battle.CombatData.GetCount(); i++)
         {
-            if (battle.CombatData.GetObjects(i) is not CombatUnit unit || ReferenceEquals(unit, source))
+            if (battle.CombatData.GetObjects(i) is not TacticalBattleUnit unit || ReferenceEquals(unit, source))
             {
                 continue;
             }
 
-            if (unit.Status.Contains(CombatObjectStatuses.Destroyed))
+            if (unit.Status.Contains(CombatObjectStatuses.Destroyed)
+                || unit.Side == source.Side
+                || unit.Side == CombatSideIndex.Neutral
+                || unit.UnitHexSprite is null
+                || unit.Troop is not Troop troop
+                || troop.GetUnitType() == UnitType.Machine
+                || unit.GetAbilityEnabled(AbilityId.Decay))
             {
-                return;
+                continue;
             }
 
-            if (unit.Side != source.Side && unit.Side != CombatSideIndex.Neutral)
-            {
-                livingEnemyCount++;
-                spare = unit;
-            }
+            spare = unit;
+            break;
         }
 
-        if (livingEnemyCount >= 1 && spare is not null)
+        if (spare is null)
         {
-            spare.DestroyObject();
+            return "no living enemy to fell";
         }
+
+        // ExecuteDamage rejects a value of 50 or more. Repeat a legal blow until the unit dies.
+        // The killing blow places the corpse sprite. DestroyObject leaves the unit sprite and no corpse.
+        int guard = 0;
+        while (spare.GetEnabled() && spare.HitPoints > 0 && guard < 40)
+        {
+            int blow = spare.HitPoints;
+            if (blow > 49)
+            {
+                blow = 49;
+            }
+
+            _ = spare.ExecuteDamage(blow);
+            guard++;
+        }
+
+        return spare.GetEnabled() && spare.HitPoints > 0
+            ? "the blow left the unit alive"
+            : CorpseHexState(map, unit: spare);
+    }
+
+    // A clear corpse hex has the corpse sprite and no unit sprite. The raise refuses a hex that still holds a unit.
+    private static string? CorpseHexState(StrategicMap map, TacticalBattleUnit unit)
+    {
+        if (map.CombatMap is not CombatMap combatMap || combatMap.MapContainer is not MapContainer container || container.LevelCount == 0)
+        {
+            return "the killing blow left no corpse";
+        }
+
+        MapLevel level = container.GetMapLevel(0);
+        for (int y = 0; y < level.Height; y++)
+        {
+            for (int x = 0; x < level.Width; x++)
+            {
+                MapField field = level.GetField(x, y: y);
+                if (field.FindOwnedChild(TacticalBattleCorpseHexSprite.ClassId) is not TacticalBattleCorpseHexSprite corpse || !ReferenceEquals(corpse.Unit, unit))
+                {
+                    continue;
+                }
+
+                return field.FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null
+                    ? null
+                    : "the corpse hex still holds a unit";
+            }
+        }
+
+        return "the killing blow left no corpse";
     }
 
     private static void WoundAlly(Battle battle, Hero hero)
@@ -1205,17 +1578,14 @@ internal static class SpellSweep
         {
             if (TryParkHex(map, hero: hero, hexX: out int hexX, hexY: out int hexY, level: out int level))
             {
-                _ = extras[i].Place(hexX, Y: hexY, L: level, player: hero.Player, mode: UnitPlaceModes.NeglectEmptyPlayerLocation);
+                InSynchronizedPlay(map, () => _ = extras[i].Place(hexX, Y: hexY, L: level, player: hero.Player, mode: UnitPlaceModes.NeglectEmptyPlayerLocation));
             }
         }
 
         ClearEnchantments(hero);
         // The bit follows the type-4 abilities that remain after the enchantments come off.
+        // Health stays at the value SustainCaster stored. One point dies to the first area hit, and a dead leader ends the scenario.
         hero.UpdateEnchanted();
-        if (hero.GetHits() > 1)
-        {
-            hero.SetHitPoints(1);
-        }
     }
 
     private static bool TryParkHex(StrategicMap map, Hero hero, out int hexX, out int hexY, out int level)
@@ -1410,6 +1780,114 @@ internal static class SpellSweep
         }
     }
 
+    // A new army makes a second party at the defender's position, and that create throws.
+    // The replacement joins the defender party that is already in the battle and takes a hex beside the caster.
+    private static void EnsureLivingStrikeTarget(StrategicMap map, Battle battle, Hero hero)
+    {
+        if (FindCasterUnit(battle, hero: hero) is not TacticalBattleUnit caster || caster.UnitHexSprite is not { } casterSprite)
+        {
+            return;
+        }
+
+        if (HasLivingEnemySprite(battle, caster: caster) || map.CombatMap is not CombatMap combatMap)
+        {
+            return;
+        }
+
+        CombatParty? party = DefenderParty(battle, caster: caster);
+        UnitResource? resource = Engine(map).GamePack.UnitResources.GetUnitResource(222);
+        int slot = party is null ? 16 : NextPartySlot(battle, partyPosition: party.Position);
+        if (party is null || resource is null || slot > 15 || battle.CreateCombatUnit() is not TacticalBattleUnit unit)
+        {
+            return;
+        }
+
+        Unit recruit = new(null) { Holder = Engine(map) };
+        recruit.SetUnitResource(resource);
+        using (recruit.PinOperation())
+        {
+            recruit.EndCreationHold();
+            unit.Setup(
+                id: battle.CreateUniqueCombatObjectId(),
+                side: (int)CombatSideIndex.Defender,
+                troop: recruit,
+                position: (byte)((party.Position << 4) + slot),
+                combatPlayer: party.PlayerIndex);
+            battle.CombatData.AddObject(unit);
+            if (!unit.Status.Contains(CombatObjectStatuses.Activated))
+            {
+                unit.Activate(battle);
+            }
+        }
+
+        if (!TryCombatNeighbor(combatMap, originX: casterSprite.HexX, originY: casterSprite.HexY, neighborIndex: 0, hexX: out int hexX, hexY: out int hexY))
+        {
+            return;
+        }
+
+        TacticalBattleUnitHexSprite sprite = new(null) { Holder = Engine(map) };
+        sprite.Initialize(unit);
+        if (!combatMap.PlaceHex(sprite, hexX: hexX, hexY: hexY, L: 0))
+        {
+            unit.UnitHexSprite = null;
+        }
+    }
+
+    private static CombatParty? DefenderParty(Battle battle, TacticalBattleUnit caster)
+    {
+        for (int i = 0; i < battle.CombatData.GetCount(); i++)
+        {
+            if (battle.CombatData.GetObjects(i) is not TacticalBattleUnit unit
+                || unit.Side == caster.Side
+                || unit.Side == CombatSideIndex.Neutral)
+            {
+                continue;
+            }
+
+            return battle.CombatData.Parties.GetParty((byte)(unit.Position >>> 4));
+        }
+
+        return null;
+    }
+
+    private static int NextPartySlot(Battle battle, byte partyPosition)
+    {
+        int slot = 0;
+        for (int i = 0; i < battle.CombatData.GetCount(); i++)
+        {
+            if (battle.CombatData.GetObjects(i) is not CombatUnit unit || unit.Position >>> 4 != partyPosition)
+            {
+                continue;
+            }
+
+            int next = (unit.Position & 0x0F) + 1;
+            if (next > slot)
+            {
+                slot = next;
+            }
+        }
+
+        return slot;
+    }
+
+    private static bool HasLivingEnemySprite(Battle battle, TacticalBattleUnit caster)
+    {
+        for (int i = 0; i < battle.CombatData.GetCount(); i++)
+        {
+            if (battle.CombatData.GetObjects(i) is TacticalBattleUnit unit
+                && !ReferenceEquals(unit, caster)
+                && unit.Side != caster.Side
+                && unit.Side != CombatSideIndex.Neutral
+                && unit.GetEnabled()
+                && unit.UnitHexSprite is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // Positive combat ranges fail when the defender is still on the far deployment hex. A corpse spell keeps the bodies where they fell.
     private static void DrawEnemiesClose(StrategicMap map, Battle battle, Hero hero, bool heal)
     {
@@ -1493,7 +1971,8 @@ internal static class SpellSweep
             if (walk.HexNumber != 0
                 && walk.X >= 0 && walk.Y >= 0
                 && walk.X < level.Width && walk.Y < level.Height
-                && level.GetField(walk.X, y: walk.Y).FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
+                && level.GetField(walk.X, y: walk.Y).FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null
+                && level.GetField(walk.X, y: walk.Y).FindOwnedChild(TacticalBattleCorpseHexSprite.ClassId) is null)
             {
                 if (seenCount == neighborIndex)
                 {
@@ -1654,14 +2133,14 @@ internal static class SpellSweep
         bool placed = false;
         if (neighbors.Count > 0 && foreign is not null)
         {
-            _ = map.ChangeTerrain(null, X: neighbors[0].X, Y: neighbors[0].Y, L: neighbors[0].MapLevel, radius: 0, terrainType: (int)TerrainType.Dirt);
+            SetTerrain(map, hexX: neighbors[0].X, hexY: neighbors[0].Y, level: neighbors[0].MapLevel, terrain: TerrainType.Dirt);
             placed = PlaceNeighbor(map, at: neighbors[0], owner: foreign.PlayerIndex);
         }
 
         bool water = false;
         if (neighbors.Count > 1)
         {
-            _ = map.ChangeTerrain(null, X: neighbors[1].X, Y: neighbors[1].Y, L: neighbors[1].MapLevel, radius: 0, terrainType: (int)TerrainType.Water);
+            SetTerrain(map, hexX: neighbors[1].X, hexY: neighbors[1].Y, level: neighbors[1].MapLevel, terrain: TerrainType.Water);
             MapField watered = Container(map).GetField(neighbors[1].X, y: neighbors[1].Y, level: neighbors[1].MapLevel);
             water = watered.TryGetTerrain(out TerrainType terrain) && terrain == TerrainType.Water;
         }
@@ -2274,10 +2753,17 @@ internal static class SpellSweep
             {
                 MapField field = mapLevel.GetField(walk.X, y: walk.Y);
                 bool border = field.TryGetTerrain(out TerrainType terrain) && terrain == TerrainType.Border;
-                if (!border
-                    && field.GetArmyHexSprite() is null
-                    && field.FindNoneTransparentHexSprite(typeof(Structure)) is null
-                    && army.Place(walk.X, y: walk.Y, mapLevel: level, mode: ArmyPlaceModes.None))
+                if (border
+                    || field.GetArmyHexSprite() is not null
+                    || field.FindNoneTransparentHexSprite(typeof(Structure)) is not null)
+                {
+                    HexNumberWalkData.WalkToNextHexNumber(ref walk);
+                    continue;
+                }
+
+                bool placed = false;
+                InSynchronizedPlay(map, () => placed = army.Place(walk.X, y: walk.Y, mapLevel: level, mode: ArmyPlaceModes.None));
+                if (placed)
                 {
                     return;
                 }
@@ -2371,8 +2857,26 @@ internal static class SpellSweep
         }
     }
 
+    // ChangeTerrain, a razed city's crop count and an army arrival draw StrategicMap.Random.
+    // A player meets those draws inside a token. The same calls here run inside that window, so the draw uses DefendersSeed and logs no invalid use.
+    private static void InSynchronizedPlay(StrategicMap map, Action body)
+    {
+        map.SynchronizeBegin();
+        try
+        {
+            body();
+        }
+        finally
+        {
+            map.SynchronizeEnd();
+        }
+    }
+
     private static void SetTerrain(StrategicMap map, int hexX, int hexY, int level, TerrainType terrain)
-        => _ = map.ChangeTerrain(null, X: hexX, Y: hexY, L: level, radius: 0, terrainType: (int)terrain);
+        => InSynchronizedPlay(map, () => _ = map.ChangeTerrain(null, X: hexX, Y: hexY, L: level, radius: 0, terrainType: (int)terrain));
+
+    private static void RazeCity(StrategicMap map, City city)
+        => InSynchronizedPlay(map, () => city.SetRazed(value: true));
 
     private static bool TryFirstRangeHex(StrategicMap map, Hero hero, int range, out int hexX, out int hexY, out int level)
     {
@@ -2459,7 +2963,7 @@ internal static class SpellSweep
                 MapField field = Container(map).GetField(walk.X, y: walk.Y, level: location.MapLevel);
                 if (field.GetArmyHexSprite() is null && field.FindNoneTransparentHexSprite(typeof(Structure)) is null)
                 {
-                    _ = map.ChangeTerrain(null, X: walk.X, Y: walk.Y, L: location.MapLevel, radius: 0, terrainType: (int)TerrainType.Water);
+                    SetTerrain(map, hexX: walk.X, hexY: walk.Y, level: location.MapLevel, terrain: TerrainType.Water);
                     // UpdateOverlayType copies the overlay from the sprites, so the terrain routine cannot clear one.
                     field.OverlayType = null;
                     if (field.TryGetTerrain(out TerrainType terrain) && terrain == TerrainType.Water)
@@ -2583,7 +3087,7 @@ internal static class SpellSweep
                 continue;
             }
 
-            city.SetRazed(value: true);
+            RazeCity(map, city: city);
             return;
         }
     }
@@ -2618,10 +3122,14 @@ internal static class SpellSweep
             if (walk.HexNumber != 0
                 && walk.X >= 0 && walk.Y >= 0
                 && walk.X < level.Width && walk.Y < level.Height
-                && level.GetField(walk.X, y: walk.Y).GetArmyHexSprite() is null
-                && sprite.Place(walk.X, y: walk.Y, mapLevel: city.HexLevel, mode: ArmyPlaceModes.None))
+                && level.GetField(walk.X, y: walk.Y).GetArmyHexSprite() is null)
             {
-                return InSpellRange(hero, city: city);
+                bool placed = false;
+                InSynchronizedPlay(map, () => placed = sprite.Place(walk.X, y: walk.Y, mapLevel: city.HexLevel, mode: ArmyPlaceModes.None));
+                if (placed)
+                {
+                    return InSpellRange(hero, city: city);
+                }
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
@@ -2739,7 +3247,7 @@ internal static class SpellSweep
             return null;
         }
 
-        _ = map.ChangeTerrain(null, X: neighbors[0].X, Y: neighbors[0].Y, L: neighbors[0].MapLevel, radius: 0, terrainType: (int)TerrainType.Dirt);
+        SetTerrain(map, hexX: neighbors[0].X, hexY: neighbors[0].Y, level: neighbors[0].MapLevel, terrain: TerrainType.Dirt);
         MapField field = Container(map).GetField(neighbors[0].X, y: neighbors[0].Y, level: neighbors[0].MapLevel);
         // UpdateOverlayType copies the overlay from the sprites, so the terrain routine cannot clear one.
         field.OverlayType = null;
@@ -2837,7 +3345,8 @@ internal static class SpellSweep
         bool placed;
         using (unit.PinOperation())
         {
-            ArmyHexSprite? sprite = unit.Place(at.X, Y: at.Y, L: at.MapLevel, player: owner, mode: UnitPlaceModes.NeglectEmptyPlayerLocation);
+            ArmyHexSprite? sprite = null;
+            InSynchronizedPlay(map, () => sprite = unit.Place(at.X, Y: at.Y, L: at.MapLevel, player: owner, mode: UnitPlaceModes.NeglectEmptyPlayerLocation));
             placed = sprite is not null;
             if (!placed)
             {
@@ -2924,7 +3433,7 @@ internal static class SpellSweep
 
         if (razedCities.Count == 0 && standingCities.Count >= 2)
         {
-            standingCities[1].SetRazed(value: true);
+            RazeCity(map, city: standingCities[1]);
         }
     }
 
@@ -3292,7 +3801,7 @@ internal static class SpellSweep
     }
 
     // Mana and the combat logbook are not effect fields. The end line prints the mana spent, and the sweep does not compare it to the cost.
-    // The combat map is part of the digest. The sweep runs a direct combat action and never creates the ranged token CombatAbilityRangedTokenEvent that places the ooze sprite, so that placement code does not run in this host, with or without projectile frames.
+    // The combat map is part of the digest. Ooze places TacticalBattleOozeHexSprite from the ranged token when the effect reports Done, and that sprite stays in the overlay and sprite fields.
     private static EffectDigest Digest(StrategicMap map)
     {
         int armyCount = 0;

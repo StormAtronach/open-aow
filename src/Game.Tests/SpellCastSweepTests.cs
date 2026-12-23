@@ -24,14 +24,9 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
     // A spell with no fixture target is named here with the reason. The list is empty: every listed spell has a target.
     private static readonly Dictionary<string, string> s_noTargetReasons = [];
 
-    // A spell whose effect this host cannot reach is named here with the reason.
-    // The sweep runs a direct combat action and never creates the ranged token
-    // CombatAbilityRangedTokenEvent that places the ooze sprite, so that placement
-    // code does not run in this host, with or without projectile frames.
-    private static readonly Dictionary<string, string> s_unseenEffectReasons = new()
-    {
-        ["Ooze"] = "The sweep runs a direct combat action and never creates the ranged token CombatAbilityRangedTokenEvent that places the ooze sprite, so the placement code does not run in this host, with or without projectile frames.",
-    };
+    // A spell whose effect this host cannot reach is named here with the reason. The list is empty.
+    // Ooze places its sprite on the ranged token once the effect reports done, and that sprite is part of the digest.
+    private static readonly Dictionary<string, string> s_unseenEffectReasons = [];
 
     // A flooding hang writes faster than this list can grow. The head keeps the cast start and the tail keeps the hung line.
     private const int StoredHeadCount = 2_000;
@@ -68,6 +63,8 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
         sweepWatch.Stop();
         RequireCompletion(lines, problems: problems);
         RequireListedEffects(lines, problems: problems);
+        RequireOozePlaced(lines, problems: problems);
+        RequireNoInvalidRandom(lines, problems: problems);
         WriteSummary(lines, elapsed: sweepWatch.Elapsed);
         Assert.True(problems.Count == 0, userMessage: string.Join(Environment.NewLine, values: problems));
         try
@@ -78,6 +75,126 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
         {
             output.WriteLine($"sweep folder stayed {folder} ({error.GetType().Name})");
         }
+    }
+
+    // Player and battle AI both cast Terror in a tactical battle. The panicked units are the eligible ones, and a success shows the Hit pose.
+    [SpellSweepFact]
+    public void TerrorPanicsTheRightUnitsForThePlayerAndTheBattleAi()
+    {
+        string root = ConfiguredPaths.ConfiguredFullGameRoot ?? "";
+        string save = MountainClashPath(root);
+        string dll = typeof(Program).Assembly.Location;
+        string folder = Directory.CreateTempSubdirectory("openaow-terror-check-").FullName;
+        output.WriteLine($"terror folder {folder}");
+        ProcessStartInfo startInfo = new("dotnet")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = Path.GetDirectoryName(dll) ?? Environment.CurrentDirectory,
+        };
+        startInfo.ArgumentList.Add(dll);
+        startInfo.ArgumentList.Add("--terror-check");
+        startInfo.ArgumentList.Add("--load");
+        startInfo.ArgumentList.Add(save);
+        startInfo.ArgumentList.Add("--out");
+        startInfo.ArgumentList.Add(folder);
+        startInfo.ArgumentList.Add("--game-root");
+        startInfo.ArgumentList.Add(root);
+        startInfo.ArgumentList.Add("--seed");
+        startInfo.ArgumentList.Add(HostRequest.ShippedSeed.ToString(CultureInfo.InvariantCulture));
+        startInfo.ArgumentList.Add("--turns");
+        startInfo.ArgumentList.Add("0");
+        using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("The terror check process did not start.");
+        output.WriteLine($"child {process.Id.ToString(CultureInfo.InvariantCulture)}");
+        List<string> lines = [];
+        object gate = new();
+        process.OutputDataReceived += (_, args) =>
+        {
+            if (args.Data is null)
+            {
+                return;
+            }
+
+            lock (gate)
+            {
+                lines.Add(args.Data);
+            }
+        };
+        process.ErrorDataReceived += (_, args) =>
+        {
+            if (args.Data is null)
+            {
+                return;
+            }
+
+            lock (gate)
+            {
+                lines.Add("STDERR: " + args.Data);
+            }
+        };
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        bool exited = process.WaitForExit(milliseconds: (int)s_startupLimit.TotalMilliseconds);
+        if (!exited && !TryStop(process))
+        {
+            Assert.Fail($"kill failed child {process.Id.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        if (!exited)
+        {
+            Assert.Fail("the terror check passed the startup limit");
+        }
+
+        process.WaitForExit();
+        foreach (string line in lines)
+        {
+            if (line.StartsWith("SPELL-SWEEP: terror ", comparisonType: StringComparison.Ordinal) || line.StartsWith("STDERR:", comparisonType: StringComparison.Ordinal))
+            {
+                output.WriteLine(line);
+            }
+        }
+
+        Assert.Equal(0, process.ExitCode);
+        Assert.DoesNotContain(lines, static line => line.StartsWith("SPELL-SWEEP: terror throw ", comparisonType: StringComparison.Ordinal));
+        AssertTerrorSeat(lines, seat: "player");
+        AssertTerrorSeat(lines, seat: "ai");
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            output.WriteLine($"terror folder stayed {folder} ({error.GetType().Name})");
+        }
+    }
+
+    private static void AssertTerrorSeat(List<string> lines, string seat)
+    {
+        string? found = null;
+        foreach (string line in lines)
+        {
+            if (line.StartsWith($"SPELL-SWEEP: terror seat={seat} ", comparisonType: StringComparison.Ordinal))
+            {
+                found = line;
+                break;
+            }
+        }
+
+        if (found is not string terrorLine)
+        {
+            Assert.Fail($"no terror line for {seat}");
+            return;
+        }
+
+        Assert.Contains(" eligible=yes", terrorLine, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(" hit=yes", terrorLine, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(" fearless=no", terrorLine, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(" death=no", terrorLine, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(" machine=no", terrorLine, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(" already=yes", terrorLine, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(" already-hit=no", terrorLine, comparisonType: StringComparison.Ordinal);
     }
 
     private void RunChild(
@@ -378,7 +495,10 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
 
     private static void NoteProblems(string line, List<string> lines, List<string> problems)
     {
-        if (IsOpenOrEmptyEffect(line) && !s_unseenEffectReasons.ContainsKey(ReadName(line)))
+        // A finished cast with an unchanged digest is a miss. The unseen list stays empty, so effect=no fails.
+        // An open effect means the cast did not finish.
+        if ((line.Contains(" effect=no", comparisonType: StringComparison.Ordinal) || line.Contains(" effect=open", comparisonType: StringComparison.Ordinal))
+            && !s_unseenEffectReasons.ContainsKey(ReadName(line)))
         {
             problems.Add(line);
         }
@@ -502,6 +622,48 @@ public sealed class SpellCastSweepTests(ITestOutputHelper output)
             {
                 problems.Add($"no-target list names {name} ({reason}) and the sweep has no no-target line for it");
             }
+        }
+    }
+
+    // Ooze places TacticalBattleOozeHexSprite when the effect reports done. That sprite is in the digest.
+    private static void RequireOozePlaced(List<string> lines, List<string> problems)
+    {
+        string? ooze = null;
+        foreach (string line in lines)
+        {
+            if (line.StartsWith("SPELL-SWEEP: end ", comparisonType: StringComparison.Ordinal) && ReadName(line) == "Ooze")
+            {
+                ooze = line;
+            }
+        }
+
+        if (ooze is null)
+        {
+            problems.Add("Ooze has no end line");
+            return;
+        }
+
+        if (!ooze.Contains(" effect=yes", comparisonType: StringComparison.Ordinal))
+        {
+            problems.Add(ooze);
+        }
+    }
+
+    // StrategicMap.Random logs this outside synchronized play and returns 0. A player cast does not meet it.
+    private static void RequireNoInvalidRandom(List<string> lines, List<string> problems)
+    {
+        int count = 0;
+        foreach (string line in lines)
+        {
+            if (line.Contains("Invalid AoWHSMap.Random use", comparisonType: StringComparison.Ordinal))
+            {
+                count++;
+            }
+        }
+
+        if (count > 0)
+        {
+            problems.Add($"invalid random use count={count.ToString(CultureInfo.InvariantCulture)}");
         }
     }
 
