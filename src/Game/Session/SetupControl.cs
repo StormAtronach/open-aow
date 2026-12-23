@@ -736,9 +736,16 @@ public sealed class SetupControl : Component
             if (Settings.MapDay == 0)
             {
                 playerPlayer.Leader.UpdateFromLibraryBegin();
-                PlayerSetupSettings? setting = Settings.GetSettings(i);
-                playerPlayer.Leader.Assign(setting.Leader, _engine);
-                playerPlayer.Leader.UpdateFromLibraryEnd();
+                try
+                {
+                    PlayerSetupSettings? setting = Settings.GetSettings(i);
+                    playerPlayer.Leader.Assign(setting.Leader, _engine);
+                }
+                finally
+                {
+                    // Assign failure clears the mode too (deviations.md section 111).
+                    playerPlayer.Leader.UpdateFromLibraryEnd();
+                }
             }
 
             if (GetRemote())
@@ -1088,8 +1095,8 @@ public sealed class SetupControl : Component
 
             if (!unique)
             {
-                // { Original reads the last character without guarding an empty name. }
-                result = Cp1252.Byte(result[^1]) is >= 49 and <= 56
+                // An empty name takes the no-digit arm (deviations.md section 106).
+                result = result.Length != 0 && Cp1252.Byte(result[^1]) is >= 49 and <= 56
                     ? Copy(result, index: 1, count: result.Length - 1) + (Cp1252.Byte(result[^1]) + 1 - 48).ToString(CultureInfo.InvariantCulture)
                     : $"{result}1";
             }
@@ -1433,96 +1440,102 @@ public sealed class SetupControl : Component
         string fullName = _engine.StartupDirectory + fileName;
         FileLogRecord previousFailure = FileBoundary.LastFailure;
         StrategicMap preview = _engine.CreatePreviewHsm<StrategicMap>(fullName, profile: GameProfile.WorldMap, dropped: dropped);
-        // A drop is recorded when the preview exists, or when the read stored nothing. A throw
-        // that already recorded a refusal keeps that record.
-        if (dropped.Count > 0 && (preview is not null || ReferenceEquals(FileBoundary.LastFailure, objB: previousFailure)))
+        try
         {
-            FileBoundary.RecordDropped(fullName, profile: GameProfile.WorldMap, operation: "preview", dropped: dropped[0]);
-        }
-
-        if (GetHost() && preview is not null && (!_engine.Demo || preview.ShowAllPlayers) && preview.ConnectionType != PlayerConnectionType.Email)
-        {
-            _engine.InitializeHexSpriteSet(_engine.StartupDirectory + preview.HssFileName, progress: null);
-            Randomize();
-            Settings.Clear();
-            Settings.MapName = fileName;
-            Settings.MapDay = preview.Day;
-            Settings.FileName = preview.MapName;
-            // The map CRC covers the engine image, so an own copy and its original agree (own-formats.md 4.1).
-            // A document with no image uses the canonical document bytes, as ImageCrc32 states.
-            int fileCrc = FileBoundary.ImageCrc32(_engine.StartupDirectory + fileName, profile: GameProfile.WorldMap);
-            Settings.MapCrc = fileCrc;
-            Settings.SetCrc = _engine.GamePack.HssCrc;
-            Settings.RandomSeed = RandSeed;
-            Settings.VictoryCondition = ((int)preview.VictoryCondition).TruncateToByte();
-            if (preview.Day != 0)
+            // A drop is recorded when the preview exists, or when the read stored nothing. A throw
+            // that already recorded a refusal keeps that record.
+            if (dropped.Count > 0 && (preview is not null || ReferenceEquals(FileBoundary.LastFailure, objB: previousFailure)))
             {
-                Settings.LeadersOnMap = preview.FixedLeaders;
-                Settings.AlliedVictory = preview.AlliedVictory;
-                Settings.TurnTime = preview.TurnTime;
-                Settings.DayLimit = preview.DayLimit;
-                Settings.AlwaysViewTacticalBattle = preview.StartingGame;
-                Settings.TacticalBattleAvailability = (byte)preview.VictoryMode;
+                FileBoundary.RecordDropped(fullName, profile: GameProfile.WorldMap, operation: "preview", dropped: dropped[0]);
             }
 
-            bool firstHuman = true;
-            RemotePlayer.PreferredRace = 255;
-            RemotePlayer.MapValidation = MapValidationInfo.Valid;
-            for (int i = 0, last = Settings.RemotePlayers.GetCount() - 1; i <= last; i++)
+            if (GetHost() && preview is not null && (!_engine.Demo || preview.ShowAllPlayers) && preview.ConnectionType != PlayerConnectionType.Email)
             {
-                Settings.RemotePlayers.GetPlayers(i).PreferredRace = 255;
-                Settings.RemotePlayers.GetPlayers(i).MapValidation = Settings.RemotePlayers.GetPlayers(i).RemoteId == RemotePlayer.RemoteId
-                    ? MapValidationInfo.Valid
-                    : MapValidationInfo.Unknown;
-            }
-
-            for (int i = 1, last = preview.Players.GetCount() - 1; i <= last; i++)
-            {
-                Player? player = preview.Players.GetPlayers(i);
-                if (player.Status != PlayerStatus.Terminated)
+                _engine.InitializeHexSpriteSet(_engine.StartupDirectory + preview.HssFileName, progress: null);
+                Randomize();
+                Settings.Clear();
+                Settings.MapName = fileName;
+                Settings.MapDay = preview.Day;
+                Settings.FileName = preview.MapName;
+                // The map CRC covers the engine image, so an own copy and its original agree (own-formats.md 4.1).
+                // A document with no image uses the canonical document bytes, as ImageCrc32 states.
+                int fileCrc = FileBoundary.ImageCrc32(_engine.StartupDirectory + fileName, profile: GameProfile.WorldMap);
+                Settings.MapCrc = fileCrc;
+                Settings.SetCrc = _engine.GamePack.HssCrc;
+                Settings.RandomSeed = RandSeed;
+                Settings.VictoryCondition = ((int)preview.VictoryCondition).TruncateToByte();
+                if (preview.Day != 0)
                 {
-                    PlayerSetupSettings settings = new(Settings)
-                    {
-                        PlayerId = PlayerId.FromOriginal((byte)i),
-                        Race = player.PlayerRace
-                    };
-                    settings.Leader.Assign(player.LeaderSetup, _engine);
-                    settings.BehaviorMode = ((int)player.Behavior).TruncateToByte();
-                    if (player.Participating)
-                    {
-                        settings.Status |= PlayerSetupStatuses.Fixed;
-                    }
+                    Settings.LeadersOnMap = preview.FixedLeaders;
+                    Settings.AlliedVictory = preview.AlliedVictory;
+                    Settings.TurnTime = preview.TurnTime;
+                    Settings.DayLimit = preview.DayLimit;
+                    Settings.AlwaysViewTacticalBattle = preview.StartingGame;
+                    Settings.TacticalBattleAvailability = (byte)preview.VictoryMode;
+                }
 
-                    if (GetRemote() && !player.Participating)
+                bool firstHuman = true;
+                RemotePlayer.PreferredRace = 255;
+                RemotePlayer.MapValidation = MapValidationInfo.Valid;
+                for (int i = 0, last = Settings.RemotePlayers.GetCount() - 1; i <= last; i++)
+                {
+                    Settings.RemotePlayers.GetPlayers(i).PreferredRace = 255;
+                    Settings.RemotePlayers.GetPlayers(i).MapValidation = Settings.RemotePlayers.GetPlayers(i).RemoteId == RemotePlayer.RemoteId
+                        ? MapValidationInfo.Valid
+                        : MapValidationInfo.Unknown;
+                }
+
+                for (int i = 1, last = preview.Players.GetCount() - 1; i <= last; i++)
+                {
+                    Player? player = preview.Players.GetPlayers(i);
+                    if (player.Status != PlayerStatus.Terminated)
                     {
-                        settings.Behavior = settings.Behavior with { PlayerType = 5 };
-                        settings.OriginalBehavior = settings.OriginalBehavior with { PlayerType = 5 };
-                    }
-                    else
-                    {
-                        settings.Behavior = settings.Behavior with { PlayerType = (byte)(int)player.PlayerType };
-                        settings.OriginalBehavior = settings.OriginalBehavior with { PlayerType = (byte)(int)player.PlayerType };
-                        if (player.PlayerType == PlayerType.Human)
+                        PlayerSetupSettings settings = new(Settings)
                         {
-                            if (!firstHuman)
-                            {
-                                settings.Behavior = settings.Behavior with { PlayerType = 1 };
-                            }
+                            PlayerId = PlayerId.FromOriginal((byte)i),
+                            Race = player.PlayerRace
+                        };
+                        settings.Leader.Assign(player.LeaderSetup, _engine);
+                        settings.BehaviorMode = ((int)player.Behavior).TruncateToByte();
+                        if (player.Participating)
+                        {
+                            settings.Status |= PlayerSetupStatuses.Fixed;
+                        }
 
-                            firstHuman = false;
+                        if (GetRemote() && !player.Participating)
+                        {
+                            settings.Behavior = settings.Behavior with { PlayerType = 5 };
+                            settings.OriginalBehavior = settings.OriginalBehavior with { PlayerType = 5 };
+                        }
+                        else
+                        {
+                            settings.Behavior = settings.Behavior with { PlayerType = (byte)(int)player.PlayerType };
+                            settings.OriginalBehavior = settings.OriginalBehavior with { PlayerType = (byte)(int)player.PlayerType };
+                            if (player.PlayerType == PlayerType.Human)
+                            {
+                                if (!firstHuman)
+                                {
+                                    settings.Behavior = settings.Behavior with { PlayerType = 1 };
+                                }
+
+                                firstHuman = false;
+                            }
                         }
                     }
                 }
-            }
 
-            UpdateSettings();
-            preview?.Dispose();
-            return true;
+                UpdateSettings();
+                return true;
+            }
+            else
+            {
+                return false;
+            }
         }
-        else
+        finally
         {
-            // { Original leaks a rejected preview map. }
-            return false;
+            // The original leaks rejected maps and any exception path (deviations.md sections 107 and 109).
+            preview?.Dispose();
         }
     }
 

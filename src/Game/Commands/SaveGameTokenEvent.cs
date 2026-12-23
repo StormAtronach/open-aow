@@ -56,15 +56,17 @@ public class SaveGameTokenEvent(CustomNode? owner) : TokenEvent(owner)
                         GetEngine().SaveHsm(FileName, progress: null, profile: GameProfile.WorldMap);
                         GetEngine().StrategicMap.FileName = FileName;
                     }
-
-                    GetEngine().StrategicMap.EnableTurnTimer();
                 }
                 catch (Exception error)
                 {
-                    // { Original leaves the turn timer disabled after a save failure. }
                     HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
                     string formattedText = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_errorSavingFormat), arguments: [RtlHost.Files.HostPath(FileName)]);
                     GetEngine().StrategicMap.ShowMessage(formattedText);
+                }
+                finally
+                {
+                    // The original leaves the timer disabled on failure (deviations.md section 99).
+                    GetEngine().StrategicMap.EnableTurnTimer();
                 }
 
                 return ExecuteResult.Done;

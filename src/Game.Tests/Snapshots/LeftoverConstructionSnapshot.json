@@ -6661,7 +6661,9 @@
             "NegotiateTokenEvent.Offer": 0,
             "NegotiateTokenEvent.Player": 0,
             "NegotiateTokenEvent.Result": 0,
+            "NegotiateTokenEvent._acceptMove": null,
             "NegotiateTokenEvent._ownerPlayer": 0,
+            "NegotiateTokenEvent._rejectMove": null,
             "NegotiateTokenEvent._selection": 0,
             "TokenEvent.RefCount": 1,
             "TokenEvent.TokenCounter": -1
@@ -6705,7 +6707,9 @@
             "NegotiateTokenEvent.Offer": 0,
             "NegotiateTokenEvent.Player": 0,
             "NegotiateTokenEvent.Result": 0,
+            "NegotiateTokenEvent._acceptMove": null,
             "NegotiateTokenEvent._ownerPlayer": 0,
+            "NegotiateTokenEvent._rejectMove": null,
             "NegotiateTokenEvent._selection": 0,
             "TokenEvent.RefCount": 1,
             "TokenEvent.TokenCounter": -1
@@ -6736,7 +6740,9 @@
               "NegotiateTokenEvent.Offer": 0,
               "NegotiateTokenEvent.Player": 0,
               "NegotiateTokenEvent.Result": 0,
+              "NegotiateTokenEvent._acceptMove": null,
               "NegotiateTokenEvent._ownerPlayer": 0,
+              "NegotiateTokenEvent._rejectMove": null,
               "NegotiateTokenEvent._selection": 0,
               "TokenEvent.RefCount": 1,
               "TokenEvent.TokenCounter": -1

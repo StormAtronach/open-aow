@@ -30,6 +30,7 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     // Diplomacy.pas:495
     public new const int ClassId = 131_666;
     private int _refCount = 1;
+    private bool _sent;
 
     public int Day { get; set; }
     public PlayerId? Source { get; set; } = PlayerId.Independent;
@@ -138,6 +139,7 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
             Player? fPlayersPlayers = engineStrategicMap.Players.GetPlayers(Source);
             engineStrategicMap.Players.GetPlayers(Source).MagicControl.SetMana(fPlayersPlayers.MagicControl.Mana - mana);
             Proposal.Sent(this);
+            _sent = true;
         }
     }
 
@@ -206,6 +208,11 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     public virtual bool CanSend(ref string errorText)
     {
         (byte _, int gold, int mana) = Proposal.ToFields();
+        if (Reaction != DiplomaticActionReaction.None || _sent)
+        {
+            return false;
+        }
+
         bool result;
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.Players.GetPlayers(Source).Gems >= gold)
@@ -255,7 +262,7 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     }
 
     // Diplomacy.pas:920
-    public virtual bool CanAccept(string errorText) => true;
+    public virtual bool CanAccept(string errorText) => Reaction == DiplomaticActionReaction.None;
 
     // Diplomacy.pas:923
     public virtual bool Accept(string errorText)
@@ -282,7 +289,7 @@ public partial class DiplomaticAction(CustomNode? owner) : EngineObject(owner), 
     }
 
     // Diplomacy.pas:974
-    public virtual bool CanReject(string errorText) => true;
+    public virtual bool CanReject(string errorText) => Reaction == DiplomaticActionReaction.None;
 
     // Diplomacy.pas:977
     public virtual bool Reject(string errorText)
