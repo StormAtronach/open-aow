@@ -542,17 +542,20 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                 {
                                                                     RandSeed = GetEngine().StrategicMap.Random(16777215);
                                                                     CombatObject combatObject = GetEngine().CombatMap.Combat.CombatData.GetObjects(i);
-                                                                    ExclusiveCombatSpellCombatAction exclusive = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CreateCombatAction<ExclusiveCombatSpellCombatAction>(_unit, target: combatObject, chargeMana: false);
-                                                                    CombatAction action = exclusive;
-                                                                    pendingActions.Add(action);
-                                                                    if (exclusive.Succeeded)
+                                                                    // Terror builds TacticalBattleTerrorCombatAction. CombatTE.pas casts that object to the exclusive class and reads the success flag. The flag is on this action.
+                                                                    CombatAction action = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CreateCombatAction(_unit, target: combatObject, chargeMana: false);
+                                                                    if (action is not null)
                                                                     {
-                                                                        GetEngine().CombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.Hit);
-                                                                    }
+                                                                        pendingActions.Add(action);
+                                                                        if (action is TacticalBattleTerrorCombatAction { Succeeded: true })
+                                                                        {
+                                                                            GetEngine().CombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.Hit);
+                                                                        }
 
-                                                                    GetEngine().CombatMap.Combat.ExecuteCombatAction(action);
-                                                                    _ = pendingActions.Remove(action);
-                                                                    _ = action.Release();
+                                                                        GetEngine().CombatMap.Combat.ExecuteCombatAction(action);
+                                                                        _ = pendingActions.Remove(action);
+                                                                        _ = action.Release();
+                                                                    }
                                                                 }
                                                             }
 

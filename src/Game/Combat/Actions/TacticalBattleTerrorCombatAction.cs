@@ -18,7 +18,8 @@ public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(o
 
     public int ManaCost { get; set; }
 
-    private bool _succeeded;
+    // CombatTE.pas reads this flag through a hard cast to the exclusive action.
+    public bool Succeeded { get; private set; }
 
     // CombatSpells.pas:1713
     public override void PersistFields(IPersister persister)
@@ -27,7 +28,7 @@ public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(o
         _sourceId = persister.Byte("SourceId", value: _sourceId);
         _targetId = persister.Byte("TargetId", value: _targetId);
         ManaCost = persister.Int32("ManaCost", value: ManaCost);
-        _succeeded = persister.Boolean("Succeeded", value: _succeeded);
+        Succeeded = persister.Boolean("Succeeded", value: Succeeded);
     }
 
     // CombatSpells.pas:1723
@@ -40,7 +41,7 @@ public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(o
 
     protected override void ExecuteCore(Battle combat)
     {
-        if (_succeeded)
+        if (Succeeded)
         {
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(_targetId);
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(target.Troop);
@@ -68,12 +69,12 @@ public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(o
     // CombatSpells.pas:1747
     public void Generate(CombatObject source, CombatObject target)
     {
-        _succeeded = false;
+        Succeeded = false;
         _sourceId = source.Id;
         _targetId = target.Id;
         if (!target.GetAbilityEnabled(AbilityId.Panicked) && !target.GetAbilityEnabled(AbilityId.Fearless) && target is CombatUnit targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine)
         {
-            _succeeded = HitChance.HitRole(6 - target.GetResistance());
+            Succeeded = HitChance.HitRole(6 - target.GetResistance());
         }
     }
 }

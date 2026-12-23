@@ -95,10 +95,6 @@ internal static class PresentationSeedRules
             "FileDialogWindow.InitializeComponent > FileDialogWindow.OpenbutClick > FileDialogWindow.PickScenarioMap > SetupControl.PickMap",
             "Scenario setup calls Randomize after the preview and stores the resulting RandSeed in Settings.RandomSeed. The draw chooses the seed of the game being set up."),
         (
-            "SpellSweepPlayerInput.ChooseCombatSpellTarget",
-            "SpellBook.InitializeComponent > SpellBook.SpellButtonClick > SpellBook.SelectSpell > Hero.CastCombatSpell > Spell.ActivateCombat >virt SpellSweepPlayerInput.ChooseCombatSpellTarget",
-            "The interface fan-out includes the headless spell sweep input. Spell.ActivateCombat reads Engine.LocalInput, which is the UI input in the game and SpellSweepPlayerInput only in the sweep harness. The seed writes in the harness choose the fixture's next roll."),
-        (
             "Army.IncomingStorm",
             "ArmyHexSprite.MoveTo >virt PoisonCloud.ArmyArrived > PoisonCloud.ArmyPlaced > Army.IncomingStorm",
             "ArmyHexSprite.MoveTo runs in move and spell token execution. The arrival applies the cloud as a movement result. TokenManager.TokenExecutor.Executing holds StrategicMap.Synchronized."),
@@ -370,8 +366,9 @@ internal static class PresentationSeedRules
         ["SmokeCloud.Activate"] = 1,
         ["SmokeCloud.UpdateCloud"] = 2,
         ["SpellControl.GetRandomSpell"] = 1,
+        ["SpellSweep.ApplyCombatRollSeed"] = 1,
+        ["SpellSweep.CastOneBattle"] = 1,
         ["SpellSweep.DrainPlayer"] = 3,
-        ["SpellSweepPlayerInput.ChooseCombatSpellTarget"] = 4,
         ["StrategicMap.Activate"] = 1,
         ["StrategicMap.ChangeTerrain(6)"] = 2,
         ["StrategicMap.ChangeTerrain(7)"] = 2,
@@ -448,10 +445,17 @@ internal static class PresentationSeedRules
             "SetupControl.PickMap",
             "TokenRecorder.WriteTrace",
         ]);
-        Add(list, reason: "The spell sweep saves the game seed and the defenders seed. It writes a seed that makes the next damage roll a critical hit or the next hit check succeed, and it writes DefendersSeed for dispel, rebellion and token rolls. It writes the saved seeds back. The writes are the fixture.", sites:
+        Add(list, reason: "The spell sweep saves the game seed and the defenders seed around a token drain. It writes a seed that makes the next damage roll a critical hit or the next hit check succeed, and it writes DefendersSeed for dispel, rebellion and token rolls. It writes the saved seeds back. The writes are the fixture.", sites:
         [
             "SpellSweep.DrainPlayer",
-            "SpellSweepPlayerInput.ChooseCombatSpellTarget",
+        ]);
+        Add(list, reason: "A repeated combat cast writes one new game seed before the token, so the next roll differs. The write is the fixture.", sites:
+        [
+            "SpellSweep.ApplyCombatRollSeed",
+        ]);
+        Add(list, reason: "A later combat try reads the game seed so the fixture can put that seed back after the battle closes. The new seed is the write in ApplyCombatRollSeed.", sites:
+        [
+            "SpellSweep.CastOneBattle",
         ]);
         Add(list, reason: "The draw or the seed write chooses a game result.", sites:
         [
