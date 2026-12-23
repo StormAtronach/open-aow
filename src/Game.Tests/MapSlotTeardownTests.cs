@@ -424,6 +424,28 @@ public sealed class MapSlotTeardownTests : IDisposable
         board.LoseLastCity(PlayerId.Player1);
     }
 
+    // The tactical battle answers at once when the attackers cannot harm the defenders. The test pack has
+    // no combat ability, so no unit harms another. The search then logs the battle and takes it off the
+    // map, as it does after a fast battle.
+    [Fact]
+    public void ASiteSearchWhoseTacticalBattleEndsAtOnceLogsItAndLeavesNoBattle()
+    {
+        using BattleBoard board = new();
+        EngineClass[] tactical = [EngineClass.Of<TacticalBattle>()];
+        Engine.RegisterEngineClasses(tactical);
+        using Cleanup unregister = new(() => Engine.UnregisterEngineClasses(tactical));
+        OpenSite site = board.PlaceSite(x: 0, y: 0);
+        EventLogbook logbook = board.Map.Players.GetPlayers(PlayerId.Player1)!.EventLogbook;
+        int loggedCount = logbook.GetCount();
+
+        Assert.True(site.ExecuteSearch(CombatType.Tactical));
+
+        Assert.Null(board.Map.Combat);
+        Assert.Equal(loggedCount + 1, logbook.GetCount());
+        CombatEventLog log = Assert.IsType<CombatEventLog>(logbook[loggedCount]);
+        Assert.StartsWith("site ", log.Logbook!.FinalData.Header, comparisonType: StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AHotSeatCallbackThatComesTwiceReleasesTheLocksOnce()
     {
@@ -620,6 +642,11 @@ public sealed class MapSlotTeardownTests : IDisposable
         EngineClass installed = Engine.ClassTable[FastBattle.ClassId] ?? throw new InvalidOperationException("Fast battle is not registered.");
         Engine.ClassTable[FastBattle.ClassId] = ThrowOnceBattle.Descriptor;
         return new RestoreClass(installed);
+    }
+
+    private sealed class Cleanup(Action action) : IDisposable
+    {
+        public void Dispose() => action();
     }
 
     private sealed class RestoreClass(EngineClass installed) : IDisposable

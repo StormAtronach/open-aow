@@ -16,6 +16,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Movement;
 using Aow.Graphics;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.DelphiStrings;
@@ -423,15 +424,26 @@ public partial class GameMap : OwningNode, IEngineAttachment
         return true;
     }
 
+    // The rectangle that ChangeTerrain, ChangeTerrainEx and ClearTerrain report as changed. The original
+    // clips its right edge into Left, so a change at the right edge of the map reports no hex of the map
+    // (deviations.md section 128).
+    private static Rect ChangedRectangle(MapLevel mapLevel, int x, int y, int radius)
+    {
+        int right = x + radius + 1;
+        bool clipsIntoLeft = right > mapLevel.Width && GateSwitches.EmulateOriginalBugs;
+        return new Rect(
+            clipsIntoLeft ? mapLevel.Width : Math.Max(x - radius, val2: 0),
+            Math.Max(y - radius, val2: 0),
+            clipsIntoLeft ? right : Math.Min(right, val2: mapLevel.Width),
+            Math.Min(y + radius + 1, val2: mapLevel.Height));
+    }
+
     // HSMAP.PAS:284
-    // { ChangeTerrain, ChangeTerrainEx and ClearTerrain clip the right edge of the changed rectangle
-    //   into its Left (original slip). }
     public virtual int ChangeTerrain(EngineObject? mapObject, int X, int Y, int L, int radius, int terrainType)
     {
         // The terrain is -1 (no terrain) or 0 to 15, checked here before the lock or any field changes.
         ArgumentOutOfRangeException.ThrowIfLessThan(terrainType, other: -1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(terrainType, other: 15);
-        Rect r = default;
         LockTerrainChangedEvent();
         List<sbyte> list = [];
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
@@ -486,31 +498,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
         UnlockTerrainChangedEvent();
         if (count != 0)
         {
-            r.Left = X - radius;
-            if (r.Left < 0)
-            {
-                r.Left = 0;
-            }
-
-            r.Right = X + radius + 1;
-            if (r.Right > mapLevel.Width)
-            {
-                r.Left = mapLevel.Width;
-            }
-
-            r.Top = Y - radius;
-            if (r.Top < 0)
-            {
-                r.Top = 0;
-            }
-
-            r.Bottom = Y + radius + 1;
-            if (r.Bottom > mapLevel.Height)
-            {
-                r.Bottom = mapLevel.Height;
-            }
-
-            NotifyTerrainChanged(r, L: L.TruncateToSByte());
+            NotifyTerrainChanged(ChangedRectangle(mapLevel, X, Y, radius), L: L.TruncateToSByte());
         }
 
         return count;
@@ -519,7 +507,6 @@ public partial class GameMap : OwningNode, IEngineAttachment
     // HSMAP.PAS:357
     public virtual int ChangeTerrain(EngineObject? mapObject, int X, int Y, int L, int radius, ChangeTerrainProc changeTerrainProc, TerrainChangedProc? terrainChangedProc)
     {
-        Rect r = default;
         if (changeTerrainProc is not null)
         {
             List<sbyte> orgList = [];
@@ -618,31 +605,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
             UnlockTerrainChangedEvent();
             if (count != 0)
             {
-                r.Left = X - radius;
-                if (r.Left < 0)
-                {
-                    r.Left = 0;
-                }
-
-                r.Right = X + radius + 1;
-                if (r.Right > mapLevel.Width)
-                {
-                    r.Left = mapLevel.Width;
-                }
-
-                r.Top = Y - radius;
-                if (r.Top < 0)
-                {
-                    r.Top = 0;
-                }
-
-                r.Bottom = Y + radius + 1;
-                if (r.Bottom > mapLevel.Height)
-                {
-                    r.Bottom = mapLevel.Height;
-                }
-
-                NotifyTerrainChanged(r, L: L.TruncateToSByte());
+                NotifyTerrainChanged(ChangedRectangle(mapLevel, X, Y, radius), L: L.TruncateToSByte());
             }
 
             return count;
@@ -921,7 +884,6 @@ public partial class GameMap : OwningNode, IEngineAttachment
     // HSMAP.PAS:459
     public void ClearTerrain(int X, int Y, int L, int radius, int terrainType)
     {
-        Rect r = default;
         LockTerrainChangedEvent();
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
@@ -941,31 +903,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
         }
 
         UnlockTerrainChangedEvent();
-        r.Left = X - radius;
-        if (r.Left < 0)
-        {
-            r.Left = 0;
-        }
-
-        r.Right = X + radius + 1;
-        if (r.Right > mapLevel.Width)
-        {
-            r.Left = mapLevel.Width;
-        }
-
-        r.Top = Y - radius;
-        if (r.Top < 0)
-        {
-            r.Top = 0;
-        }
-
-        r.Bottom = Y + radius + 1;
-        if (r.Bottom > mapLevel.Height)
-        {
-            r.Bottom = mapLevel.Height;
-        }
-
-        NotifyTerrainChanged(r, L: L.TruncateToSByte());
+        NotifyTerrainChanged(ChangedRectangle(mapLevel, X, Y, radius), L: L.TruncateToSByte());
     }
 
     // HSMAP.PAS:561

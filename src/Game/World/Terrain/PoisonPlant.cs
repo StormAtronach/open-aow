@@ -100,8 +100,8 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
 
     public override void RestoreTerrain(MapFieldVisit visit)
     {
-        // { Original excludes player zero from early restoration. }
-        if (base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null && PlayerIdExtensions.ToOriginal(CasterPlayer) > 0 && DaysRemaining > 0)
+        // The original leaves out player 0 (deviations.md section 125).
+        if (base.Resource.TerrainList.GetTerrain(visit.HexNumber).Value is not null && EndsEarly(CasterPlayer, daysRemaining: DaysRemaining))
         {
             RestoreTerrain();
         }

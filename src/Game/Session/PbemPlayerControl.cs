@@ -155,13 +155,13 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
                     () => new SaveGameEventLog(null, holder: CreationHolder()),
                     initialize: built =>
                     {
+                        engineStrategicMap = GetEngine().StrategicMap;
                         built.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_saveEmailGameText);
                         if (!IsEmpty(engineStrategicMap.Players.GetPlayers(engineStrategicMap.CurrentPlayer).PbemSettings.EmailGame.Name))
                         {
                             built.DefaultName = $"{engineStrategicMap.Players.GetPlayers(engineStrategicMap.CurrentPlayer).PbemSettings.EmailGame.Name}.asg";
                         }
                         built.Directory = $"{GetEngine().StartupDirectory}EmailIn\\";
-                        engineStrategicMap = GetEngine().StrategicMap;
                     });
                 RefCountedInitialization.HandOffAndRelease(log, handOff: () => engineStrategicMap.TriggerTypedExecuteEventLog(log, immediate: false, done: ExitGameSaveAsCallback));
             }
@@ -204,13 +204,13 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
                     () => new SaveGameEventLog(null, holder: CreationHolder()),
                     initialize: built =>
                     {
+                        engineStrategicMap = GetEngine().StrategicMap;
                         built.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_saveEmailGameText);
                         if (!IsEmpty(engineStrategicMap.Players.GetPlayers(player).PbemSettings.EmailGame.Name))
                         {
                             built.DefaultName = $"{engineStrategicMap.Players.GetPlayers(player).PbemSettings.EmailGame.Name}.asg";
                         }
                         built.Directory = $"{GetEngine().StartupDirectory}EmailIn\\";
-                        engineStrategicMap = GetEngine().StrategicMap;
                     });
                 RefCountedInitialization.HandOffAndRelease(saveLog, handOff: () => engineStrategicMap.TriggerTypedExecuteEventLog(saveLog, immediate: false, done: EndTurnGameSavedCallback));
             }

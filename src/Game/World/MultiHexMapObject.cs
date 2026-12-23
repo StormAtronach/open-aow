@@ -236,9 +236,9 @@ public class MultiHexMapObject(CustomNode? owner) : MapObject(owner)
                 break;
             }
 
-            if (GetTerrain(walk.HexNumber).Value is not null || (GetOverlay(walk.HexNumber).Value is not null && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height))
+            if ((GetTerrain(walk.HexNumber).Value is not null || GetOverlay(walk.HexNumber).Value is not null) && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
-                // { Original skips bounds for terrain. }
+                // The original skips the bounds for a hex with terrain (deviations.md section 129).
                 mapLevel.GetField(walk.X, walk.Y).Sort();
             }
 
@@ -350,9 +350,9 @@ public class MultiHexMapObject(CustomNode? owner) : MapObject(owner)
         HexNumberWalkData.InitializeHexNumberWalk(out walk, StoredHexX, StoredHexY, radius: 0);
         while (walk.HexNumber < count)
         {
-            if (GetTerrain(walk.HexNumber).Value is not null || (GetOverlay(walk.HexNumber).Value is not null && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height))
+            if ((GetTerrain(walk.HexNumber).Value is not null || GetOverlay(walk.HexNumber).Value is not null) && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
-                // { Original skips bounds for terrain. }
+                // The original skips the bounds for a hex with terrain (deviations.md section 129).
                 mapLevel.GetField(walk.X, walk.Y).TerrainChanged();
             }
 

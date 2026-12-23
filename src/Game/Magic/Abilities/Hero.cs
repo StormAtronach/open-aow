@@ -2290,8 +2290,9 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
     // Hero.PAS:2264
     public bool CancelCasting()
     {
-        // { Original tests -1 although zero is the idle spell ID. }
-        if (SpellIdExtensions.ToOriginal(CastingSpellId) != -1 && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
+        // The original compares with -1, but its idle spell id is 0, so an idle hero queues a cancel too
+        // (deviations.md section 122).
+        if ((CastingSpellId is not null || GateSwitches.EmulateOriginalBugs) && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             HeroUpdateTokenEvent tokenEvent = CreateHeroUpdateTokenEvent();
             RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>

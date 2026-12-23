@@ -116,8 +116,11 @@ public sealed class GroupDefenseSelector : IDisposable
         int index;
         while (walk.Radius <= 1 && Defenders.Count != group.Units.Count)
         {
-            MapField mapField = level.GetField(walk.X, walk.Y);
-            if (mapField.GetPlayer() == group.Player)
+            // The original reads a field off the map beside an edge (deviations.md section 129).
+            MapField? mapField = walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height
+                ? level.GetField(walk.X, walk.Y)
+                : null;
+            if (mapField is not null && mapField.GetPlayer() == group.Player)
             {
                 candidates.Clear();
                 mapField.GetDefenseRequirements(group.Player, requirements: out strengths);

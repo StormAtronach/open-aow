@@ -9,6 +9,7 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRounding;
@@ -81,8 +82,8 @@ public partial class MoveControl(GameMap owner) : IDisposable
             Settings.ProcessedMapFields.Capacity = 4_096;
         }
 
-        // { Original bug: the Y bound also uses the map width. }
-        if (!(MapLevel is not null && Source.X >= 0 && Source.X < MapLevel.Width && Source.Y >= 0 && Source.Y < MapLevel.Width))
+        // The original bounds Y by the width too (deviations.md section 127).
+        if (!(MapLevel is not null && Source.X >= 0 && Source.X < MapLevel.Width && Source.Y >= 0 && Source.Y < (GateSwitches.EmulateOriginalBugs ? MapLevel.Width : MapLevel.Height)))
         {
             // { Preserve the original assertion diagnostic. }
             Assert(false, message: "Invalid settings (TMoveControl)", file: "D:\\AoWDev\\AoWE\\inc\\MoveT.PAS", line: 32187);

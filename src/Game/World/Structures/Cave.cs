@@ -15,6 +15,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.World.Structures;
 
@@ -40,7 +41,7 @@ public partial class Cave(CustomNode? owner) : Structure(owner)
                 Cave? partner;
                 if (oldEntrance == CaveEntrance.Up)
                 {
-                    partner = GetEngine().StrategicMap.MapContainer.GetField(StoredHexX, StoredHexY, Owner.HexLevel - 1).FindOwnedChild<Cave>(ClassId);
+                    partner = DestinationLevel(oldEntrance)?.GetField(StoredHexX, StoredHexY).FindOwnedChild<Cave>(ClassId);
                     if (partner is not null && partner.Entrance == CaveEntrance.Down)
                     {
                         partner.Dispose();
@@ -48,7 +49,7 @@ public partial class Cave(CustomNode? owner) : Structure(owner)
                 }
                 else
                 {
-                    partner = GetEngine().StrategicMap.MapContainer.GetField(StoredHexX, StoredHexY, Owner.HexLevel + 1).FindOwnedChild<Cave>(ClassId);
+                    partner = DestinationLevel(oldEntrance)?.GetField(StoredHexX, StoredHexY).FindOwnedChild<Cave>(ClassId);
                     if (partner is not null && partner.Entrance == CaveEntrance.Up)
                     {
                         partner.Dispose();
@@ -81,21 +82,34 @@ public partial class Cave(CustomNode? owner) : Structure(owner)
     {
         if (info.HexNumber == 0)
         {
-            MapField? field = Entrance switch
+            // The original reads the destination of an entrance that has none (deviations.md section 120).
+            if (DestinationLevel(Entrance) is not { } destination)
             {
-                CaveEntrance.Up => GetEngine().StrategicMap.MapContainer.GetField(StoredHexX, StoredHexY, Owner.HexLevel - 1),
-                CaveEntrance.Down => GetEngine().StrategicMap.MapContainer.GetField(StoredHexX, StoredHexY, Owner.HexLevel + 1),
-                CaveEntrance.Idle or _ => null,
-            };
+                return;
+            }
 
-            // { Original dereferences the destination even for an idle entrance. } A cave on the map is never idle.
+            MapField field = destination.GetField(StoredHexX, StoredHexY);
             // Issue 548 (docs/specs/deviations.md section 45): a destination with no terrain is not a candidate.
             // ExecuteExternalMove treats a cost of -1 as the source points, so the call is skipped instead.
-            if (field!.TerrainNumber >= 0)
+            if (field.TerrainNumber >= 0)
             {
                 ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: field, movePoints: ((MoveControl)info.Sender).MovePointTable.AtOffset(1 + (16 * field.TerrainNumber) + field.OverlayType.ToOriginal()));
             }
         }
+    }
+
+    // The level an entrance leads to, or null for an idle entrance and for one that leads off the map
+    // (deviations.md section 120).
+    private MapLevel? DestinationLevel(CaveEntrance entrance)
+    {
+        MapContainer container = GetEngine().StrategicMap.MapContainer;
+        int? level = entrance switch
+        {
+            CaveEntrance.Up => HexLevel - 1,
+            CaveEntrance.Down => HexLevel + 1,
+            CaveEntrance.Idle or _ => null,
+        };
+        return level is { } index && index >= 0 && index < container.LevelCount ? container.GetMapLevel(index) : null;
     }
 
     // Cave.pas:279
@@ -124,8 +138,10 @@ public partial class Cave(CustomNode? owner) : Structure(owner)
 
     // Cave.pas:204
     public override bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
-        // { Original permits an upward cave on level zero; there is no lower-bound test. }
-        => base.CanPlace(mapContainer, hexX, hexY, hexLevel) && (hexLevel + 1 < mapContainer.LevelCount || Entrance == CaveEntrance.Up);
+        // The original has no lower bound, so it permits an upward cave on level 0 (deviations.md section 121).
+        => base.CanPlace(mapContainer, hexX, hexY, hexLevel) && (Entrance == CaveEntrance.Up
+            ? hexLevel > 0 || GateSwitches.EmulateOriginalBugs
+            : hexLevel + 1 < mapContainer.LevelCount);
 
     // Cave.pas:211
     public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
@@ -226,27 +242,22 @@ public partial class Cave(CustomNode? owner) : Structure(owner)
     {
         base.ArmyPlaced(placedArmy);
         ArmyHexSprite? armyHexSprite = placedArmy;
-        if (armyHexSprite is not null)
+        if (armyHexSprite is not null && DestinationLevel(Entrance) is { } destination)
         {
-            int l = Entrance == CaveEntrance.Down ? HexLevel + 1 : HexLevel - 1;
-
             int visibilityRange = armyHexSprite.Army.VisibilityRange();
             int hexY = armyHexSprite.HexY;
             int hexX = armyHexSprite.HexX;
-            _ = GetEngine().StrategicMap.MapContainer.GetMapLevel(l).ExploreArea(hexX, hexY, armyHexSprite.Army.Player, radius: visibilityRange);
+            _ = destination.ExploreArea(hexX, hexY, armyHexSprite.Army.Player, radius: visibilityRange);
         }
     }
 
     // Cave.pas:292
     public int EnterMovePoints(Army army, int selection)
     {
-        int l = Entrance == CaveEntrance.Down ? HexLevel + 1 : HexLevel - 1;
-        int hexY = HexY;
-        int hexX = HexX;
-        MapField field = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, l);
+        MapField? field = DestinationLevel(Entrance)?.GetField(HexX, HexY);
         // Cave.pas returns the Integer from MoveOnMovePoints. A blank destination is impassable.
         // The original indexes that terrain and reads off the table.
-        return field.TerrainNumber < 0
+        return field is null || field.TerrainNumber < 0
             ? -1
             : army.MoveOnMovePoints(selection, terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal());
     }
@@ -254,12 +265,8 @@ public partial class Cave(CustomNode? owner) : Structure(owner)
     // Cave.pas:300
     public int CanEnterSelection(UnitCollection units)
     {
-        int l = Entrance == CaveEntrance.Down ? HexLevel + 1 : HexLevel - 1;
-
-        int hexY = HexY;
-        int hexX = HexX;
-        MapField field = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, l);
-        if (field.TerrainNumber < 0)
+        MapField? field = DestinationLevel(Entrance)?.GetField(HexX, HexY);
+        if (field is null || field.TerrainNumber < 0)
         {
             return 0;
         }

@@ -20,7 +20,7 @@ public class DeathMastery : GlobalEnchantmentSpell
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DeathMasteryText);
         BaseManaCost = 1;
         SpellLevel = 4;
-        // { Original assigns Cosmos to Death Mastery. }
+        // A default, as in the original. Release/Spells.pfs replaces it with Death when the game pack loads.
         MagicSphere = MagicSphere.Cosmos;
         CastDuration = 40;
         AIBasePriority = 1_000;

@@ -9,6 +9,7 @@ namespace Aow.Game.Tests;
 // Issue 606. ShowLooped skips a hole. The miss names the caller, the library and the index.
 // The sink records every miss, including a repeat. The log line stays once.
 [Collection("Engine")]
+[EngineState]
 public sealed class ImageMissTests
 {
     [Fact]
