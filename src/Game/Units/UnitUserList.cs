@@ -49,15 +49,15 @@ public sealed class UnitUserList(CustomNode? owner) : ObservableNode(owner), ICh
         while (Count > 0)
         {
             int index = Count - 1;
-            EngineObject? item = GetChild(index);
+            EngineObject? child = GetChild(index);
             DeleteChildAt(index);
-            if (item is Troop troop)
+            if (child is Troop troop)
             {
                 DropHeldTroop(troop);
             }
-            else if (item is not null)
+            else if (child is not null)
             {
-                _ = item.Release();
+                _ = child.Release();
             }
         }
     }

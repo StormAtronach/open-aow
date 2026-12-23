@@ -27,13 +27,13 @@ public sealed class MapObjectResourceList(CustomNode? owner) : ResourceCollectio
         bool result = false;
         foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(this))
         {
-            MapObjectResource r = resourceRow.Entry;
-            if (r.EngineClass.ClassId == classId)
+            MapObjectResource resource = resourceRow.Entry;
+            if (resource.EngineClass.ClassId == classId)
             {
-                if (terrainList is null || r.TerrainList.CompareTerrain(terrainList, mode))
+                if (terrainList is null || resource.TerrainList.CompareTerrain(terrainList, mode))
                 {
                     result = true;
-                    _ = list.Add(r);
+                    _ = list.Add(resource);
                 }
             }
         }

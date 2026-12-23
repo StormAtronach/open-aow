@@ -17,27 +17,27 @@ internal static class RosterTables
         int result;
         if (resource is not null && resource.GetTransportCapacity() == 0)
         {
-            int value;
+            int relationValue;
             if (player != PlayerId.Independent)
             {
                 if (resource.Race != -1)
                 {
-                    value = engine.StrategicMap.Races.GetRace(resource.Race).GetPlayerRelationValue(player);
+                    relationValue = engine.StrategicMap.Races.GetRace(resource.Race).GetPlayerRelationValue(player);
                 }
                 else
                 {
-                    Player players = engine.StrategicMap.Players.GetPlayers(player);
-                    Alignment alignment = gamePack.RaceResources.GetRaceResource(players.PlayerRace).Alignment;
-                    value = AlignmentTables.AlignmentStatusValues[(int)resource.Alignment][(int)alignment];
+                    Player relationPlayer = engine.StrategicMap.Players.GetPlayers(player);
+                    Alignment alignment = gamePack.RaceResources.GetRaceResource(relationPlayer.PlayerRace).Alignment;
+                    relationValue = AlignmentTables.AlignmentStatusValues[(int)resource.Alignment][(int)alignment];
                 }
             }
             else
             {
-                Alignment iRtoAlignment = AbilityRules.IndependentRelationToAlignment(relation, engine: engine);
-                value = AlignmentTables.AlignmentStatusValues[(int)resource.Alignment][(int)iRtoAlignment];
+                Alignment independentAlignment = AbilityRules.IndependentRelationToAlignment(relation, engine: engine);
+                relationValue = AlignmentTables.AlignmentStatusValues[(int)resource.Alignment][(int)independentAlignment];
             }
 
-            if (value >= 50)
+            if (relationValue >= 50)
             {
                 Unit unit = new(null)
                 {
@@ -48,7 +48,7 @@ internal static class RosterTables
                 defaultUnit.MakeDefaultLevelUnit(1);
                 if (unit.GetCombatValue(defaultUnit, mode: 0) > 0)
                 {
-                    result = (unit.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall) / 100) + (resource.Level * 100) + (resource.Moves * 10) + (value / 2);
+                    result = (unit.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall) / 100) + (resource.Level * 100) + (resource.Moves * 10) + (relationValue / 2);
                     if (resource.Abilities[(int)Unit.Rank.None].GetAbilitySetAt(AbilityId.ShootJavelin) || resource.Abilities[(int)Unit.Rank.None].GetAbilitySetAt(AbilityId.ShootBlackJavelin))
                     {
                         result += 100;

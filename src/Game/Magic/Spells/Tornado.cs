@@ -31,30 +31,30 @@ public class Tornado : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:1865
-    public override bool TargetSelected(Troop source, int X, int Y, int L)
+    public override bool TargetSelected(Troop source, int x, int y, int mapLevel)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             // The initialize step below sets it.
-            TokenControl eventValueControl = null!;
-            TornadoTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl tokenControl = null!;
+            TornadoTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new TornadoTokenEvent(null),
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                    built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                    ArmyHexSprite? army = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
-                    if (army is not null)
+                    built.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), layer: mapLevel.TruncateToSByte());
+                    ArmyHexSprite? armyHexSprite = strategicMap.MapContainer.GetField(x, y, mapLevel).GetArmyHexSprite();
+                    if (armyHexSprite is not null)
                     {
-                        built.ArmyId = army.Army.CreateId(255);
+                        built.ArmyId = armyHexSprite.Army.CreateId(255);
                     }
-                    eventValueControl = strategicMap.TokenManager.GetTokenControl(source.Player);
+                    tokenControl = strategicMap.TokenManager.GetTokenControl(source.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
             {
-                eventValueControl.AddEvent(eventValue);
+                tokenControl.AddEvent(tokenEvent);
                 // Original queues through AddEvent
             });
             return true;
@@ -66,25 +66,25 @@ public class Tornado : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:1806
-    public bool ValidWarpLocation(ArmyHexSprite army, int X, int Y, int layer)
+    public bool ValidWarpLocation(ArmyHexSprite armyHexSprite, int x, int y, int mapLevel)
     {
-        MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(X, Y, layer);
+        MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel);
         bool result = mapField.GetArmyHexSprite() is null && mapField.GetPlayer() is null;
         return result
-            ? mapField.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(army, visit: visit)) is null
-                && army.Army.CanPlace(X, Y, L: layer)
+            ? mapField.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(armyHexSprite, visit: visit)) is null
+                && armyHexSprite.Army.CanPlace(x, y, mapLevel: mapLevel)
             : result;
     }
 
     // GlobalTargetSpells.pas:1823
-    public MapCoordinate CalculateWarpLocation(ArmyHexSprite army, int selection)
+    public MapCoordinate CalculateWarpLocation(ArmyHexSprite armyHexSprite, int selection)
     {
         DelphiList<MapField> locations = [];
-        MovePointTable table = army.Army.CreateMovePointTable(selection);
-        int hexY = army.HexY;
-        int hexX = army.HexX;
+        MovePointTable table = armyHexSprite.Army.CreateMovePointTable(selection);
+        int hexY = armyHexSprite.HexY;
+        int hexX = armyHexSprite.HexX;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 10);
-        MapLevel mapLevel = GetEngine().StrategicMap.MapContainer.MapLevels[army.HexLevel];
+        MapLevel mapLevel = GetEngine().StrategicMap.MapContainer.MapLevels[armyHexSprite.HexLevel];
         MapField mapField;
         while (walk.Radius < 15)
         {
@@ -108,7 +108,7 @@ public class Tornado : GlobalTargetSpell
             int index = Random(locations.Count);
             // The index is below the count, and the list holds no empty slot.
             mapField = locations[index]!;
-            if (ValidWarpLocation(army, mapField.HexX, mapField.HexY, layer: mapField.HexLevel.TruncateToSByte()))
+            if (ValidWarpLocation(armyHexSprite, mapField.HexX, mapField.HexY, mapLevel: mapField.HexLevel.TruncateToSByte()))
             {
                 found = true;
                 result = mapField.Location;

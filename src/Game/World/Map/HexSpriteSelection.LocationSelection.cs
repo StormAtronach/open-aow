@@ -11,12 +11,12 @@ public sealed partial class HexSpriteSelection
         if (hexX >= 0 && Owner.MapContainer.Width > hexX && Owner.MapContainer.Height > hexY && hexY >= 0)
         {
             MapField mapField = Owner.MapContainer.GetField(hexX, hexY, mapLevel);
-            int i = mapField.Count;
+            int index = mapField.Count;
             result = false;
-            while (!result && i != 0)
+            while (!result && index != 0)
             {
-                i -= 1;
-                result = mapField.HexSpriteList[i].CanSelect(pixelX, pixelY);
+                index -= 1;
+                result = mapField.HexSpriteList[index].CanSelect(pixelX, pixelY);
             }
         }
         else
@@ -37,27 +37,27 @@ public sealed partial class HexSpriteSelection
         }
 
         MapField mapField = Owner.MapContainer.GetField(hexX, hexY, mapLevel);
-        int i = FindLocationHexSpriteIndex(mapField) - 1;
+        int index = FindLocationHexSpriteIndex(mapField) - 1;
         HexSprite? hexSprite = null;
-        if (i < 0)
+        if (index < 0)
         {
-            i = mapField.Count - 1;
+            index = mapField.Count - 1;
         }
 
-        int n = mapField.Count;
-        while (n != 0 && hexSprite is null)
+        int remainingCount = mapField.Count;
+        while (remainingCount != 0 && hexSprite is null)
         {
-            hexSprite = mapField.HexSpriteList[i];
+            hexSprite = mapField.HexSpriteList[index];
             if (!hexSprite.CanSelect(pixelX, pixelY))
             {
                 hexSprite = null;
             }
 
-            n -= 1;
-            i -= 1;
-            if (i < 0)
+            remainingCount -= 1;
+            index -= 1;
+            if (index < 0)
             {
-                i = mapField.Count - 1;
+                index = mapField.Count - 1;
             }
         }
 
@@ -76,20 +76,20 @@ public sealed partial class HexSpriteSelection
         int result = -1;
         if (LocationHexSprite.Count != 0)
         {
-            int i = 0;
+            int index = 0;
             HexGeometry.HexToPixel(mapField.HexX, mapField.HexY, out int pixelX, out int pixelY);
-            while (result == -1 && i != mapField.Count)
+            while (result == -1 && index != mapField.Count)
             {
-                HexSprite? hexSprite = mapField.HexSpriteList[i];
+                HexSprite? hexSprite = mapField.HexSpriteList[index];
                 if (hexSprite.CanSelect(pixelX, pixelY))
                 {
                     if (LocationHexSprite.IndexOf(hexSprite) != -1)
                     {
-                        result = i;
+                        result = index;
                     }
                 }
 
-                i += 1;
+                index += 1;
             }
         }
 

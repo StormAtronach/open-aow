@@ -48,7 +48,7 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             ArmyHexSprite? armyHexSprite = default;
             _ = ArmyId!.RetrieveArmy(ref armyHexSprite, ref selection);
             // Valid says that the army is there.
-            return GetEngine().GamePack.SpellControl.GetSpell<WarpParty>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTarget(armyHexSprite!, WarpLocation.X, WarpLocation.Y, layer: WarpLocation.MapLevel);
+            return GetEngine().GamePack.SpellControl.GetSpell<WarpParty>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTarget(armyHexSprite!, WarpLocation.X, WarpLocation.Y, mapLevel: WarpLocation.MapLevel);
         }
 
         return result;

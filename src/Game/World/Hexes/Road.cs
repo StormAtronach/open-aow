@@ -148,7 +148,7 @@ public class Road(CustomNode? owner) : AbstractRoad(owner)
             {
                 MapField mapField = level.GetField(hexX, hexY);
                 bool hasRoad = mapField.FindOwnedHexSprite(typeof(AbstractRoad)) is not null
-                    || mapField.Fold<Structure, bool>(false, fold: static (any, structure, visit) => structure.ConnectsRoads(visit) || any);
+                    || mapField.Fold<Structure, bool>(false, fold: static (isConnected, structure, visit) => structure.ConnectsRoads(visit) || isConnected);
 
                 if (hasRoad)
                 {

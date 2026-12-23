@@ -67,48 +67,48 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
     public virtual void ListAbilities(DelphiStringCollection text, AbilitySelectionTypes types)
     {
         text.Clear();
-        for (int i = 0, last = AbilityCount - 1; i <= last; i++)
+        for (int abilityId = 0, last = AbilityCount - 1; abilityId <= last; abilityId++)
         {
-            if (GetAbilitySetAt(AbilityId.FromInt32(i)))
+            if (GetAbilitySetAt(AbilityId.FromInt32(abilityId)))
             {
-                Ability ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
+                Ability ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(abilityId)];
                 if ((ability.SelectionTypes & types) != AbilitySelectionTypes.None)
                 {
-                    _ = text.AddObject(ability.GetName(null), item: IntToObject(i));
+                    _ = text.AddObject(ability.GetName(null), item: IntToObject(abilityId));
                 }
             }
         }
     }
 
     // Ability.PAS:994
-    public void SetAbilityCount(int value)
+    public void SetAbilityCount(int newCount)
     {
         // Ability.PAS:1119 asserts a bounds predicate that admits every Integer, so no check remains.
-        int oldSize = (AbilityCount + 7) >>> 3;
-        int newSize = (value + 7) >>> 3;
-        if (newSize != oldSize)
+        int oldByteCount = (AbilityCount + 7) >>> 3;
+        int newByteCount = (newCount + 7) >>> 3;
+        if (newByteCount != oldByteCount)
         {
             byte[] abilityBits = AbilityBits;
-            Array.Resize(ref abilityBits, newSize);
+            Array.Resize(ref abilityBits, newSize: newByteCount);
             AbilityBits = abilityBits;
-            if (newSize > oldSize)
+            if (newByteCount > oldByteCount)
             {
-                AbilityBits.AsSpan(oldSize, length: newSize - oldSize).Fill(unchecked(0));
+                AbilityBits.AsSpan(oldByteCount, length: newByteCount - oldByteCount).Fill(unchecked(0));
             }
         }
 
-        AbilityCount = value;
+        AbilityCount = newCount;
     }
 
     // Ability.PAS:1134
     public void AssignAbility(CustomAbilityList source)
     {
         int count = source.OwnAbilityCount > OwnAbilityCount ? source.OwnAbilityCount : OwnAbilityCount;
-        for (int i = 0; i <= count - 1; i++)
+        for (int abilityId = 0; abilityId <= count - 1; abilityId++)
         {
-            if (source.GetAbilitySetAt(AbilityId.FromInt32(i)) != GetAbilitySetAt(AbilityId.FromInt32(i)))
+            if (source.GetAbilitySetAt(AbilityId.FromInt32(abilityId)) != GetAbilitySetAt(AbilityId.FromInt32(abilityId)))
             {
-                SetAbilitySet(AbilityId.FromInt32(i), value: source.GetAbilitySetAt(AbilityId.FromInt32(i)) ? 1 : 0);
+                SetAbilitySet(AbilityId.FromInt32(abilityId), value: source.GetAbilitySetAt(AbilityId.FromInt32(abilityId)) ? 1 : 0);
             }
         }
     }
@@ -130,11 +130,11 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
     public bool ComposeAbility(CustomAbilityList source)
     {
         bool result = false;
-        for (int i = 0, last = source.OwnAbilityCount - 1; i <= last; i++)
+        for (int abilityId = 0, last = source.OwnAbilityCount - 1; abilityId <= last; abilityId++)
         {
-            if (source.GetAbilitySetAt(AbilityId.FromInt32(i)) && !GetAbilitySetAt(AbilityId.FromInt32(i)))
+            if (source.GetAbilitySetAt(AbilityId.FromInt32(abilityId)) && !GetAbilitySetAt(AbilityId.FromInt32(abilityId)))
             {
-                SetAbilitySet(AbilityId.FromInt32(i), value: 1);
+                SetAbilitySet(AbilityId.FromInt32(abilityId), value: 1);
                 result = true;
             }
         }
@@ -146,11 +146,11 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
     public string GetItemString()
     {
         string result = "";
-        for (int i = 0, last = AbilityCount - 1; i <= last; i++)
+        for (int abilityId = 0, last = AbilityCount - 1; abilityId <= last; abilityId++)
         {
-            if (GetAbilitySetAt(AbilityId.FromInt32(i)))
+            if (GetAbilitySetAt(AbilityId.FromInt32(abilityId)))
             {
-                result = $"{result}{i.ToString(CultureInfo.InvariantCulture)},";
+                result = $"{result}{abilityId.ToString(CultureInfo.InvariantCulture)},";
             }
         }
 
@@ -158,22 +158,22 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
     }
 
     // Ability.PAS:1193
-    public void SetItemString(string S)
+    public void SetItemString(string itemText)
     {
         Clear();
-        int p = Pos(",", haystack: S);
-        while (!IsEmpty(S))
+        int commaPosition = Pos(",", haystack: itemText);
+        while (!IsEmpty(itemText))
         {
             string part;
-            if (p != 0)
+            if (commaPosition != 0)
             {
-                part = DelphiStrings.Copy(S, index: 1, count: p - 1);
-                S = Delete(S, index: 1, count: p);
+                part = DelphiStrings.Copy(itemText, index: 1, count: commaPosition - 1);
+                itemText = Delete(itemText, index: 1, count: commaPosition);
             }
             else
             {
-                part = S;
-                S = "";
+                part = itemText;
+                itemText = "";
             }
 
             if (!IsEmpty(part))
@@ -181,7 +181,7 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
                 SetAbilitySet(AbilityId.FromInt32(StrToInt(part)), value: 1);
             }
 
-            p = Pos(",", haystack: S);
+            commaPosition = Pos(",", haystack: itemText);
         }
     }
 

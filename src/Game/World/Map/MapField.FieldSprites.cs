@@ -24,14 +24,14 @@ public partial class MapField
 
     public int GetHexNumber(int index) => index >= StoredCount ? throw new IndexOutOfRangeException("Index out of bounds") : _directions[index];
 
-    public void SetHexNumber(int index, int value)
+    public void SetHexNumber(int index, int hexNumber)
     {
         if (index >= StoredCount)
         {
             throw new IndexOutOfRangeException("Index out of bounds");
         }
 
-        _directions[index] = (byte)value;
+        _directions[index] = (byte)hexNumber;
     }
 
     public int AddHexSprite(HexSprite? sprite, int hexNumber)
@@ -139,16 +139,16 @@ public partial class MapField
 
     public void Sort()
     {
-        bool changed = true;
-        while (changed)
+        bool hasChanged = true;
+        while (hasChanged)
         {
-            changed = false;
+            hasChanged = false;
             int index = Count - 2;
-            while (!changed && index >= 0)
+            while (!hasChanged && index >= 0)
             {
                 if (_hexSpriteList[index].GetShowPriority() > _hexSpriteList[index + 1].GetShowPriority())
                 {
-                    changed = true;
+                    hasChanged = true;
                     (_hexSpriteList[index], _hexSpriteList[index + 1]) = (_hexSpriteList[index + 1], _hexSpriteList[index]);
                     (_directions[index], _directions[index + 1]) = (_directions[index + 1], _directions[index]);
                 }
@@ -418,12 +418,12 @@ public partial class MapField
     {
         HexSpriteMoveOnInfo info = new() { Sender = sender, MapField = this, MoveOverCode = moveOverCode };
         HexSpriteMoveOnResult result = new() { Code = defaultCode, Done = false, Data = 0 };
-        int i = StoredCount;
-        while (!result.Done && i != 0)
+        int index = StoredCount;
+        while (!result.Done && index != 0)
         {
-            i--;
-            info.HexNumber = (sbyte)_directions[i];
-            _hexSpriteList[i].CanMoveOn(info, moveResult: ref result);
+            index--;
+            info.HexNumber = (sbyte)_directions[index];
+            _hexSpriteList[index].CanMoveOn(info, moveResult: ref result);
         }
         return result.Code;
     }
@@ -431,12 +431,12 @@ public partial class MapField
     public int CanMoveOver(object sender)
     {
         HexSpriteSenderInfo info = new() { Sender = sender, MapField = this };
-        int result = 1, i = StoredCount;
-        while (result == 1 && i != 0)
+        int result = 1, index = StoredCount;
+        while (result == 1 && index != 0)
         {
-            i--;
-            info.HexNumber = (sbyte)_directions[i];
-            result = _hexSpriteList[i].CanMoveOver(info);
+            index--;
+            info.HexNumber = (sbyte)_directions[index];
+            result = _hexSpriteList[index].CanMoveOver(info);
         }
         return result;
     }

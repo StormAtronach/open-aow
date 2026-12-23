@@ -420,20 +420,20 @@ public partial class Surface : IDisposable
     public virtual GraphicsResult Unlock() => GraphicsResult.NotSupported;
 
     // GFXE.pas:12230
-    public virtual GraphicsResult Lock(ref LockedSurface lockedSurface, in Rect R)
+    public virtual GraphicsResult Lock(ref LockedSurface lockedSurface, in Rect rectangle)
     {
-        bool fitsVertically = R.Left >= 0 && R.Top >= 0;
+        bool fitsVertically = rectangle.Left >= 0 && rectangle.Top >= 0;
         if (fitsVertically)
         {
             int height = Height;
-            fitsVertically = R.Bottom <= height;
+            fitsVertically = rectangle.Bottom <= height;
         }
 
         bool isInside = fitsVertically;
         if (isInside)
         {
             int width = Width;
-            isInside = R.Right <= width;
+            isInside = rectangle.Right <= width;
         }
 
         GraphicsResult result;
@@ -442,9 +442,9 @@ public partial class Surface : IDisposable
             result = Lock(ref lockedSurface);
             if (result.IsSuccess())
             {
-                lockedSurface.DataIndex = lockedSurface.DataIndex + ((R.Left * lockedSurface.BitCount) >>> 3) + (R.Top * lockedSurface.Pitch);
-                lockedSurface.Width = R.Right - R.Left;
-                lockedSurface.Height = R.Bottom - R.Top;
+                lockedSurface.DataIndex = lockedSurface.DataIndex + ((rectangle.Left * lockedSurface.BitCount) >>> 3) + (rectangle.Top * lockedSurface.Pitch);
+                lockedSurface.Width = rectangle.Right - rectangle.Left;
+                lockedSurface.Height = rectangle.Bottom - rectangle.Top;
                 Rect clipRectangle = lockedSurface.ClipRectangle;
                 clipRectangle.Right = lockedSurface.Width;
                 lockedSurface.ClipRectangle = clipRectangle;

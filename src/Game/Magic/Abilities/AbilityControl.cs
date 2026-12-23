@@ -204,7 +204,7 @@ public sealed class AbilityControl : EngineObject
     public T GetAbility<T>(AbilityId id) where T : Ability => (T)this[id];
 
     // The sorted list holds registered abilities only.
-    public static int CompareAbilityNames(Ability? item1, Ability? item2) => CompareStr(b: item2!.GetName(null), a: item1!.GetName(null));
+    public static int CompareAbilityNames(Ability? leftAbility, Ability? rightAbility) => CompareStr(right: rightAbility!.GetName(null), left: leftAbility!.GetName(null));
 
     internal static void UnregisterPassiveAbilities(AbilityControl control)
     {

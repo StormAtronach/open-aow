@@ -114,7 +114,7 @@ public class ItemList(CustomNode? owner) : ObservableNode(owner), IChildList<Ite
     // Army.PAS:4636
     public new void UnlockChanged() => base.UnlockChanged();
 
-    public static int CompareItemNames(Item item1, Item item2) => item1 is not null && item2 is not null
-        ? DelphiTextCompare.CompareText(item1.OwnerName, item2.OwnerName)
+    public static int CompareItemNames(Item leftItem, Item rightItem) => leftItem is not null && rightItem is not null
+        ? DelphiTextCompare.CompareText(leftItem.OwnerName, rightItem.OwnerName)
         : 0;
 }

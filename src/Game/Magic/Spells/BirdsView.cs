@@ -30,17 +30,17 @@ public class BirdsView : Spell
     {
         _ = base.ExecuteTokenEvent(eventValue, source, executeCount);
         CastingDone(source, mana: eventValue.EventMana);
-        MapCoordinate coordinate53 = source.GetLocation();
-        int x = coordinate53.X;
-        int y = coordinate53.Y;
-        int layer = coordinate53.MapLevel;
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
         if (GetEngine().StrategicMap.SeatedPlayer == source.Player)
         {
             BirdsViewHexSprite birdsViewHexSprite = new(null) { Holder = CreationHolder() };
-            birdsViewHexSprite.StartAnimation(x, y, layer, radius: 14);
+            birdsViewHexSprite.StartAnimation(x, y, layer: mapLevel, radius: 14);
         }
 
-        _ = GetEngine().StrategicMap.ExploreArea(x, y, layer, source.Player, range: 14);
+        _ = GetEngine().StrategicMap.ExploreArea(x, y, mapLevel, source.Player, range: 14);
         return false;
     }
 
@@ -53,11 +53,11 @@ public class BirdsView : Spell
         bool result = base.CanActivate(source, ref messageText);
         if (result)
         {
-            MapCoordinate coordinate54 = source.GetLocation();
-            _ = coordinate54.X;
-            _ = coordinate54.Y;
-            int layer = coordinate54.MapLevel;
-            if (layer != 0)
+            MapCoordinate location = source.GetLocation();
+            _ = location.X;
+            _ = location.Y;
+            int mapLevel = location.MapLevel;
+            if (mapLevel != 0)
             {
                 messageText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CannotCastSpellInUndergroundText);
                 return false;
@@ -76,7 +76,7 @@ public class BirdsView : Spell
         {
             // The initialize step below sets it.
             TokenControl tokenControl = null!;
-            SpellTokenEvent eventValue = RefCountedInitialization.Run(
+            SpellTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new SpellTokenEvent(null),
                 initialize: built =>
                 {
@@ -84,7 +84,7 @@ public class BirdsView : Spell
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
                     tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => tokenControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
             return true;
         }
         else

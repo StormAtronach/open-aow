@@ -14,13 +14,13 @@ public class FixedImageLibraryTerrainMapObject(CustomNode? owner) : ImageLibrary
     {
         if (Resource.TerrainList.GetTerrain(info.HexNumber).Value is not null)
         {
-            bool validTerrainType = ValidTerrainType(info.MapField.TerrainNumber);
-            if (validTerrainType)
+            bool isValidTerrainType = ValidTerrainType(info.MapField.TerrainNumber);
+            if (isValidTerrainType)
             {
-                validTerrainType = GetMostFrequentMapFieldTerrainType(defaultValue: Resource.TerrainList.GetTerrain(info.HexNumber).ToOriginal(), mapLevel: Owner.Owner, hexX: StoredHexX, hexY: StoredHexY) == info.MapField.TerrainNumber;
+                isValidTerrainType = GetMostFrequentMapFieldTerrainType(defaultValue: Resource.TerrainList.GetTerrain(info.HexNumber).ToOriginal(), mapLevel: Owner.Owner, hexX: StoredHexX, hexY: StoredHexY) == info.MapField.TerrainNumber;
             }
 
-            return validTerrainType;
+            return isValidTerrainType;
         }
         else
         {

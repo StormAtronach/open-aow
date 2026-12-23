@@ -48,12 +48,12 @@ public sealed record ProduceUnit(int Index, int GroupId) : ProductionOrder
     {
         Waiting(control, ref reason);
         StrategicMap strategicMap = control.GetEngine().StrategicMap;
-        Player players = strategicMap.Players.GetPlayers(control.GetPlayer());
+        Player player = strategicMap.Players.GetPlayers(control.GetPlayer());
         bool result;
-        if (control.UnitProductionGold(Index) <= players.Gems)
+        if (control.UnitProductionGold(Index) <= player.Gems)
         {
-            Player fPlayersPlayers = strategicMap.Players.GetPlayers(control.GetPlayer());
-            if (control.UnitProductionMana(Index) <= fPlayersPlayers.MagicControl.Mana)
+            Player playerForMana = strategicMap.Players.GetPlayers(control.GetPlayer());
+            if (control.UnitProductionMana(Index) <= playerForMana.MagicControl.Mana)
             {
                 return true;
             }

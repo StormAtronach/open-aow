@@ -53,11 +53,11 @@ public class HighPrayer : CombatSpell
             healing = 5;
         }
 
-        int value = healing * 100;
-        if (value != 0)
+        int healingValue = healing * 100;
+        if (healingValue != 0)
         {
-            values.SourceDamage = value;
-            values.SourceCost = value / 100;
+            values.SourceDamage = healingValue;
+            values.SourceCost = healingValue / 100;
             values.TargetDamage = 0;
             values.TargetCost = 0;
             values.DamageTypes = DamageTypes.Death;
@@ -75,7 +75,7 @@ public class HighPrayer : CombatSpell
     // CombatSpells.pas:1026
     public override void FastBattlePrefetchCombatCommands(FastBattleCommandList commands)
     {
-        int value = 0;
+        int healingValue = 0;
         CombatSideIndex side = commands.Source.Side;
         CombatSide combatSide = commands.Combat.Sides[(int)side];
         for (int i = combatSide.GetCount() - 1; i >= 0; i--)
@@ -83,18 +83,18 @@ public class HighPrayer : CombatSpell
             CombatObject target = combatSide.GetObjects(i);
             if (target.CombatValue != 0 && target is CombatUnit)
             {
-                value += AbilityRules.DamageValueToDamageEvaluation((target.GetHits() - target.HitPoints) * 100, targetDamageValue: 0, commands.Source, target);
+                healingValue += AbilityRules.DamageValueToDamageEvaluation((target.GetHits() - target.HitPoints) * 100, targetDamageValue: 0, commands.Source, target);
             }
         }
 
-        if (value != 0)
+        if (healingValue != 0)
         {
             FastBattleSpellCommand command = new(AbilityId.SpellCasting, creator: this)
             {
                 Target = null,
                 MoveCost = 1,
                 SpellId = SpellId,
-                ExpectedDamageValue = value
+                ExpectedDamageValue = healingValue
             };
             commands.Add(command);
         }
@@ -122,12 +122,12 @@ public class HighPrayer : CombatSpell
     {
         CombatSideIndex side = source.Side;
         CombatSide combatSide = source.Combat.Sides[(int)side];
-        int value = combatSide.Sum(static ally => ally.CombatValue != 0 && ally is CombatUnit ? Math.Min(ally.GetHits() - ally.HitPoints, val2: 5) * 100 : 0);
+        int healingValue = combatSide.Sum(static ally => ally.CombatValue != 0 && ally is CombatUnit ? Math.Min(ally.GetHits() - ally.HitPoints, val2: 5) * 100 : 0);
 
-        if (value != 0)
+        if (healingValue != 0)
         {
-            values.SourceDamage = value;
-            values.SourceCost = value / 100;
+            values.SourceDamage = healingValue;
+            values.SourceCost = healingValue / 100;
             values.TargetDamage = 0;
             values.TargetCost = 0;
             values.DamageTypes = DamageTypes.Death;

@@ -20,14 +20,14 @@ public sealed class ConstructionControlList(CustomNode? owner) : OwningNode(owne
     public ConstructionControl? FindId(int id)
     {
         ConstructionControl? result = null;
-        int i = GetCount();
-        while (result is null && i != 0)
+        int index = GetCount();
+        while (result is null && index != 0)
         {
-            i -= 1;
+            index -= 1;
             // { Read the list again after the virtual ID call. }
-            if (this[i].Id() == id)
+            if (this[index].Id() == id)
             {
-                result = this[i];
+                result = this[index];
             }
         }
 

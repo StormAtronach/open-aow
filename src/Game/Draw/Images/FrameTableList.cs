@@ -145,19 +145,19 @@ public class FrameTableList : Persistent
     }
 
     // ImageLib.pas:9412
-    public void Exchange(int index, int otherIndex)
+    public void Exchange(int firstIndex, int secondIndex)
     {
-        if (index < 0 || index >= _count)
+        if (firstIndex < 0 || firstIndex >= _count)
         {
-            Error("List index out of bounds (%d)", value: index);
+            Error("List index out of bounds (%d)", value: firstIndex);
         }
 
-        if (otherIndex < 0 || otherIndex >= _count)
+        if (secondIndex < 0 || secondIndex >= _count)
         {
-            Error("List index out of bounds (%d)", value: otherIndex);
+            Error("List index out of bounds (%d)", value: secondIndex);
         }
 
-        (List[otherIndex], List[index]) = (List[index], List[otherIndex]);
+        (List[secondIndex], List[firstIndex]) = (List[firstIndex], List[secondIndex]);
     }
 
     // ImageLib.pas:9423

@@ -751,7 +751,7 @@ public class CombatUnit : CombatObject
             if (!GateSwitches.EmulateOriginalBugs && Combat is not null)
             {
                 WallCombatFeaturesValue &= ~Game.Combat.WallCombatFeatures.WallPassing;
-                if (CityWall.CanCross(troop, terrain: Combat.CombatData.TerrainAndOverlayTypes[0]))
+                if (CityWall.CanCross(troop, terrainNumber: Combat.CombatData.TerrainAndOverlayTypes[0]))
                 {
                     WallCombatFeaturesValue |= Game.Combat.WallCombatFeatures.WallPassing | Game.Combat.WallCombatFeatures.Participate;
                 }

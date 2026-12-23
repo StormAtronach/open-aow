@@ -32,11 +32,11 @@ public class EarthMastery : GlobalEnchantmentSpell
     {
         _ = base.ExecuteTokenEvent(eventValue, source, executeCount);
         SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Earth, engine: GetEngine());
-        MapCoordinate coordinate64 = source.GetLocation();
-        int x = coordinate64.X;
-        int y = coordinate64.Y;
-        int l = coordinate64.MapLevel;
-        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
+        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, mapLevel, radius: 0);
         _ = GetEngine().StrategicMap.AddEffect(WorldEffectType.EarthMastery);
         _ = CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);

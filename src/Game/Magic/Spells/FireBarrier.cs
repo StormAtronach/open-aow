@@ -36,20 +36,20 @@ public class FireBarrier : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:926
-    public override bool TargetSelected(Troop source, int X, int Y, int L)
+    public override bool TargetSelected(Troop source, int x, int y, int mapLevel)
     {
         // The initialize step below sets it.
-        TokenControl eventValueControl = null!;
-        FireBarrierTokenEvent eventValue = RefCountedInitialization.Run(
+        TokenControl tokenControl = null!;
+        FireBarrierTokenEvent tokenEvent = RefCountedInitialization.Run(
             () => new FireBarrierTokenEvent(null),
             initialize: built =>
             {
                 built.Holder = CreationHolder();
                 built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                built.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), layer: mapLevel.TruncateToSByte());
+                tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
             });
-        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+        RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
         return true;
     }
 
@@ -59,10 +59,10 @@ public class FireBarrier : GlobalTargetSpell
         bool result = base.ValidTargetSelectionMapField(field) && field.TerrainNumber is not ((sbyte)TerrainType.Water or (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundWater or (sbyte)TerrainType.UndergroundIce) && field.FindNoneTransparentHexSprite(typeof(Structure)) is null;
         if (result)
         {
-            ArmyHexSprite? army = field.GetArmyHexSprite();
-            if (army is not null)
+            ArmyHexSprite? armyHexSprite = field.GetArmyHexSprite();
+            if (armyHexSprite is not null)
             {
-                return !army.VisibleForSeatedPlayer();
+                return !armyHexSprite.VisibleForSeatedPlayer();
             }
         }
 

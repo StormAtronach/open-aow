@@ -86,7 +86,7 @@ public sealed class ResourcePayloadTests
     {
         TerrainList source = new();
         source.SetTerrain(0, value: 1);
-        source.SetOverlay(1, value: 4);
+        source.SetOverlay(1, overlayNumber: 4);
         source.SetTerrain(3, value: -2);
         ObjectNode written = TreeWriter.Write(new Holder((persister, _) => GamePersistence.TerrainList(persister, name: "TerrainList", list: source)), factory: Factory);
         byte[] payload = [2, 0, 0, 0, 1, 0xFE, 0xFE, 4];

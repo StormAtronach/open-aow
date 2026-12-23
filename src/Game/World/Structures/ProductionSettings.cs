@@ -70,11 +70,11 @@ public sealed class ProductionSettings(CustomNode? owner) : EngineObject(owner)
         Player = PlayerId.Independent;
         GroupId = 0;
         UnitProductionIndex = -1;
-        Troop? u = Unit;
+        Troop? troop = Unit;
         Unit = null;
-        if (u is not null && u.Owner is null)
+        if (troop is not null && troop.Owner is null)
         {
-            u.RetireForLeavePlay();
+            troop.RetireForLeavePlay();
         }
     }
 }

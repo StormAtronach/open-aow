@@ -174,7 +174,7 @@ public sealed class UncheckedBoundTests
         LockedSurface surface = default;
         foreach (int hexNumber in pastArray)
         {
-            spell.ShowTargetSelection(selection, hexNumber: hexNumber, xs: 0, ys: 0, lockedSurface: surface);
+            spell.ShowTargetSelection(selection, hexNumber: hexNumber, surfaceX: 0, surfaceY: 0, lockedSurface: surface);
         }
     }
 
@@ -212,7 +212,7 @@ public sealed class UncheckedBoundTests
         LockedSurface surface = default;
         foreach (int hexNumber in atWidth)
         {
-            spell.ShowTargetSelection(selection, hexNumber: hexNumber, xs: 0, ys: 0, lockedSurface: surface);
+            spell.ShowTargetSelection(selection, hexNumber: hexNumber, surfaceX: 0, surfaceY: 0, lockedSurface: surface);
         }
     }
 

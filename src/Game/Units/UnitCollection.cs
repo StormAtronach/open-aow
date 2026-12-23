@@ -124,7 +124,7 @@ public readonly struct UnitCollection : IReadOnlyList<Troop>
     public int IndexOf(Troop? troop) => Holder.IndexOfChild(troop);
 
     // Unit.PAS:2221
-    public int IndexOfId(int id) => this.FindLastIndex(item => item.UnitId == id);
+    public int IndexOfId(int id) => this.FindLastIndex(troop => troop.UnitId == id);
 
     // Unit.PAS:2231
     public int IndexOfBehavior(GroupBehavior behavior)
@@ -132,7 +132,7 @@ public readonly struct UnitCollection : IReadOnlyList<Troop>
             troop.Group is AIGroup group && group.GroupClass.Behavior == sought);
 
     // Unit.PAS:2243
-    public int IndexOfGroup(AIGroup group) => this.FindLastIndex(item => item.Group == group);
+    public int IndexOfGroup(AIGroup group) => this.FindLastIndex(troop => troop.Group == group);
 
     // Unit.PAS:2253
     public int IndexOfGroupId(int id)
@@ -140,7 +140,7 @@ public readonly struct UnitCollection : IReadOnlyList<Troop>
             troop.Group is AIGroup group && group.GroupId == sought);
 
     // Unit.PAS:2265
-    public Troop? FindId(int id) => this.FindLast(item => item.UnitId == id);
+    public Troop? FindId(int id) => this.FindLast(troop => troop.UnitId == id);
 
     // Unit.PAS:2277
     // A caller passes a slot of the list. A slot past the end still reads as null, and a reader that
@@ -152,63 +152,63 @@ public readonly struct UnitCollection : IReadOnlyList<Troop>
     /// <summary>The troop in the slot, or null when the slot is past the end of the list.</summary>
     public Troop? GetUnitOrNull(int index) => GetUnit(index);
 
-    private static int CompareUnits(Troop item1, Troop item2)
+    private static int CompareUnits(Troop leftTroop, Troop rightTroop)
     {
-        Troop troop = item1;
-        int s1 = troop.UnitLevel;
+        Troop troop = leftTroop;
+        int leftRank = troop.UnitLevel;
         if (troop.GetTransporter())
         {
-            s1 += 500;
+            leftRank += 500;
         }
 
-        if (item1 is Hero)
+        if (leftTroop is Hero)
         {
-            s1 += 50;
-            if (item1 is Leader)
+            leftRank += 50;
+            if (leftTroop is Leader)
             {
-                s1 += 100;
+                leftRank += 100;
             }
         }
 
-        Troop troop2 = item2;
-        int s2 = troop2.UnitLevel;
+        Troop troop2 = rightTroop;
+        int rightRank = troop2.UnitLevel;
         if (troop2.GetTransporter())
         {
-            s2 += 500;
+            rightRank += 500;
         }
 
-        if (item2 is Hero)
+        if (rightTroop is Hero)
         {
-            s2 += 50;
-            if (item2 is Leader)
+            rightRank += 50;
+            if (rightTroop is Leader)
             {
-                s2 += 100;
+                rightRank += 100;
             }
         }
 
-        int result = s2 - s1;
+        int result = rightRank - leftRank;
         if (result == 0)
         {
-            s1 = item1.UnitStatus.Contains(UnitStatuses.Enchanted) ? 1 : 0;
+            leftRank = leftTroop.UnitStatus.Contains(UnitStatuses.Enchanted) ? 1 : 0;
 
-            s2 = item2.UnitStatus.Contains(UnitStatuses.Enchanted) ? 1 : 0;
+            rightRank = rightTroop.UnitStatus.Contains(UnitStatuses.Enchanted) ? 1 : 0;
 
-            result = s2 - s1;
+            result = rightRank - leftRank;
         }
 
         if (result == 0)
         {
-            result = item2.UnitGraphicsResourceIndex - item1.UnitGraphicsResourceIndex;
+            result = rightTroop.UnitGraphicsResourceIndex - leftTroop.UnitGraphicsResourceIndex;
             if (result == 0)
             {
-                return item2.UnitId - item1.UnitId;
+                return rightTroop.UnitId - leftTroop.UnitId;
             }
         }
 
         return result;
     }
 
-    private static int CompareUnitMoves(Troop item1, Troop item2) => item2.Moves - item1.Moves;
+    private static int CompareUnitMoves(Troop leftTroop, Troop rightTroop) => rightTroop.Moves - leftTroop.Moves;
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
     public override bool Equals(object? obj)

@@ -96,31 +96,31 @@ public partial class PowerNode : PlayerStructure
             case AITargetMode.Attack:
                 if (info.Player != Player && !GetRazed())
                 {
-                    int p = data.Priority;
+                    int priority = data.Priority;
                     if (Player == PlayerId.Independent)
                     {
-                        p = 50;
+                        priority = 50;
                     }
                     else
                     {
                         if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0, engine: GetEngine()))
                         {
-                            p = 50 - (GetEngine().StrategicMap.Players.GetPlayers(info.Player).Income / 2);
-                            if (p < 25)
+                            priority = 50 - (GetEngine().StrategicMap.Players.GetPlayers(info.Player).Income / 2);
+                            if (priority < 25)
                             {
-                                p = 25;
+                                priority = 25;
                             }
 
-                            if (p > 75)
+                            if (priority > 75)
                             {
-                                p = 75;
+                                priority = 75;
                             }
                         }
                     }
 
-                    if (data.Priority < p)
+                    if (data.Priority < priority)
                     {
-                        data.Priority = p;
+                        data.Priority = priority;
                     }
                 }
 

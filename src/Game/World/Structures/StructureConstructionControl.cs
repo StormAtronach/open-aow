@@ -23,8 +23,8 @@ public class StructureConstructionControl(CustomNode? owner) : ConstructionContr
         if (CanConstruct(troop, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(troop.Player).GetBusy())
         {
             // The initialization below sets it.
-            TokenControl? eventValueControl = null;
-            ConstructStructureTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl? tokenControl = null;
+            ConstructStructureTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new ConstructStructureTokenEvent(null),
                 initialize: built =>
                 {
@@ -32,9 +32,9 @@ public class StructureConstructionControl(CustomNode? owner) : ConstructionContr
                     built.UnitId = troop.UnitId;
                     built.Player = troop.Player;
                     built.ControlId = Id();
-                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player);
+                    tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl!.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl!.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -48,11 +48,11 @@ public class StructureConstructionControl(CustomNode? owner) : ConstructionContr
     {
         bool result = true;
         StructureResource? resource = StructureResource(troop);
-        MapCoordinate coordinate39 = troop.GetLocation();
-        int x = coordinate39.X;
-        int y = coordinate39.Y;
-        int l = coordinate39.MapLevel;
-        MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(l);
+        MapCoordinate location = troop.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
+        MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(mapLevel);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
         // Every construction control that runs names a resource of the game set.
         while (resource!.TerrainList.Count > walk.HexNumber && result)

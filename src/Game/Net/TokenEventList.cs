@@ -103,6 +103,6 @@ public sealed class TokenEventList : EngineObject
 
     private const short ClassIdTokenEventList = 1_362;
 
-    private static int CompareTokenCounter(TokenEvent firstEvent, TokenEvent secondEvent) => firstEvent.TokenCounter - secondEvent.TokenCounter;
+    private static int CompareTokenCounter(TokenEvent leftEvent, TokenEvent rightEvent) => leftEvent.TokenCounter - rightEvent.TokenCounter;
 
 }

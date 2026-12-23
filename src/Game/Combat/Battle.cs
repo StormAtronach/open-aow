@@ -596,7 +596,7 @@ public class Battle : EngineObject
                         CombatPlayer defenderForRelation = data.Players.GetPlayers(data.DefenderPlayer);
                         CombatPlayer defender = data.Players.GetPlayers(data.DefenderPlayer);
                         CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
-                        side = CombatAbilityTables.GetCombatSide(data.Players.GetPlayers(data.AttackerPlayer).Player, attackerRelation: ((byte)attacker.IndependentRelation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.Player), defenderRelation: defenderForRelation.IndependentRelation.TruncateToSByte(), player: (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player), relation: armyHexSprite.Army.IndependentRelation, engine: engine);
+                        side = CombatAbilityTables.GetCombatSide(data.Players.GetPlayers(data.AttackerPlayer).Player, attackerRelation: ((byte)attacker.IndependentRelation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.Player), defenderRelation: defenderForRelation.IndependentRelation.TruncateToSByte(), playerNumber: (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player), relation: armyHexSprite.Army.IndependentRelation, engine: engine);
                     }
                     else
                     {
@@ -749,7 +749,7 @@ public class Battle : EngineObject
         CombatPlayer defenderForRelation = data.Players.GetPlayers(data.DefenderPlayer);
         CombatPlayer defender = data.Players.GetPlayers(data.DefenderPlayer);
         CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
-        CombatSideIndex side = CombatAbilityTables.GetCombatSide(data.Players.GetPlayers(data.AttackerPlayer).Player, attackerRelation: ((byte)attacker.IndependentRelation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.Player), defenderRelation: defenderForRelation.IndependentRelation.TruncateToSByte(), player: (sbyte)playerNumber, relation: independentRelation.TruncateToSByte(), engine: engine);
+        CombatSideIndex side = CombatAbilityTables.GetCombatSide(data.Players.GetPlayers(data.AttackerPlayer).Player, attackerRelation: ((byte)attacker.IndependentRelation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.Player), defenderRelation: defenderForRelation.IndependentRelation.TruncateToSByte(), playerNumber: (sbyte)playerNumber, relation: independentRelation.TruncateToSByte(), engine: engine);
         byte combatPlayerIndex = (byte)CombatData.Players.IndexOf(playerNumber, relation: independentRelation);
         if (combatPlayerIndex == 255)
         {

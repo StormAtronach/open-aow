@@ -228,7 +228,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
         // CombatPredictor.CanPassWall takes. The gate's emulation keeps the original's wall passing.
         bool passing = GateSwitches.EmulateOriginalBugs
             ? Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing)
-            : CityWall.CanCross(Troop, terrain: _predictor.WallTerrain);
+            : CityWall.CanCross(Troop, terrainNumber: _predictor.WallTerrain);
 
         int targetIndex;
         for (int i = WallTargets.Count - 1; i >= 0; i--)

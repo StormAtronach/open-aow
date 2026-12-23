@@ -445,7 +445,7 @@ public sealed class BlankTerrainIndexTests
         Assert.Equal((sbyte)TerrainType.Grass, grass.TerrainNumber);
         Assert.NotEqual(-1, Tornado.SpellTableCost(table, terrainType: grass.TerrainNumber, overlayType: grass.OverlayType.ToOriginal()));
         Assert.Equal(-1, Tornado.SpellTableCost(table, terrainType: blank.TerrainNumber, overlayType: blank.OverlayType.ToOriginal()));
-        Assert.True(spell.ValidWarpLocation(army, grass.HexX, grass.HexY, layer: grass.HexLevel.TruncateToSByte()));
+        Assert.True(spell.ValidWarpLocation(army, grass.HexX, grass.HexY, mapLevel: grass.HexLevel.TruncateToSByte()));
         Assert.Equal(grass.Location, spell.CalculateWarpLocation(army, selection: 1));
     }
 
@@ -466,7 +466,7 @@ public sealed class BlankTerrainIndexTests
         Assert.Equal((sbyte)TerrainType.Grass, grass.TerrainNumber);
         Assert.NotEqual(-1, table.CostOf(grass.TerrainNumber, overlayIndex: grass.OverlayType.ToOriginal() - MovementTables.FirstOverlay));
         Assert.Equal(-1, table.CostOf(blank.TerrainNumber, overlayIndex: blank.OverlayType.ToOriginal() - MovementTables.FirstOverlay));
-        Assert.True(spell.ValidTarget(army, grass.HexX, grass.HexY, layer: grass.HexLevel.TruncateToSByte()));
+        Assert.True(spell.ValidTarget(army, grass.HexX, grass.HexY, mapLevel: grass.HexLevel.TruncateToSByte()));
         Assert.Equal(grass.Location, spell.CalculateWarpLocation(army));
     }
 

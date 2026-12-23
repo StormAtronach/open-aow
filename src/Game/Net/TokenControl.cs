@@ -213,17 +213,17 @@ public sealed class TokenControl : IDisposable
     {
         if (Remote())
         {
-            int eventCount = 0;
+            int prefetchableCount = 0;
             bool isInOrder = true;
             bool isPassToken = false;
-            while (isInOrder && !isPassToken && eventCount < Events.Count)
+            while (isInOrder && !isPassToken && prefetchableCount < Events.Count)
             {
-                isInOrder = Events[eventCount].TokenCounter == executor.TokenCounter + eventCount;
-                isPassToken = Events[eventCount].EngineClass.ClassId == NetworkSession.ClassIdPassTokenTokenEvent;
-                eventCount += 1;
+                isInOrder = Events[prefetchableCount].TokenCounter == executor.TokenCounter + prefetchableCount;
+                isPassToken = Events[prefetchableCount].EngineClass.ClassId == NetworkSession.ClassIdPassTokenTokenEvent;
+                prefetchableCount += 1;
             }
 
-            return isInOrder ? eventCount : 0;
+            return isInOrder ? prefetchableCount : 0;
         }
         else
         {

@@ -85,17 +85,17 @@ public class SummonSpell : Spell
         if (CanActivate(source, messageText: ref reason))
         {
             // The initialize step below sets it.
-            TokenControl eventValueControl = null!;
-            SummonSpellTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl tokenControl = null!;
+            SummonSpellTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new SummonSpellTokenEvent(null),
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
                     SetupSummonSpellTokenEvent(built);
-                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                    tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -105,12 +105,12 @@ public class SummonSpell : Spell
     }
 
     // SummonSpells.pas:261
-    public virtual void SetupSummonSpellTokenEvent(SummonSpellTokenEvent eventValue)
+    public virtual void SetupSummonSpellTokenEvent(SummonSpellTokenEvent tokenEvent)
     {
         int random = Random(UnitIndices.Count);
         // A spell without units draws Random(0), which is 0, and reads the list default past the end, -1 unless a load stored another.
         int unitIndex = UnitIndices.GetUnitIndex(random);
-        eventValue.UnitIndices.Items.Add(unitIndex);
+        tokenEvent.UnitIndices.Items.Add(unitIndex);
     }
 
     // SummonSpells.pas:283

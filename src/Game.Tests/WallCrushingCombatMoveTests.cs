@@ -117,7 +117,7 @@ public sealed class WallCrushingCombatMoveTests
             control.Clear();
             _ = control.AddUnit(sprite);
             control.SetCurrentMove(0);
-            control.CalculateMovePath(0, wallX, wallY, L: 0);
+            control.CalculateMovePath(0, wallX, wallY, mapLevel: 0);
 
             CombatMoveControlSettings moveControlSettings = Assert.IsType<CombatMoveControlSettings>(control.MoveControlSettings);
             Assert.True(moveControlSettings.MoveFlags.HasFlag(CombatMoveModes.WallCrushing), userMessage: $"Ability {ability} did not arm WallCrushing.");

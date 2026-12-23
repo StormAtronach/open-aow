@@ -43,7 +43,7 @@ public sealed class FrozenWaterTerrainLossTests
             Assert.Equal(TerrainType.Water, field.Terrain);
 
             // The freeze rewrite: the terrain object now answers ice, and the field follows it.
-            terrain.SetTerrain(0, terrain: (int)TerrainType.Ice);
+            terrain.SetTerrain(0, terrainNumber: (int)TerrainType.Ice);
             field.UpdateTerrain();
             Assert.Equal(TerrainType.Ice, field.Terrain);
 

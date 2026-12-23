@@ -99,7 +99,7 @@ public static class FlagsExtensions
         Type element = StoredElement(flagsType);
         int highest = element == flagsType
             ? MemberBits(flagsType).Select(member => member.Bit).DefaultIfEmpty(0).Max()
-            : Enum.GetValues(element).Cast<object>().Select(ordinal => (int)Convert.ToInt64(value: ordinal, provider: System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
+            : Enum.GetValues(element).Cast<object>().Select(elementValue => (int)Convert.ToInt64(value: elementValue, provider: System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
         int byteCount = (highest / 8) + 1;
         return byteCount == 3 ? 4 : byteCount;
     }

@@ -52,10 +52,10 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:443
-    public override void InitializeStorm(PlayerId? player, int x, int y, int L)
+    public override void InitializeStorm(PlayerId? player, int x, int y, int mapLevel)
     {
         Rect dimensions = default;
-        base.InitializeStorm(player, x, y, L);
+        base.InitializeStorm(player, x, y, mapLevel);
         _stormImages = GamePack.Current.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "EFFECTS\\LIGHTN.ILB");
         if (Visible)
         {
@@ -68,8 +68,8 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
         dimensions.Top = -stormImage.Height + 32;
         dimensions.Bottom = 32;
         SetDimensions(dimensions);
-        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L, radius: 2);
-        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, L);
+        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L: mapLevel, radius: 2);
+        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, mapLevel);
     }
 
     // Storms.pas:466

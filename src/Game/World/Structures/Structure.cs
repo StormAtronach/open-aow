@@ -339,7 +339,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     public override bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         return Resource.TerrainBound
-            ? GetEngine().GamePack.PadControl.CanPlacePad(hexX, hexY, L: hexLevel, size: Resource.FlagType)
+            ? GetEngine().GamePack.PadControl.CanPlacePad(hexX, hexY, mapLevel: hexLevel, padSize: Resource.FlagType)
             : base.CanPlace(mapContainer, hexX, hexY, hexLevel);
     }
 
@@ -350,7 +350,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             if (Resource.TerrainBound)
             {
-                ImageLibraryTerrainMapObject? pad = !EditMode ? GetEngine().GamePack.PadControl.PlacePad(hexX, hexY, L: hexLevel, size: Resource.FlagType) : null;
+                ImageLibraryTerrainMapObject? pad = !EditMode ? GetEngine().GamePack.PadControl.PlacePad(hexX, hexY, mapLevel: hexLevel, padSize: Resource.FlagType) : null;
 
                 if (pad is not null || EditMode)
                 {
@@ -443,7 +443,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             // The initialization below sets it.
             TokenControl? eventControl = null;
-            StructureTokenEvent eventValue = RefCountedInitialization.Run(
+            StructureTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
                 {
@@ -452,7 +452,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
                     built.Param = PlayerIdExtensions.ToOriginal(player);
                     eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl!.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl!.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -646,8 +646,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             GetRebuildInfo(out int cost, out int time);
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            Player? players = strategicMap.Players.GetPlayers(troop.Player);
-            strategicMap.Players.GetPlayers(troop.Player).SetGems(players.Gems - cost);
+            Player? player = strategicMap.Players.GetPlayers(troop.Player);
+            strategicMap.Players.GetPlayers(troop.Player).SetGems(player.Gems - cost);
             BuildingDays = CountDomain.FitByte(time);
             BuildingPlayer = troop.Player;
             _ = ValidateObservation(troop.Player);
@@ -676,14 +676,14 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         int hexX = HexX;
         int hexY = HexY;
         RandSeed = hexX + GetEngine().StrategicMap.InitialRandomSeed + hexY;
-        int collection = Resource.Defenders.GetRandomCollection();
-        if (collection != -1)
+        int collectionIndex = Resource.Defenders.GetRandomCollection();
+        if (collectionIndex != -1)
         {
             UnitIndexList indexes = new();
             UnitIndexListCollection unitIndexListCollection = Resource.Defenders;
-            for (int i = unitIndexListCollection.GetCollectionCount(collection) - 1; i >= 0; i--)
+            for (int i = unitIndexListCollection.GetCollectionCount(collectionIndex) - 1; i >= 0; i--)
             {
-                indexes.Items.Add(unitIndexListCollection.GetU(collection, index: i));
+                indexes.Items.Add(unitIndexListCollection.GetU(collectionIndex, index: i));
             }
 
             _ = RandomUnits.FillWithRandomUnits(indexes, units.Units, level: 4, value: Resource.RazeDefenderBudget, types: UnitTypes.Humanoid | UnitTypes.Creature | UnitTypes.Machine);
@@ -877,11 +877,11 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             if (Resource.TerrainList.Terrain[walk.HexNumber].Value is not null && walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
-                ArmyHexSprite? army = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
-                if (army is not null)
+                ArmyHexSprite? armyHexSprite = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
+                if (armyHexSprite is not null)
                 {
-                    _ = list.AddUnits(army.Army.Units);
-                    result += army.Army.Units.Count;
+                    _ = list.AddUnits(armyHexSprite.Army.Units);
+                    result += armyHexSprite.Army.Units.Count;
                 }
             }
 
@@ -905,10 +905,10 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             {
                 if (Resource.TerrainList.Terrain[walk.HexNumber].Value is not null && walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
                 {
-                    EngineObject? army = level.GetField(walk.X, walk.Y).FindOwnedChild(ArmyHexSprite.ClassId);
-                    if (army is not null)
+                    EngineObject? armyHexSprite = level.GetField(walk.X, walk.Y).FindOwnedChild(ArmyHexSprite.ClassId);
+                    if (armyHexSprite is not null)
                     {
-                        _ = list.AddChild(army);
+                        _ = list.AddChild(armyHexSprite);
                         result += 1;
                     }
                 }
@@ -963,7 +963,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             // The initialization below sets it.
             TokenControl? eventControl = null;
-            StructureTokenEvent eventValue = RefCountedInitialization.Run(
+            StructureTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
                 {
@@ -972,7 +972,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
                     built.Param = troop.UnitId;
                     eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl!.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl!.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -1088,8 +1088,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         List<ushort> table = Resource.TerrainList.CreateSurroundingHexNumberTable();
         for (int i = 0, last = table.Count - 1; i <= last; i++)
         {
-            int item = table[i];
-            HexGeometry.CenterHexNumberToHex(mapField.HexX, mapField.HexY, hexNumber: item, ref x, ref y);
+            int hexNumber = table[i];
+            HexGeometry.CenterHexNumberToHex(mapField.HexX, mapField.HexY, hexNumber: hexNumber, ref x, ref y);
             if (x >= 0 && y >= 0 && x < level.Width && y < level.Height)
             {
                 AbstractRoad? road = level.GetField(x, y).FindHexSprite<AbstractRoad>();
@@ -1114,8 +1114,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             {
                 if (Resource.TerrainList.Terrain[walk.HexNumber].Value is not null && walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
                 {
-                    MapField fieldValue = level.GetField(walk.X, walk.Y);
-                    Fogged = fieldValue.FogCount == 0;
+                    MapField field = level.GetField(walk.X, walk.Y);
+                    Fogged = field.FogCount == 0;
                 }
 
                 HexNumberWalkData.WalkToNextHexNumber(ref walk);
@@ -1153,43 +1153,43 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     public bool Building => BuildingPlayer is not null;
 
     // Structur.PAS:1655
-    public bool ShowBorderImage(LockedSurface lockedSurface, Rect R)
+    public bool ShowBorderImage(LockedSurface lockedSurface, Rect rectangle)
     {
         if (GetTopBorderImage() is not null)
         {
-            if (lockedSurface.ClipRectangle.Right > R.Right)
+            if (lockedSurface.ClipRectangle.Right > rectangle.Right)
             {
                 Rect clipRectangle = lockedSurface.ClipRectangle;
-                clipRectangle.Right = R.Right;
+                clipRectangle.Right = rectangle.Right;
                 lockedSurface.ClipRectangle = clipRectangle;
             }
 
-            if (lockedSurface.ClipRectangle.Bottom > R.Bottom)
+            if (lockedSurface.ClipRectangle.Bottom > rectangle.Bottom)
             {
                 Rect clipRectangle2 = lockedSurface.ClipRectangle;
-                clipRectangle2.Bottom = R.Bottom;
+                clipRectangle2.Bottom = rectangle.Bottom;
                 lockedSurface.ClipRectangle = clipRectangle2;
             }
 
-            int height = R.Bottom - R.Top;
+            int height = rectangle.Bottom - rectangle.Top;
             LibraryImage? topImage = GetTopBorderImage();
             LibraryImage? middleImage = GetMiddleBorderImage();
             LibraryImage? bottomImage = GetBottomBorderImage();
             if (bottomImage is not null && topImage is not null && middleImage is not null)
             {
-                // { Original uses the height, rather than R.Bottom, for the bottom image. }
-                bottomImage.Show(R.Left, height - bottomImage.Height, lockedSurface);
+                // { Original uses the height, rather than rectangle.Bottom, for the bottom image. }
+                bottomImage.Show(rectangle.Left, height - bottomImage.Height, lockedSurface);
                 if (height > bottomImage.Height)
                 {
-                    int y = R.Bottom - bottomImage.Height - middleImage.Height;
+                    int y = rectangle.Bottom - bottomImage.Height - middleImage.Height;
                     int last = (height - bottomImage.Height) / middleImage.Height;
                     for (int i = 0; i <= last; i++)
                     {
-                        middleImage.Show(R.Left, y, lockedSurface);
+                        middleImage.Show(rectangle.Left, y, lockedSurface);
                         y -= middleImage.Height;
                     }
 
-                    topImage.Show(R.Left, R.Top, lockedSurface);
+                    topImage.Show(rectangle.Left, rectangle.Top, lockedSurface);
                 }
 
                 return true;
@@ -1200,20 +1200,20 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     }
 
     // Structur.PAS:1688
-    public bool ShowBorderImageDeviceContext(int deviceContext, Rect R)
+    public bool ShowBorderImageDeviceContext(int deviceContext, Rect rectangle)
     {
         bool result = false;
         if (GetBottomBorderImage() is not null)
         {
-            int width = R.Right - R.Left;
-            int height = R.Bottom - R.Top;
+            int width = rectangle.Right - rectangle.Left;
+            int height = rectangle.Bottom - rectangle.Top;
             Dib16Surface surface = new(width, height, pixelFormatId: PixelFormat.Rgb565);
             try
             {
                 Rect borderRectangle = new(0, 0, width, height);
                 LockedSurface lockedSurface = default;
                 _ = surface.Lock(ref lockedSurface);
-                result = ShowBorderImage(lockedSurface, R: borderRectangle);
+                result = ShowBorderImage(lockedSurface, rectangle: borderRectangle);
                 _ = surface.Unlock();
                 /* TODO: Implement cell or array backing for this address. */
                 throw new NotImplementedException();
@@ -1228,7 +1228,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     }
 
     // Structur.PAS:1795
-    public void ShowRazeAnimation(Animation animation, int X, int Y, in LockedSurface lockedSurface)
+    public void ShowRazeAnimation(Animation animation, int x, int y, in LockedSurface lockedSurface)
     {
         // The show event passes the animation. The raze handler reads an image sequence, and another kind fails here.
         // ExecuteRaze sets the sequence right after it creates the animation.

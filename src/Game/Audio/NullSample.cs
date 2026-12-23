@@ -8,7 +8,7 @@ internal class NullSample : Sample
     { }
 
     public static new NullSample Create(SampleData data)
-            => ConstructionContext.Create(data, static (context, value) => new NullSample(context, data: value));
+            => ConstructionContext.Create(data, static (context, sampleData) => new NullSample(context, data: sampleData));
 
     private int _volume;
     private bool _looped;

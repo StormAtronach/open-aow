@@ -25,7 +25,7 @@ public delegate void HeroEmergedHandler(PlayerId? seat, int heroUnitId, int hexX
 /// finds a non-null animation sequence, before <c>GetFrameIndex</c> draws the animation frame.
 /// </summary>
 public delegate void MoveSfxOpportunityHandler(
-    int seatedPlayer,
+    int seatedPlayerNumber,
     int viewHexX,
     int viewHexY,
     int viewWidthHex,

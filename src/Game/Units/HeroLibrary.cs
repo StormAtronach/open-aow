@@ -114,7 +114,7 @@ public sealed class HeroLibrary(CustomNode? owner) : Engine.Nodes.ReferenceNode(
     }
 
     // Hero.PAS:2620
-    public Hero? FindLibraryId(int id) => Heroes.FindLast(item => id == item.LibraryId);
+    public Hero? FindLibraryId(int id) => Heroes.FindLast(hero => id == hero.LibraryId);
 
     // Hero.PAS:2633
     public void LoadFromFile(string fileName) => GetEngine().ReadFromFile(fileName, this, progress: null, profile: GameProfile.HeroList);

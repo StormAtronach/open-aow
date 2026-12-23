@@ -29,14 +29,14 @@ public class HeroPowerSource(CustomNode? owner) : PowerSource(owner)
     // Hero.PAS:597
     public override void Select()
     {
-        MapCoordinate coordinate27 = GetLocation();
-        int x = coordinate27.X;
-        int y = coordinate27.Y;
-        int l = coordinate27.MapLevel;
+        MapCoordinate location = GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
         if (x != -1)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            ArmyHexSprite? armyHexSprite = strategicMap.MapContainer.GetField(x, y, l).GetArmyHexSprite();
+            ArmyHexSprite? armyHexSprite = strategicMap.MapContainer.GetField(x, y, mapLevel).GetArmyHexSprite();
             if (armyHexSprite is not null)
             {
                 strategicMap.Select(armyHexSprite, center: true);

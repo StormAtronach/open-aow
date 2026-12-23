@@ -23,12 +23,12 @@ public partial class City
     public override string CombatMapName(CombatMapSite site)
     {
         string stem = "0";
-        for (int i = 1; i <= 6; i += 1)
+        for (int direction = 1; direction <= 6; direction += 1)
         {
-            if (site.NeighborHolds(i, kind: typeof(City)))
+            if (site.NeighborHolds(direction, kind: typeof(City)))
             {
-                stem += i.ToString(CultureInfo.InvariantCulture);
-                site.FixTag(i);
+                stem += direction.ToString(CultureInfo.InvariantCulture);
+                site.FixTag(direction);
             }
         }
 

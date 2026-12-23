@@ -457,7 +457,7 @@ public sealed class BattleAIOverflowShapeTests
             resource.Sequences.SetImageSequence(sprite.Direction + 23, sequence: sequence);
             using IDisposable mapScope = EngineFixture.UseMap(map);
 
-            sprite.ShowShadow(0, Y: -9, lockedSurface: default);
+            sprite.ShowShadow(0, y: -9, lockedSurface: default);
 
             Assert.Equal(1, actual: image.Shows);
         }

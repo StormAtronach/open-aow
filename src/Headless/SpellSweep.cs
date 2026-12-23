@@ -1135,7 +1135,7 @@ internal static partial class SpellSweep
             return;
         }
 
-        map.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, X: mouseX, Y: mouseY);
+        map.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, viewX: mouseX, viewY: mouseY);
     }
 
     // ClickHex leaves a hex alone when the mouse hex does not match the pixel. Preparation uses the same test, so the subject sits on the hex the click uses.
@@ -1152,7 +1152,7 @@ internal static partial class SpellSweep
             return false;
         }
 
-        map.Mouse.Move(ShiftStates.None, X: mouseX, Y: mouseY);
+        map.Mouse.Move(ShiftStates.None, viewX: mouseX, viewY: mouseY);
         return map.Mouse.HexX == x && map.Mouse.HexY == y;
     }
 

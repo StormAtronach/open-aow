@@ -18,13 +18,13 @@ public class LiquidFormEnchantment : UnitEnchantmentAbility
         bool result = base.Remove(owner);
         if (result && owner is Troop troop && owner.Owner is Army army)
         {
-            MapCoordinate coordinate88 = troop.GetLocation();
-            int x = coordinate88.X;
-            int y = coordinate88.Y;
-            int l = coordinate88.MapLevel;
+            MapCoordinate location = troop.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
             if (x != -1)
             {
-                MapField mapField = troop.GetEngine().StrategicMap.MapContainer.GetField(x, y, l);
+                MapField mapField = troop.GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel);
                 army.ValidateTerrain(terrainType: mapField.TerrainNumber, overlayType: mapField.OverlayType.ToOriginal());
             }
         }

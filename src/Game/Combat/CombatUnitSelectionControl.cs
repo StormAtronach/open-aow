@@ -134,7 +134,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                             deltaY = unitHexSprite.HexY - lastStepForY.Location.Y;
                                             PathStep firstStepForY = MoveSettingsList.GetMoveSettings(0).Path[0];
                                             PathStep firstStepForX = MoveSettingsList.GetMoveSettings(0).Path[0];
-                                            CalculateMovePath(MoveSettingsList.IndexOfMoveObject(unitHexSprite), (firstStepForX.Location.X + deltaX).TruncateToSByte(), (firstStepForY.Location.Y + deltaY).TruncateToSByte(), L: 0);
+                                            CalculateMovePath(MoveSettingsList.IndexOfMoveObject(unitHexSprite), (firstStepForX.Location.X + deltaX).TruncateToSByte(), (firstStepForY.Location.Y + deltaY).TruncateToSByte(), mapLevel: 0);
                                         }
                                     }
 
@@ -188,7 +188,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                                 deltaY = unitHexSprite.HexY - lastStepForY.Location.Y;
                                                 PathStep firstStepForY = MoveSettingsList.GetMoveSettings(0).Path[0];
                                                 PathStep firstStepForX = MoveSettingsList.GetMoveSettings(0).Path[0];
-                                                CalculateMovePath(MoveSettingsList.IndexOfMoveObject(unitHexSprite), (firstStepForX.Location.X + deltaX).TruncateToSByte(), (firstStepForY.Location.Y + deltaY).TruncateToSByte(), L: 0);
+                                                CalculateMovePath(MoveSettingsList.IndexOfMoveObject(unitHexSprite), (firstStepForX.Location.X + deltaX).TruncateToSByte(), (firstStepForY.Location.Y + deltaY).TruncateToSByte(), mapLevel: 0);
                                             }
                                         }
 
@@ -307,7 +307,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
     }
 
     // AoWTC.pas:2823
-    public override void CalculateMovePath(int index, int X, int Y, int L)
+    public override void CalculateMovePath(int index, int x, int y, int mapLevel)
     {
         MoveSettings moveSettings = MoveSettingsList.GetMoveSettings(index);
         DelphiList<MovementHexSprite> movements = [];
@@ -355,7 +355,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
         MoveControlSettings.Player = PlayerId.FromOriginal(playerNumber);
         MoveControlSettings.ArmyHexSprite = unitHexSprite;
         MoveControlSettings.Selection = 0;
-        MoveControlSettings.SetDestinationPosition(X, Y, L);
+        MoveControlSettings.SetDestinationPosition(x, y, mapLevel);
         _ = MoveControlSettings.MovePointTable;
         unitHexSprite.Unit.Troop.CreateMovePointTable(out MovePointTable movePointTable);
         MoveControlSettings.MovePointTable = movePointTable;
@@ -623,7 +623,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
     }
 
     // AoWTC.pas:2754
-    public override void SetCurrentMove(int value)
+    public override void SetCurrentMove(int moveIndex)
     {
         if (CurrentMove != -1 && TacticalBattleUnitHexSprite is not null)
         {
@@ -631,7 +631,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
             Creator.GetEngine().CombatMap.Selection.TriggerDeselectEvent(tacticalBattleUnitHexSprite);
         }
 
-        base.SetCurrentMove(value);
+        base.SetCurrentMove(moveIndex);
         if (CurrentMove != -1 && TacticalBattleUnitHexSprite is not null)
         {
             TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = TacticalBattleUnitHexSprite;
@@ -1069,7 +1069,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                         else
                         {
                             int hexY = combatMap.Mouse.HexY;
-                            CalculateMovePath(0, combatMap.Mouse.HexX.TruncateToSByte(), hexY.TruncateToSByte(), L: combatMap.ViewMapLevel.TruncateToSByte());
+                            CalculateMovePath(0, combatMap.Mouse.HexX.TruncateToSByte(), hexY.TruncateToSByte(), mapLevel: combatMap.ViewMapLevel.TruncateToSByte());
                         }
 
                         if (MoveSettingsList.GetMoveSettings(0).Path.Count > 1)
@@ -1090,7 +1090,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                     int direction = HexGeometry.DeltaHexToHexNumber(((HexSprite)MoveSettingsList.GetMoveSettings(0).MoveObject).HexX, leaderHexY, hexX, hexY);
                                     PathStep path = MoveSettingsList.GetMoveSettings(0).Path[0];
                                     HexGeometry.CenterHexNumberToHex(MoveSettingsList.GetMoveSettings(0).Path[0].Location.X, path.Location.Y, hexNumber: direction, ref x, ref y);
-                                    CalculateMovePath(i, x.TruncateToSByte(), y.TruncateToSByte(), L: 0);
+                                    CalculateMovePath(i, x.TruncateToSByte(), y.TruncateToSByte(), mapLevel: 0);
                                 }
                             }
                         }
@@ -1144,7 +1144,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                     CombatMap engineCombatMap = Creator.GetEngine().CombatMap;
                     int hexY = engineCombatMap.Mouse.HexY;
                     int hexX = engineCombatMap.Mouse.HexX;
-                    CalculateMovePath(CurrentMove, hexX.TruncateToSByte(), hexY.TruncateToSByte(), L: engineCombatMap.ViewMapLevel.TruncateToSByte());
+                    CalculateMovePath(CurrentMove, hexX.TruncateToSByte(), hexY.TruncateToSByte(), mapLevel: engineCombatMap.ViewMapLevel.TruncateToSByte());
                 }
             }
         }
@@ -1220,7 +1220,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
 
                                     int mouseHexY = getExploredCombatMap.Mouse.HexY;
                                     int mouseHexX = getExploredCombatMap.Mouse.HexX;
-                                    CalculateMovePath(CurrentMove, mouseHexX.TruncateToSByte(), mouseHexY.TruncateToSByte(), L: 0);
+                                    CalculateMovePath(CurrentMove, mouseHexX.TruncateToSByte(), mouseHexY.TruncateToSByte(), mapLevel: 0);
                                 }
                             }
                             else
@@ -1250,7 +1250,7 @@ public sealed class CombatUnitSelectionControl : MoveSelector
                                         {
                                             CombatMap calculateMovePathCombatMap = Creator.GetEngine().CombatMap;
                                             int hexY = calculateMovePathCombatMap.Mouse.HexY;
-                                            CalculateMovePath(0, calculateMovePathCombatMap.Mouse.HexX.TruncateToSByte(), hexY.TruncateToSByte(), L: 0);
+                                            CalculateMovePath(0, calculateMovePathCombatMap.Mouse.HexX.TruncateToSByte(), hexY.TruncateToSByte(), mapLevel: 0);
                                         }
 
                                         break;

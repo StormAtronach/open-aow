@@ -179,12 +179,12 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
             TRecord pivot = sortList[(first + last) >>> 1];
             do
             {
-                while (compare(sortList[leftIndex], secondItem: pivot) < 0)
+                while (compare(sortList[leftIndex], rightItem: pivot) < 0)
                 {
                     leftIndex += 1;
                 }
 
-                while (compare(sortList[rightIndex], secondItem: pivot) > 0)
+                while (compare(sortList[rightIndex], rightItem: pivot) > 0)
                 {
                     rightIndex -= 1;
                 }
@@ -220,7 +220,7 @@ public class RecordList<TRecord> : Persistent, IReadOnlyList<TRecord> where TRec
     // so no id table holds the object and the owner of the list alone decides its lifetime. Every
     // column that held a number stays an int. Sort runs the quicksort of EngineUnit.QuickSortDoubleItem,
     // so a list sorted on its int columns keeps the original order.
-    public delegate int RecordSortCompare<TItem>(in TItem firstItem, in TItem secondItem);
+    public delegate int RecordSortCompare<TItem>(in TItem leftItem, in TItem rightItem);
 
     // The records from the first to the last in index order, read through the indexer. Each step
     // reads the count again, as the index loop over a live count does.

@@ -20,7 +20,7 @@ public partial class WaterHex
             _animationFrame = (_animationFrame + 1).TruncateToSByte();
             if (_animationFrame >= 0)
             {
-                bool showing = false;
+                bool isShowing = false;
                 if (_animationFrame == 0)
                 {
                     // { Original tests the Flood enchantment. }
@@ -42,7 +42,7 @@ public partial class WaterHex
                         int image = sequence.GetUnloopedFrameIndex(_animationFrame);
                         if (image != -1)
                         {
-                            showing = true;
+                            isShowing = true;
                             if (ImageDraw.Optional(sequence.ImageLibrary, index: image) is { } drawnImage)
                             {
                                 drawnImage.Show(sequence.OffsetX + pixelX, sequence.OffsetY + pixelY, lockedSurface);
@@ -53,7 +53,7 @@ public partial class WaterHex
                     }
                 }
 
-                if (!showing)
+                if (!isShowing)
                 {
                     _animationFrame = GetEngine().AnimationDetail == 1 ? (-20 - PresentationRandom.Draw(25)).TruncateToSByte() : (-10 - PresentationRandom.Draw(25)).TruncateToSByte();
                 }

@@ -124,8 +124,8 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
                 if (OriginalTerrain[index] != 0)
                 {
                     mapField = mapLevel.GetField(x, y);
-                    sbyte storedTerrain = mapField.TerrainNumber;
-                    if (storedTerrain != TerrainType.Water.ToOriginal())
+                    sbyte terrainNumber = mapField.TerrainNumber;
+                    if (terrainNumber != TerrainType.Water.ToOriginal())
                     {
                         mapField.SetTerrain(TerrainType.Water);
                         mapField.TerrainChanged();

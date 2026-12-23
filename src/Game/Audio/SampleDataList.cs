@@ -11,12 +11,12 @@ public sealed class SampleDataList : DelphiList<SampleData>
     // Sound.pas:659
     public SampleData? Find(string name)
     {
-        int i = 0;
-        while (i != Count && CompareText(name, List[i].Name) != 0)
+        int index = 0;
+        while (index != Count && CompareText(name, List[index].Name) != 0)
         {
-            i += 1;
+            index += 1;
         }
 
-        return i != Count ? List[i] : null;
+        return index != Count ? List[index] : null;
     }
 }

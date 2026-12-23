@@ -180,11 +180,11 @@ public class PoisonCloud(CustomNode? owner) : MultiHexMapObject(owner), IArmyPre
     public bool CanDoDamage(UnitUserList units)
     {
         bool result = false;
-        int i = units.GetCount();
-        while (!result && i != 0)
+        int index = units.GetCount();
+        while (!result && index != 0)
         {
-            i -= 1;
-            Troop? troop = units.GetUnit(i);
+            index -= 1;
+            Troop? troop = units.GetUnit(index);
             result = !troop.GetImmunityTypes().Contains(DamageTypes.Poison) && !troop.GetAbilityEnabled(AbilityId.Flying);
         }
 
@@ -228,8 +228,8 @@ public class PoisonCloud(CustomNode? owner) : MultiHexMapObject(owner), IArmyPre
         int hexX = default;
         int hexY = default;
         MapLevel level = Owner.Owner;
-        int yhx = HexY;
-        HexGeometry.CenterHexNumberToHex(HexX, yhx, hexNumber: direction, ref hexX, ref hexY);
+        int cloudHexY = HexY;
+        HexGeometry.CenterHexNumberToHex(HexX, cloudHexY, hexNumber: direction, ref hexX, ref hexY);
         HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: direction, ref hexX, ref hexY);
         return hexX >= 10 && hexY >= 10 && hexX + 10 <= level.Width && hexY + 10 <= level.Height;
     }
@@ -249,42 +249,42 @@ public class PoisonCloud(CustomNode? owner) : MultiHexMapObject(owner), IArmyPre
             {
                 int direction = 0;
                 List<byte> directions = [];
-                bool valid = false;
+                bool isValid = false;
                 directions.Add(_direction.TruncateToByte());
                 directions.Add(_direction != 1 ? (_direction - 1).TruncateToByte() : (byte)6);
 
                 directions.Add(_direction != 6 ? (_direction + 1).TruncateToByte() : (byte)1);
 
-                while (directions.Count != 0 && !valid)
+                while (directions.Count != 0 && !isValid)
                 {
                     direction = directions[GetEngine().StrategicMap.Random(directions.Count)];
-                    valid = ValidMoveDirection(direction);
-                    if (!valid)
+                    isValid = ValidMoveDirection(direction);
+                    if (!isValid)
                     {
                         _ = directions.Remove(direction.TruncateToByte());
                     }
                 }
-                if (!valid)
+                if (!isValid)
                 {
                     int tries = 20;
-                    while (!valid && tries != 0)
+                    while (!isValid && tries != 0)
                     {
                         direction = GetEngine().StrategicMap.Random(6) + 1;
-                        valid = ValidMoveDirection(direction);
+                        isValid = ValidMoveDirection(direction);
                         tries -= 1;
                     }
                 }
 
-                if (valid)
+                if (isValid)
                 {
                     int oldHexX = HexX;
                     int oldHexY = HexY;
                     _direction = direction.TruncateToByte();
                     int hexLevel = HexLevel;
-                    int yhx = HexY;
+                    int cloudHexY = HexY;
                     int hexX = default;
                     int hexY = default;
-                    HexGeometry.CenterHexNumberToHex(HexX, yhx, hexNumber: direction, ref hexX, ref hexY);
+                    HexGeometry.CenterHexNumberToHex(HexX, cloudHexY, hexNumber: direction, ref hexX, ref hexY);
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: direction, ref hexX, ref hexY);
                     Disconnect();
                     StrategicMap strategicMap = GetEngine().StrategicMap;

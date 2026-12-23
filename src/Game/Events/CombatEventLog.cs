@@ -53,8 +53,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
         CombatData data = Logbook.FinalData;
         if (data.Players.GetPlayers(data.AttackerPlayer).Player != 0)
         {
-            CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
-            Player? attackingPlayer = GetEngine().StrategicMap.Players.GetPlayers(attacker.Player);
+            CombatPlayer attackingCombatPlayer = data.Players.GetPlayers(data.AttackerPlayer);
+            Player? attackingPlayer = GetEngine().StrategicMap.Players.GetPlayers(attackingCombatPlayer.Player);
             return AbilityRules.RaceColors[attackingPlayer.PlayerRace];
         }
         else
@@ -71,8 +71,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
             CombatData data = Logbook.FinalData;
             if (data.Players.GetPlayers(data.AttackerPlayer).Player != 0)
             {
-                CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
-                return GetEngine().StrategicMap.Players.GetPlayers(attacker.Player).PlayerRace;
+                CombatPlayer attackingCombatPlayer = data.Players.GetPlayers(data.AttackerPlayer);
+                return GetEngine().StrategicMap.Players.GetPlayers(attackingCombatPlayer.Player).PlayerRace;
             }
             else
             {
@@ -92,8 +92,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
             CombatData data = Logbook.FinalData;
             if (data.Players.GetPlayers(data.DefenderPlayer).Player != 0)
             {
-                CombatPlayer defender = data.Players.GetPlayers(data.DefenderPlayer);
-                return GetEngine().StrategicMap.Players.GetPlayers(defender.Player).PlayerRace;
+                CombatPlayer defendingCombatPlayer = data.Players.GetPlayers(data.DefenderPlayer);
+                return GetEngine().StrategicMap.Players.GetPlayers(defendingCombatPlayer.Player).PlayerRace;
             }
             else
             {

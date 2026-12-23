@@ -193,15 +193,15 @@ public class RangedAttackAbility : AdjustableAbility
             damageValues.DamageTypes = damageTypesRangedAttack;
             int hitPoints = defender.HitPoints;
             int resistance = defender.GetResistance();
-            int value = AbilityRules.StatisticsToLimitedDamageValue(GetAttackRangedAttack(attacker.AbilityOwner), damage, damageTypes, maximum: hitPoints, defense, resistance, immunityTypes, protectionTypes);
+            int damageValue = AbilityRules.StatisticsToLimitedDamageValue(GetAttackRangedAttack(attacker.AbilityOwner), damage, damageTypes, maximum: hitPoints, defense, resistance, immunityTypes, protectionTypes);
             int repeats = GetAttackRepeatRangedAttack(attacker.AbilityOwner);
-            value *= repeats;
-            damageValues.SourceDamage = value;
+            damageValue *= repeats;
+            damageValues.SourceDamage = damageValue;
             // { Original swaps protection and immunity for maximum damage. }
-            value = AbilityRules.StatisticsToMaxDamage(damage, damageTypes, immunityTypes: protectionTypes, protectionTypes: immunityTypes);
+            damageValue = AbilityRules.StatisticsToMaxDamage(damage, damageTypes, immunityTypes: protectionTypes, protectionTypes: immunityTypes);
             repeats = GetAttackRepeatRangedAttack(attacker.AbilityOwner);
-            value *= repeats;
-            damageValues.SourceCost = value;
+            damageValue *= repeats;
+            damageValues.SourceCost = damageValue;
             damageValues.TargetDamage = 0;
             damageValues.TargetCost = 0;
         }

@@ -69,9 +69,9 @@ public class CosmagicSurgery : UnitSpell
     {
         if (ValidTargetUnit(source, target))
         {
-            bool expanded = target.GetAbilityEnabled(AbilityId.CosmagicSurgery) || target.ExpandAbility(AbilityId.CosmagicSurgery);
+            bool hasAbility = target.GetAbilityEnabled(AbilityId.CosmagicSurgery) || target.ExpandAbility(AbilityId.CosmagicSurgery);
 
-            if (expanded)
+            if (hasAbility)
             {
                 // Ability 126 stores the enchantment its ability builds. Another enchantment fails.
                 // Null stays null and the upkeep write fails on it.

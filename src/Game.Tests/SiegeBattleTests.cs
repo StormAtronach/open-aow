@@ -593,7 +593,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
             walker.UnitId = -1;
             siege.Map.UnitControl.RegisterUnit(walker);
             Assert.True(walker.ExpandAbility(AbilityId.WindWalking));
-            Assert.Equal(terrain != TerrainType.Dirt, actual: CityWall.CanCross(walker, terrain: (int)terrain));
+            Assert.Equal(terrain != TerrainType.Dirt, actual: CityWall.CanCross(walker, terrainNumber: (int)terrain));
         });
         output.WriteLine($"walker {walker.GetName()} on {terrain}, emulation {emulatesOriginalBugs}, defender {defender.GetName()}: {outcome}");
 

@@ -21,7 +21,7 @@ public sealed class AdjacentArmyList(CustomNode? owner) : OwningNode(owner), ICh
     public AdjacentArmy GetAdjacentArmies(int index) => this[index];
 
     // AIGroup.pas:5076
-    public int IndexOfLocation(MapCoordinate location) => this.FindLastIndex(item => item.Location == location);
+    public int IndexOfLocation(MapCoordinate location) => this.FindLastIndex(adjacentArmy => adjacentArmy.Location == location);
 
     // AIGroup.pas:5088
     public AdjacentArmy? GetSlowestArmy() => this.Where(army => army.GetMovementDays() > -1).MaxBy(army => army.GetMovementDays());

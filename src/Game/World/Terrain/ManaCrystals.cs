@@ -108,10 +108,10 @@ public class ManaCrystals(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
             case 0:
                 if (info.Player != PlayerId.Independent)
                 {
-                    int p = (_amount / 5) + 15;
-                    if (priority < p)
+                    int amountPriority = (_amount / 5) + 15;
+                    if (priority < amountPriority)
                     {
-                        priority = p;
+                        priority = amountPriority;
                     }
                 }
 
@@ -131,16 +131,16 @@ public class ManaCrystals(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
         }
 
         StrategicMap watchMap = GetEngine().StrategicMap;
-        bool condition = (byte)PlayerIdExtensions.ToOriginal(watchMap.SeatedPlayer) == (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player);
-        if (!condition)
+        bool isWatched = (byte)PlayerIdExtensions.ToOriginal(watchMap.SeatedPlayer) == (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player);
+        if (!isWatched)
         {
             int hexLevel = HexLevel;
             int hexY = HexY;
             int hexX = HexX;
-            condition = watchMap.Watching(hexX, hexY, L: hexLevel, radius: 0);
+            isWatched = watchMap.Watching(hexX, hexY, L: hexLevel, radius: 0);
         }
 
-        if (condition)
+        if (isWatched)
         {
             _ = AudioPlayback.PlaySample("SFX\\EVENTS\\MANA.WAV");
         }
@@ -149,7 +149,7 @@ public class ManaCrystals(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
         player.MagicControl.SetMana(player.MagicControl.Mana + _amount);
 
         // The initialize step below sets both.
-        EventLogbook logControl = null!;
+        EventLogbook logbook = null!;
         StrategicMap eventLogMap = null!;
         LocationTextEventLog log = RefCountedInitialization.Run(
             () => new LocationTextEventLog(null, holder: CreationHolder()),
@@ -160,9 +160,9 @@ public class ManaCrystals(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
                 built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_manaCrystalsFoundFormat), args: [_amount.ToString(CultureInfo.InvariantCulture)]);
                 built.SetLocation(level: HexLevel, y: HexY, x: HexX);
                 // The built reads the day and player of its creator engine, so it lands on that engine's map too.
-                logControl = eventLogMap.Players.GetPlayers(armyHexSprite.Army.Player).EventLogbook;
+                logbook = eventLogMap.Players.GetPlayers(armyHexSprite.Army.Player).EventLogbook;
             });
-        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook.AddEvent(log));
         Dispose();
     }
 

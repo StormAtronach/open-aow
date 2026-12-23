@@ -466,7 +466,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     // Army.PAS:3187
     public override bool PlaceHex(MapContainer map, int hexX, int hexY, int hexLevel)
     {
-        if (Army.CanPlace(hexX, hexY, L: hexLevel))
+        if (Army.CanPlace(hexX, hexY, mapLevel: hexLevel))
         {
             MapField field = map.GetField(hexX, hexY, hexLevel);
             EngineObject? armySprite = field.FindOwnedChild(ClassId);
@@ -666,7 +666,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
                     {
                         if (field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(this, visit: visit)) is null)
                         {
-                            if (Army.CanPlace(walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), L: mapLevel))
+                            if (Army.CanPlace(walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), mapLevel: mapLevel))
                             {
                                 _ = MoveTo(field, moveCost: 0);
                                 result = true;

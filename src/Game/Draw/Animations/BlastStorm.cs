@@ -48,10 +48,10 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:276
-    public override void InitializeStorm(PlayerId? player, int x, int y, int L)
+    public override void InitializeStorm(PlayerId? player, int x, int y, int mapLevel)
     {
         Rect dimensions = default;
-        base.InitializeStorm(player, x, y, L);
+        base.InitializeStorm(player, x, y, mapLevel);
         string stormFileName = StormFileName();
         _stormImages = GamePack.Current.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: stormFileName);
         if (Visible)
@@ -65,13 +65,13 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
         dimensions.Top = -(stormImage.Height >>> 1);
         dimensions.Bottom = stormImage.Height >>> 1;
         SetDimensions(dimensions);
-        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L, radius: 4);
-        if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(x, y, L, radius: 4))
+        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L: mapLevel, radius: 4);
+        if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(x, y, L: mapLevel, radius: 4))
         {
             _ = AudioPlayback.PlaySample("SFX\\ATTACK\\STORMBIG.WAV");
         }
 
-        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, L);
+        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, mapLevel);
     }
 
     // Storms.pas:312

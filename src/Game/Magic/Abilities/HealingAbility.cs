@@ -95,7 +95,7 @@ public class HealingAbility : TouchAbility
     {
         if (owner is Troop troop && troop.Player == player)
         {
-            SetEnabled(owner, enabled: true);
+            SetEnabled(owner, isEnabled: true);
         }
     }
 
@@ -255,7 +255,7 @@ public class HealingAbility : TouchAbility
     }
 
     // AoWAb.PAS:3628
-    public void SetEnabled(AbilityOwner owner, bool enabled)
+    public void SetEnabled(AbilityOwner owner, bool isEnabled)
     {
         HealingAbilityData? data = GetData(owner);
         if (data is null)
@@ -264,7 +264,7 @@ public class HealingAbility : TouchAbility
             owner.AddAbilityData(data);
         }
 
-        data.Enabled = enabled;
+        data.Enabled = isEnabled;
     }
 
     // AoWAb.PAS:3675

@@ -15,23 +15,23 @@ public sealed class ProductionControlList : IDisposable
     // Structur.PAS:929
     public ProductionControl this[int index] => _items[index];
 
-    public int Add(ProductionControl Item)
+    public int Add(ProductionControl item)
     {
-        int existing = IndexOf(Item);
+        int existing = IndexOf(item);
         if (!GateSwitches.EmulateOriginalBugs && existing >= 0)
         {
             return existing;
         }
 
-        _items.Add(Item);
+        _items.Add(item);
         return _items.Count - 1;
     }
 
-    public int IndexOf(ProductionControl Item) => _items.IndexOf(Item);
+    public int IndexOf(ProductionControl item) => _items.IndexOf(item);
 
-    public int Remove(ProductionControl Item)
+    public int Remove(ProductionControl item)
     {
-        int first = IndexOf(Item);
+        int first = IndexOf(item);
         if (GateSwitches.EmulateOriginalBugs)
         {
             if (first >= 0)
@@ -44,7 +44,7 @@ public sealed class ProductionControlList : IDisposable
 
         for (int index = _items.Count - 1; index >= 0; index--)
         {
-            if (ReferenceEquals(_items[index], Item))
+            if (ReferenceEquals(_items[index], item))
             {
                 _items.RemoveAt(index);
             }

@@ -67,15 +67,15 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
             return null;
         }
 
-        int i = terrainType;
-        DelphiList<MapObjectResource> list = Resources[i];
+        int terrainIndex = terrainType;
+        DelphiList<MapObjectResource> list = Resources[terrainIndex];
         int count = list.Count;
         if (count != 0)
         {
             int random = Random(count);
             // RegisterResource adds no empty entry.
-            MapObjectResource r = list.List[random]!;
-            return r.CreateResourceUser();
+            MapObjectResource resource = list.List[random]!;
+            return resource.CreateResourceUser();
         }
         else
         {
@@ -84,7 +84,7 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
     }
 
     // HSEngine.pas:4604
-    public virtual MapObject? Place(MapContainer container, int X, int Y, int L, int terrainType)
+    public virtual MapObject? Place(MapContainer container, int x, int y, int L, int terrainType)
     {
         if (terrainType < 0)
         {
@@ -95,27 +95,27 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
         DelphiList<MapObjectResource> list = Resources[terrainType];
         if (list.Count != 0)
         {
-            MapObjectResource? r = null;
-            MapField mapField = container.GetField(X, Y, L);
+            MapObjectResource? resource = null;
+            MapField mapField = container.GetField(x, y, L);
             MapObject? mapObject = mapField.FindOwnedHexSprite<MapObject>(MapObjectClass);
             if (mapObject is not null)
             {
-                r = GetRandomResource(terrainType, mapObject.Resource.EngineClass.ClassId);
-                if (r is not null)
+                resource = GetRandomResource(terrainType, mapObject.Resource.EngineClass.ClassId);
+                if (resource is not null)
                 {
-                    mapObject.SetResource(r);
+                    mapObject.SetResource(resource);
                     mapField.UpdateTerrain();
                     result = mapObject;
                 }
             }
 
-            if (r is null)
+            if (resource is null)
             {
                 int random = Random(list.Count);
-                r = list.List[random];
-                if (r is not null)
+                resource = list.List[random];
+                if (resource is not null)
                 {
-                    return r.PlaceResourceUser(container.Map, X, Y, L);
+                    return resource.PlaceResourceUser(container.Map, x, y, L);
                 }
             }
         }
@@ -124,7 +124,7 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
     }
 
     // HSEngine.pas:4637
-    public virtual MapObject? PlaceClass(MapContainer container, int X, int Y, int L, int terrainType, int classId)
+    public virtual MapObject? PlaceClass(MapContainer container, int x, int y, int mapLevel, int terrainType, int classId)
     {
         if (terrainType < 0)
         {
@@ -134,26 +134,26 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
         MapObject? result = null;
         if (Resources[terrainType].Count != 0)
         {
-            MapObjectResource? r = null;
-            MapField mapField = container.GetField(X, Y, L);
+            MapObjectResource? resource = null;
+            MapField mapField = container.GetField(x, y, mapLevel);
             MapObject? mapObject = mapField.FindOwnedHexSprite<MapObject>(MapObjectClass);
             if (mapObject is not null && mapObject.Resource.EngineClass.ClassId == classId)
             {
-                r = GetRandomResource(terrainType, mapObject.Resource.EngineClass.ClassId);
-                if (r is not null)
+                resource = GetRandomResource(terrainType, mapObject.Resource.EngineClass.ClassId);
+                if (resource is not null)
                 {
-                    mapObject.SetResource(r);
+                    mapObject.SetResource(resource);
                     mapField.UpdateTerrain();
                     result = mapObject;
                 }
             }
 
-            if (r is null)
+            if (resource is null)
             {
-                r = GetRandomResource(terrainType, classId);
-                if (r is not null)
+                resource = GetRandomResource(terrainType, classId);
+                if (resource is not null)
                 {
-                    return r.PlaceResourceUser(container.Map, X, Y, L);
+                    return resource.PlaceResourceUser(container.Map, x, y, mapLevel);
                 }
             }
         }

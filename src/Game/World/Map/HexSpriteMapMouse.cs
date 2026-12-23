@@ -54,7 +54,7 @@ public class HexSpriteMapMouse : IDisposable
     public virtual int GetCursor() => _cursor;
 
     // HSEngine.pas:3510
-    public virtual void SetCursor(int value) => _cursor = value;
+    public virtual void SetCursor(int cursor) => _cursor = cursor;
 
     // HSEngine.pas:3583
     public virtual bool MouseDown()
@@ -92,19 +92,19 @@ public class HexSpriteMapMouse : IDisposable
 
     // HSEngine.pas:3600
     // { Down and Up set FX twice when the position is outside (an original slip for FY). }
-    public virtual void Down(MouseButton button, ShiftStates shift, int X, int Y)
+    public virtual void Down(MouseButton button, ShiftStates shift, int viewX, int viewY)
     {
         if (!IgnoreDown)
         {
-            if (X >= 0 && Y >= 0)
+            if (viewX >= 0 && viewY >= 0)
             {
-                this.X = X;
-                this.Y = Y;
+                X = viewX;
+                Y = viewY;
             }
             else
             {
-                this.X = -2147483648;
-                this.X = -2147483648;
+                X = -2147483648;
+                X = -2147483648;
             }
 
             Button = button;
@@ -121,17 +121,17 @@ public class HexSpriteMapMouse : IDisposable
     }
 
     // HSEngine.pas:3628
-    public virtual void Up(MouseButton button, ShiftStates shift, int X, int Y)
+    public virtual void Up(MouseButton button, ShiftStates shift, int viewX, int viewY)
     {
-        if (X >= 0 && Y >= 0)
+        if (viewX >= 0 && viewY >= 0)
         {
-            this.X = X;
-            this.Y = Y;
+            X = viewX;
+            Y = viewY;
         }
         else
         {
-            this.X = -2147483648;
-            this.X = -2147483648;
+            X = -2147483648;
+            X = -2147483648;
         }
 
         Button = button;
@@ -145,19 +145,19 @@ public class HexSpriteMapMouse : IDisposable
     }
 
     // HSEngine.pas:3651
-    public virtual void Move(ShiftStates shift, int X, int Y)
+    public virtual void Move(ShiftStates shift, int viewX, int viewY)
     {
         // Port extension: a view wider or taller than the map takes scene points past MaxXhp or MaxYhp.
         // GetXhp and GetYhp still test the map coordinates.
-        if (X >= 0 && Y >= 0 && X <= Math.Max(HexSpriteMap.MaxPixelX, HexSpriteMap.ViewWidth) && Y <= Math.Max(HexSpriteMap.MaxPixelY, HexSpriteMap.ViewHeight))
+        if (viewX >= 0 && viewY >= 0 && viewX <= Math.Max(HexSpriteMap.MaxPixelX, HexSpriteMap.ViewWidth) && viewY <= Math.Max(HexSpriteMap.MaxPixelY, HexSpriteMap.ViewHeight))
         {
-            this.X = X;
-            this.Y = Y;
+            X = viewX;
+            Y = viewY;
         }
         else
         {
-            this.X = -2147483648;
-            this.Y = -2147483648;
+            X = -2147483648;
+            Y = -2147483648;
         }
 
         if (MouseMove())
@@ -284,13 +284,13 @@ public class HexSpriteMapMouse : IDisposable
     }
 
     // HSEngine.pas:3570
-    public void SetCapture(object? value)
+    public void SetCapture(object? capture)
     {
-        if (!_status.Contains(Statuses.ChangingCapture) && value != _capture)
+        if (!_status.Contains(Statuses.ChangingCapture) && capture != _capture)
         {
             _status |= Statuses.ChangingCapture;
-            _capture = value;
-            if (value is null)
+            _capture = capture;
+            if (capture is null)
             {
                 _cursor = 0;
             }

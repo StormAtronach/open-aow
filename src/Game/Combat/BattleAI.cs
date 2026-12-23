@@ -209,7 +209,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     {
         return GateSwitches.EmulateOriginalBugs
             ? unit is not null && (unit.GetAbilityEnabled(AbilityId.Flying) || unit.GetAbilityEnabled(AbilityId.WallClimbing) || unit.GetAbilityEnabled(AbilityId.PassWall))
-            : CityWall.CanCross(unit?.Troop, terrain);
+            : CityWall.CanCross(unit?.Troop, terrainNumber: terrain);
     }
 
     // AoWTC.pas:805
@@ -2358,7 +2358,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     // Issue 409 (docs/specs/deviations.md section 8): the ability list below leaves out every
                                     // other unit that crosses a wall, Wind Walking among them (TCityWall.CanMoveOn, CityWall.pas:155-176).
                                     // The wall stands on the battle location's terrain, which the battle map copies to the city.
-                                    if (!GateSwitches.EmulateOriginalBugs && CityWall.CanCross(unit.Troop, terrain: Creator.GetEngine().CombatMap.Combat.CombatData.TerrainAndOverlayTypes[0]))
+                                    if (!GateSwitches.EmulateOriginalBugs && CityWall.CanCross(unit.Troop, terrainNumber: Creator.GetEngine().CombatMap.Combat.CombatData.TerrainAndOverlayTypes[0]))
                                     {
                                         _flee = false;
                                     }
@@ -2623,7 +2623,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 // Issue 409 (docs/specs/deviations.md section 8): the ability list below leaves out every
                                 // other unit that crosses a wall, Wind Walking among them (TCityWall.CanMoveOn, CityWall.pas:155-176).
                                 // The wall stands on the battle location's terrain, which the battle map copies to the city.
-                                if (!GateSwitches.EmulateOriginalBugs && CityWall.CanCross(unit.Troop, terrain: Creator.GetEngine().CombatMap.Combat.CombatData.TerrainAndOverlayTypes[0]))
+                                if (!GateSwitches.EmulateOriginalBugs && CityWall.CanCross(unit.Troop, terrainNumber: Creator.GetEngine().CombatMap.Combat.CombatData.TerrainAndOverlayTypes[0]))
                                 {
                                     _flee = false;
                                 }

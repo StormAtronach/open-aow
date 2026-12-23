@@ -7,12 +7,12 @@ public partial class ProductionControl
     public int GetProduceUnitLevelMax() => MaximumUnitLevel(true);
     public int GetResearchUnitLevelMax() => MaximumUnitLevel(false);
 
-    private int MaximumUnitLevel(bool researched)
+    private int MaximumUnitLevel(bool isResearched)
     {
         int result = 0;
         foreach (UnitProduction production in UnitProductions.Reverse())
         {
-            if (production.Researched != researched || production.UnitIndex < 0)
+            if (production.Researched != isResearched || production.UnitIndex < 0)
             {
                 continue;
             }

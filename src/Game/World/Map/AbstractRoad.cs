@@ -30,10 +30,10 @@ public class AbstractRoad(CustomNode? owner) : MapObject(owner)
         {
             int classId = Resource.EngineClass.ClassId;
             // Every road resource has the control of the roads.
-            MapObjectResource? r = Resource.TerrainControl!.GetRandomResource(terrainType: message.TerrainNumber, classId);
-            if (r is not null)
+            MapObjectResource? replacement = Resource.TerrainControl!.GetRandomResource(terrainType: message.TerrainNumber, classId);
+            if (replacement is not null)
             {
-                SetResource(r);
+                SetResource(replacement);
                 UpdateTransitions();
                 int hexLevel = HexLevel;
                 int hexY = HexY;
@@ -63,15 +63,15 @@ public class AbstractRoad(CustomNode? owner) : MapObject(owner)
     // MAPOBJ.PAS:828
     public override bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
-        bool condition = hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < mapContainer.Width && hexY < mapContainer.Height && hexLevel < mapContainer.LevelCount;
-        if (condition)
+        bool isMatchingTerrain = hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < mapContainer.Width && hexY < mapContainer.Height && hexLevel < mapContainer.LevelCount;
+        if (isMatchingTerrain)
         {
             // MAPOBJ.PAS:834 compares the field's number with the stored one, so a field with no terrain (-1)
             // takes a road whose cell stores -1.
-            MapField fieldValue = mapContainer.GetField(hexX, hexY, hexLevel);
-            condition = Resource.TerrainList.GetTerrain(0).ToOriginal() == fieldValue.TerrainNumber;
+            MapField mapField = mapContainer.GetField(hexX, hexY, hexLevel);
+            isMatchingTerrain = Resource.TerrainList.GetTerrain(0).ToOriginal() == mapField.TerrainNumber;
         }
-        if (condition)
+        if (isMatchingTerrain)
         {
             HexSprite? hexSprite = mapContainer.GetField(hexX, hexY, hexLevel).GetMaxLevelNoneTransparentHexSprite();
             return hexSprite is null || hexSprite.Level < 10 || hexSprite is AbstractRoad;

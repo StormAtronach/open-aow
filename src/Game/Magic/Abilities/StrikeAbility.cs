@@ -64,8 +64,8 @@ public class StrikeAbility : AdjustableAbility
         CombatObject target = command.Target!;
         MeleeRound round = new(this);
         round.Calculate(source, defender: target);
-        bool stop = false;
-        int i = 0;
+        bool isStopped = false;
+        int strikeIndex = 0;
         if (source is FastBattleUnit fastUnit)
         {
             fastUnit.State |= FastBattleUnitStates.Vulnerable;
@@ -82,22 +82,22 @@ public class StrikeAbility : AdjustableAbility
             }
         }
 
-        while (i < round.Count && !stop)
+        while (strikeIndex < round.Count && !isStopped)
         {
-            CombatAction? action = round.CreateStrikeCombatAction(i);
+            CombatAction? action = round.CreateStrikeCombatAction(strikeIndex);
             if (action is not null)
             {
                 RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
                 {
                     source.Combat.ExecuteCombatAction(action);
-                    MeleeRound.Strike strike = round.GetMeleeStrike(i);
+                    MeleeRound.Strike strike = round.GetMeleeStrike(strikeIndex);
                     switch (strike.Side)
                     {
                         case CombatSideIndex.Attacker:
-                            stop = !target.GetEnabled();
+                            isStopped = !target.GetEnabled();
                             break;
                         case CombatSideIndex.Defender:
-                            stop = !source.GetEnabled();
+                            isStopped = !source.GetEnabled();
                             break;
                         case CombatSideIndex.Neutral:
                         default:
@@ -106,7 +106,7 @@ public class StrikeAbility : AdjustableAbility
                 });
             }
 
-            i += 1;
+            strikeIndex += 1;
         }
 
         bool result = round.Count != 0;
@@ -289,11 +289,11 @@ public class StrikeAbility : AdjustableAbility
         }
 
         _ = base.Remove(owner);
-        for (int i = owner.OwnAbilityCount - 1; i >= 0; --i)
+        for (int abilityId = owner.OwnAbilityCount - 1; abilityId >= 0; --abilityId)
         {
-            if (owner.GetOwnAbilityEnabled(AbilityId.FromInt32(i)) && owner.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)] is StrikeEnhancementAbility)
+            if (owner.GetOwnAbilityEnabled(AbilityId.FromInt32(abilityId)) && owner.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(abilityId)] is StrikeEnhancementAbility)
             {
-                while (owner.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)].Remove(owner))
+                while (owner.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(abilityId)].Remove(owner))
                 {
                 }
             }

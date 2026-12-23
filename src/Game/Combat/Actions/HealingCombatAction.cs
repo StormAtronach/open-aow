@@ -25,7 +25,7 @@ public class HealingCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
     protected override void ExecuteSourceOnlyCore(Battle combat)
     {
         CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-        GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).SetEnabled(source.Troop, enabled: false);
+        GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).SetEnabled(source.Troop, isEnabled: false);
     }
 
     // AoWAb.PAS:3595

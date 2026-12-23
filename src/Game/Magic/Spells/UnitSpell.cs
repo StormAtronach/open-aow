@@ -38,13 +38,13 @@ public class UnitSpell : Spell
     {
         if (AIValue != -1 && source.Owner is Army)
         {
-            bool valid = AIRequestCastSpellExpense(source, budget: BaseManaCost, mana: ManaUpkeep, upkeep: 0);
-            valid = valid && source.Owner is Army;
+            bool canCast = AIRequestCastSpellExpense(source, budget: BaseManaCost, mana: ManaUpkeep, upkeep: 0);
+            canCast = canCast && source.Owner is Army;
             string reason = "";
-            valid = valid && source.CanCastSpell(SpellId, ref reason);
+            canCast = canCast && source.CanCastSpell(SpellId, ref reason);
             int priority = default;
             Troop? target = default;
-            if (valid && AIRetrieveOptimalTargetUnit(source, targets: source.OwnerUnits, ref target, ref priority))
+            if (canCast && AIRetrieveOptimalTargetUnit(source, targets: source.OwnerUnits, ref target, ref priority))
             {
                 AICastSpellAction action = CreateCastSpellAction();
                 SetupCastSpellAction(source, action);
@@ -72,8 +72,8 @@ public class UnitSpell : Spell
                 else if (AIRetrieveOptimalTargetUnit(source, targets: source.OwnerUnits, ref target, ref priority))
                 {
                     // The initialize step below sets it.
-                    TokenControl eventValueControl = null!;
-                    UnitSpellTokenEvent eventValue = RefCountedInitialization.Run(
+                    TokenControl tokenControl = null!;
+                    UnitSpellTokenEvent tokenEvent = RefCountedInitialization.Run(
                         () => new UnitSpellTokenEvent(null),
                         initialize: built =>
                         {
@@ -82,9 +82,9 @@ public class UnitSpell : Spell
                             built.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player));
                             // The search above returned true, so it set the target.
                             built.TargetUnitIds.Add(target!.UnitId);
-                            eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                            tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                         });
-                    RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+                    RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
                     return true;
                 }
                 else
@@ -245,7 +245,7 @@ public class UnitSpell : Spell
         {
             // The initialize step below sets it.
             TokenControl tokenControl = null!;
-            UnitSpellTokenEvent eventValue = RefCountedInitialization.Run(
+            UnitSpellTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new UnitSpellTokenEvent(null),
                 initialize: built =>
                 {
@@ -253,7 +253,7 @@ public class UnitSpell : Spell
                     built.Initialize(mana: source.CastingMana(this), spellId: SpellId, source: source, targets: targets);
                     tokenControl = strategicMap.TokenManager.GetTokenControl(source.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => tokenControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -345,8 +345,8 @@ public class UnitSpell : Spell
         {
             if (ValidTargetUnit(source, target: targets.GetUnit(i)) && targets.GetUnit(i).GetUnitType() != UnitType.Machine)
             {
-                int value = targets.GetUnit(i).UnitLevel + AIValue;
-                list.Add(new SpellTarget(targets.GetUnit(i), Priority: value));
+                int targetPriority = targets.GetUnit(i).UnitLevel + AIValue;
+                list.Add(new SpellTarget(targets.GetUnit(i), Priority: targetPriority));
             }
         }
 
@@ -366,20 +366,20 @@ public class UnitSpell : Spell
     }
 
     // Spells.PAS:1269
-    public void OnValidateTarget(TargetSelectionControl control, sbyte X, sbyte Y, sbyte L, ref bool valid)
+    public void OnValidateTarget(TargetSelectionControl control, sbyte x, sbyte y, sbyte mapLevel, ref bool isValid)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         Troop? source = strategicMap.UnitControl.FindUnit(control.SourceUnitId);
         if (source is not null)
         {
-            if (strategicMap.Visible(X, Y, L, radius: 0))
+            if (strategicMap.Visible(x, y, L: mapLevel, radius: 0))
             {
-                ArmyHexSprite? party = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
-                valid = party is not null && (party.Army.Player == source.Player || !strategicMap.MapContainer.GetField(X, Y, L).GetMagicShieldActive()) && ValidTargetParty(source, party);
+                ArmyHexSprite? party = strategicMap.MapContainer.GetField(x, y, mapLevel).GetArmyHexSprite();
+                isValid = party is not null && (party.Army.Player == source.Player || !strategicMap.MapContainer.GetField(x, y, mapLevel).GetMagicShieldActive()) && ValidTargetParty(source, party);
             }
             else
             {
-                valid = false;
+                isValid = false;
             }
         }
         else
@@ -446,11 +446,11 @@ public class UnitSpell : Spell
             control.Range = 0;
         }
 
-        MapCoordinate coordinate85 = source.GetLocation();
-        int x = coordinate85.X;
-        int y = coordinate85.Y;
-        int l = coordinate85.MapLevel;
-        control.SourceLocation = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)l);
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
+        control.SourceLocation = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
         control.Changed += TargetSelection_Changed;
         control.SetValidateTargetHandler(OnValidateTarget);
         string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_selectTargetPartyFormat), arguments: [SpellName]);
