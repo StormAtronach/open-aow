@@ -470,9 +470,9 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                             {
                                 namedFile = PromptFileName(promptEngine.StrategicMap.FileName);
                             }
-                            else if (promptEngine.Campaign is not null && !IsEmpty(promptEngine.Campaign.FileName) && !DocumentKind.CampaignMap.HasExtension(ExtractFileExt(promptEngine.StrategicMap.FileName)))
+                            else if (promptEngine.Campaign is not null && !IsEmpty(promptEngine.Campaign.FileName) && !DocumentKind.CampaignMap.HasExtension(ExtractFileExt(promptEngine.Campaign.FileName)))
                             {
-                                // Original tests the map extension when saving a campaign.
+                                // The campaign save name decides (deviations.md section 103).
                                 namedFile = PromptFileName(promptEngine.Campaign.FileName);
                             }
 
@@ -716,7 +716,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     {
         if (log.PressedButton == PressedEventLogButton.Yes)
         {
-            if ((GetEngine().Campaign is null && (IsEmpty(GetEngine().StrategicMap.FileName) || DocumentKind.Map.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))) || (GetEngine().Campaign is not null && (IsEmpty(GetEngine().Campaign.FileName) || DocumentKind.CampaignMap.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))))
+            if ((GetEngine().Campaign is null && (IsEmpty(GetEngine().StrategicMap.FileName) || DocumentKind.Map.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))) || (GetEngine().Campaign is not null && (IsEmpty(GetEngine().Campaign.FileName) || DocumentKind.CampaignMap.HasExtension(ExtractFileExt(GetEngine().Campaign.FileName)))))
             {
                 StrategicMap strategicMap = null;
                 SaveGameEventLog saveLog = RefCountedInitialization.Run(

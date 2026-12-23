@@ -4,6 +4,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat;
 using Aow.Game.Net;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Commands;
 
@@ -59,8 +60,9 @@ public class MultiMoveTokenEvent : TokenEvent
             while (i != 0)
             {
                 i -= 1;
-                // { The original retains only the final validation result. }
-                valid = events[i].Validate();
+                // Port mode combines every result. The original retains the first event's result
+                // (deviations.md section 108).
+                valid = GateSwitches.EmulateOriginalBugs ? events[i].Validate() : valid & events[i].Validate();
             }
 
             tokenEvent.ReportValidated(this, isValid: valid);

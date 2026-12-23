@@ -60,9 +60,17 @@ public static class FileBoundary
         }
         catch (ConversionException error)
         {
-            GameFileReport report = prepared.Report;
-            report.Error = error.Diagnostic;
-            report.Validation = "refused";
+            GameFileReport report = new()
+            {
+                Operation = prepared.Report.Operation,
+                Profile = prepared.Report.Profile,
+                Kind = prepared.Report.Kind,
+                Format = prepared.Report.Format,
+                Version = prepared.Report.Version,
+                OriginalRoundTrip = prepared.Report.OriginalRoundTrip,
+                Validation = "refused",
+                Error = error.Diagnostic,
+            };
             Record(RtlHost.Files, fileName: fileName, report: report);
             return null;
         }

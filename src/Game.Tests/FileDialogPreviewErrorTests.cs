@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Reflection;
+using System.Security.Cryptography;
 using Aow.Engine;
 using Aow.Formats;
 using Aow.Formats.Json;
@@ -84,6 +85,45 @@ public sealed class FileDialogPreviewErrorTests
         Assert.Same(map, EngineFixture.Engine.HexSpriteMap);
         Assert.Same(map, EngineFixture.Engine.StrategicMap);
         Assert.Same(campaign, EngineFixture.Engine.Campaign);
+    }
+
+    [Fact]
+    public void RefusedOpenDoesNotPoisonTheCachedPreviewReport()
+    {
+        using DialogRun run = new();
+        run.Write("cached.oasg", contents: "{}\n");
+        string fullName = Path.Combine(RtlHost.Files.CurrentDirectory, "cached.oasg");
+        byte[] bytes;
+        using (Stream input = RtlHost.Files.Open(fullName, mode: FileOpenMode.Read))
+        {
+            using MemoryStream memory = new();
+            input.CopyTo(memory);
+            bytes = memory.ToArray();
+        }
+
+        PreviewKey key = new(RtlHost.Files.Layer(fullName), Path: fullName, Profile: GameProfile.WorldMap.Name, Version: OwnFormat.CurrentVersion, Sha256: Convert.ToHexStringLower(SHA256.HashData(bytes)));
+        GameFileReport report = new() { Operation = "preview", Profile = GameProfile.WorldMap, Validation = "passed" };
+        FileBoundary.Previews.Clear();
+        FileBoundary.Previews.Add(key, entry: new PreviewEntry([0], report));
+        Assert.Null(FileBoundary.Open(fullName, profile: GameProfile.WorldMap, operation: "preview"));
+        Assert.True(FileBoundary.Previews.TryGet(key, entry: out PreviewEntry? cachedEntry));
+        Assert.Same(report, cachedEntry.Report);
+        List<FileLogRecord> records = [];
+        Action<FileLogRecord>? previousLog = FileBoundary.Log;
+        FileBoundary.Log = records.Add;
+        try
+        {
+            Assert.Empty(FileBoundary.ListingHeader(fullName, profile: GameProfile.WorldMap, count: 16));
+        }
+        finally
+        {
+            FileBoundary.Log = previousLog;
+            FileBoundary.Previews.Clear();
+        }
+
+        FileLogRecord cached = Assert.Single(records);
+        Assert.True(cached.Cached);
+        Assert.True(cached.Succeeded);
     }
 
     [Fact]

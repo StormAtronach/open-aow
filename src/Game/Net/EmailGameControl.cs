@@ -138,11 +138,13 @@ public sealed class EmailGameControl : EngineObject
 
     internal string ValidateIncomingGame(string fileName, string destination, Action<Exception>? onFailure)
     {
+        StrategicMap map = null;
+        StrategicMap previousMap = null;
         // { Addressability survives elimination of this assignment. }
         try
         {
             destination = "";
-            StrategicMap map = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
+            map = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
             bool condition = map is not null && map.ConnectionType == PlayerConnectionType.Email && PlayerIdExtensions.ToOriginal(map.CurrentPlayer) > 0;
             if (condition)
             {
@@ -164,14 +166,14 @@ public sealed class EmailGameControl : EngineObject
                             name = map.Players.GetPlayers(map.CurrentPlayer).PbemSettings.EmailGame.Name;
                             if (RtlHost.Files.FileExists($"{GetEngine().StartupDirectory}EmailIn\\{name}.asg"))
                             {
-                                StrategicMap previousMap = GetEngine().CreatePreviewHsm<StrategicMap>($"{GetEngine().StartupDirectory}EmailIn\\{name}.asg", profile: GameProfile.WorldMap);
+                                previousMap = GetEngine().CreatePreviewHsm<StrategicMap>($"{GetEngine().StartupDirectory}EmailIn\\{name}.asg", profile: GameProfile.WorldMap);
                                 if (previousMap is not null)
                                 {
-                                    // { Original bug: the previous map's player is checked against the new map's count. }
+                                    // The previous map has its own player count (deviations.md section 100).
                                     bool test = PlayerIdExtensions.ToOriginal(previousMap.CurrentPlayer) > 0;
                                     if (test)
                                     {
-                                        int count = map.Players.Count;
+                                        int count = previousMap.Players.Count;
                                         test = PlayerIdExtensions.ToOriginal(previousMap.CurrentPlayer) < count;
                                     }
 
@@ -192,8 +194,6 @@ public sealed class EmailGameControl : EngineObject
                                             overwrite = true;
                                         }
                                     }
-
-                                    previousMap?.Dispose();
                                 }
                             }
                         }
@@ -215,8 +215,6 @@ public sealed class EmailGameControl : EngineObject
                     }
                 }
             }
-
-            map?.Dispose();
         }
         catch (Exception error)
         {
@@ -227,6 +225,18 @@ public sealed class EmailGameControl : EngineObject
             else
             {
                 HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            }
+        }
+        finally
+        {
+            try
+            {
+                previousMap?.Dispose();
+            }
+            finally
+            {
+                // A previous-map teardown failure still releases the incoming map (deviations.md section 112).
+                map?.Dispose();
             }
         }
         return destination;

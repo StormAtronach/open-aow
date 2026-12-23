@@ -110,12 +110,8 @@ public class PlayerConnectionEventLog(CustomNode? owner, EngineObject holder) : 
                 return;
             }
         }
-        else
-        {
-            // { Original exits twice when the dialog is canceled. }
-            GetEngine().StrategicMap.ExecuteExitGame();
-        }
 
+        // Cancel reaches this exit once. The original calls it twice (deviations.md section 104).
         GetEngine().StrategicMap.ExecuteExitGame();
     }
 

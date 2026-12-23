@@ -3,6 +3,7 @@ using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Session;
 
@@ -65,8 +66,9 @@ public sealed record OfferPeace(int Gold = 0, int Mana = 0) : OfferProposal(Gold
                     last = strategicMap.Players.GetPlayers(target).DiplomaticActions.FindLastAction(Kind, reaction: DiplomaticActionReaction.Reject, source: PlayerId.FromOriginal(source), target: PlayerId.FromOriginal(target), other: -1);
                     if (last is null || action.GetEngine().StrategicMap.Day - last.Day > 8)
                     {
-                        // { Original bug: escrow gold is counted twice. }
-                        _ = action.GetEngine().StrategicMap.Random(3) == 1 && action.GetEngine().StrategicMap.Random(250) + 100 < action.EscrowGold + action.EscrowGold
+                        // Port mode counts gold and mana. The original counts gold twice
+                        // (deviations.md section 98).
+                        _ = action.GetEngine().StrategicMap.Random(3) == 1 && action.GetEngine().StrategicMap.Random(250) + 100 < action.EscrowGold + (GateSwitches.EmulateOriginalBugs ? action.EscrowGold : action.EscrowMana)
                             ? action.Accept(errorText)
                             : action.Reject(errorText);
                     }

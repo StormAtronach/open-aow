@@ -12564,6 +12564,7 @@
         "DiplomaticAction.Source": 0,
         "DiplomaticAction.Target": 0,
         "DiplomaticAction._refCount": 1,
+        "DiplomaticAction._sent": false,
         "EngineObject.ConstructionHolder": null,
         "EngineObject._owner": "$owner"
       }

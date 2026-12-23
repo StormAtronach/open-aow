@@ -2,6 +2,7 @@
 using Aow.Game.Draw.Images;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using Aow.Rtl.Localize;
 
 namespace Aow.Game.Layout;
@@ -21,6 +22,7 @@ public sealed class LayoutSession
     }
 
     private readonly Dictionary<string, Component> _modules = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Dictionary<string, List<Fixup>> _applied = [with(HostNameComparer.OrdinalIgnoreCase)];
     private readonly List<Fixup> _pending = [];
 
     public static LayoutSession Default { get; } = new();
@@ -64,6 +66,16 @@ public sealed class LayoutSession
         }
         catch (Exception error)
         {
+            if (_modules.TryGetValue(module.Name, out Component? resolved) && ReferenceEquals(resolved, module))
+            {
+                _ = _modules.Remove(module.Name);
+                if (_applied.Remove(module.Name, out List<Fixup>? applied))
+                {
+                    // A replacement receives the fixups the failed module consumed (deviations.md section 112).
+                    _pending.InsertRange(0, collection: applied);
+                }
+            }
+
             publish(null);
             try
             {
@@ -102,6 +114,13 @@ public sealed class LayoutSession
             if (_modules.TryGetValue(fixup.Module, out Component? module))
             {
                 fixup.Apply(module);
+                if (!_applied.TryGetValue(fixup.Module, out List<Fixup>? applied))
+                {
+                    applied = [];
+                    _applied.Add(fixup.Module, applied);
+                }
+
+                applied.Add(fixup);
                 _pending.RemoveAt(i);
             }
             else

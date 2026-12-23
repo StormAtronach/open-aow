@@ -478,22 +478,29 @@ public sealed class CampaignTransferSettings : EngineObject
             return false;
         }
 
-        TransferPointsMax = map.CampaignSettings.TransferPointsMax;
-        if (GetEngine().Campaign.DifficultyLevel == CampaignDifficultyLevel.Easy)
+        try
         {
-            TransferPointsMax = Round(TransferPointsMax * 1.5);
-        }
+            TransferPointsMax = map.CampaignSettings.TransferPointsMax;
+            if (GetEngine().Campaign.DifficultyLevel == CampaignDifficultyLevel.Easy)
+            {
+                TransferPointsMax = Round(TransferPointsMax * 1.5);
+            }
 
-        if (GetEngine().Campaign.DifficultyLevel == CampaignDifficultyLevel.Hard)
+            if (GetEngine().Campaign.DifficultyLevel == CampaignDifficultyLevel.Hard)
+            {
+                TransferPointsMax = Round(TransferPointsMax * 0.5);
+            }
+
+            TransferGoldMax = map.CampaignSettings.TransferGoldMax;
+            TransferManaMax = map.CampaignSettings.TransferManaMax;
+            TransferPointsLeft = TransferPointsMax;
+            return true;
+        }
+        finally
         {
-            TransferPointsMax = Round(TransferPointsMax * 0.5);
+            // The original leaks this map on an exception (deviations.md section 109).
+            map.Dispose();
         }
-
-        TransferGoldMax = map.CampaignSettings.TransferGoldMax;
-        TransferManaMax = map.CampaignSettings.TransferManaMax;
-        TransferPointsLeft = TransferPointsMax;
-        map.Dispose();
-        return true;
     }
 
     // Diplomacy.pas:2065
@@ -577,118 +584,124 @@ public sealed class CampaignTransferSettings : EngineObject
         if (strategicMap is not null)
         {
             strategicMap.SynchronizeBegin();
-            strategicMap.Players.Update();
-            sbyte player = (sbyte)(strategicMap.Players.Count - 1);
-            while (player > 1 && strategicMap.Players.GetPlayers(player).PlayerType != PlayerType.Human)
+            try
             {
-                player = (sbyte)(player - 1);
-            }
-
-            if (GetEngine().Campaign.CompletedScenarios.Count != 0)
-            {
-                strategicMap.Players.GetPlayers(player).MagicControl.ResearchPercentage = _researchPercentage;
-            }
-
-            strategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId = _researchSpellId;
-            strategicMap.Players.GetPlayers(player).MagicControl.ResearchPointsLeft = _researchPointsLeft;
-            List<int> spells = strategicMap.Players.GetPlayers(player).MagicControl.Spells;
-            spells.Clear();
-            spells.AddRange(_spells);
-            // Assign copied the stored spell default with the items.
-            strategicMap.Players.GetPlayers(player).MagicControl.SpellsDefault = _spellsDefault;
-            Player? players = strategicMap.Players.GetPlayers(player);
-            players.InitialGold += SelectedTransferGold;
-            Player? fPlayersPlayers = strategicMap.Players.GetPlayers(player);
-            fPlayersPlayers.MagicControl.ExternalMana += SelectedTransferMana;
-            Leader? leader = strategicMap.Players.GetPlayers(player).Leader;
-            MapCoordinate coordinate23 = leader.GetLocation();
-            int x = coordinate23.X;
-            int y = coordinate23.Y;
-            int l = coordinate23.MapLevel;
-            Item? itemItem;
-            if (Leader is not null)
-            {
-                leader.Deactivate();
-                leader.Assign(Leader, engine: GetEngine());
-                leader.SetSpherePicksMax(checked(leader.SphereCount + SelectedSpheres.Count));
-                for (int i = 0, last = SelectedSpheres.Count - 1; i <= last; i++)
+                strategicMap.Players.Update();
+                sbyte player = (sbyte)(strategicMap.Players.Count - 1);
+                while (player > 1 && strategicMap.Players.GetPlayers(player).PlayerType != PlayerType.Human)
                 {
-                    _ = leader.AddSphere((MagicSphere)SelectedSpheres[i]);
+                    player = (sbyte)(player - 1);
                 }
 
-                for (int j = SelectedItems.Count - 1; j >= 0; j--)
+                if (GetEngine().Campaign.CompletedScenarios.Count != 0)
                 {
-                    int item = SelectedItems[j];
-                    itemItem = Items.GetItem(item);
-                    if (leader.UnitId == itemItem.ItemId)
+                    strategicMap.Players.GetPlayers(player).MagicControl.ResearchPercentage = _researchPercentage;
+                }
+
+                strategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId = _researchSpellId;
+                strategicMap.Players.GetPlayers(player).MagicControl.ResearchPointsLeft = _researchPointsLeft;
+                List<int> spells = strategicMap.Players.GetPlayers(player).MagicControl.Spells;
+                spells.Clear();
+                spells.AddRange(_spells);
+                // Assign copied the stored spell default with the items.
+                strategicMap.Players.GetPlayers(player).MagicControl.SpellsDefault = _spellsDefault;
+                Player? players = strategicMap.Players.GetPlayers(player);
+                players.InitialGold += SelectedTransferGold;
+                Player? fPlayersPlayers = strategicMap.Players.GetPlayers(player);
+                fPlayersPlayers.MagicControl.ExternalMana += SelectedTransferMana;
+                Leader? leader = strategicMap.Players.GetPlayers(player).Leader;
+                MapCoordinate coordinate23 = leader.GetLocation();
+                int x = coordinate23.X;
+                int y = coordinate23.Y;
+                int l = coordinate23.MapLevel;
+                Item? itemItem;
+                if (Leader is not null)
+                {
+                    leader.Deactivate();
+                    leader.Assign(Leader, engine: GetEngine());
+                    leader.SetSpherePicksMax(checked(leader.SphereCount + SelectedSpheres.Count));
+                    for (int i = 0, last = SelectedSpheres.Count - 1; i <= last; i++)
+                    {
+                        _ = leader.AddSphere((MagicSphere)SelectedSpheres[i]);
+                    }
+
+                    for (int j = SelectedItems.Count - 1; j >= 0; j--)
+                    {
+                        int item = SelectedItems[j];
+                        itemItem = Items.GetItem(item);
+                        if (leader.UnitId == itemItem.ItemId)
+                        {
+                            int fSelectedItemsItem = SelectedItems[j];
+                            itemItem = Items.GetItem(fSelectedItemsItem).Copy<Item>(GetEngine());
+                            if (leader.AutoPlaceItem(itemItem))
+                            {
+                                SelectedItems.RemoveAt(j);
+                            }
+
+                            itemItem.DisposeIfUnheld();
+                        }
+                    }
+
+                    leader.UnitId = -1;
+                    leader.SetPlayer(PlayerId.FromOriginal(player));
+                    leader.Activate();
+                }
+
+                for (int i = SelectedUnits.Count - 1; i >= 0; i--)
+                {
+                    int item = SelectedUnits[i];
+                    Troop troop = Units.GetUnit(item).Copy<Troop>(GetEngine());
+                    troop.UnitId = -1;
+                    _ = troop.Place(x, y, l, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.ScanArea);
+                    troop.EndCreationHold();
+                }
+
+                for (int i = SelectedHeroes.Count - 1; i >= 0; i--)
+                {
+                    int item = SelectedHeroes[i];
+                    Hero hero = Heroes.GetHero(item).Copy<Hero>(GetEngine());
+                    for (int j = SelectedItems.Count - 1; j >= 0; j--)
                     {
                         int fSelectedItemsItem = SelectedItems[j];
-                        itemItem = Items.GetItem(fSelectedItemsItem).Copy<Item>(GetEngine());
-                        if (leader.AutoPlaceItem(itemItem))
+                        itemItem = Items.GetItem(fSelectedItemsItem);
+                        if (hero.UnitId == itemItem.ItemId)
                         {
-                            SelectedItems.RemoveAt(j);
-                        }
+                            int item2 = SelectedItems[j];
+                            itemItem = Items.GetItem(item2).Copy<Item>(GetEngine());
+                            if (hero.AutoPlaceItem(itemItem))
+                            {
+                                SelectedItems.RemoveAt(j);
+                            }
 
-                        itemItem.DisposeIfUnheld();
+                            itemItem.DisposeIfUnheld();
+                        }
                     }
+
+                    hero.UnitId = -1;
+                    hero.Mode |= HeroModes.SkipLibraryUpdate;
+                    _ = hero.Place(x, y, l, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.ScanArea);
+                    hero.Mode &= ~HeroModes.SkipLibraryUpdate;
+                    hero.EndCreationHold();
                 }
 
-                leader.UnitId = -1;
-                leader.SetPlayer(PlayerId.FromOriginal(player));
-                leader.Activate();
-            }
-
-            for (int i = SelectedUnits.Count - 1; i >= 0; i--)
-            {
-                int item = SelectedUnits[i];
-                Troop troop = Units.GetUnit(item).Copy<Troop>(GetEngine());
-                troop.UnitId = -1;
-                _ = troop.Place(x, y, l, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.ScanArea);
-                troop.EndCreationHold();
-            }
-
-            for (int i = SelectedHeroes.Count - 1; i >= 0; i--)
-            {
-                int item = SelectedHeroes[i];
-                Hero hero = Heroes.GetHero(item).Copy<Hero>(GetEngine());
-                for (int j = SelectedItems.Count - 1; j >= 0; j--)
+                for (int i = SelectedItems.Count - 1; i >= 0; i--)
                 {
-                    int fSelectedItemsItem = SelectedItems[j];
-                    itemItem = Items.GetItem(fSelectedItemsItem);
-                    if (hero.UnitId == itemItem.ItemId)
+                    int item = SelectedItems[i];
+                    itemItem = Items.GetItem(item).Copy<Item>(GetEngine());
+                    GetEngine().StrategicMap.ItemControl.RegisterItem(itemItem);
+                    if (!itemItem.IsDisposed)
                     {
-                        int item2 = SelectedItems[j];
-                        itemItem = Items.GetItem(item2).Copy<Item>(GetEngine());
-                        if (hero.AutoPlaceItem(itemItem))
-                        {
-                            SelectedItems.RemoveAt(j);
-                        }
-
-                        itemItem.DisposeIfUnheld();
+                        _ = itemItem.PlaceOnMap(GetEngine().StrategicMap, (sbyte)x, (sbyte)y, (sbyte)l);
                     }
+
+                    itemItem.DisposeIfUnheld();
                 }
-
-                hero.UnitId = -1;
-                hero.Mode |= HeroModes.SkipLibraryUpdate;
-                _ = hero.Place(x, y, l, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.ScanArea);
-                hero.Mode &= ~HeroModes.SkipLibraryUpdate;
-                hero.EndCreationHold();
             }
-
-            for (int i = SelectedItems.Count - 1; i >= 0; i--)
+            finally
             {
-                int item = SelectedItems[i];
-                itemItem = Items.GetItem(item).Copy<Item>(GetEngine());
-                GetEngine().StrategicMap.ItemControl.RegisterItem(itemItem);
-                if (!itemItem.IsDisposed)
-                {
-                    _ = itemItem.PlaceOnMap(GetEngine().StrategicMap, (sbyte)x, (sbyte)y, (sbyte)l);
-                }
-
-                itemItem.DisposeIfUnheld();
+                // Failure closes the bracket as well (deviations.md section 111).
+                strategicMap.SynchronizeEnd();
             }
-
-            GetEngine().StrategicMap.SynchronizeEnd();
         }
     }
 

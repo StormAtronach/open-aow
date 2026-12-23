@@ -51,6 +51,22 @@ public sealed class LayoutSessionTests
         }
     }
 
+    private sealed class ResolvedModule(bool fails) : DataModule(null), ILayoutModule
+    {
+        public Tracked? FixupTarget { get; set; }
+
+        public void InitializeComponent(LayoutSession session)
+        {
+            session.Begin(this);
+            Name = "Resolved";
+            session.Resolve(this);
+            if (fails)
+            {
+                throw new InvalidOperationException("after resolve");
+            }
+        }
+    }
+
     private sealed class GoodModule : DataModule, ILayoutModule
     {
         public GoodModule() : base(null) { }
@@ -105,6 +121,28 @@ public sealed class LayoutSessionTests
             original => Assert.IsType<ArgumentException>(original),
             cleanup => Assert.Equal("cleanup", cleanup.Message));
         Assert.Equal(0, module.ComponentCount);
+    }
+
+    [Fact]
+    public void FailureAfterResolveForgetsTheModuleAndAllowsTheSameNameAgain()
+    {
+        LayoutSession session = new();
+        session.Defer<ResolvedModule>("Resolved", module => module.FixupTarget = new Tracked(module));
+        ResolvedModule first = new(fails: true);
+        ResolvedModule? published = null;
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => session.Load(first, value => published = value));
+        Assert.Equal("after resolve", error.Message);
+        Assert.Null(published);
+        Assert.Empty(session.Modules);
+        Assert.Equal(1, session.PendingFixups);
+
+        using ResolvedModule second = new(fails: false);
+        session.Load(second, value => published = value);
+        Assert.Same(second, published);
+        Assert.Same(second, session.Modules["Resolved"]);
+        Assert.NotNull(second.FixupTarget);
+        Assert.Same(second, second.FixupTarget.Owner);
+        Assert.Equal(0, session.PendingFixups);
     }
 
     [Fact]

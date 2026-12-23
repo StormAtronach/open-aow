@@ -1000,6 +1000,11 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 leaderName = AbilityRules.Format(s_leaderFormat, arguments: [translatedText]);
                 s = $"{leaderName}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_notAllSkillPointsAssignedText)}";
                 _ = errors.Add(s);
+                // The original reports this error and still accepts the map (deviations.md section 105).
+                if (!GateSwitches.EmulateOriginalBugs)
+                {
+                    result = false;
+                }
             }
         }
         else
@@ -1488,7 +1493,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
         EmergingHeroId = 0;
         int days = GetIdealHeroEmergeDay() - strategicMap.Day;
-        if (strategicMap.Day == 1 && Heroes.Count == 1 && !strategicMap.FixedLeaders)
+        // Port mode removed the detached leader, so no hero remains (deviations.md section 101).
+        if (strategicMap.Day == 1 && Heroes.Count == (GateSwitches.EmulateOriginalBugs ? 1 : 0) && !strategicMap.FixedLeaders)
         {
             MakeHeroEmerge(HeroEmergeMode.FirstHero);
             return;

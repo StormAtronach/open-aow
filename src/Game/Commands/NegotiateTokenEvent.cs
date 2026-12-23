@@ -36,6 +36,8 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
     public int MovePoints { get; set; }
 
     private int _selection;
+    private MoveArmyTokenEvent? _acceptMove;
+    private MoveArmyTokenEvent? _rejectMove;
 
     public NegotiateModes Mode { get; set; } = NegotiateModes.AttackOnReject | NegotiateModes.MoveOnAccept;
     public NegotiateResult Result { get; set; }
@@ -44,6 +46,7 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
     // Diplomacy.pas:124
     public override void Dispose()
     {
+        ReleasePreparedMoves();
         ArmyId? id = ArmyId;
         id?.Dispose();
 
@@ -73,15 +76,62 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
     // Diplomacy.pas:247
     public override ExecuteResult Execute(TokenExecutor tokenEvent)
     {
-        bool valid = Validate();
-        tokenEvent.ReportValidated(this, isValid: valid);
-        if (valid)
+        try
         {
-            _ = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel)
-                .Ask<INegotiationParty, bool>((party, visit) => party.IncomingNegotiateOffer(this, visit: visit));
+            bool valid = Validate();
+            if (valid)
+            {
+                valid = PrepareAnswer();
+            }
+
+            tokenEvent.ReportValidated(this, isValid: valid);
+            if (valid)
+            {
+                _ = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel)
+                    .Ask<INegotiationParty, bool>((party, visit) => party.IncomingNegotiateOffer(this, visit: visit));
+            }
+
+            return ExecuteResult.Done;
+        }
+        finally
+        {
+            ReleasePreparedMoves();
+        }
+    }
+
+    private bool PrepareAnswer()
+    {
+        ReleasePreparedMoves();
+        if (Result == NegotiateResult.Accept && !CanPay())
+        {
+            return false;
         }
 
-        return ExecuteResult.Done;
+        if (Result == NegotiateResult.Accept && ArmyHexSprite is not null && Mode.Contains(NegotiateModes.MoveOnAccept))
+        {
+            _acceptMove = CreateMove(MoveAction.Combine);
+            return _acceptMove is not null;
+        }
+
+        if (Result == NegotiateResult.Reject && Offer == NegotiateOffer.ForceOffer && ArmyHexSprite is not null && Mode.Contains(NegotiateModes.AttackOnReject))
+        {
+            _rejectMove = CreateMove(MoveAction.Attack);
+            return _rejectMove is not null;
+        }
+
+        return true;
+    }
+
+    private bool CanPay() => GetEngine().StrategicMap.Players.GetPlayers(Player).Gems >= Gold;
+
+    private MoveArmyTokenEvent? CreateMove(MoveAction action)
+    {
+        using MovePath path = [];
+        _ = path.AddMapCoordinate(Location.X, Location.Y, Location.MapLevel);
+        _ = path.AddMapCoordinate(y: ArmyHexSprite.HexY, x: ArmyHexSprite.HexX, mapLevel: ArmyHexSprite.HexLevel);
+        path.List[0] = path.List[0] with { MoveCost = (sbyte)MovePoints };
+        // Execute refuses an impossible answer before any target effect (deviations.md section 110).
+        return ArmyHexSprite.CreateArmyMoveTokenEvent(ArmyHexSprite, _selection, path, action, mode: ArmyMoveModes.SelectEndLocation);
     }
 
     // Diplomacy.pas:158
@@ -106,9 +156,23 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
     // Diplomacy.pas:192
     public virtual void Accept()
     {
-        StrategicMap strategicMap = GetEngine().StrategicMap;
-        if (strategicMap.Players.GetPlayers(Player).Gems >= Gold)
+        try
         {
+            if (!CanPay())
+            {
+                return;
+            }
+
+            if (ArmyHexSprite is not null && Mode.Contains(NegotiateModes.MoveOnAccept) && _acceptMove is null)
+            {
+                _acceptMove = CreateMove(MoveAction.Combine);
+                if (_acceptMove is null)
+                {
+                    return;
+                }
+            }
+
+            StrategicMap strategicMap = GetEngine().StrategicMap;
             Player? players = strategicMap.Players.GetPlayers(Player);
             strategicMap.Players.GetPlayers(Player).SetGems(players.Gems - Gold);
             if (EventLogId != -1)
@@ -121,39 +185,71 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
                 }
             }
 
-            if (ArmyHexSprite is not null && Mode.Contains(NegotiateModes.MoveOnAccept))
-            {
-                MovePath path = [];
-                _ = path.AddMapCoordinate(Location.X, Location.Y, Location.MapLevel);
-                _ = path.AddMapCoordinate(y: ArmyHexSprite.HexY, x: ArmyHexSprite.HexX, mapLevel: ArmyHexSprite.HexLevel);
-                path.List[0] = path.List[0] with { MoveCost = (sbyte)MovePoints };
-                MoveArmyTokenEvent? move = ArmyHexSprite.CreateArmyMoveTokenEvent(ArmyHexSprite, _selection, path, action: MoveAction.Combine, mode: ArmyMoveModes.SelectEndLocation);
-                RefCountedInitialization.HandOffAndRelease(move, handOff: () =>
-                {
-                    _ = GetEngine().StrategicMap.TokenManager.TokenExecutor.InsertExecuteEvent(move);
-                    // { Original bug: no nil check after CreateArmyMoveTE can return nil. }
-                });
-                path?.Dispose();
-            }
+            HandOffPreparedMove(ref _acceptMove);
+        }
+        finally
+        {
+            ReleasePreparedMoves();
         }
     }
 
     // Diplomacy.pas:226
     public virtual void Reject()
     {
-        if (Offer == NegotiateOffer.ForceOffer && ArmyHexSprite is not null && Mode.Contains(NegotiateModes.AttackOnReject))
+        try
         {
-            MovePath path = [];
-            _ = path.AddMapCoordinate(Location.X, Location.Y, Location.MapLevel);
-            _ = path.AddMapCoordinate(y: ArmyHexSprite.HexY, x: ArmyHexSprite.HexX, mapLevel: ArmyHexSprite.HexLevel);
-            path.List[0] = path.List[0] with { MoveCost = (sbyte)MovePoints };
-            MoveArmyTokenEvent? move = ArmyHexSprite.CreateArmyMoveTokenEvent(ArmyHexSprite, _selection, path, action: MoveAction.Attack, mode: ArmyMoveModes.SelectEndLocation);
-            RefCountedInitialization.HandOffAndRelease(move, handOff: () =>
+            if (Offer == NegotiateOffer.ForceOffer && ArmyHexSprite is not null && Mode.Contains(NegotiateModes.AttackOnReject))
             {
-                _ = GetEngine().StrategicMap.TokenManager.TokenExecutor.InsertExecuteEvent(move);
-                // { Original bug: no nil check after CreateArmyMoveTE can return nil. }
-            });
-            path?.Dispose();
+                ReleaseMove(ref _acceptMove);
+                if (_rejectMove is null)
+                {
+                    _rejectMove = CreateMove(MoveAction.Attack);
+                    if (_rejectMove is null)
+                    {
+                        return;
+                    }
+                }
+
+                HandOffPreparedMove(ref _rejectMove);
+            }
+        }
+        finally
+        {
+            ReleasePreparedMoves();
+        }
+    }
+
+    private void HandOffPreparedMove(ref MoveArmyTokenEvent? prepared)
+    {
+        MoveArmyTokenEvent? move = prepared;
+        if (move is null)
+        {
+            return;
+        }
+
+        prepared = null;
+        RefCountedInitialization.HandOffAndRelease(move, handOff: () => _ = GetEngine().StrategicMap.TokenManager.TokenExecutor.InsertExecuteEvent(move));
+    }
+
+    private void ReleasePreparedMoves()
+    {
+        try
+        {
+            ReleaseMove(ref _acceptMove);
+        }
+        finally
+        {
+            ReleaseMove(ref _rejectMove);
+        }
+    }
+
+    private static void ReleaseMove(ref MoveArmyTokenEvent? prepared)
+    {
+        MoveArmyTokenEvent? move = prepared;
+        prepared = null;
+        if (move is not null)
+        {
+            _ = move.Release();
         }
     }
 

@@ -1716,3 +1716,199 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `ControlsReview533Tests.MovedMaskedWindowUsesTheNewRightFrameAndTheOldTopFrame` pins both switch states (deviations.md section 97) |
 | oracle, scenarios, frames | emulated. The hosts start with the switch, so the compared dirty rectangles use the original edges |
 | persistence | unaffected. Dirty rectangles are not saved state |
+
+
+## 98. The peace answer counts gold and mana escrow (issue 524)
+
+**Original.** `OfferPeace.AnswerAI` adds `EscrowGold` twice in the outnumbered peace answer (`Diplomacy.pas` 758). The sibling war declaration adds gold and mana. The port copied the doubled gold term.
+
+**Port.** With the emulation switch off, the peace answer compares the random threshold with `EscrowGold + EscrowMana`. With the switch on, it keeps the doubled gold term. A mana-only offer can therefore be accepted in port mode and is rejected in emulation.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionOriginalBug524Tests.PeaceAnswerCountsEscrowMana` pins both switch states (deviations.md section 98) |
+| oracle, scenarios, frames | emulated. AI diplomacy keeps the original threshold |
+| persistence | unaffected. The escrow members are unchanged |
+
+## 99. A failed save restores the turn timer (issue 524)
+
+**Original.** `SaveGameTokenEvent.Execute` enables the turn timer only after a successful save (`MoveT.PAS` 1866 to 1881). An exception leaves it disabled.
+
+**Port.** The enable call runs in `finally`, after both a successful save and a caught failure. No emulation branch exists because a failed save is outside the compared runs and the successful path is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionOriginalBug524Tests.FailedSaveRestoresTheTurnTimer` refuses the write and reads the restored timer (deviations.md section 99) |
+| oracle, scenarios, frames | unaffected. They do not inject a save failure |
+| persistence | unaffected. The save bytes and failure handling are unchanged |
+
+## 100. Incoming e-mail validates and releases both preview maps (issue 524)
+
+**Original.** `EmailGameControl.ValidateIncomingGame` checks the previous map's current player against the new map's player count (`Diplomacy.pas` 2606 to 2614). A current player outside the previous map's own count reads past that list.
+
+**Port.** The guard reads `previousMap.Players.Count`. Both previews are disposed in nested `finally` blocks, so a failure while disposing one still releases the other. The earlier port left both previews undisposed on the refusal path. No emulation branch exists because emulation never reproduces the invalid read or the leak. A rejected overwrite takes the next unused file name instead of disappearing into the exception log.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionReview524Tests.IncomingEmailChecksThePreviousMapsOwnPlayerCountAndDisposesBothMaps` uses a previous map with fewer players and counts both disposals (deviations.md section 100) |
+| oracle, scenarios, frames | unaffected. They do not receive PBEM turns |
+| persistence | unaffected. Only preview reads and the destination choice change |
+
+## 101. Day-1 hero counts exclude the detached leader (issue 524)
+
+**Original.** Day 1 leaves the detached leader in `Player.Heroes`, as section 64 records. `UpdateHeroJoin` starts the first offer when that list holds one hero. `HeroCountMax` is compared with the same count, `TurnInfo.Heroes` stores it, and `GetAverageHeroCount` averages it. Continuous play therefore counts one hero too many on a custom map without fixed leaders.
+
+**Port.** Section 64's emulation-gated removal also corrects those consumers in port mode. The first-offer rule uses zero heroes in port mode and one hero under emulation. The cap comparison, turn statistics, and average read the resulting list without another special case.
+
+| layer | handling |
+|---|---|
+| product tests | `Day1LeaderRemovalTests.HeroConsumersUseTheCorrectedDay1Membership` pins the statistics, average, and cap comparison. `FirstHeroOfferUsesTheEmptyPortHeroList` and `FirstHeroOfferKeepsTheOriginalCountUnderEmulation` pin both first-offer rules (deviations.md section 101) |
+| oracle, scenarios, frames | emulated. Day-1 membership and the first-offer condition match the original |
+| persistence | unaffected. `Player.Heroes` remains runtime membership, with own-format membership covered by section 70 |
+
+## 102. The PBEM end-turn fallback uses its player argument (issue 524)
+
+**Original.** The non-playing or non-human arm of `PbemPlayerControl.EndTurn` calls the base method with the current player instead of the method's `player` argument.
+
+**Port.** The fallback passes `player`, matching the playing-human arm and the base contract. No emulation branch exists because compared runs do not drive a PBEM hand-over.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionOriginalBug524Tests.PbemEndTurnUsesItsPlayerArgumentOutsideThePlayingHumanArm` separates the current and passed players and reads the passed player's end-turn state (deviations.md section 102) |
+| oracle, scenarios, frames | unaffected. They do not run PBEM hand-over |
+| persistence | unaffected for compared saves. The correct player receives the turn notices in PBEM play |
+
+## 103. Campaign exit saving checks the campaign file name (issue 524)
+
+**Original.** `PlayerControl.ExitGame` and `SaveGameOnExitCallback` test the strategic map extension when deciding whether a campaign already has a save name. A campaign map extension can hide an existing campaign save name and produce an unnecessary Save As prompt.
+
+**Port.** Both decisions test `Campaign.FileName` with `DocumentKind.CampaignMap`. The prompt also names that campaign file. No emulation branch exists because this is an exit-dialog path outside compared runs.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionOriginalBug524Tests.CampaignExitSaveChecksTheCampaignFileNameAtBothDecisions` pins the named prompt and the direct-save decision (deviations.md section 103) |
+| oracle, scenarios, frames | unaffected. They do not drive the exit dialog |
+| persistence | unaffected. The existing campaign save name selects the same save operation |
+
+## 104. Canceling a connection save exits once (issue 524)
+
+**Original.** `PlayerConnectionEventLog.ExitSaveGameCallback` calls `ExecuteExitGame` in the empty-file arm and again after the conditional (`PlayerC.PAS` 1703 to 1711).
+
+**Port.** The empty-file arm does nothing, and the single trailing exit runs for cancel and for a successful save. No emulation branch exists because the duplicate UI exit is outside compared runs.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionOriginalBug524Tests.CancelingAConnectionSaveExitsOnce` counts one exit (deviations.md section 104) |
+| oracle, scenarios, frames | unaffected. They do not open the connection-loss dialog |
+| persistence | unaffected. No save is written on cancel |
+
+## 105. Unassigned leader skill points fail validation (issue 524)
+
+**Original.** `Player.Validate` adds the unassigned-skill-point diagnostic but leaves its result true (`Player.PAS` 536 to 542). The sphere and placement diagnostics return false.
+
+**Port.** With the emulation switch off, the skill-point diagnostic also returns false. With the switch on, validation keeps the original success result after logging the diagnostic.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionOriginalBug524Tests.UnassignedLeaderSkillPointsFailMapValidation` pins both switch states and the diagnostic (deviations.md section 105) |
+| oracle, scenarios, frames | emulated. A compared map with unassigned points keeps the original acceptance |
+| persistence | qualified. Port mode refuses a map with unassigned leader skill points, while emulation accepts it |
+
+## 106. A duplicate empty player name gets a suffix (issue 524)
+
+**Original.** `SetupControl.ValidatePlayerName` reads the last character of a duplicate name without checking its length (`AoWSetup.pas` 986 to 990). Two empty names fault.
+
+**Port.** An empty name takes the no-digit arm and becomes `1`. No emulation branch exists because emulation never reproduces a crash.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionReview524Tests.DuplicateEmptyPlayerNameGetsANumericSuffix` validates the second empty name (deviations.md section 106) |
+| oracle, scenarios, frames | unaffected. They do not join a setup session with an empty name |
+| persistence | unaffected. The generated player name is unchanged for nonempty input |
+
+## 107. A rejected setup preview is disposed (issue 524)
+
+**Original.** `SetupControl.PickMap` frees a preview only on the accept arm (`AoWSetup.pas` 1209 to 1215). An e-mail map or a map rejected by another host rule stays allocated.
+
+**Port.** A `finally` disposes the preview on accept, reject, and exception paths. No emulation branch exists because only resource lifetime changes.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionReview524Tests.RejectedPreviewMapIsDisposed` rejects an e-mail map and counts its destruction (deviations.md section 107) |
+| oracle, scenarios, frames | unaffected. Preview content and acceptance are unchanged |
+| persistence | unaffected. No file changes |
+
+## 108. Multi-move validation combines every event (issue 524)
+
+**Original.** `MultiMoveTokenEvent.Execute` overwrites `valid` while walking events down to index 0 (`MoveT.PAS` 3317 to 3326). The first event alone decides the reported result and whether the moves execute.
+
+**Port.** With the emulation switch off, a conditional expression combines the current value with each `events[i].Validate()` call, so every event runs its validation and any invalid event rejects the multi-move. With the switch on, the assignment keeps only the first event's result.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionReview524Tests.MultiMoveCombinesEveryValidation` places a valid event before an invalid one and pins both switch states (deviations.md section 108) |
+| oracle, scenarios, frames | emulated. Multi-move execution and validation reports keep the original result |
+| persistence | unaffected. The event list is unchanged |
+
+
+## 109. Campaign-transfer preview failure releases the map (issue 524)
+
+**Original.** `CampaignTransferSettings.SetupSelection` frees its preview after the transfer values are read (`Diplomacy.pas` 2044). An exception during those reads leaves the preview allocated. `SetupControl.PickMap` has the same gap on its accept path beside the rejected-preview leak in section 107.
+
+**Port.** Both methods dispose their previews in `finally`, covering refusal, success, and exception paths. No emulation branch exists because only resource lifetime changes.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionReview524Tests.CampaignTransferFailureDisposesThePreview` throws after a successful preview read and counts its destruction. `RejectedPreviewMapIsDisposed` covers the PickMap refusal arm (deviations.md section 109) |
+| oracle, scenarios, frames | unaffected. Preview content and successful transfer values are unchanged |
+| persistence | unaffected. No file changes |
+
+
+## 110. A refused negotiation move cancels the answer's effects (issue 524)
+
+**Original.** `NegotiateTokenEvent.Accept` and `Reject` pass the result of `CreateArmyMoveTokenEvent` to the executor without a nil check (`Diplomacy.pas` 216 to 220 and 238 to 242). A stored move cost above the army's current points passes `Validate`, which has no move-point comparison, but the factory returns null. Accept has already deducted the gold when the null is inserted. Reject inserts the null attack on the same path. The army target also transfers before Accept discovers that the current payer balance is below the offered gold.
+
+**Port.** `NegotiateTokenEvent.Execute` checks the current payer balance and creates the required move before it asks the field or target. A failed check reports validation failure and ends the token without asking the target, so there is no transfer, gold payment, success message, or queued move. The target handlers keep their target-specific pledge checks. Accept and Reject use the prepared move, and a direct call outside Execute keeps guarded gold and factory fallbacks. The token owns each prepared move until executor handoff. Handoff clears the token field before insertion. Every other exit releases the retained move, including a refused accept, no target answer, an exception, and token disposal. `Validate` keeps the original checks and does not compare stored and current move points. No emulation branch exists because emulation never reproduces a crash.
+
+| layer | handling |
+|---|---|
+| product tests | `NegotiationAndSetupTests.AcceptWithStoredCostAboveCurrentPointsTakesNoGoldAndQueuesNoMove` and `RejectWithStoredCostAboveCurrentPointsQueuesNoAttackAndDoesNotThrow` cover the token boundary. `NegotiateTransactionTests` drives an independent army and a city with its garrison through accept and reject with too few move points and accept with too little current gold. It checks owners, gold, mana, unit counts, messages, and queued events, and proves the target is not asked. The successful army accept pays once and executes the prepared combine. Release-count tests cover refused accept, no target answer, target exception, disposal before execution, and executor handoff followed by token disposal |
+| oracle, scenarios, frames | unaffected. They do not inject move-point loss or gold loss between a queued negotiation and its answer |
+| persistence | unaffected. Stored move points and the negotiation token keep their existing fields |
+
+## 111. Transfer and leader setup close their brackets on failure (issue 524)
+
+**Original.** `CampaignTransferSettings.ExecuteSelection` ends its synchronized bracket only after all transfer work. An exception leaves the map synchronized, which changes later random calls. `SetupControl.SetupMap` clears `Leader.UpdateFromLibrary` only after `Leader.Assign`, so an exception leaves hero persistence in the updating mode.
+
+**Port.** `ExecuteSelection` calls `SynchronizeEnd` in `finally`. `SetupMap` calls `UpdateFromLibraryEnd` in `finally`. No emulation branch exists because compared runs do not inject these failures and successful behavior is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `NegotiationAndSetupTests.TransferFailureClosesTheSynchronizedBracket` throws with no leader and reads a clear synchronized state. `LeaderAssignFailureClearsUpdatingFromLibrary` throws from Assign and reads a clear UpdatingFromLibrary flag (deviations.md section 111) |
+| oracle, scenarios, frames | unaffected. No failure is injected |
+| persistence | unaffected. Successful transfer state and leader assignment are unchanged |
+
+## 112. Preview teardown and layout retries finish every pending step (issue 524)
+
+**Original.** The port's e-mail preview cleanup ran two disposals in one `finally`, so a throwing first dispose skipped the second. `LayoutSession.Resolve` consumed fixups as soon as a module registered, and a later failure discarded the module without restoring those fixups. A replacement module missed the assignments and other components could retain references to the disposed tree.
+
+**Port.** E-mail preview disposal nests the two `finally` blocks, so both maps are released even when the first dispose throws. `LayoutSession` retains applied fixups by module and requeues them when that module fails. A replacement applies them again, and an unreplaced failure leaves them pending instead of silently succeeding with stale references. No emulation branch exists because these are port-only failure paths.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionReview524Tests.PreviousPreviewDisposeFailureStillReleasesTheIncomingPreview` throws from the previous map teardown and counts both releases. `LayoutSessionTests.FailureAfterResolveForgetsTheModuleAndAllowsTheSameNameAgain` also proves that the replacement receives the consumed fixup (deviations.md section 112) |
+| oracle, scenarios, frames | unaffected. Normal preview and layout behavior is unchanged |
+| persistence | unaffected. No stored state changes |
+
+
+## 113. Diplomatic tokens act only while the action is unanswered (issue 524)
+
+**Original.** `DiplomaticAction.CanAccept` and `CanReject` always return true, and `CanSend` checks only resources and the proposal. A duplicate token can accept or reject an answered action, move a settled log through a null reference, or deduct resources for a second send while the first offer remains unanswered.
+
+**Port.** Accept and reject require `Reaction == None`. Send also requires that state and no earlier successful send, held in a runtime flag. A duplicate token finishes without another resource deduction, relation change, or log move. The flag is not persisted. This is a transaction guard, not an emulation branch.
+
+| layer | handling |
+|---|---|
+| product tests | `SessionOriginalBug524Tests.SettledDiplomaticActionCannotBeAcceptedOrRejectedAgain` rejects a second answer. `DuplicateDiplomaticSendDoesNotChargeEscrowTwice` sends once, proves the second CanSend is false, and keeps gold and mana unchanged (deviations.md section 113) |
+| oracle, scenarios, frames | unaffected. Normal first-send behavior is unchanged |
+| persistence | unaffected. Reaction and the runtime sent flag supply the guard, and no field is added to stored state |

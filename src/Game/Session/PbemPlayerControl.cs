@@ -252,8 +252,8 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
         }
         else
         {
-            // { Original uses current player, ignoring Player here. }
-            base.EndTurn(GetEngine().StrategicMap.CurrentPlayer);
+            // The argument names the player to end (deviations.md section 102).
+            base.EndTurn(player);
         }
     }
 

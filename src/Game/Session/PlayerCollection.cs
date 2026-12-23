@@ -151,25 +151,6 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
         }
     }
 
-    // Player.PAS:1484
-    public int GetActivePlayers()
-    {
-        int i = 1;
-        int result = 0;
-        // { Original tests the active count, not the index, and can run past the list. }
-        while (result != Count)
-        {
-            if (this[i].GameOverStatus != GameOverStatus.Lost)
-            {
-                result += 1;
-            }
-
-            i += 1;
-        }
-
-        return result;
-    }
-
     // Player.PAS:1526
     public void BeginUpdate()
     {
