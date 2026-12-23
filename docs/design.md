@@ -204,7 +204,7 @@ rules code with editor dialogs. It was reviewed against `doc/modules.md` and the
 | effects | aowFX | 300 | transpile (pure particle code) |
 | network, protocol | NetworkE | 1,800 | transpile (token protocol on `EngineObject`) |
 | network, transport | aowDPlay | 2,100 | rewrite on sockets |
-| video | Video, VFW | 1,000 | rewrite (one `VideoPlayer` (Delphi `TVideoPlayer`) component, intro and ending only) |
+| video | Video, VFW | 1,000 | rewrite (`FilmPlayer` in place of the Delphi `TVideoPlayer`, for the intro only) |
 | editor | AoWEd.exe (88 units), ILToolsP | 15,200 | later, separate project |
 | third party | Localize, Vcladdon, ims | | replace, see below |
 
@@ -318,7 +318,8 @@ can then replace the framebuffer upload later, without changes to the rules or t
 
 Sound effects are WAV files mixed through SDL audio. Music is Impulse Tracker modules, played by a
 module player library (libopenmpt or libxmp through a binding, or a managed player). Video (Video
-for Windows) is used for the intro and ending only, and is a later item. Networking replaces
+for Windows) is used for the intro only, and the port decodes it in C# (`specs/platform.md` section
+6). Networking replaces
 DirectPlay with a plain socket transport behind the existing `NetworkE` interfaces.
 
 Settings move from the Windows registry to a configuration file in the platform's user data

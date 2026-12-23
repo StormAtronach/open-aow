@@ -164,6 +164,10 @@ public sealed class SdlSoundSystem : SoundSystem
         }
     }
 
+    // Without a device nothing takes the sound, so the caller goes on without it.
+    public override ISoundStream? OpenStream(in WaveFormat format, int milliseconds)
+        => _output is not null && SoundStream.CanPlay(format) ? new SoundStream(Mixer, format, milliseconds) : null;
+
     protected internal override bool GetPlayingSong()
     {
         lock (Mixer.Sync)

@@ -3,6 +3,9 @@ namespace Aow.Platform;
 // The audio thread owns PCM positions and ramps. Game objects stay on the main thread.
 public sealed class AudioMixer : IDisposable
 {
+    /// <summary>The length of the blocks the mixer renders and the device takes.</summary>
+    public const int BlockMilliseconds = 50;
+
     public object Sync { get; } = new();
 
     public sealed class Voice(WaveData wave)
@@ -51,6 +54,7 @@ public sealed class AudioMixer : IDisposable
     }
 
     private readonly List<Voice> _voices = [];
+    private readonly List<SoundStream> _streams = [];
 
     public Ramp MusicGain { get; } = new();
     public Ramp SfxGain { get; } = new();
@@ -91,6 +95,10 @@ public sealed class AudioMixer : IDisposable
 
         _voices.Clear();
     }
+
+    internal void AddStream(SoundStream stream) => _streams.Add(stream);
+
+    internal void RemoveStream(SoundStream stream) => _streams.Remove(stream);
 
     // One ramp _step per 50 ms mixer block, independent of SDL callback size.
     private int _blockRemaining;
@@ -170,6 +178,11 @@ public sealed class AudioMixer : IDisposable
                         voice.Playing = false;
                     }
                 }
+                foreach (SoundStream stream in _streams)
+                {
+                    stream.Mix(block, Rate, volume: music);
+                }
+
                 for (int i = 0; i < block.Length; i++)
                 {
                     block[i] = Math.Clamp(block[i], -1, 1);
@@ -187,6 +200,7 @@ public sealed class AudioMixer : IDisposable
         {
             ReplaceSong(null);
             StopVoices();
+            _streams.Clear();
         }
     }
 }

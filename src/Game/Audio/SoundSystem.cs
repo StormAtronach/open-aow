@@ -79,6 +79,12 @@ public class SoundSystem : IDisposable
     // Sound.pas:143
     public virtual bool RestoreSongStatus(SongStatus status) => throw AbstractErrorException.Create("Abstract Error");
 
+    /// <summary>Opens a sound that the caller writes while it plays, with room for a length of sound. The
+    /// result is null when the system has no output or does not play the format. It plays at the
+    /// volume of the music, now and after a change, and is silent while the music is off (deviations.md
+    /// section 118).</summary>
+    public virtual ISoundStream? OpenStream(in WaveFormat format, int milliseconds) => null;
+
     // Set by Dispose. The audio device is released once.
     public bool IsDisposed { get; private set; }
 

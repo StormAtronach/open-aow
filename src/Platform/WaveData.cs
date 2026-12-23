@@ -48,12 +48,7 @@ public sealed record WaveData(int SampleRate, int Channels, float[] Samples)
                     throw new InvalidDataException("Truncated WAVE format.");
                 }
 
-                format = new WaveFormat(
-                    FormatTag: BinaryPrimitives.ReadUInt16LittleEndian(chunk),
-                    Channels: BinaryPrimitives.ReadUInt16LittleEndian(chunk[2..]),
-                    SamplesPerSecond: BinaryPrimitives.ReadInt32LittleEndian(chunk[4..]),
-                    BlockAlign: BinaryPrimitives.ReadUInt16LittleEndian(chunk[12..]),
-                    BitsPerSample: BinaryPrimitives.ReadUInt16LittleEndian(chunk[14..]));
+                format = WaveFormat.Read(chunk);
                 haveFormat = true;
             }
             else if (bytes.Slice(at, length: 4).SequenceEqual("data"u8))

@@ -30,13 +30,15 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
     public UIContext UI { get; }
 
     private readonly IDisplayHost _host;
+    private readonly bool _playsIntro;
     private bool _disposed;
     private bool _created;
     private WindowState _windowState;
 
-    private MainForm(IDisplayHost host, LayoutSession layouts, UIContext ui)
+    private MainForm(IDisplayHost host, LayoutSession layouts, UIContext ui, bool playsIntro)
     {
         _host = host;
+        _playsIntro = playsIntro;
         Layouts = layouts;
         UI = ui;
         GameHost.MainForm = this;
@@ -49,7 +51,10 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         WinDisplayController = new SdlDisplayController(host);
     }
 
-    public static MainForm Create(IDisplayHost host, string argument = "", bool mute = true, bool audioOutput = false)
+    /// <summary>Starts the game on a host.</summary>
+    /// <param name="playIntro">True for the played game. A test or a fixture leaves the film out and starts
+    /// on the title scene, whatever the settings say.</param>
+    public static MainForm Create(IDisplayHost host, string argument = "", bool mute = true, bool audioOutput = false, bool playIntro = false)
     {
         VideoDialog.DesktopSize = () => host.DesktopSize;
         VideoDialog.FullscreenSizes = () => host.FullscreenSizes;
@@ -72,7 +77,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             ui.Dispose();
             throw;
         }
-        MainForm form = new(host, layouts: layouts, ui: ui);
+        MainForm form = new(host, layouts: layouts, ui: ui, playsIntro: playIntro);
         try
         {
             form.Initialize(argument);
@@ -219,7 +224,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             UI.FileDialogWindow.LastFileName = argument;
             return;
         }
-        if (!UI.Engine.Registry.GetDebugMode() && !UI.Engine.Registry.GetSkipIntro())
+        if (_playsIntro && !UI.Engine.Registry.GetDebugMode() && !UI.Engine.Registry.GetSkipIntro())
         {
             UI.IntroScene.Execute();
         }
