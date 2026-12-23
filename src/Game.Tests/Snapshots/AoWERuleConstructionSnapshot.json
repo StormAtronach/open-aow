@@ -200,7 +200,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -223,7 +223,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -10696,7 +10696,7 @@
               0,
               0
             ],
-            "CombatPredictorSide.UnitRemovedFlags": [
+            "CombatPredictorSide.UnitsChangedFlags": [
               0,
               0,
               0,
@@ -10719,7 +10719,7 @@
               0,
               0
             ],
-            "CombatPredictorSide.UnitRemovedFlags": [
+            "CombatPredictorSide.UnitsChangedFlags": [
               0,
               0,
               0,
@@ -10766,7 +10766,7 @@
           0,
           0
         ],
-        "CombatPredictorSide.UnitRemovedFlags": [
+        "CombatPredictorSide.UnitsChangedFlags": [
           0,
           0,
           0,
@@ -14677,7 +14677,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -14700,7 +14700,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -18370,8 +18370,8 @@
               ]
             },
             "PlayerCollection.ActivePlayers": [],
+            "PlayerCollection.HumanPlayers": [],
             "PlayerCollection.LocalHumanPlayers": [],
-            "PlayerCollection.LocalPlayers": [],
             "PlayerCollection._localControlledPlayers": []
           },
           "StrategicMap.PreserveExploredDuringFogRebuild": false,
@@ -22466,8 +22466,8 @@
           ]
         },
         "PlayerCollection.ActivePlayers": [],
+        "PlayerCollection.HumanPlayers": [],
         "PlayerCollection.LocalHumanPlayers": [],
-        "PlayerCollection.LocalPlayers": [],
         "PlayerCollection._localControlledPlayers": []
       }
     }

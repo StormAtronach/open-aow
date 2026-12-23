@@ -124,9 +124,9 @@ public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
             }
 
             Items.Clear();
-            for (int iOrdinal = 1, last = (int)_generateMode; iOrdinal <= last; iOrdinal++)
+            for (int itemNumber = 1, last = (int)_generateMode; itemNumber <= last; itemNumber++)
             {
-                int i = iOrdinal.TruncateToByte();
+                int checkedItemNumber = itemNumber.TruncateToByte();
                 Item? item = StrategicMap.Current.ItemControl.GenerateItem(ItemTypes.Head | ItemTypes.Torso | ItemTypes.Attack | ItemTypes.Defense | ItemTypes.Ring | ItemTypes.Use, 0, 65535);
                 item?.SetOwner(Items);
             }

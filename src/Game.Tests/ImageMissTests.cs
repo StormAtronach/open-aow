@@ -82,7 +82,7 @@ public sealed class ImageMissTests
         {
             library.FileName = "image-miss-border.ilb";
             library.Count = 1;
-            library.SetImageReference(0, value: 64);
+            library.SetImageReference(0, reference: 64);
             LibraryImage? image = ImageDraw.Optional(library, index: 0);
             Assert.Null(image);
             RecordedImageMiss recorded = Assert.Single(recorder.Misses);
@@ -139,7 +139,7 @@ public sealed class ImageMissTests
         {
             library.Count = 2;
             library.SetImage(0, image: new LibraryImage(library));
-            library.SetImageReference(1, value: 0);
+            library.SetImageReference(1, reference: 0);
             for (int i = 0; i < 10_000; i++)
             {
                 _ = ImageDraw.Required(library, index: 0);

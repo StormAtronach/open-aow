@@ -23,9 +23,9 @@ public class RaiseTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
     public new const int ClassId = 135_946;
 
     // Mountain.pas:317
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         RaiseTerrain(source);
         _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 1);
         GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);

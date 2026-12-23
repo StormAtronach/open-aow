@@ -120,8 +120,8 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                 if (_pendingHeroes.Count != 0)
                 {
                     done = false;
-                    int item = _pendingHeroes[0];
-                    hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(item);
+                    int heroId = _pendingHeroes[0];
+                    hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(heroId);
                     if (hero is not null && hero.Owner is not null && (((byte)hero.UnitStatus) & 16) == 0)
                     {
                         if (hero.CastingSpellId is not null)
@@ -163,8 +163,8 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
             case 3:
                 if (_pendingHeroes.Count != 0)
                 {
-                    int item = _pendingHeroes[0];
-                    hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(item);
+                    int heroId = _pendingHeroes[0];
+                    hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(heroId);
                     if (hero is not null && (((byte)hero.UnitStatus) & 16) == 0)
                     {
                         PrefetchCastSpellActions(hero);
@@ -185,32 +185,32 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                     done = false;
                     while (!done && _castSpellActions.GetCount() != 0)
                     {
-                        int i = 0;
+                        int candidateCount = 0;
                         while (true)
                         {
-                            bool condition = i < _castSpellActions.GetCount();
-                            if (condition)
+                            bool isNearBest = candidateCount < _castSpellActions.GetCount();
+                            if (isNearBest)
                             {
-                                AICastSpellAction castSpellActions = _castSpellActions.GetCastSpellActions(i);
-                                AICastSpellAction fCastSpellActionsCastSpellActions = _castSpellActions.GetCastSpellActions(0);
-                                condition = castSpellActions.Priority >= fCastSpellActionsCastSpellActions.Priority * 0.75;
+                                AICastSpellAction action = _castSpellActions.GetCastSpellActions(candidateCount);
+                                AICastSpellAction bestAction = _castSpellActions.GetCastSpellActions(0);
+                                isNearBest = action.Priority >= bestAction.Priority * 0.75;
                             }
 
-                            if (!condition)
+                            if (!isNearBest)
                             {
                                 break;
                             }
 
-                            i += 1;
+                            candidateCount += 1;
                         }
 
-                        int index = GetEngine().StrategicMap.Random(i);
-                        AICastSpellAction castSpellActions2 = _castSpellActions.GetCastSpellActions(index);
-                        hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(castSpellActions2.SourceUnitId);
+                        int index = GetEngine().StrategicMap.Random(candidateCount);
+                        AICastSpellAction chosenAction = _castSpellActions.GetCastSpellActions(index);
+                        hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(chosenAction.SourceUnitId);
                         if (hero is not null && (((byte)hero.UnitStatus) & 16) == 0)
                         {
-                            AICastSpellAction castSpellActions = _castSpellActions.GetCastSpellActions(index);
-                            if (GetEngine().GamePack.SpellControl[castSpellActions.SpellId].AIExecuteCastSpellAction(hero))
+                            AICastSpellAction action = _castSpellActions.GetCastSpellActions(index);
+                            if (GetEngine().GamePack.SpellControl[action.SpellId].AIExecuteCastSpellAction(hero))
                             {
                                 _castingHeroes.Add(hero.UnitId);
                                 _ = _idleHeroes.Remove(hero.UnitId);

@@ -123,11 +123,11 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
             case 2:
                 while (_state == 2 && !Control.Player.GetBusy())
                 {
-                    int i = 0;
+                    int index = 0;
                     int priority = Round(_productions[0].Priority * 0.8);
-                    while (i + 1 < _productions.Count && _productions[i + 1].Priority >= priority)
+                    while (index + 1 < _productions.Count && _productions[index + 1].Priority >= priority)
                     {
-                        i += 1;
+                        index += 1;
                     }
 
                     if (HeadlessHooks.LoadProbe is { } productionProbe)
@@ -139,13 +139,13 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                             candidates.Add($"{candidate.ProductionIndex}:{candidate.Priority}:{candidate.Control.Settings.Unit?.UnitId ?? 0}");
                         }
 
-                        productionProbe($"auto-produce day={GetEngine().StrategicMap.Day} seat={PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex)} threshold={priority} range={i + 1} candidates={string.Join(",", values: candidates)}");
+                        productionProbe($"auto-produce day={GetEngine().StrategicMap.Day} seat={PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex)} threshold={priority} range={index + 1} candidates={string.Join(",", values: candidates)}");
                     }
 
-                    i = GetEngine().StrategicMap.Random(i + 1);
-                    AutoProduction item = _productions[i];
-                    _ = ExecuteProduce(item.Control, index: item.ProductionIndex);
-                    _productions.RemoveAt(i);
+                    index = GetEngine().StrategicMap.Random(index + 1);
+                    AutoProduction production = _productions[index];
+                    _ = ExecuteProduce(production.Control, index: production.ProductionIndex);
+                    _productions.RemoveAt(index);
                     if (!(_productions.Count != 0 && (_goldUpkeep > 2 || _manaUpkeep > 2) && (Control.Player.AIBudget.Gold > 25 || Control.Player.AIBudget.Mana > 25)))
                     {
                         _state = -1;
@@ -272,31 +272,31 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
         if (budget.Gold > 50)
         {
             List<AutoProduction> candidates = [];
-            int i = player.ProductionControls.Count;
-            while (i != 0)
+            int controlIndex = player.ProductionControls.Count;
+            while (controlIndex != 0)
             {
-                i -= 1;
-                ProductionControl control = player.ProductionControls[i];
+                controlIndex -= 1;
+                ProductionControl control = player.ProductionControls[controlIndex];
                 if (control.Status == ProductionControlStatus.Idle)
                 {
-                    for (int j = 0, last = control.UnitProductions.Count - 1; j <= last; j++)
+                    for (int productionIndex = 0, last = control.UnitProductions.Count - 1; productionIndex <= last; productionIndex++)
                     {
-                        if (control.UnitProductions.GetItem(j).UnitIndex != -1 && !control.UnitProductions.GetItem(j).Researched)
+                        if (control.UnitProductions.GetItem(productionIndex).UnitIndex != -1 && !control.UnitProductions.GetItem(productionIndex).Researched)
                         {
-                            UnitProduction? unitProduction = control.UnitProductions.GetItem(j);
+                            UnitProduction? unitProduction = control.UnitProductions.GetItem(productionIndex);
                             UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex);
                             if (resource.GetTransportCapacity() != 0)
                             {
-                                int unitResearchMana = control.UnitResearchMana(j);
-                                int unitResearchGold = control.UnitResearchGold(j);
+                                int unitResearchMana = control.UnitResearchMana(productionIndex);
+                                int unitResearchGold = control.UnitResearchGold(productionIndex);
                                 if (player.AIBudget.RequestBudgetExpense(unitResearchGold, mana: unitResearchMana, budget, usePool: false))
                                 {
-                                    MapCoordinate coordinate2 = control.Location;
-                                    int x = coordinate2.X;
-                                    int y = coordinate2.Y;
-                                    int l = coordinate2.MapLevel;
-                                    PlayerStructure structure = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<PlayerStructure>();
-                                    int priority = TransporterPriority(control.UnitProductions.GetItem(j).UnitIndex);
+                                    MapCoordinate location = control.Location;
+                                    int x = location.X;
+                                    int y = location.Y;
+                                    int mapLevel = location.MapLevel;
+                                    PlayerStructure structure = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<PlayerStructure>();
+                                    int priority = TransporterPriority(control.UnitProductions.GetItem(productionIndex).UnitIndex);
                                     if (priority != -1)
                                     {
                                         if (structure is not null && structure.ProductionPriority > 0)
@@ -306,7 +306,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                                                 : Round((double)(priority * 0.5) * structure.ProductionPriority);
                                         }
 
-                                        candidates.Add(new AutoProduction(control, ProductionIndex: j, Priority: priority));
+                                        candidates.Add(new AutoProduction(control, ProductionIndex: productionIndex, Priority: priority));
                                     }
                                 }
                             }
@@ -319,8 +319,8 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
             {
                 candidates.SortDelphiDescending(key: static production => production.Priority);
                 _ = player.AIBudget.ReturnExpense(budget.Gold, budget.Mana);
-                AutoProduction item = candidates[0];
-                if (ExecuteResearch(item.Control, index: item.ProductionIndex))
+                AutoProduction bestProduction = candidates[0];
+                if (ExecuteResearch(bestProduction.Control, index: bestProduction.ProductionIndex))
                 {
                     budget.Gold = 0;
                     budget.Mana = 0;
@@ -345,37 +345,37 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
         if (budget.Gold > 50)
         {
             List<AutoProduction> candidates = [];
-            int i = player.ProductionControls.Count;
-            while (i != 0)
+            int controlIndex = player.ProductionControls.Count;
+            while (controlIndex != 0)
             {
-                i -= 1;
-                ProductionControl control = player.ProductionControls[i];
+                controlIndex -= 1;
+                ProductionControl control = player.ProductionControls[controlIndex];
                 if (control.Status == ProductionControlStatus.Idle)
                 {
-                    for (int j = 0, last = control.UnitProductions.Count - 1; j <= last; j++)
+                    for (int productionIndex = 0, last = control.UnitProductions.Count - 1; productionIndex <= last; productionIndex++)
                     {
-                        if (control.UnitProductions.GetItem(j).UnitIndex != -1 && control.UnitProductions.GetItem(j).Researched)
+                        if (control.UnitProductions.GetItem(productionIndex).UnitIndex != -1 && control.UnitProductions.GetItem(productionIndex).Researched)
                         {
-                            UnitProduction? unitProduction = control.UnitProductions.GetItem(j);
+                            UnitProduction? unitProduction = control.UnitProductions.GetItem(productionIndex);
                             UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex);
                             if (resource.GetTransportCapacity() != 0)
                             {
-                                int unitProductionMana = control.UnitProductionMana(j);
-                                int unitProductionGold = control.UnitProductionGold(j);
+                                int unitProductionMana = control.UnitProductionMana(productionIndex);
+                                int unitProductionGold = control.UnitProductionGold(productionIndex);
                                 if (player.AIBudget.RequestBudgetExpense(unitProductionGold, mana: unitProductionMana, budget, usePool: false))
                                 {
-                                    int unitProductionManaUpkeep = control.UnitProductionManaUpkeep(j);
-                                    int controlUnitProductionMana = control.UnitProductionMana(j);
-                                    int unitProductionGoldUpkeep = control.UnitProductionGoldUpkeep(j);
-                                    int controlUnitProductionGold = control.UnitProductionGold(j);
+                                    int unitProductionManaUpkeep = control.UnitProductionManaUpkeep(productionIndex);
+                                    int controlUnitProductionMana = control.UnitProductionMana(productionIndex);
+                                    int unitProductionGoldUpkeep = control.UnitProductionGoldUpkeep(productionIndex);
+                                    int controlUnitProductionGold = control.UnitProductionGold(productionIndex);
                                     if (player.AIBudget.RequestProductionExpense(controlUnitProductionGold, goldUpkeep: unitProductionGoldUpkeep, mana: controlUnitProductionMana, manaUpkeep: unitProductionManaUpkeep, budget))
                                     {
-                                        MapCoordinate coordinate3 = control.Location;
-                                        int x = coordinate3.X;
-                                        int y = coordinate3.Y;
-                                        int l = coordinate3.MapLevel;
-                                        PlayerStructure structure = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<PlayerStructure>();
-                                        int priority = TransporterPriority(control.UnitProductions.GetItem(j).UnitIndex);
+                                        MapCoordinate location = control.Location;
+                                        int x = location.X;
+                                        int y = location.Y;
+                                        int mapLevel = location.MapLevel;
+                                        PlayerStructure structure = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<PlayerStructure>();
+                                        int priority = TransporterPriority(control.UnitProductions.GetItem(productionIndex).UnitIndex);
                                         if (priority != -1)
                                         {
                                             if (structure is not null && structure.ProductionPriority > 0)
@@ -390,7 +390,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                                                 }
                                             }
 
-                                            candidates.Add(new AutoProduction(control, ProductionIndex: j, Priority: priority));
+                                            candidates.Add(new AutoProduction(control, ProductionIndex: productionIndex, Priority: priority));
                                         }
                                     }
                                 }
@@ -404,8 +404,8 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
             {
                 candidates.SortDelphiDescending(key: static production => production.Priority);
                 _ = player.AIBudget.ReturnExpense(budget.Gold, budget.Mana);
-                AutoProduction item = candidates[0];
-                if (ExecuteProduce(item.Control, index: item.ProductionIndex))
+                AutoProduction bestProduction = candidates[0];
+                if (ExecuteProduce(bestProduction.Control, index: bestProduction.ProductionIndex))
                 {
                     budget.Gold = 0;
                     budget.Mana = 0;
@@ -436,11 +436,11 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
     {
         Player player = Control.Player;
         Troop? result = null;
-        int i = player.Armies.Count;
-        while (i != 0 && result is null)
+        int index = player.Armies.Count;
+        while (index != 0 && result is null)
         {
-            i -= 1;
-            result = player.Armies.GetArmy(i).Transporter(255);
+            index -= 1;
+            result = player.Armies.GetArmy(index).Transporter(255);
             if (result is not null && result.GroupId != 0)
             {
                 result = null;
@@ -456,11 +456,11 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
         // { locals follow the original stack order }
         Player player = Control.Player;
         bool result = false;
-        int i = player.ProductionControls.Count;
-        while (i != 0 && !result)
+        int index = player.ProductionControls.Count;
+        while (index != 0 && !result)
         {
-            i -= 1;
-            ProductionControl control = player.ProductionControls[i];
+            index -= 1;
+            ProductionControl control = player.ProductionControls[index];
             for (int j = 0, last = control.UnitProductions.Count - 1; j <= last; j++)
             {
                 if (control.UnitProductions.GetItem(j).UnitIndex != -1 && control.UnitProductions.GetItem(j).Researched)
@@ -480,11 +480,11 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
     {
         Player player = Control.Player;
         bool result = false;
-        int i = player.ProductionControls.Count;
-        while (i != 0 && !result)
+        int index = player.ProductionControls.Count;
+        while (index != 0 && !result)
         {
-            i -= 1;
-            ProductionControl control = player.ProductionControls[i];
+            index -= 1;
+            ProductionControl control = player.ProductionControls[index];
             if (control.Status == ProductionControlStatus.Producing)
             {
                 if (control.Queue.GetItem(0).Order is ProduceUnit)
@@ -502,11 +502,11 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
     {
         Player player = Control.Player;
         bool result = false;
-        int i = player.ProductionControls.Count;
-        while (i != 0 && !result)
+        int index = player.ProductionControls.Count;
+        while (index != 0 && !result)
         {
-            i -= 1;
-            ProductionControl control = player.ProductionControls[i];
+            index -= 1;
+            ProductionControl control = player.ProductionControls[index];
             if (control.Status == ProductionControlStatus.Producing)
             {
                 if (control.Queue.GetItem(0).Order is ResearchSpell)

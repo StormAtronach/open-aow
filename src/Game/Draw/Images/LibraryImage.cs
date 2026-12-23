@@ -55,9 +55,9 @@ public class LibraryImage : Persistent, ILibraryImageClass
     }
 
     // ImageLib.pas:1877
-    public virtual void SetLoadMode(LoadMode value)
+    public virtual void SetLoadMode(LoadMode loadMode)
     {
-        _loadMode = value;
+        _loadMode = loadMode;
         if (_loadMode == LoadMode.LoadAlways && !DataLoaded)
         {
             LoadDiscardableImageData();
@@ -74,36 +74,36 @@ public class LibraryImage : Persistent, ILibraryImageClass
     public virtual bool Transparent => false;
 
     // ImageLib.pas:1656
-    public virtual void SetReloadingEnabled(bool value)
+    public virtual void SetReloadingEnabled(bool isEnabled)
     {
-        if (!value && !DataLoaded)
+        if (!isEnabled && !DataLoaded)
         {
             LoadThisDiscardableImageFromFile();
         }
 
-        _reloadingEnabled = value && !_reloadingEnabled ? throw new InvalidOperationException("Cannot turn on Reloading when disabled") : value;
+        _reloadingEnabled = isEnabled && !_reloadingEnabled ? throw new InvalidOperationException("Cannot turn on Reloading when disabled") : isEnabled;
     }
 
     // ImageLib.pas:1991
-    public virtual void SetDefaultShowInfo(ShowInfo value)
+    public virtual void SetDefaultShowInfo(ShowInfo showInfo)
     {
-        if (SupportShowMode(value.ShowMode, pixelFormatId: 0))
+        if (SupportShowMode(showInfo.ShowMode, pixelFormatId: 0))
         {
-            ShowInfoValue = value;
+            ShowInfoValue = showInfo;
         }
     }
 
     // ImageLib.pas:1620
-    public virtual void SetXshift(int value) => _xshift = value;
+    public virtual void SetXshift(int xshift) => _xshift = xshift;
 
     // ImageLib.pas:1625
-    public virtual void SetYshift(int value) => _yshift = value;
+    public virtual void SetYshift(int yshift) => _yshift = yshift;
 
     // ImageLib.pas:1630
-    public virtual void SetWidth(int value) => _width = value;
+    public virtual void SetWidth(int width) => _width = width;
 
     // ImageLib.pas:1635
-    public virtual void SetHeight(int value) => _height = value;
+    public virtual void SetHeight(int height) => _height = height;
 
     // ImageLib.pas:1640
     public virtual Rect GetVisualDimensions() => new() { Left = 0, Right = _width, Top = 0, Bottom = _height };
@@ -138,17 +138,17 @@ public class LibraryImage : Persistent, ILibraryImageClass
 
         if (_version >= 3)
         {
-            ShowInfo showInfoValue = ShowInfoValue;
-            _ = showInfoValue.ReadImage(stream, exact: false);
-            ShowInfoValue = showInfoValue;
+            ShowInfo showInfo = ShowInfoValue;
+            _ = showInfo.ReadImage(stream, exact: false);
+            ShowInfoValue = showInfo;
         }
     }
 
     // ImageLib.pas:1727
     public virtual void WriteImageData(Stream stream)
     {
-        byte v = ClassVersion();
-        stream.Write(Bytes.Of(ref v));
+        byte classVersion = ClassVersion();
+        stream.Write(Bytes.Of(ref classVersion));
         LibraryDrawing.WriteStringToStream(_fileName, stream);
         stream.Write(Bytes.Of(ref _dataWidth));
         stream.Write(Bytes.Of(ref _dataHeight));
@@ -160,9 +160,9 @@ public class LibraryImage : Persistent, ILibraryImageClass
         stream.Write(Bytes.Of(ref _dataPosition));
         stream.Write(Bytes.Of(ref _width));
         stream.Write(Bytes.Of(ref _height));
-        ShowInfo showInfoValue = ShowInfoValue;
-        _ = showInfoValue.WriteImage(stream, exact: false);
-        ShowInfoValue = showInfoValue;
+        ShowInfo showInfo = ShowInfoValue;
+        _ = showInfo.WriteImage(stream, exact: false);
+        ShowInfoValue = showInfo;
     }
 
     // ImageLib.pas:1747
@@ -255,10 +255,10 @@ public class LibraryImage : Persistent, ILibraryImageClass
     // ImageLib.pas:1859
     public virtual void SaveToStream(Stream stream, Stream dataStream)
     {
-        int p = _dataPosition;
+        int savedPosition = _dataPosition;
         _dataPosition = (int)dataStream.Position;
         WriteImageData(stream);
-        _dataPosition = p;
+        _dataPosition = savedPosition;
         if (!DataLoaded)
         {
             LoadDiscardableImageData();
@@ -332,12 +332,12 @@ public class LibraryImage : Persistent, ILibraryImageClass
         _dataPosition = -1;
         _reloadingEnabled = false;
         _loadMode = LoadMode.LoadOnDemand;
-        ShowInfo showInfoValue = ShowInfoValue;
-        showInfoValue.ShowMode = ShowMode.Opaque;
-        ShowInfoValue = showInfoValue;
-        ShowInfo showInfoValue2 = ShowInfoValue;
-        showInfoValue2.BlendMode = BlendMode.Alpha;
-        ShowInfoValue = showInfoValue2;
+        ShowInfo opaqueShowInfo = ShowInfoValue;
+        opaqueShowInfo.ShowMode = ShowMode.Opaque;
+        ShowInfoValue = opaqueShowInfo;
+        ShowInfo alphaShowInfo = ShowInfoValue;
+        alphaShowInfo.BlendMode = BlendMode.Alpha;
+        ShowInfoValue = alphaShowInfo;
         SetOwner(owner);
     }
 
@@ -376,10 +376,10 @@ public class LibraryImage : Persistent, ILibraryImageClass
     // ImageLib.pas:1778
     public virtual void SaveToStream(Stream stream)
     {
-        int p = _dataPosition;
+        int savedPosition = _dataPosition;
         _dataPosition = -1;
         WriteImageData(stream);
-        _dataPosition = p;
+        _dataPosition = savedPosition;
         if (!DataLoaded)
         {
             LoadDiscardableImageData();
@@ -420,10 +420,10 @@ public class LibraryImage : Persistent, ILibraryImageClass
             {
                 if (_dataPosition != -1)
                 {
-                    int p = (int)stream.Position;
+                    int savedPosition = (int)stream.Position;
                     stream.Position = _owner.DataOffset + _dataPosition;
                     ReadDiscardableImageData(stream);
-                    stream.Position = p;
+                    stream.Position = savedPosition;
                 }
                 else
                 {
@@ -440,15 +440,15 @@ public class LibraryImage : Persistent, ILibraryImageClass
     }
 
     // ImageLib.pas:1996
-    public virtual void Show(int X, int Y, in LockedSurface lockedSurface)
+    public virtual void Show(int x, int y, in LockedSurface lockedSurface)
     {
         switch (ShowInfoValue.ShowMode)
         {
             case ShowMode.Opaque:
-                ShowOpaque(X, Y, lockedSurface);
+                ShowOpaque(x, y, lockedSurface);
                 break;
             case ShowMode.Transparent:
-                ShowTransparent(X, Y, lockedSurface);
+                ShowTransparent(x, y, lockedSurface);
                 break;
             case ShowMode.Blended:
                 switch (ShowInfoValue.BlendMode)
@@ -456,24 +456,24 @@ public class LibraryImage : Persistent, ILibraryImageClass
                     case BlendMode.User:
                         if (ShowInfoValue.Blend is BlendTable table)
                         {
-                            ShowBlended(X, Y, lockedSurface, table);
+                            ShowBlended(x, y, lockedSurface, table);
                         }
 
                         break;
                     case BlendMode.Alpha:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.AlphaBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.AlphaBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     case BlendMode.Brighten:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.BrightenBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.BrightenBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     case BlendMode.Intensity:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.IntensityBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.IntensityBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     case BlendMode.Shadow:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.ShadowBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.ShadowBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     case BlendMode.LinearAlpha:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.LinearAlphaBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.LinearAlphaBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     default:
                         break;
@@ -486,12 +486,12 @@ public class LibraryImage : Persistent, ILibraryImageClass
     }
 
     // ImageLib.pas:2040
-    public virtual void ShowStretched(in Rect r, in LockedSurface lockedSurface)
+    public virtual void ShowStretched(in Rect rectangle, in LockedSurface lockedSurface)
     {
         switch (ShowInfoValue.ShowMode)
         {
             case ShowMode.Opaque:
-                ShowOpaqueStretched(r, lockedSurface);
+                ShowOpaqueStretched(rectangle, lockedSurface);
                 break;
             case ShowMode.Blended:
                 switch (ShowInfoValue.BlendMode)
@@ -499,24 +499,24 @@ public class LibraryImage : Persistent, ILibraryImageClass
                     case BlendMode.User:
                         if (ShowInfoValue.Blend is BlendTable table)
                         {
-                            ShowBlendedStretched(r, lockedSurface, table);
+                            ShowBlendedStretched(rectangle, lockedSurface, table);
                         }
 
                         break;
                     case BlendMode.Alpha:
-                        ShowBlendedStretched(r, lockedSurface, table: GraphicsState.AlphaBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlendedStretched(rectangle, lockedSurface, table: GraphicsState.AlphaBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     case BlendMode.Brighten:
-                        ShowBlendedStretched(r, lockedSurface, table: GraphicsState.BrightenBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlendedStretched(rectangle, lockedSurface, table: GraphicsState.BrightenBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     case BlendMode.Intensity:
-                        ShowBlendedStretched(r, lockedSurface, table: GraphicsState.IntensityBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlendedStretched(rectangle, lockedSurface, table: GraphicsState.IntensityBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     case BlendMode.Shadow:
-                        ShowBlendedStretched(r, lockedSurface, table: GraphicsState.ShadowBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlendedStretched(rectangle, lockedSurface, table: GraphicsState.ShadowBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     case BlendMode.LinearAlpha:
-                        ShowBlendedStretched(r, lockedSurface, table: GraphicsState.LinearAlphaBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
+                        ShowBlendedStretched(rectangle, lockedSurface, table: GraphicsState.LinearAlphaBlendTable.Lookup[ShowInfoValue.Blend.Percentage]);
                         break;
                     default:
                         break;
@@ -530,42 +530,42 @@ public class LibraryImage : Persistent, ILibraryImageClass
     }
 
     // ImageLib.pas:2066
-    public virtual void ShowOpaque(int X, int Y, in LockedSurface lockedSurface)
+    public virtual void ShowOpaque(int x, int y, in LockedSurface lockedSurface)
     {
     }
 
     // ImageLib.pas:2070
-    public virtual void ShowOpaqueStretched(in Rect R, in LockedSurface lockedSurface)
+    public virtual void ShowOpaqueStretched(in Rect rectangle, in LockedSurface lockedSurface)
     {
     }
 
     // ImageLib.pas:2078
-    public virtual void ShowBlended(int X, int Y, in LockedSurface lockedSurface, BlendTable table)
+    public virtual void ShowBlended(int x, int y, in LockedSurface lockedSurface, BlendTable table)
     {
     }
 
     // ImageLib.pas:2082
-    public virtual void ShowBlendedStretched(in Rect R, in LockedSurface lockedSurface, BlendTable table)
+    public virtual void ShowBlendedStretched(in Rect rectangle, in LockedSurface lockedSurface, BlendTable table)
     {
     }
 
     // ImageLib.pas:2074
-    public virtual void ShowTransparent(int X, int Y, in LockedSurface lockedSurface)
+    public virtual void ShowTransparent(int x, int y, in LockedSurface lockedSurface)
     {
     }
 
     // ImageLib.pas:2020
     // { ShowEx: the blend mode comes from the image's own show info (an original bug: ShowInfo only
     //   gives the show mode and the blend value), and bmLinearAlpha is not handled. }
-    public virtual void Show(int X, int Y, in LockedSurface lockedSurface, in ShowInfo showInfo)
+    public virtual void Show(int x, int y, in LockedSurface lockedSurface, in ShowInfo showInfo)
     {
         switch (showInfo.ShowMode)
         {
             case ShowMode.Opaque:
-                ShowOpaque(X, Y, lockedSurface);
+                ShowOpaque(x, y, lockedSurface);
                 break;
             case ShowMode.Transparent:
-                ShowTransparent(X, Y, lockedSurface);
+                ShowTransparent(x, y, lockedSurface);
                 break;
             case ShowMode.Blended:
                 switch (ShowInfoValue.BlendMode)
@@ -573,21 +573,21 @@ public class LibraryImage : Persistent, ILibraryImageClass
                     case BlendMode.User:
                         if (showInfo.Blend is BlendTable table)
                         {
-                            ShowBlended(X, Y, lockedSurface, table);
+                            ShowBlended(x, y, lockedSurface, table);
                         }
 
                         break;
                     case BlendMode.Alpha:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.AlphaBlendTable.Lookup[showInfo.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.AlphaBlendTable.Lookup[showInfo.Blend.Percentage]);
                         break;
                     case BlendMode.Brighten:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.BrightenBlendTable.Lookup[showInfo.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.BrightenBlendTable.Lookup[showInfo.Blend.Percentage]);
                         break;
                     case BlendMode.Intensity:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.IntensityBlendTable.Lookup[showInfo.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.IntensityBlendTable.Lookup[showInfo.Blend.Percentage]);
                         break;
                     case BlendMode.Shadow:
-                        ShowBlended(X, Y, lockedSurface, table: GraphicsState.ShadowBlendTable.Lookup[showInfo.Blend.Percentage]);
+                        ShowBlended(x, y, lockedSurface, table: GraphicsState.ShadowBlendTable.Lookup[showInfo.Blend.Percentage]);
                         break;
                     case BlendMode.LinearAlpha:
                     default:
@@ -601,7 +601,7 @@ public class LibraryImage : Persistent, ILibraryImageClass
     }
 
     // ImageLib.pas:2087
-    public virtual void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color bkColor)
+    public virtual void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color backgroundColor)
     {
     }
 
@@ -612,7 +612,7 @@ public class LibraryImage : Persistent, ILibraryImageClass
     public virtual bool SupportGrabPixelFormat(PixelFormat pixelFormatId) => false;
 
     // ImageLib.pas:1914
-    public virtual bool GrabImage(in LockedSurface lockedSurface, in Rect R, GrabInfo grabInfo) => false;
+    public virtual bool GrabImage(in LockedSurface lockedSurface, in Rect rectangle, GrabInfo grabInfo) => false;
 
     // ImageLib.pas:1920
     public virtual GrabInfo CreateGrabInfo() => new();
@@ -628,11 +628,11 @@ public class LibraryImage : Persistent, ILibraryImageClass
     public Rect GetDimensions() => new() { Left = 0, Right = _width, Top = 0, Bottom = _height };
 
     // ImageLib.pas:2061
-    public void ShowClipped(int X, int Y, in LockedSurface lockedSurface) => Show(X, Y, lockedSurface);
+    public void ShowClipped(int x, int y, in LockedSurface lockedSurface) => Show(x, y, lockedSurface);
 
     public CustomImageLibrary? Owner { get => _owner; set => SetOwner(value); }
 
-    protected void SetOwnerWithoutReloadCheck(CustomImageLibrary? value) => _owner = value;
+    protected void SetOwnerWithoutReloadCheck(CustomImageLibrary? owner) => _owner = owner;
 
     public bool DataLoaded { get; protected set; }
     public int DataPosition => _dataPosition;
@@ -641,17 +641,17 @@ public class LibraryImage : Persistent, ILibraryImageClass
     public byte Version => _version;
     public LoadMode LoadMode { get => _loadMode; set => SetLoadMode(value); }
 
-    protected void SetLoadModeWithoutOverrides(LoadMode value) => _loadMode = value;
+    protected void SetLoadModeWithoutOverrides(LoadMode loadMode) => _loadMode = loadMode;
 
     public int DataWidth { get => _dataWidth; protected set => _dataWidth = value; }
     public int DataHeight { get => _dataHeight; protected set => _dataHeight = value; }
     public int Width { get => _width; set => SetWidth(value); }
 
-    protected void SetWidthWithoutOverrides(int value) => _width = value;
+    protected void SetWidthWithoutOverrides(int width) => _width = width;
 
     public int Height { get => _height; set => SetHeight(value); }
 
-    protected void SetHeightWithoutOverrides(int value) => _height = value;
+    protected void SetHeightWithoutOverrides(int height) => _height = height;
 
     public int Xshift { get => _xshift; set => SetXshift(value); }
     public int Yshift { get => _yshift; set => SetYshift(value); }

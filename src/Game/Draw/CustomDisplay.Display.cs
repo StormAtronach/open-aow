@@ -53,10 +53,10 @@ public partial class CustomDisplay
 
     private int _cursor;
 
-    internal void SetCursor(int value)
+    internal void SetCursor(int cursor)
     {
-        _cursor = value;
-        Host?.ShowSystemCursor(value != -1);
+        _cursor = cursor;
+        Host?.ShowSystemCursor(cursor != -1);
     }
 
     internal int GetCursor() => _cursor;
@@ -190,7 +190,7 @@ public partial class CustomDisplay
                 for (int i = 1; i <= (int)_bufferingScheme; i++)
                 {
                     saved[i] = new DataSurface(0, 0, pixelFormatId: PixelFormat.None, palette: null);
-                    _ = saved[i].CaptureSurface(previous.GetSurface(i), R: default);
+                    _ = saved[i].CaptureSurface(previous.GetSurface(i), rectangle: default);
                 }
             }
 

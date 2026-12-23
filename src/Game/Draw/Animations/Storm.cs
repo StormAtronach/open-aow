@@ -16,7 +16,7 @@ public class Storm(CustomNode owner) : Animation(owner)
     public PlayerId? Player { get; private set; } = PlayerId.Independent;
 
     // Storms.pas:34
-    public virtual StormDamageInfo GetTargetDamageInfo(PlayerId? player, int X, int Y, int L, StormDamageInfo info) => throw AbstractErrorException.Create("Abstract Error");
+    public virtual StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info) => throw AbstractErrorException.Create("Abstract Error");
 
     // Storms.pas:236
     public virtual void UpdateTargetSelection(TargetSelectionControl selection)
@@ -26,7 +26,7 @@ public class Storm(CustomNode owner) : Animation(owner)
     }
 
     // Storms.pas:209
-    public virtual void InitializeStorm(PlayerId? player, int X, int Y, int L)
+    public virtual void InitializeStorm(PlayerId? player, int x, int y, int L)
     {
         Player = player;
         AnimationLevel = 28;
@@ -40,16 +40,16 @@ public class Storm(CustomNode owner) : Animation(owner)
     public virtual void FinalizeStorm() => StrategicMap.Current.UnlockExecuteEventLog();
 
     // Storms.pas:226
-    public void ShowTargetSelection(TargetSelectionControl selection, int hexNumber, int xs, int ys, in LockedSurface lockedSurface)
+    public void ShowTargetSelection(TargetSelectionControl selection, int hexNumber, int x, int y, in LockedSurface lockedSurface)
     {
         hexNumber = HexGeometry.HexNumberToRadius(hexNumber);
         int intensity = (Math.Abs(((StrategicMap.Current.Frame + hexNumber) % 9) - 4) * 20) + 20;
         BlendTable lookupTable = GraphicsState.IntensityBlendTable.GetLookupTables(intensity);
-        ImageDraw.Required(selection.ImageLibrary, index: 0).ShowBlended(xs - 8, ys, lockedSurface, table: lookupTable);
+        ImageDraw.Required(selection.ImageLibrary, index: 0).ShowBlended(x - 8, y, lockedSurface, table: lookupTable);
     }
 
     // Storms.pas:242
-    public bool GetBestTarget(PlayerId? player, int X, int Y, int L, int range, out MapCoordinate target, out StormDamageInfo info)
+    public bool GetBestTarget(PlayerId? player, int x, int y, int L, int range, out MapCoordinate target, out StormDamageInfo info)
     {
         GameEngine engine = GetEngine()!;
         MapLevel level = engine.StrategicMap.MapContainer.MapLevels[L];
@@ -57,7 +57,7 @@ public class Storm(CustomNode owner) : Animation(owner)
         bool result = false;
         info = default;
         StormDamageInfo candidate = default;
-        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
+        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
         while (walk.Radius <= range)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
@@ -65,7 +65,7 @@ public class Storm(CustomNode owner) : Animation(owner)
                 ArmyHexSprite armyHexSprite = level.Field[walk.X, walk.Y].GetArmyHexSprite();
                 if (armyHexSprite is not null && armyHexSprite.Army.Player != PlayerId.Independent && AbilityRules.ValidAttackRelation(player, independentRelation: 0, targetPlayer: armyHexSprite.Army.Player, targetRace: 0, engine: engine))
                 {
-                    candidate = GetTargetDamageInfo(player, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), L: L.TruncateToSByte(), info: candidate);
+                    candidate = GetTargetDamageInfo(player, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), mapLevel: L.TruncateToSByte(), info: candidate);
                     if (info.EnemyDamage - info.FriendlyDamage < candidate.EnemyDamage - candidate.FriendlyDamage)
                     {
                         info = candidate;

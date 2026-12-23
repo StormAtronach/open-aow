@@ -34,9 +34,9 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:487
-    public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int X, int Y, int L, StormDamageInfo info)
+    public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info)
     {
-        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Lightning, X, Y, L, innerRadius: 0, outerRadius: 1, out info, engine: GetEngine()!);
+        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Lightning, x, y, mapLevel, innerRadius: 0, outerRadius: 1, out info, engine: GetEngine()!);
         return info;
     }
 
@@ -52,10 +52,10 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:443
-    public override void InitializeStorm(PlayerId? player, int X, int Y, int L)
+    public override void InitializeStorm(PlayerId? player, int x, int y, int L)
     {
-        Rect r = default;
-        base.InitializeStorm(player, X, Y, L);
+        Rect dimensions = default;
+        base.InitializeStorm(player, x, y, L);
         _stormImages = GamePack.Current.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "EFFECTS\\LIGHTN.ILB");
         if (Visible)
         {
@@ -63,13 +63,13 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
         }
 
         LibraryImage stormImage = ImageDraw.Required(_stormImages, index: 0);
-        r.Left = -(stormImage.Width >>> 1);
-        r.Right = stormImage.Width >>> 1;
-        r.Top = -stormImage.Height + 32;
-        r.Bottom = 32;
-        SetDimensions(r);
-        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, X, Y, L, radius: 2);
-        _ = PlaceHex(StrategicMap.Current.MapContainer, X, Y, L);
+        dimensions.Left = -(stormImage.Width >>> 1);
+        dimensions.Right = stormImage.Width >>> 1;
+        dimensions.Top = -stormImage.Height + 32;
+        dimensions.Bottom = 32;
+        SetDimensions(dimensions);
+        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L, radius: 2);
+        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, L);
     }
 
     // Storms.pas:466

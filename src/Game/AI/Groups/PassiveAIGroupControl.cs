@@ -22,7 +22,7 @@ public class PassiveAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 CombinePassiveGroups();
                 MapCoordinate location = Group.GetLocation();
                 GroupDefenseSelector selector = new(this);
-                _ = selector.Execute(Group, location.X, location.Y, L: location.MapLevel, units: null);
+                _ = selector.Execute(Group, location.X, location.Y, mapLevel: location.MapLevel, units: null);
                 if (selector.Defenders.Count != Group.Units.Count && Group.Player != PlayerId.Independent)
                 {
                     GroupBehavior randomGroupBehavior = GetEngine().StrategicMap.Players.GetPlayers(Group.Player).AIControl.GetRandomGroupBehavior();
@@ -46,7 +46,7 @@ public class PassiveAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                     Group.TargetMode = (byte)AIGroupDefenseControl.GroupDefendMode.Custom;
                     SetupME();
                     MoveExecutor.Mode &= ~AIMoveExecutorModes.Adjacent;
-                    ExecuteME(selector.DefenseLocation.X, selector.DefenseLocation.Y, L: selector.DefenseLocation.MapLevel);
+                    ExecuteME(selector.DefenseLocation.X, selector.DefenseLocation.Y, mapLevel: selector.DefenseLocation.MapLevel);
                     Done();
                 }
                 else

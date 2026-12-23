@@ -23,49 +23,49 @@ public sealed class Picture08(CustomImageLibrary owner) : Image08(owner), ILibra
     internal SurfaceView View => new(_buffer, start: 0, _pitch);
 
     // ImageLib.pas:7305
-    public override void SetXshift(int value)
+    public override void SetXshift(int xshift)
     {
-        if (value < 0)
+        if (xshift < 0)
         {
-            value = 0;
+            xshift = 0;
         }
 
-        base.SetXshift(value);
+        base.SetXshift(xshift);
         SetWidth(Width);
     }
 
     // ImageLib.pas:7312
-    public override void SetYshift(int value)
+    public override void SetYshift(int yshift)
     {
-        if (value < 0)
+        if (yshift < 0)
         {
-            value = 0;
+            yshift = 0;
         }
 
-        base.SetYshift(value);
+        base.SetYshift(yshift);
         SetHeight(Height);
     }
 
     // ImageLib.pas:7319
-    public override void SetWidth(int value)
+    public override void SetWidth(int width)
     {
-        if (value < DataWidth + Xshift)
+        if (width < DataWidth + Xshift)
         {
-            value = DataWidth + Xshift;
+            width = DataWidth + Xshift;
         }
 
-        base.SetWidth(value);
+        base.SetWidth(width);
     }
 
     // ImageLib.pas:7325
-    public override void SetHeight(int value)
+    public override void SetHeight(int height)
     {
-        if (value < DataHeight + Yshift)
+        if (height < DataHeight + Yshift)
         {
-            value = DataHeight + Yshift;
+            height = DataHeight + Yshift;
         }
 
-        base.SetHeight(value);
+        base.SetHeight(height);
     }
 
     // ImageLib.pas:7331
@@ -79,8 +79,8 @@ public sealed class Picture08(CustomImageLibrary owner) : Image08(owner), ILibra
         // The original allocates 7 bytes more than the rows and aligns its pixel pointer to 8 for
         // MMX. The alignment has no effect on pixels, so the rows start at the first byte and the
         // 7 bytes stay after the last row (graphics.md 6.8).
-        int size = (_pitch * height) + 7;
-        _buffer = MemorySurfaces.Reallocate(_buffer, size);
+        int byteCount = (_pitch * height) + 7;
+        _buffer = MemorySurfaces.Reallocate(_buffer, byteCount);
     }
 
     // ImageLib.pas:7350
@@ -118,14 +118,14 @@ public sealed class Picture08(CustomImageLibrary owner) : Image08(owner), ILibra
     public override bool SupportGrabPixelFormat(PixelFormat pixelFormatId) => pixelFormatId == PixelFormat.Pal8;
 
     // ImageLib.pas:7389
-    public override bool GrabImage(in LockedSurface lockedSurface, in Rect R, GrabInfo grabInfo)
+    public override bool GrabImage(in LockedSurface lockedSurface, in Rect rectangle, GrabInfo grabInfo)
     {
         try
         {
             Clear();
             DataLoaded = true;
-            DataWidth = R.Right - R.Left;
-            DataHeight = R.Bottom - R.Top;
+            DataWidth = rectangle.Right - rectangle.Left;
+            DataHeight = rectangle.Bottom - rectangle.Top;
             SetWidthWithoutOverrides(DataWidth);
             SetHeightWithoutOverrides(DataHeight);
             FileName = ExtractFileName(grabInfo.FileName);
@@ -136,7 +136,7 @@ public sealed class Picture08(CustomImageLibrary owner) : Image08(owner), ILibra
             {
                 for (int y = 0, last = Height - 1; y <= last; y++)
                 {
-                    lockedSurface.View().Bytes(((R.Top + y) * lockedSurface.Pitch) + R.Left, count: DataWidth).CopyTo(_buffer.AsSpan(_pitch * y, length: DataWidth));
+                    lockedSurface.View().Bytes(((rectangle.Top + y) * lockedSurface.Pitch) + rectangle.Left, count: DataWidth).CopyTo(_buffer.AsSpan(_pitch * y, length: DataWidth));
                 }
 
                 CreateLibraryImagePalette(lockedSurface.Palette);

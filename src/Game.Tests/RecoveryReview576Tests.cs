@@ -169,7 +169,7 @@ public sealed class RecoveryReview576Tests
             tokenEvent.Initialize(spellId: SpellId.HealingShowers, playerIndex: null, sourceId: 0, mana: 0);
             tokenEvent.SetLocation(x: 1, y: 1, layer: 0);
             int beforeCount = map.DynamicFixedVisibleHexSprite.Count;
-            Assert.True(tokenEvent.Process(walker, value: 50));
+            Assert.True(tokenEvent.Process(walker, executeCount: 50));
             Assert.Equal(6, actual: walker.GetHitPoints());
             int placedCount = 0;
             for (int i = 0; i < map.DynamicFixedVisibleHexSprite.Count; i++)

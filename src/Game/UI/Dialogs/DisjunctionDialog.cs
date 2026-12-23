@@ -252,7 +252,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
             y = 16;
         }
 
-        LockedSurface mapSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, r);
+        LockedSurface mapSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, region: r);
         _ = UI.Engine.StrategicMap.SetViewPort(x, y, mapLevel: Location.MapLevel, r.Right - r.Left, r.Bottom - r.Top);
         UI.Engine.StrategicMap.UpdateStaticScene();
         UI.Engine.StrategicMap.UpdateDynamicScene();

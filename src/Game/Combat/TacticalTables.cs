@@ -13,7 +13,7 @@ namespace Aow.Game.Combat;
 
 internal static class TacticalTables
 {
-    internal static int GetMeleeDirectionIndex(int X, int deltaX, int deltaY)
+    internal static int GetMeleeDirectionIndex(int x, int deltaX, int deltaY)
     {
         switch (deltaY)
         {
@@ -35,9 +35,9 @@ internal static class TacticalTables
                 switch (deltaX)
                 {
                     case -1:
-                        return X / 2 * 2 == X ? 3 : 2;
+                        return x / 2 * 2 == x ? 3 : 2;
                     case 1:
-                        return X / 2 * 2 == X ? 5 : 6;
+                        return x / 2 * 2 == x ? 5 : 6;
                     default:
                         break;
                 }
@@ -92,32 +92,32 @@ internal static class TacticalTables
 
     internal static ReadOnlySpan<int> WallMaxHitPoints => [7, 13];
 
-    internal static void MakeAbilityPath(CombatSideIndex side, AbilityId? ability, SpellId? spell, int x1, int y1, int x2, int y2, Point3DList path, DelphiList<RangedObstacle> obstacles, GameEngine engine)
+    internal static void MakeAbilityPath(CombatSideIndex side, AbilityId? ability, SpellId? spell, int sourceX, int sourceY, int targetX, int targetY, Point3DList path, DelphiList<RangedObstacle> obstacles, GameEngine engine)
     {
         int x;
         int y;
         switch (AbilityIdExtensions.ToOriginal(ability))
         {
             case AbilityId.Values.DoomGaze:
-                MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                 break;
             case AbilityId.Values.Archery:
             case AbilityId.Values.HurlBoulder:
             case AbilityId.Values.HurlStones:
-                MakeRangedPath(side, speed: 50, arc: 100, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                MakeRangedPath(side, speed: 50, arc: 100, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                 break;
             case AbilityId.Values.FireCannon:
             case AbilityId.Values.FireMusket:
             case AbilityId.Values.ShootJavelin:
             case AbilityId.Values.ShootBlackJavelin:
             case AbilityId.Values.LightningBolts:
-                MakeRangedPath(side, speed: 50, arc: 20, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                MakeRangedPath(side, speed: 50, arc: 20, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                 break;
             case AbilityId.Values.FlameThrowing:
             case AbilityId.Values.CallFlames:
             case >= AbilityId.Values.FireBreath and <= AbilityId.Values.GasBreath:
                 path.Add(new Point3D());
-                HexGeometry.HexToPixel(x2, y2, out x, out y);
+                HexGeometry.HexToPixel(targetX, targetY, out x, out y);
                 path[0].X = x + 12;
                 path[0].Y = y + 12;
                 obstacles.Clear();
@@ -126,20 +126,20 @@ internal static class TacticalTables
                 switch (SpellIdExtensions.ToOriginal(spell))
                 {
                     case SpellId.Values.DeathRay:
-                        MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                        MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         break;
                     case SpellId.Values.ChainLightning:
-                        MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                        MakeRangedPath(side, speed: 25, arc: 0, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         obstacles.Clear();
                         break;
                     case SpellId.Values.Fireball:
-                        MakeRangedPath(side, speed: 50, arc: 50, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                        MakeRangedPath(side, speed: 50, arc: 50, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         break;
                     case SpellId.Values.SolarFlare:
-                        MakeRangedPath(side, speed: 50, arc: 35, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                        MakeRangedPath(side, speed: 50, arc: 35, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         break;
                     case SpellId.Values.IceShards:
-                        MakeRangedPath(side, speed: 50, arc: 20, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                        MakeRangedPath(side, speed: 50, arc: 20, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                         break;
                     default:
                         switch (SpellTypes[SpellIdExtensions.ToOriginal(spell)])
@@ -158,7 +158,7 @@ internal static class TacticalTables
                             case BattleEffectType.SacFlame:
                             case BattleEffectType.Winds:
                                 path.Add(new Point3D());
-                                HexGeometry.HexToPixel(x2, y2, out x, out y);
+                                HexGeometry.HexToPixel(targetX, targetY, out x, out y);
                                 path[0].X = x + 12;
                                 path[0].Y = y + 12;
                                 obstacles.Clear();
@@ -201,7 +201,7 @@ internal static class TacticalTables
                             case BattleEffectType.SacFire:
                             case BattleEffectType.BreathDam:
                             default:
-                                MakeRangedPath(side, speed: 50, arc: 50, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                                MakeRangedPath(side, speed: 50, arc: 50, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                                 break;
                         }
 
@@ -210,27 +210,27 @@ internal static class TacticalTables
 
                 break;
             default:
-                MakeRangedPath(side, speed: 50, arc: 50, unusedHeight: 50, x1, y1, x2, y2, 0, 0, includeUnits: true, path, obstacles, engine: engine);
+                MakeRangedPath(side, speed: 50, arc: 50, unusedHeight: 50, sourceX, sourceY, targetX, targetY, 0, 0, includeUnits: true, path, obstacles, engine: engine);
                 break;
         }
     }
 
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps unusedHeight on purpose.")]
-    internal static void MakeRangedPath(CombatSideIndex side, int speed, int arc, int unusedHeight, int x1, int y1, int x2, int y2, int offsetX, int offsetY, bool includeUnits, Point3DList path, DelphiList<RangedObstacle> obstacles, GameEngine engine)
+    internal static void MakeRangedPath(CombatSideIndex side, int speed, int arc, int unusedHeight, int sourceX, int sourceY, int targetX, int targetY, int offsetX, int offsetY, bool includeUnits, Point3DList path, DelphiList<RangedObstacle> obstacles, GameEngine engine)
     {
         int hexX = default;
         int hexY = default;
         path.Clear();
         obstacles.Clear();
-        HexGeometry.HexToPixel(x1, y1, out int x, out int y);
-        HexGeometry.HexToPixel(x2, y2, out int lastX, out int lastY);
+        HexGeometry.HexToPixel(sourceX, sourceY, out int x, out int y);
+        HexGeometry.HexToPixel(targetX, targetY, out int lastX, out int lastY);
         x += 13;
         y += 13;
         lastX = lastX + 13 + offsetX;
         lastY = lastY + 13 + offsetY;
-        int i = 0;
-        int a = Math.Abs(x2 - x1);
-        int b = Math.Abs(y2 - y1);
+        int pathIndex = 0;
+        int a = Math.Abs(targetX - sourceX);
+        int b = Math.Abs(targetY - sourceY);
         int steps = (a + b) * 100 / speed;
         if (steps < 2)
         {
@@ -238,14 +238,14 @@ internal static class TacticalTables
         }
 
         Point3D? point;
-        while (i <= steps)
+        while (pathIndex <= steps)
         {
             point = new Point3D();
             path.Add(point);
-            point.X = ((lastX - x) * i / steps) + x;
-            point.Y = ((lastY - y) * i / steps) + y;
+            point.X = ((lastX - x) * pathIndex / steps) + x;
+            point.Y = ((lastY - y) * pathIndex / steps) + y;
             b = steps / 2;
-            a = i > b ? steps - i + 1 : i == b ? i : i + 1;
+            a = pathIndex > b ? steps - pathIndex + 1 : pathIndex == b ? pathIndex : pathIndex + 1;
 
             if (arc == 0)
             {
@@ -257,7 +257,7 @@ internal static class TacticalTables
                 point.Z = Round(Math.Sqrt(height)) - (steps * 10 / arc);
             }
 
-            i += 1;
+            pathIndex += 1;
         }
 
         lastX = 0;
@@ -267,11 +267,11 @@ internal static class TacticalTables
         int count = path.Count;
         point = path[count - 1];
         HexGeometry.PixelToHex(point.X, vertical: point.Y, out int endX, out int endY);
-        i = 0;
+        pathIndex = 0;
         int last = path.Count - 1;
-        for (; i <= last; i += 1)
+        for (; pathIndex <= last; pathIndex += 1)
         {
-            point = path[i];
+            point = path[pathIndex];
             HexGeometry.PixelToHex(point.X, vertical: point.Y, out x, out y);
             if ((x != startX || y != startY) && (x != endX || y != endY))
             {
@@ -399,7 +399,7 @@ internal static class TacticalTables
                         {
                             obstacle = new RangedObstacle
                             {
-                                PathIndex = i
+                                PathIndex = pathIndex
                             };
                             _ = obstacles.Add(obstacle);
                             lastX = x;

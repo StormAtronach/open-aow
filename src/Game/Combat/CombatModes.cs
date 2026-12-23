@@ -16,17 +16,17 @@ public enum CombatModes : byte
 /// <summary>The conversions between a single <see cref="CombatMode"/> and its flag in <see cref="CombatModes"/>.</summary>
 public static class CombatModeConversions
 {
-    extension(CombatMode value)
+    extension(CombatMode mode)
     {
         /// <summary>The flag of the value. A value outside the members' ordinals has no flag, as it is in no Delphi set.</summary>
-        public CombatModes ToFlag() => (int)value is >= 0 and <= 5 ? (CombatModes)(1U << (int)value) : CombatModes.None;
+        public CombatModes ToFlag() => (int)mode is >= 0 and <= 5 ? (CombatModes)(1U << (int)mode) : CombatModes.None;
     }
 
-    extension(CombatModes flags)
+    extension(CombatModes modes)
     {
         /// <summary>The member of a value that holds exactly one member.</summary>
-        public CombatMode ToCombatMode() => System.Numerics.BitOperations.IsPow2((uint)flags)
-            ? (CombatMode)System.Numerics.BitOperations.TrailingZeroCount((uint)flags)
-            : throw new ArgumentOutOfRangeException(paramName: nameof(flags), message: "The value does not hold exactly one member.");
+        public CombatMode ToCombatMode() => System.Numerics.BitOperations.IsPow2((uint)modes)
+            ? (CombatMode)System.Numerics.BitOperations.TrailingZeroCount((uint)modes)
+            : throw new ArgumentOutOfRangeException(paramName: nameof(modes), message: "The value does not hold exactly one member.");
     }
 }

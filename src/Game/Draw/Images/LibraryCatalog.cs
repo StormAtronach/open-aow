@@ -7,13 +7,13 @@ internal static class LibraryCatalog
     internal static LibraryImageClass? FindLibraryImageClass(int classId)
     {
         bool found = false;
-        int i = 0;
-        while (i < ImageLibraries.LibraryImageClasses.Count && !found)
+        int index = 0;
+        while (index < ImageLibraries.LibraryImageClasses.Count && !found)
         {
-            found = classId == ImageLibraries.LibraryImageClasses[i].ClassId;
-            i += 1;
+            found = classId == ImageLibraries.LibraryImageClasses[index].ClassId;
+            index += 1;
         }
 
-        return found ? ImageLibraries.LibraryImageClasses[i - 1] : null;
+        return found ? ImageLibraries.LibraryImageClasses[index - 1] : null;
     }
 }

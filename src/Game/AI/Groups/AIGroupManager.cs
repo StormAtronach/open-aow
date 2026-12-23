@@ -64,11 +64,11 @@ public sealed class AIGroupManager(CustomNode? owner) : OwningNode(owner), IChil
     public AIGroup? CreateGroup(PlayerId? player, int relation, GroupBehavior behavior)
     {
         // Behavior is a field. FindLastIndex is the list's own backward search.
-        int i = RegisteredClasses.FindLastIndex(groupClass => behavior == groupClass.Behavior);
+        int index = RegisteredClasses.FindLastIndex(groupClass => behavior == groupClass.Behavior);
         AIGroup result;
-        if (i >= 0)
+        if (index >= 0)
         {
-            result = RegisteredClasses[i].CreateInstance(this, holder: CreationHolder());
+            result = RegisteredClasses[index].CreateInstance(this, holder: CreationHolder());
             result.GroupId = CreateUniqueId();
             result.Player = player;
             result.IndependentRelation = relation;

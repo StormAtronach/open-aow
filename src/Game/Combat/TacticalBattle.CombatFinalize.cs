@@ -8,9 +8,9 @@ namespace Aow.Game.Combat;
 public sealed partial class TacticalBattle
 {
     // AoWTC.pas:5134. The native remote methods access only the common PCS list.
-    public static void RestorePlayerConnection(PlayerCommunicationControl control, int player)
+    public static void RestorePlayerConnection(PlayerCommunicationControl control, int playerNumber)
     {
-        PlayerCommunicationSettings settings = control.PlayerCommunicationSettingsList.Players[player];
+        PlayerCommunicationSettings settings = control.PlayerCommunicationSettingsList.Players[playerNumber];
         settings.ConnectionMode = ConnectionMode.Global;
         settings.SystemId = 0;
     }
@@ -34,10 +34,10 @@ public sealed partial class TacticalBattle
 
             for (int i = 0; i < CombatData.Players.GetCount(); i++)
             {
-                int player = CombatData.Players.GetPlayers((sbyte)i).Player;
-                if (strategicMap.Players.GetPlayers((sbyte)player).PlayerType != PlayerType.Human)
+                int playerNumber = CombatData.Players.GetPlayers((sbyte)i).Player;
+                if (strategicMap.Players.GetPlayers((sbyte)playerNumber).PlayerType != PlayerType.Human)
                 {
-                    RestorePlayerConnection(strategicMap.PlayerCommunicator.PlayerCommunicationControl, player);
+                    RestorePlayerConnection(strategicMap.PlayerCommunicator.PlayerCommunicationControl, playerNumber);
                 }
             }
         });

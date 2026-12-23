@@ -126,17 +126,17 @@ public class AIGroupControl : EngineObject
     {
         if (!Group.Status.Contains(AIGroupStatuses.Done))
         {
-            MapCoordinate coordinate97 = Group.GetLocation();
-            int locationX = coordinate97.X;
-            int locationY = coordinate97.Y;
-            int locationMapLevel = coordinate97.MapLevel;
+            MapCoordinate groupLocation = Group.GetLocation();
+            int locationX = groupLocation.X;
+            int locationY = groupLocation.Y;
+            int locationMapLevel = groupLocation.MapLevel;
             Location = new MapCoordinate((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
             if (Location.X != -1)
             {
                 ArmyHexSprite = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(Location).GetArmyHexSprite();
                 _ = Army;
                 _ = (byte)Selection;
-                _ = RetrieveGroupArmy(Location.X, Location.Y, L: Location.MapLevel, out Army army, out int selection);
+                _ = RetrieveGroupArmy(Location.X, Location.Y, mapLevel: Location.MapLevel, out Army army, out int selection);
                 Army = army;
                 Selection = selection;
                 UpdateGroupChanges();
@@ -164,21 +164,21 @@ public class AIGroupControl : EngineObject
     {
         int x = default;
         int y = default;
-        int l = default;
+        int mapLevel = default;
         bool result = false;
         bool finished = false;
         while (!finished)
         {
-            int i = Group.Units.Count;
+            int index = Group.Units.Count;
             bool found = false;
-            while (!found && i != 0)
+            while (!found && index != 0)
             {
-                i -= 1;
-                MapCoordinate coordinate98 = Group.Units.GetUnit(i).GetLocation();
-                x = coordinate98.X;
-                y = coordinate98.Y;
-                l = coordinate98.MapLevel;
-                found = x != Location.X || y != Location.Y || l != Location.MapLevel;
+                index -= 1;
+                MapCoordinate strayLocation = Group.Units.GetUnit(index).GetLocation();
+                x = strayLocation.X;
+                y = strayLocation.Y;
+                mapLevel = strayLocation.MapLevel;
+                found = x != Location.X || y != Location.Y || mapLevel != Location.MapLevel;
             }
 
             if (found)
@@ -188,16 +188,16 @@ public class AIGroupControl : EngineObject
                 RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
                 {
                     group.Status |= AIGroupStatuses.Split;
-                    i = Group.Units.Count - 1;
-                    for (; i >= 0; i -= 1)
+                    index = Group.Units.Count - 1;
+                    for (; index >= 0; index -= 1)
                     {
-                        MapCoordinate coordinate99 = Group.Units.GetUnit(i).GetLocation();
-                        int unitX = coordinate99.X;
-                        int unitY = coordinate99.Y;
-                        int unitL = coordinate99.MapLevel;
-                        if (x == unitX && y == unitY && l == unitL)
+                        MapCoordinate unitLocation = Group.Units.GetUnit(index).GetLocation();
+                        int unitX = unitLocation.X;
+                        int unitY = unitLocation.Y;
+                        int unitMapLevel = unitLocation.MapLevel;
+                        if (x == unitX && y == unitY && mapLevel == unitMapLevel)
                         {
-                            _ = group.AddUnit(Group.Units.GetUnit(i));
+                            _ = group.AddUnit(Group.Units.GetUnit(index));
                         }
                     }
 
@@ -273,15 +273,15 @@ public class AIGroupControl : EngineObject
     }
 
     // AIGroup.pas:1124
-    public virtual void ExecuteME(int X, int Y, int L)
+    public virtual void ExecuteME(int x, int y, int mapLevel)
     {
-        MapField field = GetEngine().StrategicMap.MapContainer.GetField(X, Y, L);
+        MapField field = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel);
         if (field.GetPlayer() is not null && field.GetPlayer() != Group.Player)
         {
             MoveExecutor.Mode |= AIMoveExecutorModes.Adjacent | AIMoveExecutorModes.Attack;
         }
 
-        _ = MoveExecutor.ExecuteMove(X, Y, L);
+        _ = MoveExecutor.ExecuteMove(x, y, mapLevel);
     }
 
     // AIGroup.pas:994
@@ -317,25 +317,25 @@ public class AIGroupControl : EngineObject
             Array.Clear(_strength);
             if (Group.Units.Count != 0)
             {
-                MovePointTable movePointTable2 = MovePointTable;
-                movePointTable2.Fill(1);
-                MovePointTable = movePointTable2;
+                MovePointTable openTable = MovePointTable;
+                openTable.Fill(1);
+                MovePointTable = openTable;
             }
             else
             {
-                MovePointTable movePointTable3 = MovePointTable;
-                movePointTable3.Fill(-1);
-                MovePointTable = movePointTable3;
+                MovePointTable closedTable = MovePointTable;
+                closedTable.Fill(-1);
+                MovePointTable = closedTable;
             }
 
             for (int i = Group.Units.Count - 1; i >= 0; i--)
             {
                 Troop? troop = Group.Units.GetUnit(i);
                 _immunityTypes = troop.GetImmunityTypes() & _immunityTypes;
-                troop.CreateMovePointTable(out MovePointTable movePointTable);
-                MovePointTable movePointTable4 = MovePointTable;
-                movePointTable4.Maximize(movePointTable);
-                MovePointTable = movePointTable4;
+                troop.CreateMovePointTable(out MovePointTable troopTable);
+                MovePointTable groupTable = MovePointTable;
+                groupTable.Maximize(troopTable);
+                MovePointTable = groupTable;
                 for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
                 {
                     DamageType damageType = (DamageType)damageTypeOrdinal;
@@ -352,9 +352,9 @@ public class AIGroupControl : EngineObject
     }
 
     // AIGroup.pas:1040
-    public bool RetrieveGroupArmy(int X, int Y, int L, out Army? army, out int selection)
+    public bool RetrieveGroupArmy(int x, int y, int mapLevel, out Army? army, out int selection)
     {
-        ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
+        ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).GetArmyHexSprite();
         if (armyHexSprite is not null)
         {
             army = armyHexSprite.Army;
@@ -404,11 +404,11 @@ public class AIGroupControl : EngineObject
         CombatPredictor.DeleteOpponents();
         for (int i = CombatPredictor.Sides[0].Count - 1; i >= 0; i--)
         {
-            CombatPredictorUnit? units = CombatPredictor.Sides[0].GetUnits(i);
-            if (units.Troop is null || units.Troop.IsDisposed || Group.Units.IndexOf(units.Troop) == -1)
+            CombatPredictorUnit? predictorUnit = CombatPredictor.Sides[0].GetUnits(i);
+            if (predictorUnit.Troop is null || predictorUnit.Troop.IsDisposed || Group.Units.IndexOf(predictorUnit.Troop) == -1)
             {
-                CombatPredictorUnit? units2 = CombatPredictor.Sides[0].GetUnits(i);
-                CombatPredictor.DeleteUnit(units2.Troop);
+                CombatPredictorUnit? departedUnit = CombatPredictor.Sides[0].GetUnits(i);
+                CombatPredictor.DeleteUnit(departedUnit.Troop);
             }
         }
 
@@ -417,8 +417,8 @@ public class AIGroupControl : EngineObject
             Troop? troop = Group.Units.GetUnit(i);
             if (CombatPredictor.Sides[0].IndexOfUnit(troop) == -1)
             {
-                Troop? fGroupUnit = Group.Units.GetUnit(i);
-                CombatPredictor.AddUnit(fGroupUnit);
+                Troop? missingTroop = Group.Units.GetUnit(i);
+                CombatPredictor.AddUnit(missingTroop);
             }
         }
     }
@@ -429,7 +429,7 @@ public class AIGroupControl : EngineObject
         ResetCP();
         if (GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(target.Location).GetMoveAction(Group.Player) != MoveAction.Negotiate)
         {
-            CombatPredictor.InitializeAdjacentOpponents((byte)PlayerIdExtensions.ToOriginal(Group.Player), relation: Group.IndependentRelation.TruncateToByte(), target.Location.X, target.Location.Y, L: target.Location.MapLevel);
+            CombatPredictor.InitializeAdjacentOpponents((byte)PlayerIdExtensions.ToOriginal(Group.Player), relation: Group.IndependentRelation.TruncateToByte(), target.Location.X, target.Location.Y, mapLevel: target.Location.MapLevel);
         }
     }
 
@@ -527,10 +527,10 @@ public class AIGroupControl : EngineObject
             Troop? troop = player.Armies.GetArmy(i).Transporter(255);
             if (troop is not null && (troop.Group is null || troop.Group.EngineClass.ClassId == TransportAIGroup.ClassId))
             {
-                MapCoordinate coordinate100 = troop.GetLocation();
-                int locationX = coordinate100.X;
-                int locationY = coordinate100.Y;
-                int locationMapLevel = coordinate100.MapLevel;
+                MapCoordinate troopLocation = troop.GetLocation();
+                int locationX = troopLocation.X;
+                int locationY = troopLocation.Y;
+                int locationMapLevel = troopLocation.MapLevel;
                 MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
                 int distance = HexGeometry.DeltaHexToRadius(location.X, location.Y, Location.X, Location.Y);
                 if (Location.MapLevel == location.MapLevel && distance < 30)

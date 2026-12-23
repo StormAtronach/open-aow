@@ -16,7 +16,7 @@ public sealed class Shadow(CustomImageLibrary owner) : BitMask(owner), ILibraryI
     public override bool SupportShowMode(ShowMode showMode, PixelFormat pixelFormatId) => (pixelFormatId is PixelFormat.Rgb565 or PixelFormat.Rgb555) && base.SupportShowMode(showMode, pixelFormatId);
 
     // ImageLib.pas:5122
-    public override void ShowOpaque(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowOpaque(int x, int y, in LockedSurface lockedSurface)
     {
         if (!DataLoaded)
         {
@@ -24,10 +24,10 @@ public sealed class Shadow(CustomImageLibrary owner) : BitMask(owner), ILibraryI
             switch (lockedSurface.PixelFormatId)
             {
                 case PixelFormat.Rgb565:
-                    ShowShadow565(X + Xshift + MaskLeft, Y + Yshift + MaskTop, lockedSurface, data: MaskData, MaskWidth, MaskHeight);
+                    ShowShadow565(x + Xshift + MaskLeft, y + Yshift + MaskTop, lockedSurface, mask: MaskData, MaskWidth, MaskHeight);
                     break;
                 case PixelFormat.Rgb555:
-                    ShowShadow555(X + Xshift + MaskLeft, Y + Yshift + MaskTop, lockedSurface, data: MaskData, MaskWidth, MaskHeight);
+                    ShowShadow555(x + Xshift + MaskLeft, y + Yshift + MaskTop, lockedSurface, mask: MaskData, MaskWidth, MaskHeight);
                     break;
                 case PixelFormat.None:
                 case PixelFormat.Pal8:
@@ -47,10 +47,10 @@ public sealed class Shadow(CustomImageLibrary owner) : BitMask(owner), ILibraryI
             switch (lockedSurface.PixelFormatId)
             {
                 case PixelFormat.Rgb565:
-                    ShowShadow565(X + Xshift + MaskLeft, Y + Yshift + MaskTop, lockedSurface, data: MaskData, MaskWidth, MaskHeight);
+                    ShowShadow565(x + Xshift + MaskLeft, y + Yshift + MaskTop, lockedSurface, mask: MaskData, MaskWidth, MaskHeight);
                     break;
                 case PixelFormat.Rgb555:
-                    ShowShadow555(X + Xshift + MaskLeft, Y + Yshift + MaskTop, lockedSurface, data: MaskData, MaskWidth, MaskHeight);
+                    ShowShadow555(x + Xshift + MaskLeft, y + Yshift + MaskTop, lockedSurface, mask: MaskData, MaskWidth, MaskHeight);
                     break;
                 case PixelFormat.None:
                 case PixelFormat.Pal8:
@@ -65,8 +65,8 @@ public sealed class Shadow(CustomImageLibrary owner) : BitMask(owner), ILibraryI
         }
     }
 
-    private static void ShowShadow565(int X, int Y, in LockedSurface lockedSurface, ReadOnlySpan<byte> data, int width, int height) => Blit.ShowShadow565(X, Y, destination: lockedSurface.View(), data, w: width, h: height);
+    private static void ShowShadow565(int x, int y, in LockedSurface lockedSurface, ReadOnlySpan<byte> mask, int width, int height) => Blit.ShowShadow565(x, y, destination: lockedSurface.View(), data: mask, w: width, h: height);
 
-    private static void ShowShadow555(int X, int Y, in LockedSurface lockedSurface, ReadOnlySpan<byte> data, int width, int height) => Blit.ShowShadow555(X, Y, destination: lockedSurface.View(), data, w: width, h: height);
+    private static void ShowShadow555(int x, int y, in LockedSurface lockedSurface, ReadOnlySpan<byte> mask, int width, int height) => Blit.ShowShadow555(x, y, destination: lockedSurface.View(), data: mask, w: width, h: height);
 
 }

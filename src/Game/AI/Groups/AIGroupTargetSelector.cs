@@ -148,53 +148,53 @@ public class AIGroupTargetSelector : AIGroupTask
         for (int i = GroupControl.Targets.Count - 1; i >= 0; i--)
         {
             AIGroupControlTarget target = GroupControl.Targets.GetTargets(i);
-            bool valid = ValidateTargetOverlap(GroupControl.Group, target);
-            bool condition = valid;
-            if (condition)
+            bool isValid = ValidateTargetOverlap(GroupControl.Group, target);
+            bool isAffordable = isValid;
+            if (isAffordable)
             {
-                bool test = target.Data.TargetType != AITargetType.Negotiate;
-                if (!test)
+                bool isWithinBudget = target.Data.TargetType != AITargetType.Negotiate;
+                if (!isWithinBudget)
                 {
                     int targetMana = target.TargetMana;
                     int targetGold = target.TargetGold;
-                    test = GroupControl.Group.RequestTargetExpense(targetGold, mana: targetMana);
+                    isWithinBudget = GroupControl.Group.RequestTargetExpense(targetGold, mana: targetMana);
                 }
 
-                condition = test;
+                isAffordable = isWithinBudget;
             }
 
-            valid = condition;
-            bool passed = valid;
-            if (passed)
+            isValid = isAffordable;
+            bool hasGold = isValid;
+            if (hasGold)
             {
-                bool test = target.TargetGold <= 0;
-                if (!test)
+                bool hasEnoughGold = target.TargetGold <= 0;
+                if (!hasEnoughGold)
                 {
-                    Player? players = GetEngine().StrategicMap.Players.GetPlayers(GroupControl.Group.Player);
+                    Player? player = GetEngine().StrategicMap.Players.GetPlayers(GroupControl.Group.Player);
                     int targetGold = target.TargetGold;
-                    test = players.Gems >= targetGold;
+                    hasEnoughGold = player.Gems >= targetGold;
                 }
 
-                passed = test;
+                hasGold = hasEnoughGold;
             }
 
-            valid = passed;
-            bool condition2 = valid;
-            if (condition2)
+            isValid = hasGold;
+            bool hasMana = isValid;
+            if (hasMana)
             {
-                bool test = target.TargetMana <= 0;
-                if (!test)
+                bool hasEnoughMana = target.TargetMana <= 0;
+                if (!hasEnoughMana)
                 {
-                    Player? players = GetEngine().StrategicMap.Players.GetPlayers(GroupControl.Group.Player);
+                    Player? player = GetEngine().StrategicMap.Players.GetPlayers(GroupControl.Group.Player);
                     int targetMana = target.TargetMana;
-                    test = players.MagicControl.Mana >= targetMana;
+                    hasEnoughMana = player.MagicControl.Mana >= targetMana;
                 }
 
-                condition2 = test;
+                hasMana = hasEnoughMana;
             }
 
-            valid = condition2;
-            if (valid)
+            isValid = hasMana;
+            if (isValid)
             {
                 target.DataA = GetTargetSetupPriority(GroupControl.Targets.GetTargets(i));
                 target.Status = AIGroupTargetFlags.None;
@@ -235,15 +235,15 @@ public class AIGroupTargetSelector : AIGroupTask
         if (!busy)
         {
             result = false;
-            int i;
+            int targetIndex;
             switch (State)
             {
                 case 0:
                     // FindIndex returns -1 where the loop left the count.
-                    i = GroupControl.Targets.FindIndex(static target => !target.Status.Contains(AIGroupTargetFlags.Done));
-                    if (i >= 0 && GetValidTargets() < _validTargetLimit)
+                    targetIndex = GroupControl.Targets.FindIndex(static target => !target.Status.Contains(AIGroupTargetFlags.Done));
+                    if (targetIndex >= 0 && GetValidTargets() < _validTargetLimit)
                     {
-                        _target = GroupControl.Targets.GetTargets(i);
+                        _target = GroupControl.Targets.GetTargets(targetIndex);
                         _priority = _target.DataA;
                         int strength = GetRequiredStrength(_target);
                         int superiority = GetRequiredCombatPredictorSuperiority(_target);
@@ -319,14 +319,14 @@ public class AIGroupTargetSelector : AIGroupTask
                     {
                         _target.Status |= AIGroupTargetFlags.Valid | AIGroupTargetFlags.Cooperate;
                         AddPriority(Priorities.CompleteCooperationPenalty);
-                        bool condition = _cooperation.GetCooperateMoveDays() == 0;
-                        if (condition)
+                        bool isImmediate = _cooperation.GetCooperateMoveDays() == 0;
+                        if (isImmediate)
                         {
                             int movePointsMin = GroupControl.Group.GetMovePointsMin();
-                            condition = _target.MovePoints < movePointsMin;
+                            isImmediate = _target.MovePoints < movePointsMin;
                         }
 
-                        if (condition)
+                        if (isImmediate)
                         {
                             AddPriority(Priorities.ImmediateBonus);
                         }
@@ -361,10 +361,10 @@ public class AIGroupTargetSelector : AIGroupTask
                     break;
                 case 2:
                     _ = _recruitment.Setup(GroupControl);
-                    int requiredCombatPredictorSuperiority = GetRequiredCombatPredictorSuperiority(_target);
-                    _recruitment.Superiority = requiredCombatPredictorSuperiority;
-                    int requiredStrength = GetRequiredStrength(_target);
-                    _recruitment.RecruitStrength = requiredStrength - GroupControl.StrengthMax;
+                    int recruitmentSuperiority = GetRequiredCombatPredictorSuperiority(_target);
+                    _recruitment.Superiority = recruitmentSuperiority;
+                    int recruitmentStrength = GetRequiredStrength(_target);
+                    _recruitment.RecruitStrength = recruitmentStrength - GroupControl.StrengthMax;
                     if (_target.Status.Contains(AIGroupTargetFlags.Cooperate))
                     {
                         int cooperatedStrength = _cooperation.CooperatedStrength;
@@ -403,10 +403,10 @@ public class AIGroupTargetSelector : AIGroupTask
                     break;
                 case 4:
                     _ = _production.Setup(GroupControl);
-                    int requiredCombatPredictorSuperiority2 = GetRequiredCombatPredictorSuperiority(_target);
-                    _production.Superiority = requiredCombatPredictorSuperiority2;
-                    int requiredStrength2 = GetRequiredStrength(_target);
-                    _production.ProduceStrength = requiredStrength2 - GroupControl.StrengthMax;
+                    int productionSuperiority = GetRequiredCombatPredictorSuperiority(_target);
+                    _production.Superiority = productionSuperiority;
+                    int productionStrength = GetRequiredStrength(_target);
+                    _production.ProduceStrength = productionStrength - GroupControl.StrengthMax;
                     if (_target.Status.Contains(AIGroupTargetFlags.Cooperate))
                     {
                         int cooperatedStrength = _cooperation.CooperatedStrength;
@@ -452,25 +452,25 @@ public class AIGroupTargetSelector : AIGroupTask
                     break;
                 case 10:
                     // FindIndex returns -1 where the loop left the count.
-                    i = GroupControl.Targets.FindIndex(static target => target.Status.Contains(AIGroupTargetFlags.Valid));
-                    if (i < 0)
+                    targetIndex = GroupControl.Targets.FindIndex(static target => target.Status.Contains(AIGroupTargetFlags.Valid));
+                    if (targetIndex < 0)
                     {
                         NoTargetsFound();
                         Done();
                     }
                     else
                     {
-                        _target = GroupControl.Targets.GetTargets(i);
+                        _target = GroupControl.Targets.GetTargets(targetIndex);
                         if ((_target.Status & (AIGroupTargetFlags.Recruit | AIGroupTargetFlags.Produce | AIGroupTargetFlags.Cooperate)) != AIGroupTargetFlags.None)
                         {
                             GroupControl.SetupCP(_target);
                             if (_target.Status.Contains(AIGroupTargetFlags.Cooperate))
                             {
                                 _ = _cooperation.Setup(GroupControl, _target);
-                                int requiredCombatPredictorSuperiority3 = GetRequiredCombatPredictorSuperiority(_target);
-                                _cooperation.Superiority = requiredCombatPredictorSuperiority3;
-                                int requiredStrength3 = GetRequiredStrength(_target);
-                                _cooperation.CooperateStrength = requiredStrength3 - GroupControl.StrengthMax;
+                                int cooperationSuperiority = GetRequiredCombatPredictorSuperiority(_target);
+                                _cooperation.Superiority = cooperationSuperiority;
+                                int cooperationStrength = GetRequiredStrength(_target);
+                                _cooperation.CooperateStrength = cooperationStrength - GroupControl.StrengthMax;
                                 _cooperation.Mode = AIGroupCooperationControl.CooperationMode.AutoCooperate;
                                 ActivatePlugin(_cooperation);
                                 State = 11;
@@ -510,10 +510,10 @@ public class AIGroupTargetSelector : AIGroupTask
                     break;
                 case 12:
                     _ = _recruitment.Setup(GroupControl);
-                    int requiredCombatPredictorSuperiority4 = GetRequiredCombatPredictorSuperiority(_target);
-                    _recruitment.Superiority = requiredCombatPredictorSuperiority4;
-                    int requiredStrength4 = GetRequiredStrength(_target);
-                    _recruitment.RecruitStrength = requiredStrength4 - GroupControl.StrengthMax;
+                    int autoRecruitSuperiority = GetRequiredCombatPredictorSuperiority(_target);
+                    _recruitment.Superiority = autoRecruitSuperiority;
+                    int autoRecruitStrength = GetRequiredStrength(_target);
+                    _recruitment.RecruitStrength = autoRecruitStrength - GroupControl.StrengthMax;
                     _recruitment.Mode = AIGroupRecruitControlMode.AutoRecruit;
                     ActivatePlugin(_recruitment);
                     State += 1;
@@ -532,10 +532,10 @@ public class AIGroupTargetSelector : AIGroupTask
                     break;
                 case 14:
                     _ = _production.Setup(GroupControl);
-                    int requiredCombatPredictorSuperiority5 = GetRequiredCombatPredictorSuperiority(_target);
-                    _production.Superiority = requiredCombatPredictorSuperiority5;
-                    int requiredStrength5 = GetRequiredStrength(_target);
-                    _production.ProduceStrength = requiredStrength5 - GroupControl.StrengthMax;
+                    int autoProduceSuperiority = GetRequiredCombatPredictorSuperiority(_target);
+                    _production.Superiority = autoProduceSuperiority;
+                    int autoProduceStrength = GetRequiredStrength(_target);
+                    _production.ProduceStrength = autoProduceStrength - GroupControl.StrengthMax;
                     _production.Mode = AIGroupProductionControlMode.AutoProduce;
                     ActivatePlugin(_production);
                     State = 20;
@@ -565,7 +565,7 @@ public class AIGroupTargetSelector : AIGroupTask
                         {
                             _ = GroupControl.Group.SetupTarget(_target, targetType: AIGroupTargetStatus.Execute, mode: 0);
                             GroupControl.SetupME();
-                            GroupControl.ExecuteME(_target.Location.X, _target.Location.Y, L: _target.Location.MapLevel);
+                            GroupControl.ExecuteME(_target.Location.X, _target.Location.Y, mapLevel: _target.Location.MapLevel);
                             result = true;
                             State = 21;
                         }
@@ -574,13 +574,13 @@ public class AIGroupTargetSelector : AIGroupTask
                     {
                         if (GroupControl.Group.Productions.Count != 0)
                         {
-                            MapCoordinate coordinate101 = GroupControl.Group.Productions.GetProductions(0).Control.Location;
-                            int locationX = coordinate101.X;
-                            int locationY = coordinate101.Y;
-                            int locationMapLevel = coordinate101.MapLevel;
+                            MapCoordinate controlLocation = GroupControl.Group.Productions.GetProductions(0).Control.Location;
+                            int locationX = controlLocation.X;
+                            int locationY = controlLocation.Y;
+                            int locationMapLevel = controlLocation.MapLevel;
                             MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
                             GroupControl.SetupME();
-                            GroupControl.ExecuteME(location.X, location.Y, L: location.MapLevel);
+                            GroupControl.ExecuteME(location.X, location.Y, mapLevel: location.MapLevel);
                             result = true;
                             State = 22;
                         }
@@ -590,17 +590,17 @@ public class AIGroupTargetSelector : AIGroupTask
                             if (GroupControl.ProductionLocations.Count == 0 || GroupControl.ProductionLocations.GetProductionLocation(0).MovePoints > 31)
                             {
                                 GroupControl.SetupME();
-                                GroupControl.ExecuteME(GroupControl.Location.X, GroupControl.Location.Y, L: GroupControl.Location.MapLevel);
+                                GroupControl.ExecuteME(GroupControl.Location.X, GroupControl.Location.Y, mapLevel: GroupControl.Location.MapLevel);
                                 result = true;
                                 State = 22;
                             }
                             else
                             {
                                 GroupControl.SetupME();
-                                AIGroupProductionLocation productionLocation = GroupControl.ProductionLocations.GetProductionLocation(0);
-                                AIGroupProductionLocation fProductionLocationsProductionLocation = GroupControl.ProductionLocations.GetProductionLocation(0);
-                                AIGroupProductionLocation productionLocation2 = GroupControl.ProductionLocations.GetProductionLocation(0);
-                                GroupControl.ExecuteME(productionLocation2.Location.X, fProductionLocationsProductionLocation.Location.Y, L: productionLocation.Location.MapLevel);
+                                AIGroupProductionLocation locationForLevel = GroupControl.ProductionLocations.GetProductionLocation(0);
+                                AIGroupProductionLocation locationForY = GroupControl.ProductionLocations.GetProductionLocation(0);
+                                AIGroupProductionLocation locationForX = GroupControl.ProductionLocations.GetProductionLocation(0);
+                                GroupControl.ExecuteME(locationForX.Location.X, locationForY.Location.Y, mapLevel: locationForLevel.Location.MapLevel);
                                 result = true;
                                 State = 22;
                             }
@@ -644,16 +644,16 @@ public class AIGroupTargetSelector : AIGroupTask
                 case 31:
                     // A missing child is -1. The loop then starts at slot 0. FindIndex returns -1
                     // where the loop left the count.
-                    i = GroupControl.Targets.IndexOfChild(_nextTarget);
-                    i = GroupControl.Targets.FindIndex(startIndex: i < 0 ? 0 : i, match: static target => target.TransporterId == -1 && target.Status.Contains(AIGroupTargetFlags.Valid));
-                    if (i >= 0)
+                    targetIndex = GroupControl.Targets.IndexOfChild(_nextTarget);
+                    targetIndex = GroupControl.Targets.FindIndex(startIndex: targetIndex < 0 ? 0 : targetIndex, match: static target => target.TransporterId == -1 && target.Status.Contains(AIGroupTargetFlags.Valid));
+                    if (targetIndex >= 0)
                     {
                         UnitUserList required = new(null)
                         {
                             Holder = CreationHolder()
                         };
                         UnitUserList optional = new(null) { Holder = CreationHolder() };
-                        _nextTarget = GroupControl.Targets.GetTargets(i);
+                        _nextTarget = GroupControl.Targets.GetTargets(targetIndex);
                         if (ValidMultiTarget(_spareUnits, target: _nextTarget, required, optional))
                         {
                             AIGroup group = GroupControl.Group;
@@ -685,7 +685,7 @@ public class AIGroupTargetSelector : AIGroupTask
                 case 32:
                     _ = GroupControl.Group.SetupTarget(_target, targetType: AIGroupTargetStatus.Execute, mode: 0);
                     GroupControl.SetupME();
-                    GroupControl.ExecuteME(_target.Location.X, _target.Location.Y, L: _target.Location.MapLevel);
+                    GroupControl.ExecuteME(_target.Location.X, _target.Location.Y, mapLevel: _target.Location.MapLevel);
                     State = 21;
                     return true;
                 case 40:
@@ -732,20 +732,20 @@ public class AIGroupTargetSelector : AIGroupTask
     public bool ValidateTargetOverlap(AIGroup group, AIGroupControlTarget target)
     {
         Player? player = GetEngine().StrategicMap.Players.GetPlayers(GroupControl.Group.Player);
-        int i = player.AIGroups.Count;
+        int index = player.AIGroups.Count;
         bool result = true;
-        while (i != 0 && result)
+        while (index != 0 && result)
         {
-            i -= 1;
-            AIGroup other = player.AIGroups.GetGroups(i);
-            MapCoordinate aimed = other.TargetLocation ?? MapCoordinate.None;
-            if (other != group && other.TargetType == AIGroupTargetStatus.Execute && aimed.MapLevel == target.Location.MapLevel && HexGeometry.DeltaHexToRadius(aimed.X, aimed.Y, target.Location.X, target.Location.Y) <= 1)
+            index -= 1;
+            AIGroup otherGroup = player.AIGroups.GetGroups(index);
+            MapCoordinate aimed = otherGroup.TargetLocation ?? MapCoordinate.None;
+            if (otherGroup != group && otherGroup.TargetType == AIGroupTargetStatus.Execute && aimed.MapLevel == target.Location.MapLevel && HexGeometry.DeltaHexToRadius(aimed.X, aimed.Y, target.Location.X, target.Location.Y) <= 1)
             {
-                int moves = other.GetMovesMin();
-                int points = other.TargetMovePoints;
-                if (!other.Status.Contains(AIGroupStatuses.Done))
+                int moves = otherGroup.GetMovesMin();
+                int points = otherGroup.TargetMovePoints;
+                if (!otherGroup.Status.Contains(AIGroupStatuses.Done))
                 {
-                    points -= other.GetMovePointsMin();
+                    points -= otherGroup.GetMovePointsMin();
                 }
 
                 int otherDays = GetMoveDays(points, moves: moves);
@@ -1017,7 +1017,7 @@ public class AIGroupTargetSelector : AIGroupTask
         predictor.AddUnits(units);
         if (GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(target.Location).GetMoveAction(GroupControl.Group.Player) != MoveAction.Negotiate)
         {
-            predictor.InitializeAdjacentOpponents((byte)PlayerIdExtensions.ToOriginal(GroupControl.Group.Player), relation: GroupControl.Group.IndependentRelation.TruncateToByte(), target.Location.X, target.Location.Y, L: target.Location.MapLevel);
+            predictor.InitializeAdjacentOpponents((byte)PlayerIdExtensions.ToOriginal(GroupControl.Group.Player), relation: GroupControl.Group.IndependentRelation.TruncateToByte(), target.Location.X, target.Location.Y, mapLevel: target.Location.MapLevel);
         }
 
         int superiority = GetRequiredCombatPredictorSuperiority(target);
@@ -1072,17 +1072,17 @@ public class AIGroupTargetSelector : AIGroupTask
         if (!TargetOverlapFound(_nextTarget, ignoreGroup: null) && (_target.Location.MapLevel != target.Location.MapLevel || HexGeometry.DeltaHexToRadius(_target.Location.X, _target.Location.Y, target.Location.X, target.Location.Y) > 1))
         {
             result = ValidateTargetRequirements(_spareUnits.Units, target: _nextTarget, required, optional, MinimumStrength);
-            bool condition = result;
-            if (condition)
+            bool isValid = result;
+            if (isValid)
             {
                 int targetMana = _target.TargetMana;
                 int targetTargetMana = target.TargetMana;
                 int targetGold = _target.TargetGold;
                 int targetTargetGold = target.TargetGold;
-                condition = GroupControl.Group.RequestTargetExpense(targetGold + targetTargetGold, mana: targetMana + targetTargetMana);
+                isValid = GroupControl.Group.RequestTargetExpense(targetGold + targetTargetGold, mana: targetMana + targetTargetMana);
             }
 
-            return condition;
+            return isValid;
         }
         else
         {
@@ -1150,43 +1150,43 @@ public class AIGroupTargetSelector : AIGroupTask
     {
         bool result = Mode.Contains(AIGroupTargetingModes.MultiTargets);
         result = result && (target.Status & (AIGroupTargetFlags.Recruit | AIGroupTargetFlags.Produce)) == AIGroupTargetFlags.None;
-        bool condition = result;
-        if (condition)
+        bool isStrongEnough = result;
+        if (isStrongEnough)
         {
             int requiredStrength = GetRequiredStrength(target);
-            condition = GroupControl.StrengthMax >= (double)requiredStrength * MultiTargetFactor;
+            isStrongEnough = GroupControl.StrengthMax >= (double)requiredStrength * MultiTargetFactor;
         }
 
-        result = condition;
+        result = isStrongEnough;
         result = result && GroupControl.StrengthMax >= MinimumStrength;
-        bool test = result;
-        if (test)
+        bool isAllowed = result;
+        if (isAllowed)
         {
-            bool passed = target.Data.TargetType != AITargetType.Negotiate;
-            if (!passed)
+            bool isFarEnough = target.Data.TargetType != AITargetType.Negotiate;
+            if (!isFarEnough)
             {
                 int movePointsMin = GroupControl.Group.GetMovePointsMin();
-                passed = target.MovePoints >= movePointsMin;
+                isFarEnough = target.MovePoints >= movePointsMin;
             }
 
-            test = passed;
+            isAllowed = isFarEnough;
         }
 
-        return test;
+        return isAllowed;
     }
 
     private static int StrengthInfoMax(ReadOnlySpan<int> strengths)
     {
-        int number = 0;
-        for (int i = 0; i <= 9; i++)
+        int maximum = 0;
+        for (int damageTypeOrdinal = 0; damageTypeOrdinal <= 9; damageTypeOrdinal++)
         {
-            DamageType damageType = (DamageType)i;
-            if (strengths[(int)damageType] > number)
+            DamageType damageType = (DamageType)damageTypeOrdinal;
+            if (strengths[(int)damageType] > maximum)
             {
-                number = strengths[(int)damageType];
+                maximum = strengths[(int)damageType];
             }
         }
-        return number;
+        return maximum;
     }
 
     private void AddPriority(int adjustment)
@@ -1197,7 +1197,7 @@ public class AIGroupTargetSelector : AIGroupTask
         }
     }
 
-    private static int CompareTargetSetupPriority(AIGroupControlTarget item1, AIGroupControlTarget item2) => item2.DataA.CompareTo(item1.DataA);
+    private static int CompareTargetSetupPriority(AIGroupControlTarget firstTarget, AIGroupControlTarget secondTarget) => secondTarget.DataA.CompareTo(firstTarget.DataA);
 
     private static int GetMoveDays(int points, int moves)
     {

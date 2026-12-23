@@ -20,9 +20,9 @@ public class HolyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellTok
     public new const int ClassId = 135_942;
 
     // HolyG.pas:329
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         CreateHolyGround(source);
         _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 1);
         GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);

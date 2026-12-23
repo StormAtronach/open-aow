@@ -26,9 +26,9 @@ public sealed class OverviewUnitHexSprite(CustomNode? owner) : UnitHexSprite(own
     public override void ShowShadow(int X, int Y, in LockedSurface lockedSurface) => base.ShowShadow(X, Y, lockedSurface);
 
     // OverviewUnit.pas:37
-    public void SetU(Troop? U)
+    public void SetU(Troop? troop)
     {
-        if (ReferenceEquals(_troop, U))
+        if (ReferenceEquals(_troop, troop))
         {
             if (_troop is not null)
             {
@@ -41,46 +41,46 @@ public sealed class OverviewUnitHexSprite(CustomNode? owner) : UnitHexSprite(own
         if (_troop is not null)
         {
             Troop outgoing = _troop;
-            bool heldPin = _holdsPreviewPin;
+            bool hadPin = _holdsPreviewPin;
             _holdsPreviewPin = false;
             _troop = null;
             if (outgoing.IsDisposed)
             {
-                if (heldPin)
+                if (hadPin)
                 {
                     outgoing.DropDisposedHolderPin();
                 }
             }
-            else if (!heldPin || !outgoing.ReleaseHolderPin())
+            else if (!hadPin || !outgoing.ReleaseHolderPin())
             {
                 _ = outgoing.Release();
             }
         }
 
-        if (U is not null)
+        if (troop is not null)
         {
-            _ = U.AddRef();
-            _troop = U;
+            _ = troop.AddRef();
+            _troop = troop;
             try
             {
-                _holdsPreviewPin = U.AddHolderPin();
-                SetUnitGraphicsResourceIndex(U.UnitGraphicsResourceIndex);
+                _holdsPreviewPin = troop.AddHolderPin();
+                SetUnitGraphicsResourceIndex(troop.UnitGraphicsResourceIndex);
             }
             catch
             {
-                bool heldPin = _holdsPreviewPin;
+                bool hadPin = _holdsPreviewPin;
                 _holdsPreviewPin = false;
                 _troop = null;
-                if (U.IsDisposed)
+                if (troop.IsDisposed)
                 {
-                    if (heldPin)
+                    if (hadPin)
                     {
-                        U.DropDisposedHolderPin();
+                        troop.DropDisposedHolderPin();
                     }
                 }
-                else if (!heldPin || !U.ReleaseHolderPin())
+                else if (!hadPin || !troop.ReleaseHolderPin())
                 {
-                    _ = U.Release();
+                    _ = troop.Release();
                 }
 
                 throw;

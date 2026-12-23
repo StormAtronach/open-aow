@@ -46,9 +46,9 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
     }
 
     // GlobalTargetSpells.pas:1660
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        if (value == 0)
+        if (executeCount == 0)
         {
             _angle = 0;
             GamePack gamePack = GetEngine().GamePack;
@@ -73,7 +73,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
             };
             _animation!.Activate();
         }
-        if (value == 80)
+        if (executeCount == 80)
         {
             MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel);
             if (ArmyId is not null && !mapField.GetMagicShieldActive())

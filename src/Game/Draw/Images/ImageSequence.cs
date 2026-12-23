@@ -26,10 +26,10 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
     private int _frameCounter;
 
     // ImageLib.pas:8606
-    internal void SetImageLibraryName(string value)
+    internal void SetImageLibraryName(string name)
     {
         ReleaseImageLibrary();
-        _imageLibraryName = value;
+        _imageLibraryName = name;
         if (Owner.Linked)
         {
             LinkToImageLibrary();
@@ -37,14 +37,14 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
     }
 
     // ImageLib.pas:8613
-    internal void SetSequenceMode(SequenceMode value)
+    internal void SetSequenceMode(SequenceMode mode)
     {
-        if (value is SequenceMode.FrameTable or SequenceMode.RandomFrameTable && FrameTable is null)
+        if (mode is SequenceMode.FrameTable or SequenceMode.RandomFrameTable && FrameTable is null)
         {
             FrameTable = new FrameTableList();
         }
 
-        _sequenceMode = value;
+        _sequenceMode = mode;
     }
 
     // ImageLib.pas:8559
@@ -93,11 +93,11 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
 
             if (result is null)
             {
-                int i = 0;
-                while (i != ImageLibrary.Count && result is null)
+                int index = 0;
+                while (index != ImageLibrary.Count && result is null)
                 {
-                    result = ImageLibrary[i];
-                    i += 1;
+                    result = ImageLibrary[index];
+                    index += 1;
                 }
             }
         }
@@ -113,10 +113,10 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
     public Rect GetDimensions()
     {
         // The out value is assigned before its members are written.
-        Rect R = default;
+        Rect dimensions = default;
         if (ImageLibrary is not null)
         {
-            Rect ir;
+            Rect imageDimensions;
             LibraryImage? image;
             switch (_sequenceMode)
             {
@@ -125,12 +125,12 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
                     {
                         for (int i = 0, last = FrameTable.Count - 1; i <= last; i++)
                         {
-                            int item = FrameTable[i];
-                            image = ImageLibrary.GetSafe(item);
+                            int imageIndex = FrameTable[i];
+                            image = ImageLibrary.GetSafe(imageIndex);
                             if (image is not null)
                             {
-                                ir = image.GetVisualDimensions();
-                                _ = R.Union(right: ir, result: out R);
+                                imageDimensions = image.GetVisualDimensions();
+                                _ = dimensions.Union(right: imageDimensions, result: out dimensions);
                             }
                         }
                     }
@@ -145,8 +145,8 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
                             image = ImageLibrary.GetSafe(i);
                             if (image is not null)
                             {
-                                ir = image.GetVisualDimensions();
-                                _ = R.Union(right: ir, result: out R);
+                                imageDimensions = image.GetVisualDimensions();
+                                _ = dimensions.Union(right: imageDimensions, result: out dimensions);
                             }
                         }
                     }
@@ -156,7 +156,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
                     image = ImageLibrary.GetSafe(_imageIndex);
                     if (image is not null)
                     {
-                        R = image.GetVisualDimensions();
+                        dimensions = image.GetVisualDimensions();
                     }
 
                     break;
@@ -164,12 +164,12 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
                     break;
             }
 
-            R.Left += _offsetX;
-            R.Right += _offsetX;
-            R.Top += _offsetY;
-            R.Bottom += _offsetY;
+            dimensions.Left += _offsetX;
+            dimensions.Right += _offsetX;
+            dimensions.Top += _offsetY;
+            dimensions.Bottom += _offsetY;
         }
-        return R;
+        return dimensions;
     }
 
     // ImageLib.pas:8666
@@ -493,18 +493,18 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
     public int OffsetX { get => _offsetX; set => _offsetX = value; }
     public int OffsetY { get => _offsetY; set => _offsetY = value; }
 
-    internal static void BlitImageSequence(ImageSequence? sequence, int X, int Y, in Rect R, int frame, Color bkColor)
+    internal static void BlitImageSequence(ImageSequence? sequence, int x, int y, in Rect rectangle, int frame, Color backgroundColor)
     {
         LockedSurface lockedSurface = default;
-        Dib16Surface surface = new(R.Right - R.Left, R.Bottom - R.Top, pixelFormatId: PixelFormat.Rgb565);
-        _ = surface.Clear(bkColor);
+        Dib16Surface surface = new(rectangle.Right - rectangle.Left, rectangle.Bottom - rectangle.Top, pixelFormatId: PixelFormat.Rgb565);
+        _ = surface.Clear(backgroundColor);
         _ = surface.Lock(ref lockedSurface);
         while (sequence is not null)
         {
             int index = sequence.GetUnloopedFrameIndex(frame);
             if (index != -1 && sequence.ImageLibrary is not null && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
             {
-                drawnImage.Show(X + sequence._offsetX, Y + sequence._offsetY, lockedSurface);
+                drawnImage.Show(x + sequence._offsetX, y + sequence._offsetY, lockedSurface);
             }
 
             sequence = sequence.Next;

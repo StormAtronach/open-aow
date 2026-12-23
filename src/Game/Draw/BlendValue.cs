@@ -16,23 +16,23 @@ public readonly struct BlendValue : IUnion
     private readonly BlendTable? _table;
     private readonly Case _kind;
 
-    public BlendValue(int value)
+    public BlendValue(int percentage)
     {
-        _percentage = value;
+        _percentage = percentage;
         _kind = Case.Percentage;
     }
 
-    public BlendValue(BlendTable? value)
+    public BlendValue(BlendTable? table)
     {
-        _table = value;
-        _kind = value is null ? Case.None : Case.Table;
+        _table = table;
+        _kind = table is null ? Case.None : Case.Table;
     }
 
     // The compiler prefers a user-defined conversion to a union conversion. One operator per case
     // keeps the case chosen by the source type: a byte widens to Percentage, a table converts to
     // Table.
-    public static implicit operator BlendValue(int value) => new(value);
-    public static implicit operator BlendValue(BlendTable? value) => new(value);
+    public static implicit operator BlendValue(int percentage) => new(percentage);
+    public static implicit operator BlendValue(BlendTable? table) => new(table);
 
     // Patterns read the cases through TryGetValue. Value boxes and serves only reflection.
     public object? Value => _kind switch

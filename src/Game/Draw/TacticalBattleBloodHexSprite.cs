@@ -22,9 +22,9 @@ public sealed class TacticalBattleBloodHexSprite(CustomNode owner) : SingleHexSp
     // AoWTC.pas:6398
     public override int GetShowPriority()
     {
-        int sum3 = TacticalArithmetic.Add(OffsetY << 13, right: 1_744_830_464, procedure: "TCBloodHS.GetShowPriority");
-        int sum4 = TacticalArithmetic.Add(sum3, right: OffsetX, procedure: "TCBloodHS.GetShowPriority");
-        return sum4;
+        int rowPriority = TacticalArithmetic.Add(OffsetY << 13, right: 1_744_830_464, procedure: "TCBloodHS.GetShowPriority");
+        int priority = TacticalArithmetic.Add(rowPriority, right: OffsetX, procedure: "TCBloodHS.GetShowPriority");
+        return priority;
     }
 
     // AoWTC.pas:6403
@@ -35,11 +35,11 @@ public sealed class TacticalBattleBloodHexSprite(CustomNode owner) : SingleHexSp
         if (sequence is not null)
         {
             int frame = sequence.GetUnloopedFrameIndex(Frame);
-            int difference2 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TCBloodHS.Show");
-            int sum2 = TacticalArithmetic.Add(difference2, right: OffsetY, procedure: "TCBloodHS.Show");
-            int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCBloodHS.Show");
-            int sum = TacticalArithmetic.Add(difference, right: OffsetX, procedure: "TCBloodHS.Show");
-            ImageDraw.Required(sequence.ImageLibrary, index: frame).ShowClipped(sum, sum2, lockedSurface);
+            int surfaceY = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TCBloodHS.Show");
+            int imageY = TacticalArithmetic.Add(surfaceY, right: OffsetY, procedure: "TCBloodHS.Show");
+            int surfaceX = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCBloodHS.Show");
+            int imageX = TacticalArithmetic.Add(surfaceX, right: OffsetX, procedure: "TCBloodHS.Show");
+            ImageDraw.Required(sequence.ImageLibrary, index: frame).ShowClipped(imageX, imageY, lockedSurface);
         }
     }
 

@@ -62,31 +62,31 @@ public class DefaultMoveExecutorControl(CustomNode? owner) : AIMoveExecutorContr
                 armies?.Dispose();
                 break;
             case 1:
-                int i = 0;
+                int index = 0;
                 bool cannotMove = true;
                 armies = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
-                while (cannotMove && i != armies.Count)
+                while (cannotMove && index != armies.Count)
                 {
-                    (move, moveResult) = CreateMove(armies.GetArmies(i), selection: 255, Executor.Destination.X, Executor.Destination.Y, Executor.Destination.MapLevel, mode: CreateMoveModes.DoNotQueue | CreateMoveModes.Surround);
+                    (move, moveResult) = CreateMove(armies.GetArmies(index), selection: 255, Executor.Destination.X, Executor.Destination.Y, Executor.Destination.MapLevel, mode: CreateMoveModes.DoNotQueue | CreateMoveModes.Surround);
                     cannotMove = moveResult != 0;
                     move?.Dispose();
 
-                    i += 1;
+                    index += 1;
                 }
 
                 if (cannotMove)
                 {
-                    i = 0;
+                    index = 0;
                     move = null;
-                    while (move is null && i != armies.Count)
+                    while (move is null && index != armies.Count)
                     {
-                        (move, _) = CreateMove(armies.GetArmies(i), selection: 255, Executor.Destination.X, Executor.Destination.Y, Executor.Destination.MapLevel, mode: CreateMoveModes.None);
+                        (move, _) = CreateMove(armies.GetArmies(index), selection: 255, Executor.Destination.X, Executor.Destination.Y, Executor.Destination.MapLevel, mode: CreateMoveModes.None);
                         if (move is not null)
                         {
                             Executor.ExecuteMoves();
                         }
 
-                        i += 1;
+                        index += 1;
                     }
                 }
 

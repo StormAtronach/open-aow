@@ -168,36 +168,36 @@ public sealed partial class Palette
         bool result;
         if (palette.PixelFormatId == PixelFormatId)
         {
-            int i;
+            int index;
             switch ((int)PixelFormatId & 0b0001_1111)
             {
                 case 8:
                     result = true;
-                    i = 255;
-                    while (i >= 0 && result)
+                    index = 255;
+                    while (index >= 0 && result)
                     {
-                        result = palette[i].PackedColor == this[i].PackedColor;
-                        i -= 1;
+                        result = palette[index].PackedColor == this[index].PackedColor;
+                        index -= 1;
                     }
 
                     break;
                 case 16:
                     result = true;
-                    i = 255;
-                    while (i >= 0 && result)
+                    index = 255;
+                    while (index >= 0 && result)
                     {
-                        result = palette[i].PackedColor == this[i].PackedColor;
-                        i -= 1;
+                        result = palette[index].PackedColor == this[index].PackedColor;
+                        index -= 1;
                     }
 
                     break;
                 case 24:
                     result = true;
-                    i = 255;
-                    while (i >= 0 && result)
+                    index = 255;
+                    while (index >= 0 && result)
                     {
-                        result = palette[i].PackedColor == this[i].PackedColor && palette[i].Blue == this[i].Blue;
-                        i -= 1;
+                        result = palette[index].PackedColor == this[index].PackedColor && palette[index].Blue == this[index].Blue;
+                        index -= 1;
                     }
 
                     break;

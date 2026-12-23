@@ -42,9 +42,9 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:725
-    public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int X, int Y, int L, StormDamageInfo info)
+    public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info)
     {
-        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Pestilence, X, Y, L, innerRadius: 0, outerRadius: 2, out info, engine: GetEngine()!);
+        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Pestilence, x, y, mapLevel, innerRadius: 0, outerRadius: 2, out info, engine: GetEngine()!);
         return info;
     }
 
@@ -60,23 +60,23 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:668
-    public override void InitializeStorm(PlayerId? player, int X, int Y, int L)
+    public override void InitializeStorm(PlayerId? player, int x, int y, int L)
     {
-        Rect r = default;
+        Rect dimensions = default;
         _cloudResource = GamePack.Current.MapObjectResourceList.FindChild<PoisonCloud.Resource>(PoisonCloud.Resource.ClassId);
-        base.InitializeStorm(player, X, Y, L);
-        r.Left = -80;
-        r.Right = 96;
-        r.Top = -80;
-        r.Bottom = 96;
-        SetDimensions(r);
-        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, X, Y, L, radius: 2);
-        if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(X, Y, L, radius: 2))
+        base.InitializeStorm(player, x, y, L);
+        dimensions.Left = -80;
+        dimensions.Right = 96;
+        dimensions.Top = -80;
+        dimensions.Bottom = 96;
+        SetDimensions(dimensions);
+        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L, radius: 2);
+        if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(x, y, L, radius: 2))
         {
             _ = GamePack.Current.SpellControl[SpellId.Pestilence].CastSounds.Play(0);
         }
 
-        _ = PlaceHex(StrategicMap.Current.MapContainer, X, Y, L);
+        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, L);
     }
 
     // Storms.pas:690

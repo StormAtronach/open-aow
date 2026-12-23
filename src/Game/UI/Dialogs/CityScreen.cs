@@ -1350,7 +1350,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 _viewY = 16;
             }
 
-            LockedSurface viewSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, r);
+            LockedSurface viewSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, region: r);
             _preview.SetExplorationEnabled(false);
             _preview.SetFogEnabled(false);
             _ = _preview.SetViewPort(_viewX, _viewY, mapLevel: 0, width, r.Bottom - r.Top);

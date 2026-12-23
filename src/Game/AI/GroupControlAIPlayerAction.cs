@@ -36,10 +36,10 @@ public class GroupControlAIPlayerAction(CustomNode owner) : AIPlayerAction(owner
                 {
                     Control.Player.AIGroups.SortOnProcessPriority();
                     // FindIndex returns -1 where the loop left the count. Status.Contains reads the set.
-                    int i = Control.Player.AIGroups.FindIndex(static group => !group.Status.Contains(AIGroupStatuses.Done));
-                    if (i >= 0)
+                    int index = Control.Player.AIGroups.FindIndex(static group => !group.Status.Contains(AIGroupStatuses.Done));
+                    if (index >= 0)
                     {
-                        ActivateGroupControl(Control.Player.AIGroups.GetGroups(i));
+                        ActivateGroupControl(Control.Player.AIGroups.GetGroups(index));
                     }
                     else
                     {

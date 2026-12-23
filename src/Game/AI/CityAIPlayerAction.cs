@@ -115,19 +115,19 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
     // City.pas:2795
     public bool ValidResearchCity(City city)
     {
-        bool result2 = city.Production.GetProduceUnitLevelMax() < city.UpgradeLevel;
-        bool result = result2;
+        bool canResearch = city.Production.GetProduceUnitLevelMax() < city.UpgradeLevel;
+        bool result = canResearch;
         if (result)
         {
             CityAction activeAction = city.ActiveAction;
-            bool contains = activeAction is CityAction.None or CityAction.Trade;
-            if (!contains)
+            bool isFree = activeAction is CityAction.None or CityAction.Trade;
+            if (!isFree)
             {
                 CityAction cityActiveAction = city.ActiveAction;
-                contains = cityActiveAction == CityAction.Produce && city.Production.Settings.TurnsLeft == city.Production.Settings.TurnsTotal;
+                isFree = cityActiveAction == CityAction.Produce && city.Production.Settings.TurnsLeft == city.Production.Settings.TurnsTotal;
             }
 
-            return contains;
+            return isFree;
         }
 
         return result;
@@ -182,17 +182,17 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
             if (structure is City found && ValidResearchCity(found))
             {
                 city = found;
-                bool valid = false;
+                bool isValid = false;
                 for (int j = city.Production.UnitProductions.Count - 1; j >= 0; j--)
                 {
                     int unitIndex = city.Production.UnitProductions.GetItem(j).UnitIndex;
                     if (unitIndex != -1)
                     {
-                        valid = valid || (GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex).Level == city.UpgradeLevel && !city.Production.UnitProductions.GetItem(j).Researched && city.ResearchCost(j) <= researchBudget.Gold + upgradeBudget.Gold);
+                        isValid = isValid || (GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex).Level == city.UpgradeLevel && !city.Production.UnitProductions.GetItem(j).Researched && city.ResearchCost(j) <= researchBudget.Gold + upgradeBudget.Gold);
                     }
                 }
 
-                if (valid)
+                if (isValid)
                 {
                     int priority = (city.Size * 2) + city.ProductionPriority + (city.WallType * 3);
                     cities.Add(new CityPriority(city, Priority: priority));
@@ -204,8 +204,8 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
         if (cities.Count != 0)
         {
             int index = 0;
-            int value = Round(cities[0].Priority * 0.75);
-            while (index + 1 < cities.Count && value <= cities[index + 1].Priority)
+            int minimumPriority = Round(cities[0].Priority * 0.75);
+            while (index + 1 < cities.Count && minimumPriority <= cities[index + 1].Priority)
             {
                 index += 1;
             }
@@ -255,20 +255,20 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
             return false;
         }
 
-        bool result2 = city.CanUpgrade(false, ref reason);
-        result2 = result2 && city.Size > city.UpgradeLevel && !(level == _maxProductionLevel && _productionLevelCounts[level - 1] == 1) && level == city.UpgradeLevel;
-        bool result = result2;
+        bool canUpgrade = city.CanUpgrade(false, ref reason);
+        canUpgrade = canUpgrade && city.Size > city.UpgradeLevel && !(level == _maxProductionLevel && _productionLevelCounts[level - 1] == 1) && level == city.UpgradeLevel;
+        bool result = canUpgrade;
         if (result)
         {
             CityAction activeAction = city.ActiveAction;
-            bool contains = activeAction is CityAction.None or CityAction.Trade;
-            if (!contains)
+            bool isFree = activeAction is CityAction.None or CityAction.Trade;
+            if (!isFree)
             {
                 CityAction cityActiveAction = city.ActiveAction;
-                contains = cityActiveAction == CityAction.Produce && city.Production.Settings.TurnsLeft == city.Production.Settings.TurnsTotal;
+                isFree = cityActiveAction == CityAction.Produce && city.Production.Settings.TurnsLeft == city.Production.Settings.TurnsTotal;
             }
 
-            return contains;
+            return isFree;
         }
 
         return result;
@@ -358,20 +358,20 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
     public bool ValidFortifyCity(City city)
     {
         string reason = "";
-        bool result2 = city.CanFortify(false, ref reason);
-        result2 = (result2 && city.WallType == 0) || (city.WallType == 1 && city.Size > 2 && city.UpgradeLevel > 1 && GetEngine().StrategicMap.Day >= 30);
-        bool result = result2;
+        bool canFortify = city.CanFortify(false, ref reason);
+        canFortify = (canFortify && city.WallType == 0) || (city.WallType == 1 && city.Size > 2 && city.UpgradeLevel > 1 && GetEngine().StrategicMap.Day >= 30);
+        bool result = canFortify;
         if (result)
         {
             CityAction activeAction = city.ActiveAction;
-            bool contains = activeAction is CityAction.None or CityAction.Trade;
-            if (!contains)
+            bool isFree = activeAction is CityAction.None or CityAction.Trade;
+            if (!isFree)
             {
                 CityAction cityActiveAction = city.ActiveAction;
-                contains = cityActiveAction == CityAction.Produce && city.Production.Settings.TurnsLeft == city.Production.Settings.TurnsTotal;
+                isFree = cityActiveAction == CityAction.Produce && city.Production.Settings.TurnsLeft == city.Production.Settings.TurnsTotal;
             }
 
-            return contains;
+            return isFree;
         }
 
         return result;

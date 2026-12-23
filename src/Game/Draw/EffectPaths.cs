@@ -14,19 +14,19 @@ namespace Aow.Game.Draw;
 internal static class EffectPaths
 {
 
-    internal static void MakeLinePath(int x1, int y1, int x2, int y2, int steps, Point3DList list)
+    internal static void MakeLinePath(int startX, int startY, int endX, int endY, int steps, Point3DList list)
     {
         if (steps < 2)
         {
             steps = 2;
         }
 
-        for (int i = 0; i <= steps - 1; i++)
+        for (int step = 0; step <= steps - 1; step++)
         {
-            Point3D xYZ = new();
-            list.Add(xYZ);
-            xYZ.X = x1 + ((x2 - x1) * i / (steps - 1));
-            xYZ.Y = y1 + ((y2 - y1) * i / (steps - 1));
+            Point3D point = new();
+            list.Add(point);
+            point.X = startX + ((endX - startX) * step / (steps - 1));
+            point.Y = startY + ((endY - startY) * step / (steps - 1));
         }
     }
 
@@ -36,18 +36,18 @@ internal static class EffectPaths
         do
         {
             float radians = (float)((double)(angle * Math.PI) / 180);
-            int b = (phase + angle) % 180;
-            float r = b switch
+            int phaseAngle = (phase + angle) % 180;
+            float pointRadius = phaseAngle switch
             {
-                >= 0 and <= 89 => (float)((double)((double)((double)b / 90 * ((double)b / 90)) * radius) + radius),
-                _ => (float)((double)((double)((double)(180 - b) / 90 * ((double)(180 - b) / 90)) * radius) + radius),
+                >= 0 and <= 89 => (float)((double)((double)((double)phaseAngle / 90 * ((double)phaseAngle / 90)) * radius) + radius),
+                _ => (float)((double)((double)((double)(180 - phaseAngle) / 90 * ((double)(180 - phaseAngle) / 90)) * radius) + radius),
             };
-            Point3D xYZ = new()
+            Point3D point = new()
             {
-                X = Round((double)Math.Sin(radians) * r) + x,
-                Y = Round((double)Math.Cos(radians) * r) + y
+                X = Round((double)Math.Sin(radians) * pointRadius) + x,
+                Y = Round((double)Math.Cos(radians) * pointRadius) + y
             };
-            list.Add(xYZ);
+            list.Add(point);
             switch (direction)
             {
                 case SwarmDirection.Forward:
@@ -76,35 +76,35 @@ internal static class EffectPaths
         while (!(total >= 360));
     }
 
-    internal static void MakeLightningPath(int x1, int y1, int x2, int y2, Point3DList list)
+    internal static void MakeLightningPath(int startX, int startY, int endX, int endY, Point3DList list)
     {
-        int cx = x1;
-        int cy = y1;
-        float angle = GetAngle(x1, y1, x2, y2);
-        float a2 = angle;
-        int length = Round(Math.Sqrt(((x2 - x1) * (x2 - x1)) + ((y2 - y1) * (y2 - y1))));
-        int dist = 0;
-        int seg = DelphiRandom.Random(15) + 5;
-        while (dist + seg < length)
+        int previousX = startX;
+        int previousY = startY;
+        float angle = GetAngle(startX, startY, endX, endY);
+        float segmentAngle = angle;
+        int length = Round(Math.Sqrt(((endX - startX) * (endX - startX)) + ((endY - startY) * (endY - startY))));
+        int distance = 0;
+        int segmentLength = DelphiRandom.Random(15) + 5;
+        while (distance + segmentLength < length)
         {
             // The jitter changes the projected segment, the loop count and the later draw count.
-            a2 = (double)a2 > angle ? (float)((double)angle - double.DegreesToRadians(DelphiRandom.Random(40) + 40)) : (float)((double)angle + double.DegreesToRadians(DelphiRandom.Random(40) + 40));
+            segmentAngle = (double)segmentAngle > angle ? (float)((double)angle - double.DegreesToRadians(DelphiRandom.Random(40) + 40)) : (float)((double)angle + double.DegreesToRadians(DelphiRandom.Random(40) + 40));
 
-            double cos = Math.Cos(angle);
-            double mathCos = Math.Cos(a2);
-            int hexX = x1 - Round((double)cos * dist) - Round((double)mathCos * seg);
-            double sin = Math.Sin(angle);
-            double mathSin = Math.Sin(a2);
-            int hexY = y1 - Round((double)sin * dist) - Round((double)mathSin * seg);
-            MakeLinePath(cx, cy, hexX, hexY, steps: seg, list);
-            cx = hexX;
-            cy = hexY;
-            seg = Math.Abs(Round((double)Math.Cos((double)a2 - angle) * seg));
-            dist += seg;
-            seg = DelphiRandom.Random(15) + 5;
+            double lineCosine = Math.Cos(angle);
+            double segmentCosine = Math.Cos(segmentAngle);
+            int nextX = startX - Round((double)lineCosine * distance) - Round((double)segmentCosine * segmentLength);
+            double lineSine = Math.Sin(angle);
+            double segmentSine = Math.Sin(segmentAngle);
+            int nextY = startY - Round((double)lineSine * distance) - Round((double)segmentSine * segmentLength);
+            MakeLinePath(previousX, previousY, nextX, nextY, steps: segmentLength, list);
+            previousX = nextX;
+            previousY = nextY;
+            segmentLength = Math.Abs(Round((double)Math.Cos((double)segmentAngle - angle) * segmentLength));
+            distance += segmentLength;
+            segmentLength = DelphiRandom.Random(15) + 5;
         }
 
-        MakeLinePath(cx, cy, x2, y2, steps: length - dist, list);
+        MakeLinePath(previousX, previousY, endX, endY, steps: length - distance, list);
         int count = list.Count;
         list[count - 1].Z = 1;
     }
@@ -119,13 +119,13 @@ internal static class EffectPaths
         {
             while ((double)z >= 0)
             {
-                Point3D xYZ = new()
+                Point3D point = new()
                 {
                     X = Round(arcX),
                     Y = Round(arcY),
                     Z = Round(z)
                 };
-                list.Add(xYZ);
+                list.Add(point);
                 arcX = (float)((double)arcX + deltaX);
                 arcY = (float)((double)arcY + deltaY);
                 vz = (float)((double)vz - gravity);
@@ -134,39 +134,39 @@ internal static class EffectPaths
         }
     }
 
-    internal static void MakeArcPathXY(int x1, int y1, int x2, int y2, int stepSize, int height, Point3DList list)
+    internal static void MakeArcPathXY(int startX, int startY, int endX, int endY, int stepSize, int height, Point3DList list)
     {
-        int i = 0;
-        int deltaX = Math.Abs(x2 - x1);
-        int deltaY = Math.Abs(y2 - y1);
+        int step = 0;
+        int deltaX = Math.Abs(endX - startX);
+        int deltaY = Math.Abs(endY - startY);
         int steps = (deltaX + deltaY) / stepSize;
         if (steps < 2)
         {
             steps = 2;
         }
 
-        while (i <= steps)
+        while (step <= steps)
         {
-            Point3D xYZ = new();
-            list.Add(xYZ);
-            xYZ.X = x1 + ((x2 - x1) * i / steps);
-            xYZ.Y = y1 + ((y2 - y1) * i / steps);
+            Point3D point = new();
+            list.Add(point);
+            point.X = startX + ((endX - startX) * step / steps);
+            point.Y = startY + ((endY - startY) * step / steps);
             double pi = Math.PI;
-            xYZ.Z = Round((double)Math.Sin((double)(i * pi) / steps) * height);
-            i += 1;
+            point.Z = Round((double)Math.Sin((double)(step * pi) / steps) * height);
+            step += 1;
         }
     }
 
-    internal static float GetAngle(int x1, int y1, int x2, int y2)
+    internal static float GetAngle(int startX, int startY, int endX, int endY)
     {
-        float result = x1 == x2 ? (float)(Math.PI / 2) : (float)Math.Atan((double)(y2 - y1) / (x2 - x1));
-        if (x2 > x1)
+        float result = startX == endX ? (float)(Math.PI / 2) : (float)Math.Atan((double)(endY - startY) / (endX - startX));
+        if (endX > startX)
         {
             return (float)((double)result + Math.PI);
         }
         else
         {
-            if (y1 < y2 && x2 == x1)
+            if (startY < endY && endX == startX)
             {
                 return (float)((double)result + Math.PI);
             }

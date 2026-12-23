@@ -132,7 +132,7 @@ public sealed class BlankTerrainIndexTests
     {
         using BattleEngine battle = new();
         using RandomBattleMapGenerator generator = new(battle.Engine);
-        CombatMap? generated = generator.RandomMap(null, X: 32, Y: 32, L: 0);
+        CombatMap? generated = generator.RandomMap(null, x: 32, y: 32, mapLevel: 0);
         Assert.True(generated is not null, userMessage: FileBoundary.LastFailure?.ToJson() ?? "The tactical map load returned null.");
         sbyte[] samples = (sbyte[])MemberNames.Field(typeof(RandomBattleMapGenerator), name: "_terrain")!.GetValue(generator)!;
         Assert.Equal((sbyte)TerrainType.Grass, samples[0]);
@@ -151,7 +151,7 @@ public sealed class BlankTerrainIndexTests
     {
         using BattleEngine battle = new(grassCentre: false);
         using RandomBattleMapGenerator generator = new(battle.Engine);
-        CombatMap? generated = generator.RandomMap(null, X: 32, Y: 32, L: 0);
+        CombatMap? generated = generator.RandomMap(null, x: 32, y: 32, mapLevel: 0);
         Assert.True(generated is not null, userMessage: FileBoundary.LastFailure?.ToJson() ?? "The tactical map load returned null.");
         sbyte[] samples = (sbyte[])MemberNames.Field(typeof(RandomBattleMapGenerator), name: "_terrain")!.GetValue(generator)!;
         for (int sample = 0; sample <= 6; sample++)
@@ -181,7 +181,7 @@ public sealed class BlankTerrainIndexTests
         }
 
         using RandomBattleMapGenerator generator = new(battle.Engine);
-        CombatMap? generated = generator.RandomMap(null, X: 32, Y: 32, L: 0);
+        CombatMap? generated = generator.RandomMap(null, x: 32, y: 32, mapLevel: 0);
         Assert.True(generated is not null, userMessage: FileBoundary.LastFailure?.ToJson() ?? "The tactical map load returned null.");
         sbyte[] samples = (sbyte[])MemberNames.Field(typeof(RandomBattleMapGenerator), name: "_terrain")!.GetValue(generator)!;
         Assert.Equal((sbyte)TerrainType.Grass, samples[0]);

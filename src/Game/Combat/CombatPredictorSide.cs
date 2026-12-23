@@ -5,7 +5,7 @@ namespace Aow.Game.Combat;
 // dirty flag. FStrength (ten Integers indexed by TDamageType)
 public sealed class CombatPredictorSide : CombatPredictorUnitList
 {
-    public byte[] UnitRemovedFlags { get; } = new byte[4];
+    public byte[] UnitsChangedFlags { get; } = new byte[4];
     public int[] Strength { get; } = new int[10];
 
     // CombatPredictor.pas:278
@@ -18,12 +18,12 @@ public sealed class CombatPredictorSide : CombatPredictorUnitList
     public int GetStrengthMax(DamageTypes damageTypes)
     {
         int result = 0;
-        for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+        for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
         {
-            DamageType d = (DamageType)dOrdinal;
-            if (damageTypes.Contains(d.ToFlag()) && result < Strength[(int)d])
+            DamageType damageType = (DamageType)damageTypeOrdinal;
+            if (damageTypes.Contains(damageType.ToFlag()) && result < Strength[(int)damageType])
             {
-                result = Strength[(int)d];
+                result = Strength[(int)damageType];
             }
         }
 

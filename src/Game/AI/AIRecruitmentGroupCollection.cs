@@ -50,7 +50,7 @@ public readonly struct AIRecruitmentGroupCollection : IReadOnlyList<AIRecruitmen
     // AIGroup.pas:874. FindLast keeps the last slot, which is the first hit of the backward walk.
     public AIRecruitmentGroup? FindUnit(Troop troop) => this.FindLast(group => group.Group.Units.IndexOf(troop) != -1);
 
-    private static int CompareMovePoints(AIRecruitmentGroup item1, AIRecruitmentGroup item2) => item2.MovePoints - item1.MovePoints;
+    private static int CompareMovePoints(AIRecruitmentGroup firstGroup, AIRecruitmentGroup secondGroup) => secondGroup.MovePoints - firstGroup.MovePoints;
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
     public override bool Equals(object? obj)

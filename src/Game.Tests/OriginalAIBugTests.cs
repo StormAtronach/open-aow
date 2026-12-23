@@ -122,14 +122,14 @@ public sealed class OriginalAIBugTests
         using AIGroupProductionControl production = new(null) { Holder = EngineFixture.Engine };
         production.Reset();
         SetRemainingStrength(production, strength: 3);
-        production.SetProduceStrength(DamageType.Fire, value: 9);
+        production.SetProduceStrength(DamageType.Fire, strength: 9);
 
         production.Reset();
 
         Assert.Equal(0, actual: production.GetProduceStrength(DamageType.Fire));
         Assert.Equal(emulatesOriginalBugs ? 3 : 0, actual: GetRemainingStrength(production));
         SetRemainingStrength(production, strength: 0);
-        production.SetProduceStrength(DamageType.Fire, value: 7);
+        production.SetProduceStrength(DamageType.Fire, strength: 7);
         _ = production.Activate(groupControl);
         Assert.Equal(expectedComplete, actual: production.Complete);
         Assert.Equal(emulatesOriginalBugs ? 0 : 7, actual: GetRemainingStrength(production));
@@ -145,14 +145,14 @@ public sealed class OriginalAIBugTests
         using AIGroupCooperationControl cooperation = new(null) { Holder = EngineFixture.Engine };
         cooperation.Reset();
         SetRemainingStrength(cooperation, strength: 3);
-        cooperation.SetCooperateStrength(DamageType.Fire, value: 9);
+        cooperation.SetCooperateStrength(DamageType.Fire, strength: 9);
 
         cooperation.Reset();
 
         Assert.Equal(0, actual: cooperation.GetCooperateStrength(DamageType.Fire));
         Assert.Equal(emulatesOriginalBugs ? 3 : 0, actual: GetRemainingStrength(cooperation));
         SetRemainingStrength(cooperation, strength: 0);
-        cooperation.SetCooperateStrength(DamageType.Fire, value: 7);
+        cooperation.SetCooperateStrength(DamageType.Fire, strength: 7);
         cooperation.Superiority = -1;
         _ = cooperation.Activate(groupControl);
         Assert.Equal(expectedComplete, actual: cooperation.Complete);
@@ -169,14 +169,14 @@ public sealed class OriginalAIBugTests
         using AIGroupRecruitControl recruitment = new(null) { Holder = EngineFixture.Engine };
         recruitment.Reset();
         SetRemainingStrength(recruitment, strength: 3);
-        recruitment.SetRecruitStrength(DamageType.Fire, value: 9);
+        recruitment.SetRecruitStrength(DamageType.Fire, strength: 9);
 
         recruitment.Reset();
 
         Assert.Equal(emulatesOriginalBugs ? 9 : 0, actual: recruitment.GetRecruitStrength(DamageType.Fire));
         Assert.Equal(emulatesOriginalBugs ? 3 : 0, actual: GetRemainingStrength(recruitment));
         SetRemainingStrength(recruitment, strength: 0);
-        recruitment.SetRecruitStrength(DamageType.Fire, value: 7);
+        recruitment.SetRecruitStrength(DamageType.Fire, strength: 7);
         _ = recruitment.Activate(groupControl);
         Assert.Equal(expectedComplete, actual: recruitment.Complete);
         Assert.Equal(emulatesOriginalBugs ? 0 : 7, actual: GetRemainingStrength(recruitment));

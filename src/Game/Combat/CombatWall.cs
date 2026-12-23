@@ -40,9 +40,9 @@ public class CombatWall : CombatObject
     {
         if (TargetPriorityInvalid)
         {
-            int count = TargetedBy.Count(static entry => entry.CombatValue == 0);
+            int count = TargetedBy.Count(static attacker => attacker.CombatValue == 0);
             TargetPriority = 0;
-            TargetPriority = Combat.Sides[(int)CombatSideIndex.Defender].Sum(static item => item.IncomingCombatValue - item.IncomingWallCombatValue);
+            TargetPriority = Combat.Sides[(int)CombatSideIndex.Defender].Sum(static combatObject => combatObject.IncomingCombatValue - combatObject.IncomingWallCombatValue);
             TargetPriority = (count + 2) * TargetPriority;
             TargetPriorityInvalid = false;
         }
@@ -76,7 +76,7 @@ public class CombatWall : CombatObject
     public override int HitPoints => _hitPoints.TruncateToSByte();
 
     // Combat.pas:1755
-    public override void SetHitPoints(int value) => _hitPoints = value;
+    public override void SetHitPoints(int hitPoints) => _hitPoints = hitPoints;
 
     // Combat.pas:1712
     public override void Activate(Battle combat)
@@ -96,33 +96,33 @@ public class CombatWall : CombatObject
     public override int FastBattleRoundDistance() => 0;
 
     // Combat.pas:1764
-    public override void Show(int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override void Show(int frame, int direction, int x, int y, in LockedSurface surface)
     {
         switch (_wallType)
         {
             case 1:
-                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(X + 15, Y + 5, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(x + 15, y + 5, lockedSurface: surface);
                 break;
             case 2:
-                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 22).Show(X + 15, Y + 5, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 22).Show(x + 15, y + 5, lockedSurface: surface);
                 break;
             default:
                 break;
         }
-        HitChance.ShowHitPercent(percent: HitChance.HitPointsToHitPercent(hits: GetHits(), hitPoints: _hitPoints.TruncateToSByte()), x: X, y: Y - 10, surface: surface, engine: GetEngine()!);
+        HitChance.ShowHitPercent(percent: HitChance.HitPointsToHitPercent(hits: GetHits(), hitPoints: _hitPoints.TruncateToSByte()), x: x, y: y - 10, surface: surface, engine: GetEngine()!);
     }
 
     // Combat.pas:1773
-    public override int ShowAttackAnimation(int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override int ShowAttackAnimation(int frame, int direction, int x, int y, in LockedSurface surface)
     {
-        Show(frame, direction, X, Y, surface);
+        Show(frame, direction, x, y, surface);
         return 0;
     }
 
     // Combat.pas:1776
-    public override int ShowHitAnimation(int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override int ShowHitAnimation(int frame, int direction, int x, int y, in LockedSurface surface)
     {
-        Show(frame, direction, X, Y, surface);
+        Show(frame, direction, x, y, surface);
         return 0;
     }
 
@@ -137,11 +137,11 @@ public class CombatWall : CombatObject
     public override string IdString() => "Wall";
 
     // Combat.pas:1704
-    public void Setup(byte id, int wallType, byte combatPlayer)
+    public void Setup(byte id, int wallType, byte combatPlayerIndex)
     {
         Id = id;
         _wallType = wallType;
         _hitPoints = GetHits().TruncateToByte();
-        SetCombatPlayer(combatPlayer);
+        SetCombatPlayer(combatPlayerIndex);
     }
 }

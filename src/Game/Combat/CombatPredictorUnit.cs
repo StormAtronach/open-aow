@@ -61,24 +61,24 @@ public sealed partial class CombatPredictorUnit : IDisposable
         Targets = null;
         WallTargets = null;
 
-        Troop? u = Troop;
-        if (u is not null)
+        Troop? troop = Troop;
+        if (troop is not null)
         {
-            if (u.IsScopeTemporary)
+            if (troop.IsScopeTemporary)
             {
-                Debug.Assert(!u.IsDisposed, message: "A predictor slot still points at a discarded scope troop.");
+                Debug.Assert(!troop.IsDisposed, message: "A predictor slot still points at a discarded scope troop.");
             }
-            else if (u.IsDisposed || u.IsRetired)
+            else if (troop.IsDisposed || troop.IsRetired)
             {
                 // Shape (a). The troop left play on its own. The slot only drops the reference.
             }
-            else if (u.IsProductionPrototype)
+            else if (troop.IsProductionPrototype)
             {
-                u.ProductionPredictorDetached();
+                troop.ProductionPredictorDetached();
             }
-            else if (u.IsPredictorOwned)
+            else if (troop.IsPredictorOwned)
             {
-                u.Dispose();
+                troop.Dispose();
             }
 
             Troop = null;
@@ -86,11 +86,11 @@ public sealed partial class CombatPredictorUnit : IDisposable
     }
 
     // CombatPredictor.pas:36
-    public void SetEnabled(int value)
+    public void SetEnabled(int enabled)
     {
-        if (value != Enabled)
+        if (enabled != Enabled)
         {
-            Enabled = value;
+            Enabled = enabled;
             _predictor.Invalid = 1;
         }
     }
@@ -128,46 +128,46 @@ public sealed partial class CombatPredictorUnit : IDisposable
             return;
         }
 
-        int j;
+        int targetIndex;
         for (int i = Targets.Count - 1; i >= 0; i--)
         {
-            j = _opponents.IndexOfCpuId(Targets[i].CpuId);
-            if (j == -1)
+            targetIndex = _opponents.IndexOfCpuId(Targets[i].CpuId);
+            if (targetIndex == -1)
             {
                 CombatValue -= RemoveStaleTarget(Targets, index: i);
             }
         }
 
-        int v;
-        CombatPredictorUnit? u;
+        int combatValue;
+        CombatPredictorUnit? opponent;
         if (Targets.Count != 0)
         {
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
-                u = _opponents.GetUnits(i);
-                if (u.Troop is null || u.Troop.IsDisposed)
+                opponent = _opponents.GetUnits(i);
+                if (opponent.Troop is null || opponent.Troop.IsDisposed)
                 {
-                    Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateTargets.");
+                    Debug.Assert(opponent.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateTargets.");
                     continue;
                 }
 
-                if (u.Troop.IsRetired)
+                if (opponent.Troop.IsRetired)
                 {
                     continue;
                 }
 
-                j = Targets.FindIndex(u.CpuId, match: static (cpuId, entry) => entry.CpuId == cpuId);
-                if (j == -1)
+                targetIndex = Targets.FindIndex(opponent.CpuId, match: static (cpuId, target) => target.CpuId == cpuId);
+                if (targetIndex == -1)
                 {
                     _predictor.Work += 1;
-                    v = Troop.GetCombatValue(u.Troop, mode: 0);
-                    if (v < 0)
+                    combatValue = Troop.GetCombatValue(opponent.Troop, mode: 0);
+                    if (combatValue < 0)
                     {
-                        v = 0;
+                        combatValue = 0;
                     }
 
-                    Targets.Add(new PredictorTarget(u, CombatValue: v, CpuId: u.CpuId, Priority: 0));
-                    CombatValue += v;
+                    Targets.Add(new PredictorTarget(opponent, CombatValue: combatValue, CpuId: opponent.CpuId, Priority: 0));
+                    CombatValue += combatValue;
                 }
             }
         }
@@ -177,26 +177,26 @@ public sealed partial class CombatPredictorUnit : IDisposable
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
                 _predictor.Work += 1;
-                u = _opponents.List[i];
-                if (u.Troop is null || u.Troop.IsDisposed)
+                opponent = _opponents.List[i];
+                if (opponent.Troop is null || opponent.Troop.IsDisposed)
                 {
-                    Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateTargets.");
+                    Debug.Assert(opponent.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateTargets.");
                     continue;
                 }
 
-                if (u.Troop.IsRetired)
+                if (opponent.Troop.IsRetired)
                 {
                     continue;
                 }
 
-                v = Troop.GetCombatValue(u.Troop, mode: 0);
-                if (v < 0)
+                combatValue = Troop.GetCombatValue(opponent.Troop, mode: 0);
+                if (combatValue < 0)
                 {
-                    v = 0;
+                    combatValue = 0;
                 }
 
-                Targets.Add(new PredictorTarget(u, CombatValue: v, CpuId: u.CpuId, Priority: 0));
-                CombatValue += v;
+                Targets.Add(new PredictorTarget(opponent, CombatValue: combatValue, CpuId: opponent.CpuId, Priority: 0));
+                CombatValue += combatValue;
             }
         }
 
@@ -230,50 +230,50 @@ public sealed partial class CombatPredictorUnit : IDisposable
             ? Troop.GetWallCombatFeatures().Contains(WallCombatFeatures.WallPassing)
             : CityWall.CanCross(Troop, terrain: _predictor.WallTerrain);
 
-        int j;
+        int targetIndex;
         for (int i = WallTargets.Count - 1; i >= 0; i--)
         {
-            j = _opponents.IndexOfCpuId(WallTargets[i].CpuId);
-            if (j == -1)
+            targetIndex = _opponents.IndexOfCpuId(WallTargets[i].CpuId);
+            if (targetIndex == -1)
             {
                 WallCombatValue -= RemoveStaleTarget(WallTargets, index: i);
             }
         }
 
-        int v;
-        CombatPredictorUnit? u;
+        int combatValue;
+        CombatPredictorUnit? opponent;
         int mode;
         if (WallTargets.Count != 0)
         {
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
-                u = _opponents.List[i];
-                if (u.Troop is null || u.Troop.IsDisposed)
+                opponent = _opponents.List[i];
+                if (opponent.Troop is null || opponent.Troop.IsDisposed)
                 {
-                    Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
+                    Debug.Assert(opponent.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
                     continue;
                 }
 
-                if (u.Troop.IsRetired)
+                if (opponent.Troop.IsRetired)
                 {
                     continue;
                 }
 
-                j = WallTargets.FindIndex(u.CpuId, match: static (cpuId, entry) => entry.CpuId == cpuId);
-                if (j == -1)
+                targetIndex = WallTargets.FindIndex(opponent.CpuId, match: static (cpuId, target) => target.CpuId == cpuId);
+                if (targetIndex == -1)
                 {
-                    mode = !passing ? BehindWall != 0 ? u.BehindWall == 0 ? 1 : 0 : u.BehindWall != 0 ? 2 : 0 : 0;
+                    mode = !passing ? BehindWall != 0 ? opponent.BehindWall == 0 ? 1 : 0 : opponent.BehindWall != 0 ? 2 : 0 : 0;
 
                     _predictor.Work += 1;
-                    v = Troop.GetCombatValue(u.Troop, mode);
-                    if (v < 0)
+                    combatValue = Troop.GetCombatValue(opponent.Troop, mode);
+                    if (combatValue < 0)
                     {
-                        v = 0;
+                        combatValue = 0;
                     }
 
                     // deviations.md section 89. The original stores cpu id 0 in every wall row.
-                    WallTargets.Add(new PredictorTarget(u, CombatValue: v, CpuId: GateSwitches.EmulateOriginalBugs ? 0 : u.CpuId, Priority: 0));
-                    WallCombatValue += v;
+                    WallTargets.Add(new PredictorTarget(opponent, CombatValue: combatValue, CpuId: GateSwitches.EmulateOriginalBugs ? 0 : opponent.CpuId, Priority: 0));
+                    WallCombatValue += combatValue;
                 }
             }
         }
@@ -282,30 +282,30 @@ public sealed partial class CombatPredictorUnit : IDisposable
             WallCombatValue = 0;
             for (int i = _opponents.Count - 1; i >= 0; i--)
             {
-                u = _opponents.List[i];
-                if (u.Troop is null || u.Troop.IsDisposed)
+                opponent = _opponents.List[i];
+                if (opponent.Troop is null || opponent.Troop.IsDisposed)
                 {
-                    Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
+                    Debug.Assert(opponent.Troop is null, message: "CombatPredictor timing gate broke: cached opponent troop was disposed before UpdateWallTargets.");
                     continue;
                 }
 
-                if (u.Troop.IsRetired)
+                if (opponent.Troop.IsRetired)
                 {
                     continue;
                 }
 
-                mode = !passing ? BehindWall != 0 ? u.BehindWall == 0 ? 1 : 0 : u.BehindWall != 0 ? 2 : 0 : 0;
+                mode = !passing ? BehindWall != 0 ? opponent.BehindWall == 0 ? 1 : 0 : opponent.BehindWall != 0 ? 2 : 0 : 0;
 
                 _predictor.Work += 1;
-                v = Troop.GetCombatValue(u.Troop, mode);
-                if (v < 0)
+                combatValue = Troop.GetCombatValue(opponent.Troop, mode);
+                if (combatValue < 0)
                 {
-                    v = 0;
+                    combatValue = 0;
                 }
 
                 // deviations.md section 89. The original stores cpu id 0 in every wall row.
-                WallTargets.Add(new PredictorTarget(u, CombatValue: v, CpuId: GateSwitches.EmulateOriginalBugs ? 0 : u.CpuId, Priority: 0));
-                WallCombatValue += v;
+                WallTargets.Add(new PredictorTarget(opponent, CombatValue: combatValue, CpuId: GateSwitches.EmulateOriginalBugs ? 0 : opponent.CpuId, Priority: 0));
+                WallCombatValue += combatValue;
             }
         }
 
@@ -365,18 +365,18 @@ public sealed partial class CombatPredictorUnit : IDisposable
             for (int i = RoundTargets.Count - 1; i >= 0; i--)
             {
                 PredictorTarget roundTarget = RoundTargets[i];
-                CombatPredictorUnit u = roundTarget.Unit;
-                if (u.Enabled != 0)
+                CombatPredictorUnit targetUnit = roundTarget.Unit;
+                if (targetUnit.Enabled != 0)
                 {
-                    int v = roundTarget.CombatValue;
-                    if (v > 0)
+                    int combatValue = roundTarget.CombatValue;
+                    if (combatValue > 0)
                     {
-                        u.IncomingCombatValue += v;
-                        CombatValueTotal += v;
+                        targetUnit.IncomingCombatValue += combatValue;
+                        CombatValueTotal += combatValue;
                     }
                     else
                     {
-                        u._ineffectiveAttackers += 1;
+                        targetUnit._ineffectiveAttackers += 1;
                         RoundTargets.RemoveAt(i);
                     }
                 }
@@ -389,7 +389,7 @@ public sealed partial class CombatPredictorUnit : IDisposable
     }
 
     // CombatPredictor.pas:201
-    public void UpdateRoundTargetPriority() => _targetPriority = Enabled != 0 ? RoundTargets.Sum(static entry => entry.Unit._ineffectiveAttackers) : 0;
+    public void UpdateRoundTargetPriority() => _targetPriority = Enabled != 0 ? RoundTargets.Sum(static target => target.Unit._ineffectiveAttackers) : 0;
 
     // CombatPredictor.pas:216
     public void SortRoundTargets()
@@ -397,9 +397,9 @@ public sealed partial class CombatPredictorUnit : IDisposable
         for (int i = RoundTargets.Count - 1; i >= 0; i--)
         {
             PredictorTarget roundTarget = RoundTargets[i];
-            CombatPredictorUnit u = roundTarget.Unit;
-            int v = roundTarget.CombatValue;
-            int priority = u.CombatValueTotal != 0 ? (v * 100 * 1_000 / u.IncomingCombatValue) + (u._targetPriority * 100) + v : 0;
+            CombatPredictorUnit targetUnit = roundTarget.Unit;
+            int combatValue = roundTarget.CombatValue;
+            int priority = targetUnit.CombatValueTotal != 0 ? (combatValue * 100 * 1_000 / targetUnit.IncomingCombatValue) + (targetUnit._targetPriority * 100) + combatValue : 0;
             RoundTargets[i] = roundTarget with { Priority = priority };
         }
 
@@ -409,26 +409,26 @@ public sealed partial class CombatPredictorUnit : IDisposable
     // CombatPredictor.pas:231
     public bool ExecuteRound()
     {
-        int i = RoundTargets.Count;
+        int index = RoundTargets.Count;
         bool result = false;
-        if (i != 0)
+        if (index != 0)
         {
             _combatRounds += 1;
         }
 
-        while (i != 0 && !result)
+        while (index != 0 && !result)
         {
-            i -= 1;
-            PredictorTarget roundTarget = RoundTargets[i];
-            CombatPredictorUnit u = roundTarget.Unit;
-            if (u.HitPoints > 0)
+            index -= 1;
+            PredictorTarget roundTarget = RoundTargets[index];
+            CombatPredictorUnit targetUnit = roundTarget.Unit;
+            if (targetUnit.HitPoints > 0)
             {
-                u.HitPoints -= roundTarget.CombatValue;
+                targetUnit.HitPoints -= roundTarget.CombatValue;
                 result = true;
             }
             else
             {
-                RoundTargets.RemoveAt(i);
+                RoundTargets.RemoveAt(index);
             }
         }
 

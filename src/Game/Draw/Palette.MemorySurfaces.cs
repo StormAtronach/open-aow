@@ -6,18 +6,18 @@ public sealed partial class Palette
 {
     public int GetNearestColor(Color color)
     {
-        int r = color.R, g = color.G, b = color.B, best = 0, distance = int.MaxValue;
+        int red = color.R, green = color.G, blue = color.B, bestIndex = 0, distance = int.MaxValue;
         for (int i = 0; i < 256; i++)
         {
-            (byte red, byte green, byte blue) = (this[i].Red, this[i].Green, this[i].Blue);
-            int next = Math.Abs(red - r) + Math.Abs(green - g) + Math.Abs(blue - b);
-            if (next < distance)
+            (byte entryRed, byte entryGreen, byte entryBlue) = (this[i].Red, this[i].Green, this[i].Blue);
+            int entryDistance = Math.Abs(entryRed - red) + Math.Abs(entryGreen - green) + Math.Abs(entryBlue - blue);
+            if (entryDistance < distance)
             {
-                distance = next;
-                best = i;
+                distance = entryDistance;
+                bestIndex = i;
             }
         }
-        return best;
+        return bestIndex;
     }
 }
 

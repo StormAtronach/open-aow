@@ -6,101 +6,101 @@ namespace Aow.Game.Draw.Images;
 
 public partial class Picture16
 {
-    public override void ShowOpaqueStretched(in Rect R, in LockedSurface lockedSurface)
+    public override void ShowOpaqueStretched(in Rect rectangle, in LockedSurface lockedSurface)
     {
         Span<int> rowTable;
         Span<int> columnTable;
-        int w = R.Right - R.Left;
-        int h = R.Bottom - R.Top;
-        if (w > 0 && h > 0)
+        int width = rectangle.Right - rectangle.Left;
+        int height = rectangle.Bottom - rectangle.Top;
+        if (width > 0 && height > 0)
         {
-            float xScale = (float)((double)w / DataWidth);
-            float yScale = (float)((double)h / Height);
-            int l = R.Left;
-            int sx;
-            if (l < lockedSurface.ClipRectangle.Left)
+            float xScale = (float)((double)width / DataWidth);
+            float yScale = (float)((double)height / Height);
+            int left = rectangle.Left;
+            int skippedColumnCount;
+            if (left < lockedSurface.ClipRectangle.Left)
             {
-                sx = lockedSurface.ClipRectangle.Left - l;
-                l += sx;
+                skippedColumnCount = lockedSurface.ClipRectangle.Left - left;
+                left += skippedColumnCount;
             }
             else
             {
-                sx = 0;
+                skippedColumnCount = 0;
             }
 
-            int t = R.Top;
-            int sy;
-            if (t < lockedSurface.ClipRectangle.Top)
+            int top = rectangle.Top;
+            int skippedRowCount;
+            if (top < lockedSurface.ClipRectangle.Top)
             {
-                sy = lockedSurface.ClipRectangle.Top - t;
-                t += sy;
+                skippedRowCount = lockedSurface.ClipRectangle.Top - top;
+                top += skippedRowCount;
             }
             else
             {
-                sy = 0;
+                skippedRowCount = 0;
             }
 
-            int rt = R.Right;
-            int d;
-            if (rt > lockedSurface.ClipRectangle.Right)
+            int right = rectangle.Right;
+            int overhang;
+            if (right > lockedSurface.ClipRectangle.Right)
             {
-                d = rt - lockedSurface.ClipRectangle.Right;
-                rt -= d;
+                overhang = right - lockedSurface.ClipRectangle.Right;
+                right -= overhang;
             }
 
-            int b = R.Bottom;
-            if (b > lockedSurface.ClipRectangle.Bottom)
+            int bottom = rectangle.Bottom;
+            if (bottom > lockedSurface.ClipRectangle.Bottom)
             {
-                d = b - lockedSurface.ClipRectangle.Bottom;
-                b -= d;
+                overhang = bottom - lockedSurface.ClipRectangle.Bottom;
+                bottom -= overhang;
             }
 
-            w = rt - l;
-            h = b - t;
-            if (w > 0 && h > 0)
+            width = right - left;
+            height = bottom - top;
+            if (width > 0 && height > 0)
             {
-                SurfaceView destination = lockedSurface.View((l * 2) + (lockedSurface.Pitch * t));
-                // One table of H row offsets followed by W columns, as the original's GetMem.
-                int[] tables = new int[w + h];
-                rowTable = tables.AsSpan(0, length: h);
-                columnTable = tables.AsSpan(h, length: w);
+                SurfaceView destination = lockedSurface.View((left * 2) + (lockedSurface.Pitch * top));
+                // One table of height row offsets followed by width columns, as the original's GetMem.
+                int[] tables = new int[width + height];
+                rowTable = tables.AsSpan(0, length: height);
+                columnTable = tables.AsSpan(height, length: width);
                 int xStep = DelphiRounding.Round((double)65_535 / xScale);
-                int xPosition = sx != 0 ? DelphiRounding.Round((double)((double)sx / xScale) * 65_535) : 0;
+                int xPosition = skippedColumnCount != 0 ? DelphiRounding.Round((double)((double)skippedColumnCount / xScale) * 65_535) : 0;
 
-                int c;
-                for (int i = 0; i <= w - 1; i++)
+                int sourceIndex;
+                for (int i = 0; i <= width - 1; i++)
                 {
-                    c = xPosition >>> 16;
-                    if (c >= DataWidth)
+                    sourceIndex = xPosition >>> 16;
+                    if (sourceIndex >= DataWidth)
                     {
-                        c = DataWidth - 1;
+                        sourceIndex = DataWidth - 1;
                     }
 
-                    columnTable[i] = c;
+                    columnTable[i] = sourceIndex;
                     xPosition += xStep;
                 }
 
                 int yStep = DelphiRounding.Round((double)65_535 / yScale);
-                int yPosition = sy != 0 ? DelphiRounding.Round((double)((double)sy / yScale) * 65_535) : 0;
+                int yPosition = skippedRowCount != 0 ? DelphiRounding.Round((double)((double)skippedRowCount / yScale) * 65_535) : 0;
 
                 if (!DataLoaded)
                 {
                     LoadDiscardableImageData();
-                    for (int i = 0; i <= h - 1; i++)
+                    for (int i = 0; i <= height - 1; i++)
                     {
-                        c = yPosition >>> 16;
-                        if (c >= DataHeight)
+                        sourceIndex = yPosition >>> 16;
+                        if (sourceIndex >= DataHeight)
                         {
-                            c = DataHeight - 1;
+                            sourceIndex = DataHeight - 1;
                         }
 
-                        rowTable[i] = c * _pitch;
+                        rowTable[i] = sourceIndex * _pitch;
                         yPosition += yStep;
                     }
 
                     if (lockedSurface.PixelFormatId == PixelFormatId)
                     {
-                        BlitStretched16(View, rowTable, columnTable, destination, w, h);
+                        BlitStretched16(View, rowTable, columnTable, destination, width, height);
                     }
                     else
                     {
@@ -109,28 +109,28 @@ public partial class Picture16
                             throw new NotSupportedException("Surface pixel format not supported!");
                         }
 
-                        BlitStretched16(View, rowTable, columnTable, destination, w, h);
+                        BlitStretched16(View, rowTable, columnTable, destination, width, height);
                     }
 
                     ReleaseAfterDraw();
                 }
                 else
                 {
-                    for (int i = 0; i <= h - 1; i++)
+                    for (int i = 0; i <= height - 1; i++)
                     {
-                        c = yPosition >>> 16;
-                        if (c >= DataHeight)
+                        sourceIndex = yPosition >>> 16;
+                        if (sourceIndex >= DataHeight)
                         {
-                            c = DataHeight - 1;
+                            sourceIndex = DataHeight - 1;
                         }
 
-                        rowTable[i] = c * _pitch;
+                        rowTable[i] = sourceIndex * _pitch;
                         yPosition += yStep;
                     }
 
                     if (lockedSurface.PixelFormatId == PixelFormatId)
                     {
-                        BlitStretched16(View, rowTable, columnTable, destination, w, h);
+                        BlitStretched16(View, rowTable, columnTable, destination, width, height);
                     }
                     else
                     {
@@ -139,102 +139,102 @@ public partial class Picture16
                             throw new NotSupportedException("Surface pixel format not supported!");
                         }
 
-                        BlitStretched16(View, rowTable, columnTable, destination, w, h);
+                        BlitStretched16(View, rowTable, columnTable, destination, width, height);
                     }
                 }
             }
         }
     }
 
-    public override void ShowBlendedStretched(in Rect R, in LockedSurface lockedSurface, BlendTable table)
+    public override void ShowBlendedStretched(in Rect rectangle, in LockedSurface lockedSurface, BlendTable table)
     {
         Span<int> rowTable;
         Span<int> columnTable;
-        int w = R.Right - R.Left;
-        int h = R.Bottom - R.Top;
-        if (w > 0 && h > 0)
+        int width = rectangle.Right - rectangle.Left;
+        int height = rectangle.Bottom - rectangle.Top;
+        if (width > 0 && height > 0)
         {
-            float xScale = (float)((double)w / DataWidth);
-            float yScale = (float)((double)h / Height);
-            int l = R.Left;
-            int sx;
-            if (l < lockedSurface.ClipRectangle.Left)
+            float xScale = (float)((double)width / DataWidth);
+            float yScale = (float)((double)height / Height);
+            int left = rectangle.Left;
+            int skippedColumnCount;
+            if (left < lockedSurface.ClipRectangle.Left)
             {
-                sx = lockedSurface.ClipRectangle.Left - l;
-                l += sx;
+                skippedColumnCount = lockedSurface.ClipRectangle.Left - left;
+                left += skippedColumnCount;
             }
             else
             {
-                sx = 0;
+                skippedColumnCount = 0;
             }
 
-            int t = R.Top;
-            int sy;
-            if (t < lockedSurface.ClipRectangle.Top)
+            int top = rectangle.Top;
+            int skippedRowCount;
+            if (top < lockedSurface.ClipRectangle.Top)
             {
-                sy = lockedSurface.ClipRectangle.Top - t;
-                t += sy;
+                skippedRowCount = lockedSurface.ClipRectangle.Top - top;
+                top += skippedRowCount;
             }
             else
             {
-                sy = 0;
+                skippedRowCount = 0;
             }
 
-            int rt = R.Right;
-            int d;
-            if (rt > lockedSurface.ClipRectangle.Right)
+            int right = rectangle.Right;
+            int overhang;
+            if (right > lockedSurface.ClipRectangle.Right)
             {
-                d = rt - lockedSurface.ClipRectangle.Right;
-                rt -= d;
+                overhang = right - lockedSurface.ClipRectangle.Right;
+                right -= overhang;
             }
 
-            int b = R.Bottom;
-            if (b > lockedSurface.ClipRectangle.Bottom)
+            int bottom = rectangle.Bottom;
+            if (bottom > lockedSurface.ClipRectangle.Bottom)
             {
-                d = b - lockedSurface.ClipRectangle.Bottom;
-                b -= d;
+                overhang = bottom - lockedSurface.ClipRectangle.Bottom;
+                bottom -= overhang;
             }
 
-            w = rt - l;
-            h = b - t;
-            if (w > 0 && h > 0)
+            width = right - left;
+            height = bottom - top;
+            if (width > 0 && height > 0)
             {
-                SurfaceView destination = lockedSurface.View((l * 2) + (lockedSurface.Pitch * t));
-                // One table of H row offsets followed by W columns, as the original's GetMem.
-                int[] tables = new int[w + h];
-                rowTable = tables.AsSpan(0, length: h);
-                columnTable = tables.AsSpan(h, length: w);
+                SurfaceView destination = lockedSurface.View((left * 2) + (lockedSurface.Pitch * top));
+                // One table of height row offsets followed by width columns, as the original's GetMem.
+                int[] tables = new int[width + height];
+                rowTable = tables.AsSpan(0, length: height);
+                columnTable = tables.AsSpan(height, length: width);
                 int xStep = DelphiRounding.Round((double)65_535 / xScale);
-                int xPosition = sx != 0 ? DelphiRounding.Round((double)((double)sx / xScale) * 65_535) : 0;
+                int xPosition = skippedColumnCount != 0 ? DelphiRounding.Round((double)((double)skippedColumnCount / xScale) * 65_535) : 0;
 
-                int c;
-                for (int i = 0; i <= w - 1; i++)
+                int sourceIndex;
+                for (int i = 0; i <= width - 1; i++)
                 {
-                    c = xPosition >>> 16;
-                    if (c >= DataWidth)
+                    sourceIndex = xPosition >>> 16;
+                    if (sourceIndex >= DataWidth)
                     {
-                        c = DataWidth - 1;
+                        sourceIndex = DataWidth - 1;
                     }
 
-                    columnTable[i] = c;
+                    columnTable[i] = sourceIndex;
                     xPosition += xStep;
                 }
 
                 int yStep = DelphiRounding.Round((double)65_535 / yScale);
-                int yPosition = sy != 0 ? DelphiRounding.Round((double)((double)sy / yScale) * 65_535) : 0;
+                int yPosition = skippedRowCount != 0 ? DelphiRounding.Round((double)((double)skippedRowCount / yScale) * 65_535) : 0;
 
                 if (!DataLoaded)
                 {
                     LoadDiscardableImageData();
-                    for (int i = 0; i <= h - 1; i++)
+                    for (int i = 0; i <= height - 1; i++)
                     {
-                        c = yPosition >>> 16;
-                        if (c >= DataHeight)
+                        sourceIndex = yPosition >>> 16;
+                        if (sourceIndex >= DataHeight)
                         {
-                            c = DataHeight - 1;
+                            sourceIndex = DataHeight - 1;
                         }
 
-                        rowTable[i] = c * _pitch;
+                        rowTable[i] = sourceIndex * _pitch;
                         yPosition += yStep;
                     }
 
@@ -243,10 +243,10 @@ public partial class Picture16
                         switch (lockedSurface.PixelFormatId)
                         {
                             case PixelFormat.Rgb555:
-                                BlendStretched555(View, rowTable, columnTable, destination, w, h, table: table.Bytes);
+                                BlendStretched555(View, rowTable, columnTable, destination, width, height, table: table.Bytes);
                                 break;
                             case PixelFormat.Rgb565:
-                                BlendStretched565(View, rowTable, columnTable, destination, w, h, table: table.Bytes);
+                                BlendStretched565(View, rowTable, columnTable, destination, width, height, table: table.Bytes);
                                 break;
                             case PixelFormat.None:
                             case PixelFormat.Pal8:
@@ -269,10 +269,10 @@ public partial class Picture16
                         switch (lockedSurface.PixelFormatId)
                         {
                             case PixelFormat.Rgb555:
-                                BlendStretched555(View, rowTable, columnTable, destination, w, h, table: table.Bytes);
+                                BlendStretched555(View, rowTable, columnTable, destination, width, height, table: table.Bytes);
                                 break;
                             case PixelFormat.Rgb565:
-                                BlendStretched565(View, rowTable, columnTable, destination, w, h, table: table.Bytes);
+                                BlendStretched565(View, rowTable, columnTable, destination, width, height, table: table.Bytes);
                                 break;
                             case PixelFormat.None:
                             case PixelFormat.Pal8:
@@ -290,15 +290,15 @@ public partial class Picture16
                 }
                 else
                 {
-                    for (int i = 0; i <= h - 1; i++)
+                    for (int i = 0; i <= height - 1; i++)
                     {
-                        c = yPosition >>> 16;
-                        if (c >= DataHeight)
+                        sourceIndex = yPosition >>> 16;
+                        if (sourceIndex >= DataHeight)
                         {
-                            c = DataHeight - 1;
+                            sourceIndex = DataHeight - 1;
                         }
 
-                        rowTable[i] = c * _pitch;
+                        rowTable[i] = sourceIndex * _pitch;
                         yPosition += yStep;
                     }
 
@@ -307,10 +307,10 @@ public partial class Picture16
                         switch (lockedSurface.PixelFormatId)
                         {
                             case PixelFormat.Rgb555:
-                                BlendStretched555(View, rowTable, columnTable, destination, w, h, table: table.Bytes);
+                                BlendStretched555(View, rowTable, columnTable, destination, width, height, table: table.Bytes);
                                 break;
                             case PixelFormat.Rgb565:
-                                BlendStretched565(View, rowTable, columnTable, destination, w, h, table: table.Bytes);
+                                BlendStretched565(View, rowTable, columnTable, destination, width, height, table: table.Bytes);
                                 break;
                             case PixelFormat.None:
                             case PixelFormat.Pal8:
@@ -333,10 +333,10 @@ public partial class Picture16
                         switch (lockedSurface.PixelFormatId)
                         {
                             case PixelFormat.Rgb555:
-                                BlendStretched555(View, rowTable, columnTable, destination, w, h, table: table.Bytes);
+                                BlendStretched555(View, rowTable, columnTable, destination, width, height, table: table.Bytes);
                                 break;
                             case PixelFormat.Rgb565:
-                                BlendStretched565(View, rowTable, columnTable, destination, w, h, table: table.Bytes);
+                                BlendStretched565(View, rowTable, columnTable, destination, width, height, table: table.Bytes);
                                 break;
                             case PixelFormat.None:
                             case PixelFormat.Pal8:

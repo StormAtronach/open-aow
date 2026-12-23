@@ -24,7 +24,7 @@ public sealed class BreathOwnHexTests
         using Arena arena = new();
         TacticalBattleUnit unit = arena.PlaceUnit(x: 2, y: 2);
         int value = 0;
-        Exception? error = Record.Exception(() => arena.BattleAI.EvalBreath(ref value, ignore: null!, ability: AbilityId.FlameThrowing, spell: null, x1: 2, y1: 2, x2: 2, y2: 2, U: unit));
+        Exception? error = Record.Exception(() => arena.BattleAI.EvalBreath(ref value, ignore: null!, ability: AbilityId.FlameThrowing, spell: null, sourceX: 2, sourceY: 2, targetX: 2, targetY: 2, unit: unit));
         Assert.Null(error);
     }
 
@@ -39,7 +39,7 @@ public sealed class BreathOwnHexTests
         int y = 0;
         HexGeometry.CenterHexNumberToHex(10, 10, hexNumber: 61, ref x, ref y);
         int value = 0;
-        Exception? error = Record.Exception(() => arena.BattleAI.EvalBreath(ref value, ignore: null!, ability: AbilityId.FlameThrowing, spell: null, x1: 10, y1: 10, x2: x, y2: y, U: unit));
+        Exception? error = Record.Exception(() => arena.BattleAI.EvalBreath(ref value, ignore: null!, ability: AbilityId.FlameThrowing, spell: null, sourceX: 10, sourceY: 10, targetX: x, targetY: y, unit: unit));
         Assert.Null(error);
     }
 
@@ -51,14 +51,14 @@ public sealed class BreathOwnHexTests
         using Arena arena = new();
         TacticalBattleUnit unit = arena.PlaceUnit(x: 10, y: 10);
         int own = 40;
-        int ownScore = arena.BattleAI.EvalBreath(ref own, ignore: null!, ability: AbilityId.SpellCasting, spell: SpellId.FromInt32(10_000), x1: 10, y1: 10, x2: 10, y2: 10, U: unit);
+        int ownScore = arena.BattleAI.EvalBreath(ref own, ignore: null!, ability: AbilityId.SpellCasting, spell: SpellId.FromInt32(10_000), sourceX: 10, sourceY: 10, targetX: 10, targetY: 10, unit: unit);
         Assert.Equal(0, ownScore);
         Assert.Equal(40, own);
         int x = 0;
         int y = 0;
         HexGeometry.CenterHexNumberToHex(10, 10, hexNumber: 61, ref x, ref y);
         int past = 40;
-        int pastScore = arena.BattleAI.EvalBreath(ref past, ignore: null!, ability: AbilityId.SpellCasting, spell: SpellId.FromInt32(10_000), x1: 10, y1: 10, x2: x, y2: y, U: unit);
+        int pastScore = arena.BattleAI.EvalBreath(ref past, ignore: null!, ability: AbilityId.SpellCasting, spell: SpellId.FromInt32(10_000), sourceX: 10, sourceY: 10, targetX: x, targetY: y, unit: unit);
         Assert.Equal(0, pastScore);
         Assert.Equal(40, past);
     }
@@ -74,7 +74,7 @@ public sealed class BreathOwnHexTests
             _ = selection.AddUnit(sprite);
             selection.SetCurrentMove(0);
             sprite.SelectedAbility = AbilityId.FlameThrowing.Value;
-            Exception? error = Record.Exception(() => selection.CalculateRangedPath(X: 2, Y: 2));
+            Exception? error = Record.Exception(() => selection.CalculateRangedPath(x: 2, y: 2));
             Assert.Null(error);
         }
         finally
@@ -140,10 +140,10 @@ public sealed class BreathOwnHexTests
 
     private sealed class QuietLibraryImage(CustomImageLibrary? owner) : LibraryImage(owner)
     {
-        public override void Show(int X, int Y, in LockedSurface lockedSurface)
+        public override void Show(int x, int y, in LockedSurface lockedSurface)
         {
-            _ = X;
-            _ = Y;
+            _ = x;
+            _ = y;
             _ = lockedSurface;
         }
     }

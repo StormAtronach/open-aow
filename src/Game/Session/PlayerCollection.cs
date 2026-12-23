@@ -52,14 +52,14 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
         _localControlledPlayers = [];
         LocalHumanPlayers = [];
         ActivePlayers = [];
-        LocalPlayers = [];
+        HumanPlayers = [];
     }
 
     public List<byte> ActivePlayers { get; }
 
     private readonly List<byte> _localControlledPlayers;
 
-    public List<byte> LocalPlayers { get; }
+    public List<byte> HumanPlayers { get; }
     public List<byte> LocalHumanPlayers { get; init; }
 
     // PlayerC.PAS reads LocalHumanPlayers[0] with no range test. An empty list returns 0 from
@@ -399,7 +399,7 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
 
         _localControlledPlayers.Clear();
         LocalHumanPlayers.Clear();
-        LocalPlayers.Clear();
+        HumanPlayers.Clear();
         ActivePlayers.Clear();
         for (int i = 0; i < Count; i++)
         {
@@ -424,7 +424,7 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
             }
             if (player.PlayerType == PlayerType.Human)
             {
-                LocalPlayers.Add(i.TruncateToByte());
+                HumanPlayers.Add(i.TruncateToByte());
             }
         }
     }

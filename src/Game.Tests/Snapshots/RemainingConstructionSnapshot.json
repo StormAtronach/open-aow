@@ -3686,7 +3686,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -3709,7 +3709,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -4374,7 +4374,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -4397,7 +4397,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -5573,7 +5573,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -5596,7 +5596,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -6261,7 +6261,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -6284,7 +6284,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -7460,7 +7460,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -7483,7 +7483,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -8148,7 +8148,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -8171,7 +8171,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -9347,7 +9347,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -9370,7 +9370,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -10035,7 +10035,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -10058,7 +10058,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -11234,7 +11234,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -11257,7 +11257,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -11930,7 +11930,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -11953,7 +11953,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -13145,7 +13145,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -13168,7 +13168,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -13590,7 +13590,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -13613,7 +13613,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -14563,7 +14563,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -14586,7 +14586,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -15008,7 +15008,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -15031,7 +15031,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -15963,7 +15963,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -15986,7 +15986,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -16651,7 +16651,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -16674,7 +16674,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -17850,7 +17850,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -17873,7 +17873,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -18295,7 +18295,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -18318,7 +18318,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -19292,7 +19292,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -19315,7 +19315,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -19737,7 +19737,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -19760,7 +19760,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -20692,7 +20692,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -20715,7 +20715,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -21137,7 +21137,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -21160,7 +21160,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -22092,7 +22092,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -22115,7 +22115,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -22537,7 +22537,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -22560,7 +22560,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -23492,7 +23492,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -23515,7 +23515,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -24180,7 +24180,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -24203,7 +24203,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -25379,7 +25379,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -25402,7 +25402,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -25824,7 +25824,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -25847,7 +25847,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -26779,7 +26779,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -26802,7 +26802,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -27467,7 +27467,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -27490,7 +27490,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -28666,7 +28666,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -28689,7 +28689,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -29111,7 +29111,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -29134,7 +29134,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -30066,7 +30066,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -30089,7 +30089,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -30511,7 +30511,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,
@@ -30534,7 +30534,7 @@
                     0,
                     0
                   ],
-                  "CombatPredictorSide.UnitRemovedFlags": [
+                  "CombatPredictorSide.UnitsChangedFlags": [
                     0,
                     0,
                     0,

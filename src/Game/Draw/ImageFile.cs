@@ -22,6 +22,6 @@ public class ImageFile : IImageFileClass
     public static Surface CreateSurface(string fileName) => throw AbstractErrorException.Create("Abstract Error");
 
     // GFXE.pas:698
-    public static GraphicsResult LoadToSurfaceDescription(string fileName, ref readonly LockedSurface lockedSurface, int X, int Y) => throw AbstractErrorException.Create("Abstract Error");
+    public static GraphicsResult LoadToSurfaceDescription(string fileName, ref readonly LockedSurface lockedSurface, int x, int y) => throw AbstractErrorException.Create("Abstract Error");
 
 }

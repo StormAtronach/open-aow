@@ -59,15 +59,15 @@ public class ScoutAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         switch (State)
         {
             case 0:
-                bool condition = Group.Player != PlayerId.Independent;
-                if (!condition)
+                bool isActive = Group.Player != PlayerId.Independent;
+                if (!isActive)
                 {
                     StrategicMap strategicMap = GetEngine().StrategicMap;
                     StrategicMapIndependentAIMode independentAIMode = strategicMap.IndependentAIMode;
-                    condition = strategicMap.Random(3) < (int)independentAIMode;
+                    isActive = strategicMap.Random(3) < (int)independentAIMode;
                 }
 
-                if (condition)
+                if (isActive)
                 {
                     AIGroupTargetFinder finder = RefCountedInitialization.Run(
                         () => new AIGroupTargetFinder(null),
@@ -93,9 +93,9 @@ public class ScoutAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 {
                     Targets.SortOnPriority();
                     SetupME();
-                    AIGroupControlTarget targetLocation = Targets.GetTargets(0);
-                    AIGroupControlTarget target = Targets.GetTargets(0);
-                    ExecuteME(Targets.GetTargets(0).Location.X, target.Location.Y, L: targetLocation.Location.MapLevel);
+                    AIGroupControlTarget targetForLevel = Targets.GetTargets(0);
+                    AIGroupControlTarget targetForY = Targets.GetTargets(0);
+                    ExecuteME(Targets.GetTargets(0).Location.X, targetForY.Location.Y, mapLevel: targetForLevel.Location.MapLevel);
                     Targets.Delete(0);
                 }
                 else

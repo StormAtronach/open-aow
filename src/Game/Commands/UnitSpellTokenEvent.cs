@@ -102,9 +102,9 @@ public class UnitSpellTokenEvent : SpellTokenEvent
     }
 
     // Spells.PAS:1185
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         if (_targetUnits.GetCount() != 0)
         {
             MapCoordinate coordinate14 = _targetUnits.GetUnit(0).GetLocation();

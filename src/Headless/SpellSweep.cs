@@ -1114,7 +1114,7 @@ internal static partial class SpellSweep
             {
                 for (int x = 0; x < mapLevel.Width && SelectionActive(map); x++)
                 {
-                    if (!selection.ValidTarget(x, Y: y, L: level))
+                    if (!selection.ValidTarget(x, y: y, mapLevel: level))
                     {
                         continue;
                     }
@@ -1214,15 +1214,15 @@ internal static partial class SpellSweep
         // The attacker is the hero's own seat. Setup takes that seat and the army's relation.
         // A neutral relation leaves the caster out of the battle.
         bool ready = battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(hero.Player),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(hero.Player),
             attackerRelation: casterArmy.IndependentRelation,
             attackerX: casterArmy.Location.X,
             attackerY: casterArmy.Location.Y,
             attackerL: casterArmy.Location.MapLevel,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(enemy.Player),
             defenderRelation: enemyField.GetIndependentRelation(),
-            X: enemy.Location.X,
-            Y: enemy.Location.Y,
+            x: enemy.Location.X,
+            y: enemy.Location.Y,
             L: enemy.Location.MapLevel,
             logActions: true);
         if (!ready)
@@ -1242,11 +1242,11 @@ internal static partial class SpellSweep
             MarkArmy(map, army: enemy, caster: marker);
         }
 
-        battle.InitializeDefaultArmies(army: casterArmy, X: casterArmy.Location.X, Y: casterArmy.Location.Y, L: casterArmy.Location.MapLevel);
+        battle.InitializeDefaultArmies(army: casterArmy, x: casterArmy.Location.X, y: casterArmy.Location.Y, L: casterArmy.Location.MapLevel);
         if (FindCasterUnit(battle, hero: hero) is null && !ArmyEntered(battle, army: casterArmy))
         {
             // The neighbor scan skips an army whose sprite is not on the hex. Add the caster army itself.
-            _ = battle.AddArmy(casterArmy, side: CombatSideIndex.Attacker, X: casterArmy.Location.X, Y: casterArmy.Location.Y, L: casterArmy.Location.MapLevel);
+            _ = battle.AddArmy(casterArmy, side: CombatSideIndex.Attacker, x: casterArmy.Location.X, y: casterArmy.Location.Y, L: casterArmy.Location.MapLevel);
         }
 
         if (FindCasterUnit(battle, hero: hero) is null)
@@ -1812,7 +1812,7 @@ internal static partial class SpellSweep
                 side: (int)CombatSideIndex.Defender,
                 troop: recruit,
                 position: (byte)((party.Position << 4) + slot),
-                combatPlayer: party.PlayerIndex);
+                combatPlayerIndex: party.PlayerIndex);
             battle.CombatData.AddObject(unit);
             if (!unit.Status.Contains(CombatObjectStatuses.Activated))
             {

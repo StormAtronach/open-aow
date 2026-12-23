@@ -143,8 +143,8 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         {
             if (Army.Player != PlayerId.Independent)
             {
-                Player? players = StrategicMap.Current.Players.GetPlayers(Army.Player);
-                query.Value |= players.PlayerRace + 1;
+                Player? player = StrategicMap.Current.Players.GetPlayers(Army.Player);
+                query.Value |= player.PlayerRace + 1;
             }
             else
             {
@@ -210,14 +210,14 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
                 Army.UpdateConcealment();
             }
 
-            bool condition = PlayerIdExtensions.ToOriginal(Army.Player) > 0;
-            if (condition)
+            bool canSee = PlayerIdExtensions.ToOriginal(Army.Player) > 0;
+            if (canSee)
             {
                 int visibilityRange = Army.VisibilityRange();
-                condition = radius <= visibilityRange;
+                canSee = radius <= visibilityRange;
             }
 
-            if (condition)
+            if (canSee)
             {
                 int trueVisionRange = Army.TrueVisionRange();
                 StrategicMap.Current.UpdatePlayerSeen(Army.Player, visit.Field.HexX, visit.Field.HexY, L: visit.Field.HexLevel, sightRadius: radius, radius: trueVisionRange);
@@ -469,8 +469,8 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         if (Army.CanPlace(hexX, hexY, L: hexLevel))
         {
             MapField field = map.GetField(hexX, hexY, hexLevel);
-            EngineObject? army = field.FindOwnedChild(ClassId);
-            return (army is null || EditMode) && base.PlaceHex(map, hexX, hexY, hexLevel);
+            EngineObject? armySprite = field.FindOwnedChild(ClassId);
+            return (armySprite is null || EditMode) && base.PlaceHex(map, hexX, hexY, hexLevel);
         }
         else
         {
@@ -596,36 +596,36 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     // Army.PAS:2770
     public void UpdateUnitGraphicsResource()
     {
-        int i;
+        int unitIndex;
         if (Army.Status.Contains(ArmyStatuses.Concealed))
         {
-            i = 0;
-            while (((Army.ConcealedUnits >>> i) & 1) == 1)
+            unitIndex = 0;
+            while (((Army.ConcealedUnits >>> unitIndex) & 1) == 1)
             {
-                i += 1;
+                unitIndex += 1;
             }
 
-            if (i >= Army.Units.Count)
+            if (unitIndex >= Army.Units.Count)
             {
-                i = 0;
+                unitIndex = 0;
             }
         }
         else
         {
-            i = 0;
+            unitIndex = 0;
         }
 
-        _unitIndex = (byte)i;
-        SetUnitGraphicsResourceIndex(Army.Units.GetUnit(i).UnitGraphicsResourceIndex);
-        _unitYOffset = Army.Units.GetUnit(i).GetMoveTypes().Contains(MoveTypes.Flying) ? -8 : 0;
+        _unitIndex = (byte)unitIndex;
+        SetUnitGraphicsResourceIndex(Army.Units.GetUnit(unitIndex).UnitGraphicsResourceIndex);
+        _unitYOffset = Army.Units.GetUnit(unitIndex).GetMoveTypes().Contains(MoveTypes.Flying) ? -8 : 0;
 
         Assert(UnitGraphicsResource is not null, message: "", file: "Army.PAS", line: 3027);
     }
 
     // Army.PAS:3200
-    public bool PlacePrivate(MapContainer? map, int X, int Y, int L)
+    public bool PlacePrivate(MapContainer? map, int hexX, int hexY, int hexLevel)
     {
-        bool result = base.PlaceHex(map, X, Y, L);
+        bool result = base.PlaceHex(map, hexX, hexY, hexLevel);
         if (result)
         {
             Activate();
@@ -635,16 +635,16 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     }
 
     // Army.PAS:3252
-    public void ShowEnchantments(int X, int Y, in LockedSurface lockedSurface)
+    public void ShowEnchantments(int x, int y, in LockedSurface lockedSurface)
     {
         UnitShowInfo info = default;
         if (Army.Units.Count > _unitIndex)
         {
             info.Overlays = UnitOverlayModes.None;
             info.Animation = UnitAnimation.None;
-            info.Frame = StrategicMap.Current.Frame + ((X + Y + Y) >>> 4);
+            info.Frame = StrategicMap.Current.Frame + ((x + y + y) >>> 4);
             info.Looped = true;
-            _ = Army.Units.GetUnit(_unitIndex).Show(X - 16, Y - 20, lockedSurface, info);
+            _ = Army.Units.GetUnit(_unitIndex).Show(x - 16, y - 20, lockedSurface, info);
         }
     }
 
@@ -661,8 +661,8 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
                 MapField field = level.GetField(walk.X, walk.Y);
                 if (field.FindOwnedChild(ClassId) is null)
                 {
-                    int player = PlayerIdExtensions.ToOriginal(field.GetPlayer());
-                    if (player == -1 || (player == PlayerIdExtensions.ToOriginal(Army.Player) && mode.Contains(ArmyPlaceModes.EnableOwnPlayerLocation)))
+                    int playerNumber = PlayerIdExtensions.ToOriginal(field.GetPlayer());
+                    if (playerNumber == -1 || (playerNumber == PlayerIdExtensions.ToOriginal(Army.Player) && mode.Contains(ArmyPlaceModes.EnableOwnPlayerLocation)))
                     {
                         if (field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(this, visit: visit)) is null)
                         {
@@ -684,30 +684,30 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
 
     private static readonly string s_armyText = "Army";
 
-    private static bool ConnectingHex(int x1, int y1, int x2, int y2)
+    private static bool ConnectingHex(int x, int y, int otherX, int otherY)
     {
-        return x1 == x2
-            ? y1 == y2 + 1 || y1 == y2 - 1
-            : (x1 == x2 - 1 || x1 == x2 + 1) && (!((x1 & 1) != 0) ? y1 == y2 || y1 == y2 + 1 : y1 == y2 || y1 == y2 - 1);
+        return x == otherX
+            ? y == otherY + 1 || y == otherY - 1
+            : (x == otherX - 1 || x == otherX + 1) && (!((x & 1) != 0) ? y == otherY || y == otherY + 1 : y == otherY || y == otherY - 1);
     }
 
-    internal static ArmyCombatMoveTokenEvent CreateArmyCombatMoveTokenEvent(ArmyHexSprite? army, int selection, MovePath path, ArmyMoveModes mode)
+    internal static ArmyCombatMoveTokenEvent CreateArmyCombatMoveTokenEvent(ArmyHexSprite? armySprite, int selection, MovePath path, ArmyMoveModes mode)
         => SetupArmyMoveTokenEvent(
             RefCountedInitialization.Run(
                 () => new ArmyCombatMoveTokenEvent(null),
-                initialize: built => built.Holder = army),
-            army: army,
+                initialize: built => built.Holder = armySprite),
+            armySprite: armySprite,
             selection: selection,
             path: path,
             mode: mode);
 
-    private static T SetupArmyMoveTokenEvent<T>(T move, ArmyHexSprite? army, int selection, MovePath path, ArmyMoveModes mode)
+    private static T SetupArmyMoveTokenEvent<T>(T move, ArmyHexSprite? armySprite, int selection, MovePath path, ArmyMoveModes mode)
         where T : MoveArmyTokenEvent
     {
         bool ready = false;
         _ = RefCountedInitialization.Run(
             move,
-            initialize: () => ready = move.Setup(army, selection: selection, path: path, mode: mode));
+            initialize: () => ready = move.Setup(armySprite, selection: selection, path: path, mode: mode));
         if (ready)
         {
             return move;
@@ -717,7 +717,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         return null;
     }
 
-    internal static MoveArmyTokenEvent? CreateArmyMoveTokenEvent(ArmyHexSprite army, int selection, MovePath path, MoveAction action, ArmyMoveModes mode)
+    internal static MoveArmyTokenEvent? CreateArmyMoveTokenEvent(ArmyHexSprite armySprite, int selection, MovePath path, MoveAction action, ArmyMoveModes mode)
     {
         MoveArmyTokenEvent move;
         switch (action)
@@ -725,42 +725,42 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
             case MoveAction.Normal:
                 move = RefCountedInitialization.Run(
                     () => new ArmyDefaultMoveTokenEvent(null),
-                    initialize: built => built.Holder = army);
+                    initialize: built => built.Holder = armySprite);
                 break;
             case MoveAction.Combine:
                 move = RefCountedInitialization.Run(
                     () => new ArmyCombineMoveTokenEvent(null),
-                    initialize: built => built.Holder = army);
+                    initialize: built => built.Holder = armySprite);
                 break;
             case MoveAction.Attack:
-                return CreateArmyCombatMoveTokenEvent(army, selection: selection, path: path, mode: mode);
+                return CreateArmyCombatMoveTokenEvent(armySprite, selection: selection, path: path, mode: mode);
             case MoveAction.Negotiate:
                 move = RefCountedInitialization.Run(
                     () => new ArmyNegotiateMoveTokenEvent(null),
-                    initialize: built => built.Holder = army);
+                    initialize: built => built.Holder = armySprite);
                 break;
             default:
                 return null;
         }
 
-        return SetupArmyMoveTokenEvent(move, army: army, selection: selection, path: path, mode: mode);
+        return SetupArmyMoveTokenEvent(move, armySprite: armySprite, selection: selection, path: path, mode: mode);
     }
 
-    internal static bool MoveArmy(ArmyHexSprite? army, int selection, MovePath? path, ArmyMoveModes mode, bool force)
+    internal static bool MoveArmy(ArmyHexSprite? armySprite, int selection, MovePath? path, ArmyMoveModes mode, bool force)
     {
         bool moved = false;
-        if (force || !StrategicMap.Current.Players.GetPlayers(army.Army.Player).GetBusy())
+        if (force || !StrategicMap.Current.Players.GetPlayers(armySprite.Army.Player).GetBusy())
         {
             if (path.Count > 1)
             {
-                int position = path.MovePointsToPosition(army.Army.MovePoints(selection));
+                int position = path.MovePointsToPosition(armySprite.Army.MovePoints(selection));
                 MoveAction action;
                 if (position == 0)
                 {
-                    PathStep item = path[position];
-                    PathStep pathItem = path[position];
-                    PathStep item2 = path[position];
-                    action = StrategicMap.Current.MapContainer.GetField(item2.Location.X, pathItem.Location.Y, item.Location.MapLevel).GetMoveAction(army.Army.Player);
+                    PathStep stepForLevel = path[position];
+                    PathStep stepForY = path[position];
+                    PathStep stepForX = path[position];
+                    action = StrategicMap.Current.MapContainer.GetField(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel).GetMoveAction(armySprite.Army.Player);
                 }
                 else
                 {
@@ -769,24 +769,24 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
 
                 // A human attack into fog becomes a plain move. A CPU attack stays an attack. A driven
                 // human keeps the attack, the same action a CPU seat issues.
-                bool condition = action == MoveAction.Attack && !HeadlessHooks.HandSeatToAI(StrategicMap.Current.Players.GetPlayers(army.Army.Player).PlayerType);
-                if (condition)
+                bool isHiddenAttack = action == MoveAction.Attack && !HeadlessHooks.HandSeatToAI(StrategicMap.Current.Players.GetPlayers(armySprite.Army.Player).PlayerType);
+                if (isHiddenAttack)
                 {
-                    PathStep item = path[0];
-                    PathStep pathItem = path[0];
-                    PathStep item2 = path[0];
-                    condition = !StrategicMap.Current.VisibleForPlayer(item2.Location.X, pathItem.Location.Y, item.Location.MapLevel, army.Army.Player);
+                    PathStep stepForLevel = path[0];
+                    PathStep stepForY = path[0];
+                    PathStep stepForX = path[0];
+                    isHiddenAttack = !StrategicMap.Current.VisibleForPlayer(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel, armySprite.Army.Player);
                 }
 
-                if (condition)
+                if (isHiddenAttack)
                 {
                     action = MoveAction.Normal;
                 }
 
-                MoveArmyTokenEvent? move = CreateArmyMoveTokenEvent(army, selection, path, action, mode);
+                MoveArmyTokenEvent? move = CreateArmyMoveTokenEvent(armySprite, selection, path, action, mode);
                 if (move is not null)
                 {
-                    RefCountedInitialization.HandOffAndRelease(move, handOff: () => StrategicMap.Current.TokenManager.GetTokenControl(army.Army.Player).AddEvent(move));
+                    RefCountedInitialization.HandOffAndRelease(move, handOff: () => StrategicMap.Current.TokenManager.GetTokenControl(armySprite.Army.Player).AddEvent(move));
                     moved = true;
                 }
             }
@@ -795,31 +795,31 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         return moved;
     }
 
-    internal static bool MoveArmy(ArmyHexSprite? army, int selection, MovePath? path) => MoveArmy(army, selection, path, mode: ArmyMoveModes.SelectEndLocation, force: false);
+    internal static bool MoveArmy(ArmyHexSprite? armySprite, int selection, MovePath? path) => MoveArmy(armySprite, selection, path, mode: ArmyMoveModes.SelectEndLocation, force: false);
 
-    internal static bool MoveArmyMapCoordinate(ArmyHexSprite army, int selection, int X, int Y, int L, bool force)
+    internal static bool MoveArmyMapCoordinate(ArmyHexSprite armySprite, int selection, int x, int y, int mapLevel, bool force)
     {
         MoveControlSettings settings = RefCountedInitialization.Run(
             () => new MoveControlSettings(null),
             initialize: built =>
             {
-                built.Holder = army;
-                int hexLevel = army.HexLevel;
-                int hexY = army.HexY;
-                built.SetSourcePosition(army.HexX, hexY, hexLevel);
-                built.Player = army.Army.Player;
-                built.ArmyHexSprite = army;
+                built.Holder = armySprite;
+                int hexLevel = armySprite.HexLevel;
+                int hexY = armySprite.HexY;
+                built.SetSourcePosition(armySprite.HexX, hexY, hexLevel);
+                built.Player = armySprite.Army.Player;
+                built.ArmyHexSprite = armySprite;
                 built.Selection = selection;
-                built.SetDestinationPosition(X, Y, L);
+                built.SetDestinationPosition(x, y, mapLevel);
                 _ = built.MovePointTable;
-                MovePointTable movePointTable = army.Army.CreateMovePointTable(selection);
+                MovePointTable movePointTable = armySprite.Army.CreateMovePointTable(selection);
                 built.MovePointTable = movePointTable;
                 StrategicMap.Current.MoveControl.ProcessMove(built);
             });
         bool result = false;
         RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
         {
-            result = settings.Path.Count != 0 && MoveArmy(army, selection, settings.Path, mode: ArmyMoveModes.None, force);
+            result = settings.Path.Count != 0 && MoveArmy(armySprite, selection, settings.Path, mode: ArmyMoveModes.None, force);
         });
 
         return result;

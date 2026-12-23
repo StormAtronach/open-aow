@@ -38,30 +38,30 @@ public static class ImageLibraryMethods
         Rect oldClip = lockedSurface.ClipRectangle;
         int clipRight = area.Left + area.Width > lockedSurface.ClipRectangle.Right ? lockedSurface.ClipRectangle.Right : area.Left + area.Width;
         int clipBottom = area.Top + area.Height > lockedSurface.ClipRectangle.Bottom ? lockedSurface.ClipRectangle.Bottom : area.Top + area.Height;
-        Rect rectangle = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
-        lockedSurface.ClipRectangle = rectangle;
+        Rect areaClip = new(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, clipRight, clipBottom);
+        lockedSurface.ClipRectangle = areaClip;
         if (area.Left + area.Width < oldClip.Right)
         {
-            Rect clipRectangle = lockedSurface.ClipRectangle;
-            clipRectangle.Right = area.Left + area.Width;
-            lockedSurface.ClipRectangle = clipRectangle;
+            Rect narrowClip = lockedSurface.ClipRectangle;
+            narrowClip.Right = area.Left + area.Width;
+            lockedSurface.ClipRectangle = narrowClip;
         }
 
         if (area.Top + area.Height < oldClip.Bottom)
         {
-            Rect clipRectangle2 = lockedSurface.ClipRectangle;
-            clipRectangle2.Bottom = area.Top + area.Height;
-            lockedSurface.ClipRectangle = clipRectangle2;
+            Rect shortClip = lockedSurface.ClipRectangle;
+            shortClip.Bottom = area.Top + area.Height;
+            lockedSurface.ClipRectangle = shortClip;
         }
 
         LibraryImage tile = ImageDraw.Required(library, index: index);
         int tileWidth = tile.Width;
         int tileHeight = tile.Height;
-        for (int j = 0, last = area.Height / tileHeight; j <= last; j++)
+        for (int row = 0, lastRow = area.Height / tileHeight; row <= lastRow; row++)
         {
-            for (int i = 0, lastI = area.Width / tileWidth; i <= lastI; i++)
+            for (int column = 0, lastColumn = area.Width / tileWidth; column <= lastColumn; column++)
             {
-                tile.ShowClipped(area.Left + (tileWidth * i), area.Top + (tileHeight * j), lockedSurface);
+                tile.ShowClipped(area.Left + (tileWidth * column), area.Top + (tileHeight * row), lockedSurface);
             }
         }
 

@@ -32,7 +32,7 @@ public sealed partial class DataSurface : Surface
     }
 
     // GFXE.pas:12396
-    public DataSurface(Surface surface, Rect? R) => CaptureSurface(surface, R);
+    public DataSurface(Surface surface, Rect? rectangle) => CaptureSurface(surface, rectangle);
 
     // GFXE.pas:12402
     public override void Dispose()
@@ -55,10 +55,10 @@ public sealed partial class DataSurface : Surface
     public override GraphicsResult Unlock() => GraphicsResult.Ok;
 
     // GFXE.pas:12446
-    public GraphicsResult CaptureSurface(Surface? surface, Rect? R)
+    public GraphicsResult CaptureSurface(Surface? surface, Rect? rectangle)
     {
         LockedSurface lockedSurface = default;
-        Rect rr = default;
+        Rect wholeRectangle = default;
         GraphicsResult result = surface.Lock(ref lockedSurface);
         if (result.IsSuccess())
         {
@@ -66,23 +66,23 @@ public sealed partial class DataSurface : Surface
             {
                 _bitCount = lockedSurface.BitCount.TruncateToByte();
                 _pixelFormatId = lockedSurface.PixelFormatId;
-                if (R is null)
+                if (rectangle is null)
                 {
-                    rr.Left = 0;
-                    rr.Right = lockedSurface.Width;
-                    rr.Top = 0;
-                    rr.Bottom = lockedSurface.Height;
-                    R = rr;
+                    wholeRectangle.Left = 0;
+                    wholeRectangle.Right = lockedSurface.Width;
+                    wholeRectangle.Top = 0;
+                    wholeRectangle.Bottom = lockedSurface.Height;
+                    rectangle = wholeRectangle;
                 }
 
-                int w = R.Value.Right - R.Value.Left;
-                int h = R.Value.Bottom - R.Value.Top;
-                if (w > 0 && h > 0)
+                int width = rectangle.Value.Right - rectangle.Value.Left;
+                int height = rectangle.Value.Bottom - rectangle.Value.Top;
+                if (width > 0 && height > 0)
                 {
-                    _ = Resize(w, h);
+                    _ = Resize(width, height);
                     SetPalette(lockedSurface.Palette);
-                    X = R.Value.Left;
-                    Y = R.Value.Top;
+                    X = rectangle.Value.Left;
+                    Y = rectangle.Value.Top;
                     Graphics.Blit.BlitRectangle(lockedSurface.View((Y * lockedSurface.Pitch) + ((X * _bitCount) >>> 3)), d: new SurfaceView(Data, start: 0, Pitch), w: (_width * _bitCount) >>> 3, h: _height);
                 }
             }
@@ -125,8 +125,8 @@ public sealed partial class DataSurface : Surface
             // no effect on pixels, so the port's data is the array from its first byte. The 7
             // bytes stay after the last row: the 24-bit pixel readers read 4 bytes at the last
             // pixel, which the original's slack absorbs.
-            int size = (Pitch * _height) + 7;
-            Data = MemorySurfaces.Reallocate(Data, size);
+            int byteCount = (Pitch * _height) + 7;
+            Data = MemorySurfaces.Reallocate(Data, byteCount);
             return GraphicsResult.Ok;
         }
         else

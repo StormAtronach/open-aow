@@ -16,9 +16,9 @@ public class LevelTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
     public new const int ClassId = 135_945;
 
     // GlobalTargetSpells.pas:968
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         PlayDefaultEffects(Location.X, Location.Y, layer: Location.MapLevel);
         LevelTerrain();
         GamePack gamePack = GetEngine().GamePack;

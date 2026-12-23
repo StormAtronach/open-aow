@@ -558,7 +558,7 @@ internal static partial class SpellSweep
                 side: (int)CombatSideIndex.Defender,
                 troop: recruit,
                 position: (byte)((party.Position << 4) + slot),
-                combatPlayer: combatPlayer);
+                combatPlayerIndex: combatPlayer);
             int hits = recruit.GetHits();
             if (hits is > 0 and <= 127 && recruit.GetHitPoints() < hits)
             {

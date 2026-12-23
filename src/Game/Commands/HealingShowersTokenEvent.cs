@@ -26,10 +26,10 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
     private Animation? _animation = null;
 
     // GlobalTargetSpells.pas:2190
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
-        if (value == 0)
+        _ = base.Process(source, executeCount);
+        if (executeCount == 0)
         {
             _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 2);
             StrategicMap strategicMap = GetEngine().StrategicMap;
@@ -52,7 +52,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
             GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         }
 
-        if (value == 50)
+        if (executeCount == 50)
         {
             bool playSound = false;
             _ = GetEngine().StrategicMap.ChangeTerrain(null, Location.X, Location.Y, L: Location.MapLevel, radius: 1, changeTerrainProc: ChangeTerrain, terrainChangedProc: null);
@@ -130,7 +130,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                 _ = GetEngine().GamePack.AbilityControl[AbilityId.Healing].SfxLibrary.Play(0);
             }
         }
-        if (value == 80)
+        if (executeCount == 80)
         {
             _animation?.Dispose();
             return false;

@@ -129,18 +129,18 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     // ImageLib.pas:1376
     public void Remove(LibraryImage image)
     {
-        int i = Count;
-        while (i >= 0 && image != Images[i])
+        int index = Count;
+        while (index >= 0 && image != Images[index])
         {
-            i -= 1;
+            index -= 1;
         }
 
-        if (i >= 0)
+        if (index >= 0)
         {
             Count -= 1;
-            if (i < Count)
+            if (index < Count)
             {
-                MoveElements(Images, sourceIndex: i + 1, destination: Images, destinationIndex: i, count: Count - i);
+                MoveElements(Images, sourceIndex: index + 1, destination: Images, destinationIndex: index, count: Count - index);
             }
 
             UpdateDimensions();
@@ -232,7 +232,7 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     }
 
     // ImageLib.pas:1458
-    public override void SetReloadingEnabled(bool value)
+    public override void SetReloadingEnabled(bool isEnabled)
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
@@ -255,89 +255,89 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     public override GraphicsResult RemapToPixelFormat(PixelFormat pixelFormatId)
     {
         GraphicsResult result = GraphicsResult.Ok;
-        int i = Count;
-        while (i != 0 && result == GraphicsResult.Ok)
+        int index = Count;
+        while (index != 0 && result == GraphicsResult.Ok)
         {
-            i -= 1;
-            result = Images[i].RemapToPixelFormat(pixelFormatId);
+            index -= 1;
+            result = Images[index].RemapToPixelFormat(pixelFormatId);
         }
 
         return result;
     }
 
     // ImageLib.pas:1486
-    public override void Show(int X, int Y, in LockedSurface lockedSurface)
+    public override void Show(int x, int y, in LockedSurface lockedSurface)
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            ImageDraw.RequiredChild(Images[i], index: i).Show(X, Y, lockedSurface);
+            ImageDraw.RequiredChild(Images[i], index: i).Show(x, y, lockedSurface);
         }
     }
 
     // ImageLib.pas:1493
-    public override void ShowOpaque(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowOpaque(int x, int y, in LockedSurface lockedSurface)
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            ImageDraw.RequiredChild(Images[i], index: i).ShowOpaque(X, Y, lockedSurface);
+            ImageDraw.RequiredChild(Images[i], index: i).ShowOpaque(x, y, lockedSurface);
         }
     }
 
     // ImageLib.pas:1500
-    public override void ShowTransparent(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowTransparent(int x, int y, in LockedSurface lockedSurface)
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            ImageDraw.RequiredChild(Images[i], index: i).ShowTransparent(X, Y, lockedSurface);
+            ImageDraw.RequiredChild(Images[i], index: i).ShowTransparent(x, y, lockedSurface);
         }
     }
 
     // ImageLib.pas:1507
-    public override void ShowBlended(int X, int Y, in LockedSurface lockedSurface, BlendTable table)
+    public override void ShowBlended(int x, int y, in LockedSurface lockedSurface, BlendTable table)
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            ImageDraw.RequiredChild(Images[i], index: i).ShowBlended(X, Y, lockedSurface, table);
+            ImageDraw.RequiredChild(Images[i], index: i).ShowBlended(x, y, lockedSurface, table);
         }
     }
 
     // ImageLib.pas:1514
-    public override void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color bkColor)
+    public override void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color backgroundColor)
         /* TODO: Implement Windows.WindowFromDC in the platform or editor service. */
         => throw new NotImplementedException();
 
     // ImageLib.pas:1550
-    public override void Show(int X, int Y, in LockedSurface lockedSurface, in ShowInfo showInfo)
+    public override void Show(int x, int y, in LockedSurface lockedSurface, in ShowInfo showInfo)
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            ImageDraw.RequiredChild(Images[i], index: i).Show(X, Y, lockedSurface, showInfo);
+            ImageDraw.RequiredChild(Images[i], index: i).Show(x, y, lockedSurface, showInfo);
         }
     }
 
     // ImageLib.pas:1557
     public override bool SupportShowMode(ShowMode showMode, PixelFormat pixelFormatId)
     {
-        int i = Count;
+        int index = Count;
         bool result = true;
-        while (result && i != 0)
+        while (result && index != 0)
         {
-            i -= 1;
-            result = Images[i].SupportShowMode(showMode, pixelFormatId);
+            index -= 1;
+            result = Images[index].SupportShowMode(showMode, pixelFormatId);
         }
 
         return result;
     }
 
     // ImageLib.pas:1570
-    public override void SetLoadMode(LoadMode value)
+    public override void SetLoadMode(LoadMode loadMode)
     {
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            Images[i].SetLoadMode(value);
+            Images[i].SetLoadMode(loadMode);
         }
 
-        SetLoadModeWithoutOverrides(value);
+        SetLoadModeWithoutOverrides(loadMode);
     }
 
     // ImageLib.pas:1578

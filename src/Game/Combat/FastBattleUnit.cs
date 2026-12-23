@@ -43,7 +43,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
             damageValue = 0;
             AbilityTypeList abilities = GetEngine().GamePack.AbilityControl.AbilitiesByType[(int)AbilityType.Combat];
             AbilityDamageValues values = default;
-            int value;
+            int abilityValue;
             Ability? ability;
             for (int i = abilities.Count - 1; i >= 0; i--)
             {
@@ -53,15 +53,15 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     ability.FastBattleGetDamageValues(this, defender: target, wallSituation: WallSituation.None, damageValues: ref values);
                     if (values.SourceDamage > 0)
                     {
-                        value = values.SourceDamage * values.SourceDamage / (values.TargetDamage + values.SourceDamage);
-                        if (value <= 0)
+                        abilityValue = values.SourceDamage * values.SourceDamage / (values.TargetDamage + values.SourceDamage);
+                        if (abilityValue <= 0)
                         {
-                            value = 1;
+                            abilityValue = 1;
                         }
 
-                        if (value > combatValue)
+                        if (abilityValue > combatValue)
                         {
-                            combatValue = value;
+                            combatValue = abilityValue;
                         }
 
                         if (values.SourceDamage > damageValue)
@@ -78,15 +78,15 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 ability.TacticalBattleGetDamageValues(this, defender: target, damageValues: ref values);
                 if (values.SourceDamage > 0)
                 {
-                    value = values.SourceDamage * values.SourceDamage / (values.TargetDamage + values.SourceDamage);
-                    if (value <= 0)
+                    abilityValue = values.SourceDamage * values.SourceDamage / (values.TargetDamage + values.SourceDamage);
+                    if (abilityValue <= 0)
                     {
-                        value = 1;
+                        abilityValue = 1;
                     }
 
-                    if (value > combatValue)
+                    if (abilityValue > combatValue)
                     {
-                        combatValue = value;
+                        combatValue = abilityValue;
                     }
 
                     if (values.SourceDamage > damageValue)
@@ -108,7 +108,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     {
         AbilityDamageValues values = default;
         Troop? troop = Troop;
-        int best = 0;
+        int bestValue = 0;
         WallSituation wall = Combat.CombatData.Players.GetPlayers(CombatPlayer).SideIndex == 1 ? WallSituation.Source : WallSituation.Target;
 
         AbilityTypeList abilities = GetEngine().GamePack.AbilityControl.AbilitiesByType[(int)AbilityType.Combat];
@@ -120,21 +120,21 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 ability.FastBattleGetDamageValues(this, defender: target, wallSituation: wall, damageValues: ref values);
                 if (values.SourceDamage > 0)
                 {
-                    int value = values.SourceDamage * values.SourceDamage / (values.TargetDamage + values.SourceDamage);
-                    if (value <= 0)
+                    int abilityValue = values.SourceDamage * values.SourceDamage / (values.TargetDamage + values.SourceDamage);
+                    if (abilityValue <= 0)
                     {
-                        value = 1;
+                        abilityValue = 1;
                     }
 
-                    if (value > best)
+                    if (abilityValue > bestValue)
                     {
-                        best = value;
+                        bestValue = abilityValue;
                     }
                 }
             }
         }
 
-        return best;
+        return bestValue;
     }
 
     // AIGroup.pas:6946
@@ -144,21 +144,21 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
         {
             try
             {
-                int i;
+                int index;
                 int combatValue;
                 CombatObject target;
                 int count;
                 if (Combat.CombatData.WallType == 0 || Combat.CombatData.WallBreached)
                 {
                     TargetPriority = 0;
-                    count = TargetedBy.Count(static entry => entry.CombatValue == 0);
-                    i = Targets.Count - 1;
-                    for (; i >= 0; i -= 1)
+                    count = TargetedBy.Count(static attacker => attacker.CombatValue == 0);
+                    index = Targets.Count - 1;
+                    for (; index >= 0; index -= 1)
                     {
-                        combatValue = Targets[i].CombatValue;
+                        combatValue = Targets[index].CombatValue;
                         if (combatValue != 0)
                         {
-                            target = Targets[i].Target;
+                            target = Targets[index].Target;
                             combatValue = Round((double)(combatValue * combatValue) / target.IncomingCombatValue);
                             TargetPriority += combatValue;
                         }
@@ -168,21 +168,21 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     if (GateSwitches.EmulateOriginalBugs)
                     {
                         // deviations.md section 92. The original stores normalized priority in the strength cache.
-                        i = TargetedBy.Count;
-                        TargetStrength = i != 0 ? TargetPriority / i : 0;
+                        index = TargetedBy.Count;
+                        TargetStrength = index != 0 ? TargetPriority / index : 0;
                     }
                 }
                 else
                 {
                     TargetPriority = 0;
-                    count = TargetedBy.Count(static entry => entry.WallCombatValue == 0);
-                    i = Targets.Count - 1;
-                    for (; i >= 0; i -= 1)
+                    count = TargetedBy.Count(static attacker => attacker.WallCombatValue == 0);
+                    index = Targets.Count - 1;
+                    for (; index >= 0; index -= 1)
                     {
-                        combatValue = Targets[i].WallCombatValue;
+                        combatValue = Targets[index].WallCombatValue;
                         if (combatValue != 0)
                         {
-                            target = Targets[i].Target;
+                            target = Targets[index].Target;
                             combatValue = Round((double)(combatValue * combatValue) / target.IncomingCombatValue);
                             TargetPriority += combatValue;
                         }
@@ -192,8 +192,8 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     if (GateSwitches.EmulateOriginalBugs)
                     {
                         // deviations.md section 92. The original stores normalized priority in the strength cache.
-                        i = TargetedBy.Count;
-                        TargetStrength = i != 0 ? TargetPriority / i : 0;
+                        index = TargetedBy.Count;
+                        TargetStrength = index != 0 ? TargetPriority / index : 0;
                     }
                 }
 
@@ -211,9 +211,9 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     }
 
     // AIGroup.pas:6850
-    public override void SetCombatPlayer(byte player)
+    public override void SetCombatPlayer(byte combatPlayerIndex)
     {
-        base.SetCombatPlayer(player);
+        base.SetCombatPlayer(combatPlayerIndex);
         UpdateWallSiegeObjectRegistration();
     }
 
@@ -264,11 +264,11 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
         CombatSideIndex side = Side;
         FastBattleCommandList fastBattleCommandList = new(this, combat, side: combat.Sides[(int)side]);
         Troop? troop = Troop;
-        for (int i = troop.GetAbilityCount() - 1; i >= 0; i--)
+        for (int abilityIndex = troop.GetAbilityCount() - 1; abilityIndex >= 0; abilityIndex--)
         {
-            if (troop.GetAbilityEnabled(AbilityId.FromInt32(i)))
+            if (troop.GetAbilityEnabled(AbilityId.FromInt32(abilityIndex)))
             {
-                Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
+                Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(abilityIndex)];
                 ability.FastBattlePrefetchCombatCommands(fastBattleCommandList);
             }
         }
@@ -281,11 +281,11 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 {
                     State |= FastBattleUnitStates.OutsideWall;
                     troop = Troop;
-                    for (int i = troop.GetAbilityCount() - 1; i >= 0; i--)
+                    for (int abilityIndex = troop.GetAbilityCount() - 1; abilityIndex >= 0; abilityIndex--)
                     {
-                        if (troop.GetAbilityEnabled(AbilityId.FromInt32(i)))
+                        if (troop.GetAbilityEnabled(AbilityId.FromInt32(abilityIndex)))
                         {
-                            Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
+                            Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(abilityIndex)];
                             ability.FastBattlePrefetchCombatCommands(fastBattleCommandList);
                         }
                     }
@@ -299,9 +299,9 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
         {
             for (int i = fastBattleCommandList.GetCount() - 1; i >= 0; i--)
             {
-                FastBattleCommand? commands = fastBattleCommandList[i];
+                FastBattleCommand? command = fastBattleCommandList[i];
                 int hitPoints = HitPoints;
-                if (commands.TargetDamageValue >= hitPoints * 75)
+                if (command.TargetDamageValue >= hitPoints * 75)
                 {
                     fastBattleCommandList.Delete(i);
                 }
@@ -314,9 +314,9 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
             fastBattleCommandList.Sort();
             if (fastBattleCommandList[0].MoveCost <= moveCost)
             {
-                FastBattleCommand? commands = fastBattleCommandList[0];
-                FastBattleCommand? commandsCommands = fastBattleCommandList[0];
-                executed = GetEngine().GamePack.AbilityControl[commandsCommands.AbilityId].FastBattleExecuteCombatCommand(this, command: commands);
+                FastBattleCommand? command = fastBattleCommandList[0];
+                FastBattleCommand? bestCommand = fastBattleCommandList[0];
+                executed = GetEngine().GamePack.AbilityControl[bestCommand.AbilityId].FastBattleExecuteCombatCommand(this, command: command);
                 if (fastBattleCommandList[0].AbilityId == AbilityId.SpellCasting)
                 {
                     UpdateWallSiegeObjectRegistration();
@@ -376,37 +376,37 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     public override bool FastBattleWallInBetween(int target) => !State.Contains(FastBattleUnitStates.OutsideWall) && Combat.GetWallInBetween(Position, target);
 
     // AIGroup.pas:6830
-    public override void Show(int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override void Show(int frame, int direction, int x, int y, in LockedSurface surface)
     {
         if (State.Contains(FastBattleUnitStates.OutsideWall))
         {
-            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(X + 10, Y, lockedSurface: surface);
+            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(x + 10, y, lockedSurface: surface);
         }
 
-        base.Show(frame, direction, X, Y, surface);
+        base.Show(frame, direction, x, y, surface);
     }
 
     // AIGroup.pas:6836
-    public override int ShowAttackAnimation(int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override int ShowAttackAnimation(int frame, int direction, int x, int y, in LockedSurface surface)
     {
         if (direction != 6 && State.Contains(FastBattleUnitStates.OutsideWall))
         {
-            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(X + 10, Y, lockedSurface: surface);
+            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(x + 10, y, lockedSurface: surface);
         }
 
-        return base.ShowAttackAnimation(frame, direction, X, Y, surface);
+        return base.ShowAttackAnimation(frame, direction, x, y, surface);
     }
 
     // AIGroup.pas:6843
-    public override int ShowHitAnimation(int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override int ShowHitAnimation(int frame, int direction, int x, int y, in LockedSurface surface)
     {
         if (State.Contains(FastBattleUnitStates.OutsideWall))
         {
-            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(X + 10, Y, lockedSurface: surface);
+            ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 21).Show(x + 10, y, lockedSurface: surface);
         }
 
         // { The original uses the attack animation for this hit-animation override. }
-        return base.ShowAttackAnimation(frame, direction, X, Y, surface);
+        return base.ShowAttackAnimation(frame, direction, x, y, surface);
     }
 
     // AIGroup.pas:7023

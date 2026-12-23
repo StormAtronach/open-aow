@@ -43,7 +43,7 @@ public readonly struct AIGroupCollection : IReadOnlyList<AIGroup>
     public AIGroup? GetGroups(int index) => index >= 0 && index < Count ? this[index] : null;
 
     // AIGroup.pas:533
-    public int IndexOfId(int id) => this.FindLastIndex(item => id == item.GroupId);
+    public int IndexOfId(int id) => this.FindLastIndex(group => id == group.GroupId);
 
     // AIGroup.pas:544
     public AIGroup? FindId(int id)
@@ -55,15 +55,15 @@ public readonly struct AIGroupCollection : IReadOnlyList<AIGroup>
     // AIGroup.pas:559
     public void SortOnProcessPriority() => Holder.SortChildren<AIGroup>(CompareProcessPriority);
 
-    private static int CompareProcessPriority(AIGroup item1, AIGroup item2)
+    private static int CompareProcessPriority(AIGroup firstGroup, AIGroup secondGroup)
     {
-        int number = item2.GetProcessPriority() - item1.GetProcessPriority();
-        if (number == 0)
+        int comparison = secondGroup.GetProcessPriority() - firstGroup.GetProcessPriority();
+        if (comparison == 0)
         {
-            number = item2.GroupId - item1.GroupId;
+            comparison = secondGroup.GroupId - firstGroup.GroupId;
         }
 
-        return number;
+        return comparison;
     }
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).

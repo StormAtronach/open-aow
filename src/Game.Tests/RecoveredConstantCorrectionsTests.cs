@@ -64,9 +64,9 @@ public sealed class RecoveredConstantCorrectionsTests
     {
         internal List<(int X, int Y)> Draws { get; } = [];
 
-        public override void Show(int X, int Y, in LockedSurface lockedSurface) => Draws.Add((X, Y));
+        public override void Show(int x, int y, in LockedSurface lockedSurface) => Draws.Add((x, y));
 
-        public override void Show(int X, int Y, in LockedSurface lockedSurface, in ShowInfo showInfo) => Draws.Add((X, Y));
+        public override void Show(int x, int y, in LockedSurface lockedSurface, in ShowInfo showInfo) => Draws.Add((x, y));
     }
 
     private sealed class ProbeDefender(CustomNode? owner, DamageTypes immunities, DamageTypes protections) : Troop(owner)

@@ -33,9 +33,9 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
     }
 
     // SummonSpells.pas:182
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         bool done = false;
         MapCoordinate coordinate11 = source.GetLocation();
         int x = coordinate11.X;

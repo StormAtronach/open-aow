@@ -22,24 +22,24 @@ public class AIMoveExecutorUnitList(CustomNode? owner) : OwningNode(owner), IChi
     public AIMoveExecutorUnit GetUnits(int index) => this[index];
 
     // AIGroup.pas:4333
-    public int IndexOfUnitId(int id) => this.FindLastIndex(item => item.UnitId == id);
+    public int IndexOfUnitId(int id) => this.FindLastIndex(unit => unit.UnitId == id);
 
     // AIGroup.pas:4344
-    public int IndexOfUnit(Troop? troop) => this.FindLastIndex(item => item.Troop == troop);
+    public int IndexOfUnit(Troop? troop) => this.FindLastIndex(unit => unit.Troop == troop);
 
     // AIGroup.pas:4355
-    public int FindStatusUnit(AIMoveExecutorUnitStatus status) => this.FindLastIndex(item => item.Status == status);
+    public int FindStatusUnit(AIMoveExecutorUnitStatus status) => this.FindLastIndex(unit => unit.Status == status);
 
     // AIGroup.pas:4366
     public int ValidateSelection(int selection)
     {
-        int n = Count;
-        if (n > 8)
+        int unitCount = Count;
+        if (unitCount > 8)
         {
-            n = 8;
+            unitCount = 8;
         }
 
-        return selection & AbilityRules.ArmySelectionMasks[n];
+        return selection & AbilityRules.ArmySelectionMasks[unitCount];
     }
 
     // AIGroup.pas:4375

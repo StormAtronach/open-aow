@@ -515,9 +515,9 @@ public sealed class CombatActionFactoryReleaseTests
 
     private sealed class TurnThrows(CustomNode? owner) : CombatObject(owner)
     {
-        public override void NewTurn(byte combatPlayer)
+        public override void NewTurn(byte combatPlayerIndex)
         {
-            _ = combatPlayer;
+            _ = combatPlayerIndex;
             throw new InvalidOperationException("turn");
         }
 

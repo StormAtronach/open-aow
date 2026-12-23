@@ -101,13 +101,13 @@ public sealed partial class CombatData : EngineObject
     // Combat2.pas:253
     public CombatObject? FindId(int id)
     {
-        int i = CombatObjects.Count;
-        while (i != 0)
+        int index = CombatObjects.Count;
+        while (index != 0)
         {
-            i -= 1;
-            if (CombatObjects.GetChild<CombatObject>(i).Id == id)
+            index -= 1;
+            if (CombatObjects.GetChild<CombatObject>(index).Id == id)
             {
-                return CombatObjects.GetChild<CombatObject>(i);
+                return CombatObjects.GetChild<CombatObject>(index);
             }
         }
 
@@ -121,13 +121,13 @@ public sealed partial class CombatData : EngineObject
     public CombatObject? FindPosition(byte position)
     {
         CombatObject? result = null;
-        int i = CombatObjects.Count;
-        while (i != 0 && result is null)
+        int index = CombatObjects.Count;
+        while (index != 0 && result is null)
         {
-            i -= 1;
-            if (position == CombatObjects.GetChild<CombatObject>(i).Position)
+            index -= 1;
+            if (position == CombatObjects.GetChild<CombatObject>(index).Position)
             {
-                result = CombatObjects.GetChild<CombatObject>(i);
+                result = CombatObjects.GetChild<CombatObject>(index);
             }
         }
 

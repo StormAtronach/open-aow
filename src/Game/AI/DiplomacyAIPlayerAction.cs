@@ -48,8 +48,8 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
                 _nextPlayer = PlayerId.FromOriginal((sbyte)(PlayerIdExtensions.ToOriginal(_nextPlayer) + 1));
                 while (true)
                 {
-                    int fPlayersCount = strategicMap.Players.Count;
-                    if (!(PlayerIdExtensions.ToOriginal(_nextPlayer) < fPlayersCount && (Control.Player.GetFirstDaySeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(_nextPlayer))) == -1 || Control.Player.PlayerIndex == _nextPlayer)))
+                    int playerCount = strategicMap.Players.Count;
+                    if (!(PlayerIdExtensions.ToOriginal(_nextPlayer) < playerCount && (Control.Player.GetFirstDaySeen(PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(_nextPlayer))) == -1 || Control.Player.PlayerIndex == _nextPlayer)))
                     {
                         break;
                     }
@@ -76,10 +76,10 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
     // Diplomacy.pas:1552
     public DiplomaticAction? CreateDA(DiplomaticProposal action, PlayerId? target, int other, int minDays)
     {
-        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex);
-        DiplomaticAction last = GetEngine().StrategicMap.Players.GetPlayers(player).DiplomaticActions.FindLastAction(action.ToFields().Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(player), target, other);
-        return last is null || GetEngine().StrategicMap.Day - last.Day >= minDays
-            ? GetEngine().StrategicMap.Players.GetPlayers(player).CreateDiplomaticAction(action, target, other: PlayerId.FromOriginal(other))
+        sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex);
+        DiplomaticAction lastAction = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).DiplomaticActions.FindLastAction(action.ToFields().Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber), target, other);
+        return lastAction is null || GetEngine().StrategicMap.Day - lastAction.Day >= minDays
+            ? GetEngine().StrategicMap.Players.GetPlayers(playerNumber).CreateDiplomaticAction(action, target, other: PlayerId.FromOriginal(other))
             : null;
     }
 
@@ -202,7 +202,7 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
 
                     if (candidates.Count != 0)
                     {
-                        candidates.SortDelphiDescending(key: entry => entry.Score);
+                        candidates.SortDelphiDescending(key: peaceCandidate => peaceCandidate.Score);
                         if (candidates[0].PlayerIndex == PlayerIdExtensions.ToOriginal(player))
                         {
                             action = CreateDA(new OfferPeace(), target: PlayerId.FromOriginal(candidates[0].PlayerIndex.TruncateToSByte()), other: -1, minDays: -1);
@@ -232,30 +232,30 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
         List<byte> idealPeace = [];
         List<byte> idealWar = [];
         Control.ListIdealPeaceWarPlayers(idealPeace, war: idealWar);
-        int player = PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex);
-        Player? players = GetEngine().StrategicMap.Players.GetPlayers(player);
-        string s = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[players.PlayerRace]);
-        string name = GetEngine().StrategicMap.Players.GetPlayers(player).GetName();
-        s = $"{s}/{name}";
-        GetEngine().OutputDebugMessage(DebugChannel.AI, S: $"DIPLOMACY ({s})");
+        int ownPlayerNumber = PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex);
+        Player? ownPlayer = GetEngine().StrategicMap.Players.GetPlayers(ownPlayerNumber);
+        string playerText = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[ownPlayer.PlayerRace]);
+        string name = GetEngine().StrategicMap.Players.GetPlayers(ownPlayerNumber).GetName();
+        playerText = $"{playerText}/{name}";
+        GetEngine().OutputDebugMessage(DebugChannel.AI, S: $"DIPLOMACY ({playerText})");
         GetEngine().OutputDebugMessage(DebugChannel.AI, S: "IDEAL PEACE PLAYERS");
         for (int i = 0, last = idealPeace.Count - 1; i <= last; i++)
         {
-            int item = idealPeace[i];
-            Player? fPlayersPlayers = GetEngine().StrategicMap.Players.GetPlayers(item);
-            s = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[fPlayersPlayers.PlayerRace]);
+            int playerNumber = idealPeace[i];
+            Player? otherPlayer = GetEngine().StrategicMap.Players.GetPlayers(playerNumber);
+            playerText = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[otherPlayer.PlayerRace]);
             int idealPeaceItem = idealPeace[i];
-            string name2 = GetEngine().StrategicMap.Players.GetPlayers(idealPeaceItem).GetName();
-            s = $"{s}/{name2}";
-            GetEngine().OutputDebugMessage(DebugChannel.AI, s);
+            string otherName = GetEngine().StrategicMap.Players.GetPlayers(idealPeaceItem).GetName();
+            playerText = $"{playerText}/{otherName}";
+            GetEngine().OutputDebugMessage(DebugChannel.AI, S: playerText);
         }
 
         GetEngine().OutputDebugMessage(DebugChannel.AI, S: "IDEAL WAR PLAYERS");
         for (int i = 0, last = idealWar.Count - 1; i <= last; i++)
         {
-            int item = idealWar[i];
-            string name2 = GetEngine().StrategicMap.Players.GetPlayers(item).GetName();
-            GetEngine().OutputDebugMessage(DebugChannel.AI, S: name2);
+            int playerNumber = idealWar[i];
+            string otherName = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).GetName();
+            GetEngine().OutputDebugMessage(DebugChannel.AI, S: otherName);
         }
     }
 

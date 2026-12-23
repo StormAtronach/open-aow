@@ -156,7 +156,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             PathStep item = Path[last];
             PathStep fPathItem = Path[last];
             PathStep item2 = Path[last];
-            _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, item2.Location.X, fPathItem.Location.Y, L: item.Location.MapLevel);
+            _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, item2.Location.X, fPathItem.Location.Y, hexLevel: item.Location.MapLevel);
             ArmyHexSprite.Army.ResetDestinationPosition();
             if (ArmyHexSprite.GetSelected())
             {

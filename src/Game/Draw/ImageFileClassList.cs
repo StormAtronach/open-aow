@@ -13,19 +13,19 @@ public sealed class ImageFileClassList : DelphiList<ImageFileClass>
     internal ImageFileClass? GetClasses(int index) => this[index];
 
     // GFXE.pas:949
-    public ImageFileClass? FindClass(string ext)
+    public ImageFileClass? FindClass(string extension)
     {
-        int i = 0;
-        if (!IsEmpty(ext) && ext[0] == 46)
+        int index = 0;
+        if (!IsEmpty(extension) && extension[0] == 46)
         {
-            ext = Copy(ext, index: 2, count: ext.Length - 1);
+            extension = Copy(extension, index: 2, count: extension.Length - 1);
         }
 
-        while (i != Count && CompareText(List[i].Extension, ext) != 0)
+        while (index != Count && CompareText(List[index].Extension, extension) != 0)
         {
-            i += 1;
+            index += 1;
         }
 
-        return i != Count ? List[i] : null;
+        return index != Count ? List[index] : null;
     }
 }

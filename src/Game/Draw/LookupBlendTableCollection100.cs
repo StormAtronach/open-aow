@@ -27,34 +27,34 @@ public sealed class LookupBlendTableCollection100 : IDisposable
     }
 
     // GFXE.pas:9698
-    public bool GenerateLookupTables(int bits, Action<BlendTable?, float> proc, int count)
+    public bool GenerateLookupTables(int bits, Action<BlendTable?, float> generateTable, int count)
     {
         Clear();
         if (bits == 5 && count > 0)
         {
-            for (int i = 0; i <= count - 1; i++)
+            for (int tableIndex = 0; tableIndex <= count - 1; tableIndex++)
             {
-                BlendTable? t = bits switch
+                BlendTable? table = bits switch
                 {
                     5 => new BlendTable5Bit(),
                     _ => null,
                 };
-                float v = count != 1 ? (float)((double)i / (count - 1)) : (float)0.5;
+                float weight = count != 1 ? (float)((double)tableIndex / (count - 1)) : (float)0.5;
 
-                proc(t, v);
-                Tables.Add(t);
+                generateTable(table, weight);
+                Tables.Add(table);
             }
 
-            for (int i = 0; i <= 100; i++)
+            for (int percentage = 0; percentage <= 100; percentage++)
             {
-                int j = i * count / 100;
-                if (j == count)
+                int tableIndex = percentage * count / 100;
+                if (tableIndex == count)
                 {
-                    j = count - 1;
+                    tableIndex = count - 1;
                 }
 
-                BlendTable blendTable = Tables.Tables[j];
-                Lookup[i] = blendTable;
+                BlendTable blendTable = Tables.Tables[tableIndex];
+                Lookup[percentage] = blendTable;
             }
 
             return true;

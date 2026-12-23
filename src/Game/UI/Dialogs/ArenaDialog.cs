@@ -178,7 +178,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
             y = 16;
         }
 
-        LockedSurface mapSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, r);
+        LockedSurface mapSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, region: r);
         int hexLevel = _event.Arena.HexLevel;
         _ = UI.Engine.StrategicMap.SetViewPort(x, y, mapLevel: hexLevel, r.Right - r.Left, r.Bottom - r.Top);
         UI.Engine.StrategicMap.UpdateStaticScene();

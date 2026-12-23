@@ -195,18 +195,18 @@ public sealed partial class AIExecutor(CustomNode owner) : EngineObject(owner)
                         {
                             ProcessCycles += 1;
                             bool done = false;
-                            int i = 0;
-                            while (!done && ProcessTimeLeft > 0 && Status.Contains(AIExecutorStatuses.Enabled) && i < _players.Count)
+                            int unfinishedPlayerCount = 0;
+                            while (!done && ProcessTimeLeft > 0 && Status.Contains(AIExecutorStatuses.Enabled) && unfinishedPlayerCount < _players.Count)
                             {
                                 done = GetEngine().StrategicMap.Players.GetPlayers(Player).AIControl.Process(this, _tokenControlDone);
                                 if (done)
                                 {
                                     _playerProcessCycles += 1;
-                                    i = 0;
+                                    unfinishedPlayerCount = 0;
                                 }
                                 else
                                 {
-                                    i += 1;
+                                    unfinishedPlayerCount += 1;
                                 }
 
                                 _tokenControlDone = false;
@@ -235,16 +235,16 @@ public sealed partial class AIExecutor(CustomNode owner) : EngineObject(owner)
                                             index = 0;
                                         }
 
-                                        byte nextPlayer = GateSwitches.EmulateOriginalBugs
+                                        byte nextPlayerNumber = GateSwitches.EmulateOriginalBugs
                                             ? _players.ItemOrDefault(index, defaultValue: (byte)0)
                                             : _players[index];
-                                        Player = PlayerId.FromOriginal((sbyte)nextPlayer);
+                                        Player = PlayerId.FromOriginal((sbyte)nextPlayerNumber);
                                     }
                                 }
                             }
 
                             _tokenCycle += 1;
-                            if (i >= _players.Count || _tokenCycle >= _tokenCycles)
+                            if (unfinishedPlayerCount >= _players.Count || _tokenCycle >= _tokenCycles)
                             {
                                 TokenCyclesCaptured();
                             }

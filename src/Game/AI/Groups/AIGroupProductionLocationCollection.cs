@@ -55,7 +55,7 @@ public readonly struct AIGroupProductionLocationCollection : IReadOnlyList<AIGro
         return index != -1 ? this[index] : null;
     }
 
-    private static int CompareMovePoints(AIGroupProductionLocation item1, AIGroupProductionLocation item2) => item2.MovePoints - item1.MovePoints;
+    private static int CompareMovePoints(AIGroupProductionLocation firstLocation, AIGroupProductionLocation secondLocation) => secondLocation.MovePoints - firstLocation.MovePoints;
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
     public override bool Equals(object? obj)

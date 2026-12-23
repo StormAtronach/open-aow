@@ -29,11 +29,11 @@ public sealed class SpellBookResearchIconTests
 
         public override byte ClassVersion() => 3;
 
-        public override void Show(int X, int Y, in LockedSurface lockedSurface)
+        public override void Show(int x, int y, in LockedSurface lockedSurface)
         {
             DrawCount++;
-            LastX = X;
-            LastY = Y;
+            LastX = x;
+            LastY = y;
         }
     }
 

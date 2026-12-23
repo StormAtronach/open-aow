@@ -118,18 +118,18 @@ internal static class ImageDraw
         bool namesCaller = child || library is null;
         string name = KeyName(library, child: child);
         string? keyCaller = namesCaller ? Caller() : null;
-        bool first = !AlreadySeen(name, index: index, caller: keyCaller);
+        bool isFirst = !AlreadySeen(name, index: index, caller: keyCaller);
         Action<ImageMiss>? sink = Sink;
-        if (!first && sink is null && !needMessage)
+        if (!isFirst && sink is null && !needMessage)
         {
             return "";
         }
 
         string caller = keyCaller ?? Caller();
         string libraryName = LibraryLabel(library, child: child);
-        bool missingLibrary = library is null && !child;
-        string message = Message(caller, libraryName, index, missingLibrary: missingLibrary);
-        if (first)
+        bool isLibraryMissing = library is null && !child;
+        string message = Message(caller, libraryName, index, missingLibrary: isLibraryMissing);
+        if (isFirst)
         {
             HostLog.Warning(RtlHost.Logger, text: message);
         }

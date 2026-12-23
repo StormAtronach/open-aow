@@ -49,9 +49,9 @@ public class DisjunctionTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
     }
 
     // GlobalSpells.pas:772
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         int index = strategicMap.GlobalMagicControl.IndexOfId(EnchantmentId);
         GlobalEnchantment enchantment = strategicMap.GlobalMagicControl.Enchantments.GetEnchantments(index);

@@ -29,8 +29,8 @@ public class GroupControlLoopAIPlayerAction(CustomNode owner) : AIPlayerAction(o
         Player player = Control.Player;
         for (int i = player.AIGroups.Count - 1; i >= 0; i--)
         {
-            AIGroup groups = player.AIGroups.GetGroups(i);
-            player.AIGroups.GetGroups(i).Status = groups.Status & ~AIGroupStatuses.Done;
+            AIGroup group = player.AIGroups.GetGroups(i);
+            player.AIGroups.GetGroups(i).Status = group.Status & ~AIGroupStatuses.Done;
         }
 
         return result;
@@ -50,10 +50,10 @@ public class GroupControlLoopAIPlayerAction(CustomNode owner) : AIPlayerAction(o
                 {
                     Control.Player.AIGroups.SortOnProcessPriority();
                     // FindIndex returns -1 where the loop left the count. Status.Contains reads the set.
-                    int i = Control.Player.AIGroups.FindIndex(static group => !group.Status.Contains(AIGroupStatuses.Done));
-                    if (i >= 0)
+                    int index = Control.Player.AIGroups.FindIndex(static group => !group.Status.Contains(AIGroupStatuses.Done));
+                    if (index >= 0)
                     {
-                        ActivateGroupControl(Control.Player.AIGroups.GetGroups(i));
+                        ActivateGroupControl(Control.Player.AIGroups.GetGroups(index));
                     }
                     else
                     {

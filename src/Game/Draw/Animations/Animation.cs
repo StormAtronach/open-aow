@@ -133,13 +133,13 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     }
 
     // Animation.pas:383
-    public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface) => _show?.Invoke(this, pixelXSurface, pixelYSurface, SurfaceDesc: lockedSurface);
+    public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface) => _show?.Invoke(this, pixelXSurface, pixelYSurface, lockedSurface: lockedSurface);
 
     // Animation.pas:349
     public override bool Place(MapContainer? map, int pixelX, int pixelY, int hexLevel)
     {
         HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int x, out int y);
-        return PlaceHex(map, x.TruncateToSByte(), y.TruncateToSByte(), L: hexLevel.TruncateToSByte());
+        return PlaceHex(map, x.TruncateToSByte(), y.TruncateToSByte(), hexLevel: hexLevel.TruncateToSByte());
     }
 
     // Animation.pas:372
@@ -225,29 +225,29 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     }
 
     // Animation.pas:286
-    public virtual bool PlaceTokenEvent(AnimationTokenEvent eventValue, TokenExecutor executor) => PlaceHex(AnimationMap.MapContainer, Location.X, Location.Y, L: Location.MapLevel);
+    public virtual bool PlaceTokenEvent(AnimationTokenEvent tokenEvent, TokenExecutor executor) => PlaceHex(AnimationMap.MapContainer, Location.X, Location.Y, hexLevel: Location.MapLevel);
 
     // Animation.pas:291
-    public virtual bool RemoveTokenEvent(AnimationTokenEvent eventValue, TokenExecutor executor)
+    public virtual bool RemoveTokenEvent(AnimationTokenEvent tokenEvent, TokenExecutor executor)
     {
         MainRemove();
         return true;
     }
 
     // Animation.pas:297
-    public virtual bool ExecuteTokenEvent(AnimationTokenEvent eventValue, TokenExecutor executor) => false;
+    public virtual bool ExecuteTokenEvent(AnimationTokenEvent tokenEvent, TokenExecutor executor) => false;
 
     // Animation.pas:308
-    public virtual bool CanPlace(MapContainer? map, int X, int Y, int L) => X >= 0 && Y >= 0 && L >= 0 && X < map.Width && Y < map.Height && L < map.LevelCount;
+    public virtual bool CanPlace(MapContainer? map, int hexX, int hexY, int hexLevel) => hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < map.Width && hexY < map.Height && hexLevel < map.LevelCount;
 
     // Animation.pas:357
-    public virtual bool PlaceHex(MapContainer? map, int X, int Y, int L)
+    public virtual bool PlaceHex(MapContainer? map, int hexX, int hexY, int hexLevel)
     {
-        if (EditMode || CanPlace(map, X, Y, L))
+        if (EditMode || CanPlace(map, hexX, hexY, hexLevel))
         {
             AnimationMap = map.Map;
             Remove();
-            Location = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
+            Location = new MapCoordinate((sbyte)hexX, (sbyte)hexY, (sbyte)hexLevel);
             Connect();
             return true;
         }
@@ -277,10 +277,10 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     public void NewFrameEvent(object? sender, EventArgs e) => NewFrame();
 
     // Animation.pas:255
-    public void SetDimensions(Rect R)
+    public void SetDimensions(Rect dimensions)
     {
         Dimensions = !_state.Contains(States.Placed)
-            ? R
+            ? dimensions
             : throw new InvalidOperationException("Cannot change dimensions when object is places");
     }
 

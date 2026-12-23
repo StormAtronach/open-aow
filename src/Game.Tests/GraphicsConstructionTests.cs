@@ -287,7 +287,7 @@ public sealed class GraphicsConstructionTests
     {
         Dib16Surface source = new(7, 4, pixelFormatId: PixelFormat.Rgb555);
         _ = source.Clear(Color.Red);
-        DataSurface copy = new(source, R: default);
+        DataSurface copy = new(source, rectangle: default);
         LockedSurface lockedSurface = default;
         _ = copy.Lock(ref lockedSurface);
         Assert.Equal(7, lockedSurface.Width);

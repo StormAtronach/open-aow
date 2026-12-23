@@ -198,7 +198,7 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
         }
         else
         {
-            LibraryDrawing.BlitLibraryImage(canvas, image, rectangle, mode, scaleX, scaleY, bkColor, color, selected: false, in drawRectangle);
+            LibraryDrawing.BlitLibraryImage(canvas, image, rectangle, mode, scaleX, scaleY, backgroundColor: bkColor, color, selected: false, in drawRectangle);
         }
     }
 

@@ -33,11 +33,11 @@ public class BlendTable
     {
         if (table is BlendTable5Bit fiveBit)
         {
-            for (int i = 0; i <= 31; i++)
+            for (int sourceChannel = 0; sourceChannel <= 31; sourceChannel++)
             {
-                for (int j = 0; j <= 31; j++)
+                for (int destinationChannel = 0; destinationChannel <= 31; destinationChannel++)
                 {
-                    fiveBit.RowView[i][j] = (byte)Round((double)((double)i * alpha) + ((double)((double)1 - alpha) * j));
+                    fiveBit.RowView[sourceChannel][destinationChannel] = (byte)Round((double)((double)sourceChannel * alpha) + ((double)((double)1 - alpha) * destinationChannel));
                 }
             }
         }
@@ -51,19 +51,19 @@ public class BlendTable
     {
         if (table is BlendTable5Bit fiveBit)
         {
-            for (int i = 0; i <= 31; i++)
+            for (int sourceChannel = 0; sourceChannel <= 31; sourceChannel++)
             {
-                for (int j = 0; j <= 31; j++)
+                for (int destinationChannel = 0; destinationChannel <= 31; destinationChannel++)
                 {
-                    float f = i == 0 ? 0 : (float)((double)((double)((double)i * intensity) * 1.75) / (i + j));
+                    float factor = sourceChannel == 0 ? 0 : (float)((double)((double)((double)sourceChannel * intensity) * 1.75) / (sourceChannel + destinationChannel));
 
-                    int v = Round((double)i * f) + j;
-                    if (v > 31)
+                    int blendedChannel = Round((double)sourceChannel * factor) + destinationChannel;
+                    if (blendedChannel > 31)
                     {
-                        v = 31;
+                        blendedChannel = 31;
                     }
 
-                    fiveBit.RowView[i][j] = (byte)v;
+                    fiveBit.RowView[sourceChannel][destinationChannel] = (byte)blendedChannel;
                 }
             }
         }
@@ -73,23 +73,23 @@ public class BlendTable
     {
         if (table is BlendTable5Bit fiveBit)
         {
-            for (int i = 0; i <= 31; i++)
+            for (int sourceChannel = 0; sourceChannel <= 31; sourceChannel++)
             {
-                for (int j = 0; j <= 31; j++)
+                for (int destinationChannel = 0; destinationChannel <= 31; destinationChannel++)
                 {
-                    float f = (float)((double)((31 - i) * ((double)1 / 31)) * shadow);
-                    int v = Round((double)((double)1 - f) * j);
-                    if (v < 0)
+                    float darkening = (float)((double)((31 - sourceChannel) * ((double)1 / 31)) * shadow);
+                    int blendedChannel = Round((double)((double)1 - darkening) * destinationChannel);
+                    if (blendedChannel < 0)
                     {
-                        v = 0;
+                        blendedChannel = 0;
                     }
 
-                    if (v > j)
+                    if (blendedChannel > destinationChannel)
                     {
-                        v = j;
+                        blendedChannel = destinationChannel;
                     }
 
-                    fiveBit.RowView[i][j] = (byte)v;
+                    fiveBit.RowView[sourceChannel][destinationChannel] = (byte)blendedChannel;
                 }
             }
         }
@@ -99,17 +99,17 @@ public class BlendTable
     {
         if (table is BlendTable5Bit fiveBit)
         {
-            for (int i = 0; i <= 31; i++)
+            for (int sourceChannel = 0; sourceChannel <= 31; sourceChannel++)
             {
-                for (int j = 0; j <= 31; j++)
+                for (int destinationChannel = 0; destinationChannel <= 31; destinationChannel++)
                 {
-                    int v = Round((double)((double)i * brighten) + ((double)((double)1 - brighten) * j));
-                    if (v < j)
+                    int blendedChannel = Round((double)((double)sourceChannel * brighten) + ((double)((double)1 - brighten) * destinationChannel));
+                    if (blendedChannel < destinationChannel)
                     {
-                        v = j;
+                        blendedChannel = destinationChannel;
                     }
 
-                    fiveBit.RowView[i][j] = (byte)v;
+                    fiveBit.RowView[sourceChannel][destinationChannel] = (byte)blendedChannel;
                 }
             }
         }
@@ -119,18 +119,18 @@ public class BlendTable
     {
         if (table is BlendTable5Bit fiveBit)
         {
-            for (int i = 0; i <= 31; i++)
+            for (int sourceChannel = 0; sourceChannel <= 31; sourceChannel++)
             {
-                float f = (double)alpha > 0 ? (float)(i / ((double)31 * alpha)) : 1;
+                float opacity = (double)alpha > 0 ? (float)(sourceChannel / ((double)31 * alpha)) : 1;
 
-                if ((double)f > 1)
+                if ((double)opacity > 1)
                 {
-                    f = 1;
+                    opacity = 1;
                 }
 
-                for (int j = 0; j <= 31; j++)
+                for (int destinationChannel = 0; destinationChannel <= 31; destinationChannel++)
                 {
-                    fiveBit.RowView[i][j] = (byte)Round((double)((double)i * f) + ((double)((double)1 - f) * j));
+                    fiveBit.RowView[sourceChannel][destinationChannel] = (byte)Round((double)((double)sourceChannel * opacity) + ((double)((double)1 - opacity) * destinationChannel));
                 }
             }
         }

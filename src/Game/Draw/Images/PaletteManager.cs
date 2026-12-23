@@ -36,15 +36,15 @@ public sealed class PaletteManager : IDisposable
     // ImageLib.pas:7001
     public void LoadFromStream(Stream stream)
     {
-        int n = default;
+        int count = default;
         Clear();
-        stream.ReadExactly(Bytes.Of(ref n));
-        for (int i = 0, last = n - 1; i <= last; i++)
+        stream.ReadExactly(Bytes.Of(ref count));
+        for (int i = 0, last = count - 1; i <= last; i++)
         {
-            LibraryImagePalette p = new();
-            p.LoadFromStream(stream);
-            Palettes.Add(p);
-            p.IndexValue = i;
+            LibraryImagePalette palette = new();
+            palette.LoadFromStream(stream);
+            Palettes.Add(palette);
+            palette.IndexValue = i;
         }
     }
 
@@ -80,40 +80,40 @@ public sealed class PaletteManager : IDisposable
     // ImageLib.pas:7039
     public LibraryImagePalette RegisterPalette(Palette palette)
     {
-        int i = Palettes.Count;
+        int index = Palettes.Count;
         bool found = false;
-        while (i != 0 && !found)
+        while (index != 0 && !found)
         {
-            i -= 1;
-            found = palette.Compare(Palettes[i].Palette);
+            index -= 1;
+            found = palette.Compare(Palettes[index].Palette);
         }
         if (!found)
         {
-            LibraryImagePalette p = new();
-            p.Palette.Assign(palette);
-            p.IndexValue = Palettes.Count;
-            p.RefCount = 1;
-            Palettes.Add(p);
-            return p;
+            LibraryImagePalette newPalette = new();
+            newPalette.Palette.Assign(palette);
+            newPalette.IndexValue = Palettes.Count;
+            newPalette.RefCount = 1;
+            Palettes.Add(newPalette);
+            return newPalette;
         }
         else
         {
-            LibraryImagePalette libraryImagePalette = Palettes[i];
-            libraryImagePalette.RefCount += 1;
-            return Palettes[i];
+            LibraryImagePalette storedPalette = Palettes[index];
+            storedPalette.RefCount += 1;
+            return Palettes[index];
         }
     }
 
     // ImageLib.pas:7068
     public void UnregisterPalette(int index)
     {
-        LibraryImagePalette p = Palettes[index];
-        p.RefCount -= 1;
-        if (p.RefCount <= 0)
+        LibraryImagePalette palette = Palettes[index];
+        palette.RefCount -= 1;
+        if (palette.RefCount <= 0)
         {
             Palettes.RemoveAt(index);
             UpdateIndices();
-            p?.Dispose();
+            palette?.Dispose();
         }
     }
 

@@ -42,11 +42,11 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
-        int difference3 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TUnitPositionHS.Show");
-        int difference4 = TacticalArithmetic.Subtract(difference3, right: 8, procedure: "TUnitPositionHS.Show");
-        int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TUnitPositionHS.Show");
-        int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TUnitPositionHS.Show");
-        ImageDraw.Required(_images, index: _imageIndex).ShowClipped(difference2, difference4, lockedSurface);
+        int surfaceY = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TUnitPositionHS.Show");
+        int imageY = TacticalArithmetic.Subtract(surfaceY, right: 8, procedure: "TUnitPositionHS.Show");
+        int surfaceX = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TUnitPositionHS.Show");
+        int imageX = TacticalArithmetic.Subtract(surfaceX, right: 8, procedure: "TUnitPositionHS.Show");
+        ImageDraw.Required(_images, index: _imageIndex).ShowClipped(imageX, imageY, lockedSurface);
     }
 
     // AoWTC.pas:5031
@@ -56,14 +56,14 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
         if (CombatMap.Current.Status.Contains(HexSpriteMapStatuses.Editting) && CombatMap.Current.UnitPositions.ValidatePosition(ref _position, ref _index))
         {
             MapCoordinate packMapCoordinate = HexGeometry.PackMapCoordinate(y: HexY, x: HexX, mapLevel: 0);
-            CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, value: new UnitPosition(Location: packMapCoordinate, Facing: 0));
+            CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, unitPosition: new UnitPosition(Location: packMapCoordinate, Facing: 0));
             _images = GamePack.Current.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCUNITS.ILB");
             UpdateImageIndex();
         }
         else
         {
             MapCoordinate location = new(X: HexX, Y: HexY, MapLevel: 0);
-            CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, value: new UnitPosition(Location: location, Facing: (byte)_direction));
+            CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, unitPosition: new UnitPosition(Location: location, Facing: (byte)_direction));
             Dispose();
         }
     }
@@ -74,19 +74,19 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
         if (Activated() && Owner.Owner.Map.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             GamePack.Current.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCUNITS.ILB");
-            UnitPosition unitPosition = CombatMap.Current.UnitPositions.GetUnitPosition(_position, _index);
+            UnitPosition positionForX = CombatMap.Current.UnitPositions.GetUnitPosition(_position, _index);
             int hexX = HexX;
-            bool condition = unitPosition.Location.X == hexX;
-            if (condition)
+            bool isHere = positionForX.Location.X == hexX;
+            if (isHere)
             {
-                UnitPosition fUnitPositionsUnitPosition = CombatMap.Current.UnitPositions.GetUnitPosition(_position, _index);
+                UnitPosition positionForY = CombatMap.Current.UnitPositions.GetUnitPosition(_position, _index);
                 int hexY = HexY;
-                condition = fUnitPositionsUnitPosition.Location.Y == hexY;
+                isHere = positionForY.Location.Y == hexY;
             }
 
-            if (condition)
+            if (isHere)
             {
-                CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, value: UnitPosition.None);
+                CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, unitPosition: UnitPosition.None);
             }
         }
 

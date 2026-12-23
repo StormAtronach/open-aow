@@ -259,7 +259,7 @@ public sealed class CombatEstimateCacheTests
 
         AssertSideStrengthsFromScratch(scope.Predictor);
         Assert.Equal(0, scope.Predictor.Invalid);
-        Assert.All(scope.Predictor.Sides, side => Assert.Equal(0, side.UnitRemovedFlags[0]));
+        Assert.All(scope.Predictor.Sides, side => Assert.Equal(0, side.UnitsChangedFlags[0]));
 
         CombatPredictorUnit departed = scope.AddUnit(side: 0, strength: 17);
         departed.Troop!.Dispose();
@@ -477,6 +477,6 @@ public sealed class CombatEstimateCacheTests
 
         public override int HitPoints => HitPointsValue;
 
-        public override void SetHitPoints(int value) => HitPointsValue = value;
+        public override void SetHitPoints(int hitPoints) => HitPointsValue = hitPoints;
     }
 }

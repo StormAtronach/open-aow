@@ -155,7 +155,7 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                     SetupME();
                     AIGroupControlTarget targetLocation = Targets.GetTargets(0);
                     AIGroupControlTarget target = Targets.GetTargets(0);
-                    ExecuteME(Targets.GetTargets(0).Location.X, target.Location.Y, L: targetLocation.Location.MapLevel);
+                    ExecuteME(Targets.GetTargets(0).Location.X, target.Location.Y, mapLevel: targetLocation.Location.MapLevel);
                     Targets.Delete(0);
                 }
                 else
@@ -169,7 +169,7 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 {
                     State += 1;
                     SetupME();
-                    ExecuteME(Group.PatrolTo.X, Group.PatrolTo.Y, L: Group.PatrolTo.MapLevel);
+                    ExecuteME(Group.PatrolTo.X, Group.PatrolTo.Y, mapLevel: Group.PatrolTo.MapLevel);
                 }
                 else
                 {
@@ -275,19 +275,19 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
             for (int i = 1; i < HexDirectionSlotCount; i++)
             {
                 List<PatrolField> newList = [];
-                int j = 0;
-                while (newList.Count != 30 && j != lists[i].Count)
+                int fieldIndex = 0;
+                while (newList.Count != 30 && fieldIndex != lists[i].Count)
                 {
-                    mapField = lists[i][j].Field;
+                    mapField = lists[i][fieldIndex].Field;
                     if (mapField.GetPlayer() is null)
                     {
                         if (mapField.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(ArmyHexSprite, visit: visit)) is null)
                         {
-                            newList.Add(lists[i][j]);
+                            newList.Add(lists[i][fieldIndex]);
                         }
                     }
 
-                    j += 1;
+                    fieldIndex += 1;
                 }
 
                 lists[i] = newList;
@@ -309,7 +309,7 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
             {
                 if (lists[i].Count != 0 && lastHeading != i && i != previousHeading)
                 {
-                    if (previousHeading == 0 || PatrolHeadingDistance(i, lastHeading) > 1 || PatrolHeadingDistance(i, previousHeading) > 1)
+                    if (previousHeading == 0 || PatrolHeadingDistance(i, otherHeading: lastHeading) > 1 || PatrolHeadingDistance(i, otherHeading: previousHeading) > 1)
                     {
                         choices.Add(i.TruncateToByte());
                     }
@@ -346,13 +346,13 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         return result;
     }
 
-    private static int PatrolHeadingDistance(int A, int B)
+    private static int PatrolHeadingDistance(int heading, int otherHeading)
     {
-        int number = Math.Abs(B - A);
-        if (number > 3)
+        int distance = Math.Abs(otherHeading - heading);
+        if (distance > 3)
         {
-            number = 6 - number;
+            distance = 6 - distance;
         }
-        return number;
+        return distance;
     }
 }

@@ -25,24 +25,24 @@ public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owne
             Control.Player.MagicControl.ListResearchSpells(spells, spellTypes: SpellTypes.Combat | SpellTypes.Unit | SpellTypes.Global);
             for (int i = 0, last = spells.GetCount() - 1; i <= last; i++)
             {
-                int value = (spells[i].CastDuration * 100) + 100;
+                int weight = (spells[i].CastDuration * 100) + 100;
                 Spell spell = spells[i];
                 int netPowerToResearch = Control.Player.MagicControl.GetNetPowerToResearch();
-                value -= Control.Player.MagicControl.ResearchTurns(netPowerToResearch, points: spell.ResearchCost);
-                if (value <= 0)
+                weight -= Control.Player.MagicControl.ResearchTurns(netPowerToResearch, points: spell.ResearchCost);
+                if (weight <= 0)
                 {
-                    value = 1;
+                    weight = 1;
                 }
 
-                choices.Add(new ResearchChoice(spells[i].SpellId, Value: value));
+                choices.Add(new ResearchChoice(spells[i].SpellId, Value: weight));
             }
 
             if (choices.Count != 0)
             {
                 RandSeed = GetEngine().StrategicMap.Random(16777215);
                 int index = choices.PickWeightedIndex(weight: choice => choice.Value, bonus: 0);
-                ResearchChoice item = choices[index];
-                _ = Control.Player.MagicControl.ExecuteResearchSpell(SpellId.FromOriginal(item.Spell.Value));
+                ResearchChoice pickedChoice = choices[index];
+                _ = Control.Player.MagicControl.ExecuteResearchSpell(SpellId.FromOriginal(pickedChoice.Spell.Value));
             }
         }
 

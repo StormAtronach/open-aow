@@ -118,12 +118,12 @@ public class AIMoveControlSettings : EngineObject, IRefCounted
         => SetDestinationPosition(new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)level));
 
     // AIGroup.pas:3901
-    public void Setup(ArmyHexSprite? army, int selection, int X, int Y, int L)
+    public void Setup(ArmyHexSprite? army, int selection, int x, int y, int mapLevel)
     {
         int hexLevel = army.HexLevel;
         int hexY = army.HexY;
         SetSourcePosition(army.HexX, hexY, hexLevel);
-        SetDestinationPosition(X, Y, L);
+        SetDestinationPosition(x, y, mapLevel);
         ArmyHexSprite = army;
         Selection = selection;
         Player = army.Army.Player;

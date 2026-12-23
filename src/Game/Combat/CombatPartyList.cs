@@ -22,35 +22,35 @@ public sealed class CombatPartyList(CustomNode? owner) : OwningNode(owner), IChi
     public override ControlStyles GetControlStyle() => ControlStyles.SaveLoad | ControlStyles.ArrayMode;
 
     // Combat2.pas:73
-    public CombatParty CreateParty(Battle combat, byte position, byte combatPlayer, int X, int Y, int L, Army? army)
+    public CombatParty CreateParty(Battle combat, byte position, byte combatPlayerIndex, int x, int y, int mapLevel, Army? army)
     {
-        CombatParty p;
+        CombatParty party;
         if (GetParty(position) is null)
         {
-            p = new CombatParty(null)
+            party = new CombatParty(null)
             {
                 Holder = CreationHolder(),
-                PlayerIndex = combatPlayer,
+                PlayerIndex = combatPlayerIndex,
                 Position = position,
-                Location = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L)
+                Location = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel)
             };
-            p.SetArrayOwner(this, index: position);
-            p.Army.SetMapCoordinate(X.TruncateToSByte(), Y.TruncateToSByte(), L.TruncateToSByte());
-            CombatPlayer players = combat.CombatData.Players.GetPlayers((sbyte)combatPlayer);
-            p.Army.SetPlayer(PlayerId.FromOriginal(players.Player));
+            party.SetArrayOwner(this, index: position);
+            party.Army.SetMapCoordinate(x.TruncateToSByte(), y.TruncateToSByte(), mapLevel.TruncateToSByte());
+            CombatPlayer combatPlayer = combat.CombatData.Players.GetPlayers((sbyte)combatPlayerIndex);
+            party.Army.SetPlayer(PlayerId.FromOriginal(combatPlayer.Player));
             if (army is not null)
             {
-                p.Army.AssignSettings(army);
+                party.Army.AssignSettings(army);
             }
 
-            p.Army.Activate();
+            party.Army.Activate();
         }
         else
         {
             throw new InvalidOperationException("CombatParty already exists!");
         }
 
-        return p;
+        return party;
     }
 
     // Combat2.pas:96

@@ -46,5 +46,5 @@ public sealed class AIPlayerActionManager(CustomNode? owner) : EngineObject(owne
         }
     }
 
-    private static int CompareAIPlayerActionClasses(AIPlayerActionClass? item1, AIPlayerActionClass? item2) => item2.Priority - item1.Priority;
+    private static int CompareAIPlayerActionClasses(AIPlayerActionClass? firstClass, AIPlayerActionClass? secondClass) => secondClass.Priority - firstClass.Priority;
 }

@@ -217,7 +217,7 @@ internal sealed class PbemTurn(StrategicMap map, PbemOrder? order, TokenRecorder
         MapCoordinate there = targetArmy.Location;
         int count = army.Units.Count;
         bool moved = sprite is not null && count <= 8
-            && ArmyHexSprite.MoveArmyMapCoordinate(sprite, selection: (1 << count) - 1, there.X, there.Y, L: there.MapLevel, force: false);
+            && ArmyHexSprite.MoveArmyMapCoordinate(sprite, selection: (1 << count) - 1, there.X, there.Y, mapLevel: there.MapLevel, force: false);
         return new
         {
             unit = given.UnitId,

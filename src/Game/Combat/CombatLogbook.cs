@@ -69,9 +69,9 @@ public sealed class CombatLogbook : EngineObject, IRefCounted
     public override int Release()
     {
         _refCount -= 1;
-        int n = _refCount;
-        int result = n;
-        if (n == 0)
+        int refCount = _refCount;
+        int result = refCount;
+        if (refCount == 0)
         {
             Dispose();
         }

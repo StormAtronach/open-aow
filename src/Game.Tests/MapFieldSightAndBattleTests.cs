@@ -486,7 +486,7 @@ public sealed class MapFieldSightAndBattleTests
             // Real Battle.AddEmptyArmy: sends 0x1123 GetWallType and stops at midLastWriter (Wall = 2).
             battle.CombatData.AttackerPlayer = (sbyte)battle.AddCombatPlayer(1, independentRelation: 0, side: CombatSideIndex.Attacker);
             battle.CombatData.DefenderPlayer = (sbyte)battle.AddCombatPlayer(0, independentRelation: 0, side: CombatSideIndex.Defender);
-            battle.AddEmptyArmy(player: 1, independentRelation: 0, 2, 2, L: 0);
+            battle.AddEmptyArmy(playerNumber: 1, independentRelation: 0, 2, 2, mapLevel: 0);
             Assert.Equal(2, battle.CombatData.Parties[0].Wall);
             Assert.Equal(1, highFirstWriter.WallTypeCalls);
             Assert.Equal(1, midLastWriter.WallTypeCalls);

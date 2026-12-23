@@ -19,9 +19,9 @@ public class FireBarrierTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEv
     public new const int ClassId = 135_940;
 
     // GlobalTargetSpells.pas:873
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         CreateFireBarrier();
         GamePack gamePack = GetEngine().GamePack;
         Spell spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];

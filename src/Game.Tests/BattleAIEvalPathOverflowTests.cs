@@ -31,12 +31,12 @@ public sealed class BattleAIEvalPathOverflowTests
             ignore: null!,
             ability: AbilityId.Archery,
             spell: null,
-            x1: 2,
-            y1: 3,
-            x2: 2,
-            y2: 3,
+            sourceX: 2,
+            sourceY: 3,
+            targetX: 2,
+            targetY: 3,
             hitWalls: false,
-            U: unit,
+            unit: unit,
             ignoreWall: null);
         Assert.Equal(expectedValue, value);
         Assert.Equal(expectedBlocked, blocked);

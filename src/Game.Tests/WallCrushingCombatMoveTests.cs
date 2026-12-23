@@ -108,7 +108,7 @@ public sealed class WallCrushingCombatMoveTests
             combatPlayer.SetOwner(combat.CombatData.Players);
             TacticalBattleUnit unit = new(null) { Holder = EngineFixture.Engine, MovePoints = 40, Combat = combat };
             unit.SetUnit(troop);
-            unit.SetCombatPlayer(player: 0);
+            unit.SetCombatPlayer(combatPlayerIndex: 0);
             PlacedUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
             sprite.Initialize(unit);
             sprite.SelectedAbility = ability.Value;

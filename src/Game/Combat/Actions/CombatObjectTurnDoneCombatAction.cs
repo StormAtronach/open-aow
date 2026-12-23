@@ -27,8 +27,8 @@ public class CombatObjectTurnDoneCombatAction(CustomNode owner) : CombatAction(o
 
     protected override void ExecuteCore(Battle combat)
     {
-        CombatObject objectValue = combat.CombatData.FindId(CombatObjectId);
-        objectValue.Status |= CombatObjectStatuses.TurnDone;
+        CombatObject combatObject = combat.CombatData.FindId(CombatObjectId);
+        combatObject.Status |= CombatObjectStatuses.TurnDone;
     }
 
     // Combat2.pas:1054

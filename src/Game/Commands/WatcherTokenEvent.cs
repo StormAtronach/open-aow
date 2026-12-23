@@ -17,9 +17,9 @@ public class WatcherTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
     public new const int ClassId = 135_963;
 
     // GlobalTargetSpells.pas:1479
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         PlayDefaultEffects(Location.X, Location.Y, layer: Location.MapLevel);
         WatcherHexSprite watcher = new(null) { Holder = CreationHolder() };
         watcher.Enchantment.PlayerIndex = source.Player;

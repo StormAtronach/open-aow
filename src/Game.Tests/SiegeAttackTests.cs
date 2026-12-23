@@ -31,7 +31,7 @@ public sealed class SiegeAttackTests
             Attacker = Unit(slot: 0);
             Defender = AddDefender(hitPoints: 10);
             Wall = new CombatWall(_combat.CombatData.CombatObjects) { Combat = _combat };
-            Wall.Setup(3, wallType: 1, combatPlayer: 1);
+            Wall.Setup(3, wallType: 1, combatPlayerIndex: 1);
         }
 
         public CombatMap Map { get; } = new(null, holder: EngineFixture.Engine);

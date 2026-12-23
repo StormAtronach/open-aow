@@ -20,7 +20,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
     public override void CalculateMoves()
     {
         AIMoveExecutorArmyList aiMoveExecutorArmyList;
-        int i;
+        int armyIndex;
         int timeLeft;
         int index;
         int selection;
@@ -30,19 +30,19 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
         {
             case 0:
                 aiMoveExecutorArmyList = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
-                i = 0;
+                armyIndex = 0;
                 timeLeft = 5;
-                while (i < aiMoveExecutorArmyList.Count && MoveControl.Status != AIMoveControlStatus.Processing && timeLeft > 2)
+                while (armyIndex < aiMoveExecutorArmyList.Count && MoveControl.Status != AIMoveControlStatus.Processing && timeLeft > 2)
                 {
-                    if (aiMoveExecutorArmyList.GetArmies(i).TransportStatus == AIMoveExecutorTransportStatus.Idle)
+                    if (aiMoveExecutorArmyList.GetArmies(armyIndex).TransportStatus == AIMoveExecutorTransportStatus.Idle)
                     {
                         AIMoveControlSettings settings = RefCountedInitialization.Run(
                             () => new AIMoveControlSettings(null, done: CalculateTransportPathCallback),
                             initialize: built =>
                             {
                                 built.Holder = CreationHolder();
-                                aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out ArmyHexSprite armyHexSprite, armySelection: out selection);
-                                built.Setup(armyHexSprite, selection, Executor.Destination.X, Executor.Destination.Y, L: Executor.Destination.MapLevel);
+                                aiMoveExecutorArmyList.GetArmies(armyIndex).RetrieveArmy(255, army: out ArmyHexSprite armyHexSprite, armySelection: out selection);
+                                built.Setup(armyHexSprite, selection, Executor.Destination.X, Executor.Destination.Y, mapLevel: Executor.Destination.MapLevel);
                                 built.Transporter = Executor.Transporter.Troop;
                                 built.MoveMode = MoveModes.AI;
                                 MoveControl.Reset();
@@ -57,7 +57,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                         });
                     }
 
-                    i += 1;
+                    armyIndex += 1;
                 }
 
                 index = aiMoveExecutorArmyList.IndexOfTransportStatus(AIMoveExecutorTransportStatus.Idle);
@@ -100,27 +100,27 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
             case 2:
                 aiMoveExecutorArmyList = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
                 index = aiMoveExecutorArmyList.IndexOfTransportStatus(AIMoveExecutorTransportStatus.Boarding);
-                bool condition = index != -1;
-                if (condition)
+                bool isAtBoardingPoint = index != -1;
+                if (isAtBoardingPoint)
                 {
-                    AIMoveExecutorArmy armies = aiMoveExecutorArmyList.GetArmies(index);
-                    condition = armies.TransportSource == Executor.Transporter.Location;
+                    AIMoveExecutorArmy boardingArmy = aiMoveExecutorArmyList.GetArmies(index);
+                    isAtBoardingPoint = boardingArmy.TransportSource == Executor.Transporter.Location;
                 }
 
-                if (condition)
+                if (isAtBoardingPoint)
                 {
                     // AIGroup.pas TTransportMEC.CalculateMoves state 2. TimeLeft starts at 5 and the loop keeps TimeLeft > 2.
                     // The loop does not lower TimeLeft, so the guard stays true.
-                    i = 0;
+                    armyIndex = 0;
                     timeLeft = 5;
-                    while (i < aiMoveExecutorArmyList.Count && MoveControl.Status != AIMoveControlStatus.Processing && timeLeft > 2)
+                    while (armyIndex < aiMoveExecutorArmyList.Count && MoveControl.Status != AIMoveControlStatus.Processing && timeLeft > 2)
                     {
-                        if (aiMoveExecutorArmyList.GetArmies(i).TransportStatus == AIMoveExecutorTransportStatus.Dumping)
+                        if (aiMoveExecutorArmyList.GetArmies(armyIndex).TransportStatus == AIMoveExecutorTransportStatus.Dumping)
                         {
-                            DumpTransportUnits(aiMoveExecutorArmyList.GetArmies(i));
+                            DumpTransportUnits(aiMoveExecutorArmyList.GetArmies(armyIndex));
                         }
 
-                        i += 1;
+                        armyIndex += 1;
                     }
 
                     index = aiMoveExecutorArmyList.IndexOfTransportStatus(AIMoveExecutorTransportStatus.Dumping);
@@ -146,44 +146,44 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
             case 3:
                 aiMoveExecutorArmyList = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready);
                 index = aiMoveExecutorArmyList.IndexOfTransportStatus(AIMoveExecutorTransportStatus.Transporting);
-                bool test = index != -1;
-                if (test)
+                bool isAtDestination = index != -1;
+                if (isAtDestination)
                 {
-                    AIMoveExecutorArmy armies = aiMoveExecutorArmyList.GetArmies(index);
+                    AIMoveExecutorArmy transportedArmy = aiMoveExecutorArmyList.GetArmies(index);
                     AIMoveExecutorArmy armiesArmies = aiMoveExecutorArmyList.GetArmies(index);
-                    test = armies.TransportDestination == armiesArmies.Location;
+                    isAtDestination = transportedArmy.TransportDestination == armiesArmies.Location;
                 }
 
-                if (test)
+                if (isAtDestination)
                 {
                     AIMoveExecutorArmyList transporters = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
-                    i = 0;
-                    while (i != transporters.Count)
+                    armyIndex = 0;
+                    while (armyIndex != transporters.Count)
                     {
-                        bool passed = transporters.GetArmies(i).TransportStatus == AIMoveExecutorTransportStatus.Done;
-                        if (passed)
+                        bool canUnload = transporters.GetArmies(armyIndex).TransportStatus == AIMoveExecutorTransportStatus.Done;
+                        if (canUnload)
                         {
-                            AIMoveExecutorArmy armies = transporters.GetArmies(i);
-                            AIMoveExecutorArmy transportersArmies = transporters.GetArmies(i);
-                            AIMoveExecutorArmy armies2 = transporters.GetArmies(i);
-                            passed = CanMoveTo(aiMoveExecutorArmyList.GetArmies(index), selection: 255, armies2.Location.X, armies.Location.Y, transportersArmies.Location.MapLevel) == 255;
+                            AIMoveExecutorArmy armyForY = transporters.GetArmies(armyIndex);
+                            AIMoveExecutorArmy armyForLevel = transporters.GetArmies(armyIndex);
+                            AIMoveExecutorArmy armyForX = transporters.GetArmies(armyIndex);
+                            canUnload = CanMoveTo(aiMoveExecutorArmyList.GetArmies(index), selection: 255, armyForX.Location.X, armyForY.Location.Y, armyForLevel.Location.MapLevel) == 255;
                         }
 
-                        if (passed)
+                        if (canUnload)
                         {
                             break;
                         }
 
-                        i += 1;
+                        armyIndex += 1;
                     }
 
-                    if (i != transporters.Count)
+                    if (armyIndex != transporters.Count)
                     {
-                        AIMoveExecutorArmy aiMoveExecutorArmy = transporters.GetArmies(i);
-                        AIMoveExecutorArmy armies = transporters.GetArmies(i);
-                        AIMoveExecutorArmy transportersArmies = transporters.GetArmies(i);
-                        AIMoveExecutorArmy armies2 = transporters.GetArmies(i);
-                        (move, _) = CreateMove(aiMoveExecutorArmyList.GetArmies(index), selection: 255, armies2.Location.X, armies.Location.Y, transportersArmies.Location.MapLevel, mode: CreateMoveModes.None);
+                        AIMoveExecutorArmy aiMoveExecutorArmy = transporters.GetArmies(armyIndex);
+                        AIMoveExecutorArmy armyForY = transporters.GetArmies(armyIndex);
+                        AIMoveExecutorArmy armyForLevel = transporters.GetArmies(armyIndex);
+                        AIMoveExecutorArmy armyForX = transporters.GetArmies(armyIndex);
+                        (move, _) = CreateMove(aiMoveExecutorArmyList.GetArmies(index), selection: 255, armyForX.Location.X, armyForY.Location.Y, armyForLevel.Location.MapLevel, mode: CreateMoveModes.None);
                     }
                     else
                     {
@@ -216,7 +216,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                     if (index != -1)
                     {
                         MapCoordinate location = aiMoveExecutorArmyList.GetArmies(index).TransportDestination;
-                        move = CreateTransporterMove(location.X, location.Y, L: location.MapLevel, queue: true);
+                        move = CreateTransporterMove(location.X, location.Y, mapLevel: location.MapLevel, queue: true);
 
                         if (move is null)
                         {
@@ -232,16 +232,16 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                 break;
             case 5:
                 aiMoveExecutorArmyList = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready);
-                i = 0;
+                armyIndex = 0;
                 timeLeft = 5;
-                while (timeLeft > 2 && i != aiMoveExecutorArmyList.Count)
+                while (timeLeft > 2 && armyIndex != aiMoveExecutorArmyList.Count)
                 {
-                    if (aiMoveExecutorArmyList.GetArmies(i).TransportStatus == AIMoveExecutorTransportStatus.Boarding)
+                    if (aiMoveExecutorArmyList.GetArmies(armyIndex).TransportStatus == AIMoveExecutorTransportStatus.Boarding)
                     {
-                        army = aiMoveExecutorArmyList.GetArmies(i);
+                        army = aiMoveExecutorArmyList.GetArmies(armyIndex);
                         if (army.BoardingPoint.X != -1 && army.Location != army.BoardingPoint)
                         {
-                            (move, _) = CreateMove(aiMoveExecutorArmyList.GetArmies(i), selection: 255, army.BoardingPoint.X, army.BoardingPoint.Y, army.BoardingPoint.MapLevel, mode: CreateMoveModes.None);
+                            (move, _) = CreateMove(aiMoveExecutorArmyList.GetArmies(armyIndex), selection: 255, army.BoardingPoint.X, army.BoardingPoint.Y, army.BoardingPoint.MapLevel, mode: CreateMoveModes.None);
                             if (move is null)
                             {
                                 army.SetStatus(255, status: AIMoveExecutorUnitStatus.Done);
@@ -251,10 +251,10 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                         }
                     }
 
-                    i += 1;
+                    armyIndex += 1;
                 }
 
-                if (i == aiMoveExecutorArmyList.Count)
+                if (armyIndex == aiMoveExecutorArmyList.Count)
                 {
                     State += 1;
                 }
@@ -271,7 +271,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                         AIMoveExecutorArmy aiMoveExecutorArmy = aiMoveExecutorArmyList.GetArmies(index);
                         if (Executor.Transporter.Location != aiMoveExecutorArmy.TransportSource)
                         {
-                            move = CreateTransporterMove(aiMoveExecutorArmy.TransportSource.X, aiMoveExecutorArmy.TransportSource.Y, L: aiMoveExecutorArmy.TransportSource.MapLevel, queue: true);
+                            move = CreateTransporterMove(aiMoveExecutorArmy.TransportSource.X, aiMoveExecutorArmy.TransportSource.Y, mapLevel: aiMoveExecutorArmy.TransportSource.MapLevel, queue: true);
                             if (move is null)
                             {
                                 Executor.Transporter.Status = AIMoveExecutorUnitStatus.Done;
@@ -346,8 +346,8 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
 
         for (int i = Executor.Units.Count - 1; i >= 0; i--)
         {
-            AIMoveExecutorUnit units = Executor.Units.GetUnits(i);
-            if (units.TransportStatus is AIMoveExecutorTransportStatus.Guarding or AIMoveExecutorTransportStatus.Dumped)
+            AIMoveExecutorUnit unit = Executor.Units.GetUnits(i);
+            if (unit.TransportStatus is AIMoveExecutorTransportStatus.Guarding or AIMoveExecutorTransportStatus.Dumped)
             {
                 Executor.Units.GetUnits(i)?.Dispose();
             }
@@ -357,7 +357,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
     }
 
     // AIGroup.pas:5465
-    public AIMoveExecutorMove? CreateTransporterMove(int X, int Y, int L, bool queue)
+    public AIMoveExecutorMove? CreateTransporterMove(int x, int y, int mapLevel, bool queue)
     {
         AIMoveExecutorMove? move = null;
         AIMoveExecutorArmy army = new(null)
@@ -374,8 +374,8 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
             }
         }
 
-        AIMoveExecutorUnit? aiMoveExecutorUnit = Executor.Transporter;
-        ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(aiMoveExecutorUnit.Location.X, aiMoveExecutorUnit.Location.Y, aiMoveExecutorUnit.Location.MapLevel).GetArmyHexSprite();
+        AIMoveExecutorUnit? transporter = Executor.Transporter;
+        ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(transporter.Location.X, transporter.Location.Y, transporter.Location.MapLevel).GetArmyHexSprite();
 
         MoveControlSettings settings = RefCountedInitialization.Run(
             () => new MoveControlSettings(null),
@@ -383,7 +383,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
         RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
         {
             settings.SetupArmy(armyHexSprite, selection: 255);
-            settings.SetDestinationPosition(X, Y, L);
+            settings.SetDestinationPosition(x, y, mapLevel);
             GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
             if (settings.Path.Count != 0)
             {
@@ -393,15 +393,15 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                 {
                     while (true)
                     {
-                        bool condition = position != settings.Path.Count - 1;
-                        if (condition)
+                        bool isBlocked = position != settings.Path.Count - 1;
+                        if (isBlocked)
                         {
-                            PathStep item = settings.Path[position];
-                            PathStep fPathItem = settings.Path[position];
-                            condition = CanMoveTo(army, selection: 255, settings.Path[position].Location.X, item.Location.Y, fPathItem.Location.MapLevel) != 255;
+                            PathStep stepForY = settings.Path[position];
+                            PathStep stepForLevel = settings.Path[position];
+                            isBlocked = CanMoveTo(army, selection: 255, settings.Path[position].Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel) != 255;
                         }
 
-                        if (!condition)
+                        if (!isBlocked)
                         {
                             break;
                         }
@@ -415,14 +415,14 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                         move.AddUnits(army, selection: 255);
                         for (int i = position, last = settings.Path.Count - 1; i <= last; i++)
                         {
-                            PathStep item = settings.Path[i];
-                            _ = move.Path.Add(item);
+                            PathStep step = settings.Path[i];
+                            _ = move.Path.Add(step);
                         }
 
                         move.MovePoints = movePoints;
                         move.Moves = armyHexSprite.Army.Moves(255);
                         move.Source = new MapCoordinate(armyHexSprite.HexX, armyHexSprite.HexY, armyHexSprite.HexLevel);
-                        move.Destination = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
+                        move.Destination = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
                         if (queue)
                         {
                             move.Owner = Executor.Moves;
@@ -448,17 +448,17 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
     {
         int transporting = 0;
         int others = 0;
-        int i = 0;
+        int index = 0;
         int last = army.Count - 1;
-        for (; i <= last; i += 1)
+        for (; index <= last; index += 1)
         {
-            if (army.GetUnits(i).Troop.GetTransporting())
+            if (army.GetUnits(index).Troop.GetTransporting())
             {
-                transporting = (transporting | (1 << i)).TruncateToByte();
+                transporting = (transporting | (1 << index)).TruncateToByte();
             }
             else
             {
-                others = (others | (1 << i)).TruncateToByte();
+                others = (others | (1 << index)).TruncateToByte();
             }
         }
 
@@ -484,11 +484,11 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                 GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
                 DelphiList<MapField> fields = settings.ProcessedMapFields;
                 found = false;
-                i = 0;
+                index = 0;
                 field = null;
-                while (!found && i != fields.Count)
+                while (!found && index != fields.Count)
                 {
-                    field = fields.List[i];
+                    field = fields.List[index];
                     if (army.Location.X != field.HexX || army.Location.Y != field.HexY || army.Location.MapLevel != field.HexLevel)
                     {
                         found = CanMoveTo(army, selection: transporting, field.HexX, field.HexY, field.HexLevel) == transporting;
@@ -496,7 +496,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
 
                     if (!found)
                     {
-                        i += 1;
+                        index += 1;
                     }
                 }
 
@@ -539,10 +539,10 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                 field = null;
                 DelphiList<MapField> otherFields = settings.ProcessedMapFields;
                 found = false;
-                i = 0;
-                while (!found && i != otherFields.Count)
+                index = 0;
+                while (!found && index != otherFields.Count)
                 {
-                    field = otherFields.List[i];
+                    field = otherFields.List[index];
                     if (army.Location.X != field.HexX || army.Location.Y != field.HexY || army.Location.MapLevel != field.HexLevel)
                     {
                         found = CanMoveTo(army, selection: others, field.HexX, field.HexY, field.HexLevel) == others;
@@ -550,7 +550,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
 
                     if (!found)
                     {
-                        i += 1;
+                        index += 1;
                     }
                 }
 
@@ -584,31 +584,31 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
         if ((Executor.Mode & (AIMoveExecutorModes.Adjacent | AIMoveExecutorModes.Attack)) != AIMoveExecutorModes.None)
         {
             AIMoveExecutorArmyList aiMoveExecutorArmyList = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready);
-            int i = aiMoveExecutorArmyList.Count;
-            while (!found && i != 0)
+            int index = aiMoveExecutorArmyList.Count;
+            while (!found && index != 0)
             {
-                i -= 1;
-                AIMoveExecutorArmy armies = aiMoveExecutorArmyList.GetArmies(i);
-                found = armies.TransportStatus is AIMoveExecutorTransportStatus.Boarding or AIMoveExecutorTransportStatus.Transporting;
+                index -= 1;
+                AIMoveExecutorArmy army = aiMoveExecutorArmyList.GetArmies(index);
+                found = army.TransportStatus is AIMoveExecutorTransportStatus.Boarding or AIMoveExecutorTransportStatus.Transporting;
                 if (found)
                 {
-                    _meetingPoint = aiMoveExecutorArmyList.GetArmies(i).ArrivalPoint;
+                    _meetingPoint = aiMoveExecutorArmyList.GetArmies(index).ArrivalPoint;
                 }
             }
 
             if (!found)
             {
-                i = aiMoveExecutorArmyList.Count;
+                index = aiMoveExecutorArmyList.Count;
             }
 
-            while (!found && i != 0)
+            while (!found && index != 0)
             {
-                i -= 1;
-                AIMoveExecutorArmy armies = aiMoveExecutorArmyList.GetArmies(i);
-                found = armies.TransportStatus is AIMoveExecutorTransportStatus.Arriving or AIMoveExecutorTransportStatus.Done;
+                index -= 1;
+                AIMoveExecutorArmy army = aiMoveExecutorArmyList.GetArmies(index);
+                found = army.TransportStatus is AIMoveExecutorTransportStatus.Arriving or AIMoveExecutorTransportStatus.Done;
                 if (found)
                 {
-                    _meetingPoint = new PathStep(Location: aiMoveExecutorArmyList.GetArmies(i).Location, MoveCost: 0);
+                    _meetingPoint = new PathStep(Location: aiMoveExecutorArmyList.GetArmies(index).Location, MoveCost: 0);
                 }
             }
 
@@ -619,7 +619,7 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                     initialize: built => built.Holder = CreationHolder());
                 RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
                 {
-                    aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out ArmyHexSprite armyHexSprite, armySelection: out int selection);
+                    aiMoveExecutorArmyList.GetArmies(index).RetrieveArmy(255, army: out ArmyHexSprite armyHexSprite, armySelection: out int selection);
                     settings.SetupArmy(armyHexSprite, selection);
                     settings.SetSourcePosition(_meetingPoint.Location);
                     settings.SetDestinationPosition(Executor.Destination);
@@ -629,11 +629,11 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                         _meetingPoint = settings.Path[^2];
                     }
 
-                    foreach (AIMoveExecutorArmy armies in aiMoveExecutorArmyList)
+                    foreach (AIMoveExecutorArmy army in aiMoveExecutorArmyList)
                     {
-                        if (armies.TransportStatus is (>= AIMoveExecutorTransportStatus.Boarding and <= AIMoveExecutorTransportStatus.Arriving) or AIMoveExecutorTransportStatus.Done)
+                        if (army.TransportStatus is (>= AIMoveExecutorTransportStatus.Boarding and <= AIMoveExecutorTransportStatus.Arriving) or AIMoveExecutorTransportStatus.Done)
                         {
-                            foreach (AIMoveExecutorUnit unit in armies)
+                            foreach (AIMoveExecutorUnit unit in army)
                             {
                                 unit.ArrivalPoint = _meetingPoint;
                             }
@@ -667,15 +667,15 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                 index = aiMoveControlSettings.TransportPath.IndexOfMapCoordinate(aiMoveControlSettings.BoardingPoint.X, aiMoveControlSettings.BoardingPoint.Y, L: aiMoveControlSettings.BoardingPoint.MapLevel);
                 while (true)
                 {
-                    bool condition = index != aiMoveControlSettings.TransportPath.Count - 1;
-                    if (condition)
+                    bool isBlocked = index != aiMoveControlSettings.TransportPath.Count - 1;
+                    if (isBlocked)
                     {
-                        PathStep item = aiMoveControlSettings.TransportPath[index];
-                        PathStep fTransportPathItem = aiMoveControlSettings.TransportPath[index];
-                        condition = CanMoveTo(army, selection: 255, aiMoveControlSettings.TransportPath[index].Location.X, item.Location.Y, fTransportPathItem.Location.MapLevel) != 255;
+                        PathStep stepForY = aiMoveControlSettings.TransportPath[index];
+                        PathStep stepForLevel = aiMoveControlSettings.TransportPath[index];
+                        isBlocked = CanMoveTo(army, selection: 255, aiMoveControlSettings.TransportPath[index].Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel) != 255;
                     }
 
-                    if (!condition)
+                    if (!isBlocked)
                     {
                         break;
                     }
@@ -687,15 +687,15 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                 index = aiMoveControlSettings.TransportPath.IndexOfMapCoordinate(aiMoveControlSettings.ArrivalPoint.X, aiMoveControlSettings.ArrivalPoint.Y, L: aiMoveControlSettings.ArrivalPoint.MapLevel);
                 while (true)
                 {
-                    bool condition = index != 0;
-                    if (condition)
+                    bool isBlocked = index != 0;
+                    if (isBlocked)
                     {
-                        PathStep item = aiMoveControlSettings.TransportPath[index];
-                        PathStep fTransportPathItem = aiMoveControlSettings.TransportPath[index];
-                        condition = CanMoveTo(army, selection: 255, aiMoveControlSettings.TransportPath[index].Location.X, item.Location.Y, fTransportPathItem.Location.MapLevel) != 255;
+                        PathStep stepForY = aiMoveControlSettings.TransportPath[index];
+                        PathStep stepForLevel = aiMoveControlSettings.TransportPath[index];
+                        isBlocked = CanMoveTo(army, selection: 255, aiMoveControlSettings.TransportPath[index].Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel) != 255;
                     }
 
-                    if (!condition)
+                    if (!isBlocked)
                     {
                         break;
                     }
@@ -706,8 +706,8 @@ public class TransportMoveExecutorControl(CustomNode? owner) : AIMoveExecutorCon
                 aiMoveControlSettings.ArrivalPoint = aiMoveControlSettings.TransportPath[index].Location;
                 foreach (AIMoveExecutorUnit unitEntry in army)
                 {
-                    AIMoveExecutorUnit units = unitEntry;
-                    unitEntry.TransportStatus = units.Location == Executor.Transporter.Location
+                    AIMoveExecutorUnit armyUnit = unitEntry;
+                    unitEntry.TransportStatus = armyUnit.Location == Executor.Transporter.Location
                         ? AIMoveExecutorTransportStatus.Transporting
                         : AIMoveExecutorTransportStatus.Boarding;
 

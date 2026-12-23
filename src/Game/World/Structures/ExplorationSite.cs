@@ -266,7 +266,7 @@ public partial class ExplorationSite : Structure
             // The log reads the day and player of its creator engine, so it lands on that engine's map too.
             StrategicMap strategicMap = GetEngine().StrategicMap;
             PlayerCollection playerList = strategicMap.Players;
-            if (playerList.LocalPlayers.Count == 1 || strategicMap.RequestCombatType)
+            if (playerList.HumanPlayers.Count == 1 || strategicMap.RequestCombatType)
             {
                 CombatTypeRequestEventLog request = RefCountedInitialization.Run(
                     () => new CombatTypeRequestEventLog(null, holder: CreationHolder()),
