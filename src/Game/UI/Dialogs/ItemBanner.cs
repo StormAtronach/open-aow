@@ -152,5 +152,5 @@ public sealed partial class ItemBanner(UIContext ui) : UIModule(ui)
         item?.Show(ItemView.WinLeft, ItemView.WinTop, surface: lockedSurface);
     }
 
-    internal static int ItemId { get; set; }
+    internal int ItemId { get; set; }
 }

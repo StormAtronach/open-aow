@@ -10189,10 +10189,13 @@
             "Component.children": [],
             "Component.freeNotifies": null,
             "FileDialogWindow.DateList": null,
+            "FileDialogWindow.Directories": null,
             "FileDialogWindow.Directory": "",
             "FileDialogWindow.DriveComboBox": null,
+            "FileDialogWindow.Drives": null,
             "FileDialogWindow.FileList": null,
             "FileDialogWindow.FileNameEdit": null,
+            "FileDialogWindow.Files": null,
             "FileDialogWindow.LastFileName": "",
             "FileDialogWindow.Mode": 0,
             "FileDialogWindow.NewPanel": null,
@@ -10737,6 +10740,7 @@
             "ItemBanner.DamageLabel": null,
             "ItemBanner.DefenseIcon": null,
             "ItemBanner.DefenseLabel": null,
+            "ItemBanner.ItemId": 0,
             "ItemBanner.ItemNameLabel": null,
             "ItemBanner.ItemView": null,
             "ItemBanner.ResistanceIcon": null,
@@ -12280,6 +12284,7 @@
             "SoundDialog.SoundQualityNoneCheckBox": null,
             "SoundDialog.Window": null,
             "SoundDialog._hasLayout": false,
+            "SoundDialog._songFiles": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -13019,6 +13024,7 @@
             "UnitWindow._highlightStep": 0,
             "UnitWindow._itemType": 0,
             "UnitWindow._itemVisible": false,
+            "UnitWindow._selectedItem": null,
             "UnitWindow._showInfo": {
               "$type": "Aow.Game.Units.UnitShowInfo",
               "UnitShowInfo.Animation": 0,
@@ -13174,6 +13180,7 @@
             "WorldMap.StarImage": null,
             "WorldMap.WorldPanel": null,
             "WorldMap._bookClosed": null,
+            "WorldMap._bookStartVisible": false,
             "WorldMap._descriptionHandled": false,
             "WorldMap._enemyDelay": 0,
             "WorldMap._pathDelay": 0,

@@ -409,6 +409,9 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                     else
                     {
                         UI.FileDialogWindow.PresentLoadFailure(previewFile, previousFailure: previousPreview);
+                        Campaign.State = 1;
+                        UpdateCampaignState();
+                        PlayCampaignSong();
                     }
 
                     break;
@@ -417,16 +420,15 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                     if (!IsEmpty(WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign28.NextScenarioId).FileName))
                     {
                         WorldMapCampaign campaign2 = Campaign;
-                        campaign2.State += 1;
-                        WorldMapCampaign campaign3 = Campaign;
-                        Campaign.StartScenario(campaign3.NextScenarioId, progress: null);
+                        int nextScenario = campaign2.NextScenarioId;
                         _ = RtlHost.Files.SetCurrentDirectory($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\");
-                        WorldMapCampaign campaign4 = Campaign;
-                        WorldMapCampaignScenario campaignScenario = WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign4.CurrentScenarioId);
+                        WorldMapCampaignScenario campaignScenario = WorldMapCampaign.GetCampaignScenario(Campaign, index: nextScenario);
                         string scenarioFile = FileBoundary.ReadName(campaignScenario.FileName);
                         FileLogRecord previousFailure = FileBoundary.LastFailure;
                         if (General.LoadGame(UI.General, name: scenarioFile))
                         {
+                            campaign2.State += 1;
+                            Campaign.StartScenario(nextScenario, progress: null);
                             UI.TitleWindow.TitlePanel.Visible = true;
                             WorldPanel.Visible = false;
                             Campaign.SetupScenario();
@@ -435,6 +437,9 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         else
                         {
                             UI.FileDialogWindow.PresentLoadFailure(scenarioFile, previousFailure: previousFailure);
+                            Campaign.State = 1;
+                            UpdateCampaignState();
+                            PlayCampaignSong();
                         }
 
                         UI.WorldMap.DescriptionLabel.Text = "";
@@ -1078,11 +1083,11 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                 break;
         }
 
-        if (BookStartButton.Visible != s_bookStartVisible)
+        if (BookStartButton.Visible != _bookStartVisible)
         {
             Rect r = new(Book.WinLeft + BookStartButton.WinLeft, Book.WinTop + BookStartButton.WinTop, Book.WinLeft + BookStartButton.WinLeft + BookStartButton.WinWidth, Book.WinTop + BookStartButton.WinTop + BookStartButton.WinHeight);
             UI.General.Manager.AddDrawRectangle(ref r, sender: Book);
-            s_bookStartVisible = BookStartButton.Visible;
+            _bookStartVisible = BookStartButton.Visible;
         }
     }
 
@@ -1198,7 +1203,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
 
     private static CampaignScenarioPage GetCampaignPage(WMCampaignScenarioPageList pages, int index) => pages[index];
 
-    private static bool s_bookStartVisible;
+    private bool _bookStartVisible;
 
     private static void SelectCampaignPath(WorldMapCampaign campaign, int index)
     {
@@ -1224,6 +1229,15 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
 
     private static readonly string s_quitCampaignText = "Quit the Campaign?";
 
+    private void PlayCampaignSong()
+    {
+        WorldMapCampaign? campaign = Campaign;
+        string song = IsEmpty(WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign.CurrentScenarioId).ImageLibrary)
+            ? "Songs\\Title.IT"
+            : $"Songs\\{WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign.CurrentScenarioId).ImageLibrary}";
+        _ = AudioPlayback.PlaySong(song, fadeOut: 1, fadeIn: 0, loop: true);
+    }
+
     internal static void ShowCampaignMap(WorldMap dialog)
     {
         dialog.ResetCampaign();
@@ -1237,19 +1251,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         dialog.UI.General.Manager.OverlayPriority = 249;
         _ = AudioHost.SongPlayer.Stop(false);
         _ = RtlHost.Files.SetCurrentDirectory(dialog.UI.Engine.StartupDirectory);
-        WorldMapCampaign? campaign = dialog.Campaign;
-        string song;
-        if (IsEmpty(WorldMapCampaign.GetCampaignScenario(dialog.Campaign, index: campaign.CurrentScenarioId).ImageLibrary))
-        {
-            song = "Songs\\Title.IT";
-        }
-        else
-        {
-            WorldMapCampaign? dialogCampaign = dialog.Campaign;
-            song = $"Songs\\{WorldMapCampaign.GetCampaignScenario(dialog.Campaign, index: dialogCampaign.CurrentScenarioId).ImageLibrary}";
-        }
-
-        _ = AudioPlayback.PlaySong(song, fadeOut: 1, fadeIn: 0, loop: true);
+        dialog.PlayCampaignSong();
         WorldMapCampaign? campaign2 = dialog.Campaign;
         dialog.PlayerPawnImage.CurrentImage = campaign2.Faction + 7;
         WorldMapCampaign? campaign3 = dialog.Campaign;

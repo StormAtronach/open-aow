@@ -58,21 +58,18 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     public string Directory { get; set; } = "";
     public string LastFileName { get; set; } = "";
 
-    // A stored map or campaign name and a name built from this dialog name the
-    // same file. Both sides take the expanded Delphi form before a compare, as
-    // the stored set names do, because a stored name on a non-Windows host
-    // holds slashes and the candidate holds the startup directory form.
-    // A name the host refuses stays unexpanded, so a refused stored name
-    // compares as a different file and the load goes on.
-    private static string DelphiForm(string name)
+    // ReadName joins original and own extensions before the file service resolves the stored
+    // spelling. A refused name compares as a different file and the load goes on.
+    private static bool SameFile(string first, string second)
     {
         try
         {
-            return ExpandFileName(name).Replace('/', '\\');
+            return PhysicalFileSystem.SamePath(RtlHost.Files, first: FileBoundary.ReadName(first), second: FileBoundary.ReadName(second));
         }
-        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException or IOException)
         {
-            return name.Replace('/', '\\');
+            _ = error;
+            return false;
         }
     }
 
@@ -112,6 +109,10 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         if (success)
         {
             GameHost.DeferredSetupAction = 2;
+        }
+        else
+        {
+            ReleaseAttempt();
         }
     }
 
@@ -643,6 +644,28 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         }
     }
 
+    internal static string SaveBaseName(string name, DocumentKind? kind, bool fromFile = false)
+    {
+        // deviations.md section 116.
+        return GateSwitches.EmulateOriginalBugs && Pos(".", haystack: name) != 0
+            ? Copy(name, index: 1, count: Pos(".", haystack: name) - 1)
+            : fromFile || kind?.HasExtension(ExtractFileExt(name)) == true ? RemoveFinalExtension(name) : name;
+    }
+
+    private static bool IsSafeSaveName(string name)
+    {
+        string[] parts = name.Split(['\\', '/'], options: StringSplitOptions.None);
+        return name.Any(char.IsLetterOrDigit)
+            && parts.All(part => part.Length > 0 && Trim(part) != "..")
+            && !parts[0].Contains(':');
+    }
+
+    internal static string RemoveFinalExtension(string name)
+    {
+        string extension = ExtractFileExt(name);
+        return extension.Length == 0 ? name : name[..^extension.Length];
+    }
+
     // The file filter of FindFiles (AoWFileDialog.pas:233). Each family lists its original and its
     // own extension (own-formats.md 2.9), so the shown name tells the two apart.
     public static bool ListsFile(int mode, bool campaign, string extension)
@@ -752,6 +775,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     // AoWFileDialog.pas:305
     public void FileDialogWindowDestroy()
     {
+        ReleaseAttempt();
         for (int i = 0, last = DateList.Items.Count - 1; i <= last; i++)
         {
             if (DateList.Items.Objects[i] != null)
@@ -833,14 +857,14 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                         }
                         else if (UI.Engine.Campaign is not null)
                         {
-                            ExitGameMode campaignMode = CompareText(DelphiForm(UI.Engine.Campaign.FileName), DelphiForm(Directory + SaveFileNameEdit.Text)) == 0
+                            ExitGameMode campaignMode = SameFile(UI.Engine.Campaign.FileName, second: chosenFileName)
                                 ? ExitGameMode.Reload
                                 : ExitGameMode.Load;
                             UI.Engine.StrategicMap.ExitGame(campaignMode, done: ExitForLoad);
                         }
                         else
                         {
-                            ExitGameMode mapMode = CompareText(DelphiForm(UI.Engine.StrategicMap.FileName), DelphiForm(Directory + SaveFileNameEdit.Text)) == 0
+                            ExitGameMode mapMode = SameFile(UI.Engine.StrategicMap.FileName, second: chosenFileName)
                                 ? ExitGameMode.Reload
                                 : ExitGameMode.Load;
                             UI.Engine.StrategicMap.ExitGame(mapMode, done: ExitForLoad);
@@ -861,10 +885,12 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                     if (!IsEmpty(SaveFileNameEdit.Text))
                     {
                         string typed = SaveFileNameEdit.Text;
-                        string edited = typed;
-                        if (Pos(".", haystack: edited) != 0)
+                        DocumentKind kind = UI.Engine.Campaign is not null ? DocumentKind.CampaignSave : DocumentKind.Save;
+                        string edited = SaveBaseName(typed, kind: kind);
+                        if (IsEmpty(edited) || !IsSafeSaveName(edited))
                         {
-                            edited = Copy(edited, index: 1, count: Pos(".", haystack: edited) - 1);
+                            PresentFileError("The save name needs a letter or digit and must stay inside the shown folder.");
+                            break;
                         }
 
                         FileLogRecord previousFailure = FileBoundary.LastFailure;
@@ -880,7 +906,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                             else if (_saveEvent is not null)
                             {
                                 _saveEvent.FileName = FileBoundary.WriteName(edited + DocumentKind.Save.OriginalExtension, directory: path);
-                                SaveFileNameEdit.Text = edited;
+                                SaveFileNameEdit.Text = _saveEvent.FileName;
                             }
                             else
                             {
@@ -1079,19 +1105,13 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             case 1:
                 _ = RtlHost.Files.SetCurrentDirectory(Directory);
                 string fileName2 = ExtractFileName(LastFileName);
-                SaveFileNameEdit.Text = fileName2;
-                if (Pos(".", haystack: SaveFileNameEdit.Text) != 0)
-                {
-                    SaveFileNameEdit.Text = Copy(SaveFileNameEdit.Text, index: 1, count: Pos(".", haystack: SaveFileNameEdit.Text) - 1);
-                }
-
+                DocumentKind kind = UI.Engine.Campaign is not null ? DocumentKind.CampaignSave : DocumentKind.Save;
+                SaveFileNameEdit.Text = SaveBaseName(fileName2, kind: kind, fromFile: true);
                 if (!IsEmpty(SaveFileNameEdit.Text))
                 {
                     // The default name shows the file the save writes (own-formats.md 4.2).
                     // A stored name the host refuses stays unexpanded.
-                    string unexpanded = SaveFileNameEdit.Text + (UI.Engine.Campaign is not null
-                        ? DocumentKind.CampaignSave.OriginalExtension
-                        : DocumentKind.Save.OriginalExtension);
+                    string unexpanded = SaveFileNameEdit.Text + kind.OriginalExtension;
                     try
                     {
                         SaveFileNameEdit.Text = FileBoundary.WriteName(unexpanded);
@@ -1272,11 +1292,30 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         }
     }
 
+    private static string VolumeLabel(string drive)
+    {
+        if (drive.Length != 3 || drive[1] != ':' || drive[2] != '\\' || drive[0] is 'A' or 'a' or 'B' or 'b')
+        {
+            return "";
+        }
+
+        try
+        {
+            DriveInfo info = new(drive);
+            return info.DriveType == DriveType.Network ? "" : $"{info.VolumeLabel} ";
+        }
+        catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            _ = error;
+            return "";
+        }
+    }
+
     public void FindDrives()
     {
         Drives.Clear();
         string drive = $"{RtlHost.Files.VirtualDrive}\\";
-        string label = OperatingSystem.IsWindows() ? $"{new DriveInfo(drive).VolumeLabel} " : "";
+        string label = OperatingSystem.IsWindows() ? VolumeLabel(drive) : "";
         _ = Drives.Add($"{label}({drive})");
         DriveComboBox.Items.Clear();
         DriveComboBox.Items.AddStrings(Drives);
@@ -1296,11 +1335,11 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private static readonly string s_selectText = "Select";
 
-    internal static DelphiStringList? Drives { get; set; }
+    internal DelphiStringList? Drives { get; set; }
 
-    internal static DelphiStringList? Directories { get; set; }
+    internal DelphiStringList? Directories { get; set; }
 
-    internal static DelphiStringList<FileTime>? Files { get; set; }
+    internal DelphiStringList<FileTime>? Files { get; set; }
 
     internal static int CompareFileDates(string s1, string s2, object? o1, object? o2)
     {

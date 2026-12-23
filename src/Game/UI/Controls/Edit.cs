@@ -71,7 +71,7 @@ public sealed partial class Edit(Component? owner) : Control(owner)
 
         if (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length - FirstChar)) > WinWidth - (2 * BorderWidth) - 1)
         {
-            while (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length)) > WinWidth - (2 * BorderWidth) - 1)
+            while (FirstChar <= base.Text.Length && Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length)) > WinWidth - (2 * BorderWidth) - 1)
             {
                 FirstChar += 1;
             }
@@ -175,7 +175,7 @@ public sealed partial class Edit(Component? owner) : Control(owner)
                         FirstChar = 1;
                         if (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length - FirstChar)) > WinWidth - (2 * BorderWidth) - 1)
                         {
-                            while (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length)) > WinWidth - (2 * BorderWidth) - 1)
+                            while (FirstChar <= base.Text.Length && Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length)) > WinWidth - (2 * BorderWidth) - 1)
                             {
                                 FirstChar += 1;
                             }
@@ -367,7 +367,7 @@ public sealed partial class Edit(Component? owner) : Control(owner)
 
     private void ScrollAfterTyping()
     {
-        while (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length)) > WinWidth - (2 * BorderWidth) - 1)
+        while (FirstChar <= base.Text.Length && Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: base.Text.Length)) > WinWidth - (2 * BorderWidth) - 1)
         {
             FirstChar += 1;
             _cursorPosition -= 1;
@@ -405,12 +405,13 @@ public sealed partial class Edit(Component? owner) : Control(owner)
                     _cursorPosition++;
                 }
 
-                while (Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: _cursorPosition)) > WinWidth - (2 * BorderWidth) - 1)
+                while (FirstChar <= base.Text.Length && Font.GetTextWidth(Copy(base.Text, index: FirstChar, count: _cursorPosition)) > WinWidth - (2 * BorderWidth) - 1)
                 {
                     FirstChar++;
                     _cursorPosition--;
                 }
 
+                _cursorPosition = Math.Max(_cursorPosition, 0);
                 break;
             case 46:
                 if (_cursorPosition < base.Text.Length)

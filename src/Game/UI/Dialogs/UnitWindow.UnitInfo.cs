@@ -411,7 +411,7 @@ public sealed partial class UnitWindow
                 }
 
                 UI.UnitWindow.UpdateGround(0);
-                s_selectedItem = null;
+                _selectedItem = null;
                 UI.UnitWindow.Backpack1CheckBox.Checked = false;
                 UI.UnitWindow.Backpack2CheckBox.Checked = false;
                 UI.UnitWindow.Backpack3CheckBox.Checked = false;

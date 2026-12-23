@@ -6348,17 +6348,7 @@ public sealed class FiveSiteTroopDisposalTests
         typeof(CampaignJoinDialog).GetProperty(nameof(CampaignJoinDialog.ScrollTextView))!.SetValue(dialog, value: scrollView);
         TitleWindow title = new(ui);
         typeof(TitleWindow).GetProperty(nameof(TitleWindow.MainWindow))!.SetValue(title, value: mainWindow);
-        _ = ui.TitleWindow;
-        Type slotType = typeof(UIContext).GetNestedType("ModuleSlot`1", bindingAttr: BindingFlags.NonPublic)!.MakeGenericType(typeof(TitleWindow));
-        int index = (int)slotType.GetProperty("Index")!.GetValue(null)!;
-        FieldInfo modulesField = typeof(UIContext).GetField("_modules", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!;
-        System.Collections.IList modules = (System.Collections.IList)modulesField.GetValue(ui)!;
-        while (modules.Count <= index)
-        {
-            _ = modules.Add(null);
-        }
-
-        modules[index] = title;
+        _ = ui.Add(title);
     }
 
     private static Unit AddIndependentDefender(DefendersArmy defenders, int unitId)

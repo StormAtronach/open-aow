@@ -44,7 +44,7 @@ public sealed class LayoutHandlerBindingTests(LayoutHandlerBindingTests.Host hos
         SoundSystem? system = AudioHost.SoundSystem;
         bool muted = false;
         FileDialogWindow? dialog = null;
-        DelphiStringList? previousDirectories = FileDialogWindow.Directories;
+        DelphiStringList? previousDirectories = null;
         try
         {
             ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
@@ -57,7 +57,8 @@ public sealed class LayoutHandlerBindingTests(LayoutHandlerBindingTests.Host hos
             dialog = Load(new LayoutSession(), module: new FileDialogWindow(_host.UI), publish: static module => { _ = module; });
             Assert.NotNull(Handler(dialog.OpenButton, declaring: typeof(Button), name: nameof(Button.Clicked)));
             Assert.NotNull(Handler(dialog.FileList, declaring: typeof(ListBox), name: nameof(ListBox.DoubleClicked)));
-            FileDialogWindow.Directories = null;
+            previousDirectories = dialog.Directories;
+            dialog.Directories = null;
             NullReferenceException click = Assert.Throws<NullReferenceException>(() => Click(dialog.OpenButton));
             NullReferenceException doubleClick = Assert.Throws<NullReferenceException>(() => DoubleClick(dialog.FileList));
             Assert.Contains(nameof(FileDialogWindow.OpenbutClick), click.ToString(), comparisonType: StringComparison.Ordinal);
@@ -65,7 +66,11 @@ public sealed class LayoutHandlerBindingTests(LayoutHandlerBindingTests.Host hos
         }
         finally
         {
-            FileDialogWindow.Directories = previousDirectories;
+            if (dialog is { } loadedDialog)
+            {
+                loadedDialog.Directories = previousDirectories;
+            }
+
             dialog?.Dispose();
             if (muted)
             {

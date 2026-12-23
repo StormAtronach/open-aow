@@ -1912,3 +1912,16 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `SessionOriginalBug524Tests.SettledDiplomaticActionCannotBeAcceptedOrRejectedAgain` rejects a second answer. `DuplicateDiplomaticSendDoesNotChargeEscrowTwice` sends once, proves the second CanSend is false, and keeps gold and mana unchanged (deviations.md section 113) |
 | oracle, scenarios, frames | unaffected. Normal first-send behavior is unchanged |
 | persistence | unaffected. Reaction and the runtime sent flag supply the guard, and no field is added to stored state |
+
+
+## 116. Save names keep dots before a final save extension (issue 531)
+
+**Original.** The save dialog and the exit-save default cut a name at its first dot (`AoWFileDialog.pas:362-363` and `:477-481`, `PlayerC.PAS:326`). A stored name such as `Mountain Clash.hsgn.asg` becomes `Mountain Clash.asg`.
+
+**Port.** With `GateSwitches.EmulateOriginalBugs` off, a file-derived default loses exactly one final file ending, whatever that ending is. A typed name or a title inside the map keeps every other dot. The save-name path-part validation still applies. With the switch on, that one method returns the original prefix before the first dot for typed, remembered and exit-save names.
+
+| layer | handling |
+|---|---|
+| product tests | `FileDialogRegressionTests.SaveNamesFollowTheOriginalBugSwitch` pins both switch states. `FileNamesLoseExactlyOneLastEnding` covers a file-derived default. `MapTitlesKeepTheirDots` covers a title inside the map (deviations.md section 116) |
+| oracle, scenarios, frames | emulated. Dialog text and written names keep the original first-dot truncation |
+| persistence | qualified. Port mode removes one file ending from file-derived names and preserves dots in typed names and map titles. Emulation truncates at the first dot as the original does |
