@@ -131,9 +131,9 @@ public sealed class MldDictionary
             string extra = reader.Text();
             byte extraByte = reader.Byte();
             int padding = 0;
-            if (block is int size)
+            if (block is int blockLength)
             {
-                int end = checked(start + size);
+                int end = checked(start + blockLength);
                 if (reader.Position > end)
                 {
                     throw new InvalidDataException("MLD language overruns its block");
@@ -191,7 +191,7 @@ public sealed class MldDictionary
             coverage.Add((infoOffset, reader.Position));
         }
         int consumed = 0;
-        foreach ((int start, int end) in coverage.OrderBy(r => r.Start).ThenBy(r => r.End))
+        foreach ((int start, int end) in coverage.OrderBy(range => range.Start).ThenBy(range => range.End))
         {
             if (start != consumed)
             {
@@ -224,14 +224,14 @@ public sealed class MldDictionary
     /// <summary>The entries in the order the binary search reads them.</summary>
     public ReadOnlyCollection<MldEntry> SortedEntries => Array.AsReadOnly(_sorted);
 
-    public void SetLanguage(int value)
+    public void SetLanguage(int language)
     {
-        if (value is < -1 or > 5)
+        if (language is < -1 or > 5)
         {
-            throw new ArgumentOutOfRangeException(nameof(value));
+            throw new ArgumentOutOfRangeException(nameof(language));
         }
 
-        Language = value == -1 ? LocalizationLanguage.Automatic() : value;
+        Language = language == -1 ? LocalizationLanguage.Automatic() : language;
         if (_fileName is string path)
         {
             Open(path);

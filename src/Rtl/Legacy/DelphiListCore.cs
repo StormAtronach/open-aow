@@ -32,7 +32,7 @@ internal static class DelphiListCore
     }
 
     // CLASSES.PAS TList.Error.
-    internal static void Error(string message, int data) => throw new ArgumentOutOfRangeException(paramName: null, message: DelphiFormat.Format(message, data));
+    internal static void Error(string message, int value) => throw new ArgumentOutOfRangeException(paramName: null, message: DelphiFormat.Format(message, value));
 
     internal static int Growth(int capacity) => capacity > 64 ? capacity / 4 : capacity > 8 ? 16 : 4;
 
@@ -40,7 +40,7 @@ internal static class DelphiListCore
     {
         if (index < 0 || index >= count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
     }
 
@@ -48,38 +48,38 @@ internal static class DelphiListCore
     {
         if (index < 0 || index > count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
     }
 
-    internal static void SetCount<T>(ref T[] items, ref int count, int value)
+    internal static void SetCount<T>(ref T[] items, ref int count, int newCount)
     {
-        if (value is < 0 or > 134217727)
+        if (newCount is < 0 or > 134217727)
         {
-            Error("List count out of bounds (%d)", data: value);
+            Error("List count out of bounds (%d)", value: newCount);
         }
 
-        if (value > items.Length)
+        if (newCount > items.Length)
         {
-            SetCapacity(ref items, count, value);
+            SetCapacity(ref items, count, newCapacity: newCount);
         }
 
-        if (value > count)
+        if (newCount > count)
         {
-            Array.Clear(items, index: count, length: value - count);
+            Array.Clear(items, index: count, length: newCount - count);
         }
 
-        count = value;
+        count = newCount;
     }
 
-    internal static void SetCapacity<T>(ref T[] items, int count, int value)
+    internal static void SetCapacity<T>(ref T[] items, int count, int newCapacity)
     {
-        if (value < count || value > 134217727)
+        if (newCapacity < count || newCapacity > 134217727)
         {
-            Error("List capacity out of bounds (%d)", data: value);
+            Error("List capacity out of bounds (%d)", value: newCapacity);
         }
 
-        Array.Resize(ref items, newSize: value);
+        Array.Resize(ref items, newSize: newCapacity);
     }
 
     internal static void InsertAt<T>(T[] items, ref int count, int index, T item)
@@ -177,14 +177,14 @@ internal static class DelphiListCore
         for (int i = 1; i < count; i++)
         {
             T item = items[i];
-            int j = i - 1;
-            while (j >= 0 && compare.Compare(items[j], item) > 0)
+            int position = i - 1;
+            while (position >= 0 && compare.Compare(items[position], item) > 0)
             {
-                items[j + 1] = items[j];
-                j--;
+                items[position + 1] = items[position];
+                position--;
             }
 
-            items[j + 1] = item;
+            items[position + 1] = item;
         }
     }
 
@@ -192,39 +192,39 @@ internal static class DelphiListCore
     private static void QuickSort<T, TCompare>(T[] items, int left, int right, TCompare compare)
         where TCompare : ICompare<T>
     {
-        int i;
+        int leftIndex;
         do
         {
-            i = left;
-            int j = right;
+            leftIndex = left;
+            int rightIndex = right;
             T pivot = items[(left + right) >> 1];
             do
             {
-                while (compare.Compare(items[i], pivot) < 0)
+                while (compare.Compare(items[leftIndex], pivot) < 0)
                 {
-                    i++;
+                    leftIndex++;
                 }
 
-                while (compare.Compare(items[j], pivot) > 0)
+                while (compare.Compare(items[rightIndex], pivot) > 0)
                 {
-                    j--;
+                    rightIndex--;
                 }
 
-                if (i <= j)
+                if (leftIndex <= rightIndex)
                 {
-                    (items[i], items[j]) = (items[j], items[i]);
-                    i++;
-                    j--;
+                    (items[leftIndex], items[rightIndex]) = (items[rightIndex], items[leftIndex]);
+                    leftIndex++;
+                    rightIndex--;
                 }
             }
-            while (i <= j);
-            if (left < j)
+            while (leftIndex <= rightIndex);
+            if (left < rightIndex)
             {
-                QuickSort(items, left, j, compare);
+                QuickSort(items, left, rightIndex, compare);
             }
 
-            left = i;
+            left = leftIndex;
         }
-        while (i < right);
+        while (leftIndex < right);
     }
 }

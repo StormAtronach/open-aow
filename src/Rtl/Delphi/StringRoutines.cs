@@ -70,25 +70,25 @@ public static class DelphiStrings
     public static string TrimLeft(string? value)
     {
         value = RequireString(value);
-        int i = 0;
-        while (i < value.Length && value[i] <= 32)
+        int start = 0;
+        while (start < value.Length && value[start] <= 32)
         {
-            i++;
+            start++;
         }
 
-        return value[i..];
+        return value[start..];
     }
 
     public static string TrimRight(string? value)
     {
         value = RequireString(value);
-        int n = value.Length;
-        while (n > 0 && value[n - 1] <= 32)
+        int length = value.Length;
+        while (length > 0 && value[length - 1] <= 32)
         {
-            n--;
+            length--;
         }
 
-        return value[..n];
+        return value[..length];
     }
 
     public static string Trim(string? value) => TrimLeft(TrimRight(value));

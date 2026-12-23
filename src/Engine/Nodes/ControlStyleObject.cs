@@ -23,7 +23,7 @@ public class ControlStyleObject : EngineObject
     public override ControlStyles GetControlStyle() => ControlStyle;
 
     // Engine.pas:8238
-    public void SetControlStyle(ControlStyles value) => ControlStyle = value;
+    public void SetControlStyle(ControlStyles controlStyle) => ControlStyle = controlStyle;
 
     // Engine.pas:8243
     public override void PersistFields(IPersister persister) => ControlStyle = persister.Set("ControlStyle", ControlStyle);

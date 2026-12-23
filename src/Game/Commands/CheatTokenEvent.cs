@@ -28,29 +28,29 @@ public class CheatTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // MoveT.PAS:3467
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         switch (CheatId)
         {
             case 0:
                 {
-                    for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+                    for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
                     {
                         StrategicMap strategicMap = GetEngine().StrategicMap;
-                        Player players = strategicMap.Players.GetPlayers(i);
-                        strategicMap.Players.GetPlayers(i).SetGems(players.Gems + 1_000);
+                        Player player = strategicMap.Players.GetPlayers(playerNumber);
+                        strategicMap.Players.GetPlayers(playerNumber).SetGems(player.Gems + 1_000);
                     }
                 }
 
                 break;
             case 1:
                 {
-                    for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+                    for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
                     {
                         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                        Player players = engineStrategicMap.Players.GetPlayers(i);
-                        engineStrategicMap.Players.GetPlayers(i).MagicControl.SetMana(players.MagicControl.Mana + 1_000);
+                        Player player = engineStrategicMap.Players.GetPlayers(playerNumber);
+                        engineStrategicMap.Players.GetPlayers(playerNumber).MagicControl.SetMana(player.MagicControl.Mana + 1_000);
                     }
                 }
 
@@ -84,8 +84,8 @@ public class CheatTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
                 break;
             case 4:
-                bool cheatEnabled = GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.GetCheatEnabled();
-                GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.CheatEnabled = !cheatEnabled;
+                bool wasCheatEnabled = GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.GetCheatEnabled();
+                GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.CheatEnabled = !wasCheatEnabled;
                 if (GetEngine().StrategicMap.Players.GetPlayers(Player).MagicControl.GetCheatEnabled())
                 {
                     string spellCheatEnabled = AbilityRules.TranslateResourceString(GetEngine(), S: s_spellCheatEnabledText);
@@ -101,8 +101,8 @@ public class CheatTokenEvent(CustomNode? owner) : TokenEvent(owner)
                     StrategicMap skipStrategicMap = GetEngine().StrategicMap;
                     foreach (Player? player in skipStrategicMap.Players.Skip(1))
                     {
-                        bool fMagicControlCheatEnabled = skipStrategicMap.Players.GetPlayers(Player).MagicControl.GetCheatEnabled();
-                        player.MagicControl.CheatEnabled = fMagicControlCheatEnabled;
+                        bool isCheatEnabled = skipStrategicMap.Players.GetPlayers(Player).MagicControl.GetCheatEnabled();
+                        player.MagicControl.CheatEnabled = isCheatEnabled;
                     }
                 }
 
@@ -148,10 +148,10 @@ public class CheatTokenEvent(CustomNode? owner) : TokenEvent(owner)
                         GamePack gamePack = GetEngine().GamePack;
                         foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(gamePack.SpellControl.RegisteredSpells))
                         {
-                            int j = spellRow.Slot;
-                            if (gamePack.SpellControl.FindSpell(SpellId.FromInt32(j)) is not null)
+                            int spellId = spellRow.Slot;
+                            if (gamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId)) is not null)
                             {
-                                player.MagicControl.Spells.Add(j);
+                                player.MagicControl.Spells.Add(spellId);
                             }
                         }
                     }

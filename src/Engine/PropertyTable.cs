@@ -70,26 +70,26 @@ public sealed class PropertyTable : IDisposable
     // Engine.pas:2291
     public int FindOffset(int id)
     {
-        int i = _nextIndex;
+        int index = _nextIndex;
         int result;
-        if (i >= Count || _items[i].Id != id)
+        if (index >= Count || _items[index].Id != id)
         {
-            i = First;
+            index = First;
             result = -1;
-            while (i < Count && _items[i].Id != id)
+            while (index < Count && _items[index].Id != id)
             {
-                i += 1;
+                index += 1;
             }
 
-            if (i != Count)
+            if (index != Count)
             {
-                result = _items[i].Offset;
-                _nextIndex = i + 1;
+                result = _items[index].Offset;
+                _nextIndex = index + 1;
             }
         }
         else
         {
-            result = _items[i].Offset;
+            result = _items[index].Offset;
             _nextIndex += 1;
         }
 
@@ -101,13 +101,13 @@ public sealed class PropertyTable : IDisposable
     {
         if (id <= _maxId)
         {
-            int i = First;
-            while (i < Count && _items[i].Id != id)
+            int index = First;
+            while (index < Count && _items[index].Id != id)
             {
-                i += 1;
+                index += 1;
             }
 
-            return i != Count;
+            return index != Count;
         }
         else
         {

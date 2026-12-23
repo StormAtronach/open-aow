@@ -19,17 +19,17 @@ public enum PlayerTypes : byte
 /// <summary>The conversions between a single <see cref="PlayerType"/> and its flag in <see cref="PlayerTypes"/>.</summary>
 public static class PlayerTypeConversions
 {
-    extension(PlayerType value)
+    extension(PlayerType playerType)
     {
-        /// <summary>The flag of the value. A value outside the members' ordinals has no flag, as it is in no Delphi set.</summary>
-        public PlayerTypes ToFlag() => (int)value is >= 0 and <= 7 ? (PlayerTypes)(1U << (int)value) : PlayerTypes.None;
+        /// <summary>The flag of the player type. A value outside the members' ordinals has no flag, as it is in no Delphi set.</summary>
+        public PlayerTypes ToFlag() => (int)playerType is >= 0 and <= 7 ? (PlayerTypes)(1U << (int)playerType) : PlayerTypes.None;
     }
 
-    extension(PlayerTypes flags)
+    extension(PlayerTypes playerTypes)
     {
         /// <summary>The member of a value that holds exactly one member.</summary>
-        public PlayerType ToPlayerType() => System.Numerics.BitOperations.IsPow2((uint)flags)
-            ? (PlayerType)System.Numerics.BitOperations.TrailingZeroCount((uint)flags)
-            : throw new ArgumentOutOfRangeException(paramName: nameof(flags), message: "The value does not hold exactly one member.");
+        public PlayerType ToPlayerType() => System.Numerics.BitOperations.IsPow2((uint)playerTypes)
+            ? (PlayerType)System.Numerics.BitOperations.TrailingZeroCount((uint)playerTypes)
+            : throw new ArgumentOutOfRangeException(paramName: nameof(playerTypes), message: "The value does not hold exactly one member.");
     }
 }

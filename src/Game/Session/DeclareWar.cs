@@ -37,19 +37,19 @@ public sealed record DeclareWar : DiplomaticProposal
             action.GetEngine().StrategicMap.ShowMessage(warDeclared);
         }
 
-        Broadcast(action, exclude: -1, viewer: action.Target);
+        Broadcast(action, excludedPlayerNumber: -1, viewer: action.Target);
     }
 
     public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
         => action.UpdateAIDiplomaticActionsLog(player);
 
-    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int race)
+    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
     {
         return player == action.Source && Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.War
 ? RaceModifier(modifier: Relation(action.Source, second: action.Target, engine: action.GetEngine()!) == DiplomaticRelation.Alliance
                 ? -60
-                : -20, other: action.Target, race: race, engine: action.GetEngine()!)
-            : player == action.Target && Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.War && action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).PlayerRace == race
+                : -20, other: action.Target, raceIndex: raceIndex, engine: action.GetEngine()!)
+            : player == action.Target && Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.War && action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).PlayerRace == raceIndex
             ? -20
             : 0;
     }

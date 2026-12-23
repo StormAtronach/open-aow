@@ -225,11 +225,11 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
         }
 
         EnginePersistableFactory factory = new(engine);
-        SchemaClass classValue = FormatSchema.Current.Get(factory.ClassName(this));
+        SchemaClass schemaClass = FormatSchema.Current.Get(factory.ClassName(this));
         ObjectNode left = TreeWriter.WriteObject(this, factory: factory);
         ObjectNode right = TreeWriter.WriteObject(objectValue, factory: factory);
-        ProjectedMembers.Omit(left, classValue, schema: FormatSchema.Current);
-        ProjectedMembers.Omit(right, classValue, schema: FormatSchema.Current);
+        ProjectedMembers.Omit(left, classValue: schemaClass, schema: FormatSchema.Current);
+        ProjectedMembers.Omit(right, classValue: schemaClass, schema: FormatSchema.Current);
         return left.ValueEquals(right);
     }
 
@@ -237,13 +237,13 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
     public virtual EditorClass Editor()
     {
         EditorClass? result = null;
-        GameEngine? e = FindEngine();
-        if (e is not null)
+        GameEngine? engine = FindEngine();
+        if (engine is not null)
         {
             // The walk ends at EngineObject, so it meets no type without a base.
             for (Type? type = GetType(); type != typeof(EngineObject) && result is null; type = type!.BaseType)
             {
-                result = e.Editors.FindEditor(EngineClass.Of(type).ClassId);
+                result = engine.Editors.FindEditor(EngineClass.Of(type).ClassId);
             }
         }
 
@@ -331,16 +331,16 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
 
     IOwner? IOwned.Owner => _owner;
 
-    protected internal void SetOwnerWithoutNotify(CustomNode? value)
+    protected internal void SetOwnerWithoutNotify(CustomNode? owner)
     {
-        CheckOwner(value);
-        if (value is null)
+        CheckOwner(owner);
+        if (owner is null)
         {
             RememberEngine();
         }
 
-        _owner = value;
-        if (value is not null)
+        _owner = owner;
+        if (owner is not null)
         {
             RememberEngine();
         }

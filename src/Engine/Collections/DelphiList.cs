@@ -146,45 +146,45 @@ public static class DelphiListOperations
     // Engine.pas QuickSortDoubleItem. A compare of 0 stops both scans, then the two positions exchange.
     private static void QuickSort<T>(Span<T> items, int left, int right, Comparison<T> compare)
     {
-        int i;
+        int leftIndex;
         do
         {
-            i = left;
-            int j = right;
+            leftIndex = left;
+            int rightIndex = right;
             T pivot = items[(left + right) >>> 1];
             while (true)
             {
-                if (compare(items[i], pivot) < 0)
+                if (compare(items[leftIndex], pivot) < 0)
                 {
-                    i++;
+                    leftIndex++;
                     continue;
                 }
 
-                while (compare(items[j], pivot) > 0)
+                while (compare(items[rightIndex], pivot) > 0)
                 {
-                    j--;
+                    rightIndex--;
                 }
 
-                if (i <= j)
+                if (leftIndex <= rightIndex)
                 {
-                    (items[j], items[i]) = (items[i], items[j]);
-                    i++;
-                    j--;
+                    (items[rightIndex], items[leftIndex]) = (items[leftIndex], items[rightIndex]);
+                    leftIndex++;
+                    rightIndex--;
                 }
 
-                if (i > j)
+                if (leftIndex > rightIndex)
                 {
                     break;
                 }
             }
 
-            if (left < j)
+            if (left < rightIndex)
             {
-                QuickSort(items, left, right: j, compare: compare);
+                QuickSort(items, left, right: rightIndex, compare: compare);
             }
 
-            left = i;
+            left = leftIndex;
         }
-        while (i < right);
+        while (leftIndex < right);
     }
 }

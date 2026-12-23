@@ -25,11 +25,11 @@ public sealed class DiplomaticRelationHistoryList(CustomNode owner) : OwningNode
     public DiplomaticRelation GetRelationOnDay(int day)
     {
         DiplomaticRelation result = DiplomaticRelation.Unknown;
-        int i = 0;
-        while (i < Count && GetItems(i).Day <= day)
+        int index = 0;
+        while (index < Count && GetItems(index).Day <= day)
         {
-            result = GetItems(i).Relation;
-            i += 1;
+            result = GetItems(index).Relation;
+            index += 1;
         }
 
         return result;

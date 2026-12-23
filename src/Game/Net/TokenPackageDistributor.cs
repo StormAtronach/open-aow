@@ -17,22 +17,22 @@ public sealed class TokenPackageDistributor(TokenManager manager)
     // NetworkE.pas:1136
     // { The token events of a package from another system go to the token control of the sending player,
     //   unless they were already executed or are already there. }
-    public void TokenPackageReceived(TokenPackage tp)
+    public void TokenPackageReceived(TokenPackage package)
     {
         if (TokenManager is not null)
         {
-            if (Pc.PlayerCommunicationControl.LocalSystemId != Pc.PlayerCommunicationControl.GetPlayers(tp.Sender).SystemId)
+            if (Pc.PlayerCommunicationControl.LocalSystemId != Pc.PlayerCommunicationControl.GetPlayers(package.Sender).SystemId)
             {
-                for (int i = 0, last = tp.TokenEvents.Count - 1; i <= last; i++)
+                for (int i = 0, last = package.TokenEvents.Count - 1; i <= last; i++)
                 {
-                    if (tp.TokenEvents[i].TokenCounter >= TokenManager.TokenExecutor.TokenCounter)
+                    if (package.TokenEvents[i].TokenCounter >= TokenManager.TokenExecutor.TokenCounter)
                     {
-                        TokenEvent tokenEvent = tp.TokenEvents[i];
-                        if (TokenManager.GetTokenControl(PlayerId.FromOriginal(tp.Sender)).Events.IndexOfTokenCounter(tokenEvent.TokenCounter) == -1)
+                        TokenEvent tokenEvent = package.TokenEvents[i];
+                        if (TokenManager.GetTokenControl(PlayerId.FromOriginal(package.Sender)).Events.IndexOfTokenCounter(tokenEvent.TokenCounter) == -1)
                         {
-                            TokenEvent fTokenEventsItem = tp.TokenEvents[i];
-                            TokenManager.GetTokenControl(PlayerId.FromOriginal(tp.Sender)).Add(fTokenEventsItem);
-                            TokenManager.GetTokenControl(PlayerId.FromOriginal(tp.Sender)).Events.SortOnTokenCounter();
+                            TokenEvent tokenEventForAdd = package.TokenEvents[i];
+                            TokenManager.GetTokenControl(PlayerId.FromOriginal(package.Sender)).Add(tokenEventForAdd);
+                            TokenManager.GetTokenControl(PlayerId.FromOriginal(package.Sender)).Events.SortOnTokenCounter();
                         }
                         else
                         {
@@ -49,24 +49,24 @@ public sealed class TokenPackageDistributor(TokenManager manager)
     }
 
     // NetworkE.pas:1157
-    public void SendTokenEvents(int player, int receiver, TokenEventList events)
+    public void SendTokenEvents(int playerNumber, int receiver, TokenEventList events)
     {
-        TokenPackage tp = RefCountedInitialization.Run(
+        TokenPackage package = RefCountedInitialization.Run(
             () => new TokenPackage(null),
             initialize: built => built.Holder = Pc);
-        RefCountedInitialization.HandOffAndRelease(tp, handOff: () =>
+        RefCountedInitialization.HandOffAndRelease(package, handOff: () =>
         {
-            tp.TokenEvents.Assign(events, engine: null);
-            _ = Pc.SendDataPackage(tp, sender: PlayerId.FromOriginal(player), receiver);
+            package.TokenEvents.Assign(events, engine: null);
+            _ = Pc.SendDataPackage(package, sender: PlayerId.FromOriginal(playerNumber), receiver);
         });
     }
 
     // NetworkE.pas:1119
-    public void SetPC(PlayerCommunicator pc)
+    public void SetPC(PlayerCommunicator communicator)
     {
         Pc?.Received -= DataPackageReceived;
 
-        Pc = pc;
+        Pc = communicator;
         Pc?.Received += DataPackageReceived;
     }
 

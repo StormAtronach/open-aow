@@ -10,7 +10,7 @@ public partial class TurnPlayerControl
     public override void NewDay()
     {
         StrategicMap map = GetEngine().StrategicMap;
-        int player = PlayerIdExtensions.ToOriginal(map.SeatedPlayer);
+        int playerNumber = PlayerIdExtensions.ToOriginal(map.SeatedPlayer);
         if (map.RequestCombatType)
         {
             map.SeatedPlayer = null;
@@ -19,7 +19,7 @@ public partial class TurnPlayerControl
         base.NewDay();
         if (map.RequestCombatType)
         {
-            map.SeatedPlayer = PlayerId.FromOriginal((sbyte)player);
+            map.SeatedPlayer = PlayerId.FromOriginal((sbyte)playerNumber);
         }
 
         HeadlessHooks.AfterNewDay?.Invoke(this);
@@ -95,12 +95,12 @@ public partial class TurnPlayerControl
         bool found = false;
         while (!found)
         {
-            sbyte nextPlayer = (sbyte)strategicMap.TurnOrder[index];
-            found = strategicMap.Players.GetPlayers(nextPlayer) is { Status: PlayerStatus.Playing };
+            sbyte nextPlayerNumber = (sbyte)strategicMap.TurnOrder[index];
+            found = strategicMap.Players.GetPlayers(nextPlayerNumber) is { Status: PlayerStatus.Playing };
             if (!found)
             {
-                base.NewTurn(PlayerId.FromOriginal(nextPlayer));
-                base.EndTurn(PlayerId.FromOriginal(nextPlayer));
+                base.NewTurn(PlayerId.FromOriginal(nextPlayerNumber));
+                base.EndTurn(PlayerId.FromOriginal(nextPlayerNumber));
                 index += 1;
                 if (index == strategicMap.TurnOrder.Count)
                 {

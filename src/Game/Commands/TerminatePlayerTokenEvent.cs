@@ -30,7 +30,7 @@ public class TerminatePlayerTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // MoveT.PAS:3255
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.Players.GetPlayers(Player).PlayerType = PlayerType.Cpu3;

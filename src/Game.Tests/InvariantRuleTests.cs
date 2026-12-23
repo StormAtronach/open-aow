@@ -1556,10 +1556,10 @@ public sealed class InvariantRuleTests
 
     private sealed class NestedParentTokenEvent() : TokenEvent(null!)
     {
-        public override ExecuteResult Execute(TokenExecutor tokenExecutor)
+        public override ExecuteResult Execute(TokenExecutor executor)
         {
-            _ = tokenExecutor.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
-            _ = tokenExecutor.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
+            _ = executor.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
+            _ = executor.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
             return ExecuteResult.Done;
         }
     }

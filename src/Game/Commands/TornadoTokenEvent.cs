@@ -79,16 +79,16 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
             if (ArmyId is not null && !mapField.GetMagicShieldActive())
             {
                 int selection = default;
-                ArmyHexSprite? army = default;
-                _ = ArmyId.RetrieveArmy(ref army, ref selection);
-                bool exposed = !(mapField.OverlayType == OverlayType.DenseVegetation || mapField.FindNoneTransparentHexSprite(typeof(Structure)) is not null);
+                ArmyHexSprite? armyHexSprite = default;
+                _ = ArmyId.RetrieveArmy(ref armyHexSprite, ref selection);
+                bool isExposed = !(mapField.OverlayType == OverlayType.DenseVegetation || mapField.FindNoneTransparentHexSprite(typeof(Structure)) is not null);
                 Troop? troopObject;
                 // Validate found the army by this id, and no other event runs until this one ends.
-                for (int i = 0, last = army!.Army.Units.Count - 1; i <= last; i++)
+                for (int unitIndex = 0, last = armyHexSprite!.Army.Units.Count - 1; unitIndex <= last; unitIndex++)
                 {
-                    if ((selection & (1 << i)) != 0)
+                    if ((selection & (1 << unitIndex)) != 0)
                     {
-                        troopObject = army.Army.Units.GetUnit(i);
+                        troopObject = armyHexSprite.Army.Units.GetUnit(unitIndex);
                         int chance = troopObject.UnitLevel switch
                         {
                             1 => 90,
@@ -97,21 +97,21 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                             4 => 30,
                             _ => 30,
                         };
-                        if (!exposed)
+                        if (!isExposed)
                         {
                             chance /= 2;
                         }
 
                         if (chance < GetEngine().StrategicMap.Random(100))
                         {
-                            selection &= ~(1 << i);
+                            selection &= ~(1 << unitIndex);
                         }
                     }
                 }
 
-                if (army.Army.Transporter(255) is not null)
+                if (armyHexSprite.Army.Transporter(255) is not null)
                 {
-                    selection = army.Army.Transporter(selection) is not null ? 255 : 0;
+                    selection = armyHexSprite.Army.Transporter(selection) is not null ? 255 : 0;
                 }
 
                 if (selection != 0)
@@ -126,10 +126,10 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                             string tornadoText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.TornadoText);
                             _ = built.ArmyMessages.Add(tornadoText);
                             built.ArmyIcon = 2;
-                            built.ArmyView.Setup(army.Army, selection);
+                            built.ArmyView.Setup(armyHexSprite.Army, selection);
                         });
-                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: army.HexY, x: army.HexX, log: log, player: PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(EventPlayerIndex)), level: army.HexLevel, execute: true));
-                    MapCoordinate location = GetEngine().GamePack.SpellControl.GetSpell<Tornado>(SpellId.Tornado).CalculateWarpLocation(army, selection);
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: armyHexSprite.HexY, x: armyHexSprite.HexX, log: log, player: PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(EventPlayerIndex)), level: armyHexSprite.HexLevel, execute: true));
+                    MapCoordinate location = GetEngine().GamePack.SpellControl.GetSpell<Tornado>(SpellId.Tornado).CalculateWarpLocation(armyHexSprite, selection);
                     if (location != MapCoordinate.None)
                     {
                         StrategicMap watchingStrategicMap = GetEngine().StrategicMap;
@@ -167,28 +167,28 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                         {
                             Holder = CreationHolder()
                         };
-                        byte owner = (byte)PlayerIdExtensions.ToOriginal(army.Army.Player);
+                        byte ownerNumber = (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player);
                         mapField = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(location);
-                        if (army.Army.ValidateSelection(255) != selection)
+                        if (armyHexSprite.Army.ValidateSelection(255) != selection)
                         {
-                            for (int i = army.Army.Units.Count - 1; i >= 0; i--)
+                            for (int unitIndex = armyHexSprite.Army.Units.Count - 1; unitIndex >= 0; unitIndex--)
                             {
-                                if ((selection & (1 << i)) != 0)
+                                if ((selection & (1 << unitIndex)) != 0)
                                 {
-                                    troopObject = army.Army.Units.GetUnit(i);
+                                    troopObject = armyHexSprite.Army.Units.GetUnit(unitIndex);
                                     _ = movedUnits.AddUnit(troopObject);
-                                    ArmyHexSprite? placed = troopObject.Place(location.X, location.Y, L: location.MapLevel, player: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(army.Army.Player)), mode: UnitPlaceModes.None);
+                                    ArmyHexSprite? placed = troopObject.Place(location.X, location.Y, L: location.MapLevel, player: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player)), mode: UnitPlaceModes.None);
                                     placed?.Army.UpdateExploration();
                                 }
                             }
                         }
                         else
                         {
-                            _ = movedUnits.AddUnits(army.Army.Units);
-                            _ = army.MoveTo(mapField, moveCost: 0);
+                            _ = movedUnits.AddUnits(armyHexSprite.Army.Units);
+                            _ = armyHexSprite.MoveTo(mapField, moveCost: 0);
                         }
 
-                        if (owner == 0)
+                        if (ownerNumber == 0)
                         {
                             int unitsToIndependentRelation = UnitList.UnitsToIndependentRelation(movedUnits, defaultRelation: 5);
                             HuntAIGroup group = GetEngine().StrategicMap.AIGroupManager.CreateGroup<HuntAIGroup>(PlayerId.Independent, relation: unitsToIndependentRelation);
@@ -224,19 +224,19 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
             pixelY -= pixelYSurface;
             _angle = _angle + 20 + (_animation!.FrameCounter / 5);
             PresentationRandom.Seed = strategicMap.InitialRandomSeed;
-            for (int i = 0; i <= 200; i++)
+            for (int particleIndex = 0; particleIndex <= 200; particleIndex++)
             {
                 int direction = PresentationRandom.Draw(360);
-                if (animation.FrameCounter >= i >>> 2 && animation.FrameCounter <= (i >>> 4) + 68)
+                if (animation.FrameCounter >= particleIndex >>> 2 && animation.FrameCounter <= (particleIndex >>> 4) + 68)
                 {
-                    int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 35) + 7;
-                    int height = 200 - i - 16;
-                    int xShift = Round((double)((double)Math.Sin((double)(_animation!.FrameCounter * 0.1) + (i * 0.02)) * (200 - i)) * 0.25) + 16;
+                    int radius = Round((double)((double)2.997 - Math.Log((double)(particleIndex * 19 * 0.005) + 1)) * 35) + 7;
+                    int height = 200 - particleIndex - 16;
+                    int xShift = Round((double)((double)Math.Sin((double)(_animation!.FrameCounter * 0.1) + (particleIndex * 0.02)) * (200 - particleIndex)) * 0.25) + 16;
                     double pi = Math.PI;
                     float angle = (float)((double)((direction + _angle) * pi) / 180);
                     int last = GetEngine().AnimationDetail == 0
                         ? 1
-                        : GetEngine().AnimationDetail == 1 ? (200 - i) >>> 5 : (200 - i) >>> 4;
+                        : GetEngine().AnimationDetail == 1 ? (200 - particleIndex) >>> 5 : (200 - particleIndex) >>> 4;
 
                     for (int count = last; count >= 0; count--)
                     {

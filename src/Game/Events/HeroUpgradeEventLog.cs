@@ -54,7 +54,7 @@ public partial class HeroUpgradeEventLog(CustomNode? owner, EngineObject holder)
     }
 
     // Hero.PAS:76
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         UnitControl unitControl = strategicMap.UnitControl;
@@ -66,7 +66,7 @@ public partial class HeroUpgradeEventLog(CustomNode? owner, EngineObject holder)
                 bool executeNow = trigger == ExecuteTrigger.User;
                 executeNow = executeNow || (strategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.HeroUpgrade));
                 executeNow = executeNow || (strategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.HeroUpgrade));
-                return executeNow && base.Execute(mode, trigger, done);
+                return executeNow && base.Execute(immediate, trigger, done);
             }
             else
             {
@@ -93,16 +93,16 @@ public partial class HeroUpgradeEventLog(CustomNode? owner, EngineObject holder)
     // Hero.PAS:102
     public override void ViewLocation()
     {
-        Troop u = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
-        if (u is not null)
+        Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
+        if (troop is not null)
         {
-            MapCoordinate coordinate19 = u.GetLocation();
-            int x = coordinate19.X;
-            int y = coordinate19.Y;
-            int l = coordinate19.MapLevel;
+            MapCoordinate location = troop.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
             if (x != -1)
             {
-                CenterViewTo(x, y, l);
+                CenterViewTo(x, y, mapLevel);
             }
         }
     }

@@ -35,16 +35,16 @@ public partial class CityRebellionEventLog(CustomNode? owner, EngineObject holde
     public override string GetText() => DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_cityRebellionFormat), args: [CityName]);
 
     // City.pas:2699
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
     {
         bool showEvent = trigger == ExecuteTrigger.User;
         showEvent = showEvent || (GetEngine().StrategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.Rebellion));
         showEvent = showEvent || (GetEngine().StrategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.Rebellion));
-        return showEvent && base.Execute(mode, trigger, done);
+        return showEvent && base.Execute(immediate, trigger, done);
     }
 
     // City.pas:2694
-    public override void ViewLocation() => CenterViewTo(Location.X, Location.Y, L: Location.MapLevel);
+    public override void ViewLocation() => CenterViewTo(Location.X, Location.Y, mapLevel: Location.MapLevel);
 
     private static readonly string s_cityRebellionFormat = "%s rebelled";
 

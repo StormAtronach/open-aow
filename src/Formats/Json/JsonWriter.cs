@@ -45,7 +45,7 @@ public static class JsonWriter
                     _ = builder.Append(": ");
                     JsonMember member = objectValue.Members[i];
                     // Map field rows take one line each, also in a parsed document without layout marks.
-                    if (member.Name == "Fields" && member.Value is JsonArray { Items.Count: > 0 } rows && rows.Items.All(r => r is JsonArray))
+                    if (member.Name == "Fields" && member.Value is JsonArray { Items.Count: > 0 } rows && rows.Items.All(row => row is JsonArray))
                     {
                         WriteRows(builder, rows, depth: depth + 1);
                     }
@@ -195,17 +195,17 @@ public static class JsonWriter
     {
         switch (value)
         {
-            case JsonString s:
-                WriteString(builder, s.Value);
+            case JsonString text:
+                WriteString(builder, text.Value);
                 break;
-            case JsonInteger n:
-                _ = builder.Append(n.Value.ToString(CultureInfo.InvariantCulture));
+            case JsonInteger integer:
+                _ = builder.Append(integer.Value.ToString(CultureInfo.InvariantCulture));
                 break;
             case JsonNumber number:
                 _ = builder.Append(number.Text);
                 break;
-            case JsonBoolean b:
-                _ = builder.Append(b.Value ? "true" : "false");
+            case JsonBoolean boolean:
+                _ = builder.Append(boolean.Value ? "true" : "false");
                 break;
             case JsonNull:
                 _ = builder.Append("null");
@@ -220,8 +220,8 @@ public static class JsonWriter
         _ = builder.Append('"');
         for (int i = 0; i < value.Length; i++)
         {
-            char c = value[i];
-            switch (c)
+            char character = value[i];
+            switch (character)
             {
                 case '"': _ = builder.Append("\\\""); break;
                 case '\\': _ = builder.Append("\\\\"); break;
@@ -231,20 +231,20 @@ public static class JsonWriter
                 case '\f': _ = builder.Append("\\f"); break;
                 case '\r': _ = builder.Append("\\r"); break;
                 default:
-                    if (c is < ' ' or (>= '\u007f' and <= '\u009f'))
+                    if (character is < ' ' or (>= '\u007f' and <= '\u009f'))
                     {
-                        _ = builder.Append("\\u").Append(((int)c).ToString("x4", provider: CultureInfo.InvariantCulture));
+                        _ = builder.Append("\\u").Append(((int)character).ToString("x4", provider: CultureInfo.InvariantCulture));
                     }
-                    else if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+                    else if (char.IsHighSurrogate(character) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
                     {
-                        _ = builder.Append(c).Append(value[i + 1]);
+                        _ = builder.Append(character).Append(value[i + 1]);
                         i++;
                     }
                     else
                     {
-                        _ = char.IsSurrogate(c)
+                        _ = char.IsSurrogate(character)
                             ? throw new ConversionException(new FormatDiagnostic(Codes.Surrogate, Message: "A string holds an unpaired surrogate."))
-                            : builder.Append(c);
+                            : builder.Append(character);
                     }
 
                     break;

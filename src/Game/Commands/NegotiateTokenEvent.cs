@@ -73,18 +73,18 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Diplomacy.pas:247
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
         try
         {
-            bool valid = Validate();
-            if (valid)
+            bool isValid = Validate();
+            if (isValid)
             {
-                valid = PrepareAnswer();
+                isValid = PrepareAnswer();
             }
 
-            tokenEvent.ReportValidated(this, isValid: valid);
-            if (valid)
+            executor.ReportValidated(this, isValid: isValid);
+            if (isValid)
             {
                 _ = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel)
                     .Ask<INegotiationParty, bool>((party, visit) => party.IncomingNegotiateOffer(this, visit: visit));
@@ -173,8 +173,8 @@ public class NegotiateTokenEvent(CustomNode? owner) : TokenEvent(owner)
             }
 
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            Player? players = strategicMap.Players.GetPlayers(Player);
-            strategicMap.Players.GetPlayers(Player).SetGems(players.Gems - Gold);
+            Player? player = strategicMap.Players.GetPlayers(Player);
+            strategicMap.Players.GetPlayers(Player).SetGems(player.Gems - Gold);
             if (EventLogId != -1)
             {
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;

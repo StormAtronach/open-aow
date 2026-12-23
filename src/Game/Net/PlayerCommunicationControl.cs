@@ -33,7 +33,7 @@ public class PlayerCommunicationControl : IDisposable
     public virtual bool ReceivePackageData(MemoryStream stream) => false;
 
     // NetworkE.pas:559
-    public virtual bool SendPackageData(int player, MemoryStream stream) => false;
+    public virtual bool SendPackageData(int playerNumber, MemoryStream stream) => false;
 
     // NetworkE.pas:468
     public PlayerCommunicationControl(EngineObject? creator)

@@ -41,15 +41,15 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                         result = MoveStatus.Moving;
                         Unit.UnitHexSprite.CancelMove();
                         CombatMap combatMap = GetEngine().CombatMap;
-                        bool notExplorationEnabled = !combatMap.ExplorationEnabled;
-                        if (!notExplorationEnabled)
+                        bool isExplored = !combatMap.ExplorationEnabled;
+                        if (!isExplored)
                         {
                             int hexY = Unit.UnitHexSprite.HexY;
                             int hexX = Unit.UnitHexSprite.HexX;
-                            notExplorationEnabled = combatMap.MapContainer.GetField(hexX, hexY, 0).GetExplored(combatMap.SeatedPlayer);
+                            isExplored = combatMap.MapContainer.GetField(hexX, hexY, 0).GetExplored(combatMap.SeatedPlayer);
                         }
 
-                        if (notExplorationEnabled)
+                        if (isExplored)
                         {
                             int hexY = Unit.UnitHexSprite.HexY;
                             int hexX = Unit.UnitHexSprite.HexX;
@@ -77,11 +77,11 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                             {
                                 Unit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.StepUp);
                                 int hexY = Unit.UnitHexSprite.HexY;
-                                int fUnitHexSpriteHexY = PreviousUnit.UnitHexSprite.HexY;
+                                int previousUnitHexY = PreviousUnit.UnitHexSprite.HexY;
                                 int hexX = Unit.UnitHexSprite.HexX;
-                                int fUnitHexSpriteHexX = PreviousUnit.UnitHexSprite.HexX;
-                                int meleeDirIndex = TacticalTables.GetMeleeDirectionIndex(Unit.UnitHexSprite.HexX, hexX - fUnitHexSpriteHexX, hexY - fUnitHexSpriteHexY);
-                                Unit.UnitHexSprite.SetDirection(meleeDirIndex.TruncateToByte());
+                                int previousUnitHexX = PreviousUnit.UnitHexSprite.HexX;
+                                int meleeDirectionIndex = TacticalTables.GetMeleeDirectionIndex(Unit.UnitHexSprite.HexX, hexX - previousUnitHexX, hexY - previousUnitHexY);
+                                Unit.UnitHexSprite.SetDirection(meleeDirectionIndex.TruncateToByte());
                                 PreviousUnit.UnitHexSprite.SetDirection((Unit.UnitHexSprite.Direction + 3).TruncateToByte());
                                 if (PreviousUnit.UnitHexSprite.Direction > 6)
                                 {
@@ -135,12 +135,12 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                                     GameEngine engine = FindEngine() ?? throw new InvalidOperationException("A melee move token has no engine.");
                                     if ((Strike.DamageTypes & ~Strike.Effects) != DamageTypes.None)
                                     {
-                                        CombatEvents.MakeDamageEffectHexSpriteList(x + Unit.UnitHexSprite.OffsetX, y + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.DamageTypes & ~Strike.Effects, resisted: false, engine: engine);
+                                        CombatEvents.MakeDamageEffectHexSpriteList(x + Unit.UnitHexSprite.OffsetX, y + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.DamageTypes & ~Strike.Effects, isResisted: false, engine: engine);
                                     }
 
                                     if (Strike.Effects != DamageTypes.None)
                                     {
-                                        CombatEvents.MakeDamageEffectHexSpriteList(x + Unit.UnitHexSprite.OffsetX, y + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.Effects, resisted: true, engine: engine);
+                                        CombatEvents.MakeDamageEffectHexSpriteList(x + Unit.UnitHexSprite.OffsetX, y + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.Effects, isResisted: true, engine: engine);
                                     }
                                 }
                             }
@@ -163,12 +163,12 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                                         GameEngine engine = FindEngine() ?? throw new InvalidOperationException("A melee move token has no engine.");
                                         if ((Strike.DamageTypes & ~Strike.Effects) != DamageTypes.None)
                                         {
-                                            CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: Strike.DamageTypes & ~Strike.Effects, resisted: false, engine: engine);
+                                            CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: Strike.DamageTypes & ~Strike.Effects, isResisted: false, engine: engine);
                                         }
 
                                         if (Strike.Effects != DamageTypes.None)
                                         {
-                                            CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: Strike.Effects, resisted: true, engine: engine);
+                                            CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: Strike.Effects, isResisted: true, engine: engine);
                                         }
                                     }
                                 }
@@ -254,14 +254,14 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
 
         // A step flag is set before the body. The normal end lets a throw leave. The failure end
         // logs that throw at debug and runs the later steps. FinishDone owns the strike release.
-        void RunStep(bool failureEnd, ref bool done, Action body)
+        void RunStep(bool failureEnd, ref bool isDone, Action body)
         {
-            if (done)
+            if (isDone)
             {
                 return;
             }
 
-            done = true;
+            isDone = true;
             if (!failureEnd)
             {
                 body();
@@ -280,8 +280,8 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
 
         void FinishDone(bool failureEnd)
         {
-            RunStep(failureEnd, done: ref roundDisposed, body: () => _meleeRound?.Dispose());
-            RunStep(failureEnd, done: ref strikeReleased, body: () =>
+            RunStep(failureEnd, isDone: ref roundDisposed, body: () => _meleeRound?.Dispose());
+            RunStep(failureEnd, isDone: ref strikeReleased, body: () =>
             {
                 StrikeCombatAction? held = StrikeOrNull;
                 Strike = null;
@@ -290,7 +290,7 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
                     _ = held.Release();
                 }
             });
-            RunStep(failureEnd, done: ref selectionCleared, body: () =>
+            RunStep(failureEnd, isDone: ref selectionCleared, body: () =>
             {
                 if (TacticalArithmetic.ReadEnabled(Unit, failureEnd))
                 {
@@ -308,7 +308,7 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
             });
         }
 
-        void SpendActivation() => RunStep(failureEnd: true, done: ref activationSpent, body: () => Unit?.MovePoints = 0);
+        void SpendActivation() => RunStep(failureEnd: true, isDone: ref activationSpent, body: () => Unit?.MovePoints = 0);
 
         void Fail(Exception exception, string stage)
         {
@@ -321,9 +321,9 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
             }
 
             result = MoveStatus.Done;
-            bool first = !reported;
+            bool isFirst = !reported;
             _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
-            if (!first)
+            if (!isFirst)
             {
                 return;
             }
@@ -336,13 +336,13 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
     // CombatTE.pas:577
     public void NextStrike()
     {
-        bool locked = true;
-        while (locked && _strikeIndex < _meleeRound!.Count)
+        bool isLocked = true;
+        while (isLocked && _strikeIndex < _meleeRound!.Count)
         {
             MeleeRound.Strike strike = _meleeRound!.GetMeleeStrike(_strikeIndex);
-            locked = strike.Side == CombatSideIndex.Attacker ? Unit.GetLocked() : PreviousUnit.GetLocked();
+            isLocked = strike.Side == CombatSideIndex.Attacker ? Unit.GetLocked() : PreviousUnit.GetLocked();
 
-            if (locked)
+            if (isLocked)
             {
                 _strikeIndex++;
             }

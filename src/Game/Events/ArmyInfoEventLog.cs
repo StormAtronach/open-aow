@@ -67,7 +67,7 @@ public partial class ArmyInfoEventLog : EventLog
     public override string GetText() => Text;
 
     // Army.PAS:297
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         if (Triggers.Contains(trigger.ToFlag()))
         {
@@ -110,11 +110,11 @@ public partial class ArmyInfoEventLog : EventLog
         ArmyView army = ArmyView;
         if (army is not null && army.Location.X != -1)
         {
-            CenterViewTo(army.Location.X, army.Location.Y, L: army.Location.MapLevel);
+            CenterViewTo(army.Location.X, army.Location.Y, mapLevel: army.Location.MapLevel);
         }
     }
 
     // Army.PAS:284
-    public void SetArmyView(ArmyView value) => ArmyView.Assign(value, engine: GetEngine());
+    public void SetArmyView(ArmyView armyView) => ArmyView.Assign(armyView, engine: GetEngine());
 
 }

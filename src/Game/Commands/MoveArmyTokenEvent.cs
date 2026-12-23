@@ -64,35 +64,35 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // MoveT.PAS:2137
     public override bool Validate()
     {
-        int i = Path.Count - 1;
+        int index = Path.Count - 1;
         bool result = true;
-        if (i < 1)
+        if (index < 1)
         {
             result = false;
         }
         else
         {
-            ArmyHexSprite = GetMapField(Path[i].Location).GetArmyHexSprite();
+            ArmyHexSprite = GetMapField(Path[index].Location).GetArmyHexSprite();
             if (ArmyHexSpriteOrNull is null)
             {
                 result = false;
             }
             else
             {
-                i = _unitIds.Count;
+                index = _unitIds.Count;
                 Selection = 0;
-                while (i != 0 && result)
+                while (index != 0 && result)
                 {
-                    i -= 1;
-                    int item = _unitIds[i];
-                    int unitIndex = ArmyHexSprite.Army.Units.IndexOfId(item);
+                    index -= 1;
+                    int unitId = _unitIds[index];
+                    int unitIndex = ArmyHexSprite.Army.Units.IndexOfId(unitId);
                     if (unitIndex != -1)
                     {
                         Selection = (Selection | (1 << unitIndex)).TruncateToByte();
                     }
 
-                    int fUnitIdsItem = _unitIds[i];
-                    result = ArmyHexSprite.Army.Units.IndexOfId(fUnitIdsItem) != -1;
+                    int unitIdForResult = _unitIds[index];
+                    result = ArmyHexSprite.Army.Units.IndexOfId(unitIdForResult) != -1;
                 }
 
                 MoveControlSettings settings = RefCountedInitialization.Run(
@@ -112,18 +112,18 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
 
                     result = result && strategicMap.MoveControl.ValidPath(settings, Path);
                     result = result && ArmyHexSprite.Army.Player == _player;
-                    sbyte targetPlayer = (sbyte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.MapContainer.GetField(Target.X, Target.Y, Target.MapLevel).GetPlayer());
-                    result = result && (targetPlayer == PlayerIdExtensions.ToOriginal(TargetPlayer) || targetPlayer == PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player));
+                    sbyte targetPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.MapContainer.GetField(Target.X, Target.Y, Target.MapLevel).GetPlayer());
+                    result = result && (targetPlayerNumber == PlayerIdExtensions.ToOriginal(TargetPlayer) || targetPlayerNumber == PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player));
                     if (Mode.Contains(ArmyMoveModes.BuildRoads))
                     {
-                        bool condition = result;
-                        if (condition)
+                        bool isAffordable = result;
+                        if (isAffordable)
                         {
                             int movePoints = ArmyHexSprite.Army.MovePoints(Selection);
-                            condition = AbilityRules.RoadConstructionCost(_player, Path, movePoints, engine: GetEngine()) <= GetEngine().StrategicMap.Players.GetPlayers(_player).Gems;
+                            isAffordable = AbilityRules.RoadConstructionCost(_player, Path, movePoints, engine: GetEngine()) <= GetEngine().StrategicMap.Players.GetPlayers(_player).Gems;
                         }
 
-                        result = condition;
+                        result = isAffordable;
                     }
                 });
             }
@@ -153,10 +153,10 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             ArmyHexSprite armyHexSprite = new(null) { Holder = CreationHolder() };
             armyHexSprite.Army.SetPlayer(ArmyHexSprite.Army.Player);
             _ = armyHexSprite.Army.AddUnitSelection(ArmyHexSprite.Army.Units, Selection);
-            PathStep item = Path[last];
-            PathStep fPathItem = Path[last];
-            PathStep item2 = Path[last];
-            _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, item2.Location.X, fPathItem.Location.Y, hexLevel: item.Location.MapLevel);
+            PathStep stepForLevel = Path[last];
+            PathStep stepForY = Path[last];
+            PathStep stepForX = Path[last];
+            _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, stepForX.Location.X, stepForY.Location.Y, hexLevel: stepForLevel.Location.MapLevel);
             ArmyHexSprite.Army.ResetDestinationPosition();
             if (ArmyHexSprite.GetSelected())
             {
@@ -187,7 +187,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         base.FinishMove();
         if (ArmyHexSpriteOrNull is not null)
         {
-            bool selected = ArmyHexSprite.GetSelected();
+            bool isSelected = ArmyHexSprite.GetSelected();
             MapField? field = ArmyHexSprite.Owner;
             ArmyHexSprite.SetOwner(null);
             ArmyHexSprite? armyHexSprite = GetNoneMovingArmyHexSprite(field);
@@ -200,7 +200,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 armyHexSprite.Army.AssignSettings(ArmyHexSprite.Army);
                 _ = armyHexSprite.Army.AddUnitSelection(ArmyHexSprite.Army.Units, selection: 255);
                 ArmyHexSprite = armyHexSprite;
-                if (selected)
+                if (isSelected)
                 {
                     GetEngine().StrategicMap.SelectedArmy.Select(armyHexSprite);
                     GetEngine().StrategicMap.SelectedArmy.DeactivateMoveSelection();
@@ -211,7 +211,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             armyHexSprite3.Army.Mode = ArmyHexSprite.Army.Mode & ~ArmyModes.Moving;
             ArmyHexSprite = armyHexSprite3;
             ArmyHexSprite.CancelMove();
-            if (selected)
+            if (isSelected)
             {
                 GetEngine().StrategicMap.SelectedArmy.ActivateMoveSelection();
                 GetEngine().StrategicMap.SelectedArmy.Update();
@@ -247,16 +247,16 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             {
                 UpdateAnimation();
                 StrategicMap strategicMap = GetEngine().StrategicMap;
-                bool condition = ArmyHexSprite.Army.Player == strategicMap.SeatedPlayer;
-                if (!condition)
+                bool isWatched = ArmyHexSprite.Army.Player == strategicMap.SeatedPlayer;
+                if (!isWatched)
                 {
                     int hexLevel = ArmyHexSprite.HexLevel;
                     int hexY = ArmyHexSprite.HexY;
                     int hexX = ArmyHexSprite.HexX;
-                    condition = strategicMap.Watching(hexX, hexY, L: hexLevel, radius: 0);
+                    isWatched = strategicMap.Watching(hexX, hexY, L: hexLevel, radius: 0);
                 }
 
-                if (condition)
+                if (isWatched)
                 {
                     ArmyHexSprite.PlayMoveSfx();
                 }
@@ -283,18 +283,18 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         {
             _animate = true;
             int direction = GetDirection(MoveIndex);
-            bool instant;
+            bool isInstant;
             if (direction == 0)
             {
                 direction = GetHexDirection(MoveIndex);
-                instant = true;
+                isInstant = true;
             }
             else
             {
-                instant = false;
+                isInstant = false;
             }
 
-            _ = (sbyte)ArmyHexSprite.MoveFirst(direction, instant);
+            _ = (sbyte)ArmyHexSprite.MoveFirst(direction, instant: isInstant);
             if (ObserveMove(MoveIndex - 1))
             {
                 MapField field = GetMapField(Path[MoveIndex - 1].Location);
@@ -307,12 +307,12 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     public virtual bool CanMoveNext()
     {
         bool result = false;
-        bool stop = false;
-        int i = MoveIndex;
-        while (i != 0 && !(stop || result))
+        bool isBlocked = false;
+        int stepIndex = MoveIndex;
+        while (stepIndex != 0 && !(isBlocked || result))
         {
-            i -= 1;
-            MapField field = GetMapField(Path[i].Location);
+            stepIndex -= 1;
+            MapField field = GetMapField(Path[stepIndex].Location);
             result = field.GetPlayer() is null;
             if (!result)
             {
@@ -328,7 +328,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                         // { Original queries the moving player toward the other army. }
                         if (GetEngine().StrategicMap.Players.GetDiplomaticRelation(ArmyHexSprite.Army.Player, otherPlayer: armyHexSprite.Army.Player) != DiplomaticRelation.Alliance)
                         {
-                            stop = true;
+                            isBlocked = true;
                         }
                     }
                 }
@@ -352,8 +352,8 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
 
         MoveIndex -= 1;
         MapField field = GetMapField(Path[MoveIndex].Location);
-        PathStep item = Path[MoveIndex];
-        _ = ArmyHexSprite.MoveTo(field, item.MoveCost);
+        PathStep step = Path[MoveIndex];
+        _ = ArmyHexSprite.MoveTo(field, step.MoveCost);
         if (field.FindChildIndex(ArmyHexSprite) != -1)
         {
             int direction = GetDirection(MoveIndex + 1);
@@ -389,14 +389,14 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     public virtual bool Setup(ArmyHexSprite armyHexSprite, int selection, MovePath path, ArmyMoveModes mode)
     {
         Path.Clear();
-        int first = path.MovePointsToPosition(armyHexSprite.Army.MovePoints(selection));
-        int last2 = path.Count - 1;
-        if (last2 > first)
+        int firstStepIndex = path.MovePointsToPosition(armyHexSprite.Army.MovePoints(selection));
+        int lastStepIndex = path.Count - 1;
+        if (lastStepIndex > firstStepIndex)
         {
-            for (int i = first; i <= last2; i++)
+            for (int i = firstStepIndex; i <= lastStepIndex; i++)
             {
-                PathStep item = path[i];
-                _ = Path.Add(item);
+                PathStep step = path[i];
+                _ = Path.Add(step);
             }
 
             ArmyHexSprite = armyHexSprite;
@@ -405,11 +405,11 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             TargetPlayer = GetMapField(path[0].Location).GetPlayer();
             Target = new MapCoordinate(path[0].Location.X, path[0].Location.Y, path[0].Location.MapLevel);
             Selection = armyHexSprite.Army.ValidateSelection(selection);
-            for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
+            for (int unitIndex = 0, last = armyHexSprite.Army.Units.Count - 1; unitIndex <= last; unitIndex++)
             {
-                if (((1 << i) & selection) != 0)
+                if (((1 << unitIndex) & selection) != 0)
                 {
-                    Troop? troop = armyHexSprite.Army.Units.GetUnit(i);
+                    Troop? troop = armyHexSprite.Army.Units.GetUnit(unitIndex);
                     _unitIds.Add(troop.UnitId);
                 }
             }
@@ -426,12 +426,12 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // MoveT.PAS:2259
     public bool ObserveMove(int index)
     {
-        bool visible = MoveVisible(index);
-        bool result = visible && GetEngine().StrategicMap.ShowIndependentMoves && (GetEngine().StrategicMap.SeatedPlayer != ArmyHexSprite.Army.Player || GetEngine().StrategicMap.Players.GetPlayers((sbyte)(byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer)).PlayerType != PlayerType.Human);
-        if (result && GetEngine().StrategicMap.TokenManager.TokenExecutor.ExecutingTokenEvent is MultiMoveTokenEvent eventValue && eventValue.Simultaneous)
+        bool isVisible = MoveVisible(index);
+        bool result = isVisible && GetEngine().StrategicMap.ShowIndependentMoves && (GetEngine().StrategicMap.SeatedPlayer != ArmyHexSprite.Army.Player || GetEngine().StrategicMap.Players.GetPlayers((sbyte)(byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer)).PlayerType != PlayerType.Human);
+        if (result && GetEngine().StrategicMap.TokenManager.TokenExecutor.ExecutingTokenEvent is MultiMoveTokenEvent multiMove && multiMove.Simultaneous)
         {
-            visible = this == eventValue.Events[0];
-            return visible;
+            isVisible = this == multiMove.Events[0];
+            return isVisible;
         }
 
         return result;
@@ -444,10 +444,10 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.SeatedPlayer is not null)
         {
-            PathStep item = Path[index];
-            PathStep fPathItem = Path[index];
-            PathStep item2 = Path[index];
-            result = strategicMap.Visible(item2.Location.X, fPathItem.Location.Y, L: item.Location.MapLevel, radius: 0);
+            PathStep stepForLevel = Path[index];
+            PathStep stepForY = Path[index];
+            PathStep stepForX = Path[index];
+            result = strategicMap.Visible(stepForX.Location.X, stepForY.Location.Y, L: stepForLevel.Location.MapLevel, radius: 0);
             if (result && ArmyHexSprite.Army.Status.Contains(ArmyStatuses.FullyConcealed))
             {
                 return false;
@@ -468,11 +468,11 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         {
             HexSprite? sprite = field.HexSpriteList[i];
             // The list holds every hex sprite on the field. Only ArmyHexSprite registers 131607.
-            if (sprite is ArmyHexSprite army && sprite.Owner == field)
+            if (sprite is ArmyHexSprite armyHexSprite && sprite.Owner == field)
             {
-                if (!army.Army.Mode.Contains(ArmyModes.Moving))
+                if (!armyHexSprite.Army.Mode.Contains(ArmyModes.Moving))
                 {
-                    return army;
+                    return armyHexSprite;
                 }
             }
         }

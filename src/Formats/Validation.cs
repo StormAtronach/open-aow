@@ -78,16 +78,16 @@ public static class DocumentValidation
             }
 
             FormatSchema schema = GameFiles.Schema;
-            SchemaClass classValue = profile.RootClass(new EncodeContext(schema, profile.Engine, profile: profile.Name, file, limits: FormatLimits.Default), root: root);
+            SchemaClass schemaClass = profile.RootClass(new EncodeContext(schema, profile.Engine, profile: profile.Name, file, limits: FormatLimits.Default), root: root);
             JsonObject body = root;
             if (profile.RootHasClass)
             {
                 // The copy drops $class, which is not a member of the class. The member objects
                 // stay, so a refusal of a root member still names the line and column.
                 body = new JsonObject { Span = root.Span };
-                body.Members.AddRange(root.Members.Where(item => item.Name != "$class"));
+                body.Members.AddRange(root.Members.Where(member => member.Name != "$class"));
             }
-            _ = DocumentBackend.Read(body, classValue: classValue, schema: schema, engine: profile.Engine, file: file);
+            _ = DocumentBackend.Read(body, classValue: schemaClass, schema: schema, engine: profile.Engine, file: file);
         }
         catch (ConversionException error)
         {

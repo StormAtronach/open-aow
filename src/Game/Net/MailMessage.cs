@@ -17,5 +17,5 @@ public sealed partial class MailMessage(Component owner) : Component(owner)
     public IReadOnlyList<string> Body { get; private set; } = [];
 
     // AoWSMTPDlg.pas:20
-    public void SetBody(DelphiStringCollection value) => Body = [.. value];
+    public void SetBody(DelphiStringCollection body) => Body = [.. body];
 }

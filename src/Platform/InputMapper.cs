@@ -23,7 +23,7 @@ public sealed class InputMapper
         _wheelY = 0;
     }
 
-    public void SetModifiers(int value) => _modifiers = value;
+    public void SetModifiers(int modifiers) => _modifiers = modifiers;
 
     internal static bool IsCommandV(int keycode, int scancode, int modifiers, bool macOS)
         => macOS && VirtualKey(keycode, scancode) == 'V' && (modifiers & 3_072) != 0;
@@ -187,11 +187,11 @@ public sealed class InputMapper
     public static void Text(string text, IDisplayEvents sink)
     {
         // Only a char with a code page 1252 byte reaches the game, as that byte (strings.md 2.3).
-        foreach (char c in text)
+        foreach (char character in text)
         {
-            if (Cp1252.IsMapped(c) && Cp1252.Byte(c) >= 32)
+            if (Cp1252.IsMapped(character) && Cp1252.Byte(character) >= 32)
             {
-                sink.KeyPress(Cp1252.Byte(c));
+                sink.KeyPress(Cp1252.Byte(character));
             }
         }
     }

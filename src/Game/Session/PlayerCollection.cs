@@ -22,9 +22,9 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     {
         get
         {
-            for (int i = 0; i < Count; i++)
+            for (int playerNumber = 0; playerNumber < Count; playerNumber++)
             {
-                yield return PlayerId.FromInt32(i);
+                yield return PlayerId.FromInt32(playerNumber);
             }
         }
     }
@@ -33,9 +33,9 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     {
         get
         {
-            for (int i = 1; i < Count; i++)
+            for (int playerNumber = 1; playerNumber < Count; playerNumber++)
             {
-                yield return PlayerId.FromInt32(i);
+                yield return PlayerId.FromInt32(playerNumber);
             }
         }
     }
@@ -77,8 +77,8 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
         SetNumberOfPlayers(other.NumberOfPlayers);
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            Player? players = other.GetPlayers(i);
-            this[i].Assign(players, engine);
+            Player? sourcePlayer = other.GetPlayers(i);
+            this[i].Assign(sourcePlayer, engine);
         }
     }
 
@@ -86,13 +86,13 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     public int GetDiplomaticRelationCount(PlayerId? player, DiplomaticRelations relations)
     {
         int result = 0;
-        for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+        for (int otherPlayerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; otherPlayerNumber <= last; otherPlayerNumber++)
         {
-            if (i != PlayerIdExtensions.ToOriginal(player))
+            if (otherPlayerNumber != PlayerIdExtensions.ToOriginal(player))
             {
-                if (GetPlayers(i).Status == PlayerStatus.Playing)
+                if (GetPlayers(otherPlayerNumber).Status == PlayerStatus.Playing)
                 {
-                    if (relations.Contains(GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)i)).ToFlag()))
+                    if (relations.Contains(GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)otherPlayerNumber)).ToFlag()))
                     {
                         result += 1;
                     }
@@ -142,9 +142,9 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
             }
 
             GetEngine().StrategicMap.OnDiplomaticRelationsChanged(this);
-            for (int j = Count - 1; j >= 1; j--)
+            for (int playerNumber = Count - 1; playerNumber >= 1; playerNumber--)
             {
-                this[j].MagicControl.UpdateEnemyEnchantments();
+                this[playerNumber].MagicControl.UpdateEnemyEnchantments();
             }
 
             GetEngine().StrategicMap.UpdateVisibility();
@@ -190,18 +190,18 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     public bool GetActivePlayersAllied()
     {
         bool result = true;
-        int i = ActivePlayers.Count;
-        while (result && i != 0)
+        int index = ActivePlayers.Count;
+        while (result && index != 0)
         {
-            i -= 1;
-            int j = ActivePlayers.Count;
-            while (result && j != 0)
+            index -= 1;
+            int otherIndex = ActivePlayers.Count;
+            while (result && otherIndex != 0)
             {
-                j -= 1;
-                if (j != i)
+                otherIndex -= 1;
+                if (otherIndex != index)
                 {
-                    byte item = ActivePlayers[i];
-                    result = GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)ActivePlayers[j]), otherPlayer: PlayerId.FromOriginal((sbyte)item)) == DiplomaticRelation.Alliance;
+                    byte playerNumber = ActivePlayers[index];
+                    result = GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)ActivePlayers[otherIndex]), otherPlayer: PlayerId.FromOriginal((sbyte)playerNumber)) == DiplomaticRelation.Alliance;
                 }
             }
         }
@@ -214,9 +214,9 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     {
         int count = 0;
         int result = 0;
-        for (int i = 1, last = Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = Count - 1; playerNumber <= last; playerNumber++)
         {
-            Player player = GetChildInRange<Player>(i);
+            Player player = GetChildInRange<Player>(playerNumber);
             for (int j = player.Heroes.Count - 1; j >= 0; j--)
             {
                 result += player.Heroes.GetHero(j).GetLevel();
@@ -231,9 +231,9 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     public int GetAverageHeroCount()
     {
         int result = 0;
-        for (int i = 1, last = Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = Count - 1; playerNumber <= last; playerNumber++)
         {
-            result += GetChildInRange<Player>(i).Heroes.Count;
+            result += GetChildInRange<Player>(playerNumber).Heroes.Count;
         }
 
         return result / (Count - 1);
@@ -243,11 +243,11 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     public int GetMaxHeroCount()
     {
         int result = 0;
-        for (int i = 1, last = Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = Count - 1; playerNumber <= last; playerNumber++)
         {
-            if (GetChildInRange<Player>(i).Heroes.Count > result)
+            if (GetChildInRange<Player>(playerNumber).Heroes.Count > result)
             {
-                result = GetChildInRange<Player>(i).Heroes.Count;
+                result = GetChildInRange<Player>(playerNumber).Heroes.Count;
             }
         }
 
@@ -259,22 +259,22 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
 
     // Player.PAS:1622
     // { Original uses <> Count and assumes at least the independent player exists. }
-    public int RaceToPlayer(int race) => this.FindIndex(startIndex: 1, match: player => player.PlayerRace == race);
+    public int RaceToPlayer(int raceIndex) => this.FindIndex(startIndex: 1, match: player => player.PlayerRace == raceIndex);
 
     // Player.PAS:1636
-    public void SetNumberOfPlayers(byte value)
+    public void SetNumberOfPlayers(byte playerCount)
     {
-        if (value < 2)
+        if (playerCount < 2)
         {
-            value = 2;
+            playerCount = 2;
         }
 
-        if (value > 12)
+        if (playerCount > 12)
         {
-            value = 12;
+            playerCount = 12;
         }
 
-        while (Count <= value)
+        while (Count <= playerCount)
         {
             Player player = new(null) { Holder = CreationHolder() };
             player.SetPlayerIndex(PlayerId.FromOriginal((sbyte)Count));
@@ -287,7 +287,7 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
             player.SetArrayOwner(this, index: Count);
         }
 
-        while (Count > value + 1)
+        while (Count > playerCount + 1)
         {
             GetPlayers(Count - 1).Dispose();
             int count = Count;
@@ -300,32 +300,32 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     {
         List<int> available = [];
         List<int> invalid = [];
-        int i = 0;
+        int index = 0;
         int last = races.Count - 1;
-        for (; i <= last; i += 1)
+        for (; index <= last; index += 1)
         {
-            if (races.GetRace(i).Enabled)
+            if (races.GetRace(index).Enabled)
             {
-                available.Add(i);
+                available.Add(index);
             }
         }
 
-        i = 1;
+        index = 1;
         int limit = Count - 1;
-        for (; i <= limit; i += 1)
+        for (; index <= limit; index += 1)
         {
-            int index = available.IndexOf(this[i].PlayerRace);
-            if (index == -1)
+            int availableIndex = available.IndexOf(this[index].PlayerRace);
+            if (availableIndex == -1)
             {
-                invalid.Add(i);
+                invalid.Add(index);
             }
             else
             {
-                available.RemoveAt(index);
+                available.RemoveAt(availableIndex);
             }
         }
 
-        int defaultRace = -1;
+        int defaultRaceIndex = -1;
         GamePack gamePack = GetEngine().GamePack;
         foreach (CatalogSlot<RaceResource> raceRow in CatalogSequence.Forward<RaceResource>(gamePack.RaceResources))
         {
@@ -333,24 +333,24 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
             {
                 if (races is null || races.GetRace(raceRow.Slot).Enabled)
                 {
-                    defaultRace = raceRow.Slot;
+                    defaultRaceIndex = raceRow.Slot;
                     break;
                 }
             }
         }
 
-        i = 0;
-        int last2 = invalid.Count - 1;
-        for (; i <= last2; i += 1)
+        index = 0;
+        int lastInvalid = invalid.Count - 1;
+        for (; index <= lastInvalid; index += 1)
         {
             if (available.Count == 0)
             {
-                this[invalid[i]].SetRace(defaultRace.TruncateToSByte());
+                this[invalid[index]].SetRace(defaultRaceIndex.TruncateToSByte());
             }
             else
             {
-                int item = available[0];
-                this[invalid[i]].SetRace(item.TruncateToSByte());
+                int raceIndex = available[0];
+                this[invalid[index]].SetRace(raceIndex.TruncateToSByte());
                 available.RemoveAt(0);
             }
         }
@@ -359,29 +359,29 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     // Player.PAS:1691
     public int VerifyRaces(RaceList races)
     {
-        bool valid = true;
-        int i = 1;
-        while (valid && i < Count)
+        bool isValid = true;
+        int playerNumber = 1;
+        while (isValid && playerNumber < Count)
         {
-            Player player = this[i];
-            valid = player.PlayerRace != -1 && races.GetRace(player.PlayerRace).Enabled;
-            if (valid)
+            Player player = this[playerNumber];
+            isValid = player.PlayerRace != -1 && races.GetRace(player.PlayerRace).Enabled;
+            if (isValid)
             {
-                int j = 1;
-                while (valid && j != Count)
+                int otherPlayerNumber = 1;
+                while (isValid && otherPlayerNumber != Count)
                 {
-                    valid = j == i || GetPlayers(j).PlayerRace != player.PlayerRace;
-                    j += 1;
+                    isValid = otherPlayerNumber == playerNumber || GetPlayers(otherPlayerNumber).PlayerRace != player.PlayerRace;
+                    otherPlayerNumber += 1;
                 }
             }
 
-            if (valid)
+            if (isValid)
             {
-                i += 1;
+                playerNumber += 1;
             }
         }
 
-        return valid ? 0 : i;
+        return isValid ? 0 : playerNumber;
     }
 
     // Player.PAS:1737
@@ -401,30 +401,30 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
         LocalHumanPlayers.Clear();
         HumanPlayers.Clear();
         ActivePlayers.Clear();
-        for (int i = 0; i < Count; i++)
+        for (int playerNumber = 0; playerNumber < Count; playerNumber++)
         {
-            Player player = this[i];
+            Player player = this[playerNumber];
             if (player.Status != PlayerStatus.Playing)
             {
                 continue;
             }
 
-            if (player.GameOverStatus != GameOverStatus.Lost && i != 0)
+            if (player.GameOverStatus != GameOverStatus.Lost && playerNumber != 0)
             {
-                ActivePlayers.Add(i.TruncateToByte());
+                ActivePlayers.Add(playerNumber.TruncateToByte());
             }
 
             if (player.GetLocal())
             {
-                _localControlledPlayers.Add(i.TruncateToByte());
+                _localControlledPlayers.Add(playerNumber.TruncateToByte());
                 if (player.PlayerType == PlayerType.Human)
                 {
-                    LocalHumanPlayers.Add(i.TruncateToByte());
+                    LocalHumanPlayers.Add(playerNumber.TruncateToByte());
                 }
             }
             if (player.PlayerType == PlayerType.Human)
             {
-                HumanPlayers.Add(i.TruncateToByte());
+                HumanPlayers.Add(playerNumber.TruncateToByte());
             }
         }
     }

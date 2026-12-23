@@ -54,12 +54,12 @@ public class SpellTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
     public virtual void PlayDefaultCastEffects(int unused1, int unused2)
     {
-        MapCoordinate coordinate10 = Source.GetLocation();
-        int x = coordinate10.X;
-        int y = coordinate10.Y;
-        int l = coordinate10.MapLevel;
+        MapCoordinate location = Source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
         Spell spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
-        spell.PlayDefaultCastEffects(Source.Player, x, y, layer: l.TruncateToSByte());
+        spell.PlayDefaultCastEffects(Source.Player, x, y, layer: mapLevel.TruncateToSByte());
     }
 
     public override ExecuteResult Execute(TokenExecutor executor)

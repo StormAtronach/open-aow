@@ -32,14 +32,14 @@ public class GlobalTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(ow
         => SetLocation(new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)layer));
 
     // GlobalTargetSpells.pas:419
-    public void PlayDefaultEffects(int X, int Y, int layer)
+    public void PlayDefaultEffects(int x, int y, int mapLevel)
     {
         GamePack gamePack = GetEngine().GamePack;
         if (gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.GetImageSequence(0) is not null)
         {
             ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
             animation.SetImageSequence(gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);
-            _ = GetEngine().StrategicMap.PlaceHex(animation, X, Y, L: layer);
+            _ = GetEngine().StrategicMap.PlaceHex(animation, x, y, L: mapLevel);
         }
 
         _ = GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastSounds.Play(0);

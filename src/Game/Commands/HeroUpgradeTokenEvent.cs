@@ -64,9 +64,9 @@ public class HeroUpgradeTokenEvent : TokenEvent
     }
 
     // Hero.PAS:30
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        ExecuteResult result = base.Execute(tokenEvent);
+        ExecuteResult result = base.Execute(executor);
         Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
         if (hero is not null && hero.GetHitPoints() != 0 && hero.Player == Player)
         {

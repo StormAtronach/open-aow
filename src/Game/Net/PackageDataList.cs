@@ -28,41 +28,41 @@ public sealed class PackageDataList : IDisposable
     // NetworkE.pas:893
     public void Clear()
     {
-        List<MemoryStream> l = _list;
-        while (l.Count != 0)
+        List<MemoryStream> streams = _list;
+        while (streams.Count != 0)
         {
-            (l[^1] as IDisposable)?.Dispose();
-            l.RemoveAt(l.Count - 1);
+            (streams[^1] as IDisposable)?.Dispose();
+            streams.RemoveAt(streams.Count - 1);
         }
     }
 
     // NetworkE.pas:905
     public void Add(MemoryStream stream)
     {
-        MemoryStream s = new();
-        s.SetLength(stream.Length);
-        int size = (int)s.Length;
-        Move(stream.GetBuffer().AsSpan(0, length: size), destination: s.GetBuffer().AsSpan(0, length: size), count: size);
-        _list.Add(s);
+        MemoryStream copy = new();
+        copy.SetLength(stream.Length);
+        int byteCount = (int)copy.Length;
+        Move(stream.GetBuffer().AsSpan(0, length: byteCount), destination: copy.GetBuffer().AsSpan(0, length: byteCount), count: byteCount);
+        _list.Add(copy);
     }
 
     // NetworkE.pas:915
-    public void AddData(object data, int size)
+    public void AddData(object buffer, int byteCount)
     {
-        MemoryStream s = new();
-        s.SetLength(size);
-        Move(BufferBytes(data)[..size], destination: s.GetBuffer().AsSpan(0, length: size), count: size);
-        _list.Add(s);
+        MemoryStream stream = new();
+        stream.SetLength(byteCount);
+        Move(BufferBytes(buffer)[..byteCount], destination: stream.GetBuffer().AsSpan(0, length: byteCount), count: byteCount);
+        _list.Add(stream);
     }
 
     // NetworkE.pas:925
     public void Insert(int index, MemoryStream stream)
     {
-        MemoryStream s = new();
-        s.SetLength(stream.Length);
-        int size = (int)s.Length;
-        Move(stream.GetBuffer().AsSpan(0, length: size), destination: s.GetBuffer().AsSpan(0, length: size), count: size);
-        _list.Insert(index, item: s);
+        MemoryStream copy = new();
+        copy.SetLength(stream.Length);
+        int byteCount = (int)copy.Length;
+        Move(stream.GetBuffer().AsSpan(0, length: byteCount), destination: copy.GetBuffer().AsSpan(0, length: byteCount), count: byteCount);
+        _list.Insert(index, item: copy);
     }
 
     // NetworkE.pas:935

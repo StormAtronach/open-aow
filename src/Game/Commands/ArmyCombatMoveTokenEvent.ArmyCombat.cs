@@ -23,22 +23,22 @@ public partial class ArmyCombatMoveTokenEvent
             HeadlessHooks.TacticalSelections++;
         }
         MapField field = GetMapField(Path[0].Location);
-        int defender = PlayerIdExtensions.ToOriginal(field.GetPlayer());
+        int defenderPlayerNumber = PlayerIdExtensions.ToOriginal(field.GetPlayer());
         MapField? source = ArmyHexSprite.Owner;
         ArmyHexSprite.SetOwner(null);
         ArmyHexSprite? otherArmyHexSprite = source.GetArmyHexSprite();
         ArmyHexSprite.SetOwner(source);
-        foreach (Troop? troop2 in ArmyHexSprite.Army.Units)
+        foreach (Troop? ownTroop in ArmyHexSprite.Army.Units)
         {
             if ((Selection & 1) != 0)
             {
-                Troop? unit = troop2;
-                troop2.UnitStatus = unit.UnitStatus | UnitStatuses.Moving;
+                Troop? unit = ownTroop;
+                ownTroop.UnitStatus = unit.UnitStatus | UnitStatuses.Moving;
             }
             else
             {
-                Troop? unit = troop2;
-                troop2.UnitStatus = unit.UnitStatus & ~UnitStatuses.Moving;
+                Troop? unit = ownTroop;
+                ownTroop.UnitStatus = unit.UnitStatus & ~UnitStatuses.Moving;
             }
 
             Selection >>>= 1;
@@ -77,20 +77,20 @@ public partial class ArmyCombatMoveTokenEvent
 
             int hexY = ArmyHexSprite.HexY;
             int hexLevel = ArmyHexSprite.HexLevel;
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
+            sbyte defenderPlayerNumberForSetup = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
             int independentRelation = field.GetIndependentRelation();
-            PathStep item = Path[0];
-            PathStep fPathItem = Path[0];
-            PathStep item2 = Path[0];
+            PathStep battleStepForX = Path[0];
+            PathStep battleStepForY = Path[0];
+            PathStep battleStepForLevel = Path[0];
             int hexX = ArmyHexSprite.HexX;
-            _ = combat.Setup((byte)PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player), attackerRelation: ((sbyte)ArmyHexSprite.Army.IndependentRelation).TruncateToByte(), hexX, hexY, attackerL: hexLevel, defenderPlayer: (byte)player, defenderRelation: independentRelation, item.Location.X, fPathItem.Location.Y, L: item2.Location.MapLevel, logActions: _combatType == CombatType.Fast);
+            _ = combat.Setup((byte)PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player), attackerRelation: ((sbyte)ArmyHexSprite.Army.IndependentRelation).TruncateToByte(), hexX, hexY, attackerL: hexLevel, defenderPlayer: (byte)defenderPlayerNumberForSetup, defenderRelation: independentRelation, battleStepForX.Location.X, battleStepForY.Location.Y, L: battleStepForLevel.Location.MapLevel, logActions: _combatType == CombatType.Fast);
             combat.SetExecutedHandler(CombatExecuted);
             if (field.Ask<City, bool>((city, visit) => city.InitializeCombat(combat, attacker: ArmyHexSprite, visit: visit)) is null)
             {
-                int fArmyHexSpriteHexLevel = ArmyHexSprite.HexLevel;
-                int fArmyHexSpriteHexY = ArmyHexSprite.HexY;
-                int fArmyHexSpriteHexX = ArmyHexSprite.HexX;
-                combat.InitializeDefaultArmies(ArmyHexSprite.Army, fArmyHexSpriteHexX, fArmyHexSpriteHexY, L: fArmyHexSpriteHexLevel);
+                int armyHexLevel = ArmyHexSprite.HexLevel;
+                int armyHexY = ArmyHexSprite.HexY;
+                int armyHexX = ArmyHexSprite.HexX;
+                combat.InitializeDefaultArmies(ArmyHexSprite.Army, armyHexX, armyHexY, L: armyHexLevel);
             }
 
             combat.Initialize();
@@ -106,7 +106,7 @@ public partial class ArmyCombatMoveTokenEvent
                     // The battle creates its logbook in its constructor.
                     DistributeCombatEvent(combat.Logbook!, execute: true);
                     StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                    if (engineStrategicMap.RequestCombatType && PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) == defender)
+                    if (engineStrategicMap.RequestCombatType && PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) == defenderPlayerNumber)
                     {
                         UserEventLog log = RefCountedInitialization.Run(
                             () => new UserEventLog(null, holder: CreationHolder()),
@@ -150,24 +150,24 @@ public partial class ArmyCombatMoveTokenEvent
                     }
                 }
 
-                bool condition = combatResult != CombatResult.NoDefenders;
-                if (condition)
+                bool isVisible = combatResult != CombatResult.NoDefenders;
+                if (isVisible)
                 {
-                    PathStep item3 = Path[0];
-                    PathStep item4 = Path[0];
-                    PathStep item5 = Path[0];
+                    PathStep stepForLevel = Path[0];
+                    PathStep stepForY = Path[0];
+                    PathStep stepForX = Path[0];
                     StrategicMap visibleForPlayerStrategicMap = GetEngine().StrategicMap;
-                    condition = visibleForPlayerStrategicMap.VisibleForPlayer(item5.Location.X, item4.Location.Y, item3.Location.MapLevel, player: visibleForPlayerStrategicMap.SeatedPlayer);
+                    isVisible = visibleForPlayerStrategicMap.VisibleForPlayer(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel, player: visibleForPlayerStrategicMap.SeatedPlayer);
                 }
 
-                if (condition)
+                if (isVisible)
                 {
                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
                     animation.SetImageSequence(GetEngine().GamePack.ImageSequences.ImageSequences[22]);
-                    PathStep item3 = Path[0];
-                    PathStep item4 = Path[0];
-                    PathStep item5 = Path[0];
-                    _ = GetEngine().StrategicMap.PlaceHex(animation, item5.Location.X, item4.Location.Y, L: item3.Location.MapLevel);
+                    PathStep stepForLevel = Path[0];
+                    PathStep stepForY = Path[0];
+                    PathStep stepForX = Path[0];
+                    _ = GetEngine().StrategicMap.PlaceHex(animation, stepForX.Location.X, stepForY.Location.Y, L: stepForLevel.Location.MapLevel);
                 }
 
                 GetEngine().StrategicMap.DestroyCombat();
@@ -186,7 +186,7 @@ public partial class ArmyCombatMoveTokenEvent
             if (ArmyHexSpriteOrNull is not null)
             {
                 ArmyHexSprite.CancelMove();
-                bool moved;
+                bool hasMoved;
                 ArmyHexSprite armyHexSprite;
                 using (ArmyHexSprite.Army.BeginUpdate())
                 {
@@ -202,19 +202,19 @@ public partial class ArmyCombatMoveTokenEvent
                             {
                                 Troop? unit = ArmyHexSprite.Army.Units.GetUnit(i);
                                 ArmyHexSprite.Army.Units.GetUnit(i).UnitStatus = unit.UnitStatus & ~UnitStatuses.Moving;
-                                Troop? fArmyUnit = ArmyHexSprite.Army.Units.GetUnit(i);
-                                _ = armyHexSprite.Army.AddUnit(fArmyUnit);
+                                Troop? movedTroop = ArmyHexSprite.Army.Units.GetUnit(i);
+                                _ = armyHexSprite.Army.AddUnit(movedTroop);
                             }
                         }
                     }
 
-                    moved = armyHexSprite.Army.Units.Count != 0;
-                    if (moved)
+                    hasMoved = armyHexSprite.Army.Units.Count != 0;
+                    if (hasMoved)
                     {
-                        PathStep item3 = Path[MoveIndex];
-                        PathStep item4 = Path[MoveIndex];
-                        PathStep item5 = Path[MoveIndex];
-                        _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, item5.Location.X, item4.Location.Y, hexLevel: item3.Location.MapLevel);
+                        PathStep stepForLevel = Path[MoveIndex];
+                        PathStep stepForY = Path[MoveIndex];
+                        PathStep stepForX = Path[MoveIndex];
+                        _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, stepForX.Location.X, stepForY.Location.Y, hexLevel: stepForLevel.Location.MapLevel);
                         if (ArmyHexSprite.GetSelected())
                         {
                             GetEngine().StrategicMap.Selection.UnselectLocation();
@@ -227,7 +227,7 @@ public partial class ArmyCombatMoveTokenEvent
                     ArmyHexSprite = armyHexSprite4;
                 }
 
-                if (moved)
+                if (hasMoved)
                 {
                     ArmyHexSprite movedArmyHexSprite = armyHexSprite;
                     ArmyHexSprite = movedArmyHexSprite;

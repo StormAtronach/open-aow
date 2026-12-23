@@ -36,7 +36,7 @@ public readonly struct DiplomaticActionCollection : IReadOnlyList<DiplomaticActi
     public DiplomaticAction GetDiplomaticActions(int index) => this[index];
 
     // Diplomacy.pas:1100
-    public DiplomaticAction? FindLastAction(int kind, DiplomaticActionReaction reaction, int source, int target, PlayerId? other) => this.FindLast(item => item.Proposal.ToFields().Kind == kind && item.Reaction == reaction && (source == PlayerIdExtensions.ToOriginal(item.Source) || source == -1) && (PlayerIdExtensions.ToOriginal(item.Target) == target || target == -1) && (item.OtherPlayer == other || other is null));
+    public DiplomaticAction? FindLastAction(int kind, DiplomaticActionReaction reaction, int sourcePlayerNumber, int targetPlayerNumber, PlayerId? other) => this.FindLast(action => action.Proposal.ToFields().Kind == kind && action.Reaction == reaction && (sourcePlayerNumber == PlayerIdExtensions.ToOriginal(action.Source) || sourcePlayerNumber == -1) && (PlayerIdExtensions.ToOriginal(action.Target) == targetPlayerNumber || targetPlayerNumber == -1) && (action.OtherPlayer == other || other is null));
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
     public override bool Equals(object? obj)

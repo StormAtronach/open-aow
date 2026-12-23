@@ -14,7 +14,7 @@ internal sealed class MoveSfxDrawTracker
         int traceLine,
         int counter,
         int executeCount,
-        int seatedPlayer,
+        int seatedPlayerNumber,
         int viewHexX,
         int viewHexY,
         int viewWidthHex,
@@ -25,7 +25,7 @@ internal sealed class MoveSfxDrawTracker
             traceLine: traceLine,
             counter: counter,
             executeCount: executeCount,
-            seatedPlayer: seatedPlayer,
+            seatedPlayerNumber: seatedPlayerNumber,
             viewHexX: viewHexX,
             viewHexY: viewHexY,
             viewWidthHex: viewWidthHex,
@@ -73,8 +73,8 @@ internal sealed class MoveSfxDrawTracker
         int[][] result = new int[_postReseedDraws.Count][];
         for (int i = 0; i < _postReseedDraws.Count; i++)
         {
-            PostReseedDraw item = _postReseedDraws[i];
-            result[i] = [item.TraceLine, item.Counter, item.ExecuteCount, item.SfxIndex, item.ChildCount];
+            PostReseedDraw draw = _postReseedDraws[i];
+            result[i] = [draw.TraceLine, draw.Counter, draw.ExecuteCount, draw.SfxIndex, draw.ChildCount];
         }
 
         return result;
@@ -85,18 +85,18 @@ internal sealed class MoveSfxDrawTracker
         int[][] result = new int[_opportunities.Count][];
         for (int i = 0; i < _opportunities.Count; i++)
         {
-            Opportunity item = _opportunities[i];
+            Opportunity opportunity = _opportunities[i];
             result[i] =
             [
-                item.TraceLine,
-                item.Counter,
-                item.ExecuteCount,
-                item.SeatedPlayer,
-                item.ViewHexX,
-                item.ViewHexY,
-                item.ViewWidthHex,
-                item.ViewHeightHex,
-                item.ViewMapLevel,
+                opportunity.TraceLine,
+                opportunity.Counter,
+                opportunity.ExecuteCount,
+                opportunity.SeatedPlayer,
+                opportunity.ViewHexX,
+                opportunity.ViewHexY,
+                opportunity.ViewWidthHex,
+                opportunity.ViewHeightHex,
+                opportunity.ViewMapLevel,
             ];
         }
 
@@ -120,7 +120,7 @@ internal sealed class MoveSfxDrawTracker
         int traceLine,
         int counter,
         int executeCount,
-        int seatedPlayer,
+        int seatedPlayerNumber,
         int viewHexX,
         int viewHexY,
         int viewWidthHex,
@@ -133,7 +133,7 @@ internal sealed class MoveSfxDrawTracker
 
         public int ExecuteCount { get; } = executeCount;
 
-        public int SeatedPlayer { get; } = seatedPlayer;
+        public int SeatedPlayer { get; } = seatedPlayerNumber;
 
         public int ViewHexX { get; } = viewHexX;
 

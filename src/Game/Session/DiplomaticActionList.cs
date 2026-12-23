@@ -21,6 +21,6 @@ public class DiplomaticActionList(CustomNode owner) : ReferenceNode(owner), IChi
     public DiplomaticAction GetDiplomaticActions(int index) => Actions.GetDiplomaticActions(index);
 
     // Diplomacy.pas:1100
-    public DiplomaticAction FindLastAction(int kind, DiplomaticActionReaction reaction, PlayerId? source, PlayerId? target, int other)
-        => Actions.FindLastAction(kind, reaction: reaction, source: PlayerIdExtensions.ToOriginal(source), target: PlayerIdExtensions.ToOriginal(target), other: PlayerId.FromOriginal(other));
+    public DiplomaticAction FindLastAction(int kind, DiplomaticActionReaction reaction, PlayerId? source, PlayerId? target, int otherPlayerNumber)
+        => Actions.FindLastAction(kind, reaction: reaction, sourcePlayerNumber: PlayerIdExtensions.ToOriginal(source), targetPlayerNumber: PlayerIdExtensions.ToOriginal(target), other: PlayerId.FromOriginal(otherPlayerNumber));
 }

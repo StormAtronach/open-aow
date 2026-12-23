@@ -281,9 +281,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     private (float X, float Y) ToOutput(float x, float y)
     {
-        float rx, ry;
-        Check(SDL_RenderCoordinatesFromWindow(_renderer, x, y, &rx, &ry));
-        return (rx, ry);
+        float outputX, outputY;
+        Check(SDL_RenderCoordinatesFromWindow(_renderer, x, y, &outputX, &outputY));
+        return (outputX, outputY);
     }
 
     private (int X, int Y, bool Inside) Map(float x, float y)
@@ -484,15 +484,15 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             }
         }
 
-        nint[] labels = [.. buttons.Select(b => Marshal.StringToCoTaskMemUTF8(b.Label))];
+        nint[] labels = [.. buttons.Select(button => Marshal.StringToCoTaskMemUTF8(button.Label))];
         nint title = Marshal.StringToCoTaskMemUTF8(request.Caption.Length > 0 ? request.Caption : "Age of Wonders");
         nint text = Marshal.StringToCoTaskMemUTF8(request.Text);
         try
         {
-            SDL_MessageBoxButtonData* data = stackalloc SDL_MessageBoxButtonData[buttons.Length];
+            SDL_MessageBoxButtonData* buttonData = stackalloc SDL_MessageBoxButtonData[buttons.Length];
             for (int i = 0; i < buttons.Length; i++)
             {
-                data[i] = new SDL_MessageBoxButtonData
+                buttonData[i] = new SDL_MessageBoxButtonData
                 {
                     flags = (buttons[i].Id == request.DefaultResult ? SDL_MessageBoxButtonFlags.SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT : 0)
                         | (buttons[i].Id is 2 || buttons.Length == 1 ? SDL_MessageBoxButtonFlags.SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT : 0),
@@ -508,7 +508,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 title = (byte*)title,
                 message = (byte*)text,
                 numbuttons = buttons.Length,
-                buttons = data
+                buttons = buttonData
             };
             int pressed;
             return SDL_ShowMessageBox(&box, buttonid: &pressed) && pressed > 0 ? pressed : request.DefaultResult;
@@ -636,8 +636,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     internal (byte Red, byte Green, byte Blue)? ReadRenderPixel(int x, int y)
     {
         OnThread();
-        SDL_Rect rect = new() { x = x, y = y, w = 1, h = 1 };
-        SDL_Surface* surface = SDL_RenderReadPixels(_renderer, rect: &rect);
+        SDL_Rect rectangle = new() { x = x, y = y, w = 1, h = 1 };
+        SDL_Surface* surface = SDL_RenderReadPixels(_renderer, rect: &rectangle);
         if (surface is null)
         {
             return null;
@@ -722,11 +722,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     {
         OnThread();
         _reportedInputThisDrain = false;
-        SDL_Event ev;
+        SDL_Event sdlEvent;
         bool closeRequested = false;
-        while (SDL_PollEvent(&ev))
+        while (SDL_PollEvent(&sdlEvent))
         {
-            SDL_EventType type = (SDL_EventType)ev.type;
+            SDL_EventType type = (SDL_EventType)sdlEvent.type;
             if (type == SDL_EVENT_QUIT)
             {
                 if (!closeRequested)
@@ -740,32 +740,32 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
                 continue;
             }
-            if (type is >= SDL_EVENT_WINDOW_FIRST and <= SDL_EVENT_WINDOW_LAST && ev.window.windowID != SDL_GetWindowID(_window))
+            if (type is >= SDL_EVENT_WINDOW_FIRST and <= SDL_EVENT_WINDOW_LAST && sdlEvent.window.windowID != SDL_GetWindowID(_window))
             {
                 continue;
             }
 
-            if (type is SDL_EVENT_KEY_DOWN or SDL_EVENT_KEY_UP && ev.key.windowID != SDL_GetWindowID(_window))
+            if (type is SDL_EVENT_KEY_DOWN or SDL_EVENT_KEY_UP && sdlEvent.key.windowID != SDL_GetWindowID(_window))
             {
                 continue;
             }
 
-            if (type == SDL_EVENT_TEXT_INPUT && ev.text.windowID != SDL_GetWindowID(_window))
+            if (type == SDL_EVENT_TEXT_INPUT && sdlEvent.text.windowID != SDL_GetWindowID(_window))
             {
                 continue;
             }
 
-            if (type == SDL_EVENT_MOUSE_MOTION && ev.motion.windowID != SDL_GetWindowID(_window))
+            if (type == SDL_EVENT_MOUSE_MOTION && sdlEvent.motion.windowID != SDL_GetWindowID(_window))
             {
                 continue;
             }
 
-            if (type is SDL_EVENT_MOUSE_BUTTON_DOWN or SDL_EVENT_MOUSE_BUTTON_UP && ev.button.windowID != SDL_GetWindowID(_window))
+            if (type is SDL_EVENT_MOUSE_BUTTON_DOWN or SDL_EVENT_MOUSE_BUTTON_UP && sdlEvent.button.windowID != SDL_GetWindowID(_window))
             {
                 continue;
             }
 
-            if (type == SDL_EVENT_MOUSE_WHEEL && ev.wheel.windowID != SDL_GetWindowID(_window))
+            if (type == SDL_EVENT_MOUSE_WHEEL && sdlEvent.wheel.windowID != SDL_GetWindowID(_window))
             {
                 continue;
             }
@@ -807,38 +807,38 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     break;
                 case SDL_EVENT_MOUSE_MOTION:
                     _input.SetModifiers((int)SDL_GetModState());
-                    (float x, float y) = ToOutput(ev.motion.x, ev.motion.y);
-                    uint motionState = (uint)ev.motion.state;
+                    (float x, float y) = ToOutput(sdlEvent.motion.x, sdlEvent.motion.y);
+                    uint motionState = (uint)sdlEvent.motion.state;
                     CallHandler(() => _input.Motion(x, y, state: motionState, Viewport, sink));
                     ShowSystemCursor(!Viewport.Map(x, y).Inside);
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                 case SDL_EVENT_MOUSE_BUTTON_UP:
                     _input.SetModifiers((int)SDL_GetModState());
-                    (float pressX, float pressY) = ToOutput(ev.button.x, ev.button.y);
-                    byte button = ev.button.button;
+                    (float pressX, float pressY) = ToOutput(sdlEvent.button.x, sdlEvent.button.y);
+                    byte button = sdlEvent.button.button;
                     bool down = type == SDL_EVENT_MOUSE_BUTTON_DOWN;
-                    ulong milliseconds = ev.button.timestamp / 1_000_000;
+                    ulong milliseconds = sdlEvent.button.timestamp / 1_000_000;
                     CallHandler(() => _input.Button(button, down: down, milliseconds: milliseconds, pressX, pressY, Viewport, sink));
                     break;
                 case SDL_EVENT_MOUSE_WHEEL:
                     _input.SetModifiers((int)SDL_GetModState());
-                    (float wheelX, float wheelY) = ToOutput(ev.wheel.mouse_x, ev.wheel.mouse_y);
-                    float wheelSteps = ev.wheel.y;
-                    int direction = (int)ev.wheel.direction;
+                    (float wheelX, float wheelY) = ToOutput(sdlEvent.wheel.mouse_x, sdlEvent.wheel.mouse_y);
+                    float wheelSteps = sdlEvent.wheel.y;
+                    int direction = (int)sdlEvent.wheel.direction;
                     CallHandler(() => _input.Wheel(wheelSteps, direction: direction, wheelX, wheelY, Viewport, sink));
                     break;
                 case SDL_EVENT_KEY_DOWN:
                 case SDL_EVENT_KEY_UP:
-                    int key = (int)ev.key.key;
-                    int scancode = (int)ev.key.scancode;
-                    int modifiers = (int)ev.key.mod;
+                    int key = (int)sdlEvent.key.key;
+                    int scancode = (int)sdlEvent.key.scancode;
+                    int modifiers = (int)sdlEvent.key.mod;
                     bool keyDown = type == SDL_EVENT_KEY_DOWN;
-                    bool repeat = ev.key.repeat;
+                    bool repeat = sdlEvent.key.repeat;
                     CallHandler(() => _input.Key(key, scancode: scancode, keyModifiers: modifiers, down: keyDown, repeat: repeat, sink));
                     break;
                 case SDL_EVENT_TEXT_INPUT:
-                    string text = Marshal.PtrToStringUTF8((nint)ev.text.text) ?? "";
+                    string text = Marshal.PtrToStringUTF8((nint)sdlEvent.text.text) ?? "";
                     CallHandler(() => InputMapper.Text(text, sink));
                     break;
                 case SDL_EVENT_RENDER_TARGETS_RESET:

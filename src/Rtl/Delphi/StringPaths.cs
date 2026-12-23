@@ -5,13 +5,13 @@ namespace Aow.Rtl;
 
 public static class DelphiPaths
 {
-    private static int Delimiter(string name, bool dot = false)
+    private static int Delimiter(string name, bool includesDot = false)
     {
-        for (int i = name.Length; i > 0; i--)
+        for (int position = name.Length; position > 0; position--)
         {
-            if (name[i - 1] is '\\' or ':' || (dot && name[i - 1] == '.'))
+            if (name[position - 1] is '\\' or ':' || (includesDot && name[position - 1] == '.'))
             {
-                return i;
+                return position;
             }
         }
 
@@ -44,25 +44,25 @@ public static class DelphiPaths
             return "";
         }
 
-        int i = 3, separators = 0;
-        while (i < name.Length && separators < 2)
+        int position = 3, separators = 0;
+        while (position < name.Length && separators < 2)
         {
-            if (name[i - 1] == '\\')
+            if (name[position - 1] == '\\')
             {
                 separators++;
             }
 
             if (separators < 2)
             {
-                i++;
+                position++;
             }
         }
-        if (i <= name.Length && name[i - 1] == '\\')
+        if (position <= name.Length && name[position - 1] == '\\')
         {
-            i--;
+            position--;
         }
 
-        return Copy(name, index: 1, count: i);
+        return Copy(name, index: 1, count: position);
     }
 
     public static string ExtractFilePath(string? name)
@@ -74,27 +74,27 @@ public static class DelphiPaths
     public static string ExtractFileDir(string? name)
     {
         name = RequireString(name);
-        int i = Delimiter(name);
-        if (i > 1 && name[i - 1] == '\\' && name[i - 2] is not ('\\' or ':'))
+        int delimiter = Delimiter(name);
+        if (delimiter > 1 && name[delimiter - 1] == '\\' && name[delimiter - 2] is not ('\\' or ':'))
         {
-            i--;
+            delimiter--;
         }
 
-        return name[..i];
+        return name[..delimiter];
     }
 
     public static string ExtractFileExt(string? name)
     {
         name = RequireString(name);
-        int i = Delimiter(name, dot: true);
-        return i > 0 && name[i - 1] == '.' ? name[(i - 1)..] : "";
+        int delimiter = Delimiter(name, includesDot: true);
+        return delimiter > 0 && name[delimiter - 1] == '.' ? name[(delimiter - 1)..] : "";
     }
 
     public static string ChangeFileExt(string? name, string? extension)
     {
         name = RequireString(name);
-        int i = Delimiter(name, dot: true);
-        return (i > 0 && name[i - 1] == '.' ? name[..(i - 1)] : name) + RequireString(extension);
+        int delimiter = Delimiter(name, includesDot: true);
+        return (delimiter > 0 && name[delimiter - 1] == '.' ? name[..(delimiter - 1)] : name) + RequireString(extension);
     }
 
     public static string ExpandFileName(string? name)

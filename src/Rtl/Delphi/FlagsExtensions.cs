@@ -60,10 +60,10 @@ public static class FlagsExtensions
     }
 
     /// <summary>The enum whose stored name and member names a stored set of this flags enum takes: the <see cref="FlagsOfAttribute"/> element, or the flags enum itself.</summary>
-    public static Type StoredElement(Type flags)
+    public static Type StoredElement(Type flagsType)
     {
-        ArgumentNullException.ThrowIfNull(flags);
-        return flags.GetCustomAttribute<FlagsOfAttribute>()?.Element ?? flags;
+        ArgumentNullException.ThrowIfNull(flagsType);
+        return flagsType.GetCustomAttribute<FlagsOfAttribute>()?.Element ?? flagsType;
     }
 
     /// <summary>A <see cref="FlagsAttribute"/> enum, the type of a set.</summary>
@@ -77,15 +77,15 @@ public static class FlagsExtensions
     /// The bit numbers of the members of a flags enum: one per single-bit member, by name. The empty
     /// member and named combinations have none.
     /// </summary>
-    public static IEnumerable<(string Name, int Bit)> MemberBits(Type flags)
+    public static IEnumerable<(string Name, int Bit)> MemberBits(Type flagsType)
     {
-        ArgumentNullException.ThrowIfNull(flags);
-        foreach (string name in Enum.GetNames(flags))
+        ArgumentNullException.ThrowIfNull(flagsType);
+        foreach (string name in Enum.GetNames(flagsType))
         {
-            ulong value = Convert.ToUInt64(value: Enum.Parse(flags, value: name), provider: System.Globalization.CultureInfo.InvariantCulture);
-            if (BitOperations.IsPow2(value))
+            ulong bits = Convert.ToUInt64(value: Enum.Parse(flagsType, value: name), provider: System.Globalization.CultureInfo.InvariantCulture);
+            if (BitOperations.IsPow2(bits))
             {
-                yield return (name, BitOperations.TrailingZeroCount(value));
+                yield return (name, BitOperations.TrailingZeroCount(bits));
             }
         }
     }
@@ -94,13 +94,13 @@ public static class FlagsExtensions
     /// The bytes the Delphi set image of a flags enum takes: from bit 0 to the highest member, with
     /// three bytes stored as four. The element enum's ordinals decide for a <see cref="FlagsOfAttribute"/> enum.
     /// </summary>
-    public static int StorageSize(Type flags)
+    public static int StorageSize(Type flagsType)
     {
-        Type element = StoredElement(flags);
-        int highest = element == flags
-            ? MemberBits(flags).Select(m => m.Bit).DefaultIfEmpty(0).Max()
-            : Enum.GetValues(element).Cast<object>().Select(v => (int)Convert.ToInt64(value: v, provider: System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
-        int size = (highest / 8) + 1;
-        return size == 3 ? 4 : size;
+        Type element = StoredElement(flagsType);
+        int highest = element == flagsType
+            ? MemberBits(flagsType).Select(member => member.Bit).DefaultIfEmpty(0).Max()
+            : Enum.GetValues(element).Cast<object>().Select(ordinal => (int)Convert.ToInt64(value: ordinal, provider: System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
+        int byteCount = (highest / 8) + 1;
+        return byteCount == 3 ? 4 : byteCount;
     }
 }

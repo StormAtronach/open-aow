@@ -311,19 +311,19 @@ internal static partial class SpellSweep
         for (int attempt = 1; attempt <= rollCap; attempt++)
         {
             bool armed = false;
-            int savedRand = 0;
+            int savedRandomSeed = 0;
             int savedDefenders = 0;
             bool again = false;
             try
             {
-                again = CastOneBattle(map, player: player, hero: hero, entry: entry, input: input, mana: mana, watch: watch, castWatch: castWatch, home: home, attempt: attempt, rollCap: rollCap, savedRand: ref savedRand, savedDefenders: ref savedDefenders, armed: ref armed);
+                again = CastOneBattle(map, player: player, hero: hero, entry: entry, input: input, mana: mana, watch: watch, castWatch: castWatch, home: home, attempt: attempt, rollCap: rollCap, savedRandomSeed: ref savedRandomSeed, savedDefenders: ref savedDefenders, armed: ref armed);
             }
             finally
             {
                 CloseBattle(map);
                 if (armed)
                 {
-                    ApplyCombatRollSeed(map, seed: savedRand);
+                    ApplyCombatRollSeed(map, seed: savedRandomSeed);
                     map.DefendersSeed = savedDefenders;
                 }
             }
@@ -335,7 +335,7 @@ internal static partial class SpellSweep
         }
     }
 
-    private static bool CastOneBattle(StrategicMap map, Player player, Hero hero, CastEntry entry, SpellSweepPlayerInput input, int mana, Stopwatch watch, CastWatch castWatch, MapCoordinate home, int attempt, int rollCap, ref int savedRand, ref int savedDefenders, ref bool armed)
+    private static bool CastOneBattle(StrategicMap map, Player player, Hero hero, CastEntry entry, SpellSweepPlayerInput input, int mana, Stopwatch watch, CastWatch castWatch, MapCoordinate home, int attempt, int rollCap, ref int savedRandomSeed, ref int savedDefenders, ref bool armed)
     {
         PrepareCast(map, player: player, hero: hero);
         Refill(player, hero: hero, mana: mana);
@@ -400,7 +400,7 @@ internal static partial class SpellSweep
         PresentationRandom.Restart();
         if (attempt > 1)
         {
-            savedRand = DelphiRandom.RandSeed;
+            savedRandomSeed = DelphiRandom.RandSeed;
             savedDefenders = map.DefendersSeed;
             armed = true;
             ApplyCombatRollSeed(map, seed: HostRequest.ShippedSeed + attempt);

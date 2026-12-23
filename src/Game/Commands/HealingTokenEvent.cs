@@ -31,9 +31,9 @@ public class HealingTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // AoWAb.PAS:3861
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         Troop? source = strategicMap.UnitControl.FindUnit(SourceId);
         Troop? target = strategicMap.UnitControl.FindUnit(TargetId);
@@ -44,21 +44,21 @@ public class HealingTokenEvent(CustomNode? owner) : TokenEvent(owner)
             {
                 ability.SetEnabled(source, enabled: false);
                 _ = ability.HealUnit(target);
-                MapCoordinate coordinate9 = target.GetLocation();
-                int x = coordinate9.X;
-                int y = coordinate9.Y;
-                int l = coordinate9.MapLevel;
-                _ = GetEngine().StrategicMap.ValidateObservation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(SourcePlayer)), x, y, l, radius: 0);
+                MapCoordinate location = target.GetLocation();
+                int x = location.X;
+                int y = location.Y;
+                int mapLevel = location.MapLevel;
+                _ = GetEngine().StrategicMap.ValidateObservation(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(SourcePlayer)), x, y, mapLevel, radius: 0);
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                if (engineStrategicMap.Visible(x, y, l, radius: 0))
+                if (engineStrategicMap.Visible(x, y, L: mapLevel, radius: 0))
                 {
                     ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
                     animation.SetImageSequence(ability.ImageSequences.GetImageSequence(0));
-                    _ = engineStrategicMap.PlaceHex(animation, x, y, l);
+                    _ = engineStrategicMap.PlaceHex(animation, x, y, L: mapLevel);
                 }
 
                 StrategicMap toOriginalStrategicMap = GetEngine().StrategicMap;
-                if ((byte)PlayerIdExtensions.ToOriginal(toOriginalStrategicMap.SeatedPlayer) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) || toOriginalStrategicMap.Watching(x, y, l, radius: 0))
+                if ((byte)PlayerIdExtensions.ToOriginal(toOriginalStrategicMap.SeatedPlayer) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) || toOriginalStrategicMap.Watching(x, y, L: mapLevel, radius: 0))
                 {
                     _ = ability.SfxLibrary.Play(0);
                 }

@@ -19,56 +19,56 @@ public static class DelphiConversions
     {
         text = RequireString(text);
         result = 0;
-        int i = 0;
-        char At(int n) => n < text.Length ? text[n] : '\0';
-        while (At(i) == ' ')
+        int position = 0;
+        char At(int index) => index < text.Length ? text[index] : '\0';
+        while (At(position) == ' ')
         {
-            i++;
+            position++;
         }
 
-        bool negative = At(i) == '-';
-        bool signed = negative || At(i) == '+';
-        if (signed)
+        bool isNegative = At(position) == '-';
+        bool isSigned = isNegative || At(position) == '+';
+        if (isSigned)
         {
-            i++;
+            position++;
         }
 
-        bool hex = At(i) == '$';
-        if (hex && signed)
+        bool isHex = At(position) == '$';
+        if (isHex && isSigned)
         {
             return false;
         }
 
-        if (hex)
+        if (isHex)
         {
-            i++;
+            position++;
         }
 
-        int start = i;
-        ulong number = 0;
-        for (; At(i) != 0; i++)
+        int start = position;
+        ulong magnitude = 0;
+        for (; At(position) != 0; position++)
         {
-            char c = UpCase(At(i));
-            int digit = c is >= '0' and <= '9' ? c - '0' : c is >= 'A' and <= 'F' ? c - 'A' + 10 : -1;
-            int radix = hex ? 16 : 10;
+            char character = UpCase(At(position));
+            int digit = character is >= '0' and <= '9' ? character - '0' : character is >= 'A' and <= 'F' ? character - 'A' + 10 : -1;
+            int radix = isHex ? 16 : 10;
             if (digit < 0 || digit >= radix)
             {
                 return false;
             }
 
-            number = (number * (uint)radix) + (uint)digit;
-            if (number > (hex ? uint.MaxValue : int.MaxValue))
+            magnitude = (magnitude * (uint)radix) + (uint)digit;
+            if (magnitude > (isHex ? uint.MaxValue : int.MaxValue))
             {
                 return false;
             }
         }
-        if (i == start)
+        if (position == start)
         {
             return false;
         }
 
-        result = unchecked((int)(uint)number);
-        if (negative)
+        result = unchecked((int)(uint)magnitude);
+        if (isNegative)
         {
             result = unchecked(-result);
         }

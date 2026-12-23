@@ -10,7 +10,7 @@ public partial class BitList
         : (_default & 1) != 0;
 
     // Engine.pas:4660. The write is relative to the buffer, including negative indices.
-    internal void Put(int index, bool item)
+    internal void Put(int index, bool bit)
     {
         if ((uint)index >= (uint)_count)
         {
@@ -27,15 +27,15 @@ public partial class BitList
             throw new InvalidOperationException("Bit list storage has no backing array");
         }
 
-        ref byte value = ref storage.Array![storage.Offset + (index >> 3)];
+        ref byte storageByte = ref storage.Array![storage.Offset + (index >> 3)];
         byte mask = (byte)(1 << (index & 0b0111));
-        if (item)
+        if (bit)
         {
-            value |= mask;
+            storageByte |= mask;
         }
         else
         {
-            value &= (byte)~mask;
+            storageByte &= (byte)~mask;
         }
     }
 }

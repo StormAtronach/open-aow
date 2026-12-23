@@ -18,7 +18,7 @@ internal sealed class EventStore
 
     public int Count { get; private set; }
 
-    public void Add(EventHandler? item)
+    public void Add(EventHandler? handler)
     {
         int capacity = _items is null ? 0 : _items.Length;
         if (Count == capacity)
@@ -27,13 +27,13 @@ internal sealed class EventStore
         }
 
         // Grow has made the array when there was none.
-        _items![Count] = item;
+        _items![Count] = handler;
         Count += 1;
     }
 
-    public void Remove(EventHandler? item)
+    public void Remove(EventHandler? handler)
     {
-        int index = IndexOf(item);
+        int index = IndexOf(handler);
         if (index != -1)
         {
             Delete(index);
@@ -58,14 +58,14 @@ internal sealed class EventStore
     }
 
     // Engine.pas:4947. The scan starts at the bottom of the list.
-    private int IndexOf(EventHandler? item)
+    private int IndexOf(EventHandler? handler)
     {
-        object? target = ((Delegate?)item)?.Target;
-        MethodInfo? code = ((Delegate?)item)?.Method;
+        object? target = ((Delegate?)handler)?.Target;
+        MethodInfo? method = ((Delegate?)handler)?.Method;
         for (int i = 0; i < Count; i++)
         {
             // A count above zero means that the array exists.
-            if (((Delegate?)_items![i])?.Target == target && ((Delegate?)_items[i])?.Method == code)
+            if (((Delegate?)_items![i])?.Target == target && ((Delegate?)_items[i])?.Method == method)
             {
                 return i;
             }
@@ -99,7 +99,7 @@ internal sealed class EventStore<TEventArgs>
 
     public int Count { get; private set; }
 
-    public void Add(EventHandler<TEventArgs>? item)
+    public void Add(EventHandler<TEventArgs>? handler)
     {
         int capacity = _items is null ? 0 : _items.Length;
         if (Count == capacity)
@@ -108,13 +108,13 @@ internal sealed class EventStore<TEventArgs>
         }
 
         // Grow has made the array when there was none.
-        _items![Count] = item;
+        _items![Count] = handler;
         Count += 1;
     }
 
-    public void Remove(EventHandler<TEventArgs>? item)
+    public void Remove(EventHandler<TEventArgs>? handler)
     {
-        int index = IndexOf(item);
+        int index = IndexOf(handler);
         if (index != -1)
         {
             Delete(index);
@@ -139,14 +139,14 @@ internal sealed class EventStore<TEventArgs>
     }
 
     // Engine.pas:4947. The scan starts at the bottom of the list.
-    private int IndexOf(EventHandler<TEventArgs>? item)
+    private int IndexOf(EventHandler<TEventArgs>? handler)
     {
-        object? target = ((Delegate?)item)?.Target;
-        MethodInfo? code = ((Delegate?)item)?.Method;
+        object? target = ((Delegate?)handler)?.Target;
+        MethodInfo? method = ((Delegate?)handler)?.Method;
         for (int i = 0; i < Count; i++)
         {
             // A count above zero means that the array exists.
-            if (((Delegate?)_items![i])?.Target == target && ((Delegate?)_items[i])?.Method == code)
+            if (((Delegate?)_items![i])?.Target == target && ((Delegate?)_items[i])?.Method == method)
             {
                 return i;
             }

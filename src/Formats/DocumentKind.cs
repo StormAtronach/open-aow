@@ -36,15 +36,15 @@ public sealed class DocumentKind
 
     public static IReadOnlyList<DocumentKind> All { get; } = [Save, Map, CampaignMap, Campaign, CampaignSave, ScenarioSet, HeroList, ItemList];
 
-    public static DocumentKind? Find(string name) => All.FirstOrDefault(k => k.Name == name);
+    public static DocumentKind? Find(string name) => All.FirstOrDefault(kind => kind.Name == name);
 
     /// <summary>The kind whose original or own extension this is, without regard to case.</summary>
     public static DocumentKind? ForExtension(string? extension)
-        => All.FirstOrDefault(k => k.HasExtension(extension));
+        => All.FirstOrDefault(kind => kind.HasExtension(extension));
 
     /// <summary>The kind whose original extension this is, without regard to case.</summary>
     public static DocumentKind? ForOriginalExtension(string? extension)
-        => All.FirstOrDefault(k => string.Equals(extension, k.OriginalExtension, comparisonType: StringComparison.OrdinalIgnoreCase));
+        => All.FirstOrDefault(kind => string.Equals(extension, kind.OriginalExtension, comparisonType: StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether the extension is this kind's original or own extension.</summary>
     public bool HasExtension(string? extension, StringComparison comparison = StringComparison.OrdinalIgnoreCase)

@@ -81,22 +81,22 @@ public sealed unsafe class SdlAudioOutput : IDisposable
                 {
                     for (int channel = 0; channel < output._channels; channel++)
                     {
-                        float value = output._channels == 1 ? (output._pcm[i * 2] + output._pcm[(i * 2) + 1]) / 2 : output._pcm[(i * 2) + channel];
+                        float sample = output._channels == 1 ? (output._pcm[i * 2] + output._pcm[(i * 2) + 1]) / 2 : output._pcm[(i * 2) + channel];
                         int at = ((i * output._channels) + channel) * output._bytesPerSample;
                         if (output._bytesPerSample == 1)
                         {
-                            output._encoded[at] = (byte)Math.Clamp((int)Math.Round((value * 128) + 128), 0, 255);
+                            output._encoded[at] = (byte)Math.Clamp((int)Math.Round((sample * 128) + 128), 0, 255);
                         }
                         else
                         {
-                            BinaryPrimitives.WriteInt16LittleEndian(output._encoded.AsSpan(at), value: (short)Math.Clamp((int)Math.Round(value * 32768), -32768, 32767));
+                            BinaryPrimitives.WriteInt16LittleEndian(output._encoded.AsSpan(at), value: (short)Math.Clamp((int)Math.Round(sample * 32768), -32768, 32767));
                         }
                     }
                 }
 
-                fixed (byte* data = output._encoded)
+                fixed (byte* buffer = output._encoded)
                 {
-                    if (!SDL_PutAudioStreamData(stream, buf: (nint)data, len: count * frameBytes))
+                    if (!SDL_PutAudioStreamData(stream, buf: (nint)buffer, len: count * frameBytes))
                     {
                         throw new InvalidOperationException();
                     }

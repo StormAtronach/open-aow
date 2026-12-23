@@ -666,16 +666,16 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     }
 
     private int SelectCaster() => Enumerable.Range(1, count: map.Players.GetCount() - 1)
-        .Where(i => map.Players.GetPlayers(i).Leader is not null)
-        .OrderBy(i => (byte)map.Players.GetPlayers(i).Leader.Level).ThenBy(i => i).Last();
+        .Where(playerNumber => map.Players.GetPlayers(playerNumber).Leader is not null)
+        .OrderBy(playerNumber => (byte)map.Players.GetPlayers(playerNumber).Leader.Level).ThenBy(playerNumber => playerNumber).Last();
 
     private int SelectDispeller() => Enumerable.Range(1, count: map.Players.GetCount() - 1)
-        .Where(i => i != _caster && map.Players.GetPlayers(i).Leader is Leader hero && !hero.HeroStatus.Contains(HeroStatuses.Died))
-        .OrderBy(i => (byte)map.Players.GetPlayers(i).Leader.Level).ThenBy(i => -i).Last();
+        .Where(playerNumber => playerNumber != _caster && map.Players.GetPlayers(playerNumber).Leader is Leader hero && !hero.HeroStatus.Contains(HeroStatuses.Died))
+        .OrderBy(playerNumber => (byte)map.Players.GetPlayers(playerNumber).Leader.Level).ThenBy(playerNumber => -playerNumber).Last();
 
-    private GlobalEnchantment ForeignEnchantment(int player)
+    private GlobalEnchantment ForeignEnchantment(int playerNumber)
     {
-        PlayerId? id = PlayerId.FromOriginal((byte)player);
+        PlayerId? id = PlayerId.FromOriginal((byte)playerNumber);
         GlobalEnchantmentList list = map.GlobalMagicControl.Enchantments;
         for (int i = 0; i < list.Count; i++)
         {
@@ -689,9 +689,9 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         return null;
     }
 
-    private GlobalEnchantment OwnedEnchantment(int player)
+    private GlobalEnchantment OwnedEnchantment(int playerNumber)
     {
-        PlayerId? id = PlayerId.FromOriginal((byte)player);
+        PlayerId? id = PlayerId.FromOriginal((byte)playerNumber);
         GlobalEnchantmentList list = map.GlobalMagicControl.Enchantments;
         for (int i = 0; i < list.Count; i++)
         {
@@ -878,11 +878,11 @@ internal readonly record struct LeaderAttackTarget(int Player, int UnitId, bool 
         string[] parts = text.Split(':');
         return parts.Length is 2 or 3
             && (parts.Length == 2 || parts[2] == "army")
-            && int.TryParse(parts[0], style: System.Globalization.NumberStyles.None, provider: System.Globalization.CultureInfo.InvariantCulture, result: out int player)
+            && int.TryParse(parts[0], style: System.Globalization.NumberStyles.None, provider: System.Globalization.CultureInfo.InvariantCulture, result: out int playerNumber)
             && int.TryParse(parts[1], style: System.Globalization.NumberStyles.None, provider: System.Globalization.CultureInfo.InvariantCulture, result: out int unitId)
-            && player > 0
+            && playerNumber > 0
             && unitId > 0
-            ? new LeaderAttackTarget(player, UnitId: unitId, WholeArmy: parts.Length == 3)
+            ? new LeaderAttackTarget(playerNumber, UnitId: unitId, WholeArmy: parts.Length == 3)
             : throw new ArgumentException("--leader-attack takes PLAYER:UNIT or PLAYER:UNIT:army");
     }
 }

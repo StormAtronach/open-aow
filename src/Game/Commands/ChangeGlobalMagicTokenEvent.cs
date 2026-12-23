@@ -28,16 +28,16 @@ public class ChangeGlobalMagicTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Spells.PAS:2722
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
-        bool success = Mode switch
+        _ = base.Execute(executor);
+        bool hasSucceeded = Mode switch
         {
             ChangeGlobalMagicTokenEventMode.DispelEnchantment => GetEngine().StrategicMap.GlobalMagicControl.ExecuteDispelEnchantment(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(PlayerIndex)), EnchantmentId),
             ChangeGlobalMagicTokenEventMode.RemoveEnchantment => GetEngine().StrategicMap.GlobalMagicControl.ExecuteRemoveEnchantment(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(PlayerIndex)), EnchantmentId),
             _ => false,
         };
-        if (success)
+        if (hasSucceeded)
         {
             return ExecuteResult.Done;
         }

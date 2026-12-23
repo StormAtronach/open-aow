@@ -32,12 +32,12 @@ public sealed record BreakAlliance : DiplomaticProposal
             action.GetEngine().StrategicMap.ShowMessage(allianceBroken);
         }
 
-        Broadcast(action, exclude: -1, viewer: action.Target);
+        Broadcast(action, excludedPlayerNumber: -1, viewer: action.Target);
     }
 
-    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int race)
+    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
         => player == action.Source && Relation(action.Source, second: action.Target, engine: action.GetEngine()!) == DiplomaticRelation.Alliance
-            ? RaceModifier(action.Target, race: race, modifier: -40, engine: action.GetEngine()!)
+            ? RaceModifier(action.Target, raceIndex: raceIndex, modifier: -40, engine: action.GetEngine()!)
             : 0;
 
     internal static string AllianceBrokenText { get; } = "Alliance broken";

@@ -574,7 +574,7 @@ internal static class Program
                     recordDiagnostics = true;
                     HeadlessHooks.HeroEmerged = (seat, heroUnitId, hexX, hexY, hexLevel) =>
                         heroEmerges.Add([recorder?.ExecutedCount ?? 0, PlayerIdExtensions.ToOriginal(seat), heroUnitId, hexX, hexY, hexLevel]);
-                    HeadlessHooks.MoveSfxOpportunity = (seatedPlayer, viewHexX, viewHexY, viewWidthHex, viewHeightHex, viewMapLevel) =>
+                    HeadlessHooks.MoveSfxOpportunity = (seatedPlayerNumber, viewHexX, viewHexY, viewWidthHex, viewHeightHex, viewMapLevel) =>
                     {
                         TokenExecutor executor = map.TokenManager.TokenExecutor;
                         if (executor.Executing)
@@ -583,7 +583,7 @@ internal static class Program
                                 traceLine: recorder?.ExecutedCount ?? 0,
                                 counter: executor.TokenCounter,
                                 executeCount: executor.ExecuteCount,
-                                seatedPlayer: seatedPlayer,
+                                seatedPlayerNumber: seatedPlayerNumber,
                                 viewHexX: viewHexX,
                                 viewHexY: viewHexY,
                                 viewWidthHex: viewWidthHex,
@@ -714,7 +714,7 @@ internal static class Program
                     TokenExecutor.TokenEventAdded += diagnosticAddHandler;
                 }
 
-                int? liveRestoredRandSeed = null;
+                int? liveRestoredRandomSeed = null;
                 int? liveRestoredDefendersSeed = null;
                 SegmentStateSnapshot boundaryState = null;
                 void RestoreCampaignSeat(StrategicMap loadedMap)
@@ -775,7 +775,7 @@ internal static class Program
                         // Sample live seeds and the boundary snapshot before ResumeAfterNewDay runs
                         // NewTurn, which clears Done and Split and can draw from StrategicMap.Random.
                         // seatedPlayer and viewRect are part of this same NewDay moment.
-                        liveRestoredRandSeed = DelphiRandom.RandSeed;
+                        liveRestoredRandomSeed = DelphiRandom.RandSeed;
                         liveRestoredDefendersSeed = loadedMap.DefendersSeed;
                         boundaryState = SegmentStateSnapshot.Capture(loadedMap);
                         (bool resumed, string? stallReason) = turnControl.ResumeAfterNewDay(isInitialDay: isInitialDay, viewPixel: targetView);
@@ -878,7 +878,7 @@ internal static class Program
                         // Measure live post-restore game state rather than echoing resumeSegment fields.
                         segmentDiagnostics = new
                         {
-                            restored_rand_seed = liveRestoredRandSeed ?? DelphiRandom.RandSeed,
+                            restored_rand_seed = liveRestoredRandomSeed ?? DelphiRandom.RandSeed,
                             restored_defenders_seed = liveRestoredDefendersSeed ?? map.DefendersSeed,
                             restored_token_counter = restoredExecutor.TokenCounter,
                             restored_round = restoredExecutor.Round,
@@ -990,10 +990,10 @@ internal static class Program
                 HostLog.Information(logger, text: $"complete: {complete}, day {day}, turns {day - firstDay}, frames {frames}, TODOs reached {exceptionDiagnostics.TodoCount}, dialogs {host.DialogCount}, game ended {ended}, invariant checks {InvariantChecks.CheckCount} in {InvariantChecks.CheckTime.TotalMilliseconds:F1} ms, violations {invariantViolations.Count}");
             }
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            error = e.ToString();
-            HostLog.HostError(logger, error: e, location: "Headless.Program.Main");
+            error = exception.ToString();
+            HostLog.HostError(logger, error: exception, location: "Headless.Program.Main");
         }
         finally
         {
@@ -1108,7 +1108,7 @@ internal static class Program
                     segment_diagnostics = segmentDiagnostics,
                     move_sfx_post_reseed_draws = recordDiagnostics ? moveSfxTracker.ExportPostReseedDraws() : null,
                     move_sfx_opportunities = recordDiagnostics ? moveSfxTracker.ExportOpportunities() : null,
-                    ai_action_frames = recordDiagnostics ? aiActionFrames.Select(static item => new long[] { item.AddIndex, item.Seat, item.GroupFrames, item.StructureFrames, item.GroupSeedDraws, item.StructureSeedDraws }).ToArray() : null,
+                    ai_action_frames = recordDiagnostics ? aiActionFrames.Select(static actionFrames => new long[] { actionFrames.AddIndex, actionFrames.Seat, actionFrames.GroupFrames, actionFrames.StructureFrames, actionFrames.GroupSeedDraws, actionFrames.StructureSeedDraws }).ToArray() : null,
                     hero_emerges = recordDiagnostics ? heroEmerges.ToArray() : null,
                     complete,
                     game_ended = ended,
@@ -1192,12 +1192,12 @@ internal static class Program
             return 0;
         }
 
-        uint current = unchecked((uint)beforeSeed);
-        uint target = unchecked((uint)afterSeed);
+        uint currentSeed = unchecked((uint)beforeSeed);
+        uint targetSeed = unchecked((uint)afterSeed);
         for (int step = 1; step <= 1_024; step++)
         {
-            current = unchecked((current * 0x0808_8405u) + 1u);
-            if (current == target)
+            currentSeed = unchecked((currentSeed * 0x0808_8405u) + 1u);
+            if (currentSeed == targetSeed)
             {
                 return step;
             }
@@ -1214,9 +1214,9 @@ internal static class Program
     {
         try
         {
-            int output = Array.IndexOf(arguments, value: "--out");
-            return output >= 0 && output + 1 < arguments.Length
-                ? Path.GetFullPath(arguments[output + 1])
+            int outputIndex = Array.IndexOf(arguments, value: "--out");
+            return outputIndex >= 0 && outputIndex + 1 < arguments.Length
+                ? Path.GetFullPath(arguments[outputIndex + 1])
                 : Path.Combine(Environment.CurrentDirectory, "logs");
         }
         catch

@@ -141,7 +141,7 @@ public sealed class PreparedUnitSpellCastTests
                 throw new InvalidOperationException("The ready event names another spell.");
             }
 
-            _ = ready.Execute(mode: true, trigger: ExecuteTrigger.User, done: null);
+            _ = ready.Execute(immediate: true, trigger: ExecuteTrigger.User, done: null);
         }
 
         public void SetAirDoubled(bool doubled)

@@ -27,12 +27,12 @@ public static class PCharStrings
         return destination;
     }
 
-    public static int StrLComp(Ptr<byte> a, Ptr<byte> b, int maxLength)
+    public static int StrLComp(Ptr<byte> left, Ptr<byte> right, int maxLength)
     {
         for (int i = 0; i < maxLength; i++)
         {
-            int difference = a[i] - b[i];
-            if (difference != 0 || a[i] == 0)
+            int difference = left[i] - right[i];
+            if (difference != 0 || left[i] == 0)
             {
                 return difference;
             }

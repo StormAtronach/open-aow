@@ -36,8 +36,8 @@ internal static class CampaignSeatMode
         }
 
         string mode = LiveMode(map, seat);
-        string recorded = recordedLocalSeat is int local
-            ? local.ToString(CultureInfo.InvariantCulture)
+        string recorded = recordedLocalSeat is int localSeat
+            ? localSeat.ToString(CultureInfo.InvariantCulture)
             : "absent";
         string line = $"campaign seat {seat} mode {mode}, recorded mode seat {recorded}";
         bool matches = mode == "local" && recordedLocalSeat == seat;
@@ -62,15 +62,15 @@ internal static class CampaignSeatMode
         TokenControl? tokenControl = map.TokenManager?.GetTokenControl(PlayerId.FromOriginal(seat));
         PlayerCommunicationSettings? settings = map.PlayerCommunicator?.PlayerCommunicationControl?.GetPlayers(seat);
         return tokenControl is not null
-            ? ModeName(local: tokenControl.Local(), global: tokenControl.Global(), remote: tokenControl.Remote())
+            ? ModeName(isLocal: tokenControl.Local(), isGlobal: tokenControl.Global(), isRemote: tokenControl.Remote())
             : settings is null
                 ? "none"
                 : ModeName(
-                    local: settings.ConnectionMode == ConnectionMode.Local,
-                    global: settings.ConnectionMode == ConnectionMode.Global,
-                    remote: settings.ConnectionMode == ConnectionMode.Remote);
+                    isLocal: settings.ConnectionMode == ConnectionMode.Local,
+                    isGlobal: settings.ConnectionMode == ConnectionMode.Global,
+                    isRemote: settings.ConnectionMode == ConnectionMode.Remote);
     }
 
-    private static string ModeName(bool local, bool global, bool remote)
-        => local ? "local" : global ? "global" : remote ? "remote" : "other";
+    private static string ModeName(bool isLocal, bool isGlobal, bool isRemote)
+        => isLocal ? "local" : isGlobal ? "global" : isRemote ? "remote" : "other";
 }

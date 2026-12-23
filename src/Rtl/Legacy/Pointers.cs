@@ -85,7 +85,7 @@ public struct Ptr<T> : IEquatable<Ptr<T>>, IPointerBox
     }
 
     private static PointerElement<U> View<U>(Array root, int start)
-        => i => ref Unsafe.As<byte, U>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(root), elementOffset: start + (i * Unsafe.SizeOf<U>())));
+        => index => ref Unsafe.As<byte, U>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(root), elementOffset: start + (index * Unsafe.SizeOf<U>())));
 
     // The state a view captures, for the tests that pin that views never nest.
     internal readonly object? ViewState => view?.Target;
@@ -119,11 +119,11 @@ public struct Ptr<T> : IEquatable<Ptr<T>>, IPointerBox
 
     public static Ptr<T> operator -(Ptr<T> pointer, int offset) => pointer + -offset;
 
-    public static int operator -(Ptr<T> a, Ptr<T> b)
+    public static int operator -(Ptr<T> left, Ptr<T> right)
     {
-        return !ReferenceEquals(a.Storage, b.Storage)
+        return !ReferenceEquals(left.Storage, right.Storage)
             ? throw new InvalidOperationException("Pointers have different backing arrays")
-            : (a.ByteIndex - b.ByteIndex) / Unsafe.SizeOf<T>();
+            : (left.ByteIndex - right.ByteIndex) / Unsafe.SizeOf<T>();
     }
 
     public readonly bool Equals(Ptr<T> other) => ReferenceEquals(Storage, other.Storage) && ByteIndex == other.ByteIndex;
@@ -134,8 +134,8 @@ public struct Ptr<T> : IEquatable<Ptr<T>>, IPointerBox
     public override readonly int GetHashCode()
         => throw new NotSupportedException("Ptr does not support identity hashing on the game thread (issue 417).");
 
-    public static bool operator ==(Ptr<T> a, Ptr<T> b) => a.Equals(b);
-    public static bool operator !=(Ptr<T> a, Ptr<T> b) => !a.Equals(b);
+    public static bool operator ==(Ptr<T> left, Ptr<T> right) => left.Equals(right);
+    public static bool operator !=(Ptr<T> left, Ptr<T> right) => !left.Equals(right);
 
     public static void Copy(Ptr<T> source, Ptr<T> destination, int count)
     {

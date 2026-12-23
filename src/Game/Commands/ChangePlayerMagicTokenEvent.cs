@@ -29,27 +29,27 @@ public class ChangePlayerMagicTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Spells.PAS:2456
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        _ = base.Execute(tokenEvent);
-        bool success = false;
+        _ = base.Execute(executor);
+        bool hasSucceeded = false;
         PlayerMagicControl magic = GetEngine().StrategicMap.Players.GetPlayers((sbyte)PlayerIdExtensions.ToOriginal(PlayerIndex)).MagicControl;
         switch (Mode)
         {
             case ChangePlayerMagicTokenEventMode.DispelEnchantment:
-                success = magic.ExecuteDispelEnchantment(Value);
+                hasSucceeded = magic.ExecuteDispelEnchantment(Value);
                 break;
             case ChangePlayerMagicTokenEventMode.ChangePowerSettings:
-                success = magic.ExecuteChangePowerSettings(Value);
+                hasSucceeded = magic.ExecuteChangePowerSettings(Value);
                 break;
             case ChangePlayerMagicTokenEventMode.ResearchSpell:
-                success = magic.ExecuteResearchSpell(SpellId.FromRawOrNull(Value));
+                hasSucceeded = magic.ExecuteResearchSpell(SpellId.FromRawOrNull(Value));
                 break;
             default:
                 break;
         }
 
-        return success ? ExecuteResult.Done : ExecuteResult.DoneHalt;
+        return hasSucceeded ? ExecuteResult.Done : ExecuteResult.DoneHalt;
     }
 }
 

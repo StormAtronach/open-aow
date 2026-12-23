@@ -27,7 +27,7 @@ public sealed record class DocumentNodePath
 
     public DocumentNodePath Member(string member) => new(this, name: member, index: -1);
 
-    public DocumentNodePath Item(int item) => new(this, name: null, index: item);
+    public DocumentNodePath Item(int index) => new(this, name: null, index: index);
 
     /// <summary>The array index when this node is an item, and null when it is a named member.</summary>
     public int? ItemIndex => _name is null ? _index : null;
@@ -35,27 +35,27 @@ public sealed record class DocumentNodePath
     public override string ToString()
     {
         List<DocumentNodePath> parts = [];
-        for (DocumentNodePath? p = this; p is not null; p = p._parent)
+        for (DocumentNodePath? node = this; node is not null; node = node._parent)
         {
-            parts.Add(p);
+            parts.Add(node);
         }
 
         parts.Reverse();
         StringBuilder builder = new();
-        foreach (DocumentNodePath p in parts)
+        foreach (DocumentNodePath node in parts)
         {
-            if (p._name is not null)
+            if (node._name is not null)
             {
                 if (builder.Length > 0)
                 {
                     _ = builder.Append('.');
                 }
 
-                _ = builder.Append(p._name);
+                _ = builder.Append(node._name);
             }
             else
             {
-                _ = builder.Append('[').Append(p._index).Append(']');
+                _ = builder.Append('[').Append(node._index).Append(']');
             }
         }
         return builder.ToString();

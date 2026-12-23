@@ -38,11 +38,11 @@ public partial class GameOverEventLog(CustomNode owner, EngineObject holder) : E
         switch (strategicMap.Players.GetPlayers(Player).GameOverStatus)
         {
             case GameOverStatus.Lost:
-                string name = strategicMap.Players.GetPlayers(Player).GetName();
-                return DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_gameOverDefeatEventLogFormat), args: [name]);
+                string loserName = strategicMap.Players.GetPlayers(Player).GetName();
+                return DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_gameOverDefeatEventLogFormat), args: [loserName]);
             case GameOverStatus.Won:
-                string name2 = GetEngine().StrategicMap.Players.GetPlayers(Player).GetName();
-                return DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_gameOverVictoryEventLogFormat), args: [name2]);
+                string winnerName = GetEngine().StrategicMap.Players.GetPlayers(Player).GetName();
+                return DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_gameOverVictoryEventLogFormat), args: [winnerName]);
             case GameOverStatus.None:
             default:
                 break;
@@ -52,14 +52,14 @@ public partial class GameOverEventLog(CustomNode owner, EngineObject holder) : E
     }
 
     // EventLog.pas:794
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
     {
         switch (trigger)
         {
             case ExecuteTrigger.User:
                 if (GetEngine().StrategicMap.SeatedPlayer != Player)
                 {
-                    GetEngine().StrategicMap.TriggerExecuteEventLog(this, immediate: mode, done);
+                    GetEngine().StrategicMap.TriggerExecuteEventLog(this, immediate: immediate, done);
                     return true;
                 }
                 else
@@ -67,10 +67,10 @@ public partial class GameOverEventLog(CustomNode owner, EngineObject holder) : E
                     return false;
                 }
             case ExecuteTrigger.Event:
-                GetEngine().StrategicMap.TriggerExecuteEventLog(this, immediate: mode, done);
+                GetEngine().StrategicMap.TriggerExecuteEventLog(this, immediate: immediate, done);
                 return true;
             case ExecuteTrigger.NewTurn:
-                GetEngine().StrategicMap.TriggerExecuteEventLog(this, immediate: mode, done);
+                GetEngine().StrategicMap.TriggerExecuteEventLog(this, immediate: immediate, done);
                 return true;
             default:
                 return false;

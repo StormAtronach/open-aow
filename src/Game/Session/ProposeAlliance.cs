@@ -27,7 +27,7 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
     public override string LoggedSample => "SFX\\EVENTS\\MESSAGE2.WAV";
 
     public override void DefaultMessage(DiplomaticMessageText text, DiplomaticActionReaction reaction, DiplomaticRelation relation)
-        => text.Exchange(reaction, proposed: 106, accepted: 121, rejected: 124);
+        => text.Exchange(reaction, proposedTextNumber: 106, acceptedTextNumber: 121, rejectedTextNumber: 124);
 
     public override void Sent(DiplomaticAction action) => Deliver(action);
 
@@ -37,7 +37,7 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
     public override void Accepted(DiplomaticAction action)
     {
         action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(action.Source, otherPlayer: action.Target, relation: DiplomaticRelation.Alliance);
-        Broadcast(action, exclude: -1, viewer: action.Source);
+        Broadcast(action, excludedPlayerNumber: -1, viewer: action.Source);
         RemoveTargetLog(action);
     }
 
@@ -65,19 +65,19 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
         }
     }
 
-    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int race)
+    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
     {
         if (Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.Alliance)
         {
             int modifier = Relation(action.Source, second: action.Target, engine: action.GetEngine()!) == DiplomaticRelation.War ? 30 : 20;
             if (player == action.Source)
             {
-                return RaceModifier(action.Target, race: race, modifier: modifier, engine: action.GetEngine()!);
+                return RaceModifier(action.Target, raceIndex: raceIndex, modifier: modifier, engine: action.GetEngine()!);
             }
 
             if (player == action.Target)
             {
-                return RaceModifier(action.Source, race: race, modifier: modifier, engine: action.GetEngine()!);
+                return RaceModifier(action.Source, raceIndex: raceIndex, modifier: modifier, engine: action.GetEngine()!);
             }
         }
 

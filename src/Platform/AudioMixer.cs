@@ -26,13 +26,13 @@ public sealed class AudioMixer : IDisposable
         private float _target, _step;
         private int _remaining;
 
-        public void Set(float value, int speed)
+        public void Set(float target, int speed)
         {
-            _target = value;
+            _target = target;
             _remaining = Math.Clamp(speed, 0, 100);
             if (_remaining == 0)
             {
-                Value = value;
+                Value = target;
             }
             else
             {
@@ -75,7 +75,7 @@ public sealed class AudioMixer : IDisposable
 
     public Voice? Play(WaveData data)
     {
-        _ = _voices.RemoveAll(v => !v.Playing);
+        _ = _voices.RemoveAll(existing => !existing.Playing);
         if (_voices.Count >= VoiceLimit || data.Frames == 0)
         {
             return null;
@@ -165,10 +165,10 @@ public sealed class AudioMixer : IDisposable
                                 break;
                             }
                         }
-                        int a = (int)voice.Position;
-                        int b = a + 1 < wave.Frames ? a + 1 : voice.Loop ? 0 : a;
-                        float fraction = (float)(voice.Position - a);
-                        float At(int channel) => (wave.Samples[(a * wave.Channels) + channel] * (1 - fraction)) + (wave.Samples[(b * wave.Channels) + channel] * fraction);
+                        int sourceFrame = (int)voice.Position;
+                        int nextSourceFrame = sourceFrame + 1 < wave.Frames ? sourceFrame + 1 : voice.Loop ? 0 : sourceFrame;
+                        float fraction = (float)(voice.Position - sourceFrame);
+                        float At(int channel) => (wave.Samples[(sourceFrame * wave.Channels) + channel] * (1 - fraction)) + (wave.Samples[(nextSourceFrame * wave.Channels) + channel] * fraction);
                         block[frame * 2] += At(0) * left;
                         block[(frame * 2) + 1] += At(wave.Channels - 1) * right;
                         voice.Position += step;

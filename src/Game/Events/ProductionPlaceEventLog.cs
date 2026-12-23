@@ -12,7 +12,7 @@ public partial class ProductionPlaceEventLog(CustomNode? owner, EngineObject hol
     public new const int ClassId = 131_835;
 
     // PrdPlace.pas:744
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
     {
         if (trigger == ExecuteTrigger.User)
         {

@@ -31,7 +31,7 @@ public sealed record SuggestWarDeclaration(int Gold = 0, int Mana = 0) : OfferPr
         => action.Reaction == DiplomaticActionReaction.Accept ? 0x15 : 0x16;
 
     public override void DefaultMessage(DiplomaticMessageText text, DiplomaticActionReaction reaction, DiplomaticRelation relation)
-        => text.Exchange(reaction, proposed: 157, accepted: 145, rejected: 148, aboutOther: true);
+        => text.Exchange(reaction, proposedTextNumber: 157, acceptedTextNumber: 145, rejectedTextNumber: 148, mentionsOther: true);
 
     public override void Sent(DiplomaticAction action) => Deliver(action);
 
@@ -48,7 +48,7 @@ public sealed record SuggestWarDeclaration(int Gold = 0, int Mana = 0) : OfferPr
             DiplomaticAction? war = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).CreateDiplomaticAction(new DeclareWar(), target: action.OtherPlayer, other: null);
             if (war is not null)
             {
-                RefCountedInitialization.HandOffAndRelease(war, handOff: () => Broadcast(war, exclude: PlayerIdExtensions.ToOriginal(action.Source), viewer: action.OtherPlayer));
+                RefCountedInitialization.HandOffAndRelease(war, handOff: () => Broadcast(war, excludedPlayerNumber: PlayerIdExtensions.ToOriginal(action.Source), viewer: action.OtherPlayer));
             }
         }
 
@@ -72,12 +72,12 @@ public sealed record SuggestWarDeclaration(int Gold = 0, int Mana = 0) : OfferPr
                 : action.Reject(errorText);
     }
 
-    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int race)
+    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
     {
         return player == action.Target && Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) != DiplomaticRelation.War
 ? RaceModifier(modifier: Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.Alliance
                 ? -60
-                : -20, other: action.OtherPlayer, race: race, engine: action.GetEngine()!)
+                : -20, other: action.OtherPlayer, raceIndex: raceIndex, engine: action.GetEngine()!)
             : 0;
     }
 

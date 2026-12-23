@@ -390,14 +390,14 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         // The translate stream's mode is read and text only. The original ReadWrite leaves out the
         // settings there, visits and registers the leader, keeps the view, visits the leader setup
         // and does the work of the read branch.
-        bool translating = persister.Translating();
+        bool isTranslating = persister.Translating();
         PlayerRace = (sbyte)persister.UnsignedByte(name: "PlayerRace", value: PlayerRace);
         PlayerType = persister.Enum("PlayerType", value: PlayerType);
         Participating = persister.Boolean("Participating", value: Participating);
         InitialGold = persister.Int32("InitialGold", value: InitialGold);
         BaseIncome = persister.Int32("BaseIncome", value: BaseIncome);
         Status = persister.Enum("Status", value: Status);
-        if (!translating)
+        if (!isTranslating)
         {
             Settings = persister.String("Settings", value: Settings);
         }
@@ -405,9 +405,9 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         _description = persister.String("Description", value: _description);
         Gems = persister.Int32("Gems", value: Gems);
         PlayerIndex = persister.OptionalPlayer(name: "PlayerIndex", value: PlayerIndex, width: IdWidth.UnsignedByte, fallback: 0);
-        if ((GetEngine().Status & (HexSpriteEngineStatuses.LoadingHsm | HexSpriteEngineStatuses.SavingHsm)) != HexSpriteEngineStatuses.None || translating)
+        if ((GetEngine().Status & (HexSpriteEngineStatuses.LoadingHsm | HexSpriteEngineStatuses.SavingHsm)) != HexSpriteEngineStatuses.None || isTranslating)
         {
-            if (persister.Loading || translating)
+            if (persister.Loading || isTranslating)
             {
                 Leader = persister.Created("Leader", objectValue: Leader);
                 if (Leader is not null && !persister.Preview)
@@ -422,13 +422,13 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             persister.Skip("Leader");
         }
 
-        if (!persister.Loading && !translating)
+        if (!persister.Loading && !isTranslating)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.SeatedPlayer == PlayerIndex && strategicMap.ConnectionType != PlayerConnectionType.Network)
             {
-                strategicMap.GetViewCenter(out int x, out int y, out int l);
-                View = new MapCoordinate(unchecked((sbyte)(byte)x), unchecked((sbyte)(byte)y), unchecked((sbyte)(byte)l));
+                strategicMap.GetViewCenter(out int x, out int y, out int mapLevel);
+                View = new MapCoordinate(unchecked((sbyte)(byte)x), unchecked((sbyte)(byte)y), unchecked((sbyte)(byte)mapLevel));
                 View = persister.Coordinate(name: "View", value: View, width: CoordinateWidth.Byte);
             }
         }
@@ -458,7 +458,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         Behavior = persister.Enum("Behavior", value: Behavior);
         if (PlayerIndex != PlayerId.Independent)
         {
-            if (!persister.Loading && !translating && GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && Leader is not null)
+            if (!persister.Loading && !isTranslating && GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && Leader is not null)
             {
                 persister.Object("LeaderSetup", objectValue: Leader);
             }
@@ -481,7 +481,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         _lastHeroJoinDay = persister.Int32("LastHeroJoinDay", value: _lastHeroJoinDay);
         _lastHeroEmergeDay = persister.Int32("LastHeroEmergeDay", value: _lastHeroEmergeDay);
         _highestHeroLevel = persister.Int32("HighestHeroLevel", value: _highestHeroLevel);
-        if (persister.Loading || translating)
+        if (persister.Loading || isTranslating)
         {
             SetRace(PlayerRace);
             EventLogbook.Player = PlayerIndex;
@@ -499,7 +499,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         BitListImage? attackPlayers = persister.BitList(name: "AIValidAttackPlayers", list: AIValidAttackPlayers);
         persister.Object("PbemSettings", objectValue: PbemSettings);
         HeroEmerging = persister.Boolean("HeroEmerging", value: HeroEmerging);
-        if (persister.Loading || translating || GetEngine().StrategicMap.ConnectionType != PlayerConnectionType.Network)
+        if (persister.Loading || isTranslating || GetEngine().StrategicMap.ConnectionType != PlayerConnectionType.Network)
         {
             BaseHeroJoinDay = persister.Int32("BaseHeroJoinDay", value: BaseHeroJoinDay);
         }
@@ -690,15 +690,15 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 continue;
             }
 
-            int found = ProductionControls.IndexOf(control);
-            if (found < 0)
+            int foundIndex = ProductionControls.IndexOf(control);
+            if (foundIndex < 0)
             {
                 continue;
             }
 
-            if (found != place)
+            if (foundIndex != place)
             {
-                ProductionControls.Move(current: found, target: place);
+                ProductionControls.Move(current: foundIndex, target: place);
             }
 
             place++;
@@ -834,19 +834,19 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public int GetUnitCount() => Armies.Sum(static army => army.Units.Count);
 
     // Player.PAS:420
-    public void SetPlayerIndex(PlayerId? value)
+    public void SetPlayerIndex(PlayerId? playerIndex)
     {
-        PlayerIndex = value;
-        EventLogbook.Player = value;
+        PlayerIndex = playerIndex;
+        EventLogbook.Player = playerIndex;
     }
 
     // Player.PAS:425
-    public void SetGameOverStatus(GameOverStatus value)
+    public void SetGameOverStatus(GameOverStatus status)
     {
-        HeadlessHooks.BeforeSetGameOverStatus?.Invoke(this, value);
-        if (value != GameOverStatus && GameOverStatus == GameOverStatus.None)
+        HeadlessHooks.BeforeSetGameOverStatus?.Invoke(this, status);
+        if (status != GameOverStatus && GameOverStatus == GameOverStatus.None)
         {
-            GameOverStatus = value;
+            GameOverStatus = status;
             GetEngine().StrategicMap.AIExecutor.DeactivatePlayer(PlayerIndex);
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.GameType == GameType.Campaign && PlayerType == PlayerType.Human)
@@ -891,12 +891,12 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 GetEngine().StrategicMap.Players.Update();
             }
 
-            GameOverEventLog eventValue = RefCountedInitialization.Run(
+            GameOverEventLog eventLog = RefCountedInitialization.Run(
                 () => new GameOverEventLog(null, holder: CreationHolder()),
                 initialize: built =>
                 {
                     built.Player = PlayerIndex;
-                    if (value == GameOverStatus.Lost)
+                    if (status == GameOverStatus.Lost)
                     {
                         string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[PlayerRace]);
                         string name = GetName();
@@ -911,7 +911,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                         built.Message.Text = format;
                     }
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => GetEngine().StrategicMap.ExecuteGameOverEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(eventLog, handOff: () => GetEngine().StrategicMap.ExecuteGameOverEvent(eventLog));
             if (GameOverStatus == GameOverStatus.Lost)
             {
                 GetEngine().StrategicMap.GlobalMagicControl.RemovePlayerEnchantments(PlayerIndex);
@@ -974,14 +974,14 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         if (PlayerIdExtensions.ToOriginal(PlayerIndex) > 0)
         {
             result = true;
-            string s;
+            string message;
             string leaderName;
             if (Leader.SphereCount != GetEngine().StrategicMap.SphereCount)
             {
                 string raceNames = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNames[PlayerRace]);
                 leaderName = AbilityRules.Format(s_leaderFormat, arguments: [raceNames]);
-                s = $"{leaderName}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_notAllSpheresAssignedText)}";
-                _ = errors.Add(s);
+                message = $"{leaderName}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_notAllSpheresAssignedText)}";
+                _ = errors.Add(message);
                 result = false;
             }
 
@@ -989,8 +989,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             {
                 string raceNamesText = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNames[PlayerRace]);
                 leaderName = AbilityRules.Format(s_leaderFormat, arguments: [raceNamesText]);
-                s = $"{leaderName}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_notPlacedOnMapText)}";
-                _ = errors.Add(s);
+                message = $"{leaderName}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_notPlacedOnMapText)}";
+                _ = errors.Add(message);
                 result = false;
             }
 
@@ -998,8 +998,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             {
                 string translatedText = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNames[PlayerRace]);
                 leaderName = AbilityRules.Format(s_leaderFormat, arguments: [translatedText]);
-                s = $"{leaderName}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_notAllSkillPointsAssignedText)}";
-                _ = errors.Add(s);
+                message = $"{leaderName}: {AbilityRules.TranslateResourceString(GetEngine(), S: s_notAllSkillPointsAssignedText)}";
+                _ = errors.Add(message);
                 // The original reports this error and still accepts the map (deviations.md section 105).
                 if (!GateSwitches.EmulateOriginalBugs)
                 {
@@ -1071,9 +1071,9 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:591
-    public void SetGems(int value)
+    public void SetGems(int gems)
     {
-        Gems = value;
+        Gems = gems;
         if (_updateCount == 0)
         {
             GemsChanged?.Invoke(this, e: EventArgs.Empty);
@@ -1183,9 +1183,9 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public int GetUpkeep() => ArmyUpkeep + _magicUpkeep;
 
     // Player.PAS:634
-    public void SetArmyUpkeep(int value)
+    public void SetArmyUpkeep(int armyUpkeep)
     {
-        ArmyUpkeep = value;
+        ArmyUpkeep = armyUpkeep;
         if (_updateCount == 0)
         {
             UpkeepChanged?.Invoke(this, e: EventArgs.Empty);
@@ -1193,9 +1193,9 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:640
-    public void SetMagicUpkeep(int value)
+    public void SetMagicUpkeep(int magicUpkeep)
     {
-        _magicUpkeep = value;
+        _magicUpkeep = magicUpkeep;
         if (_updateCount == 0)
         {
             UpkeepChanged?.Invoke(this, e: EventArgs.Empty);
@@ -1251,18 +1251,18 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:671
-    public void SetName(string value)
+    public void SetName(string name)
     {
         if (PlayerIndex != PlayerId.Independent)
         {
             if (Leader is not null)
             {
-                Leader.HeroName = value;
+                Leader.HeroName = name;
                 Leader.SetNickname("");
             }
             else
             {
-                Name = value;
+                Name = name;
             }
         }
     }
@@ -1356,14 +1356,14 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public void MakeHeroEmerge(HeroEmergeMode mode)
     {
         List<EmergingHero> heroes = [];
-        int i;
+        int index;
         Hero hero;
         if (mode == HeroEmergeMode.Normal)
         {
-            i = GetEngine().StrategicMap.HeroControl.GetCount() - 1;
-            for (; i >= 0; i -= 1)
+            index = GetEngine().StrategicMap.HeroControl.GetCount() - 1;
+            for (; index >= 0; index -= 1)
             {
-                hero = GetEngine().StrategicMap.HeroControl[i];
+                hero = GetEngine().StrategicMap.HeroControl[index];
                 if (!hero.HeroStatus.Contains(HeroStatuses.Died) && PlayerIdExtensions.ToOriginal(hero.Player) <= 0 && hero.Owner is null && hero.CanJoin(PlayerIndex))
                 {
                     int chance = GetHeroJoinChance(hero.GetLevel());
@@ -1378,11 +1378,11 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         {
             if (mode == HeroEmergeMode.FirstHero)
             {
-                i = GetEngine().StrategicMap.HeroControl.GetCount() - 1;
-                for (; i >= 0; i -= 1)
+                index = GetEngine().StrategicMap.HeroControl.GetCount() - 1;
+                for (; index >= 0; index -= 1)
                 {
                     StrategicMap strategicMap = GetEngine().StrategicMap;
-                    hero = strategicMap.HeroControl[i];
+                    hero = strategicMap.HeroControl[index];
                     if (!hero.HeroStatus.Contains(HeroStatuses.Died) && PlayerIdExtensions.ToOriginal(hero.Player) <= 0 && hero.Owner is null && hero.GetAbilityEnabled(AbilityId.SpellCasting) && hero.GetLevel() >= 2 && hero.GetLevel() <= 3)
                     {
                         Status playerRelation = strategicMap.Races.GetRace(hero.Race).GetPlayerRelation(PlayerIndex);
@@ -1399,11 +1399,11 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         if (heroes.Count != 0)
         {
             MapCoordinateList locations = [];
-            i = Structures.Count - 1;
+            index = Structures.Count - 1;
             Structure structure;
-            for (; i >= 0; i -= 1)
+            for (; index >= 0; index -= 1)
             {
-                structure = Structures.GetStructure(i);
+                structure = Structures.GetStructure(index);
                 if (structure.EngineClass.ClassId == City.ClassId)
                 {
                     _ = locations.AddMapCoordinate(mapLevel: structure.HexLevel, y: structure.HexY, x: structure.HexX);
@@ -1415,30 +1415,30 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                 _lastHeroEmergeDay = engineStrategicMap.Day;
                 RandSeed = engineStrategicMap.Random(1_048_575);
-                i = heroes.PickWeightedIndex(weight: emergingHero => emergingHero.Weight, bonus: 0);
-                EmergingHero emergingHero = heroes[i];
+                index = heroes.PickWeightedIndex(weight: emergingHero => emergingHero.Weight, bonus: 0);
+                EmergingHero emergingHero = heroes[index];
                 hero = emergingHero.Hero;
-                i = GetEngine().StrategicMap.Random(locations.Count);
+                index = GetEngine().StrategicMap.Random(locations.Count);
                 EmergingHeroId = hero.UnitId;
                 hero.UpdateSettings();
-                MapCoordinate item = locations[i];
-                MapCoordinate locationsItem = locations[i];
-                _ = hero.Place(locations[i].X, locationsItem.Y, L: item.MapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy);
+                MapCoordinate location = locations[index];
+                MapCoordinate locationForY = locations[index];
+                _ = hero.Place(locations[index].X, locationForY.Y, L: location.MapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy);
                 if (HeadlessHooks.HeroEmerged is { } heroEmerged)
                 {
                     try
                     {
-                        heroEmerged(PlayerIndex, heroUnitId: hero.UnitId, hexX: item.X, hexY: item.Y, hexLevel: item.MapLevel);
+                        heroEmerged(PlayerIndex, heroUnitId: hero.UnitId, hexX: location.X, hexY: location.Y, hexLevel: location.MapLevel);
                     }
                     catch (Exception error)
                     {
                         HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
                     }
                 }
-                MapCoordinate item2 = locations[i];
-                MapCoordinate item3 = locations[i];
-                MapCoordinate item4 = locations[i];
-                structure = GetEngine().StrategicMap.MapContainer.GetField(item4.X, item3.Y, item2.MapLevel).FindNoneTransparentHexSprite<Structure>();
+                MapCoordinate structureLocationForLevel = locations[index];
+                MapCoordinate structureLocationForY = locations[index];
+                MapCoordinate structureLocationForX = locations[index];
+                structure = GetEngine().StrategicMap.MapContainer.GetField(structureLocationForX.X, structureLocationForY.Y, structureLocationForLevel.MapLevel).FindNoneTransparentHexSprite<Structure>();
                 HeroEmergeEventLog log = RefCountedInitialization.Run(
                     () => new HeroEmergeEventLog(null, holder: CreationHolder()),
                     initialize: built =>
@@ -1596,17 +1596,17 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:902
-    public void SetLeader(Leader? value) => Leader = value;
+    public void SetLeader(Leader? leader) => Leader = leader;
 
     // Player.PAS:907
-    public void SetRace(int value) => PlayerRace = (sbyte)value;
+    public void SetRace(int raceIndex) => PlayerRace = (sbyte)raceIndex;
 
     // Player.PAS:912
-    public void SetEndTurn(bool value)
+    public void SetEndTurn(bool hasEndedTurn)
     {
-        if (value != SingleProcessCycle)
+        if (hasEndedTurn != SingleProcessCycle)
         {
-            SingleProcessCycle = value;
+            SingleProcessCycle = hasEndedTurn;
             GetEngine().StrategicMap.TriggerEndTurnEvent(PlayerIndex);
         }
     }
@@ -1616,20 +1616,20 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     {
         while (true)
         {
-            bool condition = EventLogbook.GetCount() != 0;
-            if (condition)
+            bool isExpired = EventLogbook.GetCount() != 0;
+            if (isExpired)
             {
-                EventLog logs = EventLogbook[0];
-                condition = GetEngine().StrategicMap.Day - logs.Day >= 3;
+                EventLog oldestLog = EventLogbook[0];
+                isExpired = GetEngine().StrategicMap.Day - oldestLog.Day >= 3;
             }
 
-            if (!condition)
+            if (!isExpired)
             {
                 break;
             }
 
-            EventLog fEventLogbookLogs = EventLogbook[0];
-            EventLogbook.RemoveEvent(fEventLogbookLogs);
+            EventLog expiredLog = EventLogbook[0];
+            EventLogbook.RemoveEvent(expiredLog);
         }
     }
 
@@ -1663,13 +1663,13 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public void UpdateAlliedPlayersSeen()
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        for (int i = 1, last = strategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = strategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            if (i != PlayerIdExtensions.ToOriginal(PlayerIndex))
+            if (playerNumber != PlayerIdExtensions.ToOriginal(PlayerIndex))
             {
-                if (strategicMap.Players.GetDiplomaticRelation(PlayerIndex, otherPlayer: PlayerId.FromOriginal((sbyte)i)) == DiplomaticRelation.Alliance)
+                if (strategicMap.Players.GetDiplomaticRelation(PlayerIndex, otherPlayer: PlayerId.FromOriginal((sbyte)playerNumber)) == DiplomaticRelation.Alliance)
                 {
-                    PlayerSeen(PlayerId.FromOriginal((sbyte)i));
+                    PlayerSeen(PlayerId.FromOriginal((sbyte)playerNumber));
                 }
             }
         }
@@ -1678,12 +1678,12 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // Player.PAS:965
     public void SetupAIValidAttackPlayers()
     {
-        for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            if (i != PlayerIdExtensions.ToOriginal(PlayerIndex))
+            if (playerNumber != PlayerIdExtensions.ToOriginal(PlayerIndex))
             {
-                DiplomaticRelation diplomaticRelation = DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)i));
-                AIValidAttackPlayers[i] = diplomaticRelation == DiplomaticRelation.War;
+                DiplomaticRelation diplomaticRelation = DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)playerNumber));
+                AIValidAttackPlayers[playerNumber] = diplomaticRelation == DiplomaticRelation.War;
             }
         }
     }
@@ -1713,19 +1713,19 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:1134
-    public void GetLeaderLocation(out int X, out int Y, out int L)
+    public void GetLeaderLocation(out int x, out int y, out int L)
     {
         if (Leader?.UnitHolder is { } holder)
         {
-            MapCoordinate coordinate24 = holder.GetLocation();
-            X = coordinate24.X;
-            Y = coordinate24.Y;
-            L = coordinate24.MapLevel;
+            MapCoordinate location = holder.GetLocation();
+            x = location.X;
+            y = location.Y;
+            L = location.MapLevel;
         }
         else
         {
-            X = -1;
-            Y = -1;
+            x = -1;
+            y = -1;
             L = -1;
         }
     }
@@ -1736,8 +1736,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         PlayerCommunicationControl? control = GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl;
         if (control is not null)
         {
-            PlayerCommunicationSettings? players = control.GetPlayers(PlayerIdExtensions.ToOriginal(PlayerIndex));
-            return players.ConnectionMode is ConnectionMode.Local or ConnectionMode.Global;
+            PlayerCommunicationSettings? settings = control.GetPlayers(PlayerIdExtensions.ToOriginal(PlayerIndex));
+            return settings.ConnectionMode is ConnectionMode.Local or ConnectionMode.Global;
         }
         else
         {
@@ -1803,16 +1803,16 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         StrategicMap strategicMap = GetEngine().StrategicMap;
         EventLogbook logbook = strategicMap.Players.GetPlayers(target).EventLogbook;
         bool result = false;
-        int i = logbook.GetCount();
-        while (!result && i != 0)
+        int index = logbook.GetCount();
+        while (!result && index != 0)
         {
-            i -= 1;
-            if (logbook[i].Day == strategicMap.Day)
+            index -= 1;
+            if (logbook[index].Day == strategicMap.Day)
             {
-                if (logbook[i] is DiplomaticActionEventLog diplomatic)
+                if (logbook[index] is DiplomaticActionEventLog diplomatic)
                 {
-                    DiplomaticAction? item = diplomatic.Action;
-                    result = item.Proposal.ToFields().Kind == kind && item.Source == PlayerIndex && item.Target == target && (other is null || item.OtherPlayer == other);
+                    DiplomaticAction? action = diplomatic.Action;
+                    result = action.Proposal.ToFields().Kind == kind && action.Source == PlayerIndex && action.Target == target && (other is null || action.OtherPlayer == other);
                 }
             }
         }
@@ -1890,20 +1890,20 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 }
             }
 
-            for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+            for (int otherPlayerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; otherPlayerNumber <= last; otherPlayerNumber++)
             {
-                if (i != PlayerIdExtensions.ToOriginal(player) && i != PlayerIdExtensions.ToOriginal(PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing)
+                if (otherPlayerNumber != PlayerIdExtensions.ToOriginal(player) && otherPlayerNumber != PlayerIdExtensions.ToOriginal(PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(otherPlayerNumber).Status == PlayerStatus.Playing)
                 {
-                    bool condition = !DiplomaticActionAlreadySend(SuggestWarDeclaration.Kind, target: player, other: PlayerId.FromOriginal(i.TruncateToSByte())) && GetEngine().StrategicMap.Players.GetPlayers(PlayerIndex).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)i)) != -1 && GetEngine().StrategicMap.Players.GetPlayers(player).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)i)) != -1;
-                    if (condition)
+                    bool canSuggestWar = !DiplomaticActionAlreadySend(SuggestWarDeclaration.Kind, target: player, other: PlayerId.FromOriginal(otherPlayerNumber.TruncateToSByte())) && GetEngine().StrategicMap.Players.GetPlayers(PlayerIndex).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)otherPlayerNumber)) != -1 && GetEngine().StrategicMap.Players.GetPlayers(player).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)otherPlayerNumber)) != -1;
+                    if (canSuggestWar)
                     {
-                        DiplomaticRelation diplomaticRelation = GetEngine().StrategicMap.Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)i));
-                        condition = diplomaticRelation is DiplomaticRelation.Peace or DiplomaticRelation.Unknown;
+                        DiplomaticRelation diplomaticRelation = GetEngine().StrategicMap.Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)otherPlayerNumber));
+                        canSuggestWar = diplomaticRelation is DiplomaticRelation.Peace or DiplomaticRelation.Unknown;
                     }
 
-                    if (condition)
+                    if (canSuggestWar)
                     {
-                        action = CreateDiplomaticAction(new SuggestWarDeclaration(), target: player, other: PlayerId.FromOriginal(i.TruncateToSByte()));
+                        action = CreateDiplomaticAction(new SuggestWarDeclaration(), target: player, other: PlayerId.FromOriginal(otherPlayerNumber.TruncateToSByte()));
                         if (action is not null)
                         {
                             RefCountedInitialization.HandOffAndRelease(action, handOff: () => _ = actions.AddChild(action));
@@ -1912,13 +1912,13 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 }
             }
 
-            for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+            for (int otherPlayerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; otherPlayerNumber <= last; otherPlayerNumber++)
             {
-                if (i != PlayerIdExtensions.ToOriginal(player) && i != PlayerIdExtensions.ToOriginal(PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing)
+                if (otherPlayerNumber != PlayerIdExtensions.ToOriginal(player) && otherPlayerNumber != PlayerIdExtensions.ToOriginal(PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(otherPlayerNumber).Status == PlayerStatus.Playing)
                 {
-                    if (!DiplomaticActionAlreadySend(SuggestAllianceBreak.Kind, target: player, other: PlayerId.FromOriginal(i.TruncateToSByte())) && GetEngine().StrategicMap.Players.GetPlayers(PlayerIndex).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)i)) != -1 && GetEngine().StrategicMap.Players.GetPlayers(player).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)i)) != -1 && GetEngine().StrategicMap.Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)i)) == DiplomaticRelation.Alliance)
+                    if (!DiplomaticActionAlreadySend(SuggestAllianceBreak.Kind, target: player, other: PlayerId.FromOriginal(otherPlayerNumber.TruncateToSByte())) && GetEngine().StrategicMap.Players.GetPlayers(PlayerIndex).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)otherPlayerNumber)) != -1 && GetEngine().StrategicMap.Players.GetPlayers(player).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)otherPlayerNumber)) != -1 && GetEngine().StrategicMap.Players.GetDiplomaticRelation(player, otherPlayer: PlayerId.FromOriginal((sbyte)otherPlayerNumber)) == DiplomaticRelation.Alliance)
                     {
-                        action = CreateDiplomaticAction(new SuggestAllianceBreak(), target: player, other: PlayerId.FromOriginal(i.TruncateToSByte()));
+                        action = CreateDiplomaticAction(new SuggestAllianceBreak(), target: player, other: PlayerId.FromOriginal(otherPlayerNumber.TruncateToSByte()));
                         if (action is not null)
                         {
                             RefCountedInitialization.HandOffAndRelease(action, handOff: () => _ = actions.AddChild(action));
@@ -1929,14 +1929,14 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
             if (PlayerRace == 5 && HeroEmerging && PlayerType == PlayerType.Human && GetEngine().StrategicMap.Players.GetPlayers(player).PlayerType == PlayerType.Human)
             {
-                for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+                for (int otherPlayerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; otherPlayerNumber <= last; otherPlayerNumber++)
                 {
-                    if (i != PlayerIdExtensions.ToOriginal(player) && i != PlayerIdExtensions.ToOriginal(PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(i).PlayerType == PlayerType.Human)
+                    if (otherPlayerNumber != PlayerIdExtensions.ToOriginal(player) && otherPlayerNumber != PlayerIdExtensions.ToOriginal(PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(otherPlayerNumber).Status == PlayerStatus.Playing && GetEngine().StrategicMap.Players.GetPlayers(otherPlayerNumber).PlayerType == PlayerType.Human)
                     {
                         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                        if (engineStrategicMap.Players.GetPlayers(PlayerIndex).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)i)) != -1 && engineStrategicMap.Players.GetPlayers(player).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)i)) != -1 && engineStrategicMap.Players.GetPlayers(i).GetFirstDaySeen(player) != -1)
+                        if (engineStrategicMap.Players.GetPlayers(PlayerIndex).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)otherPlayerNumber)) != -1 && engineStrategicMap.Players.GetPlayers(player).GetFirstDaySeen(PlayerId.FromOriginal((sbyte)otherPlayerNumber)) != -1 && engineStrategicMap.Players.GetPlayers(otherPlayerNumber).GetFirstDaySeen(player) != -1)
                         {
-                            action = CreateDiplomaticAction(new ImpersonatedMessage(), target: player, other: PlayerId.FromOriginal(i.TruncateToSByte()));
+                            action = CreateDiplomaticAction(new ImpersonatedMessage(), target: player, other: PlayerId.FromOriginal(otherPlayerNumber.TruncateToSByte()));
                             if (action is not null)
                             {
                                 RefCountedInitialization.HandOffAndRelease(action, handOff: () => _ = actions.AddChild(action));
@@ -1980,17 +1980,17 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     {
         if (!GetBusy())
         {
-            TokenControl eventValueControl = null;
-            ChangePlayerSettingsTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl tokenControl = null;
+            ChangePlayerSettingsTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new ChangePlayerSettingsTokenEvent(null),
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
                     built.Player = PlayerIndex;
                     built.Settings = settings;
-                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerIndex);
+                    tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(PlayerIndex);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
             return true;
         }
         else

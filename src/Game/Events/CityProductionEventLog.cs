@@ -13,7 +13,7 @@ public partial class CityProductionEventLog(CustomNode? owner, EngineObject hold
     public new const int ClassId = 131_834;
 
     // City.pas:3205
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
     {
         if (trigger == ExecuteTrigger.User)
         {

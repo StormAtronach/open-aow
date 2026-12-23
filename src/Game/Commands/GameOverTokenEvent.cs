@@ -23,7 +23,7 @@ public class GameOverTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // MoveT.PAS:3240
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
         GetEngine().StrategicMap.PlayerControl.GameOver(Player, status: GameOverStatus);
         return ExecuteResult.Done;

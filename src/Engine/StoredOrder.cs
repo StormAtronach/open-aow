@@ -12,24 +12,24 @@ public static class StoredOrder
         int place = 0;
         foreach (int id in storedIds)
         {
-            int found = -1;
+            int foundIndex = -1;
             for (int index = place; index < count; index++)
             {
                 if (idAt(index) == id)
                 {
-                    found = index;
+                    foundIndex = index;
                     break;
                 }
             }
 
-            if (found < 0)
+            if (foundIndex < 0)
             {
                 continue;
             }
 
-            if (found != place)
+            if (foundIndex != place)
             {
-                move(found, place);
+                move(foundIndex, place);
             }
 
             place++;

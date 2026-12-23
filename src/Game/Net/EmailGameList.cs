@@ -18,5 +18,5 @@ public sealed class EmailGameList(CustomNode owner) : OwningNode(owner), IChildL
     public EmailGame GetEmailGames(int index) => this[index];
 
     // Diplomacy.pas:2478
-    public int IndexOfUniqueLocalId(int id) => this.FindLastIndex(item => item.UniqueLocalId == id);
+    public int IndexOfUniqueLocalId(int id) => this.FindLastIndex(game => game.UniqueLocalId == id);
 }

@@ -215,7 +215,7 @@ public sealed class StringsTests
         copy.Clear();
         copy.LoadFromFile("strings.txt");
         Assert.Equal(source.Text, copy.Text);
-        Assert.Equal("error 1", Assert.Throws<ArgumentException>(() => DelphiStringCollection.Error("error %d", data: 1)).Message);
+        Assert.Equal("error 1", Assert.Throws<ArgumentException>(() => DelphiStringCollection.Error("error %d", value: 1)).Message);
         copy.BeginUpdate();
         copy.EndUpdate();
         IndexedProperty<int, int> readOnly = new(i => i + 1);

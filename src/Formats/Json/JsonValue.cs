@@ -27,7 +27,7 @@ public sealed class JsonObject : JsonValue
 
     public JsonValue? this[string name] => Find(name)?.Value;
 
-    public JsonMember? Find(string name) => Members.FirstOrDefault(item => item.Name == name);
+    public JsonMember? Find(string name) => Members.FirstOrDefault(member => member.Name == name);
 
     public JsonObject Add(string name, JsonValue value)
     {
@@ -35,7 +35,7 @@ public sealed class JsonObject : JsonValue
         return this;
     }
 
-    public bool Remove(string name) => Members.RemoveAll(m => m.Name == name) > 0;
+    public bool Remove(string name) => Members.RemoveAll(member => member.Name == name) > 0;
 }
 
 /// <summary>How the canonical writer lays out an array. Only map field rows use single lines.</summary>

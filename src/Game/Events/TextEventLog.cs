@@ -25,6 +25,6 @@ public class TextEventLog(CustomNode? owner, EngineObject holder) : EventLog(own
     public override string GetText() => Text;
 
     // EventLog.pas:722
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent done) => false;
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done) => false;
 
 }

@@ -155,33 +155,33 @@ public class Campaign : EngineObject
     public virtual void SetupScenario()
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        sbyte player = (sbyte)(strategicMap.Players.Count - 1);
-        while (player > 1 && strategicMap.Players.GetPlayers(player).PlayerType != PlayerType.Human)
+        sbyte humanPlayerNumber = (sbyte)(strategicMap.Players.Count - 1);
+        while (humanPlayerNumber > 1 && strategicMap.Players.GetPlayers(humanPlayerNumber).PlayerType != PlayerType.Human)
         {
-            player = (sbyte)(player - 1);
+            humanPlayerNumber = (sbyte)(humanPlayerNumber - 1);
         }
 
         int level = 1 + (CompletedScenarios.Count / 4);
-        for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            if (i != player)
+            if (playerNumber != humanPlayerNumber)
             {
                 foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(GetEngine().GamePack.SpellControl.RegisteredSpells))
                 {
-                    int j = spellRow.Slot;
-                    Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(j)];
-                    bool condition = spell is not null && spell.SpellLevel <= level;
-                    if (condition)
+                    int spellId = spellRow.Slot;
+                    Spell? spell = GetEngine().GamePack.SpellControl[SpellId.FromInt32(spellId)];
+                    bool isLearnable = spell is not null && spell.SpellLevel <= level;
+                    if (isLearnable)
                     {
-                        int spherePicks = GetEngine().StrategicMap.Players.GetPlayers(i).Leader.GetSpherePicks(spell.MagicSphere);
-                        condition = spell.SpellLevel <= spherePicks;
+                        int spherePicks = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).Leader.GetSpherePicks(spell.MagicSphere);
+                        isLearnable = spell.SpellLevel <= spherePicks;
                     }
 
-                    if (condition)
+                    if (isLearnable)
                     {
-                        if (GetEngine().StrategicMap.Players.GetPlayers(i).MagicControl.Spells.IndexOf(j) == -1)
+                        if (GetEngine().StrategicMap.Players.GetPlayers(playerNumber).MagicControl.Spells.IndexOf(spellId) == -1)
                         {
-                            GetEngine().StrategicMap.Players.GetPlayers(i).MagicControl.Spells.Add(j);
+                            GetEngine().StrategicMap.Players.GetPlayers(playerNumber).MagicControl.Spells.Add(spellId);
                         }
                     }
                 }
@@ -189,25 +189,25 @@ public class Campaign : EngineObject
         }
 
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-        for (int i = 1, last = engineStrategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = engineStrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            if (engineStrategicMap.Players.GetPlayers(i).PlayerType != PlayerType.Human && engineStrategicMap.Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)i), otherPlayer: PlayerId.FromOriginal(player)) != DiplomaticRelation.Alliance)
+            if (engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType != PlayerType.Human && engineStrategicMap.Players.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)playerNumber), otherPlayer: PlayerId.FromOriginal(humanPlayerNumber)) != DiplomaticRelation.Alliance)
             {
                 if (DifficultyLevel == CampaignDifficultyLevel.Easy)
                 {
-                    switch (engineStrategicMap.Players.GetPlayers(i).PlayerType)
+                    switch (engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType)
                     {
                         case PlayerType.Cpu2:
-                            engineStrategicMap.Players.GetPlayers(i).PlayerType = PlayerType.Cpu1;
+                            engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType = PlayerType.Cpu1;
                             break;
                         case PlayerType.Cpu3:
-                            engineStrategicMap.Players.GetPlayers(i).PlayerType = PlayerType.Cpu2;
+                            engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType = PlayerType.Cpu2;
                             break;
                         case PlayerType.Cpu4:
-                            engineStrategicMap.Players.GetPlayers(i).PlayerType = PlayerType.Cpu3;
+                            engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType = PlayerType.Cpu3;
                             break;
                         case PlayerType.Cpu5:
-                            engineStrategicMap.Players.GetPlayers(i).PlayerType = PlayerType.Cpu3;
+                            engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType = PlayerType.Cpu3;
                             break;
                         case PlayerType.Human:
                         case PlayerType.Cpu1:
@@ -220,19 +220,19 @@ public class Campaign : EngineObject
 
                 if (DifficultyLevel == CampaignDifficultyLevel.Hard)
                 {
-                    switch (engineStrategicMap.Players.GetPlayers(i).PlayerType)
+                    switch (engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType)
                     {
                         case PlayerType.Cpu1:
-                            engineStrategicMap.Players.GetPlayers(i).PlayerType = PlayerType.Cpu3;
+                            engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType = PlayerType.Cpu3;
                             break;
                         case PlayerType.Cpu2:
-                            engineStrategicMap.Players.GetPlayers(i).PlayerType = PlayerType.Cpu4;
+                            engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType = PlayerType.Cpu4;
                             break;
                         case PlayerType.Cpu3:
-                            engineStrategicMap.Players.GetPlayers(i).PlayerType = PlayerType.Cpu5;
+                            engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType = PlayerType.Cpu5;
                             break;
                         case PlayerType.Cpu4:
-                            engineStrategicMap.Players.GetPlayers(i).PlayerType = PlayerType.Cpu5;
+                            engineStrategicMap.Players.GetPlayers(playerNumber).PlayerType = PlayerType.Cpu5;
                             break;
                         case PlayerType.Human:
                         case PlayerType.Independent:
@@ -246,20 +246,20 @@ public class Campaign : EngineObject
         }
 
         engineStrategicMap.SetupPlayerControl(PlayMode, connection: PlayerConnectionType.Local);
-        for (int r = 0, last = GetEngine().StrategicMap.Races.Count - 1; r <= last; r++)
+        for (int raceIndex = 0, last = GetEngine().StrategicMap.Races.Count - 1; raceIndex <= last; raceIndex++)
         {
             StrategicMap getRaceStrategicMap = GetEngine().StrategicMap;
-            if (getRaceStrategicMap.Races.GetRace(r) is not null)
+            if (getRaceStrategicMap.Races.GetRace(raceIndex) is not null)
             {
-                Race? race = getRaceStrategicMap.Races.GetRace(r);
+                Race? race = getRaceStrategicMap.Races.GetRace(raceIndex);
                 if (race is not null)
                 {
-                    for (int i = 0; i <= 11; i++)
+                    for (int otherRaceIndex = 0; otherRaceIndex <= 11; otherRaceIndex++)
                     {
-                        if (((RaceHistory.IndexOf((byte)i) != -1 || i == GetEngine().StrategicMap.Players.GetPlayers(player).PlayerRace) && GetEngine().StrategicMap.Players.GetPlayers(player).PlayerRace == r) || ((RaceHistory.IndexOf((byte)r) != -1 || GetEngine().StrategicMap.Players.GetPlayers(player).PlayerRace == r) && i == GetEngine().StrategicMap.Players.GetPlayers(player).PlayerRace))
+                        if (((RaceHistory.IndexOf((byte)otherRaceIndex) != -1 || otherRaceIndex == GetEngine().StrategicMap.Players.GetPlayers(humanPlayerNumber).PlayerRace) && GetEngine().StrategicMap.Players.GetPlayers(humanPlayerNumber).PlayerRace == raceIndex) || ((RaceHistory.IndexOf((byte)raceIndex) != -1 || GetEngine().StrategicMap.Players.GetPlayers(humanPlayerNumber).PlayerRace == raceIndex) && otherRaceIndex == GetEngine().StrategicMap.Players.GetPlayers(humanPlayerNumber).PlayerRace))
                         {
                             // A race with no relation row (race index outside 0 to 11) reads the stored default, as TByteList.Get does.
-                            int relation = race.DefaultRelations.ItemOrDefault(i, defaultValue: race.DefaultRelationsDefault);
+                            int relation = race.DefaultRelations.ItemOrDefault(otherRaceIndex, defaultValue: race.DefaultRelationsDefault);
                             switch (relation)
                             {
                                 case 0:
@@ -279,7 +279,7 @@ public class Campaign : EngineObject
                             }
 
                             // The same race grows its row, and the gap takes the stored default, as TByteList.Put does.
-                            race.DefaultRelations.SetGrowing(i, value: (byte)relation, fill: race.DefaultRelationsDefault);
+                            race.DefaultRelations.SetGrowing(otherRaceIndex, value: (byte)relation, fill: race.DefaultRelationsDefault);
                         }
                     }
                 }
@@ -300,17 +300,17 @@ public class Campaign : EngineObject
         TransferSettings.Retrieve();
         Stream.Clear();
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        sbyte player = (sbyte)(strategicMap.Players.Count - 1);
-        while (player > 1 && strategicMap.Players.GetPlayers(player).PlayerType != PlayerType.Human)
+        sbyte humanPlayerNumber = (sbyte)(strategicMap.Players.Count - 1);
+        while (humanPlayerNumber > 1 && strategicMap.Players.GetPlayers(humanPlayerNumber).PlayerType != PlayerType.Human)
         {
-            player = (sbyte)(player - 1);
+            humanPlayerNumber = (sbyte)(humanPlayerNumber - 1);
         }
 
-        Player? players = strategicMap.Players.GetPlayers(player);
-        if (RaceHistory.IndexOf((byte)players.PlayerRace) == -1)
+        Player? humanPlayer = strategicMap.Players.GetPlayers(humanPlayerNumber);
+        if (RaceHistory.IndexOf((byte)humanPlayer.PlayerRace) == -1)
         {
-            Player? fPlayersPlayers = GetEngine().StrategicMap.Players.GetPlayers(player);
-            RaceHistory.Add(fPlayersPlayers.PlayerRace.TruncateToByte());
+            Player? humanPlayerForHistory = GetEngine().StrategicMap.Players.GetPlayers(humanPlayerNumber);
+            RaceHistory.Add(humanPlayerForHistory.PlayerRace.TruncateToByte());
         }
 
         string fileName = GetAutoSaveFileName(CampaignAutoSaveType.ScenarioFinished);

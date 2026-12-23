@@ -35,7 +35,7 @@ public partial class CombatTypeRequestEventLog(CustomNode? owner, EngineObject h
     }
 
     // Combat2.pas:18
-    public override bool Execute(bool mode, ExecuteTrigger trigger, ExecuteDoneEvent? done) => base.Execute(mode, trigger, done);
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done) => base.Execute(immediate, trigger, done);
 
     // Combat2.pas:10
     public void SetTokenEvent(TokenEvent? tokenEvent)
@@ -51,11 +51,11 @@ public partial class CombatTypeRequestEventLog(CustomNode? owner, EngineObject h
     public void Select(CombatType combatType) => CombatType = combatType;
 
     // Combat2.pas:30
-    public void SetCenterLocation(int X, int Y, int L)
+    public void SetCenterLocation(int x, int y, int L)
     {
         {
-            Location = Location with { X = (sbyte)X };
-            Location = Location with { Y = (sbyte)Y };
+            Location = Location with { X = (sbyte)x };
+            Location = Location with { Y = (sbyte)y };
         }
         Location = Location with { MapLevel = (sbyte)L };
     }

@@ -11,7 +11,7 @@ public partial class DiplomaticAction
     public void RetrieveDefaultMessage(PlayerId? source, int target, PlayerId? other, DiplomaticActionReaction reaction)
     {
         using DelphiStringList text = new();
-        RetrieveDefaultDiplomaticActionMessage(source, target: PlayerId.FromOriginal(target), other: PlayerIdExtensions.ToOriginal(other), Proposal, reaction, text, engine: GetEngine());
+        RetrieveDefaultDiplomaticActionMessage(source, target: PlayerId.FromOriginal(target), otherPlayerNumber: PlayerIdExtensions.ToOriginal(other), Proposal, reaction, text, engine: GetEngine());
         Proposal = Proposal with { Message = DiplomaticProposal.Lines(text) };
     }
 
@@ -19,14 +19,14 @@ public partial class DiplomaticAction
     public void ApplyRelationModifiers()
     {
         GetEngine().StrategicMap.LockRelationsChanged();
-        for (int i = 0, last = GetEngine().StrategicMap.Races.Count - 1; i <= last; i++)
+        for (int raceIndex = 0, last = GetEngine().StrategicMap.Races.Count - 1; raceIndex <= last; raceIndex++)
         {
-            int playerRelationValue = GetEngine().StrategicMap.Races.GetRace(i).GetPlayerRelationValue(Source);
-            int relationModifier = GetRelationModifier(Source, race: i.TruncateToSByte());
-            GetEngine().StrategicMap.Races.GetRace(i).SetPlayerRelationValue(Source, value: relationModifier + playerRelationValue);
-            int playerRelationValue2 = GetEngine().StrategicMap.Races.GetRace(i).GetPlayerRelationValue(Target);
-            int relationModifier2 = GetRelationModifier(Target, race: i.TruncateToSByte());
-            GetEngine().StrategicMap.Races.GetRace(i).SetPlayerRelationValue(Target, value: relationModifier2 + playerRelationValue2);
+            int sourceRelationValue = GetEngine().StrategicMap.Races.GetRace(raceIndex).GetPlayerRelationValue(Source);
+            int sourceRelationModifier = GetRelationModifier(Source, race: raceIndex.TruncateToSByte());
+            GetEngine().StrategicMap.Races.GetRace(raceIndex).SetPlayerRelationValue(Source, value: sourceRelationModifier + sourceRelationValue);
+            int targetRelationValue = GetEngine().StrategicMap.Races.GetRace(raceIndex).GetPlayerRelationValue(Target);
+            int targetRelationModifier = GetRelationModifier(Target, race: raceIndex.TruncateToSByte());
+            GetEngine().StrategicMap.Races.GetRace(raceIndex).SetPlayerRelationValue(Target, value: targetRelationModifier + targetRelationValue);
         }
 
         GetEngine().StrategicMap.UnlockRelationsChanged();

@@ -44,18 +44,18 @@ public class StructureTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
     // Structur.PAS:3077
     // Validate runs on the first execution only, as the original's short circuit has it.
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
-        bool valid = tokenEvent.ExecuteCount != 0;
-        if (!valid)
+        bool isValid = executor.ExecuteCount != 0;
+        if (!isValid)
         {
-            valid = Validate();
-            tokenEvent.ReportValidated(this, isValid: valid);
+            isValid = Validate();
+            executor.ReportValidated(this, isValid: isValid);
         }
 
         // Validate found the structure in the first run, and a later run of the event still has it.
-        return valid
-            ? GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Structure>(_structureClassId)!.ExecuteTokenEvent(this, executor: tokenEvent)
+        return isValid
+            ? GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Structure>(_structureClassId)!.ExecuteTokenEvent(this, executor: executor)
             : ExecuteResult.DoneHalt;
     }
 

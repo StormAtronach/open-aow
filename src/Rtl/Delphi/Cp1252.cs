@@ -5,15 +5,15 @@ public static class Cp1252
     // This bijection is the frozen text table for the 9.7 document format.
     private static readonly char[] s_characters = MakeCharacters();
     private static readonly byte[] s_bytes = MakeBytes();
-    private static readonly string[] s_texts = [.. s_characters.Select(c => new string(c, count: 1))];
+    private static readonly string[] s_texts = [.. s_characters.Select(character => new string(character, count: 1))];
 
     private static char[] MakeCharacters()
     {
         const string controls = "\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178";
         char[] result = new char[256];
-        for (int i = 0; i < result.Length; i++)
+        for (int code = 0; code < result.Length; code++)
         {
-            result[i] = i is >= 128 and < 160 ? controls[i - 128] : (char)i;
+            result[code] = code is >= 128 and < 160 ? controls[code - 128] : (char)code;
         }
 
         return result;
@@ -23,9 +23,9 @@ public static class Cp1252
     {
         byte[] result = new byte[char.MaxValue + 1];
         Array.Fill(result, value: (byte)'?');
-        for (int i = 0; i < s_characters.Length; i++)
+        for (int code = 0; code < s_characters.Length; code++)
         {
-            result[s_characters[i]] = (byte)i;
+            result[s_characters[code]] = (byte)code;
         }
 
         return result;
@@ -75,18 +75,18 @@ public static class Cp1252
         return result;
     }
 
-    public static int Compare(string? a, string? b)
+    public static int Compare(string? left, string? right)
     {
-        a = DelphiStrings.RequireString(a);
-        b = DelphiStrings.RequireString(b);
-        for (int i = 0; i < Math.Min(a.Length, b.Length); i++)
+        left = DelphiStrings.RequireString(left);
+        right = DelphiStrings.RequireString(right);
+        for (int i = 0; i < Math.Min(left.Length, right.Length); i++)
         {
-            int difference = Key(a[i]) - Key(b[i]);
+            int difference = Key(left[i]) - Key(right[i]);
             if (difference != 0)
             {
                 return difference;
             }
         }
-        return a.Length - b.Length;
+        return left.Length - right.Length;
     }
 }

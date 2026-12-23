@@ -30,10 +30,10 @@ public class ConstructStructureTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Structur.PAS:3106
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
         string reason = "";
-        _ = base.Execute(tokenEvent);
+        _ = base.Execute(executor);
         Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
         StructureConstructionControl? control = GetEngine().GamePack.AbilityControl.GetAbility<ConstructAbility>(AbilityId.Construct).ConstructionControls.FindId<StructureConstructionControl>(ControlId);
         if (control is not null && troop is not null && troop.Player == Player && control.CanConstruct(troop, ref reason))
@@ -41,34 +41,34 @@ public class ConstructStructureTokenEvent(CustomNode? owner) : TokenEvent(owner)
             StructureResource? resource = control.StructureResource(troop);
             if (resource is not null)
             {
-                MapCoordinate coordinate4 = troop.GetLocation();
-                int x = coordinate4.X;
-                int y = coordinate4.Y;
-                int l = coordinate4.MapLevel;
-                MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(l);
+                MapCoordinate location = troop.GetLocation();
+                int x = location.X;
+                int y = location.Y;
+                int mapLevel = location.MapLevel;
+                MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(mapLevel);
                 HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
                 while (walk.HexNumber < resource.TerrainList.Count)
                 {
                     if (walk.X >= 0 && walk.Y >= 0 && level.Width > walk.X && level.Height > walk.Y && resource.TerrainList.GetUsed(walk.HexNumber))
                     {
-                        GetEngine().StrategicMap.ClearTerrain(walk.X, walk.Y, l, radius: 0, terrainType: -1);
+                        GetEngine().StrategicMap.ClearTerrain(walk.X, walk.Y, L: mapLevel, radius: 0, terrainType: -1);
                     }
 
                     HexNumberWalkData.WalkToNextHexNumber(ref walk);
                 }
 
-                bool locked = troop.Owner is not IHeroHolder;
-                ObservableNode? owner = locked ? troop.OwnerUnits.Holder : null;
-                // The owner is there when locked is true.
-                using ObservableNode.UpdateBatch batch = locked ? owner!.BeginUpdate() : default;
-                Structure? structure = resource.PlaceResourceUser<Structure>(GetEngine().StrategicMap, hexX: x, hexY: y, hexLevel: l);
+                bool isLocked = troop.Owner is not IHeroHolder;
+                ObservableNode? owner = isLocked ? troop.OwnerUnits.Holder : null;
+                // The owner is there when isLocked is true.
+                using ObservableNode.UpdateBatch batch = isLocked ? owner!.BeginUpdate() : default;
+                Structure? structure = resource.PlaceResourceUser<Structure>(GetEngine().StrategicMap, hexX: x, hexY: y, hexLevel: mapLevel);
                 if (structure is not null)
                 {
                     control.GetInfo(troop, out string text, out int gold, out int days);
                     _ = structure.ExecuteBuild(troop, days);
                     StrategicMap strategicMap = GetEngine().StrategicMap;
-                    Player? players = strategicMap.Players.GetPlayers(troop.Player);
-                    strategicMap.Players.GetPlayers(troop.Player).SetGems(players.Gems - gold);
+                    Player? player = strategicMap.Players.GetPlayers(troop.Player);
+                    strategicMap.Players.GetPlayers(troop.Player).SetGems(player.Gems - gold);
                     troop.Killed();
                     return ExecuteResult.Done;
                 }

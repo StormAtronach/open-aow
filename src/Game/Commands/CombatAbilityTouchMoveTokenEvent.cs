@@ -62,27 +62,27 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                         Unit.UnitHexSprite.Unselect();
                         Unit.UnitHexSprite.SelectedAbility = AbilityIdExtensions.ToOriginal(AbilityId);
                         CombatMap combatMap = GetEngine().CombatMap;
-                        bool notExplorationEnabled = !combatMap.ExplorationEnabled;
-                        if (!notExplorationEnabled)
+                        bool isExplored = !combatMap.ExplorationEnabled;
+                        if (!isExplored)
                         {
                             int hexY = Unit.UnitHexSprite.HexY;
                             int hexX = Unit.UnitHexSprite.HexX;
-                            notExplorationEnabled = combatMap.MapContainer.GetField(hexX, hexY, 0).GetExplored(combatMap.SeatedPlayer);
+                            isExplored = combatMap.MapContainer.GetField(hexX, hexY, 0).GetExplored(combatMap.SeatedPlayer);
                         }
 
-                        if (notExplorationEnabled)
+                        if (isExplored)
                         {
                             int hexY = Unit.UnitHexSprite.HexY;
                             int hexX = Unit.UnitHexSprite.HexX;
                             combatMap.MakeVisible(hexX, hexY, 0, radius: 5);
                         }
 
-                        int fUnitHexSpriteHexY = Unit.UnitHexSprite.HexY;
+                        int unitHexY = Unit.UnitHexSprite.HexY;
                         PathStep pathY = Path[0];
-                        int fUnitHexSpriteHexX = Unit.UnitHexSprite.HexX;
+                        int unitHexX = Unit.UnitHexSprite.HexX;
                         PathStep pathX = Path[0];
-                        int meleeDirIndex = TacticalTables.GetMeleeDirectionIndex(Unit.UnitHexSprite.HexX, fUnitHexSpriteHexX - pathX.Location.X, fUnitHexSpriteHexY - pathY.Location.Y);
-                        Unit.UnitHexSprite.SetDirection(meleeDirIndex.TruncateToByte());
+                        int meleeDirectionIndex = TacticalTables.GetMeleeDirectionIndex(Unit.UnitHexSprite.HexX, unitHexX - pathX.Location.X, unitHexY - pathY.Location.Y);
+                        Unit.UnitHexSprite.SetDirection(meleeDirectionIndex.TruncateToByte());
                         if (AbilityId == Magic.Abilities.AbilityId.SelfDestruct)
                         {
                             Step = TokenStep.InitializeStrike;
@@ -173,11 +173,11 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                 _effect.AbilityIndex = Magic.Abilities.AbilityId.FromInt32(AbilityIdExtensions.ToOriginal(AbilityId));
                                 point = new Point3D();
                                 int hexY = PreviousUnit.UnitHexSprite.HexY;
-                                int x2 = point.X;
-                                int y2 = point.Y;
-                                HexGeometry.HexToPixel(PreviousUnit.UnitHexSprite.HexX, hexY, out x2, out y2);
-                                point.X = x2;
-                                point.Y = y2;
+                                int pointX = point.X;
+                                int pointY = point.Y;
+                                HexGeometry.HexToPixel(PreviousUnit.UnitHexSprite.HexX, hexY, out pointX, out pointY);
+                                point.X = pointX;
+                                point.Y = pointY;
                                 point.X += 16;
                                 _effect.Path.Add(point);
                                 Step = TokenStep.ExecuteStrike;
@@ -203,11 +203,11 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                         _effect.AbilityIndex = Magic.Abilities.AbilityId.FromInt32(AbilityIdExtensions.ToOriginal(AbilityId));
                                         point = new Point3D();
                                         PathStep path = Path[1];
-                                        int x3 = point.X;
-                                        int y3 = point.Y;
-                                        HexGeometry.HexToPixel(Path[1].Location.X, path.Location.Y, out x3, out y3);
-                                        point.X = x3;
-                                        point.Y = y3;
+                                        int pointX = point.X;
+                                        int pointY = point.Y;
+                                        HexGeometry.HexToPixel(Path[1].Location.X, path.Location.Y, out pointX, out pointY);
+                                        point.X = pointX;
+                                        point.Y = pointY;
                                         point.X += 16;
                                         _effect.Path.Add(point);
                                         Step = TokenStep.ExecuteStrike;
@@ -411,12 +411,12 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             HexGeometry.HexToPixel(Unit.UnitHexSprite.HexX, hexY, out i, out x);
                             if ((Strike.DamageTypes & ~Strike.Effects) != DamageTypes.None)
                             {
-                                CombatEvents.MakeDamageEffectHexSpriteList(i + Unit.UnitHexSprite.OffsetX, x + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.DamageTypes & ~Strike.Effects, resisted: false, engine: GetEngine());
+                                CombatEvents.MakeDamageEffectHexSpriteList(i + Unit.UnitHexSprite.OffsetX, x + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.DamageTypes & ~Strike.Effects, isResisted: false, engine: GetEngine());
                             }
 
                             if (Strike.Effects != DamageTypes.None)
                             {
-                                CombatEvents.MakeDamageEffectHexSpriteList(i + Unit.UnitHexSprite.OffsetX, x + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.Effects, resisted: true, engine: GetEngine());
+                                CombatEvents.MakeDamageEffectHexSpriteList(i + Unit.UnitHexSprite.OffsetX, x + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.Effects, isResisted: true, engine: GetEngine());
                             }
 
                             Step = TokenStep.ExecuteEndStrike;
@@ -482,14 +482,14 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
 
         // A step flag is set before the body. The normal end lets a throw leave. The failure end
         // logs that throw at debug and runs the later steps.
-        void RunStep(bool failureEnd, ref bool done, Action body)
+        void RunStep(bool failureEnd, ref bool isDone, Action body)
         {
-            if (done)
+            if (isDone)
             {
                 return;
             }
 
-            done = true;
+            isDone = true;
             if (!failureEnd)
             {
                 body();
@@ -508,7 +508,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
 
         void ReleaseTouch(bool failureEnd)
         {
-            RunStep(failureEnd, done: ref touchReleased, body: () =>
+            RunStep(failureEnd, isDone: ref touchReleased, body: () =>
             {
                 CombatAction? held = touchAction;
                 touchAction = null;
@@ -521,7 +521,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
 
         void ReleaseStrike(bool failureEnd)
         {
-            RunStep(failureEnd, done: ref strikeReleased, body: () =>
+            RunStep(failureEnd, isDone: ref strikeReleased, body: () =>
             {
                 StrikeCombatAction? held = StrikeOrNull;
                 Strike = null;
@@ -535,7 +535,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
         void FinishDone(bool failureEnd)
         {
             ReleaseStrike(failureEnd);
-            RunStep(failureEnd, done: ref selectionCleared, body: () =>
+            RunStep(failureEnd, isDone: ref selectionCleared, body: () =>
             {
                 if (TacticalArithmetic.ReadEnabled(Unit, failureEnd))
                 {
@@ -566,14 +566,14 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
             }
 
             result = MoveStatus.Done;
-            bool first = !reported;
+            bool isFirst = !reported;
             _ = TacticalArithmetic.EndTokenOnFailure(exception, dialogText: DialogText, caption: Caption, reported: ref reported);
-            if (!first)
+            if (!isFirst)
             {
                 return;
             }
 
-            RunStep(failureEnd: true, done: ref activationSpent, body: () => Unit?.MovePoints = 0);
+            RunStep(failureEnd: true, isDone: ref activationSpent, body: () => Unit?.MovePoints = 0);
             ReleaseTouch(failureEnd: true);
             FinishDone(failureEnd: true);
         }

@@ -530,10 +530,10 @@ public sealed class TokenRecorderTests
 
         public int Executions { get; private set; }
 
-        public override ExecuteResult Execute(TokenExecutor tokenEvent)
+        public override ExecuteResult Execute(TokenExecutor executor)
         {
             Executions += 1;
-            return Run?.Invoke(this, tokenEvent) ?? ExecuteResult.Done;
+            return Run?.Invoke(this, executor) ?? ExecuteResult.Done;
         }
     }
 

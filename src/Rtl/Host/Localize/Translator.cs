@@ -49,7 +49,7 @@ public static class TranslatorProperties
         Add(new(typeof(T), name, Read: component =>
         {
             DelphiStringCollection? strings = read((T)component);
-            return strings is null ? [] : [.. Enumerable.Range(0, strings.Count).Select(i => strings[i])];
+            return strings is null ? [] : [.. Enumerable.Range(0, strings.Count).Select(index => strings[index])];
         }, Write: (component, values) =>
         {
             DelphiStringCollection? strings = read((T)component);
@@ -62,9 +62,9 @@ public static class TranslatorProperties
             try
             {
                 strings.Clear();
-                foreach (string value in values)
+                foreach (string text in values)
                 {
-                    _ = strings.Add(value);
+                    _ = strings.Add(text);
                 }
             }
             finally
@@ -198,32 +198,32 @@ public class IvCustomTranslator(Component? owner = null) : Component(owner)
 
     private static string Join(string[] values) => string.Join(separator: "<eol>", value: values);
 
-    private static string[] Split(string value)
+    private static string[] Split(string text)
     {
         List<string> result = [];
         do
         {
-            int marker = DelphiStrings.Pos("<eol>", haystack: value);
-            int lineFeed = DelphiStrings.Pos("\n", haystack: value);
+            int marker = DelphiStrings.Pos("<eol>", haystack: text);
+            int lineFeed = DelphiStrings.Pos("\n", haystack: text);
             if (marker != 0 && (lineFeed == 0 || marker < lineFeed))
             {
-                result.Add(DelphiStrings.Copy(value, index: 1, count: marker - 1));
-                value = DelphiStrings.Copy(value, index: marker + 5, count: value.Length - marker - 4);
+                result.Add(DelphiStrings.Copy(text, index: 1, count: marker - 1));
+                text = DelphiStrings.Copy(text, index: marker + 5, count: text.Length - marker - 4);
             }
             else if (lineFeed != 0)
             {
                 // The same break as TranslateTextStream. A carriage return that touches no line feed stays.
-                LineFeedSplit.Cut cut = LineFeedSplit.BreakAt(value, lineFeed: lineFeed);
-                result.Add(DelphiStrings.Copy(value, index: 1, count: cut.LineLength));
-                value = DelphiStrings.Copy(value, index: cut.Next, count: value.Length - cut.Next + 1);
+                LineFeedSplit.Cut cut = LineFeedSplit.BreakAt(text, lineFeed: lineFeed);
+                result.Add(DelphiStrings.Copy(text, index: 1, count: cut.LineLength));
+                text = DelphiStrings.Copy(text, index: cut.Next, count: text.Length - cut.Next + 1);
             }
             else
             {
-                result.Add(value);
+                result.Add(text);
                 break;
             }
         }
-        while (value.Length > 0);
+        while (text.Length > 0);
         return [.. result];
     }
 }

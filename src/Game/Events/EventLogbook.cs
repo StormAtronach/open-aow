@@ -60,11 +60,11 @@ public sealed class EventLogbook : EngineObject
     // EventLog.pas:550
     public void ListEvents(DelphiStringCollection strings)
     {
-        for (int i = 0, last = _events.Count - 1; i <= last; i++)
+        for (int index = 0, last = _events.Count - 1; index <= last; index++)
         {
-            if (_events[i].Visible)
+            if (_events[index].Visible)
             {
-                _ = strings.AddObject(_events[i].GetText(), item: IntToObject(i));
+                _ = strings.AddObject(_events[index].GetText(), item: IntToObject(index));
             }
         }
     }
@@ -121,15 +121,15 @@ public sealed class EventLogbook : EngineObject
     }
 
     // EventLog.pas:600
-    public void AddEvent(EventLog? eventValue)
+    public void AddEvent(EventLog? log)
     {
         Assert(GetEngine().StrategicMap.Synchronized, message: "", file: "EventLog.pas", line: 704);
-        eventValue.SetOwner(_events);
-        eventValue.Id = CreateUniqueId();
-        eventValue.NotifyLogged(this);
+        log.SetOwner(_events);
+        log.Id = CreateUniqueId();
+        log.NotifyLogged(this);
     }
 
     // EventLog.pas:710
-    public void RemoveEvent(EventLog eventValue) => _events.RemoveChild(eventValue);
+    public void RemoveEvent(EventLog log) => _events.RemoveChild(log);
 
 }

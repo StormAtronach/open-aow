@@ -29,14 +29,14 @@ public class EventLogList(CustomNode? owner) : OwningNode(owner), IChildList<Eve
     {
         // The translate visit does not load, so the original main visit does not clear around the visit
         // with BeginUpdate and EndUpdate there too, and releases no log.
-        bool translating = persister.Translating();
-        if (persister.Loading || translating)
+        bool isTranslating = persister.Translating();
+        if (persister.Loading || isTranslating)
         {
             BeginUpdate();
         }
 
         base.MainPersist(persister);
-        if (persister.Loading || translating)
+        if (persister.Loading || isTranslating)
         {
             if (persister.Loading)
             {
@@ -122,10 +122,10 @@ public class EventLogList(CustomNode? owner) : OwningNode(owner), IChildList<Eve
     public EventLog GetEvents(int index) => Logs.GetEvents(index);
 
     // EventLog.pas:508
-    public void AddEvent(EventLog eventValue) => AddChild(eventValue);
+    public void AddEvent(EventLog log) => AddChild(log);
 
     // EventLog.pas:511
-    public void RemoveEvent(EventLog eventValue) => RemoveChild(eventValue);
+    public void RemoveEvent(EventLog log) => RemoveChild(log);
 
     // EventLog.pas:514
     public EventLog? FindId(int id) => Logs.FindId(id);

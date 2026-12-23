@@ -33,7 +33,7 @@ public class DiplomaticActionTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Diplomacy.pas:1147
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
         string errorText = "";
         // The sender gives the event its action, or the load reads it.
@@ -73,10 +73,10 @@ public class DiplomaticActionTokenEvent(CustomNode? owner) : TokenEvent(owner)
     // Diplomacy.pas:1128
     public void SetDiplomaticAction(DiplomaticAction? action)
     {
-        DiplomaticAction? old = Action;
-        if (old != action)
+        DiplomaticAction? previousAction = Action;
+        if (previousAction != action)
         {
-            _ = (old?.Release());
+            _ = (previousAction?.Release());
 
             _ = (action?.AddRef());
             Action = action;

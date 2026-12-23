@@ -120,8 +120,8 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
             }
             else
             {
-                Player? players = GetEngine().StrategicMap.Players.GetPlayers(player);
-                string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[players.PlayerRace]);
+                Player? turnPlayer = GetEngine().StrategicMap.Players.GetPlayers(player);
+                string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[turnPlayer.PlayerRace]);
                 string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_areMovingFormat), arguments: [raceNamesPlural]);
                 GetEngine().StrategicMap.ShowMessage(format);
             }
@@ -309,16 +309,16 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
                 engineStrategicMap.AIExecutor.DeactivatePlayer(player);
             }
 
-            EventLogbook logControl = null;
+            EventLogbook logbook = null;
             StrategicMap addEventStrategicMap = null;
             EndTurnEventLog log = RefCountedInitialization.Run(
                 () => new EndTurnEventLog(null, holder: CreationHolder()),
                 initialize: built =>
                 {
                     addEventStrategicMap = GetEngine().StrategicMap;
-                    logControl = addEventStrategicMap.Players.GetPlayers(addEventStrategicMap.CurrentPlayer).EventLogbook;
+                    logbook = addEventStrategicMap.Players.GetPlayers(addEventStrategicMap.CurrentPlayer).EventLogbook;
                 });
-            RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook.AddEvent(log));
             StrategicMap indexOfStrategicMap = GetEngine().StrategicMap;
             int index = indexOfStrategicMap.TurnOrder.IndexOf((byte)PlayerIdExtensions.ToOriginal(indexOfStrategicMap.CurrentPlayer));
             bool found = false;
@@ -333,12 +333,12 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
 
                 StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
                 // An empty turn order wraps to index 0 and reads the stored default, as TByteList.Get does. The count test below covers the same case.
-                sbyte nextPlayer = (sbyte)getPlayersStrategicMap.TurnOrder.ItemOrDefault(index, defaultValue: getPlayersStrategicMap.TurnOrderDefault);
-                found = getPlayersStrategicMap.Players.GetPlayers(nextPlayer).Status == PlayerStatus.Playing;
+                sbyte nextPlayerNumber = (sbyte)getPlayersStrategicMap.TurnOrder.ItemOrDefault(index, defaultValue: getPlayersStrategicMap.TurnOrderDefault);
+                found = getPlayersStrategicMap.Players.GetPlayers(nextPlayerNumber).Status == PlayerStatus.Playing;
                 if (!found)
                 {
-                    base.NewTurn(PlayerId.FromOriginal(nextPlayer));
-                    base.EndTurn(PlayerId.FromOriginal(nextPlayer));
+                    base.NewTurn(PlayerId.FromOriginal(nextPlayerNumber));
+                    base.EndTurn(PlayerId.FromOriginal(nextPlayerNumber));
                 }
             }
 

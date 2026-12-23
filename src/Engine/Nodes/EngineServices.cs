@@ -22,20 +22,20 @@ public static class EngineServices
     public static int GetCrc32(ReadOnlySpan<byte> buffer, int size)
     {
         int crc = -1;
-        foreach (int value in buffer[..size])
+        foreach (int bufferByte in buffer[..size])
         {
-            crc = s_crc32Table[(value ^ crc) & 0xFF] ^ (crc >>> 8);
+            crc = s_crc32Table[(bufferByte ^ crc) & 0xFF] ^ (crc >>> 8);
         }
 
         return crc ^ -1;
     }
 
-    internal static void ExchangeLinkedStrings(DelphiList<DelphiStringCollection> lists, int I, int J)
+    internal static void ExchangeLinkedStrings(DelphiList<DelphiStringCollection> lists, int firstIndex, int secondIndex)
     {
         // SortStrings fills every slot of the list.
         for (int k = lists.Count - 1; k >= 0; k--)
         {
-            lists.List[k]!.Exchange(I, second: J);
+            lists.List[k]!.Exchange(firstIndex, second: secondIndex);
         }
     }
 
@@ -43,15 +43,15 @@ public static class EngineServices
     {
         const int polynomial = -306_674_912;
         int[] table = new int[256];
-        for (int i = 0; i <= 255; i++)
+        for (int byteValue = 0; byteValue <= 255; byteValue++)
         {
-            int c = i;
+            int crc = byteValue;
             for (int j = 7; j >= 0; j--)
             {
-                c = (c & 1) != 0 ? (c >>> 1) ^ polynomial : c >>> 1;
+                crc = (crc & 1) != 0 ? (crc >>> 1) ^ polynomial : crc >>> 1;
             }
 
-            table[i] = c;
+            table[byteValue] = crc;
         }
 
         return ImmutableArray.Create(table);

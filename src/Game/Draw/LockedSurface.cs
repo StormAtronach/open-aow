@@ -187,7 +187,7 @@ public struct LockedSurface
     {
         LockedSurface destination = source;
         _ = destination.ClipRectangle;
-        _ = source.ClipRectangle.Intersect(right: region, result: out Rect clipRectangle);
+        _ = source.ClipRectangle.Intersect(other: region, result: out Rect clipRectangle);
         destination.ClipRectangle = clipRectangle;
         destination.DataIndex = source.DataIndex + (region.Top * source.Pitch) + ((source.BitCount >>> 3) * region.Left);
         Rect clipRectangle2 = destination.ClipRectangle;

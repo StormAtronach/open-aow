@@ -33,15 +33,15 @@ public sealed class TokenManager : IDisposable
     public TokenControl CreateTokenControl(PlayerId? player) => new(this, player);
 
     // NetworkE.pas:1628
-    public void Initialize(PlayerCommunicator pc)
+    public void Initialize(PlayerCommunicator communicator)
     {
-        TokenPackageDistributor.SetPC(pc);
-        if (pc.PlayerCommunicationControl.GetCount() > 0)
+        TokenPackageDistributor.SetPC(communicator);
+        if (communicator.PlayerCommunicationControl.GetCount() > 0)
         {
             ClearPlayers();
-            for (int i = 0, last = pc.PlayerCommunicationControl.GetCount() - 1; i <= last; i++)
+            for (int playerNumber = 0, last = communicator.PlayerCommunicationControl.GetCount() - 1; playerNumber <= last; playerNumber++)
             {
-                CreatePlayer(PlayerId.FromOriginal(i));
+                CreatePlayer(PlayerId.FromOriginal(playerNumber));
             }
         }
 
@@ -58,14 +58,14 @@ public sealed class TokenManager : IDisposable
     {
         if (PlayerIdExtensions.ToOriginal(player) < _tokenControls.Count && _tokenControls[PlayerIdExtensions.ToOriginal(player)] is not null)
         {
-            bool condition = TokenExecutor.SystemEvents.Count != 0 || _tokenControls[PlayerIdExtensions.ToOriginal(player)].GetCount() != 0;
-            if (!condition)
+            bool isBusy = TokenExecutor.SystemEvents.Count != 0 || _tokenControls[PlayerIdExtensions.ToOriginal(player)].GetCount() != 0;
+            if (!isBusy)
             {
-                TokenControl? item = _tokenControls[PlayerIdExtensions.ToOriginal(player)];
-                condition = TokenExecutor.PrefetchTokenControl == item && TokenExecutor.State.Contains(TokenExecutorStates.Executing);
+                TokenControl? tokenControl = _tokenControls[PlayerIdExtensions.ToOriginal(player)];
+                isBusy = TokenExecutor.PrefetchTokenControl == tokenControl && TokenExecutor.State.Contains(TokenExecutorStates.Executing);
             }
 
-            return !condition;
+            return !isBusy;
         }
         else
         {

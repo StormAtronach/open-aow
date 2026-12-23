@@ -14,10 +14,10 @@ public readonly struct SetupPlayerBehaviorImage : IRecordImage<SetupPlayerBehavi
     [FieldOffset(0)] public readonly byte PlayerType;
     [FieldOffset(4)] public readonly int Flags;
 
-    private SetupPlayerBehaviorImage(in SetupPlayerBehavior value)
+    private SetupPlayerBehaviorImage(in SetupPlayerBehavior behavior)
     {
-        PlayerType = value.PlayerType;
-        Flags = value.Flags;
+        PlayerType = behavior.PlayerType;
+        Flags = behavior.Flags;
     }
 
     public static SetupPlayerBehaviorImage From(SetupPlayerBehavior value) => new(value);

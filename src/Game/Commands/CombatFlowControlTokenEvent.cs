@@ -23,7 +23,7 @@ public class CombatFlowControlTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // MoveT.PAS:3603
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
         if (Mode.Contains(CombatFlowControlModes.SetAutoSwitch))
         {

@@ -31,7 +31,7 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // MoveT.PAS:3539
-    public override ExecuteResult Execute(TokenExecutor tokenEvent)
+    public override ExecuteResult Execute(TokenExecutor executor)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         Troop? troop = strategicMap.UnitControl.FindUnit(UnitId);
@@ -47,20 +47,20 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
                 if (!troop.GetAbilityEnabled(AbilityId.Summoned))
                 {
-                    MapCoordinate coordinate5 = troop.GetLocation();
-                    int x = coordinate5.X;
-                    int y = coordinate5.Y;
-                    int l = coordinate5.MapLevel;
-                    PlayerStructure? structure = strategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<PlayerStructure>();
+                    MapCoordinate location = troop.GetLocation();
+                    int x = location.X;
+                    int y = location.Y;
+                    int mapLevel = location.MapLevel;
+                    PlayerStructure? structure = strategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<PlayerStructure>();
                     ArmyHexSprite? armyHexSprite;
                     if (troop.Owner is not Army || troop.Owner.Count > 1 || (structure is not null && PlayerIdExtensions.ToOriginal(structure.Player) > 0))
                     {
-                        MapCoordinate coordinate6 = troop.GetLocation();
-                        x = coordinate6.X;
-                        y = coordinate6.Y;
-                        l = coordinate6.MapLevel;
+                        MapCoordinate locationForPlace = troop.GetLocation();
+                        x = locationForPlace.X;
+                        y = locationForPlace.Y;
+                        mapLevel = locationForPlace.MapLevel;
                         troop.SetOwner(null);
-                        armyHexSprite = troop.Place(x, y, l, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea);
+                        armyHexSprite = troop.Place(x, y, L: mapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea);
                     }
                     else
                     {
@@ -71,21 +71,21 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
                     if (armyHexSprite is not null)
                     {
-                        int n = GetEngine().StrategicMap.Random(10);
-                        GroupBehavior behavior = n == 0 ? GroupBehavior.GuardArea : n < 7 ? GroupBehavior.Scout : GroupBehavior.Raid;
+                        int behaviorRoll = GetEngine().StrategicMap.Random(10);
+                        GroupBehavior behavior = behaviorRoll == 0 ? GroupBehavior.GuardArea : behaviorRoll < 7 ? GroupBehavior.Scout : GroupBehavior.Raid;
 
-                        int i = armyHexSprite.Army.Units.IndexOfBehavior(behavior);
-                        if (i == -1)
+                        int unitIndex = armyHexSprite.Army.Units.IndexOfBehavior(behavior);
+                        if (unitIndex == -1)
                         {
-                            int indexOf = armyHexSprite.Army.Units.IndexOf(troop);
-                            armyHexSprite.Army.SetBehavior((1 << indexOf).TruncateToByte(), behavior);
+                            int troopIndex = armyHexSprite.Army.Units.IndexOf(troop);
+                            armyHexSprite.Army.SetBehavior((1 << troopIndex).TruncateToByte(), behavior);
                         }
                         else
                         {
-                            Troop unit = armyHexSprite.Army.Units.GetUnit(i);
-                            int indexOf = armyHexSprite.Army.Units.IndexOf(troop);
+                            Troop groupUnit = armyHexSprite.Army.Units.GetUnit(unitIndex);
+                            int troopIndex = armyHexSprite.Army.Units.IndexOf(troop);
                             // A unit without a group fails in AddUnit as before.
-                            armyHexSprite.Army.SetGroup((1 << indexOf).TruncateToByte(), unit.Group!);
+                            armyHexSprite.Army.SetGroup((1 << troopIndex).TruncateToByte(), groupUnit.Group!);
                         }
                     }
                     else if (troop.Owner is null)

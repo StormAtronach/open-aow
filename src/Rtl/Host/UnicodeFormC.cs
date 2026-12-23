@@ -103,16 +103,16 @@ internal static partial class UnicodeFormC
 
             for (int i = start + 1; i < end; i++)
             {
-                int value = codes[i];
-                int valueClass = CombiningClass(value);
-                int j = i;
-                while (j > start && CombiningClass(codes[j - 1]) > valueClass)
+                int code = codes[i];
+                int codeClass = CombiningClass(code);
+                int position = i;
+                while (position > start && CombiningClass(codes[position - 1]) > codeClass)
                 {
-                    codes[j] = codes[j - 1];
-                    j--;
+                    codes[position] = codes[position - 1];
+                    position--;
                 }
 
-                codes[j] = value;
+                codes[position] = code;
             }
 
             start = end;
@@ -200,24 +200,24 @@ internal static partial class UnicodeFormC
 
     private static int IndexOf(int[] keys, int code)
     {
-        int lo = 0;
-        int hi = keys.Length - 1;
-        while (lo <= hi)
+        int low = 0;
+        int high = keys.Length - 1;
+        while (low <= high)
         {
-            int mid = lo + ((hi - lo) >>> 1);
-            int found = keys[mid];
-            if (found == code)
+            int middle = low + ((high - low) >>> 1);
+            int candidate = keys[middle];
+            if (candidate == code)
             {
-                return mid;
+                return middle;
             }
 
-            if (found < code)
+            if (candidate < code)
             {
-                lo = mid + 1;
+                low = middle + 1;
             }
             else
             {
-                hi = mid - 1;
+                high = middle - 1;
             }
         }
 
@@ -226,24 +226,24 @@ internal static partial class UnicodeFormC
 
     private static int IndexOf(long[] keys, long key)
     {
-        int lo = 0;
-        int hi = keys.Length - 1;
-        while (lo <= hi)
+        int low = 0;
+        int high = keys.Length - 1;
+        while (low <= high)
         {
-            int mid = lo + ((hi - lo) >>> 1);
-            long found = keys[mid];
-            if (found == key)
+            int middle = low + ((high - low) >>> 1);
+            long candidate = keys[middle];
+            if (candidate == key)
             {
-                return mid;
+                return middle;
             }
 
-            if (found < key)
+            if (candidate < key)
             {
-                lo = mid + 1;
+                low = middle + 1;
             }
             else
             {
-                hi = mid - 1;
+                high = middle - 1;
             }
         }
 

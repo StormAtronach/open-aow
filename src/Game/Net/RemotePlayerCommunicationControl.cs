@@ -25,18 +25,18 @@ public sealed class RemotePlayerCommunicationControl(EngineObject? creator, Func
     public override int GetSystemCount()
     {
         int result = 0;
-        for (int i = 0, last = PlayerCommunicationSettingsList.Count - 1; i <= last; i++)
+        for (int index = 0, last = PlayerCommunicationSettingsList.Count - 1; index <= last; index++)
         {
-            int id = PlayerCommunicationSettingsList.Players[i].SystemId;
-            bool unique = true;
-            int j = 0;
-            while (j != i && unique)
+            int systemId = PlayerCommunicationSettingsList.Players[index].SystemId;
+            bool isUnique = true;
+            int otherIndex = 0;
+            while (otherIndex != index && isUnique)
             {
-                unique = id != PlayerCommunicationSettingsList.Players[j].SystemId;
-                j += 1;
+                isUnique = systemId != PlayerCommunicationSettingsList.Players[otherIndex].SystemId;
+                otherIndex += 1;
             }
 
-            if (unique)
+            if (isUnique)
             {
                 result += 1;
             }
@@ -54,8 +54,8 @@ public sealed class RemotePlayerCommunicationControl(EngineObject? creator, Func
         if (PackageDataList.Count != 0)
         {
             stream.SetLength(PackageDataList.PackageData[0].Length);
-            int size = (int)stream.Length;
-            Move(PackageDataList.PackageData[0].GetBuffer().AsSpan(0, length: size), destination: stream.GetBuffer().AsSpan(0, length: size), count: size);
+            int byteCount = (int)stream.Length;
+            Move(PackageDataList.PackageData[0].GetBuffer().AsSpan(0, length: byteCount), destination: stream.GetBuffer().AsSpan(0, length: byteCount), count: byteCount);
             PackageDataList.Delete(0);
             return true;
         }
@@ -68,13 +68,13 @@ public sealed class RemotePlayerCommunicationControl(EngineObject? creator, Func
     // NetworkE.pas:852
     // { A package for every player (AllPlayers) goes to system 0, the transport's broadcast; a package
     //   for every player or for a player on this system is also received here. }
-    public override bool SendPackageData(int player, MemoryStream stream)
+    public override bool SendPackageData(int playerNumber, MemoryStream stream)
     {
-        int systemId = player == NetworkSession.AllPlayers ? 0 : PlayerCommunicationSettingsList.Players[player].SystemId;
+        int systemId = playerNumber == NetworkSession.AllPlayers ? 0 : PlayerCommunicationSettingsList.Players[playerNumber].SystemId;
 
-        bool result = systemId == _localSystemId || SendData(size: (int)stream.Length, data: stream.GetBuffer(), systemId: systemId);
+        bool result = systemId == _localSystemId || SendData(byteCount: (int)stream.Length, buffer: stream.GetBuffer(), systemId: systemId);
 
-        if (player == NetworkSession.AllPlayers || systemId == _localSystemId)
+        if (playerNumber == NetworkSession.AllPlayers || systemId == _localSystemId)
         {
             PackageDataList.Add(stream);
         }
@@ -106,9 +106,9 @@ public sealed class RemotePlayerCommunicationControl(EngineObject? creator, Func
     }
 
     // NetworkE.pas:837
-    public void DataReceived(object data, int size, int systemId) => PackageDataList.AddData(data, size);
+    public void DataReceived(object buffer, int size, int systemId) => PackageDataList.AddData(buffer, byteCount: size);
 
     // NetworkE.pas:842
-    public bool SendData(object data, int size, int systemId) => _sendData(new ReadOnlyMemory<byte>((byte[])data, start: 0, length: size), systemId);
+    public bool SendData(object buffer, int byteCount, int systemId) => _sendData(new ReadOnlyMemory<byte>((byte[])buffer, start: 0, length: byteCount), systemId);
 
 }

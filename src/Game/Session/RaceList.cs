@@ -57,11 +57,11 @@ public class RaceList : ControlStyleNode, IChildList<Race>
     // Ability.PAS:407
     public void ResetPlayerRelations()
     {
-        for (int i = 0, last = Count - 1; i <= last; i++)
+        for (int raceIndex = 0, last = Count - 1; raceIndex <= last; raceIndex++)
         {
-            if (GetChild(i) is not null)
+            if (GetChild(raceIndex) is not null)
             {
-                this[i].ResetPlayerRelations();
+                this[raceIndex].ResetPlayerRelations();
             }
         }
     }
@@ -69,11 +69,11 @@ public class RaceList : ControlStyleNode, IChildList<Race>
     // Ability.PAS:415
     public void ResetDefaultRelations()
     {
-        for (int i = 0, last = Count - 1; i <= last; i++)
+        for (int raceIndex = 0, last = Count - 1; raceIndex <= last; raceIndex++)
         {
-            if (GetChild(i) is not null)
+            if (GetChild(raceIndex) is not null)
             {
-                this[i].ResetDefaultRaceRelations();
+                this[raceIndex].ResetDefaultRaceRelations();
             }
         }
     }
@@ -83,23 +83,23 @@ public class RaceList : ControlStyleNode, IChildList<Race>
     {
         foreach (CatalogSlot<RaceResource> raceRow in CatalogSequence.Forward<RaceResource>(GetEngine().GamePack.RaceResources))
         {
-            int i = raceRow.Slot;
-            if (GetEngine().GamePack.RaceResources.GetRaceResource(i) is not null)
+            int raceIndex = raceRow.Slot;
+            if (GetEngine().GamePack.RaceResources.GetRaceResource(raceIndex) is not null)
             {
-                if (GetRace(i) is null)
+                if (GetRace(raceIndex) is null)
                 {
                     Race race = new(null)
                     {
                         Holder = CreationHolder(),
-                        RaceIndex = i.TruncateToSByte()
+                        RaceIndex = raceIndex.TruncateToSByte()
                     };
-                    race.SetArrayOwner(this, index: i);
+                    race.SetArrayOwner(this, index: raceIndex);
                     race.SetEnabled(true);
                 }
             }
             else
             {
-                GetRace(i)?.Dispose();
+                GetRace(raceIndex)?.Dispose();
             }
         }
     }

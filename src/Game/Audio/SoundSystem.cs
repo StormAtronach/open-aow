@@ -41,10 +41,10 @@ public class SoundSystem : IDisposable
     public virtual bool MusicEnabled => throw AbstractErrorException.Create("Abstract Error");
 
     // Sound.pas:130
-    public virtual bool SetSfxEnabled(bool value) => throw AbstractErrorException.Create("Abstract Error");
+    public virtual bool SetSfxEnabled(bool enabled) => throw AbstractErrorException.Create("Abstract Error");
 
     // Sound.pas:131
-    public virtual bool SetMusicEnabled(bool value) => throw AbstractErrorException.Create("Abstract Error");
+    public virtual bool SetMusicEnabled(bool enabled) => throw AbstractErrorException.Create("Abstract Error");
 
     // Sound.pas:132
     public virtual bool SetSoundSettings(in SoundSettings settings) => throw AbstractErrorException.Create("Abstract Error");

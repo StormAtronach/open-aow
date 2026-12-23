@@ -3,4 +3,4 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Engine;
 
-public delegate void ProgressEvent(EngineObject Sender, string Message, int Progression);
+public delegate void ProgressEvent(EngineObject sender, string message, int progression);

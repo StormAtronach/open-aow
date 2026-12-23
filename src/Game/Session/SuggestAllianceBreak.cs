@@ -27,7 +27,7 @@ public sealed record SuggestAllianceBreak(int Gold = 0, int Mana = 0) : OfferPro
     }
 
     public override void DefaultMessage(DiplomaticMessageText text, DiplomaticActionReaction reaction, DiplomaticRelation relation)
-        => text.Exchange(reaction, proposed: 160, accepted: 139, rejected: 142, aboutOther: true);
+        => text.Exchange(reaction, proposedTextNumber: 160, acceptedTextNumber: 139, rejectedTextNumber: 142, mentionsOther: true);
 
     public override void Sent(DiplomaticAction action) => Deliver(action);
 
@@ -42,7 +42,7 @@ public sealed record SuggestAllianceBreak(int Gold = 0, int Mana = 0) : OfferPro
             DiplomaticAction? broken = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).CreateDiplomaticAction(new BreakAlliance(), target: action.OtherPlayer, other: null);
             if (broken is not null)
             {
-                RefCountedInitialization.HandOffAndRelease(broken, handOff: () => Broadcast(broken, exclude: PlayerIdExtensions.ToOriginal(action.Source), viewer: action.OtherPlayer));
+                RefCountedInitialization.HandOffAndRelease(broken, handOff: () => Broadcast(broken, excludedPlayerNumber: PlayerIdExtensions.ToOriginal(action.Source), viewer: action.OtherPlayer));
             }
         }
 
@@ -60,9 +60,9 @@ public sealed record SuggestAllianceBreak(int Gold = 0, int Mana = 0) : OfferPro
             : action.Reject(errorText);
     }
 
-    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int race)
+    public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
         => player == action.Target && Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.Alliance
-            ? RaceModifier(action.OtherPlayer, race: race, modifier: -40, engine: action.GetEngine()!)
+            ? RaceModifier(action.OtherPlayer, raceIndex: raceIndex, modifier: -40, engine: action.GetEngine()!)
             : 0;
 
     private static readonly string s_suggestAllianceBreakFormat = "Suggest alliance break with %s";

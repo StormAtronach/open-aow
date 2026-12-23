@@ -50,7 +50,7 @@ public class TokenEvent(CustomNode? owner) : EngineObject(owner), IOwned<TokenEv
     }
 
     // NetworkE.pas:975
-    public virtual ExecuteResult Execute(TokenExecutor tokenEvent) => ExecuteResult.Done;
+    public virtual ExecuteResult Execute(TokenExecutor executor) => ExecuteResult.Done;
 
     public virtual bool Validate() => true;
 

@@ -12,12 +12,12 @@ public readonly struct RectImage : IRecordImage<RectImage, Rect>
     [FieldOffset(8)] public readonly int Right;
     [FieldOffset(12)] public readonly int Bottom;
 
-    private RectImage(in Rect value)
+    private RectImage(in Rect rectangle)
     {
-        Left = value.Left;
-        Top = value.Top;
-        Right = value.Right;
-        Bottom = value.Bottom;
+        Left = rectangle.Left;
+        Top = rectangle.Top;
+        Right = rectangle.Right;
+        Bottom = rectangle.Bottom;
     }
 
     public static RectImage From(Rect value) => new(value);

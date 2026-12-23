@@ -19,18 +19,18 @@ public sealed class ResourceEditSettings(CustomNode owner) : ControlStyleObject(
     internal int GetUniqueEditId()
     {
         int result = 1;
-        int i = 0;
+        int index = 0;
         bool found = Editors.Count == 0;
         while (!found)
         {
-            if (result != ObjectToInt(Editors.Objects[i]))
+            if (result != ObjectToInt(Editors.Objects[index]))
             {
-                i += 1;
-                found = i == Editors.Count;
+                index += 1;
+                found = index == Editors.Count;
             }
             else
             {
-                i = 0;
+                index = 0;
                 result += 1;
             }
         }
@@ -44,23 +44,23 @@ public sealed class ResourceEditSettings(CustomNode owner) : ControlStyleObject(
     // Engine.pas:8667
     public string GetUniqueEditorName(string name)
     {
-        string s = name;
-        while (Editors.IndexOf(s) != -1)
+        string uniqueName = name;
+        while (Editors.IndexOf(uniqueName) != -1)
         {
-            s = name + Random(268435455).ToString(CultureInfo.InvariantCulture);
+            uniqueName = name + Random(268435455).ToString(CultureInfo.InvariantCulture);
         }
 
-        return s;
+        return uniqueName;
     }
 
     // Engine.pas:8700
     public int GetEditId(string name)
     {
-        int i = Editors.IndexOf(name);
+        int index = Editors.IndexOf(name);
         int result;
-        if (i != -1)
+        if (index != -1)
         {
-            return ObjectToInt(Editors.Objects[i]);
+            return ObjectToInt(Editors.Objects[index]);
         }
         else
         {
