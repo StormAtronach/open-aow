@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using System.Globalization;
 using Aow.Rtl;
@@ -12,11 +11,11 @@ public class EngineObjectClassList : DelphiList<EngineClass>
     protected internal EngineClass? GetEngineClass(int index) => this[index];
 
     // Engine.pas:8301
-    // ClassId is a field. The list enumerates this[i], which is the slot the loop reads.
-    public EngineClass? FindClass(int classId) => this.FirstOrDefault(engineClass => classId == engineClass.ClassId);
+    // RegisterClass is the only writer, so no slot is empty. ClassId is a field. The list enumerates this[i], which is the slot the loop reads.
+    public EngineClass? FindClass(int classId) => this.FirstOrDefault(engineClass => classId == engineClass!.ClassId);
 
     // Engine.pas:8316
-    public int FindClassIndex(int classId) => this.FindIndex(engineClass => classId == engineClass.ClassId);
+    public int FindClassIndex(int classId) => this.FindIndex(engineClass => classId == engineClass!.ClassId);
 
     // Engine.pas:8331
     public EngineClass GetClass(int classId)

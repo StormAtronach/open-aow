@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
@@ -21,7 +20,8 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
         if (executeCount == 0)
         {
             // GlobalEnchantmentSpell.Activate constructs the GlobalEnchantmentSpellTokenEvent this spell executes.
-            _ = ((GlobalEnchantmentSpellTokenEvent)eventValue).Enchantment.Cast(source.Player);
+            // Activate gives the event its enchantment, and the event keeps it until its disposal.
+            _ = ((GlobalEnchantmentSpellTokenEvent)eventValue).Enchantment!.Cast(source.Player);
         }
 
         return false;
@@ -107,15 +107,17 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
         string reason = "";
         if (CanActivate(source, messageText: ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             GlobalEnchantmentSpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new GlobalEnchantmentSpellTokenEvent(null),
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                    // Each spell of the game creates an enchantment. Only this base class creates none.
                     built.Enchantment = CreateEnchantment();
-                    SetupEnchantment(source, built.Enchantment);
+                    SetupEnchantment(source, built.Enchantment!);
                     eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                 });
             RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
@@ -139,7 +141,7 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
     public virtual GlobalEnchantment? CreateEnchantment() => null;
 
     // GlobalEnchantmentSpells.pas:424
-    public virtual void SetupEnchantment(Troop source, GlobalEnchantment? enchantment) => enchantment.EnchantmentManaUpkeep = ManaUpkeep;
+    public virtual void SetupEnchantment(Troop source, GlobalEnchantment enchantment) => enchantment.EnchantmentManaUpkeep = ManaUpkeep;
 
     // GlobalEnchantmentSpells.pas:484
     public int AIUpkeepPriority()
@@ -150,7 +152,7 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
             Holder = CreationHolder()
         };
         int result = enchantment.GetAIUpkeepPriority();
-        enchantment?.Dispose();
+        enchantment.Dispose();
         return result;
     }
 }

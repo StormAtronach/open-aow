@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class BloodlustAbility : DurationAbility
 {
     // PassiveAb.pas:546
-    public BloodlustAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Bloodlust)
+    public BloodlustAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Bloodlust)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_bloodlustText);
         AbilityType = AbilityType.Enchantment;
@@ -17,13 +16,13 @@ public class BloodlustAbility : DurationAbility
     }
 
     // PassiveAb.pas:556
-    public override int GetAttack(AbilityOwner owner) => 1;
+    public override int GetAttack(AbilityOwner? owner) => 1;
 
     // PassiveAb.pas:561
-    public override int GetDefense(AbilityOwner owner) => -1;
+    public override int GetDefense(AbilityOwner? owner) => -1;
 
     // PassiveAb.pas:566
-    public override int GetDamage(AbilityOwner owner) => 2;
+    public override int GetDamage(AbilityOwner? owner) => 2;
 
     private static readonly string s_bloodlustText = "Bloodlust";
 }

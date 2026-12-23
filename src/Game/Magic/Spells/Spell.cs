@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -32,7 +31,7 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
         CastSounds = new SfxLibrary(null) { Holder = CreationHolder() };
         // An spell is built for one engine and takes the image library manager of that engine's pack.
         // Construction needs a holder or an owner that reaches an engine, and no global pack stands in.
-        GameEngine engine = GetEngine() ?? throw new InvalidOperationException($"{GetType().Name} is built with no holder or owner that reaches an engine.");
+        GameEngine engine = FindEngine() ?? throw new InvalidOperationException($"{GetType().Name} is built with no holder or owner that reaches an engine.");
         CastImages = new ImageSequenceList(engine.GamePack.ImageLibraryManager, imageLibrary: null);
         ResearchCost = 1;
         SpellControlTypes = SpellControlTypes.Global;
@@ -55,7 +54,7 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
     }
 
     /// <summary>Equal when the catalog names match.</summary>
-    public override bool Equals(object obj) => obj is Spell other && StableKey.Equals(other.StableKey);
+    public override bool Equals(object? obj) => obj is Spell other && StableKey.Equals(other.StableKey);
 
     /// <summary>The catalog name key.</summary>
     public override int GetHashCode() => StableKey.GetHashCode();
@@ -70,9 +69,10 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
 
     public SpellType SpellType { get; protected init; }
     // stGlobal guard
-    public DelphiStringList SpellText { get; }
-    public SfxLibrary CastSounds { get; }
-    public ImageSequenceList CastImages { get; internal set; }
+    // The constructor with the holder, the only caller of the primary one, sets the next three.
+    public DelphiStringList SpellText { get; } = null!;
+    public SfxLibrary CastSounds { get; } = null!;
+    public ImageSequenceList CastImages { get; internal set; } = null!;
     public int CastDuration { get; protected init; }
 
     /// <summary>Tactical battle target classes reached when this spell triggers an area strike.</summary>
@@ -81,8 +81,8 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
     // Spells.PAS:20
     public override void Dispose()
     {
-        CastSounds?.Dispose();
-        CastImages?.Dispose();
+        CastSounds.Dispose();
+        CastImages.Dispose();
         base.Dispose();
     }
 
@@ -247,16 +247,17 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
     }
 
     // Spells.PAS:158
-    public virtual CombatAction? CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana) => default;
+    public virtual CombatAction? CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana) => default;
 
     // The caller names the action this spell builds. Another action class throws. Null stays null.
     // A failed cast releases the built action and throws the same invalid cast the language cast throws.
-    public TAction CreateCombatAction<TAction>(CombatObject? source, CombatObject target, bool chargeMana) where TAction : CombatAction
+    public TAction CreateCombatAction<TAction>(CombatObject source, CombatObject target, bool chargeMana) where TAction : CombatAction
     {
-        CombatAction built = CreateCombatAction(source, target: target, chargeMana: chargeMana);
+        CombatAction? built = CreateCombatAction(source, target: target, chargeMana: chargeMana);
         if (built is null)
         {
-            return default;
+            // The caller asks for the action of a spell that builds one, so it reads on.
+            return default!;
         }
 
         if (built is TAction action)
@@ -272,7 +273,7 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
     public virtual int GetCombatDamageValue(CombatObject source, CombatObject target) => 0;
 
     // Spells.PAS:182
-    public virtual void GetCombatDamageValues(CombatObject? source, CombatObject? target, ref AbilityDamageValues values)
+    public virtual void GetCombatDamageValues(CombatObject source, CombatObject target, ref AbilityDamageValues values)
     {
         values.SourceDamage = 0;
         values.SourceCost = 0;

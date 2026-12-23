@@ -9,7 +9,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.Draw;
 
 // X/Y/layer unexplored hexagons, animation frame
-public sealed class BirdsViewHexSprite(CustomNode owner) : FixedVisibleHexSprite(owner)
+public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprite(owner)
 {
 
     private int _x;

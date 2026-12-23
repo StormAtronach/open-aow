@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -70,7 +69,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         base.Dispose();
         // The structure has left its owner here. It tests the map of its remembered engine and
         // skips the notice when no engine or map is reached (G5 guard rule).
-        StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
         if (strategicMap is not null && !strategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
         {
             strategicMap.NotifyStructureDestroyed(this);
@@ -397,7 +396,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     {
         ImageSequenceList? sequences = Resource.ImageSequenceList;
         return sequences is not null
-            ? sequences.GetImageSequence(30) is not null ? Resource.ImageSequenceList.GetImageSequence(30).GetPreviewImage() : null
+            ? sequences.GetImageSequence(30)?.GetPreviewImage()
             : Resource.ImageLibrary.GetSafe(30);
     }
 
@@ -406,7 +405,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     {
         ImageSequenceList? sequences = Resource.ImageSequenceList;
         return sequences is not null
-            ? sequences.GetImageSequence(31) is not null ? Resource.ImageSequenceList.GetImageSequence(31).GetPreviewImage() : null
+            ? sequences.GetImageSequence(31)?.GetPreviewImage()
             : Resource.ImageLibrary.GetSafe(31);
     }
 
@@ -415,7 +414,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     {
         ImageSequenceList? sequences = Resource.ImageSequenceList;
         return sequences is not null
-            ? sequences.GetImageSequence(32) is not null ? Resource.ImageSequenceList.GetImageSequence(32).GetPreviewImage() : null
+            ? sequences.GetImageSequence(32)?.GetPreviewImage()
             : Resource.ImageLibrary.GetSafe(32);
     }
 
@@ -442,7 +441,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         string reason = "";
         if (CanRaze(player, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy())
         {
-            TokenControl eventControl = null;
+            // The initialization below sets it.
+            TokenControl? eventControl = null;
             StructureTokenEvent eventValue = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
@@ -452,7 +452,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
                     built.Param = PlayerIdExtensions.ToOriginal(player);
                     eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl!.AddEvent(eventValue));
             return true;
         }
         else
@@ -550,17 +550,17 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     public virtual void SeatedPlayerChanged() => FogChanged();
 
     // Structur.PAS:1488
-    public virtual void ArmyPlaced(ArmyHexSprite? placedArmy)
+    public virtual void ArmyPlaced(ArmyHexSprite placedArmy)
     {
     }
 
     // Structur.PAS:1491
-    public virtual void ArmyRemoved(ArmyHexSprite? army)
+    public virtual void ArmyRemoved(ArmyHexSprite army)
     {
     }
 
     // Structur.PAS:1494
-    public virtual void ArmyChanged(ArmyHexSprite? army)
+    public virtual void ArmyChanged(ArmyHexSprite army)
     {
     }
 
@@ -599,7 +599,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
                 _shadow.Disconnect();
             }
 
-            _shadow?.Dispose();
+            _shadow.Dispose();
             _shadow = null;
         }
     }
@@ -608,7 +608,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     public virtual void ShowShadow(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(StoredHexX, StoredHexY, out int pixelX, out int pixelY);
-        _ = Resource.ImageSequenceList.Show(90, pixelX - pixelXSurface, pixelY - pixelYSurface, frame: 0, lockedSurface);
+        // Only a resource with sequences casts a shadow.
+        _ = Resource.ImageSequenceList!.Show(90, pixelX - pixelXSurface, pixelY - pixelYSurface, frame: 0, lockedSurface);
     }
 
     // Structur.PAS:1414
@@ -728,9 +729,9 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             result = false;
         }
 
-        attackers?.Dispose();
-        placed?.Dispose();
-        defenders?.Dispose();
+        attackers.Dispose();
+        placed.Dispose();
+        defenders.Dispose();
         return result;
     }
 
@@ -752,7 +753,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
                 });
             RefCountedInitialization.HandOffAndRelease(log, handOff: () => EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, log: log, player: player, x: HexX, execute: false));
             ImageSequenceAnimation animation;
-            if (Resource.ImageSequenceList.GetImageSequence(20) is not null)
+            // A structure that can be razed has a resource with sequences.
+            if (Resource.ImageSequenceList!.GetImageSequence(20) is not null)
             {
                 animation = new ImageSequenceAnimation(null, show: ShowRazeAnimation) { Holder = CreationHolder() };
                 animation.SetImageSequence(Resource.ImageSequenceList.GetImageSequence(20));
@@ -797,7 +799,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     public virtual bool ValidateMap(DelphiStringCollection messages) => true;
 
     // Structur.PAS:1569
-    public virtual bool MainValidateMap(DelphiStringCollection? messages)
+    public virtual bool MainValidateMap(DelphiStringCollection messages)
     {
         DelphiStringList errors = [];
         bool result = ValidateMap(errors);
@@ -875,7 +877,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             if (Resource.TerrainList.Terrain[walk.HexNumber].Value is not null && walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
-                ArmyHexSprite army = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
+                ArmyHexSprite? army = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
                 if (army is not null)
                 {
                     _ = list.AddUnits(army.Army.Units);
@@ -959,7 +961,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         string reason = "";
         if (CanRebuild(troop, ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(troop.Player).GetBusy())
         {
-            TokenControl eventControl = null;
+            // The initialization below sets it.
+            TokenControl? eventControl = null;
             StructureTokenEvent eventValue = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
@@ -969,7 +972,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
                     built.Param = troop.UnitId;
                     eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(troop.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl!.AddEvent(eventValue));
             return true;
         }
         else
@@ -1036,7 +1039,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
                 }
             }
 
-            units?.Dispose();
+            units.Dispose();
             PresentationSeedGuard.ProtectGameSeed(() => GenerateRazeDefenders(player, units: defenders));
             defenders.MarkScopeTemporaries();
             for (int i = 0, last = defenders.Count - 1; i <= last; i++)
@@ -1052,8 +1055,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             }
 
             // The predictor borrows the scope defenders, so it lets go before the list discards them.
-            predictor?.Dispose();
-            defenders?.Dispose();
+            predictor.Dispose();
+            defenders.Dispose();
         }
         else
         {
@@ -1077,7 +1080,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     }
 
     // Structur.PAS:1066
-    public void UpdateRoads(MapField? mapField)
+    public void UpdateRoads(MapField mapField)
     {
         int x = default;
         int y = default;
@@ -1089,7 +1092,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             HexGeometry.CenterHexNumberToHex(mapField.HexX, mapField.HexY, hexNumber: item, ref x, ref y);
             if (x >= 0 && y >= 0 && x < level.Width && y < level.Height)
             {
-                AbstractRoad road = level.GetField(x, y).FindHexSprite<AbstractRoad>();
+                AbstractRoad? road = level.GetField(x, y).FindHexSprite<AbstractRoad>();
                 road?.UpdateTransitions();
             }
         }
@@ -1217,7 +1220,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             }
             finally
             {
-                surface?.Dispose();
+                surface.Dispose();
             }
         }
 
@@ -1228,7 +1231,8 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     public void ShowRazeAnimation(Animation animation, int X, int Y, in LockedSurface lockedSurface)
     {
         // The show event passes the animation. The raze handler reads an image sequence, and another kind fails here.
-        if (((ImageSequenceAnimation)animation).ImageSequence.GetUnloopedFrameIndex(animation.FrameCounter) == 0 && GetEngine().AnimationDetail != (byte)DetailLevel.Low)
+        // ExecuteRaze sets the sequence right after it creates the animation.
+        if (((ImageSequenceAnimation)animation).ImageSequence!.GetUnloopedFrameIndex(animation.FrameCounter) == 0 && GetEngine().AnimationDetail != (byte)DetailLevel.Low)
         {
             // The sample is presentation: it comes from the sound generator (issue 417).
             int random = SoundRandom.Pick(2);

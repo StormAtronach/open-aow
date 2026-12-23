@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Audio;
 using Aow.Rtl;
 
@@ -25,7 +24,8 @@ public sealed class SdlSoundSystem : SoundSystem
     {
         s_muted = mute || Environment.GetEnvironmentVariable("AOW_MUTE") == "1";
         s_useOutput = audioOutput;
-        if (AudioHost.SoundSystems.Find("SDL") is null)
+        // The audio host has made its list of systems before the host installs one.
+        if (AudioHost.SoundSystems!.Find("SDL") is null)
         {
             NullSoundSystem.RegisterSoundSystem(Descriptor);
         }
@@ -403,9 +403,10 @@ internal class SdlSample : Sample
     {
         lock (_mixer.Sync)
         {
+            // The sample keeps its data until Dispose, which nothing plays after.
             if (_voice?.Playing != true)
             {
-                _voice = _mixer.Play(((SdlSampleData)SampleData).Wave);
+                _voice = _mixer.Play(((SdlSampleData)SampleData!).Wave);
                 Apply();
             }
         }

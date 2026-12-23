@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -20,15 +19,15 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
     private int _nextUnitId = 1;
 
     // The stored registration order of a load. ApplyStoredLoad writes it after activation.
-    private int[] _pendingUnitOrder;
+    private int[]? _pendingUnitOrder;
 
-    public Dictionary<int, Troop?> UnitTable { get; internal set; } = [];
+    public Dictionary<int, Troop> UnitTable { get; internal set; } = [];
     public List<Troop> Units { get; } = [];
 
     // Unit.PAS:8
     public override void Dispose()
     {
-        Units?.Clear();
+        Units.Clear();
         base.Dispose();
     }
 
@@ -54,7 +53,7 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
     /// <summary>Moves the stored unit ids to the front. An absent list leaves the live order.</summary>
     internal void ApplyStoredLoad()
     {
-        int[] order = _pendingUnitOrder;
+        int[]? order = _pendingUnitOrder;
         _pendingUnitOrder = null;
         if (order is null)
         {
@@ -109,11 +108,11 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
     public Troop this[int index] => Units[index];
 
     // Unit.PAS:35
-    public Troop? FindUnit(int id) => UnitTable.TryGetValue(id, out Troop found) ? found : null;
+    public Troop? FindUnit(int id) => UnitTable.TryGetValue(id, out Troop? found) ? found : null;
 
     // Null when the id is missing or the stored unit is not a T.
-    public T FindUnit<T>(int id) where T : Troop
-        => UnitTable.TryGetValue(id, out Troop found) && found is T typed ? typed : null;
+    public T? FindUnit<T>(int id) where T : Troop
+        => UnitTable.TryGetValue(id, out Troop? found) && found is T typed ? typed : null;
 
     // Unit.PAS:39
     public int GetFreeId()
@@ -144,7 +143,7 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
             }
             else
             {
-                Troop? existingUnit = UnitTable.TryGetValue(troop.UnitId, out Troop found) ? found : null;
+                Troop? existingUnit = UnitTable.TryGetValue(troop.UnitId, out Troop? found) ? found : null;
                 if (existingUnit != troop)
                 {
                     Units.Add(troop);
@@ -184,7 +183,7 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
         if (troop.UnitStatus.Contains(UnitStatuses.Registered))
         {
             troop.UnitStatus &= ~UnitStatuses.Registered;
-            if (UnitTable.TryGetValue(troop.UnitId, out Troop stored) && stored == troop)
+            if (UnitTable.TryGetValue(troop.UnitId, out Troop? stored) && stored == troop)
             {
                 _ = UnitTable.Remove(troop.UnitId);
             }

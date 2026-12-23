@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class TurnedUndeadAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:679
-    public TurnedUndeadAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.TurnedUndead)
+    public TurnedUndeadAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.TurnedUndead)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_turnedUndeadText);
         SelectionTypes = AbilitySelectionTypes.None;

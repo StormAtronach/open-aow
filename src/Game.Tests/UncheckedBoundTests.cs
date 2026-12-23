@@ -87,7 +87,7 @@ public sealed class UncheckedBoundTests
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable mapScope = EngineFixture.UseMap(map);
         map.LockExecuteEventLog();
-        MessageEventLog log = new(null!, holder: EngineFixture.Engine);
+        MessageEventLog log = new(null, holder: EngineFixture.Engine);
         EventLog? seen = null;
         map.TriggerExecuteEventLog(log, immediate: false, done: stored => seen = stored);
 
@@ -103,8 +103,8 @@ public sealed class UncheckedBoundTests
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable mapScope = EngineFixture.UseMap(map);
         map.LockExecuteEventLog();
-        MessageEventLog first = new(null!, holder: EngineFixture.Engine);
-        MessageEventLog second = new(null!, holder: EngineFixture.Engine);
+        MessageEventLog first = new(null, holder: EngineFixture.Engine);
+        MessageEventLog second = new(null, holder: EngineFixture.Engine);
         EventLog? seenFirst = null;
         EventLog? seenSecond = null;
         map.TriggerExecuteEventLog(first, immediate: false, done: stored => seenFirst = stored);

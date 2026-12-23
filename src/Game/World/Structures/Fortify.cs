@@ -1,5 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-
 using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -25,7 +23,7 @@ public sealed record Fortify : ProductionOrder
 
     public override bool CanExecute(ProductionControl control, ref string reason)
     {
-        City city = control.ProductionCity();
+        City? city = control.ProductionCity();
         if (city is null)
         {
             return base.CanExecute(control, ref reason);
@@ -42,7 +40,7 @@ public sealed record Fortify : ProductionOrder
 
     public override void Executed(ProductionControl control)
     {
-        City city = control.ProductionCity();
+        City? city = control.ProductionCity();
         if (city is null)
         {
             return;
@@ -60,7 +58,7 @@ public sealed record Fortify : ProductionOrder
 
     public override void Completed(ProductionControl control)
     {
-        City city = control.ProductionCity();
+        City? city = control.ProductionCity();
         if (city is null)
         {
             return;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -32,6 +31,7 @@ public class UnitSpellTokenEvent : SpellTokenEvent
     // Spells.PAS:1126
     public override void Dispose()
     {
+        // Null when the constructor failed before it was created.
         _targetUnits?.Dispose();
         base.Dispose();
     }

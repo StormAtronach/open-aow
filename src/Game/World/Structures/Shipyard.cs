@@ -5,7 +5,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public partial class Shipyard(CustomNode owner) : ProductionPlace(owner)
+public partial class Shipyard(CustomNode? owner) : ProductionPlace(owner)
 {
 
     // Shipyard.pas:49
@@ -19,7 +19,7 @@ public partial class Shipyard(CustomNode owner) : ProductionPlace(owner)
 
     public new class Resource : ProductionPlaceResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = false;
             RazeDefenderBudget = 150;

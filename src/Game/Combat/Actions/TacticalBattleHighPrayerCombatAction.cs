@@ -6,7 +6,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.Combat.Actions;
 
-public class TacticalBattleHighPrayerCombatAction(CustomNode owner) : ExclusiveCombatSpellCombatAction(owner)
+public class TacticalBattleHighPrayerCombatAction(CustomNode? owner) : ExclusiveCombatSpellCombatAction(owner)
 {
     // CombatSpells.pas:976
     public new const int ClassId = 131_786;

@@ -13,6 +13,7 @@ M:Aow.Engine.Nodes.EngineObject.Copy(Aow.Game.GameEngine)~Aow.Engine.Nodes.Engin
 M:Aow.Engine.Nodes.EngineObject.Copy``1(Aow.Game.GameEngine)~``0,T:Aow.Game.GameEngine
 M:Aow.Engine.Nodes.EngineObject.Editor~Aow.Engine.Nodes.EditorClass,P:Aow.Game.GameEngine.Editors
 M:Aow.Engine.Nodes.EngineObject.Editor~Aow.Engine.Nodes.EditorClass,T:Aow.Game.GameEngine
+M:Aow.Engine.Nodes.EngineObject.FindEngine~Aow.Game.GameEngine,T:Aow.Game.GameEngine
 M:Aow.Engine.Nodes.EngineObject.GetEngine~Aow.Game.GameEngine,T:Aow.Game.GameEngine
 M:Aow.Engine.Nodes.EngineObject.WalkEngine~Aow.Game.GameEngine,T:Aow.Game.GameEngine
 "M:Aow.Engine.Nodes.EngineObjectEditor.Edit(Aow.Engine.Nodes.EngineObject,Aow.Game.GameEngine,System.Action{Aow.Engine.Nodes.EditResult,Aow.Engine.Nodes.EngineObject})",T:Aow.Game.GameEngine

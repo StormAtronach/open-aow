@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -56,7 +55,7 @@ public class StructureResource : FixedImageLibraryTerrainMapObjectResource
     // Structur.PAS:1904
     public override void Dispose()
     {
-        Defenders?.Dispose();
+        Defenders.Dispose();
         base.Dispose();
     }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -18,7 +17,7 @@ public class AirMasteryEnchantment : GlobalEnchantment
     public new const int ClassId = 135_966;
 
     // GlobalEnchantmentSpells.pas:641
-    public AirMasteryEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public AirMasteryEnchantment(CustomNode? owner, EngineObject holder) : base(owner)
     {
         Holder = holder;
         Name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.AirMasteryText);

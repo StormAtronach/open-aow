@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -8,7 +7,7 @@ using Aow.Game.Net;
 namespace Aow.Game.Commands;
 
 // flow mode, player
-public class CombatFlowControlTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class CombatFlowControlTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
     public new const int ClassId = 135_448;
 

@@ -9,7 +9,7 @@ using Aow.Game.Units;
 namespace Aow.Game.Combat.Actions;
 
 // source ID, target ID, casting mana, success
-public class TacticalBattleTerrorCombatAction(CustomNode owner) : CombatAction(owner)
+public class TacticalBattleTerrorCombatAction(CustomNode? owner) : CombatAction(owner)
 {
     // CombatSpells.pas:1707
     public new const int ClassId = 131_785;

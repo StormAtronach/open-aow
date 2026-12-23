@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -13,7 +12,7 @@ namespace Aow.Game.Magic.Spells;
 public class Ooze : CombatSpell
 {
     // CombatSpells.pas:1619
-    public Ooze(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Ooze)
+    public Ooze(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Ooze)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_oozeText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

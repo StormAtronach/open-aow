@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class DiseaseCloud : CombatSpell
 {
     // CombatSpells.pas:1146
-    public DiseaseCloud(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.DiseaseCloud)
+    public DiseaseCloud(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.DiseaseCloud)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_diseaseCloudText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

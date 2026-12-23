@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using Aow.Formats.Tree;
 
@@ -14,7 +13,8 @@ public class ReferenceNode(CustomNode? owner) : OwningNode(owner)
     {
         for (int i = Count - 1; i >= 0; i--)
         {
-            _ = GetChild(i).Release();
+            // AddChild takes a reference to each child it stores, so no slot is empty.
+            _ = GetChild(i)!.Release();
         }
 
         ClearChildren();
@@ -32,7 +32,8 @@ public class ReferenceNode(CustomNode? owner) : OwningNode(owner)
         {
             for (int index = 0, last = Count - 1; index <= last; index++)
             {
-                _ = GetChild(index).Release();
+                // As in Clear, no slot is empty.
+                _ = GetChild(index)!.Release();
             }
         }
     }
@@ -46,7 +47,8 @@ public class ReferenceNode(CustomNode? owner) : OwningNode(owner)
         int result = DropChild(child);
         if (result != -1)
         {
-            _ = child.Release();
+            // The list held the child, and it holds no empty slot.
+            _ = child!.Release();
         }
 
         return result;
@@ -56,7 +58,8 @@ public class ReferenceNode(CustomNode? owner) : OwningNode(owner)
     public override int AddChild(EngineObject? child)
     {
         CheckChild(child);
-        if (child.Owner == this)
+        // A reference list takes no empty slot. Every caller passes an object, and a null fails on this read.
+        if (child!.Owner == this)
         {
             child.SetOwnerWithoutNotify(null);
         }

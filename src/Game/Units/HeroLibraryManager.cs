@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -33,8 +32,8 @@ public sealed class HeroLibraryManager : EngineObject
     // Hero.PAS:2653
     public override void Dispose()
     {
-        _libraries?.Dispose();
-        SystemLibrary?.Dispose();
+        _libraries.Dispose();
+        SystemLibrary.Dispose();
         base.Dispose();
     }
 
@@ -86,7 +85,7 @@ public sealed class HeroLibraryManager : EngineObject
             }
             catch
             {
-                library?.Dispose();
+                library.Dispose();
             }
         }
     }
@@ -164,7 +163,7 @@ public sealed class HeroLibraryManager : EngineObject
             // The list goes in both forms, so an original of the same name does not return.
             _ = RtlHost.Files.DeleteFile($"{GetEngine().StartupDirectory}User\\{name}{DocumentKind.HeroList.OriginalExtension}");
             _ = RtlHost.Files.DeleteFile($"{GetEngine().StartupDirectory}User\\{name}{DocumentKind.HeroList.OwnExtension}");
-            this[index]?.Dispose();
+            this[index].Dispose();
         }
     }
 }

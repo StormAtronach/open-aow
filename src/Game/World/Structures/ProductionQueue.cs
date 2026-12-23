@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Rtl;
@@ -16,10 +15,16 @@ public class ProductionQueue(CustomNode? owner) : OwningNode(owner), IChildList<
 
     int IChildSink<ProductionItem>.AddChild(ProductionItem child) => AddChild(child);
 
-    public ProductionControl ProductionControl { get; init; }
+    // The control sets itself in the initializer that creates its queue.
+    public ProductionControl ProductionControl { get; init; } = null!;
 
     // Structur.PAS:83
-    public ProductionItem? GetItem(int index) => index >= 0 && index < Count ? this[index] : null;
+    // A caller passes a slot of the queue. Another index still reads as null, and a reader that asks
+    // for one asks GetItemOrNull.
+    public ProductionItem GetItem(int index) => (index >= 0 && index < Count ? this[index] : null)!;
+
+    /// <summary>The item in the slot, or null when the queue has no such slot.</summary>
+    public ProductionItem? GetItemOrNull(int index) => GetItem(index);
 
     // Structur.PAS:89
     public int IndexOfId(int id) => this.FindLastIndex(item => id == item.Order.ToFields().Kind);

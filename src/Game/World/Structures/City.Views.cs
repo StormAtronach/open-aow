@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Globalization;
 using Aow.Game.Combat;
 using Aow.Game.Session;
@@ -10,7 +9,7 @@ public partial class City
     // War mode shows the war panel to every player.
     public override StructureView InfoPanel(PlayerId? viewer)
     {
-        StructureView state = StatePanel();
+        StructureView? state = StatePanel();
         return state ?? (ShownToOwner(viewer)
             ? Mode.Contains(Modes.WarMode) ? StructureView.WarCity : StructureView.City
             : Mode.Contains(Modes.WarMode) ? StructureView.WarCity : StructureView.OtherPlayer);

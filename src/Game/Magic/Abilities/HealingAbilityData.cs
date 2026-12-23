@@ -6,7 +6,7 @@ using Aow.Formats.Tree;
 namespace Aow.Game.Magic.Abilities;
 
 // (enabled)
-public class HealingAbilityData(CustomNode owner) : AbilityData(owner)
+public class HealingAbilityData(CustomNode? owner) : AbilityData(owner)
 {
     public new const int ClassId = 131_758;
 

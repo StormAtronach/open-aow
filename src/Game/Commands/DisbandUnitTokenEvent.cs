@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -52,7 +51,7 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
                     int x = coordinate5.X;
                     int y = coordinate5.Y;
                     int l = coordinate5.MapLevel;
-                    PlayerStructure structure = strategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<PlayerStructure>();
+                    PlayerStructure? structure = strategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<PlayerStructure>();
                     ArmyHexSprite? armyHexSprite;
                     if (troop.Owner is not Army || troop.Owner.Count > 1 || (structure is not null && PlayerIdExtensions.ToOriginal(structure.Player) > 0))
                     {
@@ -65,7 +64,8 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
                     }
                     else
                     {
-                        troop.ArmyOwner.SetPlayer(PlayerId.Independent);
+                        // The test above found that an army owns the unit.
+                        troop.ArmyOwner!.SetPlayer(PlayerId.Independent);
                         armyHexSprite = troop.ArmyOwner.GetArmyHexSprite();
                     }
 
@@ -82,9 +82,10 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
                         }
                         else
                         {
-                            Troop? unit = armyHexSprite.Army.Units.GetUnit(i);
+                            Troop unit = armyHexSprite.Army.Units.GetUnit(i);
                             int indexOf = armyHexSprite.Army.Units.IndexOf(troop);
-                            armyHexSprite.Army.SetGroup((1 << indexOf).TruncateToByte(), unit.Group);
+                            // A unit without a group fails in AddUnit as before.
+                            armyHexSprite.Army.SetGroup((1 << indexOf).TruncateToByte(), unit.Group!);
                         }
                     }
                     else if (troop.Owner is null)

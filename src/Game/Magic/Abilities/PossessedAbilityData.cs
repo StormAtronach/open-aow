@@ -6,7 +6,7 @@ using Aow.Formats.Tree;
 namespace Aow.Game.Magic.Abilities;
 
 // (source experience)
-public class PossessedAbilityData(CustomNode owner) : AbilityData(owner)
+public class PossessedAbilityData(CustomNode? owner) : AbilityData(owner)
 {
     public new const int ClassId = 131_797;
 

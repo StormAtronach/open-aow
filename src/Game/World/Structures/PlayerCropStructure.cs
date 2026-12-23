@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Crops.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -16,7 +15,7 @@ namespace Aow.Game.World.Structures;
 public class PlayerCropStructure : PlayerStructure
 {
 
-    public PlayerCropStructure(CustomNode owner) : base(owner)
+    public PlayerCropStructure(CustomNode? owner) : base(owner)
     {
         _changingCrops = false;
         _incomeSource = new PlayerStructureIncomeSource(null) { Holder = CreationHolder() };
@@ -37,7 +36,7 @@ public class PlayerCropStructure : PlayerStructure
     public override void Dispose()
     {
         base.Dispose();
-        _incomeSource?.Dispose();
+        _incomeSource.Dispose();
     }
 
     // Crops.pas:528
@@ -175,7 +174,7 @@ public class PlayerCropStructure : PlayerStructure
         bool result;
         if (!GetRazed())
         {
-            ArmyHexSprite army = field.GetArmyHexSprite();
+            ArmyHexSprite? army = field.GetArmyHexSprite();
             result = army is null || GetEngine().StrategicMap.Players.GetDiplomaticRelation(army.Army.Player, otherPlayer: Player) != DiplomaticRelation.War;
             if (result)
             {
@@ -284,7 +283,7 @@ public class PlayerCropStructure : PlayerStructure
             HexGeometry.CenterHexNumberToHex(StoredHexX, StoredHexY, hexNumber: Resource.CropLocations[i], ref x, ref y);
             if (x >= 0 && mapLevel.Width > x && y >= 0 && mapLevel.Height > y)
             {
-                Crop crop = mapLevel.GetField(x, y).FindOwnedChild<Crop>(Crop.ClassId);
+                Crop? crop = mapLevel.GetField(x, y).FindOwnedChild<Crop>(Crop.ClassId);
                 crop?.UpdateSettings();
             }
         }
@@ -293,7 +292,7 @@ public class PlayerCropStructure : PlayerStructure
     // Crops.pas:420
     public int GetCropCount()
     {
-        if (Resource.CropLocations is null)
+        if (Resource.CropLocationsOrNull is null)
         {
             return 0;
         }
@@ -307,7 +306,7 @@ public class PlayerCropStructure : PlayerStructure
             HexGeometry.CenterHexNumberToHex(StoredHexX, StoredHexY, hexNumber: Resource.CropLocations[i], ref x, ref y);
             if (x >= 0 && mapLevel.Width > x && y >= 0 && mapLevel.Height > y)
             {
-                Crop crop = mapLevel.GetField(x, y).FindChild<Crop>(Crop.ClassId);
+                Crop? crop = mapLevel.GetField(x, y).FindChild<Crop>(Crop.ClassId);
                 if (crop is not null)
                 {
                     if (crop.CropOwner == this)
@@ -332,7 +331,7 @@ public class PlayerCropStructure : PlayerStructure
             List<ushort> locations = [];
             // A structure removed after its resource died has no crop locations
             // left to release. The resource clears the list in its disposal.
-            if (Resource.CropLocations is { } cropLocations)
+            if (Resource.CropLocationsOrNull is { } cropLocations)
             {
                 // The copy takes the hex numbers. The word list default is 0 and this list is not stored.
                 locations.AddRange(cropLocations);
@@ -366,7 +365,7 @@ public class PlayerCropStructure : PlayerStructure
 
             if (crops.Count < value)
             {
-                Crop.Resource resource = Resource.Engine.GamePack.MapObjectResourceList.FindChild<Crop.Resource>(Crop.Resource.ClassId);
+                Crop.Resource? resource = Resource.Engine.GamePack.MapObjectResourceList.FindChild<Crop.Resource>(Crop.Resource.ClassId);
                 if (resource is not null)
                 {
                     while (crops.Count != value && locations.Count != 0)
@@ -391,7 +390,7 @@ public class PlayerCropStructure : PlayerStructure
                     while (crops.Count != value && crops.Count != 0)
                     {
                         i = GetEngine().StrategicMap.Random(crops.Count);
-                        ((crops[i] ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
+                        (crops[i] ?? throw new NullReferenceException()).Dispose();
                         crops.Delete(i);
                     }
                 }
@@ -419,7 +418,7 @@ public class PlayerCropStructure : PlayerStructure
             HexGeometry.CenterHexNumberToHex(StoredHexX, StoredHexY, hexNumber: Resource.CropLocations[i], ref x, ref y);
             if (x >= 0 && mapLevel.Width > x && y >= 0 && mapLevel.Height > y)
             {
-                Crop crop = mapLevel.GetField(x, y).FindChild<Crop>(Crop.ClassId);
+                Crop? crop = mapLevel.GetField(x, y).FindChild<Crop>(Crop.ClassId);
                 crop?.SetCropOwner(this);
             }
         }

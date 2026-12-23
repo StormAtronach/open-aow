@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -6,7 +5,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Structures;
 
-public class PowerSource(CustomNode owner) : EngineObject(owner)
+public class PowerSource(CustomNode? owner) : EngineObject(owner)
 {
 
     // Spells.PAS:1782

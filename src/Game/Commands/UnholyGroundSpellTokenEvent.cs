@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from UnHolyG.pas.
 using Aow.Engine.Nodes;
 
@@ -35,7 +34,8 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
     {
         MapLevel level = GetEngine().StrategicMap.MapContainer.MapLevels[Location.MapLevel];
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, Location.X, Location.Y, radius: 0);
-        UnholyGround.Resource resource = GetEngine().GamePack.MapObjectResourceList.FindChild<UnholyGround.Resource>(UnholyGround.Resource.ClassId);
+        // The pack of the game holds this resource.
+        UnholyGround.Resource resource = GetEngine().GamePack.MapObjectResourceList.FindChild<UnholyGround.Resource>(UnholyGround.Resource.ClassId)!;
         while (walk.Radius <= 1)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
@@ -60,7 +60,7 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
                     }
                     else
                     {
-                        ground?.Dispose();
+                        ground.Dispose();
                     }
                 }
             }

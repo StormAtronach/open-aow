@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from City.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -16,7 +15,8 @@ namespace Aow.Game.World.Structures;
 // City
 public sealed partial class CityProductionControl(CustomNode? owner) : ProductionControl(owner)
 {
-    public City City { get; init; }
+    // The city sets itself in the initializer that creates its control.
+    public City City { get; init; } = null!;
 
     // City.pas:645
     public override MapCoordinate Location => new(
@@ -30,6 +30,7 @@ public sealed partial class CityProductionControl(CustomNode? owner) : Productio
     // City.pas:675
     public override bool UnitProduced()
     {
+        // The control calls this for the unit whose production ends here, and the settings hold it.
         City city = City;
         bool valid = false;
         int count = city.TerrainCount;
@@ -42,7 +43,7 @@ public sealed partial class CityProductionControl(CustomNode? owner) : Productio
             if (city.Resource.TerrainList.Terrain[walk.HexNumber].Value is not null && walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
                 int hexLevel = city.HexLevel;
-                valid = Settings.Unit.Place(walk.X, walk.Y, L: hexLevel, city.Player, mode: UnitPlaceModes.None) is not null;
+                valid = Settings.Unit!.Place(walk.X, walk.Y, L: hexLevel, city.Player, mode: UnitPlaceModes.None) is not null;
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
@@ -53,25 +54,26 @@ public sealed partial class CityProductionControl(CustomNode? owner) : Productio
             int hexLevel = city.HexLevel;
             int cityHexY = city.HexY;
             int cityHexX = city.HexX;
-            valid = Settings.Unit.Place(cityHexX, cityHexY, L: hexLevel, city.Player, mode: UnitPlaceModes.ScanArea) is not null;
+            valid = Settings.Unit!.Place(cityHexX, cityHexY, L: hexLevel, city.Player, mode: UnitPlaceModes.ScanArea) is not null;
         }
 
-        EventLogbook logControl = null;
-        StrategicMap strategicMap = null;
+        // The initialization below sets it.
+        EventLogbook? logControl = null;
+        StrategicMap? strategicMap = null;
         CityProductionEventLog log = RefCountedInitialization.Run(
             () => new CityProductionEventLog(null, holder: CreationHolder()),
             initialize: built =>
             {
                 strategicMap = GetEngine().StrategicMap;
                 built.Player = city.Player;
-                string name = Settings.Unit.GetName();
+                string name = Settings.Unit!.GetName();
                 string fCityName = City.GetName();
                 built.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ProducedFormat), args: [name, fCityName]);
                 built.SetLocation(level: city.HexLevel, y: city.HexY, x: city.HexX);
                 // The built reads the day and player of its creator engine, so it lands on that engine's map too.
                 logControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
             });
-        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl!.AddEvent(log));
         return valid;
     }
 
@@ -80,8 +82,9 @@ public sealed partial class CityProductionControl(CustomNode? owner) : Productio
     {
         base.UnitResearched();
         City city = City;
-        EventLogbook logControl = null;
-        StrategicMap strategicMap = null;
+        // The initialization below sets it.
+        EventLogbook? logControl = null;
+        StrategicMap? strategicMap = null;
         CityProductionEventLog log = RefCountedInitialization.Run(
             () => new CityProductionEventLog(null, holder: CreationHolder()),
             initialize: built =>
@@ -96,7 +99,7 @@ public sealed partial class CityProductionControl(CustomNode? owner) : Productio
                 // The built reads the day and player of its creator engine, so it lands on that engine's map too.
                 logControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
             });
-        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl!.AddEvent(log));
     }
 
     // City.pas:639

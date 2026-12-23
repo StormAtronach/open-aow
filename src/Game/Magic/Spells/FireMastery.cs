@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -36,7 +35,7 @@ public class FireMastery : GlobalEnchantmentSpell
             int x = coordinate66.X;
             int y = coordinate66.Y;
             int l = coordinate66.MapLevel;
-            SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Fire, engine: GetEngine()!);
+            SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Fire, engine: GetEngine());
             _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
             StrategicMap strategicMap = GetEngine().StrategicMap;
             Animation animation = new(null, show: ShowAnimation)

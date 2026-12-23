@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using static Aow.Rtl.DelphiRandom;
 
@@ -34,7 +33,7 @@ public class ResourceCollection(CustomNode? owner) : EngineNode(owner), IChildLi
     public EngineResource? FindResource(int id) => this.FirstOrDefault(resource => resource is not null && id == resource.ResourceId);
 
     // The id selects the resource. A resource of another class throws, the same way the call site did.
-    public T FindResource<T>(int id) where T : EngineResource => (T)FindResource(id);
+    public T? FindResource<T>(int id) where T : EngineResource => (T?)FindResource(id);
 
     // Engine.pas:8600
     public void ValidateResourceId(int index)

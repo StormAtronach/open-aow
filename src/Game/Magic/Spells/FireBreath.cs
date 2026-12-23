@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class FireBreath : CombatSpell
 {
     // CombatSpells.pas:1438
-    public FireBreath(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FireBreath)
+    public FireBreath(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.FireBreath)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FireBreathText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

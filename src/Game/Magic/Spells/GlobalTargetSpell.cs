@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalTargetSpells.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -25,7 +24,7 @@ public class GlobalTargetSpell : Spell
     public bool AboveGroundOnly { get; protected init; }
 
     // GlobalTargetSpells.pas:439
-    public GlobalTargetSpell(CustomNode owner, EngineObject holder, SpellId spellId) : base(owner, holder: holder, spellId: spellId) => SpellType = SpellType.Global;
+    public GlobalTargetSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : base(owner, holder: holder, spellId: spellId) => SpellType = SpellType.Global;
 
     // GlobalTargetSpells.pas:569
     public override bool CanActivate(Troop source, ref string messageText)

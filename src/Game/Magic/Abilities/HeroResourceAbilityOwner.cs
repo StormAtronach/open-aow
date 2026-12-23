@@ -3,7 +3,7 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.Magic.Abilities;
 
-public sealed class HeroResourceAbilityOwner(CustomNode owner) : AbilityOwner(owner)
+public sealed class HeroResourceAbilityOwner(CustomNode? owner) : AbilityOwner(owner)
 {
 
     // Army.PAS:6128

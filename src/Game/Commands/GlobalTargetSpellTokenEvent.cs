@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -36,7 +35,7 @@ public class GlobalTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(ow
     public void PlayDefaultEffects(int X, int Y, int layer)
     {
         GamePack gamePack = GetEngine().GamePack;
-        if (gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0] is not null)
+        if (gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.GetImageSequence(0) is not null)
         {
             ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
             animation.SetImageSequence(gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[0]);

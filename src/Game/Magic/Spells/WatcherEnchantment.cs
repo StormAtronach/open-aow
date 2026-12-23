@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -10,7 +9,8 @@ namespace Aow.Game.Magic.Spells;
 // Watcher
 public class WatcherEnchantment : GlobalEnchantment
 {
-    public WatcherHexSprite Watcher { get; init; }
+    // The watcher sets itself in the enchantment that it creates.
+    public WatcherHexSprite Watcher { get; init; } = null!;
 
     // GlobalTargetSpells.pas:1121
     public WatcherEnchantment(CustomNode? owner) : base(owner)
@@ -35,7 +35,7 @@ public class WatcherEnchantment : GlobalEnchantment
         bool result = base.Deactivate(player);
         if ((Watcher.WatcherState & 1) != 0)
         {
-            Watcher?.Dispose();
+            Watcher.Dispose();
         }
 
         return result;

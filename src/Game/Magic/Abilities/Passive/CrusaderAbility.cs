@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Session;
@@ -10,7 +9,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class CrusaderAbility : DurationAbility
 {
     // PassiveAb.pas:703
-    public CrusaderAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Crusader)
+    public CrusaderAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Crusader)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_crusaderText);
         AbilityType = AbilityType.Handicap;
@@ -23,7 +22,7 @@ public class CrusaderAbility : DurationAbility
     {
         if (DurationMode == DurationMode.Day)
         {
-            DurationAbilityData data = GetData(owner);
+            DurationAbilityData? data = GetData(owner);
             if (data is not null && data.Duration != 0 && data.PlayerIndex == player)
             {
                 data.Duration = CountDomain.StepDownByte(data.Duration);

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -13,13 +12,14 @@ public sealed class DispelMagicAbilityUnitSelector(EngineObject creator) : UnitS
 {
 
     // AoWAb.PAS:4403
-    public override bool CanSelectUnit(Troop? troop) => troop.CanDispelEnchantment(Player);
+    public override bool CanSelectUnit(Troop troop) => troop.CanDispelEnchantment(Player);
 
     // AoWAb.PAS:4407
     public override bool Select()
     {
         string error = "";
-        Troop? source = Creator.GetEngine().StrategicMap.UnitControl.FindUnit(SourceUnitId);
+        // The value can be missing here, see issue #636.
+        Troop source = Creator.GetEngine().StrategicMap.UnitControl.FindUnit(SourceUnitId)!;
         if (CanSelect(ref error) && !Creator.GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             int i = 0;
@@ -36,7 +36,8 @@ public sealed class DispelMagicAbilityUnitSelector(EngineObject creator) : UnitS
 
             if (target is not null)
             {
-                TokenControl eventValueControl = null;
+                // The initializer below sets it.
+                TokenControl eventValueControl = null!;
                 DispelMagicAbilityTokenEvent eventValue = RefCountedInitialization.Run(
                     () => new DispelMagicAbilityTokenEvent(null),
                     initialize: built =>

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -33,7 +32,7 @@ public sealed class UnitSelectionActivation(CustomNode? owner) : AbilityActivati
             _ = (old?.Release());
 
             old = value;
-            _ = (old?.AddRef());
+            _ = old.AddRef();
             UnitSelector = old;
         }
     }

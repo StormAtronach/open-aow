@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from PowerNode.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -15,7 +14,7 @@ namespace Aow.Game.World.Structures;
 // State, PowerSource
 public partial class PowerNode : PlayerStructure
 {
-    public PowerNode(CustomNode owner) : base(owner)
+    public PowerNode(CustomNode? owner) : base(owner)
     {
         _powerSource = new PlayerStructurePowerSource(null) { Holder = CreationHolder() };
         _powerSource.Setup(this);
@@ -32,7 +31,7 @@ public partial class PowerNode : PlayerStructure
     public override void Dispose()
     {
         base.Dispose();
-        _powerSource?.Dispose();
+        _powerSource.Dispose();
     }
 
     // PowerNode.pas:87
@@ -104,7 +103,7 @@ public partial class PowerNode : PlayerStructure
                     }
                     else
                     {
-                        if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0, engine: GetEngine()!))
+                        if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0, engine: GetEngine()))
                         {
                             p = 50 - (GetEngine().StrategicMap.Players.GetPlayers(info.Player).Income / 2);
                             if (p < 25)
@@ -168,7 +167,7 @@ public partial class PowerNode : PlayerStructure
     public override int GetPower() => !GetRazed() && !Building ? 10 : 0;
 
     // PowerNode.pas:145
-    public override string GetCombatEventText(Battle? combat)
+    public override string GetCombatEventText(Battle combat)
     {
         return combat.CombatResult is CombatResult.Victory or CombatResult.NoDefenders
             ? AbilityRules.TranslateResourceString(GetEngine(), S: s_powerNodeBattleWonText)
@@ -187,7 +186,7 @@ public partial class PowerNode : PlayerStructure
 
     public new class Resource : PlayerStructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = false;
             Claimed = false;

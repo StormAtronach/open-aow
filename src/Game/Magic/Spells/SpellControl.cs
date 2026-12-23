@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -19,7 +18,7 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     public override void Dispose()
     {
         UnregisterAll();
-        RegisteredSpells?.Clear();
+        RegisteredSpells.Clear();
         base.Dispose();
     }
 
@@ -42,8 +41,10 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     // Spells.PAS:597
     public int GetCount() => RegisteredSpells.Count;
 
-    // Spells.PAS:601
-    public Spell? this[SpellId index]
+    // Spells.PAS:601. The rules ask for spells the pack registers, so the readers read on. An id past
+    // the list and an empty slot still answer null, as the original does. A reader that asks whether
+    // the spell exists asks FindSpell.
+    public Spell this[SpellId index]
     {
         get
         {
@@ -55,16 +56,19 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
             if (index.Value < RegisteredSpells.Count)
             {
                 Spell? p = RegisteredSpells[index.Value];
-                return p;
+                return p!;
             }
             else
             {
-                return null;
+                return null!;
             }
         }
     }
 
-    public Spell? this[SpellId? index] => index is SpellId spellId ? this[spellId] : null;
+    public Spell this[SpellId? index] => (index is SpellId spellId ? this[spellId] : null)!;
+
+    /// <summary>The spell registered under the id, or null when there is none.</summary>
+    public Spell? FindSpell(SpellId? index) => this[index];
 
     // RegisterSpell stores exactly one instance per id and refuses a second registration. The caller names
     // the kind registered at that id. Another class throws InvalidCastException. An id past the list returns
@@ -97,7 +101,7 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     }
 
     // Spells.PAS:627
-    public void UnregisterSpell(Spell? spell)
+    public void UnregisterSpell(Spell spell)
     {
         int id = spell.SpellId.Value;
         if (id != 0)
@@ -125,18 +129,14 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
     {
         if (RegisteredSpells[spellId.Value] is not null)
         {
-            UnregisterSpell(RegisteredSpells[spellId.Value]);
+            // The test above read the same slot.
+            UnregisterSpell(RegisteredSpells[spellId.Value]!);
         }
     }
 
     // Spells.PAS:651
     public void UnregisterAll()
     {
-        if (RegisteredSpells is null)
-        {
-            return;
-        }
-
         foreach (CatalogSlot<Spell?> row in CatalogSequence.Reverse(RegisteredSpells))
         {
             if (row.Entry is not null)

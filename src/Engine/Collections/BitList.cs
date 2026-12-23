@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;

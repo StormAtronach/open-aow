@@ -3,7 +3,7 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.Magic.Abilities;
 
-public class AbilityActivation(CustomNode owner) : EngineObject(owner), IRefCounted
+public class AbilityActivation(CustomNode? owner) : EngineObject(owner), IRefCounted
 {
     private int _references = 1;
 

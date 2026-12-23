@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -9,7 +8,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.Commands;
 
 // status, path, move index
-public partial class MoveTokenEvent(CustomNode owner) : TokenEvent(owner)
+public partial class MoveTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
 
     private MoveStatus _status = MoveStatus.Idle;
@@ -20,7 +19,7 @@ public partial class MoveTokenEvent(CustomNode owner) : TokenEvent(owner)
     // MoveT.PAS:1958
     public override void Dispose()
     {
-        Path?.Dispose();
+        Path.Dispose();
         base.Dispose();
     }
 

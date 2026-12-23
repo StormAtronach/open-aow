@@ -69,7 +69,7 @@ public sealed class MapFieldQueryTests
 
     private sealed class TestCloudResource : MultiHexMapObjectResource
     {
-        public TestCloudResource() : base(null!)
+        public TestCloudResource() : base(null)
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
@@ -189,7 +189,7 @@ public sealed class MapFieldQueryTests
 
     private sealed class TestStructureResource : PlayerStructureResource
     {
-        public TestStructureResource(bool claimed, bool connectRoads) : base(null!)
+        public TestStructureResource(bool claimed, bool connectRoads) : base(null)
         {
             Holder = EngineFixture.Engine;
             Claimed = claimed;
@@ -658,7 +658,7 @@ public sealed class MapFieldQueryTests
         PlayerStructure plainStructure = new(null) { Holder = EngineFixture.Engine };
         plainStructure.SetResource(resource);
 
-        ProductionPlace place = new(null!) { Holder = EngineFixture.Engine };
+        ProductionPlace place = new(null) { Holder = EngineFixture.Engine };
         place.SetResource(resource);
         ProductionControl expectedControl = place.ProductionControl;
 

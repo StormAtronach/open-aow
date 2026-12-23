@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -10,7 +9,7 @@ namespace Aow.Game.Magic.Spells;
 public class Haste : UnitSpell
 {
     // UnitSpells.pas:215
-    public Haste(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Haste)
+    public Haste(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Haste)
     {
         SpellControlTypes = SpellControlTypes.Global | SpellControlTypes.Combat;
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HasteText);

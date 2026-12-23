@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -28,9 +27,11 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
         Troop? source = GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId);
         if (result && SelectedEnchantment() is not null)
         {
-            if (!GetEngine().StrategicMap.GlobalMagicControl.ActiveEnchantments.Contains(GlobalEnchantmentTypes.SpellWard) || SelectedEnchantment().EnchantmentType == GlobalEnchantmentType.SpellWard)
+            // The test above found the enchantment.
+            if (!GetEngine().StrategicMap.GlobalMagicControl.ActiveEnchantments.Contains(GlobalEnchantmentTypes.SpellWard) || SelectedEnchantment()!.EnchantmentType == GlobalEnchantmentType.SpellWard)
             {
-                if (!GetEngine().StrategicMap.Players.GetPlayers(source.Player).MagicControl.GetCheatEnabled())
+                // The base test found the caster.
+                if (!GetEngine().StrategicMap.Players.GetPlayers(source!.Player).MagicControl.GetCheatEnabled())
                 {
                     if (source is Hero hero)
                     {
@@ -73,10 +74,12 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
         if (CanCast(ref reason))
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            Troop? source = strategicMap.UnitControl.FindUnit(CasterSourceId);
+            // CanCast found the caster.
+            Troop source = strategicMap.UnitControl.FindUnit(CasterSourceId)!;
             if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
             {
-                TokenControl eventValueControl = null;
+                // The initialize step below sets it.
+                TokenControl eventValueControl = null!;
                 DisjunctionTokenEvent eventValue = RefCountedInitialization.Run(
                     () => new DisjunctionTokenEvent(null),
                     initialize: built =>
@@ -147,7 +150,8 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
         if (SelectedEnchantment() is not null)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (!strategicMap.Players.GetPlayers(source.Player).MagicControl.GetCheatEnabled())
+            // The caster is in play while its casting dialog is open.
+            if (!strategicMap.Players.GetPlayers(source!.Player).MagicControl.GetCheatEnabled())
             {
                 if (source is Hero hero)
                 {

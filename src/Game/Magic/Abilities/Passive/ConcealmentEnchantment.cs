@@ -7,5 +7,5 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class ConcealmentEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1287
-    public ConcealmentEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.ConcealmentEnchantment) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ConcealmentText);
+    public ConcealmentEnchantment(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.ConcealmentEnchantment) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ConcealmentText);
 }

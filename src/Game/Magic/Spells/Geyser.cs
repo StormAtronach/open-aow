@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -28,7 +27,7 @@ public class Geyser : CombatSpell
     }
 
     // CombatSpells.pas:1522
-    public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
+    public override CombatAction CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana)
     {
         CombatSpellCombatAction action = new(null);
         return RefCountedInitialization.Run(action, initialize: () =>

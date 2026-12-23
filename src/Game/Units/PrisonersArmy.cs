@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Dungeon.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -23,11 +22,11 @@ public sealed class PrisonersArmy : Army
     public override void Dispose()
     {
         base.Dispose();
-        Items?.Dispose();
+        Items.Dispose();
     }
 
     // Dungeon.pas:89
-    public override bool CanAddUnit(Troop? troop)
+    public override bool CanAddUnit(Troop troop)
     {
         bool result = base.CanAddUnit(troop);
         return result && !troop.GetTransporter() && troop.ValidTerrain(1, overlayType: 4);

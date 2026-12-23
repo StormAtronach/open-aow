@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Teleport.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -139,7 +138,7 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
             MapField field = GetEngine().StrategicMap.MapContainer.GetField(Destination.X, Destination.Y, Destination.MapLevel);
             if (armyHexSprite.Army.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()))
             {
-                ArmyHexSprite otherArmy = field.GetArmyHexSprite();
+                ArmyHexSprite? otherArmy = field.GetArmyHexSprite();
                 // CanAddUnits returns 0 (Ok) when the destination accepts the army and non-zero when it rejects.
                 return otherArmy is null || (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player) != (byte)PlayerIdExtensions.ToOriginal(otherArmy.Army.Player) || otherArmy.Army.CanAddUnits(armyHexSprite.Army.Units) == 0;
             }
@@ -151,7 +150,7 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
     // Teleport.pas:208
     public bool CanTeleport(PlayerId? player)
     {
-        ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite();
+        ArmyHexSprite? armyHexSprite = Owner.GetArmyHexSprite();
         // { Original only checks destination X here; X=0 is rejected. }
         return armyHexSprite is not null && player == armyHexSprite.Army.Player && !State.Contains(States.Razed) && Destination.X > 0;
     }
@@ -162,7 +161,8 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
         bool result;
         if (CanTeleport(player))
         {
-            ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite();
+            // CanTeleport has found the army.
+            ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite()!;
             if (CanTeleportArmy(armyHexSprite))
             {
                 armyHexSprite.Army.ResetDestinationPosition();
@@ -223,7 +223,7 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
                 }
 
                 // { Original frees the path only on normal completion. }
-                path?.Dispose();
+                path.Dispose();
             }
             else
             {
@@ -259,7 +259,7 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
 
     public new class Resource : StructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             RazeDefenderBudget = 200;
             Razeable = true;

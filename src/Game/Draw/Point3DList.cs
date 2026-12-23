@@ -47,7 +47,9 @@ public sealed class Point3DList : IDisposable
 
     public int Count => GetCount();
 
-    public Point3D? this[int index] => GetXYZ(index);
+    // A reader passes the index of a point in the list. An index outside the list still reads as null,
+    // and a reader that asks for one asks GetXYZ.
+    public Point3D this[int index] => GetXYZ(index)!;
 
     internal static void ScatterPath(Point3DList list)
     {

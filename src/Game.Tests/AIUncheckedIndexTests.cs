@@ -344,7 +344,7 @@ public sealed class AIUncheckedIndexTests
         }
 
         _ = map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
-        map.TokenManager!.Initialize(map.PlayerCommunicator);
+        map.TokenManager.Initialize(map.PlayerCommunicator);
         map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
         Assert.True(map.AIExecutor.ActivatePlayer(PlayerId.Player1));
         Assert.True(map.AIExecutor.ActivatePlayer(PlayerId.Player2));
@@ -352,8 +352,8 @@ public sealed class AIUncheckedIndexTests
         communication.SetConnectionMode(mode: ConnectionMode.Remote, index: PlayerId.Player1);
         communication.SetConnectionMode(mode: ConnectionMode.Remote, index: PlayerId.Player2);
         communication.Release();
-        Assert.True(map.Players.GetPlayers(PlayerId.Player1)!.GetBusy());
-        Assert.True(map.Players.GetPlayers(PlayerId.Player2)!.GetBusy());
+        Assert.True(map.Players.GetPlayers(PlayerId.Player1).GetBusy());
+        Assert.True(map.Players.GetPlayers(PlayerId.Player2).GetBusy());
         map.AIExecutor.CaptureTokenCycles(5);
 
         map.AIExecutor.Process();
@@ -435,7 +435,7 @@ public sealed class AIUncheckedIndexTests
 
         public int Dialogs => _shown.Count(static message => message == "AI ERROR");
 
-        public TokenControl Tokens => Map.TokenManager!.GetTokenControl(PlayerId.Player1)!;
+        public TokenControl Tokens => Map.TokenManager.GetTokenControl(PlayerId.Player1);
 
         public T Add<T>(T action) where T : AIPlayerAction
         {

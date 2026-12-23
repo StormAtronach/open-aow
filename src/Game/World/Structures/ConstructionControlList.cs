@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -37,5 +36,5 @@ public sealed class ConstructionControlList(CustomNode? owner) : OwningNode(owne
 
     // The caller names the control registered at the id. Another class throws. A missing id returns
     // null, as FindId does.
-    public T FindId<T>(int id) where T : ConstructionControl => (T)FindId(id);
+    public T? FindId<T>(int id) where T : ConstructionControl => (T?)FindId(id);
 }

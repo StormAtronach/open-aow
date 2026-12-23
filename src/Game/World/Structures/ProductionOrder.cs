@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
@@ -17,7 +15,7 @@ public abstract record ProductionOrder
     public override int GetHashCode()
         => throw new NotSupportedException("ProductionOrder does not support identity hashing on the game thread (issue 417).");
 
-    private static readonly Catalog<int, Func<int, int, int, ProductionOrder>?> s_kinds = new("production order");
+    private static readonly Catalog<int, Func<int, int, int, ProductionOrder>> s_kinds = new("production order");
 
     // The production id, parameter and group id the original format stores.
     public abstract (int Kind, int Parameter, int GroupId) ToFields();
@@ -25,7 +23,7 @@ public abstract record ProductionOrder
     // The order the three stored fields name. An id no kind registered reads as UnknownOrder,
     // which writes the three fields back unchanged.
     public static ProductionOrder FromFields(int kind, int parameter, int groupId)
-        => s_kinds.TryGet(kind, out Func<int, int, int, ProductionOrder> create) ? create(kind, parameter, groupId) : new UnknownOrder(kind, parameter, groupId);
+        => s_kinds.TryGet(kind, out Func<int, int, int, ProductionOrder>? create) ? create(kind, parameter, groupId) : new UnknownOrder(kind, parameter, groupId);
 
     // Registers the kind of a production id. A second registration of an id throws.
     internal static void Register(int id, Func<int, int, int, ProductionOrder> create) => s_kinds.Add(id, create);
@@ -120,8 +118,9 @@ public abstract record ProductionOrder
     // Adds Text at City to the logbook of the control's player.
     protected static void Log(ProductionControl control, City city, string text)
     {
-        EventLogbook eventValueControl = null;
-        StrategicMap strategicMap = null;
+        // The initialization below sets it.
+        EventLogbook? eventValueControl = null;
+        StrategicMap? strategicMap = null;
         CityProductionEventLog eventValue = RefCountedInitialization.Run(
             () => new CityProductionEventLog(null, holder: control),
             initialize: built =>
@@ -133,7 +132,7 @@ public abstract record ProductionOrder
                 // The log reads the day and player of its creator engine, so it lands on that engine's map too.
                 eventValueControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
             });
-        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl!.AddEvent(eventValue));
     }
 
     // Charges the settings' costs to the settings' player.

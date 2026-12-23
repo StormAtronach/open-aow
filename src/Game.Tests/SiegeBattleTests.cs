@@ -111,7 +111,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         public Unit NewUnit(Func<Unit, bool> isWanted, Comparison<Unit> preference)
         {
             List<Unit> candidates = [];
-            UnitResourceList resources = Map.GetEngine()!.GamePack.UnitResources;
+            UnitResourceList resources = Map.GetEngine().GamePack.UnitResources;
             for (int i = 0; i < resources.Count; i++)
             {
                 if (resources.GetUnitResource(i) is { } resource)
@@ -362,7 +362,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
         private MapCoordinate? QuietFrom(City city)
         {
-            MapContainer container = Map.MapContainer!;
+            MapContainer container = Map.MapContainer;
             MapCoordinate location = city.MapCoordinate;
             if (container.GetField(location.X, location.Y, location.MapLevel).GetArmyHexSprite() is not null)
             {
@@ -487,7 +487,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
     private static bool HasRangedAttack(Troop unit)
     {
-        foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(unit.GetEngine()!.GamePack.AbilityControl.Abilities, first: 22, last: 169))
+        foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(unit.GetEngine().GamePack.AbilityControl.Abilities, first: 22, last: 169))
         {
             int i = abilityRow.Slot;
             AbilityId ability = AbilityId.FromInt32(i);
@@ -591,7 +591,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         {
             // An enchantment names its unit by id, so the unit is registered first (Unit.PAS:48).
             walker.UnitId = -1;
-            siege.Map.UnitControl!.RegisterUnit(walker);
+            siege.Map.UnitControl.RegisterUnit(walker);
             Assert.True(walker.ExpandAbility(AbilityId.WindWalking));
             Assert.Equal(terrain != TerrainType.Dirt, actual: CityWall.CanCross(walker, terrain: (int)terrain));
         });
@@ -661,7 +661,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         Unit defender = siege.NewUnit(IsMeleeOnly, preference: StrongestFirst);
 
         (bool isCityTaken, int defenderHitPointsLost, CombatResult result, int rounds, string choiceTrace, bool emulationState) = siege.AutoResolve([hero], defender);
-        output.WriteLine($"hero {hero.GetName()} spells {string.Join(",", values: siege.Map.Players.GetPlayers(hero.Player)!.MagicControl.Spells)}, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}, choices {choiceTrace}, emulation {emulationState}");
+        output.WriteLine($"hero {hero.GetName()} spells {string.Join(",", values: siege.Map.Players.GetPlayers(hero.Player).MagicControl.Spells)}, defender {defender.GetName()}: taken {isCityTaken}, lost {defenderHitPointsLost}, result {result}, rounds {rounds}, choices {choiceTrace}, emulation {emulationState}");
 
         Assert.True(emulatesOriginalBugs ? defenderHitPointsLost == 0 : defenderHitPointsLost > 0, userMessage: $"Defender hit points lost {defenderHitPointsLost}, city taken {isCityTaken}.");
     }

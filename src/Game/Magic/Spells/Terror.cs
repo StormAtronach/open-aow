@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -28,7 +27,7 @@ public class Terror : CombatSpell
     }
 
     // CombatSpells.pas:1775
-    public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
+    public override CombatAction CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana)
     {
         TacticalBattleTerrorCombatAction action = new(null);
         return RefCountedInitialization.Run(action, initialize: () =>

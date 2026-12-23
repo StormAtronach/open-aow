@@ -7,7 +7,7 @@ using Aow.Game.Draw.Images;
 namespace Aow.Game.Combat.Actions;
 
 // Mode. SourceId. TargetId
-public class SingleTargetCombatAction(CustomNode owner) : CombatAction(owner)
+public class SingleTargetCombatAction(CustomNode? owner) : CombatAction(owner)
 {
     public SingleTargetModes Mode { get; set; }
     public byte SourceId { get; set; }

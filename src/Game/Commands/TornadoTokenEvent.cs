@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -26,7 +25,9 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
     public new const int ClassId = 135_972;
 
     private int _angle;
-    private Animation _animation;
+    // The first run of Process creates it. The end step tests it. ShowAnimation uses ! because that
+    // run stored the animation.
+    private Animation? _animation = null;
 
     public ArmyId? ArmyId { get; set; }
 
@@ -70,7 +71,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                 AnimationMap = engineStrategicMap,
                 Tag = (engineStrategicMap.ViewWidth & 0xFFFF) | (engineStrategicMap.ViewHeight << 16)
             };
-            _animation.Activate();
+            _animation!.Activate();
         }
         if (value == 80)
         {
@@ -82,7 +83,8 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                 _ = ArmyId.RetrieveArmy(ref army, ref selection);
                 bool exposed = !(mapField.OverlayType == OverlayType.DenseVegetation || mapField.FindNoneTransparentHexSprite(typeof(Structure)) is not null);
                 Troop? troopObject;
-                for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
+                // Validate found the army by this id, and no other event runs until this one ends.
+                for (int i = 0, last = army!.Army.Units.Count - 1; i <= last; i++)
                 {
                     if ((selection & (1 << i)) != 0)
                     {
@@ -141,7 +143,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                         if (visibleForPlayerStrategicMap.SeatedPlayer == source.Player || visibleForPlayerStrategicMap.VisibleForPlayer(Location.X, Location.Y, Location.MapLevel, player: visibleForPlayerStrategicMap.SeatedPlayer))
                         {
                             GamePack engineGamePack = GetEngine().GamePack;
-                            if (engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[1] is not null)
+                            if (engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.GetImageSequence(1) is not null)
                             {
                                 animation = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
                                 animation.SetImageSequence(engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[1]);
@@ -153,7 +155,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                         if (seatedPlayerStrategicMap.SeatedPlayer == source.Player || seatedPlayerStrategicMap.VisibleForPlayer(location.X, location.Y, location.MapLevel, player: seatedPlayerStrategicMap.SeatedPlayer))
                         {
                             GamePack setImageSequenceGamePack = GetEngine().GamePack;
-                            if (setImageSequenceGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[1] is not null)
+                            if (setImageSequenceGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.GetImageSequence(1) is not null)
                             {
                                 animation = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
                                 animation.SetImageSequence(setImageSequenceGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastImages.ImageSequences[1]);
@@ -197,7 +199,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                             });
                         }
 
-                        movedUnits?.Dispose();
+                        movedUnits.Dispose();
                     }
                 }
             }
@@ -220,7 +222,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
             HexGeometry.HexToPixel(Location.X, Location.Y, out int pixelX, out int pixelY);
             pixelX -= pixelXSurface;
             pixelY -= pixelYSurface;
-            _angle = _angle + 20 + (_animation.FrameCounter / 5);
+            _angle = _angle + 20 + (_animation!.FrameCounter / 5);
             PresentationRandom.Seed = strategicMap.InitialRandomSeed;
             for (int i = 0; i <= 200; i++)
             {
@@ -229,7 +231,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                 {
                     int radius = Round((double)((double)2.997 - Math.Log((double)(i * 19 * 0.005) + 1)) * 35) + 7;
                     int height = 200 - i - 16;
-                    int xShift = Round((double)((double)Math.Sin((double)(_animation.FrameCounter * 0.1) + (i * 0.02)) * (200 - i)) * 0.25) + 16;
+                    int xShift = Round((double)((double)Math.Sin((double)(_animation!.FrameCounter * 0.1) + (i * 0.02)) * (200 - i)) * 0.25) + 16;
                     double pi = Math.PI;
                     float angle = (float)((double)((direction + _angle) * pi) / 180);
                     int last = GetEngine().AnimationDetail == 0

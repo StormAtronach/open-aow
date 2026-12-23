@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Game.Magic;
 
 namespace Aow.Game.World.Structures;

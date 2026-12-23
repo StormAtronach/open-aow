@@ -30,7 +30,7 @@ public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<Map
     public int[][] HexNumberOffsets { get; } = [new int[8], new int[8]];
 
     // HSEngine.pas:2925. Before the activation message the level reaches the engine as any node does.
-    public override GameEngine? GetEngine() => Engine ?? base.GetEngine();
+    public override GameEngine GetEngine() => Engine ?? base.GetEngine();
 
     // HSEngine.pas:2913. A level takes its engine and map and passes the attach no further: the
     // container reaches the fields itself.

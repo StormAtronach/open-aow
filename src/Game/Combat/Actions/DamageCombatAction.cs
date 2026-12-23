@@ -11,7 +11,7 @@ namespace Aow.Game.Combat.Actions;
 
 // FDamage. FDamageTypes. FEffects. FDamageTaken. The two damage sets are stored as unaligned
 // packed records (PackedDamageTypes)
-public class DamageCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
+public class DamageCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner)
 {
     // Combat2.pas:774
     public new const int ClassId = 131_761;

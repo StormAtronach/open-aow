@@ -7,5 +7,6 @@ namespace Aow.Engine.Nodes;
 /// </summary>
 public interface IOwned
 {
-    IOwner Owner { get; }
+    /// <summary>Null while the object is detached.</summary>
+    IOwner? Owner { get; }
 }

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -20,6 +19,7 @@ public class MultiMoveTokenEvent : TokenEvent
     // MoveT.PAS:3293
     public override void Dispose()
     {
+        // Null when the constructor failed before it was created.
         Events?.Dispose();
         base.Dispose();
     }

@@ -432,7 +432,7 @@ public sealed class RecoveredConstantCorrectionsTests
         MapLevel level = AttachSingleLevel(map, width: 8, height: 8);
         using IDisposable mapScope = EngineFixture.UseMap(map);
 
-        map.AIGroupManager!.RegisterAIGroupClasses([AIGroupClass.Of<PatrolAIGroup>()]);
+        map.AIGroupManager.RegisterAIGroupClasses([AIGroupClass.Of<PatrolAIGroup>()]);
         PlayerId ownerPlayer = PlayerId.Independent;
         AIGroup group = map.AIGroupManager.CreateGroup(ownerPlayer, relation: 0, behavior: GroupBehavior.Patrol)
             ?? throw new InvalidOperationException("PatrolAIGroup creation returned null.");
@@ -526,11 +526,11 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.Equal(binarySelectionMask, (ushort)(AbilitySelectionTypes.Unit | AbilitySelectionTypes.Editor));
 
         using PackFixture pack = new();
-        using CommandAbility ability = new(null!, holder: EngineFixture.Engine, abilityId: AbilityId.Charm);
+        using CommandAbility ability = new(null, holder: EngineFixture.Engine, abilityId: AbilityId.Charm);
         Assert.Equal((AbilitySelectionTypes)binarySelectionMask, ability.SelectionTypes);
         Assert.False(ability.SelectionTypes.Contains(AbilitySelectionTypes.UseItem));
 
-        using CharmAbility charm = new(null!, holder: EngineFixture.Engine);
+        using CharmAbility charm = new(null, holder: EngineFixture.Engine);
         Assert.Equal((AbilitySelectionTypes)binarySelectionMask, charm.SelectionTypes);
     }
 
@@ -675,7 +675,7 @@ public sealed class RecoveredConstantCorrectionsTests
 
         LocatedUnitList holder = new(new MapCoordinate(2, 3, 0)) { Holder = EngineFixture.Engine };
         Troop caster = new(holder);
-        SpellTokenEvent tokenEvent = new(null!) { Holder = EngineFixture.Engine };
+        SpellTokenEvent tokenEvent = new(null) { Holder = EngineFixture.Engine };
 
         _ = spell.ExecuteTokenEvent(tokenEvent, source: caster, executeCount: 1);
 
@@ -821,8 +821,8 @@ public sealed class RecoveredConstantCorrectionsTests
         Assert.True(firstEffect.Path.Count >= expectedPath.Count);
         for (int index = 0; index < expectedPath.Count; index++)
         {
-            Point3D expectedPoint = expectedPath[index]!;
-            Point3D actualPoint = firstEffect.Path[index]!;
+            Point3D expectedPoint = expectedPath[index];
+            Point3D actualPoint = firstEffect.Path[index];
             Assert.Equal(expectedPoint.X, actualPoint.X);
             Assert.Equal(expectedPoint.Y, actualPoint.Y);
             Assert.Equal(expectedPoint.Z, actualPoint.Z);

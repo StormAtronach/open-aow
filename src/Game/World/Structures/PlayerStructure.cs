@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -75,14 +74,15 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
         pixelYSurface = pixelY - pixelYSurface;
         if (_flagId != 63 && (!GetEngine().StrategicMap.FogEnabled || !Fogged))
         {
+            // The engine holds the map that draws the structure.
             PlayerStructureResource playerStructureResource = Resource;
             if (playerStructureResource.FlagType <= 1)
             {
-                GetEngine().GamePack.FlagControl.ShowFlag(playerStructureResource.FlagX + pixelXSurface, playerStructureResource.FlagY + pixelYSurface, frameOffset: playerStructureResource.Engine.HexSpriteMap.Frame + pixelX, _flagId, lockedSurface);
+                GetEngine().GamePack.FlagControl.ShowFlag(playerStructureResource.FlagX + pixelXSurface, playerStructureResource.FlagY + pixelYSurface, frameOffset: playerStructureResource.Engine.HexSpriteMap!.Frame + pixelX, _flagId, lockedSurface);
             }
             else
             {
-                playerStructureResource.FlagControl.ShowStructureFlag(playerStructureResource.FlagX + pixelXSurface, playerStructureResource.FlagY + pixelYSurface, frameOffset: playerStructureResource.Engine.HexSpriteMap.Frame + pixelX, _flagId, lockedSurface);
+                playerStructureResource.FlagControl.ShowStructureFlag(playerStructureResource.FlagX + pixelXSurface, playerStructureResource.FlagY + pixelYSurface, frameOffset: playerStructureResource.Engine.HexSpriteMap!.Frame + pixelX, _flagId, lockedSurface);
             }
         }
 
@@ -300,10 +300,10 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
     }
 
     // Structur.PAS:2168
-    public override void ArmyPlaced(ArmyHexSprite? placedArmy) => UpdatePlayer();
+    public override void ArmyPlaced(ArmyHexSprite placedArmy) => UpdatePlayer();
 
     // Structur.PAS:2171
-    public override void ArmyChanged(ArmyHexSprite? army) => UpdatePlayer();
+    public override void ArmyChanged(ArmyHexSprite army) => UpdatePlayer();
 
     // Structur.PAS:2022
     public override void BuildingDone()
@@ -351,7 +351,7 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
             case AITargetMode.Attack:
                 if (info.Player != Player && !GetRazed())
                 {
-                    if (Player == PlayerId.Independent || AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0, engine: GetEngine()!))
+                    if (Player == PlayerId.Independent || AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0, engine: GetEngine()))
                     {
                         int defaultAITargetPriority = DefaultAITargetPriority;
                         data.Priority = defaultAITargetPriority;
@@ -542,7 +542,7 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
     }
 
     // Structur.PAS:2124
-    public virtual void FinalizeCombat(Battle? combat)
+    public virtual void FinalizeCombat(Battle combat)
     {
         if (combat.CombatResult is CombatResult.Victory or CombatResult.NoDefenders)
         {
@@ -552,7 +552,7 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
 
     // Structur.PAS:2115
     // Original leaves the result unchanged for a razed structure.
-    public virtual string GetCombatEventText(Battle? combat)
+    public virtual string GetCombatEventText(Battle combat)
     {
         if (!GetRazed())
         {
@@ -611,7 +611,7 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
         {
             if (Resource.TerrainList.Terrain[walk.HexNumber].Value is not null && walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
-                ArmyHexSprite army = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
+                ArmyHexSprite? army = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
                 if (army is not null)
                 {
                     if (player != -1)
@@ -673,7 +673,7 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
             if (_victoryLocations[i])
             {
                 StrategicMap strategicMap = GetEngine().StrategicMap;
-                if (strategicMap.Players.GetPlayers(i) is not null)
+                if (strategicMap.Players.FindPlayer(i) is not null)
                 {
                     strategicMap.Players.GetPlayers(i).RegisterVictoryLocation(this);
                 }
@@ -690,7 +690,7 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
     {
         for (int i = 1, last = _victoryLocations.Count - 1; i <= last; i++)
         {
-            if (_victoryLocations[i] && GetEngine().StrategicMap.Players.GetPlayers(i) is not null)
+            if (_victoryLocations[i] && GetEngine().StrategicMap.Players.FindPlayer(i) is not null)
             {
                 GetEngine().StrategicMap.Players.GetPlayers(i).UnregisterVictoryLocation(this);
             }

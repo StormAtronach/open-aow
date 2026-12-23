@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using Aow.Rtl;
 
@@ -8,8 +7,9 @@ public struct SortStringsContext
 {
     public DelphiStringCollection Strings { get; set; }
     public Func<string, string, object?, object?, int> Compare { get; set; }
-    public Action<DelphiList<DelphiStringCollection>, int, int> ExchangeProc { get; set; }
-    public DelphiList<DelphiStringCollection> ExchangeData { get; set; }
+    // The lists that move with the sorted one, and the step that moves them. Null when the sort has none.
+    public Action<DelphiList<DelphiStringCollection>, int, int>? ExchangeProc { get; set; }
+    public DelphiList<DelphiStringCollection>? ExchangeData { get; set; }
 
     internal static void QuickSortStrings(ref SortStringsContext context, int L, int R)
     {
@@ -50,7 +50,8 @@ public struct SortStringsContext
                 if (i <= j)
                 {
                     context.Strings.Exchange(i, second: j);
-                    context.ExchangeProc?.Invoke(context.ExchangeData, i, j);
+                    // SortStrings sets the data with the procedure.
+                    context.ExchangeProc?.Invoke(context.ExchangeData!, i, j);
 
                     i += 1;
                     j -= 1;

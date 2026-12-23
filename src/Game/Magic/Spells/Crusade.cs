@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalSpells.pas.
 
 using Aow.Engine.Nodes;
@@ -67,7 +66,7 @@ public class Crusade : Spell
 
                 if (!PlaceParty(source, party))
                 {
-                    party?.Dispose();
+                    party.Dispose();
                 }
             }
             else
@@ -89,7 +88,7 @@ public class Crusade : Spell
 
                     if (!PlaceParty(source, party))
                     {
-                        party?.Dispose();
+                        party.Dispose();
                     }
                 }
 
@@ -113,7 +112,7 @@ public class Crusade : Spell
 
                 if (!PlaceParty(source, party))
                 {
-                    party?.Dispose();
+                    party.Dispose();
                 }
             }
 
@@ -131,7 +130,8 @@ public class Crusade : Spell
         _ = base.Activate(source);
         if (CanActivate(source, messageText: ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             SpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new SpellTokenEvent(null),
                 initialize: built =>

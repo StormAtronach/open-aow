@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from BloodShrine.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -12,14 +11,14 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Structures;
 
-public class BloodShrine(CustomNode owner) : Structure(owner)
+public class BloodShrine(CustomNode? owner) : Structure(owner)
 {
 
     // BloodShrine.pas:65
     public new const int ClassId = 131_376;
 
     // BloodShrine.pas:103
-    public override void ArmyPlaced(ArmyHexSprite? placedArmy)
+    public override void ArmyPlaced(ArmyHexSprite placedArmy)
     {
         base.ArmyPlaced(placedArmy);
         ExecuteBloodlust(placedArmy);
@@ -31,11 +30,12 @@ public class BloodShrine(CustomNode owner) : Structure(owner)
         HexGeometry.HexToPixel(StoredHexX, StoredHexY, out int pixelX, out int pixelY);
         pixelX -= pixelXSurface;
         pixelY -= pixelYSurface;
-        _ = base.Resource.ImageSequenceList.Show(20, pixelX, pixelY, frame: animation.FrameCounter, lockedSurface);
+        // The image file of the shrine holds sequences.
+        _ = base.Resource.ImageSequenceList!.Show(20, pixelX, pixelY, frame: animation.FrameCounter, lockedSurface);
     }
 
     // BloodShrine.pas:77
-    public void ExecuteBloodlust(ArmyHexSprite? armyHexSprite)
+    public void ExecuteBloodlust(ArmyHexSprite armyHexSprite)
     {
         for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
         {
@@ -77,7 +77,7 @@ public class BloodShrine(CustomNode owner) : Structure(owner)
 
     public new class Resource : StructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = true;
             ConnectRoads = false;

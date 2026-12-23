@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Cave.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -21,7 +20,7 @@ namespace Aow.Game.World.Structures;
 
 // { ot=1 }
 // Entrance
-public partial class Cave(CustomNode owner) : Structure(owner)
+public partial class Cave(CustomNode? owner) : Structure(owner)
 {
 
     // Cave.pas:160
@@ -38,7 +37,7 @@ public partial class Cave(CustomNode owner) : Structure(owner)
         {
             if (!EditMode)
             {
-                Cave partner;
+                Cave? partner;
                 if (oldEntrance == CaveEntrance.Up)
                 {
                     partner = GetEngine().StrategicMap.MapContainer.GetField(StoredHexX, StoredHexY, Owner.HexLevel - 1).FindOwnedChild<Cave>(ClassId);
@@ -89,10 +88,10 @@ public partial class Cave(CustomNode owner) : Structure(owner)
                 CaveEntrance.Idle or _ => null,
             };
 
-            // { Original dereferences the destination even for an idle entrance. }
+            // { Original dereferences the destination even for an idle entrance. } A cave on the map is never idle.
             // Issue 548 (docs/specs/deviations.md section 45): a destination with no terrain is not a candidate.
             // ExecuteExternalMove treats a cost of -1 as the source points, so the call is skipped instead.
-            if (field.TerrainNumber >= 0)
+            if (field!.TerrainNumber >= 0)
             {
                 ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: field, movePoints: ((MoveControl)info.Sender).MovePointTable.AtOffset(1 + (16 * field.TerrainNumber) + field.OverlayType.ToOriginal()));
             }
@@ -138,7 +137,7 @@ public partial class Cave(CustomNode owner) : Structure(owner)
             {
                 if (Entrance == CaveEntrance.Down)
                 {
-                    Cave up = mapContainer.GetField(hexX, hexY, hexLevel + 1).FindOwnedChild<Cave>(ClassId);
+                    Cave? up = mapContainer.GetField(hexX, hexY, hexLevel + 1).FindOwnedChild<Cave>(ClassId);
                     if (up is null)
                     {
                         up = base.Resource.CreateResourceUser<Cave>();
@@ -162,7 +161,7 @@ public partial class Cave(CustomNode owner) : Structure(owner)
                 }
                 else
                 {
-                    Cave down = mapContainer.GetField(hexX, hexY, hexLevel - 1).FindOwnedChild<Cave>(ClassId);
+                    Cave? down = mapContainer.GetField(hexX, hexY, hexLevel - 1).FindOwnedChild<Cave>(ClassId);
                     if (down is null)
                     {
                         down = base.Resource.CreateResourceUser<Cave>();
@@ -196,7 +195,7 @@ public partial class Cave(CustomNode owner) : Structure(owner)
     public override LibraryImage? GetTopBorderImage()
     {
         return Entrance == CaveEntrance.Up
-            ? base.Resource.ImageSequenceList is not null && base.Resource.ImageSequenceList.ImageSequences[33] is not null
+            ? base.Resource.ImageSequenceList is not null && base.Resource.ImageSequenceList.GetImageSequence(33) is not null
                 ? base.Resource.ImageSequenceList.ImageSequences[33].GetPreviewImage()
                 : null
             : base.GetTopBorderImage();
@@ -206,7 +205,7 @@ public partial class Cave(CustomNode owner) : Structure(owner)
     public override LibraryImage? GetMiddleBorderImage()
     {
         return Entrance == CaveEntrance.Up
-            ? base.Resource.ImageSequenceList is not null && base.Resource.ImageSequenceList.ImageSequences[34] is not null
+            ? base.Resource.ImageSequenceList is not null && base.Resource.ImageSequenceList.GetImageSequence(34) is not null
                 ? base.Resource.ImageSequenceList.ImageSequences[34].GetPreviewImage()
                 : null
             : base.GetMiddleBorderImage();
@@ -216,14 +215,14 @@ public partial class Cave(CustomNode owner) : Structure(owner)
     public override LibraryImage? GetBottomBorderImage()
     {
         return Entrance == CaveEntrance.Up
-            ? base.Resource.ImageSequenceList is not null && base.Resource.ImageSequenceList.ImageSequences[35] is not null
+            ? base.Resource.ImageSequenceList is not null && base.Resource.ImageSequenceList.GetImageSequence(35) is not null
                 ? base.Resource.ImageSequenceList.ImageSequences[35].GetPreviewImage()
                 : null
             : base.GetBottomBorderImage();
     }
 
     // Cave.pas:412
-    public override void ArmyPlaced(ArmyHexSprite? placedArmy)
+    public override void ArmyPlaced(ArmyHexSprite placedArmy)
     {
         base.ArmyPlaced(placedArmy);
         ArmyHexSprite? armyHexSprite = placedArmy;
@@ -281,14 +280,14 @@ public partial class Cave(CustomNode owner) : Structure(owner)
     // Cave.pas:317
     public bool CanEnter(PlayerId? player)
     {
-        ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite();
+        ArmyHexSprite? armyHexSprite = Owner.GetArmyHexSprite();
         return armyHexSprite is not null && player == armyHexSprite.Army.Player && CanEnterSelection(armyHexSprite.Army.Units) != 0;
     }
 
     // Cave.pas:325
     public bool Enter()
     {
-        ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite();
+        ArmyHexSprite? armyHexSprite = Owner.GetArmyHexSprite();
         bool result;
         if (armyHexSprite is not null && CanEnter(armyHexSprite.Army.Player))
         {
@@ -372,7 +371,7 @@ public partial class Cave(CustomNode owner) : Structure(owner)
             }
 
             // { Original frees the path only on normal completion. }
-            path?.Dispose();
+            path.Dispose();
         }
         else
         {
@@ -387,7 +386,8 @@ public partial class Cave(CustomNode owner) : Structure(owner)
     {
         if (CanEnter(player))
         {
-            ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite();
+            // CanEnter has found the army.
+            ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite()!;
             if (CanEnterSelection(armyHexSprite.Army.Units) != armyHexSprite.Army.ValidateSelection(255))
             {
                 EnterCaveEventLog log = RefCountedInitialization.Run(
@@ -420,7 +420,7 @@ public partial class Cave(CustomNode owner) : Structure(owner)
 
     public new class Resource : StructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = false;
             ConnectRoads = true;

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Tower.pas.
 using Aow.Engine.Nodes;
 
@@ -9,7 +8,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Structures;
 
-public class TowerConstructionControl(CustomNode owner) : StructureConstructionControl(owner)
+public class TowerConstructionControl(CustomNode? owner) : StructureConstructionControl(owner)
 {
 
     // Tower.pas:139
@@ -42,7 +41,7 @@ public class TowerConstructionControl(CustomNode owner) : StructureConstructionC
     }
 
     // Tower.pas:133
-    public override StructureResource StructureResource(Troop troop) => GetEngine().GamePack.MapObjectResourceList.FindChild<StructureResource>(Tower.Resource.ClassId);
+    public override StructureResource? StructureResource(Troop troop) => GetEngine().GamePack.MapObjectResourceList.FindChild<StructureResource>(Tower.Resource.ClassId);
 
     // Tower.pas:130
     public override int Id() => 3;

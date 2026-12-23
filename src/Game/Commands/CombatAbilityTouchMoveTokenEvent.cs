@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatTE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -22,7 +21,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
     // CombatTE.pas:624
     public new const int ClassId = 2_236_418;
 
-    private BattleEffectSprite _effect;
+    private BattleEffectSprite? _effect;
 
     public AbilityId? AbilityId { get; set; } = default(AbilityId);
 
@@ -52,7 +51,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
         {
             int i;
             int x = default;
-            TacticalBattleUnitHexSprite hexSprite;
+            TacticalBattleUnitHexSprite? hexSprite;
             switch (Step)
             {
                 case TokenStep.Start:
@@ -104,7 +103,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                 hexSprite = engineCombatMap.MapContainer.MapLevels[0].GetField(path2.Location.X, path.Location.Y).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
                                 PreviousUnit = hexSprite?.Unit;
 
-                                if (PreviousUnit is not null && AbilityId != Magic.Abilities.AbilityId.WallCrushing)
+                                if (PreviousUnitOrNull is not null && AbilityId != Magic.Abilities.AbilityId.WallCrushing)
                                 {
                                     PreviousUnit.UnitHexSprite.SetDirection((Unit.UnitHexSprite.Direction + 3).TruncateToByte());
                                     if (PreviousUnit.UnitHexSprite.Direction > 6)
@@ -166,7 +165,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                     try
                     {
                         Point3D point;
-                        if (PreviousUnit is not null)
+                        if (PreviousUnitOrNull is not null)
                         {
                             if (Unit.UnitHexSprite.ActionDone)
                             {
@@ -193,7 +192,8 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                     case Magic.Abilities.AbilityId.Values.WallCrushing:
                                         Step = TokenStep.End;
                                         RandSeed = GetEngine().StrategicMap.Random(16777215);
-                                        int defense = _wall.GetDefense();
+                                        // This ability is not the self destruction, so the test above found the wall.
+                                        int defense = _wall!.GetDefense();
                                         int executeDamageRole = AbilityRules.ExecuteDamageRole(TacticalTables.TacticalBattleDamage[0], attackDefense: TacticalTables.TacticalBattleAttack[0] - defense);
                                         _wall.SetHitPoints(_wall.HitPoints - executeDamageRole);
                                         Unit.UnitHexSprite.SetAction(TacticalBattleUnitHexSprite.SpriteAction.StepBack);
@@ -302,7 +302,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                 {
                                     // GetAbility asserts on a negative id. The touch switch did nothing for one, so a negative id stays off that lookup.
                                     touchAction = AbilityId is { } abilityId && abilityId.Value >= 0
-                                        ? GetEngine().GamePack.AbilityControl[abilityId]?.CreateTouchMoveCombatAction(Unit, target: PreviousUnit)
+                                        ? GetEngine().GamePack.AbilityControl.FindAbility(abilityId)?.CreateTouchMoveCombatAction(Unit, target: PreviousUnit)
                                         : null;
                                     if (touchAction is not null)
                                     {
@@ -321,7 +321,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                                 Unit.UnitHexSprite.OffsetX = 0;
                                                 Unit.UnitHexSprite.OffsetY = 0;
                                                 GetEngine().CombatMap.UnitSelection.RemoveMoveObject(PreviousUnit.UnitHexSprite);
-                                                PreviousUnit.UnitHexSprite?.Dispose();
+                                                PreviousUnit.UnitHexSpriteOrNull?.Dispose();
                                                 PreviousUnit.UnitHexSprite = null;
                                                 result = MoveStatus.Done;
                                             }
@@ -335,7 +335,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                 }
                                 else
                                 {
-                                    if (!_successful && PreviousUnit is not null && PreviousUnit.GetEnabled() && !PreviousUnit.GetLocked() && CombatObject.MeleeDamageTypes(PreviousUnit) != DamageTypes.None && PreviousUnit.Side != Unit.Side)
+                                    if (!_successful && PreviousUnitOrNull is not null && PreviousUnit.GetEnabled() && !PreviousUnit.GetLocked() && CombatObject.MeleeDamageTypes(PreviousUnit) != DamageTypes.None && PreviousUnit.Side != Unit.Side)
                                     {
                                         RandSeed = GetEngine().StrategicMap.Random(16777215);
                                         strikeReleased = false;
@@ -411,12 +411,12 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                             HexGeometry.HexToPixel(Unit.UnitHexSprite.HexX, hexY, out i, out x);
                             if ((Strike.DamageTypes & ~Strike.Effects) != DamageTypes.None)
                             {
-                                CombatEvents.MakeDamageEffectHexSpriteList(i + Unit.UnitHexSprite.OffsetX, x + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.DamageTypes & ~Strike.Effects, resisted: false, engine: GetEngine()!);
+                                CombatEvents.MakeDamageEffectHexSpriteList(i + Unit.UnitHexSprite.OffsetX, x + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.DamageTypes & ~Strike.Effects, resisted: false, engine: GetEngine());
                             }
 
                             if (Strike.Effects != DamageTypes.None)
                             {
-                                CombatEvents.MakeDamageEffectHexSpriteList(i + Unit.UnitHexSprite.OffsetX, x + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.Effects, resisted: true, engine: GetEngine()!);
+                                CombatEvents.MakeDamageEffectHexSpriteList(i + Unit.UnitHexSprite.OffsetX, x + Unit.UnitHexSprite.OffsetY, damageTypes: Strike.Effects, resisted: true, engine: GetEngine());
                             }
 
                             Step = TokenStep.ExecuteEndStrike;
@@ -523,7 +523,7 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
         {
             RunStep(failureEnd, done: ref strikeReleased, body: () =>
             {
-                StrikeCombatAction? held = Strike;
+                StrikeCombatAction? held = StrikeOrNull;
                 Strike = null;
                 if (held is not null)
                 {

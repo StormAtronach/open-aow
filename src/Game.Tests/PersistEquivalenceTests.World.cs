@@ -31,11 +31,11 @@ public sealed partial class PersistEquivalenceTests
     public void AProductionItemStoresItsCaseOnBothPaths(int kind, int parameter, int groupId)
     {
         ProductionOrder order = ProductionOrder.FromFields(kind, parameter, groupId);
-        ProductionItem item = new(null!) { Holder = EngineFixture.Engine, Order = order };
+        ProductionItem item = new(null) { Holder = EngineFixture.Engine, Order = order };
         JsonObject document = DocumentBackend.Write(TreeWriter.Write(item, Factory), classValue: s_schema.Get("ProductionItem"), s_schema, engine: "game");
         _ = Assert.IsType<JsonString>(document["$case"]);
         Check("ProductionItem", item);
-        using ProductionItem loaded = new(null!) { Holder = EngineFixture.Engine };
+        using ProductionItem loaded = new(null) { Holder = EngineFixture.Engine };
         TreeReader.Read(DocumentBackend.Read(document, classValue: s_schema.Get("ProductionItem"), s_schema, engine: "game"), objectValue: loaded, Factory);
         Assert.Equal(order, loaded.Order);
     }
@@ -48,8 +48,8 @@ public sealed partial class PersistEquivalenceTests
         SchemaClass classValue = s_schema.Get("ProductionItem");
         byte[] image = PilotImage.Encode(new JsonObject().Add("$case", new JsonString("Unknown")).Add("Kind", new JsonInteger(99))
             .Add("Parameter", new JsonInteger(6)).Add("GroupId", new JsonInteger(3)), className: "ProductionItem");
-        using ProductionItem viaReadWrite = new(null!) { Holder = EngineFixture.Engine };
-        using ProductionItem viaPersist = new(null!) { Holder = EngineFixture.Engine };
+        using ProductionItem viaReadWrite = new(null) { Holder = EngineFixture.Engine };
+        using ProductionItem viaPersist = new(null) { Holder = EngineFixture.Engine };
         Load(viaReadWrite, image);
         TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: viaPersist, Factory);
         Assert.Equal(viaReadWrite.Order, viaPersist.Order);
@@ -59,9 +59,9 @@ public sealed partial class PersistEquivalenceTests
     [Fact]
     public void AProductionQueueWithItemsMatchesTheConverter()
     {
-        ProductionQueue queue = new(null!) { Holder = EngineFixture.Engine };
-        new ProductionItem(null!) { Holder = EngineFixture.Engine, Order = ProductionOrder.FromFields(1, parameter: 4, groupId: 2) }.SetOwner(queue);
-        new ProductionItem(null!) { Holder = EngineFixture.Engine, Order = ProductionOrder.FromFields(12, parameter: 0, groupId: 0) }.SetOwner(queue);
+        ProductionQueue queue = new(null) { Holder = EngineFixture.Engine };
+        new ProductionItem(null) { Holder = EngineFixture.Engine, Order = ProductionOrder.FromFields(1, parameter: 4, groupId: 2) }.SetOwner(queue);
+        new ProductionItem(null) { Holder = EngineFixture.Engine, Order = ProductionOrder.FromFields(12, parameter: 0, groupId: 0) }.SetOwner(queue);
         Check("ProductionQueue", queue);
     }
 

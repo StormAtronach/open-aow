@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -17,7 +16,7 @@ public class FireMasteryEnchantment : GlobalEnchantment, ITurnCycle
     public new const int ClassId = 135_969;
 
     // GlobalEnchantmentSpells.pas:1639
-    public FireMasteryEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public FireMasteryEnchantment(CustomNode? owner, EngineObject holder) : base(owner)
     {
         Holder = holder;
         Name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FireMasteryText);
@@ -118,7 +117,7 @@ public class FireMasteryEnchantment : GlobalEnchantment, ITurnCycle
                     {
                         if (GetEngine().StrategicMap.Random(10_000) < chance * factor)
                         {
-                            Fire fire = GetEngine().GamePack.FireControl.PlaceFire(x, y, l, fireType: FireType.Large);
+                            Fire? fire = GetEngine().GamePack.FireControl.PlaceFire(x, y, l, fireType: FireType.Large);
                             if (fire is not null)
                             {
                                 if (explosions)

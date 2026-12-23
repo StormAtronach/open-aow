@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Dungeon.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -22,7 +21,7 @@ namespace Aow.Game.World.Structures;
 // Prisoners, PrisonersMode
 public partial class Dungeon : ExplorationSite
 {
-    public Dungeon(CustomNode owner) : base(owner)
+    public Dungeon(CustomNode? owner) : base(owner)
     {
         _prisonersMode = DungeonPrisonersMode.Normal;
         Prisoners = new PrisonersArmy(null) { Holder = CreationHolder() };
@@ -39,7 +38,7 @@ public partial class Dungeon : ExplorationSite
     public override void Dispose()
     {
         base.Dispose();
-        Prisoners?.Dispose();
+        Prisoners.Dispose();
     }
 
     // Dungeon.pas:114
@@ -109,7 +108,8 @@ public partial class Dungeon : ExplorationSite
     {
         if (combatResult is CombatResult.Victory or CombatResult.NoDefenders)
         {
-            ArmyHexSprite army = Owner.GetArmyHexSprite();
+            // The army that searched the site stands on it.
+            ArmyHexSprite army = Owner.GetArmyHexSprite()!;
             PrisonersJoinEventLog log = RefCountedInitialization.Run(
                 () => new PrisonersJoinEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -247,7 +247,7 @@ public partial class Dungeon : ExplorationSite
     private static readonly string s_prisonersLiberatedFormat = "%s prisoners liberated";
 
     // PrisonerCollections
-    public new class Resource(CustomNode owner) : ExplorationSiteResource(owner)
+    public new class Resource(CustomNode? owner) : ExplorationSiteResource(owner)
     {
 
         // Dungeon.pas:280
@@ -258,7 +258,7 @@ public partial class Dungeon : ExplorationSite
         // Dungeon.pas:271
         public override void Dispose()
         {
-            PrisonerCollections?.Dispose();
+            PrisonerCollections.Dispose();
             base.Dispose();
         }
 

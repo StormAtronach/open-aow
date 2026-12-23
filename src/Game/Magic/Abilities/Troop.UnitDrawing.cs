@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
@@ -114,7 +113,7 @@ public partial class Troop
         if (info.Overlays.Contains(UnitOverlayModes.HitPoints))
         {
             int hitPointsToHitPercent = HitChance.HitPointsToHitPercent(hits: GetHits(), hitPoints: GetHitPoints()).TruncateToByte();
-            HitChance.ShowHitPercent(X, Y, surface: lockedSurface, percent: hitPointsToHitPercent, engine: GetEngine()!);
+            HitChance.ShowHitPercent(X, Y, surface: lockedSurface, percent: hitPointsToHitPercent, engine: GetEngine());
         }
 
         if (info.Overlays.Contains(UnitOverlayModes.Combat))

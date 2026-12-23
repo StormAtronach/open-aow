@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 
@@ -39,10 +38,11 @@ public class TownGate : CityTargetSpell
         int x = coordinate84.X;
         int y = coordinate84.Y;
         int l = coordinate84.MapLevel;
-        _ = townGateEvent.ArmyId.RetrieveArmy(ref army, ref selection);
+        // The validation of the event found the army by this id.
+        _ = townGateEvent.ArmyId!.RetrieveArmy(ref army, ref selection);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         MapField field = strategicMap.MapContainer.GetFieldMapCoordinate(townGateEvent.TeleportLocation);
-        army.Army.ResetDestinationPosition();
+        army!.Army.ResetDestinationPosition();
         if (strategicMap.SelectedArmy.ArmyHexSprite == army)
         {
             strategicMap.SelectedArmy.Select(army);
@@ -74,7 +74,7 @@ public class TownGate : CityTargetSpell
         if (showSource)
         {
             GamePack gamePack = GetEngine().GamePack;
-            if (gamePack.SpellControl[SpellId].CastImages.ImageSequences[0] is not null)
+            if (gamePack.SpellControl[SpellId].CastImages.GetImageSequence(0) is not null)
             {
                 a = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
                 a.SetImageSequence(gamePack.SpellControl[SpellId].CastImages.ImageSequences[0]);
@@ -85,7 +85,7 @@ public class TownGate : CityTargetSpell
         if (showTarget)
         {
             GamePack engineGamePack = GetEngine().GamePack;
-            if (engineGamePack.SpellControl[SpellId].CastImages.ImageSequences[0] is not null)
+            if (engineGamePack.SpellControl[SpellId].CastImages.GetImageSequence(0) is not null)
             {
                 a = new ImageSequenceAnimation(null) { Holder = CreationHolder() };
                 a.SetImageSequence(engineGamePack.SpellControl[SpellId].CastImages.ImageSequences[0]);
@@ -144,7 +144,8 @@ public class TownGate : CityTargetSpell
                 return false;
             }
 
-            ArmyHexSprite? army = armyOwner.GetArmyHexSprite();
+            // The army of a unit that casts on the map has its sprite there.
+            ArmyHexSprite army = armyOwner.GetArmyHexSprite()!;
             StrategicMap strategicMap = GetEngine().StrategicMap;
             int selection = army.Army.Player == strategicMap.SeatedPlayer && strategicMap.SelectedArmy.ArmyHexSprite == army
                 ? strategicMap.SelectedArmy.Selection
@@ -186,7 +187,7 @@ public class TownGate : CityTargetSpell
     }
 
     // CitySpells.pas:432
-    public bool ValidTeleportLocation(ArmyHexSprite? army, int selection, int X, int Y, int L)
+    public bool ValidTeleportLocation(ArmyHexSprite army, int selection, int X, int Y, int L)
     {
         MapField field = GetEngine().StrategicMap.MapContainer.GetField(X, Y, L);
         bool result = field.GetPlayer() is null || field.GetPlayer() == army.Army.Player;

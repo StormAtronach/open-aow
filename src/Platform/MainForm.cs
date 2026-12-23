@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Formats;
 using Aow.Game;
 using Aow.Game.Audio;
@@ -59,7 +58,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         VideoDialog.DesktopSize = () => host.DesktopSize;
         VideoDialog.FullscreenSizes = () => host.FullscreenSizes;
         Startup.InitializeAll();
-        UIContext ui = null;
+        // The engine takes the input before the context exists, and the input reads the context at each choice.
+        UIContext? ui = null;
         GameEngine engine = Startup.CreateEngine(new Game.UI.LocalPlayerInput(() => ui));
         SdlSoundSystem.Install(mute, audioOutput);
         LayoutSession layouts = new();
@@ -219,7 +219,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
 
     private void FormShow(string argument)
     {
-        AudioHost.SongPlayer.SetSongChangeHandler(_ => UI.SoundDialog.SongChange());
+        // The startup has installed the sound host.
+        AudioHost.SongPlayer!.SetSongChangeHandler(_ => UI.SoundDialog.SongChange());
         UI.Engine.OutputDebugString($"ParamStr: {argument}");
         if (argument.Length != 0 && RtlHost.Files.FileExists(argument) && IsSaveName(argument))
         {
@@ -280,12 +281,13 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         Display.StartUpdateFrameLoop();
     }
 
-    public void DisplayUpdateFrame(object sender, DisplayController displayController, int surfaceType)
+    public void DisplayUpdateFrame(object sender, DisplayController? displayController, int surfaceType)
     {
         RtlHost.Clock.WaitMilliseconds(UI.Engine.Registry.GetDebugMode() ? 1 : 0);
         switch (GameHost.DeferredSetupAction)
         {
-            case 1: GameHost.DeferredSetupAction = 0; _ = UI.ScenarioSetup.SetupControl.PlayerSetupDone(); break;
+            // The setup screen asks for this action, and it has its control while it is open.
+            case 1: GameHost.DeferredSetupAction = 0; _ = UI.ScenarioSetup.SetupControl!.PlayerSetupDone(); break;
             case 2: GameHost.DeferredSetupAction = 0; FileDialogWindow.OpenSelectedGame(UI.FileDialogWindow); break;
             default:
                 break;
@@ -298,7 +300,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         AudioPlayback.ProcessSound();
         try
         {
-            UI.Engine.StrategicMap?.NewFrame();
+            UI.Engine.StrategicMapOrNull?.NewFrame();
         }
         catch (Exception error)
         {
@@ -311,7 +313,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             int x = -1, y = -1;
             Display.GetMousePosition(ref x, ref y);
             Rect rectangle = GetCursorRectangle(x, y);
-            StrategicMap strategicMap = UI.Engine.StrategicMap;
+            StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
             FCursorChanged |= (strategicMap is not null && strategicMap.Mouse.CursorVisible) ||
                 FLastCursorRectangle.Left != rectangle.Left || FLastCursorRectangle.Top != rectangle.Top ||
                 FLastCursorRectangle.Right != rectangle.Right || FLastCursorRectangle.Bottom != rectangle.Bottom;
@@ -344,7 +346,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             FLastCursorRectangle = rectangle;
             UI.DebugWindow.ShowFrameRate(Display.CurrentFrameRate);
         }
-        StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
+        StrategicMap? engineStrategicMap = UI.Engine.StrategicMapOrNull;
         if (engineStrategicMap is not null && engineStrategicMap.ExitPending)
         {
             UI.General.ReturnToTitle();
@@ -353,7 +355,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         UI.VideoDialog.ApplyMode();
     }
 
-    private int CursorIndex => FCursor == 9999 && UI.Engine.StrategicMap is not null ? UI.Engine.StrategicMap.Mouse.Cursor : FCursor;
+    private int CursorIndex => FCursor == 9999 && UI.Engine.StrategicMapOrNull is not null ? UI.Engine.StrategicMap.Mouse.Cursor : FCursor;
 
     public Rect GetCursorRectangle(int x, int y)
     {
@@ -378,7 +380,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             _ = _cursorBounds.Union(right: bounds, result: out _cursorBounds);
         }
         _cursorBounds = default;
-        if (UI.Engine.StrategicMap is not null)
+        if (UI.Engine.StrategicMapOrNull is not null)
         {
             Include(FCursorImage, -15, -20);
             if (CursorIndex != 1)
@@ -444,7 +446,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             UI.MapWindow.MapViewer.SceneX -= 16;
             UI.ScannerWindow.Scanner.SetTLeft((UI.MapWindow.MapViewer.SceneX / 32) - 6);
         }
-        if (x >= Display.ActiveDisplayController.GetSurface(0).Width - 1)
+        // DisplayUpdateFrame scrolls for a frame of the active controller, which has a front surface.
+        if (x >= Display.ActiveDisplayController!.GetSurface(0)!.Width - 1)
         {
             UI.MapWindow.MapViewer.SceneX += 16;
             UI.ScannerWindow.Scanner.SetTLeft((UI.MapWindow.MapViewer.SceneX / 32) - 6);
@@ -454,7 +457,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             UI.MapWindow.MapViewer.SceneY -= 16;
             UI.ScannerWindow.Scanner.SetTTop((UI.MapWindow.MapViewer.SceneY / 32) - 6);
         }
-        if (y >= Display.ActiveDisplayController.GetSurface(0).Height - 1)
+        if (y >= Display.ActiveDisplayController!.GetSurface(0)!.Height - 1)
         {
             UI.MapWindow.MapViewer.SceneY += 16;
             UI.ScannerWindow.Scanner.SetTTop((UI.MapWindow.MapViewer.SceneY / 32) - 6);
@@ -476,7 +479,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
         finally
         {
-            if (UI.Engine.StrategicMap?.Mouse is GameMapMouse mouse)
+            if (UI.Engine.StrategicMapOrNull?.Mouse is GameMapMouse mouse)
             {
                 mouse.ResetRectangleSelection();
             }
@@ -501,7 +504,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             return;
         }
         UI.General.Manager.CheckKeyDown(ref key, shift);
-        if (key == 112 && UI.Engine.StrategicMap is not null && UI.Engine.StrategicMap.GameType == GameType.Tutorial)
+        if (key == 112 && UI.Engine.StrategicMapOrNull is not null && UI.Engine.StrategicMap.GameType == GameType.Tutorial)
         {
             TutorialWindow.ShowTutorialMessage(UI.TutorialWindow);
         }
@@ -573,8 +576,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
 
         _disposed = true;
-        Display?.Dispose();
-        WinDisplayController?.Dispose();
+        Display.Dispose();
+        WinDisplayController.Dispose();
         AudioPlayback.ReleaseSoundSystem();
         if (_created)
         {

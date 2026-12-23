@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 
@@ -21,9 +20,9 @@ public class PossessedAbility : PossessAbility
     }
 
     // AoWAb.PAS:2597
-    public override bool Expand(AbilityOwner? owner)
+    public override bool Expand(AbilityOwner owner)
     {
-        PossessedAbilityData data = GetData(owner);
+        PossessedAbilityData? data = GetData(owner);
         if (data is null)
         {
             data = new PossessedAbilityData(null) { Holder = CreationHolder() };
@@ -36,9 +35,9 @@ public class PossessedAbility : PossessAbility
     }
 
     // AoWAb.PAS:2612
-    public override bool Remove(AbilityOwner? owner)
+    public override bool Remove(AbilityOwner owner)
     {
-        PossessedAbilityData data = GetData(owner);
+        PossessedAbilityData? data = GetData(owner);
         if (data is not null)
         {
             SetAbility(owner, index: AbilityId, value: 0);
@@ -60,7 +59,7 @@ public class PossessedAbility : PossessAbility
             combatUnit.SetStatus(combatUnit.Status & ~CombatObjectStatuses.Destroyed);
             Unit newUnit = new(null) { Holder = CreationHolder() };
             newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(152));
-            PossessedAbilityData data = GetData(combatUnit.Troop);
+            PossessedAbilityData? data = GetData(combatUnit.Troop);
             if (data is not null)
             {
                 newUnit.SetExperience(data.SourceExperience);
@@ -80,7 +79,7 @@ public class PossessedAbility : PossessAbility
     // AoWAb.PAS:2592
     public override EngineClass AbilityDataClass() => s_possessedDataClass;
 
-    public PossessedAbilityData GetData(AbilityOwner? owner) => owner.GetAbilityData<PossessedAbilityData>(AbilityId);
+    public PossessedAbilityData? GetData(AbilityOwner owner) => owner.FindAbilityData<PossessedAbilityData>(AbilityId);
 
     private static readonly EngineClass s_possessedDataClass = EngineClass.Of<PossessedAbilityData>();
     private static readonly string s_possessedText = "Possessed";

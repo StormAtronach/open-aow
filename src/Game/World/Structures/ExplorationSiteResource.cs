@@ -9,7 +9,7 @@ namespace Aow.Game.World.Structures;
 // FDefenderCollections, the available defender army compositions
 public class ExplorationSiteResource : StructureResource
 {
-    public ExplorationSiteResource(CustomNode owner) : base(owner)
+    public ExplorationSiteResource(CustomNode? owner) : base(owner)
     {
         DefenderCollections = new UnitIndexListCollection();
         TerrainBound = false;
@@ -23,7 +23,7 @@ public class ExplorationSiteResource : StructureResource
     // ExploreS.pas:364
     public override void Dispose()
     {
-        DefenderCollections?.Dispose();
+        DefenderCollections.Dispose();
         base.Dispose();
     }
 

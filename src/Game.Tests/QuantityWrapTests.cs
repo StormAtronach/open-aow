@@ -147,7 +147,7 @@ public sealed class QuantityWrapTests
     public void CrusaderStepPastTheByteKeepsTheCount()
     {
         using Unit owner = new(null) { Holder = EngineFixture.Engine };
-        CrusaderAbility ability = new(null!, holder: EngineFixture.Engine);
+        CrusaderAbility ability = new(null, holder: EngineFixture.Engine);
         DurationAbilityData data = DurationData(owner, abilityId: AbilityId.Crusader, duration: 257);
         ability.NewTurn(owner, player: PlayerId.Player1);
         Assert.Equal(256, data.Duration);
@@ -157,7 +157,7 @@ public sealed class QuantityWrapTests
     public void CrusaderStepInsideTheDomainCountsDown()
     {
         using Unit owner = new(null) { Holder = EngineFixture.Engine };
-        CrusaderAbility ability = new(null!, holder: EngineFixture.Engine);
+        CrusaderAbility ability = new(null, holder: EngineFixture.Engine);
         DurationAbilityData data = DurationData(owner, abilityId: AbilityId.Crusader, duration: 255);
         ability.NewTurn(owner, player: PlayerId.Player1);
         Assert.Equal(254, data.Duration);
@@ -168,7 +168,7 @@ public sealed class QuantityWrapTests
     public void BurningStepPastTheByteKeepsTheCount()
     {
         using AbilityOwner owner = new(null) { Holder = EngineFixture.Engine };
-        BurningAbility ability = new(null!, holder: EngineFixture.Engine);
+        BurningAbility ability = new(null, holder: EngineFixture.Engine);
         DurationAbilityData data = DurationData(owner, abilityId: AbilityId.Burning, duration: 257);
         using OwnerCombat combat = new(owner);
         try
@@ -187,7 +187,7 @@ public sealed class QuantityWrapTests
     public void BurningStepInsideTheDomainCountsDown()
     {
         using AbilityOwner owner = new(null) { Holder = EngineFixture.Engine };
-        BurningAbility ability = new(null!, holder: EngineFixture.Engine);
+        BurningAbility ability = new(null, holder: EngineFixture.Engine);
         DurationAbilityData data = DurationData(owner, abilityId: AbilityId.Burning, duration: 1);
         using OwnerCombat combat = new(owner);
         try
@@ -299,7 +299,7 @@ public sealed class QuantityWrapTests
     public void FrozenWaterAtMinus128EndsInsteadOfWrapping()
     {
         using GrassBoard board = new();
-        FrozenWaterHexSprite sprite = new(null!) { Holder = EngineFixture.Engine, DaysRemaining = -128, CasterPlayer = PlayerId.Player1 };
+        FrozenWaterHexSprite sprite = new(null) { Holder = EngineFixture.Engine, DaysRemaining = -128, CasterPlayer = PlayerId.Player1 };
         try
         {
             SetOwner(sprite, field: board.Field);
@@ -317,7 +317,7 @@ public sealed class QuantityWrapTests
     public void FrozenWaterAtOneMelts()
     {
         using GrassBoard board = new();
-        FrozenWaterHexSprite sprite = new(null!) { Holder = EngineFixture.Engine, DaysRemaining = 1, CasterPlayer = PlayerId.Player1 };
+        FrozenWaterHexSprite sprite = new(null) { Holder = EngineFixture.Engine, DaysRemaining = 1, CasterPlayer = PlayerId.Player1 };
         try
         {
             SetOwner(sprite, field: board.Field);
@@ -335,7 +335,7 @@ public sealed class QuantityWrapTests
     public void EmulatedFrozenWaterAtMinus128KeepsTheSignedByte()
     {
         using GrassBoard board = new();
-        FrozenWaterHexSprite sprite = new(null!) { Holder = EngineFixture.Engine, DaysRemaining = -128, CasterPlayer = PlayerId.Player1 };
+        FrozenWaterHexSprite sprite = new(null) { Holder = EngineFixture.Engine, DaysRemaining = -128, CasterPlayer = PlayerId.Player1 };
         SetEmulation(enabled: true);
         try
         {
@@ -410,7 +410,7 @@ public sealed class QuantityWrapTests
     public void AltarRechargeOutside0To10IsRefused(int days)
     {
         using ProbeResource linked = new();
-        Altar altar = new(null!) { Holder = EngineFixture.Engine };
+        Altar altar = new(null) { Holder = EngineFixture.Engine };
         try
         {
             JsonObject json = new JsonObject().Add("ResourceId", new JsonInteger(linked.Id)).Add("RechargeDays", new JsonInteger(days));
@@ -429,7 +429,7 @@ public sealed class QuantityWrapTests
     public void AltarRechargeInsideTheDomainReachesTheTargetAndStops()
     {
         using ProbeResource linked = new();
-        Altar altar = new(null!) { Holder = EngineFixture.Engine };
+        Altar altar = new(null) { Holder = EngineFixture.Engine };
         try
         {
             using (new GrassBoard())
@@ -454,7 +454,7 @@ public sealed class QuantityWrapTests
     public void UpgradeLevelOutside1To4IsRefused(int level)
     {
         using ProbeResource linked = new();
-        using City city = new(null!, holder: EngineFixture.Engine);
+        using City city = new(null, holder: EngineFixture.Engine);
         JsonObject json = new JsonObject().Add("ResourceId", new JsonInteger(linked.Id)).Add("Name", new JsonString("Valley")).Add("UpgradeLevel", new JsonInteger(level));
         ConversionException error = Assert.Throws<ConversionException>(() => Read(json, className: "City", target: city));
         Assert.Equal(Codes.Range, error.Diagnostic.Code);
@@ -508,7 +508,7 @@ public sealed class QuantityWrapTests
     [InlineData(300)]
     public void CitySizeOutside1To4IsRefused(int size)
     {
-        using Resource resource = new(null!) { Holder = EngineFixture.Engine };
+        using Resource resource = new(null) { Holder = EngineFixture.Engine };
         JsonArray pairs = new();
         for (int i = 0; i < size; i++)
         {
@@ -605,7 +605,7 @@ public sealed class QuantityWrapTests
 
     private static DurationAbilityData DurationData(AbilityOwner owner, AbilityId abilityId, int duration)
     {
-        DurationAbilityData data = new(null!)
+        DurationAbilityData data = new(null)
         {
             Holder = EngineFixture.Engine,
             Duration = duration,

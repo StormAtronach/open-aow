@@ -6,7 +6,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public partial class LifeNode(CustomNode owner) : ProductionPlace(owner)
+public partial class LifeNode(CustomNode? owner) : ProductionPlace(owner)
 {
 
     // LifeNode.pas:37
@@ -17,7 +17,7 @@ public partial class LifeNode(CustomNode owner) : ProductionPlace(owner)
 
     public new class Resource : ProductionPlaceResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             RazeDefenderBudget = 200;
             TerrainBound = false;

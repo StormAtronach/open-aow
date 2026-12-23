@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
@@ -51,21 +50,23 @@ public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder, SpellI
             int x = coordinate56.X;
             int y = coordinate56.Y;
             int l = coordinate56.MapLevel;
-            City targetCity = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<City>();
+            City? targetCity = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<City>();
             bool condition = targetCity is not null;
             if (condition)
             {
-                condition = AIRequestCastSpellExpense(upkeep: targetCity.AICityEnchantmentUpkeepPriority(EnchantmentId), source: source, budget: BaseManaCost, mana: ManaUpkeep);
+                // The condition says that the city is there.
+                condition = AIRequestCastSpellExpense(upkeep: targetCity!.AICityEnchantmentUpkeepPriority(EnchantmentId), source: source, budget: BaseManaCost, mana: ManaUpkeep);
             }
 
             bool valid = condition;
             // { Original uses mana upkeep for mana and city priority for upkeep. }
-            valid = valid && ValidTargetCity(source, targetCity);
+            // Valid from here on says that the city is there.
+            valid = valid && ValidTargetCity(source, targetCity!);
             string reason = "";
             valid = valid && source.CanCastSpell(SpellId, ref reason);
             if (valid)
             {
-                if ((AICastSituation.Contains(CityEnchantmentCastSpellSituations.LeaderInCity) && source is Leader) || (AICastSituation.Contains(CityEnchantmentCastSpellSituations.Hex4City) && targetCity.Size == 4) || (AICastSituation.Contains(CityEnchantmentCastSpellSituations.Hex3City) && targetCity.Size == 3))
+                if ((AICastSituation.Contains(CityEnchantmentCastSpellSituations.LeaderInCity) && source is Leader) || (AICastSituation.Contains(CityEnchantmentCastSpellSituations.Hex4City) && targetCity!.Size == 4) || (AICastSituation.Contains(CityEnchantmentCastSpellSituations.Hex3City) && targetCity!.Size == 3))
                 {
                     AICastSpellAction action = CreateCastSpellAction();
                     SetupCastSpellAction(source, action);
@@ -84,7 +85,7 @@ public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder, SpellI
         int x = coordinate57.X;
         int y = coordinate57.Y;
         int l = coordinate57.MapLevel;
-        City targetCity = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<City>();
+        City? targetCity = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<City>();
         if (targetCity is not null && ValidTargetCity(source, targetCity) && source.CanCastSpell(SpellId, ref reason))
         {
             _ = AICastSpellExpenseMade(source, budget: BaseManaCost, mana: ManaUpkeep, upkeep: AIBudget);
@@ -112,7 +113,7 @@ public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder, SpellI
     }
 
     // CitySpells.pas:570
-    public override bool ValidTargetCity(Troop source, City? targetCity) => base.ValidTargetCity(source, targetCity) && !targetCity.Enchantments.Contains(EnchantmentId.ToFlag());
+    public override bool ValidTargetCity(Troop source, City targetCity) => base.ValidTargetCity(source, targetCity) && !targetCity.Enchantments.Contains(EnchantmentId.ToFlag());
 
     // CitySpells.pas:560
     public override CityTargetSpellTokenEvent CreateTokenEvent()

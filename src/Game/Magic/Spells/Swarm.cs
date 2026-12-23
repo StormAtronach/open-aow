@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class Swarm : CombatSpell
 {
     // CombatSpells.pas:1455
-    public Swarm(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Swarm)
+    public Swarm(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Swarm)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_swarmText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

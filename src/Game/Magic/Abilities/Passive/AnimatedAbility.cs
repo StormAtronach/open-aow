@@ -7,7 +7,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class AnimatedAbility : AdjustableAbility
 {
     // PassiveAb.pas:902
-    public AnimatedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Animated)
+    public AnimatedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Animated)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_animatedText);
         AbilityType = AbilityType.Handicap;

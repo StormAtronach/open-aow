@@ -123,8 +123,13 @@ public sealed class TokenManager : IDisposable
     // NetworkE.pas:1623
     public int GetCount() => _tokenControls.Count;
 
-    // NetworkE.pas:1710
-    public TokenControl? GetTokenControl(PlayerId? player) => PlayerIdExtensions.ToOriginal(player) < _tokenControls.Count ? _tokenControls[PlayerIdExtensions.ToOriginal(player)] : null;
+    // NetworkE.pas:1710. The map creates a control for every player it has, so the readers read on. A
+    // player without one still answers null, as the original does. A reader that asks whether the
+    // control exists asks FindTokenControl.
+    public TokenControl GetTokenControl(PlayerId? player) => (PlayerIdExtensions.ToOriginal(player) < _tokenControls.Count ? _tokenControls[PlayerIdExtensions.ToOriginal(player)] : null)!;
+
+    /// <summary>The control of the player, or null when the player has none.</summary>
+    public TokenControl? FindTokenControl(PlayerId? player) => GetTokenControl(player);
 
     // NetworkE.pas:1718
     public void ReportMessage(string message) => _message?.Invoke(this, message);
@@ -136,7 +141,7 @@ public sealed class TokenManager : IDisposable
 
     public sealed class TokenControlsAccessor(TokenManager target)
     {
-        public TokenControl? this[PlayerId? player] => target.GetTokenControl(player);
+        public TokenControl this[PlayerId? player] => target.GetTokenControl(player);
     }
 
     public TokenControlsAccessor TokenControls => new(this);

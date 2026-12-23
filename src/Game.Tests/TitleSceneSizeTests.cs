@@ -883,7 +883,7 @@ public sealed class TitleSceneSizeTests(ITestOutputHelper output)
         string previousExecutable = LegacyApplication.Application.ExeName;
         Action<string> previousMessage = LegacyApplication.MessageHandler;
         Func<(int Width, int Height)> previousDesktop = VideoDialog.DesktopSize;
-        Func<IReadOnlyList<(int Width, int Height)>> previousSizes = VideoDialog.FullscreenSizes;
+        Func<IReadOnlyList<(int Width, int Height)>?> previousSizes = VideoDialog.FullscreenSizes;
         try
         {
             LayeredFileSystem files = new(InstalledSave.Root, userDirectory: userDirectory.FullName);

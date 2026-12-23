@@ -568,15 +568,15 @@ public sealed class PortReview578Tests
             map.SeatedPlayer = PlayerId.Player1;
             map.ExplorationEnabled = true;
 
-            ArmyHexSprite hiddenArmy = new(null!) { Holder = EngineFixture.Engine };
-            hiddenArmy.Army!.SetPlayer(PlayerId.Player2);
+            ArmyHexSprite hiddenArmy = new(null) { Holder = EngineFixture.Engine };
+            hiddenArmy.Army.SetPlayer(PlayerId.Player2);
             WoundedUnit hiddenUnit = new(null) { Holder = EngineFixture.Engine };
             Assert.True(hiddenArmy.Army.AddUnit(hiddenUnit));
             Assert.True(map.PlaceHex(hiddenArmy, hexX: 2, hexY: 2, L: 0));
             hiddenArmy.Army.Update();
 
-            ArmyHexSprite visibleArmy = new(null!) { Holder = EngineFixture.Engine };
-            visibleArmy.Army!.SetPlayer(PlayerId.Player1);
+            ArmyHexSprite visibleArmy = new(null) { Holder = EngineFixture.Engine };
+            visibleArmy.Army.SetPlayer(PlayerId.Player1);
             WoundedUnit visibleUnit = new(null) { Holder = EngineFixture.Engine };
             Assert.True(visibleArmy.Army.AddUnit(visibleUnit));
             Assert.True(map.PlaceHex(visibleArmy, hexX: 16, hexY: 2, L: 0));

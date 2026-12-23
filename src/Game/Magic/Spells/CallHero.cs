@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -44,7 +43,9 @@ public class CallHero : Spell
                 hero.SetHitPoints((sbyte)hero.GetHits());
             }
 
-            ArmyHexSprite? army = hero.Place(x, y, L: layer, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy);
+            // The scan looks 29 hexes far for a free hex, and as in the original the spell reads on without a
+            // test for a hero that found none.
+            ArmyHexSprite army = hero.Place(x, y, L: layer, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy)!;
             StrategicMap strategicMap = GetEngine().StrategicMap;
             bool showSource = strategicMap.SeatedPlayer == source.Player || strategicMap.VisibleForPlayer(x, y, layer, player: strategicMap.SeatedPlayer);
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
@@ -137,7 +138,8 @@ public class CallHero : Spell
         string reason = "";
         if (CanActivate(source, messageText: ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             SpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new SpellTokenEvent(null),
                 initialize: built =>
@@ -173,7 +175,8 @@ public class CallHero : Spell
         for (int i = GetEngine().StrategicMap.HeroControl.GetCount() - 1; i >= 0; i--)
         {
             hero = GetEngine().StrategicMap.HeroControl[i];
-            if (hero.Player == PlayerId.Independent && hero.Owner is Army && hero.ArmyOwner.Location.X != -1)
+            // The test of the owner says that the army is there.
+            if (hero.Player == PlayerId.Independent && hero.Owner is Army && hero.ArmyOwner!.Location.X != -1)
             {
                 heroes.Add(new CalledHero(hero, Weight: hero.OfferToJoin(source.Player) ? 10 : 1));
             }

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -27,12 +26,12 @@ public class ConstructAbility : AdjustableAbility
     // AoWAb.PAS:5548
     public override void Dispose()
     {
-        ConstructionControls?.Dispose();
+        ConstructionControls.Dispose();
         base.Dispose();
     }
 
     // AoWAb.PAS:5553
-    public override AbilityControlTypes GetControlType(AbilityOwner? owner) => AbilityControlTypes.Action;
+    public override AbilityControlTypes GetControlType(AbilityOwner owner) => AbilityControlTypes.Action;
 
     // AoWAb.PAS:5555
     public override bool CanActivate(AbilityOwner owner, ref string reason) => owner is Troop;

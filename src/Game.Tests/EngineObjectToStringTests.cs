@@ -58,7 +58,7 @@ public sealed class EngineObjectToStringTests
     [Fact]
     public void CityAndMapObjectGuardAnAbsentOwner()
     {
-        City city = new(null!, holder: EngineFixture.Engine);
+        City city = new(null, holder: EngineFixture.Engine);
         Assert.Equal("City Noname P0 no-owner", city.ToString());
         city.Player = null;
         Assert.Equal("City Noname P-1 no-owner", city.ToString());

@@ -144,7 +144,7 @@ public sealed class ItemLifetimeTests
         AssertHolderEnds(new HeroItems(null) { Holder = EngineFixture.Engine });
         AssertHolderEnds(new HeroInventory(null) { Holder = EngineFixture.Engine });
         AssertHolderEnds(new ItemLibrary(null) { Holder = EngineFixture.Engine });
-        AssertHolderEnds(new ExplorationSiteItemList(null!) { Holder = EngineFixture.Engine });
+        AssertHolderEnds(new ExplorationSiteItemList(null) { Holder = EngineFixture.Engine });
     }
 
     [Fact]

@@ -5,7 +5,7 @@ using Aow.Game.Magic.Spells;
 namespace Aow.Game.Combat;
 
 // (spell ID, source ID, refcount)
-public sealed class CombatSpellCaster(CustomNode owner) : EngineObject(owner), IRefCounted
+public sealed class CombatSpellCaster(CustomNode? owner) : EngineObject(owner), IRefCounted
 {
     public SpellId CombatCasterSpellId { get; set; }
     public int CombatCasterSourceId { get; set; }

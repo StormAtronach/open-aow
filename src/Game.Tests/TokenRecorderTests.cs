@@ -146,8 +146,8 @@ public sealed class TokenRecorderTests
     {
         using RecordedMap recorded = new(localSeat: PlayerId.Player1);
         // A local batch goes to the other players as packets, so its event is one the schema knows.
-        SyncTokenEvent sync = new(null!) { Holder = EngineFixture.Engine };
-        recorded.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!.AddEvent(sync);
+        SyncTokenEvent sync = new(null) { Holder = EngineFixture.Engine };
+        recorded.Map.TokenManager.GetTokenControl(PlayerId.Player1).AddEvent(sync);
         _ = sync.Release();
 
         recorded.Drain();
@@ -196,7 +196,7 @@ public sealed class TokenRecorderTests
         }
 
         // The turn control holds the executor on the current seat. The recorder reads the adds above.
-        recorded.Map.TokenManager!.TokenExecutor.HoldTokenControl = false;
+        recorded.Map.TokenManager.TokenExecutor.HoldTokenControl = false;
         recorded.Drain();
 
         Assert.True(calls >= 1);
@@ -212,7 +212,7 @@ public sealed class TokenRecorderTests
     [Fact]
     public void TheDocumentOfAnEventIsItsOwnFormatNode()
     {
-        using EndTurnTokenEvent endTurn = new(null!)
+        using EndTurnTokenEvent endTurn = new(null)
         {
             Holder = EngineFixture.Engine,
             Day = 7,
@@ -239,7 +239,7 @@ public sealed class TokenRecorderTests
 
         Assert.Equal(1, first.Executions);
         Assert.Equal(1, second.Executions);
-        Assert.Equal(2, recorded.Map.TokenManager!.TokenExecutor.TokenCounter);
+        Assert.Equal(2, recorded.Map.TokenManager.TokenExecutor.TokenCounter);
         Assert.Equal(1, recorded.Recorder.FaultCount);
         Assert.Equal("capture: InvalidOperationException: capture refused", recorded.Recorder.Fault);
         Assert.Empty(recorded.TraceLines());
@@ -279,7 +279,7 @@ public sealed class TokenRecorderTests
         Assert.Equal(0, gameThreadExceptions);
         Assert.Equal(1, first.Executions);
         Assert.Equal(1, second.Executions);
-        Assert.Equal(2, recorded.Map.TokenManager!.TokenExecutor.TokenCounter);
+        Assert.Equal(2, recorded.Map.TokenManager.TokenExecutor.TokenCounter);
         Assert.Equal(1, recorded.Recorder.FaultCount);
         Assert.Equal("trace write: IOException: disk full", recorded.Recorder.Fault);
         Assert.Equal(["first"], recorded.EventLines().Select(static line => Name(line)));
@@ -383,8 +383,8 @@ public sealed class TokenRecorderTests
         using RecordedMap recorded = new();
         recorded.InstallField();
         // No structure stands on the one field at 0,0, and the negotiation names no location.
-        recorded.Add(PlayerId.Player1, tokenEvent: new StructureTokenEvent(null!) { Holder = EngineFixture.Engine });
-        recorded.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
+        recorded.Add(PlayerId.Player1, tokenEvent: new StructureTokenEvent(null) { Holder = EngineFixture.Engine });
+        recorded.Add(PlayerId.Player1, tokenEvent: new NegotiateTokenEvent(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(X: -1, Y: 0, MapLevel: 0) });
 
         recorded.Drain();
 
@@ -396,9 +396,9 @@ public sealed class TokenRecorderTests
     {
         using RecordedMap recorded = new(isDefaultCapture: true);
         // A move with no path refuses itself. The multiple move keeps the result of its move.
-        recorded.Add(PlayerId.Player1, tokenEvent: new ArmyDefaultMoveTokenEvent(null!) { Holder = EngineFixture.Engine });
-        MultiMoveTokenEvent multiMove = new(null!) { Holder = EngineFixture.Engine };
-        ArmyDefaultMoveTokenEvent inner = new(null!) { Holder = EngineFixture.Engine };
+        recorded.Add(PlayerId.Player1, tokenEvent: new ArmyDefaultMoveTokenEvent(null) { Holder = EngineFixture.Engine });
+        MultiMoveTokenEvent multiMove = new(null) { Holder = EngineFixture.Engine };
+        ArmyDefaultMoveTokenEvent inner = new(null) { Holder = EngineFixture.Engine };
         multiMove.Events.Add(inner);
         _ = inner.Release();
         recorded.Add(PlayerId.Player1, tokenEvent: multiMove);
@@ -413,7 +413,7 @@ public sealed class TokenRecorderTests
         Assert.Equal("ArmyDefaultMoveTokenEvent", move.RootElement.GetProperty("class").GetString());
         Assert.Equal(JsonValueKind.Object, move.RootElement.GetProperty("event").ValueKind);
         // The document is the event as it was added, with the token counter back at -1.
-        using ArmyDefaultMoveTokenEvent same = new(null!) { Holder = EngineFixture.Engine };
+        using ArmyDefaultMoveTokenEvent same = new(null) { Holder = EngineFixture.Engine };
         Assert.Equal(FormatJson.JsonWriter.ToMinimalText(TokenEventDocument.Write(same, engine: EngineFixture.Engine)), move.RootElement.GetProperty("event").GetRawText());
         Assert.Equal(-1, move.RootElement.GetProperty("event").GetProperty("TokenCounter").GetInt32());
         using JsonDocument multi = JsonDocument.Parse(events[1]);
@@ -427,7 +427,7 @@ public sealed class TokenRecorderTests
         using RecordedMap recorded = new();
         recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("before"));
         recorded.Drain();
-        TokenExecutor executor = recorded.Map.TokenManager!.TokenExecutor;
+        TokenExecutor executor = recorded.Map.TokenManager.TokenExecutor;
         string at = $"\"counter\":{executor.TokenCounter},\"round\":{executor.Round},\"day\":0";
         using (recorded.Recorder.HostInput("refused-request", alwaysMarks: false))
         {
@@ -495,7 +495,7 @@ public sealed class TokenRecorderTests
     {
         using RecordedMap recorded = new();
         recorded.Drain();
-        int addRound = recorded.Map.TokenManager!.TokenExecutor.Round;
+        int addRound = recorded.Map.TokenManager.TokenExecutor.Round;
         recorded.AddToPlayer(PlayerId.Player1, probe: recorded.Probe("late"));
         recorded.Drain();
 
@@ -602,10 +602,10 @@ public sealed class TokenRecorderTests
     {
         using RecordedMap recorded = new(isDefaultCapture: true);
         recorded.Map.Day = 3;
-        recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 10 });
+        recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 10 });
         // Mirrors TacticalBattle.Initialize (TacticalBattle.cs:84) clearing queued events before execution.
-        recorded.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!.ClearEvents();
-        recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null!) { Holder = EngineFixture.Engine, SyncValue = 20 });
+        recorded.Map.TokenManager.GetTokenControl(PlayerId.Player1).ClearEvents();
+        recorded.Add(PlayerId.Player1, tokenEvent: new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 20 });
 
         recorded.Drain();
 
@@ -636,7 +636,7 @@ public sealed class TokenRecorderTests
         using RecordedMap recorded = new();
         recorded.Map.Day = 2;
         ProbeTokenEvent probe = recorded.Probe("duplicate");
-        TokenControl control = recorded.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!;
+        TokenControl control = recorded.Map.TokenManager.GetTokenControl(PlayerId.Player1);
         control.AddEvent(probe);
         control.AddEvent(probe);
         _ = probe.Release();
@@ -656,7 +656,7 @@ public sealed class TokenRecorderTests
     {
         using RecordedMap recorded = new();
         recorded.Map.Day = 2;
-        recorded.Map.TokenManager!.TokenExecutor.HoldTokenControl = true;
+        recorded.Map.TokenManager.TokenExecutor.HoldTokenControl = true;
         recorded.Map.TokenManager.TokenExecutor.ActivateTokenControl(PlayerId.Player1.Value);
 
         // Three idle Process calls at a fixed place before the first input.
@@ -694,9 +694,9 @@ public sealed class TokenRecorderTests
         using (RecordedMap stale = new(isDefaultCapture: true))
         {
             stale.Map.Day = 2;
-            stale.Map.TokenManager!.TokenExecutor.RestoreCounters(tokenCounter: 5, round: 0, executeCount: 0);
-            SyncTokenEvent staleEvent = new(null!) { Holder = EngineFixture.Engine, TokenCounter = 1, SyncValue = 33 };
-            stale.Map.TokenManager.GetTokenControl(PlayerId.Player1)!.AddEvent(staleEvent);
+            stale.Map.TokenManager.TokenExecutor.RestoreCounters(tokenCounter: 5, round: 0, executeCount: 0);
+            SyncTokenEvent staleEvent = new(null) { Holder = EngineFixture.Engine, TokenCounter = 1, SyncValue = 33 };
+            stale.Map.TokenManager.GetTokenControl(PlayerId.Player1).AddEvent(staleEvent);
             _ = staleEvent.Release();
             stale.Map.TokenManager.Process();
 
@@ -713,9 +713,9 @@ public sealed class TokenRecorderTests
         using (RecordedMap inactive = new(isDefaultCapture: true))
         {
             inactive.Map.Day = 2;
-            TokenControl playerControl = inactive.Map.TokenManager!.GetTokenControl(PlayerId.Player1)!;
+            TokenControl playerControl = inactive.Map.TokenManager.GetTokenControl(PlayerId.Player1);
             playerControl.Active = false;
-            SyncTokenEvent queuedEvent = new(null!) { Holder = EngineFixture.Engine, SyncValue = 44 };
+            SyncTokenEvent queuedEvent = new(null) { Holder = EngineFixture.Engine, SyncValue = 44 };
             playerControl.AddEvent(queuedEvent);
             _ = queuedEvent.Release();
             inactive.Map.TokenManager.Process();
@@ -760,7 +760,7 @@ public sealed class TokenRecorderTests
 
             _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
             communication.Release();
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+            Map.TokenManager.Initialize(Map.PlayerCommunicator);
             Recorder = sampleHash is not null
                 ? new TokenRecorder(Map, events: _events, trace: _trace, capture: isDefaultCapture ? null : capture ?? NameCapture, site: null, sampleHash: sampleHash)
                 : new TokenRecorder(Map, events: _events, trace: _trace, capture: isDefaultCapture ? null : capture ?? NameCapture, recordHashSamples: recordHashSamples);
@@ -775,7 +775,7 @@ public sealed class TokenRecorderTests
 
         internal void Add(PlayerId player, TokenEvent tokenEvent)
         {
-            Map.TokenManager!.GetTokenControl(player)!.AddEvent(tokenEvent);
+            Map.TokenManager.GetTokenControl(player).AddEvent(tokenEvent);
             _ = tokenEvent.Release();
         }
 
@@ -797,7 +797,7 @@ public sealed class TokenRecorderTests
 
         internal void AddToPlayer(PlayerId player, ProbeTokenEvent probe)
         {
-            Map.TokenManager!.GetTokenControl(player)!.AddEvent(probe);
+            Map.TokenManager.GetTokenControl(player).AddEvent(probe);
             _ = probe.Release();
         }
 
@@ -806,7 +806,7 @@ public sealed class TokenRecorderTests
         {
             for (int i = 0; i < 8; i++)
             {
-                Map.TokenManager!.Process();
+                Map.TokenManager.Process();
                 Rounds += 1;
             }
         }

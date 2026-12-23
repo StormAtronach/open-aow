@@ -11,7 +11,7 @@ namespace Aow.Game.Magic.Spells;
 public class ColdBreath : CombatSpell
 {
     // CombatSpells.pas:1241
-    public ColdBreath(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.ColdBreath)
+    public ColdBreath(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.ColdBreath)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ColdBreathText);
         SpellCombatInfo spellCombatInfo = CombatInfo;

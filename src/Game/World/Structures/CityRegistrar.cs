@@ -10,7 +10,7 @@ public sealed class CityRegistrar
     // City.pas:3306
     public static void MapLoaded(object? sender, GameMapEventArgs e)
     {
-        StrategicMap? strategicMap = e.Map.GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = e.Map.FindEngine()?.StrategicMapOrNull;
         if (strategicMap is not null && e.Map == strategicMap)
         {
             strategicMap.AIPlayerActionManager.RegisterClasses([AIPlayerActionClass.Of<CityAIPlayerAction>()]);

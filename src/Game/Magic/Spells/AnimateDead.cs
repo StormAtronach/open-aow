@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -27,7 +26,7 @@ public class AnimateDead : CombatSpell
     }
 
     // CombatSpells.pas:2079
-    public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
+    public override CombatAction CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana)
     {
         AnimateDeadCombatAction action = new(null);
         return RefCountedInitialization.Run(action, initialize: () =>

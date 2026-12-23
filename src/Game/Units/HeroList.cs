@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -6,7 +5,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.Units;
 
-public sealed class HeroList(CustomNode owner) : ReferenceNode(owner), IChildList<Hero>, IHeroHolder
+public sealed class HeroList(CustomNode? owner) : ReferenceNode(owner), IChildList<Hero>, IHeroHolder
 {
     // The hero in slot index, without a range check.
     public Hero this[int index] => Heroes[index];
@@ -20,13 +19,13 @@ public sealed class HeroList(CustomNode owner) : ReferenceNode(owner), IChildLis
     {
         while (Count > 0)
         {
-            EngineObject child = GetChild(Count - 1);
+            EngineObject? child = GetChild(Count - 1);
             if (child is Hero hero && !hero.IsDisposed && !HasLiveHolder(hero, listBeingCleared: this))
             {
                 if (hero.Registered)
                 {
-                    GameEngine engine = hero.GetEngine();
-                    HeroControl control = engine?.StrategicMap?.HeroControl;
+                    GameEngine? engine = hero.FindEngine();
+                    HeroControl? control = engine?.StrategicMapOrNull?.HeroControlOrNull;
                     if (control is not null && ReferenceEquals(control.Heroes, this))
                     {
                         control.UnregisterHero(hero);
@@ -51,15 +50,15 @@ public sealed class HeroList(CustomNode owner) : ReferenceNode(owner), IChildLis
     // True when some holder other than the node being cleared still uses the hero.
     // A null node means every list counts. An operation pin is not a holder.
     // An engine pack hero library counts, except the library being cleared.
-    internal static bool HasLiveHolder(Hero hero, ReferenceNode listBeingCleared)
+    internal static bool HasLiveHolder(Hero hero, ReferenceNode? listBeingCleared)
         => (hero.Owner is not null && !ReferenceEquals(hero.Owner, listBeingCleared))
             || hero.IsHeldByBattle
             || hero.HasHolderPin
             || ListedOnAnotherHeroList(hero, listBeingCleared: listBeingCleared);
 
-    private static bool ListedOnAnotherHeroList(Hero hero, ReferenceNode listBeingCleared)
+    private static bool ListedOnAnotherHeroList(Hero hero, ReferenceNode? listBeingCleared)
     {
-        GameEngine engine = hero.GetEngine();
+        GameEngine? engine = hero.FindEngine();
         if (engine is null)
         {
             return false;
@@ -70,13 +69,13 @@ public sealed class HeroList(CustomNode owner) : ReferenceNode(owner), IChildLis
             return true;
         }
 
-        StrategicMap map = engine.StrategicMap;
+        StrategicMap? map = engine.StrategicMapOrNull;
         if (map is null)
         {
             return false;
         }
 
-        if (map.HeroControl is { } control && !ReferenceEquals(control.Heroes, listBeingCleared) && control.IndexOf(hero) >= 0)
+        if (map.HeroControlOrNull is { } control && !ReferenceEquals(control.Heroes, listBeingCleared) && control.IndexOf(hero) >= 0)
         {
             return true;
         }
@@ -93,14 +92,14 @@ public sealed class HeroList(CustomNode owner) : ReferenceNode(owner), IChildLis
             }
         }
 
-        HeroList campaignHeroes = engine.Campaign?.TransferSettings.Heroes;
+        HeroList? campaignHeroes = engine.Campaign?.TransferSettings.Heroes;
         return campaignHeroes is not null && !ReferenceEquals(campaignHeroes, listBeingCleared) && campaignHeroes.IndexOfChild(hero) >= 0;
     }
 
     // SystemLibrary is also stored as a child after ReadUserLibraries. The scan visits it once.
-    private static bool ListedInEngineLibraries(GameEngine engine, Hero hero, ReferenceNode listBeingCleared)
+    private static bool ListedInEngineLibraries(GameEngine engine, Hero hero, ReferenceNode? listBeingCleared)
     {
-        HeroLibraryManager libraries = engine.GamePack?.HeroLibraries;
+        HeroLibraryManager? libraries = engine.GamePack?.HeroLibraries;
         if (libraries is null)
         {
             return false;
@@ -128,7 +127,7 @@ public sealed class HeroList(CustomNode owner) : ReferenceNode(owner), IChildLis
         return false;
     }
 
-    private static bool ListedInLibrary(HeroLibrary library, Hero hero, ReferenceNode listBeingCleared)
+    private static bool ListedInLibrary(HeroLibrary library, Hero hero, ReferenceNode? listBeingCleared)
         => library is not null && !ReferenceEquals(library, listBeingCleared) && library.IndexOfChild(hero) >= 0;
 
     int IChildSink<Hero>.AddChild(Hero child) => AddChild(child);
@@ -137,7 +136,7 @@ public sealed class HeroList(CustomNode owner) : ReferenceNode(owner), IChildLis
     public HeroCollection Heroes => new(this);
 
     // Hero.PAS:2395
-    public Hero FindHero(int id) => Heroes.FindHero(id);
+    public Hero? FindHero(int id) => Heroes.FindHero(id);
 
     // Hero.PAS:2407
     public Hero GetHero(int index) => Heroes.GetHero(index);

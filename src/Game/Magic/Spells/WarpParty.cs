@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalSpells.pas.
 
 using Aow.Engine.Nodes;
@@ -49,7 +48,8 @@ public class WarpParty : Spell
             {
                 eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
                 eventValue.ArmyId = armyOwner.CreateId(255);
-                MapCoordinate warpLocation = CalculateWarpLocation(armyOwner.GetArmyHexSprite());
+                // The army of a unit that casts on the map has its sprite there.
+                MapCoordinate warpLocation = CalculateWarpLocation(armyOwner.GetArmyHexSprite()!);
                 eventValue.WarpLocation = warpLocation;
                 GetEngine().StrategicMap.SelectedArmy.Unselect();
                 if (eventValue.WarpLocation != MapCoordinate.None)
@@ -72,7 +72,7 @@ public class WarpParty : Spell
     }
 
     // GlobalSpells.pas:643
-    public bool ValidTarget(ArmyHexSprite? army, int X, int Y, int layer)
+    public bool ValidTarget(ArmyHexSprite army, int X, int Y, int layer)
     {
         MapField field = GetEngine().StrategicMap.MapContainer.GetField(X, Y, layer);
         bool result = field.GetArmyHexSprite() is null && field.GetPlayer() is null;
@@ -83,7 +83,7 @@ public class WarpParty : Spell
     }
 
     // GlobalSpells.pas:660
-    public MapCoordinate CalculateWarpLocation(ArmyHexSprite? army)
+    public MapCoordinate CalculateWarpLocation(ArmyHexSprite army)
     {
         DelphiList<MapField> candidates = [];
         MovePointTable table = army.Army.CreateMovePointTable(255);
@@ -92,7 +92,7 @@ public class WarpParty : Spell
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 10);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         MapLevel level = strategicMap.MapContainer.MapLevels[army.HexLevel];
-        MapField? field;
+        MapField field;
         while (walk.Radius < 20)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
@@ -136,7 +136,8 @@ public class WarpParty : Spell
         while (candidates.Count != 0 && !found)
         {
             int i = Random(candidates.Count);
-            field = candidates[i];
+            // The index is below the count, and the list holds no empty slot.
+            field = candidates[i]!;
             if (field.GetArmyHexSprite() is null && field.GetPlayer() is null)
             {
                 found = field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(army, visit: visit)) is null && army.Army.CanPlace(field.HexX, field.HexY, L: field.HexLevel);

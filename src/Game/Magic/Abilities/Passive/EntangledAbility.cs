@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Units;
@@ -9,14 +8,14 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class EntangledAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:620
-    public EntangledAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Entangled)
+    public EntangledAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Entangled)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_entangledText);
         SelectionTypes = AbilitySelectionTypes.None;
     }
 
     // PassiveAb.pas:638
-    public override int GetDefense(AbilityOwner owner) => -2;
+    public override int GetDefense(AbilityOwner? owner) => -2;
 
     // PassiveAb.pas:628
     public override DurationMode GetDurationMode() => DurationMode.CombatTurn;

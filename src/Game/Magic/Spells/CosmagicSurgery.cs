@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -34,7 +33,7 @@ public class CosmagicSurgery : UnitSpell
     }
 
     // UnitSpells.pas:940
-    public override bool ValidTargetUnit(Troop? source, Troop? target)
+    public override bool ValidTargetUnit(Troop source, Troop target)
     {
         bool result = base.ValidTargetUnit(source, target);
         return result && target.GetUnitType() is UnitType.Humanoid or UnitType.Creature;
@@ -66,7 +65,7 @@ public class CosmagicSurgery : UnitSpell
     }
 
     // UnitSpells.pas:915
-    public override bool ExecuteSpell(Troop? source, Troop? target, int mana, Span<int> data)
+    public override bool ExecuteSpell(Troop source, Troop target, int mana, Span<int> data)
     {
         if (ValidTargetUnit(source, target))
         {
@@ -76,7 +75,7 @@ public class CosmagicSurgery : UnitSpell
             {
                 // Ability 126 stores the enchantment its ability builds. Another enchantment fails.
                 // Null stays null and the upkeep write fails on it.
-                CosmagicSurgeryEnchantment? enchantment = (CosmagicSurgeryEnchantment?)target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.CosmagicSurgery).Enchantment;
+                CosmagicSurgeryEnchantment enchantment = (CosmagicSurgeryEnchantment)target.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.CosmagicSurgery).Enchantment;
                 enchantment.SetUpkeep(ManaUpkeep);
                 enchantment.FaceIndex = data[0];
                 enchantment.SetSource(source.Player);

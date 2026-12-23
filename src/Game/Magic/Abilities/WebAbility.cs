@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -21,9 +20,10 @@ public class WebAbility : TouchAbility
     }
 
     // AoWAb.PAS:2901
-    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
+    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
-        CombatObject? target = command.Target;
+        // The prefetch that made the command set its target.
+        CombatObject target = command.Target!;
         FastBattleValidateMoveOutsideWall(source, target);
         WebCombatAction action = CreateWebCombatAction(source, target);
         RefCountedInitialization.HandOffAndRelease(action, handOff: () =>
@@ -31,7 +31,7 @@ public class WebAbility : TouchAbility
             source.Combat.ExecuteCombatAction(action);
             if (!action.Successful)
             {
-                StrikeCombatAction strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
+                StrikeCombatAction? strike = CombatObject.CreateStrikeCombatAction(target, target: source, defensive: true);
                 if (strike is not null)
                 {
                     RefCountedInitialization.HandOffAndRelease(strike, handOff: () => source.Combat.ExecuteCombatAction(strike));
@@ -56,7 +56,7 @@ public class WebAbility : TouchAbility
     }
 
     // AoWAb.PAS:2855
-    public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && (!defender.GetAbilityEnabled(AbilityId.Flying) || attacker.GetAbilityEnabled(AbilityId.Flying)) && !defender.GetImmunityTypes().Contains(DamageTypes.NonSpecific))
         {
@@ -92,7 +92,7 @@ public class WebAbility : TouchAbility
     }
 
     // AoWAb.PAS:2878
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouch(attacker, target: defender) && attacker is CombatUnit attackerUnit)
         {
@@ -121,16 +121,16 @@ public class WebAbility : TouchAbility
     public override int GetTouchAttack(int level) => 4;
 
     // AoWAb.PAS:2825
-    public override bool CanTouch(CombatObject? source, CombatObject? target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit && !target.GetAbilityEnabled(AbilityId.Webbed);
+    public override bool CanTouch(CombatObject source, CombatObject target) => base.CanTouch(source, target) && source is CombatUnit && target is CombatUnit && !target.GetAbilityEnabled(AbilityId.Webbed);
 
     // AoWAb.PAS:2819. Draws the random value the touch event used to draw, then builds the action.
-    public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit? target)
+    public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target)
     {
         RandSeed = GetEngine().StrategicMap.Random(16777215);
         return CreateWebCombatAction(source, target: target);
     }
 
-    public WebCombatAction CreateWebCombatAction(CombatObject source, CombatObject? target)
+    public WebCombatAction CreateWebCombatAction(CombatObject source, CombatObject target)
     {
         WebCombatAction result = new(null);
         return RefCountedInitialization.Run(result, initialize: () =>

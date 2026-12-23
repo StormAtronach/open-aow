@@ -114,7 +114,7 @@ public sealed class LinqHandSessionTests
     [Fact]
     public void ItemGraphicsListKeepsTheFirstTypeAndSkipsANullSlot()
     {
-        ItemGFXList graphics = new(null!) { Holder = EngineFixture.Engine };
+        ItemGFXList graphics = new(null) { Holder = EngineFixture.Engine };
         Assert.Equal(-1, graphics.FindItemTypeGraphics(ItemType.Ring));
         _ = graphics.AddChild(null);
         _ = new ItemGraphics(graphics) { ItemType = ItemType.Torso };
@@ -141,10 +141,10 @@ public sealed class LinqHandSessionTests
     [Fact]
     public void HeroListKeepsTheFirstId()
     {
-        HeroList empty = new(null!) { Holder = EngineFixture.Engine };
+        HeroList empty = new(null) { Holder = EngineFixture.Engine };
         Assert.Null(empty.FindHero(4));
 
-        HeroList heroes = new(null!) { Holder = EngineFixture.Engine };
+        HeroList heroes = new(null) { Holder = EngineFixture.Engine };
         Hero first = new(null) { Holder = EngineFixture.Engine, UnitId = 4 };
         Hero second = new(null) { Holder = EngineFixture.Engine, UnitId = 4 };
         _ = heroes.AddChild(first);

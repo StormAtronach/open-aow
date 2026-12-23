@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Farm.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -13,7 +12,7 @@ namespace Aow.Game.World.Structures;
 
 // { ot=1 }
 // Mode
-public partial class Farm(CustomNode owner) : PlayerCropStructure(owner)
+public partial class Farm(CustomNode? owner) : PlayerCropStructure(owner)
 {
 
     // Farm.pas:54
@@ -82,7 +81,7 @@ public partial class Farm(CustomNode owner) : PlayerCropStructure(owner)
                         }
                         else
                         {
-                            if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0, engine: GetEngine()!))
+                            if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: Player, targetRace: 0, engine: GetEngine()))
                             {
                                 priority = 50 - (GetEngine().StrategicMap.Players.GetPlayers(info.Player).Income / 2);
                                 if (priority < 25)
@@ -154,7 +153,7 @@ public partial class Farm(CustomNode owner) : PlayerCropStructure(owner)
 
     public new class Resource : PlayerCropStructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             Claimed = false;
             Razeable = true;

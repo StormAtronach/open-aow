@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class NaturesBlessingAbility : DurationAbility
 {
     // PassiveAb.pas:514
-    public NaturesBlessingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.NaturesBlessing)
+    public NaturesBlessingAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.NaturesBlessing)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_naturesBlessingText);
         AbilityType = AbilityType.Enchantment;
@@ -17,13 +16,13 @@ public class NaturesBlessingAbility : DurationAbility
     }
 
     // PassiveAb.pas:524
-    public override int GetAttack(AbilityOwner owner) => 1;
+    public override int GetAttack(AbilityOwner? owner) => 1;
 
     // PassiveAb.pas:529
-    public override int GetDefense(AbilityOwner owner) => 1;
+    public override int GetDefense(AbilityOwner? owner) => 1;
 
     // PassiveAb.pas:534
-    public override int GetResistance(AbilityOwner owner) => 1;
+    public override int GetResistance(AbilityOwner? owner) => 1;
 
     // PassiveAb.pas:539
     public override bool Expand(AbilityOwner owner)

@@ -54,10 +54,20 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public int SphereCount { get; private set; }
 
     public DelphiStringList Description { get; }
-    public ItemControl? ItemControl { get; private set; }
-    public HeroControl? HeroControl { get; set; }
-    public UnitControl? UnitControl { get; set; }
-    public StructureControl? StructureControl { get; private set; }
+    // The controls that the constructor creates and Dispose clears. A reader that runs during the
+    // construction or the disposal of the map asks the OrNull form.
+    [AllowNull]
+    public ItemControl ItemControl { get => field!; private set; }
+    public ItemControl? ItemControlOrNull => ItemControl;
+    [AllowNull]
+    public HeroControl HeroControl { get => field!; set; }
+    public HeroControl? HeroControlOrNull => HeroControl;
+    [AllowNull]
+    public UnitControl UnitControl { get => field!; set; }
+    public UnitControl? UnitControlOrNull => UnitControl;
+    [AllowNull]
+    public StructureControl StructureControl { get => field!; private set; }
+    public StructureControl? StructureControlOrNull => StructureControl;
 
     private StrategicMapIndependentAIMode _independentAIMode;
     private readonly DelphiStringList _objectives;
@@ -76,7 +86,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public TutorialControl TutorialControl { get; }
     public AIExecutor AIExecutor { get; internal set; }
     public AIPlayerActionManager AIPlayerActionManager { get; }
-    public AIGroupManager? AIGroupManager { get; private set; }
+    // As ItemControl.
+    [AllowNull]
+    public AIGroupManager AIGroupManager { get => field!; private set; }
+    public AIGroupManager? AIGroupManagerOrNull => AIGroupManager;
     public HexSpriteMapKeyboard Keyboard { get; }
 
     public bool UnlimitedMoves { get; set; }
@@ -129,7 +142,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
     public bool ShowIndependentMoves { get; set; }
     public MoveControl MoveControl { get; }
-    public GlobalMagicControl? GlobalMagicControl { get; set; }
+    // As ItemControl.
+    [AllowNull]
+    public GlobalMagicControl GlobalMagicControl { get => field!; set; }
+    public GlobalMagicControl? GlobalMagicControlOrNull => GlobalMagicControl;
     public MapCampaignSettings CampaignSettings { get; }
     public PlayerId? EditorPlayer { get; } = PlayerId.Independent;
 
@@ -259,7 +275,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
     public PlayMode PlayMode { get; private set; }
 
-    public TokenManager? TokenManager { get; set; }
+    // As ItemControl.
+    [AllowNull]
+    public TokenManager TokenManager { get => field!; set; }
+    public TokenManager? TokenManagerOrNull => TokenManager;
     public PlayerCommunicator PlayerCommunicator { get; }
     public PlayerControl PlayerControl { get; private set; }
     public bool ShowUnitShadows { get; }

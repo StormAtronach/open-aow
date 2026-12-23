@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Tower.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -10,7 +9,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.World.Structures;
 
 // State, bit 0 razed
-public partial class Tower(CustomNode owner) : PlayerStructure(owner)
+public partial class Tower(CustomNode? owner) : PlayerStructure(owner)
 {
 
     // Tower.pas:55
@@ -113,7 +112,7 @@ public partial class Tower(CustomNode owner) : PlayerStructure(owner)
 
     public new class Resource : PlayerStructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = true;
             Claimed = false;

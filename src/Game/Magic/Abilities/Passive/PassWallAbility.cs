@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class PassWallAbility : AdjustableAbility
 {
     // PassiveAb.pas:937
-    public PassWallAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.PassWall)
+    public PassWallAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.PassWall)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_passWallText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem;

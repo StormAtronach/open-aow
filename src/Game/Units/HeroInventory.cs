@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -117,7 +116,7 @@ public sealed partial class HeroInventory : ObservableNode, IChildList<Item>, II
         AbilityOwner? result = null;
         for (int i = 0, last = Items.Count - 1; i <= last; i++)
         {
-            Item item = Items[i];
+            Item? item = Items[i];
             if (item is not null && item.GetOwnAbilityEnabled(abilityId) && item.ItemType == ItemType.Use)
             {
                 if (result is null || item.GetOwnAbilityLevel(abilityId) > result.GetOwnAbilityLevel(abilityId))
@@ -152,7 +151,7 @@ public sealed partial class HeroInventory : ObservableNode, IChildList<Item>, II
         AbilityOwner? result = null;
         for (int i = 0, last = Items.Count - 1; i <= last; i++)
         {
-            Item item = Items[i];
+            Item? item = Items[i];
             if (item is not null && item.GetAbilitySetAt(abilityId) && item.ItemType == ItemType.Use)
             {
                 if (result is null || item.GetOwnAbilityLevel(abilityId) > result.GetOwnAbilityLevel(abilityId))

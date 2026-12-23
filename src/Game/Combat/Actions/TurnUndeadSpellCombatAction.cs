@@ -7,7 +7,7 @@ using Aow.Game.Session;
 
 namespace Aow.Game.Combat.Actions;
 
-public class TurnUndeadSpellCombatAction(CustomNode owner) : CombatSpellCombatAction(owner)
+public class TurnUndeadSpellCombatAction(CustomNode? owner) : CombatSpellCombatAction(owner)
 {
     // CombatSpells.pas:861
     public new const int ClassId = 131_788;

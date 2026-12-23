@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -18,7 +17,7 @@ public sealed class ItemGFXList : ResourceCollection, IChildList<ItemGraphics>
     int IChildSink<ItemGraphics>.AddChild(ItemGraphics child) => AddChild(child);
 
     // Army.PAS:5176
-    public ItemGFXList(CustomNode owner) : base(owner) => SetControlStyle(ControlStyles.SaveLoad | ControlStyles.FixedChild | ControlStyles.ArrayMode);
+    public ItemGFXList(CustomNode? owner) : base(owner) => SetControlStyle(ControlStyles.SaveLoad | ControlStyles.FixedChild | ControlStyles.ArrayMode);
 
     // Army.PAS:5182
     public ItemGraphics? GetItemGraphics(int index) => index >= 0 && index < Count ? this[index] : null;

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -10,7 +9,7 @@ namespace Aow.Game.Magic.Spells;
 public class WindWalking : UnitSpell
 {
     // UnitSpells.pas:702
-    public WindWalking(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.WindWalking)
+    public WindWalking(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.WindWalking)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WindWalkingText);
         BaseManaCost = 5;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -27,7 +26,7 @@ public class RecallSpirit : CombatSpell
     }
 
     // CombatSpells.pas:2008
-    public override CombatAction CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
+    public override CombatAction CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana)
     {
         RecallSpiritCombatAction action = new(null);
         return RefCountedInitialization.Run(action, initialize: () =>

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -174,7 +173,8 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             {
                 if (VisibleForPlayer(PlayerId.FromOriginal((sbyte)i)))
                 {
-                    EventLogbook logControl = null;
+                    // The initializer below sets it.
+                    EventLogbook logControl = null!;
                     GlobalEnchantmentEventLog log = RefCountedInitialization.Run(
                         () => new GlobalEnchantmentEventLog(null, holder: CreationHolder()),
                         initialize: built =>
@@ -220,7 +220,8 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
             {
                 if (VisibleForPlayer(PlayerId.FromOriginal((sbyte)i)))
                 {
-                    EventLogbook logControl = null;
+                    // The initializer below sets it.
+                    EventLogbook logControl = null!;
                     GlobalEnchantmentEventLog log = RefCountedInitialization.Run(
                         () => new GlobalEnchantmentEventLog(null, holder: CreationHolder()),
                         initialize: built =>

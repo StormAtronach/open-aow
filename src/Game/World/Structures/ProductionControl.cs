@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -58,9 +57,9 @@ public partial class ProductionControl : EngineObject
     // Structur.PAS:202
     public override void Dispose()
     {
-        Settings?.Dispose();
-        UnitProductions?.Dispose();
-        Queue?.Dispose();
+        Settings.Dispose();
+        UnitProductions.Dispose();
+        Queue.Dispose();
         base.Dispose();
     }
 
@@ -129,7 +128,7 @@ public partial class ProductionControl : EngineObject
             Order = new ProduceUnit(index, groupId)
         };
         ExecuteAddProduction(item);
-        item?.Dispose();
+        item.Dispose();
         return true;
     }
 
@@ -145,7 +144,7 @@ public partial class ProductionControl : EngineObject
                 Order = new ResearchSpell(index)
             };
             ExecuteAddProduction(item);
-            item?.Dispose();
+            item.Dispose();
             return true;
         }
         else
@@ -155,7 +154,7 @@ public partial class ProductionControl : EngineObject
     }
 
     // Structur.PAS:392
-    public virtual bool ExecuteProduction(ProductionItem? item)
+    public virtual bool ExecuteProduction(ProductionItem item)
     {
         string reason = "";
         if (CanExecuteProduction(item, ref reason))
@@ -176,7 +175,7 @@ public partial class ProductionControl : EngineObject
     }
 
     // Structur.PAS:450
-    public virtual void ExecuteAddProduction(ProductionItem? item)
+    public virtual void ExecuteAddProduction(ProductionItem item)
     {
         BeginUpdate();
         ProductionItem newItem = item.Copy<ProductionItem>(GetEngine());
@@ -196,7 +195,7 @@ public partial class ProductionControl : EngineObject
         if (index == 0)
         {
             ExecuteCancelProduction();
-            Queue.GetItem(index)?.Dispose();
+            Queue.GetItemOrNull(index)?.Dispose();
             if (Queue.Count != 0)
             {
                 _ = ExecuteProduction(Queue.GetItem(0));
@@ -208,7 +207,7 @@ public partial class ProductionControl : EngineObject
         }
         else
         {
-            Queue.GetItem(index)?.Dispose();
+            Queue.GetItemOrNull(index)?.Dispose();
         }
 
         EndUpdate();
@@ -235,7 +234,8 @@ public partial class ProductionControl : EngineObject
                     ExecuteDeleteProductions();
                 }
 
-                ExecuteAddProduction(eventValue.Item);
+                // This command carries the item to add.
+                ExecuteAddProduction(eventValue.Item!);
                 EndUpdate();
                 break;
             case 1:
@@ -306,10 +306,10 @@ public partial class ProductionControl : EngineObject
     }
 
     // Structur.PAS:837
-    public virtual bool LoopableProduction(ProductionItem? item) => item.Order.Loopable(this);
+    public virtual bool LoopableProduction(ProductionItem item) => item.Order.Loopable(this);
 
     // Structur.PAS:834
-    public virtual bool LockQueueProduction(ProductionItem? item) => item.Order.LocksQueue(this);
+    public virtual bool LockQueueProduction(ProductionItem item) => item.Order.LocksQueue(this);
 
     // Structur.PAS:561
     public virtual bool UnitProduced() => false;
@@ -329,7 +329,7 @@ public partial class ProductionControl : EngineObject
     // Structur.PAS:564
     public virtual Unit? CreateUnitProduction(int index)
     {
-        if (UnitProductions.GetItem(index) is not null)
+        if (UnitProductions.GetItemOrNull(index) is not null)
         {
             Unit unit = new(null) { Holder = CreationHolder() };
             UnitProduction? unitProduction = UnitProductions.GetItem(index);
@@ -390,20 +390,20 @@ public partial class ProductionControl : EngineObject
     {
         for (int i = Queue.Count - 1; i >= 1; i--)
         {
-            Queue.GetItem(i)?.Dispose();
+            Queue.GetItemOrNull(i)?.Dispose();
         }
 
         UnregisterGroupProduction();
         LoopQueue = false;
         if (Queue.Count != 0 && Status != ProductionControlStatus.Producing)
         {
-            Queue.GetItem(0)?.Dispose();
+            Queue.GetItemOrNull(0)?.Dispose();
             Status = ProductionControlStatus.Idle;
         }
     }
 
     // Structur.PAS:361
-    public virtual bool CanExecuteProduction(ProductionItem? item, ref string reason) => item.Order.CanExecute(this, ref reason);
+    public virtual bool CanExecuteProduction(ProductionItem item, ref string reason) => item.Order.CanExecute(this, ref reason);
 
     // Structur.PAS:710
     public virtual bool DeleteProduction(int index)
@@ -462,7 +462,7 @@ public partial class ProductionControl : EngineObject
     public virtual string GetProductionName(ProductionItem item) => item.Order.Name(this);
 
     // Structur.PAS:865
-    public virtual string GetProductionNameProgressive(ProductionItem? item) => item.Order.NameProgressive(this);
+    public virtual string GetProductionNameProgressive(ProductionItem item) => item.Order.NameProgressive(this);
 
     // Structur.PAS:577
     public virtual int UnitProductionGold(int index)
@@ -616,7 +616,8 @@ public partial class ProductionControl : EngineObject
         if (Status == ProductionControlStatus.Producing && Settings.GroupId != 0)
         {
             AIGroup? group = GetEngine().StrategicMap.AIGroupManager.Groups.FindId(Settings.GroupId);
-            group?.Productions.Add(this, troop: Settings.Unit);
+            // Only a unit in production carries a group id.
+            group?.Productions.Add(this, troop: Settings.Unit!);
         }
     }
 
@@ -626,7 +627,8 @@ public partial class ProductionControl : EngineObject
         if (Status == ProductionControlStatus.Producing && Settings.GroupId != 0)
         {
             AIGroup? group = GetEngine().StrategicMap.AIGroupManager.Groups.FindId(Settings.GroupId);
-            group?.Productions.DeleteUnit(Settings.Unit);
+            // Only a unit in production carries a group id.
+            group?.Productions.DeleteUnit(Settings.Unit!);
 
             Settings.GroupId = 0;
         }
@@ -636,7 +638,7 @@ public partial class ProductionControl : EngineObject
     public void GroupProductionProduced(Troop? troop, int groupId)
     {
         sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-        AIGroup group = GetEngine().StrategicMap.Players.GetPlayers(player).AIGroups.FindId(groupId);
+        AIGroup? group = GetEngine().StrategicMap.Players.GetPlayers(player).AIGroups.FindId(groupId);
         group?.UnitProduced(this, troop);
     }
 
@@ -736,7 +738,7 @@ public partial class ProductionControl : EngineObject
         }
         else
         {
-            Queue.GetItem(0)?.Dispose();
+            Queue.GetItemOrNull(0)?.Dispose();
         }
 
         if (Queue.Count != 0)
@@ -808,7 +810,7 @@ public partial class ProductionControl : EngineObject
         {
             result = -1;
         }
-        unit?.Dispose();
+        unit.Dispose();
         return result;
     }
 

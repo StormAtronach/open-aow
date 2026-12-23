@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -37,7 +36,8 @@ public class Tornado : GlobalTargetSpell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             TornadoTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new TornadoTokenEvent(null),
                 initialize: built =>
@@ -45,7 +45,7 @@ public class Tornado : GlobalTargetSpell
                     built.Holder = CreationHolder();
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
                     built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                    ArmyHexSprite army = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
+                    ArmyHexSprite? army = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
                     if (army is not null)
                     {
                         built.ArmyId = army.Army.CreateId(255);
@@ -85,7 +85,7 @@ public class Tornado : GlobalTargetSpell
         int hexX = army.HexX;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 10);
         MapLevel mapLevel = GetEngine().StrategicMap.MapContainer.MapLevels[army.HexLevel];
-        MapField? mapField;
+        MapField mapField;
         while (walk.Radius < 15)
         {
             int x = walk.X;
@@ -106,7 +106,8 @@ public class Tornado : GlobalTargetSpell
         while (locations.Count != 0 && !found)
         {
             int index = Random(locations.Count);
-            mapField = locations[index];
+            // The index is below the count, and the list holds no empty slot.
+            mapField = locations[index]!;
             if (ValidWarpLocation(army, mapField.HexX, mapField.HexY, layer: mapField.HexLevel.TruncateToSByte()))
             {
                 found = true;

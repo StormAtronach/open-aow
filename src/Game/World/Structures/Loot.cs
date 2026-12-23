@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Globalization;
 using Aow.Game.Combat;
 using Aow.Game.Draw;

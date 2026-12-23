@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -31,7 +30,7 @@ public class AirMastery : GlobalEnchantmentSpell
     public override bool ExecuteTokenEvent(SpellTokenEvent eventValue, Troop source, int executeCount)
     {
         _ = base.ExecuteTokenEvent(eventValue, source, executeCount);
-        SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Air, engine: GetEngine()!);
+        SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Air, engine: GetEngine());
         MapCoordinate coordinate50 = source.GetLocation();
         int x = coordinate50.X;
         int y = coordinate50.Y;

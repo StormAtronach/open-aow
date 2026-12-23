@@ -65,7 +65,7 @@ public sealed class InvariantFlowTests
         }
 
         Assert.NotNull(offer);
-        Hero? hero = map.UnitControl!.FindUnit<Hero>(offer.UnitId);
+        Hero? hero = map.UnitControl.FindUnit<Hero>(offer.UnitId);
         Assert.NotNull(hero);
         Assert.Equal(PlayerId.Independent, hero.Player);
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
@@ -149,7 +149,7 @@ public sealed class InvariantFlowTests
         Player player = map.Players[playerId];
 
         (ArmyHexSprite originSprite, int unitIndex, MapCoordinate neighbor) = FindSplittableArmyAndEmptyNeighbor(map, player: player);
-        MapCoordinate origin = originSprite.Army!.Location;
+        MapCoordinate origin = originSprite.Army.Location;
         int originalCount = originSprite.Army.Count;
         Troop splitTroop = originSprite.Army.Units[unitIndex];
         int selectionMask = 1 << unitIndex;
@@ -159,7 +159,7 @@ public sealed class InvariantFlowTests
         Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(originSprite, selection: selectionMask, X: neighbor.X, Y: neighbor.Y, L: neighbor.MapLevel, force: false));
         session.DrainPlayer(playerId);
 
-        ArmyHexSprite? remainingSprite = map.MapContainer!.GetField(origin.X, origin.Y, origin.MapLevel).GetArmyHexSprite();
+        ArmyHexSprite? remainingSprite = map.MapContainer.GetField(origin.X, origin.Y, origin.MapLevel).GetArmyHexSprite();
         ArmyHexSprite? splitSprite = map.MapContainer.GetField(neighbor.X, neighbor.Y, neighbor.MapLevel).GetArmyHexSprite();
         Assert.NotNull(remainingSprite?.Army);
         Assert.NotNull(splitSprite?.Army);
@@ -204,7 +204,7 @@ public sealed class InvariantFlowTests
         (Army soloArmy, Troop soloUnit) = PrepareSingleUnitArmyOffStructure(session, player: player, playerId: playerId);
         int race = soloUnit.GetRace();
         Assert.True(race >= 0);
-        map.Races!.GetRace(race)!.SetPlayerRelationValue(playerId, value: 0);
+        map.Races.GetRace(race).SetPlayerRelationValue(playerId, value: 0);
         _ = soloUnit.UpdateMoraleValue();
         Assert.Equal(Army.PartyStatus.Unruly, soloArmy.GetPartyStatus(255));
 
@@ -250,8 +250,8 @@ public sealed class InvariantFlowTests
             {
                 PlayerId id = PlayerId.FromInt32(slot);
                 playing.Add(id);
-                map.TokenManager!.CreatePlayer(id);
-                map.TokenManager.GetTokenControl(id)!.Active = true;
+                map.TokenManager.CreatePlayer(id);
+                map.TokenManager.GetTokenControl(id).Active = true;
             }
         }
 
@@ -313,20 +313,20 @@ public sealed class InvariantFlowTests
             Player = player,
             UnitId = unitId,
         };
-        map.TokenManager!.GetTokenControl(player)!.AddEvent(tokenEvent);
+        map.TokenManager.GetTokenControl(player).AddEvent(tokenEvent);
         _ = tokenEvent.Release();
     }
 
     private static void EnqueueEndTurn(GameEngine engine, StrategicMap map, PlayerId player, int day, EndTurnTokenEventMode mode)
     {
-        EndTurnTokenEvent tokenEvent = new(null!)
+        EndTurnTokenEvent tokenEvent = new(null)
         {
             Holder = engine,
             Player = player,
             Day = day,
             Mode = mode,
         };
-        map.TokenManager!.GetTokenControl(player)!.AddEvent(tokenEvent);
+        map.TokenManager.GetTokenControl(player).AddEvent(tokenEvent);
         _ = tokenEvent.Release();
     }
 
@@ -402,7 +402,7 @@ public sealed class InvariantFlowTests
             if (army.Count == 1 && army.Location != MapCoordinate.None)
             {
                 Troop troop = army.Units[0];
-                MapField field = map.MapContainer!.GetField(army.Location.X, army.Location.Y, army.Location.MapLevel);
+                MapField field = map.MapContainer.GetField(army.Location.X, army.Location.Y, army.Location.MapLevel);
                 if (troop is not Leader && !troop.GetAbilityEnabled(AbilityId.Summoned) && field.FindNoneTransparentHexSprite<PlayerStructure>() is null)
                 {
                     return (army, troop);
@@ -412,12 +412,12 @@ public sealed class InvariantFlowTests
 
         // Split one non-leader unit onto an empty non-structure neighbor so we have a clean 1-unit army.
         (ArmyHexSprite originSprite, int unitIndex, MapCoordinate neighbor) = FindSplittableArmyAndEmptyNeighbor(map, player: player, isNonLeaderRequired: true);
-        Troop splitTroop = originSprite.Army!.Units[unitIndex];
+        Troop splitTroop = originSprite.Army.Units[unitIndex];
         splitTroop.SetMovePoints(splitTroop.Moves);
         Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(originSprite, selection: 1 << unitIndex, X: neighbor.X, Y: neighbor.Y, L: neighbor.MapLevel, force: false));
         session.DrainPlayer(playerId);
 
-        ArmyHexSprite? singleSprite = map.MapContainer!.GetField(neighbor.X, neighbor.Y, neighbor.MapLevel).GetArmyHexSprite();
+        ArmyHexSprite? singleSprite = map.MapContainer.GetField(neighbor.X, neighbor.Y, neighbor.MapLevel).GetArmyHexSprite();
         Assert.NotNull(singleSprite?.Army);
         return (singleSprite.Army, singleSprite.Army.Units[0]);
     }
@@ -455,7 +455,7 @@ public sealed class InvariantFlowTests
                         int neighborX = 0;
                         int neighborY = 0;
                         HexGeometry.CenterHexNumberToHex(army.Location.X, army.Location.Y, hexNumber: direction, ref neighborX, ref neighborY);
-                        if (neighborX < 0 || neighborY < 0 || neighborX >= map.MapContainer!.Width || neighborY >= map.MapContainer.Height)
+                        if (neighborX < 0 || neighborY < 0 || neighborX >= map.MapContainer.Width || neighborY >= map.MapContainer.Height)
                         {
                             continue;
                         }
@@ -581,7 +581,7 @@ public sealed class InvariantFlowTests
         {
             for (int step = 0; step < 500; step++)
             {
-                Map.TokenManager!.Process();
+                Map.TokenManager.Process();
                 if (Map.TokenManager.PlayerReady(player))
                 {
                     return;

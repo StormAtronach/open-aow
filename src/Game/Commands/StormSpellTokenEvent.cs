@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Storms.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -37,10 +36,11 @@ public class StormSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             _storm.InitializeStorm(source.Player, Location.X, Location.Y, L: Location.MapLevel);
             GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         }
-        if (!_storm.UpdateStorm())
+        // The first run of Process creates the storm, and the last one ends the event with it.
+        if (!_storm!.UpdateStorm())
         {
             _storm.FinalizeStorm();
-            _storm?.Dispose();
+            _storm.Dispose();
             _storm = null;
             return false;
         }

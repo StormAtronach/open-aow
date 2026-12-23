@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -10,7 +9,7 @@ using Aow.Game.Units;
 
 namespace Aow.Game.Commands;
 
-public class ArmyCombineMoveTokenEvent(CustomNode owner) : MoveArmyTokenEvent(owner)
+public class ArmyCombineMoveTokenEvent(CustomNode? owner) : MoveArmyTokenEvent(owner)
 {
     public new const int ClassId = 135_427;
 
@@ -19,7 +18,7 @@ public class ArmyCombineMoveTokenEvent(CustomNode owner) : MoveArmyTokenEvent(ow
     {
         if (MoveIndex == 1 && Path[0].Location.X == Target.X && Path[0].Location.Y == Target.Y && Path[0].Location.MapLevel == Target.MapLevel && ArmyHexSprite.Army.Player == GetEngine().StrategicMap.SeatedPlayer)
         {
-            ArmyHexSprite armyHexSprite = GetMapField(Path[0].Location).GetArmyHexSprite();
+            ArmyHexSprite? armyHexSprite = GetMapField(Path[0].Location).GetArmyHexSprite();
             if (armyHexSprite is not null && armyHexSprite.Army.Player == ArmyHexSprite.Army.Player)
             {
                 Army sourceArmy = ArmyHexSprite.Army;

@@ -10,7 +10,7 @@ namespace Aow.Game.Magic.Spells;
 public class Warmonger : CityEnchantmentSpell
 {
     // CitySpells.pas:751
-    public Warmonger(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Warmonger)
+    public Warmonger(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Warmonger)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WarmongerText);
         CityTargetMode = CityTargetModes.Own;

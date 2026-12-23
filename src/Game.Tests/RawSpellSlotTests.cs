@@ -170,9 +170,9 @@ public sealed class RawSpellSlotTests
         Assert.Equal(humanPath.Count, aiPath.Count);
         for (int i = 0; i < humanPath.Count; i++)
         {
-            Assert.Equal(humanPath[i]!.X, aiPath[i]!.X);
-            Assert.Equal(humanPath[i]!.Y, aiPath[i]!.Y);
-            Assert.Equal(humanPath[i]!.Z, aiPath[i]!.Z);
+            Assert.Equal(humanPath[i].X, aiPath[i].X);
+            Assert.Equal(humanPath[i].Y, aiPath[i].Y);
+            Assert.Equal(humanPath[i].Z, aiPath[i].Z);
         }
 
         using Point3DList tremorsPath = new();
@@ -191,8 +191,8 @@ public sealed class RawSpellSlotTests
 
         HexGeometry.HexToPixel(11, 10, out int expectedX, out int expectedY);
         Assert.Equal(1, tremorsPath.Count);
-        Assert.Equal(expectedX + 12, tremorsPath[0]!.X);
-        Assert.Equal(expectedY + 12, tremorsPath[0]!.Y);
+        Assert.Equal(expectedX + 12, tremorsPath[0].X);
+        Assert.Equal(expectedY + 12, tremorsPath[0].Y);
 
         using Point3DList deathRayPath = new();
         DelphiList<RangedObstacle> deathRayObstacles = [];
@@ -211,7 +211,7 @@ public sealed class RawSpellSlotTests
         Assert.Equal(5, deathRayPath.Count);
         for (int i = 0; i < deathRayPath.Count; i++)
         {
-            Assert.Equal(0, deathRayPath[i]!.Z);
+            Assert.Equal(0, deathRayPath[i].Z);
         }
     }
 }

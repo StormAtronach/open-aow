@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -27,7 +28,11 @@ public class CombatUnit : CombatObject
         _unitGraphicsResourceIndex = -1;
     }
 
-    public Troop? Troop { get; private set; }
+    // The troop the unit fights for. Null before SetUnit and after Dispose, for which a reader asks
+    // TroopOrNull.
+    [AllowNull]
+    public Troop Troop { get => field!; private set; }
+    public Troop? TroopOrNull => Troop;
 
     private bool _holdsBattlePin;
 

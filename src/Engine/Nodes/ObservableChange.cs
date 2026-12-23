@@ -1,4 +1,3 @@
-#nullable disable warnings
 // The change an ObservableNode reports. A call site fills Index, Item and Previous only when it
 // has them, and NewIndex only for a move. ItemChanged names a child whose own state changed.
 namespace Aow.Engine.Nodes;

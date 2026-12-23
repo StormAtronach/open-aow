@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from HSEngine.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
@@ -14,7 +15,11 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
 {
 
     // The field the sprite stands on. AcceptsOwner admits only a field, so the read never fails.
-    public new MapField? Owner { get => GetOwner<MapField>(); set => SetOwner(value); }
+    // A sprite that stands on no field has none, and a reader that runs for one asks OwnerOrNull.
+    [AllowNull]
+    public new MapField Owner { get => GetOwner<MapField>(); set => SetOwner(value); }
+
+    public MapField? OwnerOrNull => Owner;
 
     protected sealed override bool AcceptsOwner(CustomNode owner) => owner is MapField;
 

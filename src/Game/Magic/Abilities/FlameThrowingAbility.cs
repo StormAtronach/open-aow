@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -9,7 +8,7 @@ namespace Aow.Game.Magic.Abilities;
 public class FlameThrowingAbility : BreathAbility
 {
     // AoWAb.PAS:4934
-    public FlameThrowingAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.FlameThrowing)
+    public FlameThrowingAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.FlameThrowing)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_flameThrowingText);
         AttackRangedAttack = 4;
@@ -20,7 +19,7 @@ public class FlameThrowingAbility : BreathAbility
     public override StrikeTargets StrikeReach => StrikeTargets.Units | StrikeTargets.Structures | StrikeTargets.Terrain;
 
     // AoWAb.PAS:4943
-    public override void GetOffensiveStrength(AbilityOwner owner, ref int strength, ref DamageTypes types)
+    public override void GetOffensiveStrength(AbilityOwner? owner, ref int strength, ref DamageTypes types)
     {
         int attackRepeatRangedAttack = GetAttackRepeatRangedAttack(owner);
         int damageRangedAttack = GetDamageRangedAttack(owner);

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -11,7 +10,7 @@ using static Aow.Rtl.DelphiStrings;
 namespace Aow.Game.Units;
 
 // { Interface declaration run owned by P1. }
-public sealed class FaceResource(CustomNode owner) : EngineResource(owner)
+public sealed class FaceResource(CustomNode? owner) : EngineResource(owner)
 {
     public new const int ClassId = 131_696;
     private string _imageLibraryName = "";
@@ -62,13 +61,15 @@ public sealed class FaceResource(CustomNode owner) : EngineResource(owner)
     public LibraryImage? GetCellImage()
     {
         _ = AddRef();
-        LibraryImage? result = _imageLibrary[_imageIndex];
+        // The value can be missing here, see issue #636.
+        LibraryImage? result = _imageLibrary![_imageIndex];
         _ = Release();
         return result;
     }
 
     // Ability.PAS:448
-    public int FaceResourceIndex() => Owner.FindChildIndex(this);
+    // The resource list owns every resource of the game set.
+    public int FaceResourceIndex() => Owner!.FindChildIndex(this);
 
     // Ability.PAS:451
     public void LinkToImageLibrary()

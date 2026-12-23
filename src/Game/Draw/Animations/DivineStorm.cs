@@ -8,7 +8,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.Draw.Animations;
 
-public class DivineStorm(CustomNode owner) : BlastStorm(owner)
+public class DivineStorm(CustomNode? owner) : BlastStorm(owner)
 {
 
     // Storms.pas:608

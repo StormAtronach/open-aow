@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from City.pas.
 using System.Collections.Immutable;
 
@@ -32,7 +31,7 @@ public class CityEnchantment : GlobalEnchantment
     }
 
     // City.pas:2716
-    public CityEnchantment(CustomNode owner) : base(owner) => EnchantmentMode &= ~(GlobalEnchantmentModes.TrueGlobal | GlobalEnchantmentModes.Owned);
+    public CityEnchantment(CustomNode? owner) : base(owner) => EnchantmentMode &= ~(GlobalEnchantmentModes.TrueGlobal | GlobalEnchantmentModes.Owned);
 
     // City.pas:2762
     public override string GetName() => AbilityRules.TranslateResourceString(GetEngine(), S: s_cityEnchantmentIdTexts[(int)CityEnchantmentId]);
@@ -43,7 +42,7 @@ public class CityEnchantment : GlobalEnchantment
     // City.pas:2767
     public override int GetAIUpkeepPriority()
     {
-        City city = GetCity();
+        City? city = FindCity();
         return city is not null ? city.AICityEnchantmentUpkeepPriority(CityEnchantmentId) : 0;
     }
 
@@ -67,8 +66,12 @@ public class CityEnchantment : GlobalEnchantment
     // City.pas:2734
     public override bool VisibleForPlayer(PlayerId? player) => GetCity().VisibleForPlayer(player);
 
-    // City.pas:2756
-    public City GetCity() => GetEngine().StrategicMap.MapContainer.GetField(EnchantmentLocation.X, EnchantmentLocation.Y, EnchantmentLocation.MapLevel).FindNoneTransparentHexSprite<City>();
+    // City.pas:2756. The location is that of the city the enchantment belongs to. A reader that runs
+    // without the city asks FindCity.
+    public City GetCity() => FindCity()!;
+
+    /// <summary>The city at the location of the enchantment, or null when none stands there.</summary>
+    public City? FindCity() => GetEngine().StrategicMap.MapContainer.GetField(EnchantmentLocation.X, EnchantmentLocation.Y, EnchantmentLocation.MapLevel).FindNoneTransparentHexSprite<City>();
 
     private static readonly ImmutableArray<string> s_cityEnchantmentIdTexts = [GameText.FountainOfLifeText, GameText.GoldRushText, GameText.AntiMagicShellText, GameText.WarmongerText];
 

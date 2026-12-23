@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -18,7 +17,7 @@ public class WaterMasteryEnchantment : GlobalEnchantment
     public new const int ClassId = 135_956;
 
     // GlobalEnchantmentSpells.pas:752
-    public WaterMasteryEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public WaterMasteryEnchantment(CustomNode? owner, EngineObject holder) : base(owner)
     {
         Holder = holder;
         Name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.WaterMasteryText);

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -104,7 +103,7 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCy
         {
             if (GetAbilitySetAt(AbilityId.FromInt32(i)))
             {
-                Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
+                Ability ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
                 if ((ability.SelectionTypes & types) != AbilitySelectionTypes.None)
                 {
                     _ = text.AddObject(ability.GetName(this), item: IntToObject(i));
@@ -207,8 +206,13 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCy
     }
 
     // The data for one ability, typed by the caller. Each call site names the
-    // data class its ability id stores, so the lookup keeps the single cast.
-    public T GetAbilityData<T>(AbilityId abilityId) where T : AbilityData => (T)GetAbilityData(abilityId);
+    // data class its ability id stores, so the lookup keeps the single cast. The caller knows that
+    // the owner has the ability with its data. Without the data the call still returns null, and a
+    // reader that asks whether the owner has it asks FindAbilityData.
+    public T GetAbilityData<T>(AbilityId abilityId) where T : AbilityData => (T)GetAbilityData(abilityId)!;
+
+    /// <summary>The data of the ability, or null when the owner has none.</summary>
+    public T? FindAbilityData<T>(AbilityId abilityId) where T : AbilityData => GetAbilityData<T>(abilityId);
 
     // Ability.PAS:1696
     public void AssignAbility(AbilityOwner source)
@@ -265,7 +269,7 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCy
                 AbilityData = current.Next;
             }
 
-            current?.Dispose();
+            current.Dispose();
         }
     }
 
@@ -291,7 +295,7 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCy
                 AbilityData = current.Next;
             }
 
-            current?.Dispose();
+            current.Dispose();
         }
     }
 
@@ -601,7 +605,7 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCy
         {
             if (GetAbilitySetAt(AbilityId.FromInt32(i)))
             {
-                Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
+                Ability ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
                 string name = ability.GetName(this);
                 if (!IsEmpty(name))
                 {

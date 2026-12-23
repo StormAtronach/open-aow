@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class PanickedAbility : DurationAbility
 {
     // PassiveAb.pas:874
-    public PanickedAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Panicked)
+    public PanickedAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Panicked)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_panickedText);
         AbilityType = AbilityType.Handicap;

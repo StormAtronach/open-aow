@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Units;
@@ -9,7 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class UnholyChampionAbility : EnhancementAbility
 {
     // PassiveAb.pas:499
-    public UnholyChampionAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.UnholyChampion)
+    public UnholyChampionAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.UnholyChampion)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.UnholyChampionText);
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;

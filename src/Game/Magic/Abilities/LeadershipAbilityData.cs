@@ -8,7 +8,7 @@ using Aow.Rtl;
 namespace Aow.Game.Magic.Abilities;
 
 // (external level, source name)
-public class LeadershipAbilityData(CustomNode owner) : MultiLevelAbilityData(owner)
+public class LeadershipAbilityData(CustomNode? owner) : MultiLevelAbilityData(owner)
 {
     public new const int ClassId = 131_790;
 

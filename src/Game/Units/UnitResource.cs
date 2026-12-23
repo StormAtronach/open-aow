@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -81,7 +80,7 @@ public class UnitResource : TroopResource
         for (int rankOrdinal = (int)Unit.Rank.None; rankOrdinal <= (int)Unit.Rank.Gold; rankOrdinal++)
         {
             Unit.Rank rank = (Unit.Rank)rankOrdinal;
-            Abilities[(int)rank]?.Dispose();
+            Abilities[(int)rank].Dispose();
         }
 
         base.Dispose();
@@ -193,7 +192,8 @@ public class UnitResource : TroopResource
     public void SetDescription(DelphiStringCollection value) => Description.Assign(value);
 
     // UnitRes.PAS:141
-    public int UnitResourceIndex() => Owner.FindChildIndex(this);
+    // The resource list owns every resource of the game set.
+    public int UnitResourceIndex() => Owner!.FindChildIndex(this);
 
     // UnitRes.PAS:149
     public string GetUnitName()

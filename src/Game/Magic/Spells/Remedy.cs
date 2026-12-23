@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -8,7 +7,7 @@ namespace Aow.Game.Magic.Spells;
 public class Remedy : UnitSpell
 {
     // UnitSpells.pas:424
-    public Remedy(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Remedy)
+    public Remedy(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Remedy)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_remedyText);
         BaseManaCost = 5;

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Units;
@@ -9,7 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class FrozenAbility : UnitEnchantmentAbility
 {
     // PassiveAb.pas:649
-    public FrozenAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Frozen)
+    public FrozenAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Frozen)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_frozenText);
         AbilityType = AbilityType.Enchantment;
@@ -17,7 +16,7 @@ public class FrozenAbility : UnitEnchantmentAbility
     }
 
     // PassiveAb.pas:674
-    public override int GetDefense(AbilityOwner owner) => -2;
+    public override int GetDefense(AbilityOwner? owner) => -2;
 
     // PassiveAb.pas:658
     public override DurationMode GetDurationMode() => DurationMode.CombatTurn;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -21,12 +20,13 @@ public class RoundAttackAbility : TouchAbility
     }
 
     // AoWAb.PAS:2404
-    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
+    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
         Battle combat = source.Combat;
         DelphiList<CombatObject> targets = [];
         DamageTypes damageTypes = CombatObject.MeleeDamageTypes(source);
-        CombatObject? target = command.Target;
+        // The prefetch that made the command set its target.
+        CombatObject target = command.Target!;
         FastBattleValidateMoveOutsideWall(source, target);
         if (source is FastBattleUnit fastUnit)
         {
@@ -81,7 +81,7 @@ public class RoundAttackAbility : TouchAbility
     public override int GetDamageValue(Troop attacker, Troop defender) => CanTouchUnit(attacker, target: defender) ? Troop.UnitStrikeDamageValue(attacker, target: defender) * 2 : 0;
 
     // AoWAb.PAS:2318
-    public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouchUnit(attacker, target: defender))
         {
@@ -119,7 +119,7 @@ public class RoundAttackAbility : TouchAbility
     }
 
     // AoWAb.PAS:2338
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouch(attacker, target: defender))
         {
@@ -169,7 +169,7 @@ public class RoundAttackAbility : TouchAbility
     }
 
     // AoWAb.PAS:2383
-    public override void TacticalBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, ref AbilityDamageValues damageValues)
+    public override void TacticalBattleGetDamageValues(CombatObject attacker, CombatObject defender, ref AbilityDamageValues damageValues)
     {
         if (CanTouch(attacker, target: defender))
         {

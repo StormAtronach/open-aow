@@ -5,13 +5,13 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public partial class Crypt(CustomNode owner) : ItemExplorationSite(owner)
+public partial class Crypt(CustomNode? owner) : ItemExplorationSite(owner)
 {
 
     // Crypt.pas:34
     public new const int ClassId = 131_850;
 
-    public new class Resource(CustomNode owner) : ItemExplorationSiteResource(owner)
+    public new class Resource(CustomNode? owner) : ItemExplorationSiteResource(owner)
     {
 
         // Crypt.pas:40

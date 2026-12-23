@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CitySpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -40,13 +39,15 @@ public class TownGateTokenEvent(CustomNode? owner) : CityTargetSpellTokenEvent(o
     // CitySpells.pas:407
     public override bool Validate(Hero source)
     {
-        bool result = base.Validate(source) && ArmyId.Valid();
+        // The spell gives the event the id, or the load reads it.
+        bool result = base.Validate(source) && ArmyId!.Valid();
         if (result)
         {
             int selection = default;
             ArmyHexSprite? army = default;
-            _ = ArmyId.RetrieveArmy(ref army, ref selection);
-            return GetEngine().GamePack.SpellControl.GetSpell<TownGate>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTeleportLocation(army, selection, TeleportLocation.X, TeleportLocation.Y, L: TeleportLocation.MapLevel);
+            _ = ArmyId!.RetrieveArmy(ref army, ref selection);
+            // Valid says that the army is there.
+            return GetEngine().GamePack.SpellControl.GetSpell<TownGate>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).ValidTeleportLocation(army!, selection, TeleportLocation.X, TeleportLocation.Y, L: TeleportLocation.MapLevel);
         }
 
         return result;

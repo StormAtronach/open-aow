@@ -29,7 +29,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     public EngineObject Creator { get; } = creator;
 
     public CustomImageLibrary? ImageLibrary { get; private set; }
-    public List<sbyte>? HexNumbers { get; private set; } = [];
+    public List<sbyte> HexNumbers { get; private set; } = [];
     public TargetSelectionStatuses Status { get; set; }
     public TargetSelectionModes TargetMode { get; set; }
 

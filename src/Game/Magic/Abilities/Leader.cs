@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -36,8 +35,8 @@ public class Leader(CustomNode? owner) : Hero(owner)
 
         // The original tested the global map. This tests the map of the engine the leader reaches, and a
         // leader that reaches no engine takes the original's branch for no map.
-        StrategicMap? strategicMap = GetEngine()?.StrategicMap;
-        if (strategicMap is not null && strategicMap.Players.GetPlayers(Player) is not null && this == strategicMap.Players.GetPlayers(Player).Leader)
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
+        if (strategicMap is not null && strategicMap.Players.FindPlayer(Player) is not null && this == strategicMap.Players.GetPlayers(Player).Leader)
         {
             strategicMap.Players.GetPlayers(Player).SetLeader(null);
         }
@@ -71,7 +70,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
             // { reload FPlayer }
             if (strategicMap.Players.GetPlayers((sbyte)(byte)PlayerIdExtensions.ToOriginal(Player)).PlayerRace != Race)
             {
-                Player? players = strategicMap.Players.GetPlayers(Player);
+                Player players = strategicMap.Players.GetPlayers(Player);
                 SetHeroResourceIndex(GetEngine().GamePack.HeroResources.Find(players.PlayerRace, heroType: HeroType.HeroLeader));
                 Changed();
             }
@@ -97,7 +96,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     public override void Changed()
     {
         base.Changed();
-        StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
         if (strategicMap is not null && !strategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
         {
             strategicMap.OnLeaderChanged(this);
@@ -160,7 +159,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
 
         base.Activate();
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        if (strategicMap.Players.GetPlayers(Player) is not null)
+        if (strategicMap.Players.FindPlayer(Player) is not null)
         {
             Leader? leader = strategicMap.Players.GetPlayers(Player).Leader;
             if (leader != this)
@@ -260,14 +259,14 @@ public class Leader(CustomNode? owner) : Hero(owner)
     // Hero.PAS:2787
     public override string GetNickname()
     {
-        StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
         return strategicMap is not null ? strategicMap.GameType != GameType.Campaign ? "" : Nickname : "";
     }
 
     // Hero.PAS:2795
     public override void SetNickname(string value)
     {
-        StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
         if (strategicMap is not null && strategicMap.GameType == GameType.Campaign)
         {
             base.SetNickname(value);
@@ -278,7 +277,7 @@ public class Leader(CustomNode? owner) : Hero(owner)
     public override void SetHeroResourceIndex(int value)
     {
         base.SetHeroResourceIndex(value);
-        if (HeroResource is not null && GetEngine()?.StrategicMap is not null && GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        if (HeroResourceOrNull is not null && FindEngine()?.StrategicMapOrNull is not null && GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             HeroName = HeroResource.Name;
         }

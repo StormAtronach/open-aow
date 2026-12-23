@@ -7,7 +7,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.Combat.Actions;
 
-public class SelfDestructCombatAction(CustomNode owner) : DamageCombatAction(owner)
+public class SelfDestructCombatAction(CustomNode? owner) : DamageCombatAction(owner)
 {
     public new const int ClassId = 131_764;
 

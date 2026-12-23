@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Last-to-first notify lists. Engine.pas TEventList.Add, Remove, Delete, Clear and
 // TriggerNotifyEvents (4873, 4881, 4887, 4994, 5046).
 using System.Reflection;
@@ -15,7 +14,7 @@ namespace Aow.Engine;
 // skipped. Clear drops the array, so a later index fails the way a nil list did in the original.
 internal sealed class EventStore
 {
-    private EventHandler[]? _items;
+    private EventHandler?[]? _items;
 
     public int Count { get; private set; }
 
@@ -27,7 +26,8 @@ internal sealed class EventStore
             Grow(capacity);
         }
 
-        _items[Count] = item;
+        // Grow has made the array when there was none.
+        _items![Count] = item;
         Count += 1;
     }
 
@@ -51,7 +51,8 @@ internal sealed class EventStore
         int upper = Count - 1;
         for (int i = upper; i >= 0; i--)
         {
-            EventHandler[]? list = _items;
+            // A handler that clears the store ends the walk here with a null reference, as the nil list did.
+            EventHandler?[] list = _items!;
             list[i]?.Invoke(sender, e);
         }
     }
@@ -63,7 +64,8 @@ internal sealed class EventStore
         MethodInfo? code = ((Delegate?)item)?.Method;
         for (int i = 0; i < Count; i++)
         {
-            if (((Delegate?)_items[i])?.Target == target && ((Delegate?)_items[i])?.Method == code)
+            // A count above zero means that the array exists.
+            if (((Delegate?)_items![i])?.Target == target && ((Delegate?)_items[i])?.Method == code)
             {
                 return i;
             }
@@ -78,7 +80,8 @@ internal sealed class EventStore
         Count -= 1;
         if (index < Count)
         {
-            Array.Copy(_items, sourceIndex: index + 1, destinationArray: _items, destinationIndex: index, length: Count - index);
+            // The deleted item was in the array.
+            Array.Copy(_items!, sourceIndex: index + 1, destinationArray: _items!, destinationIndex: index, length: Count - index);
         }
     }
 
@@ -92,7 +95,7 @@ internal sealed class EventStore
 
 internal sealed class EventStore<TEventArgs>
 {
-    private EventHandler<TEventArgs>[]? _items;
+    private EventHandler<TEventArgs>?[]? _items;
 
     public int Count { get; private set; }
 
@@ -104,7 +107,8 @@ internal sealed class EventStore<TEventArgs>
             Grow(capacity);
         }
 
-        _items[Count] = item;
+        // Grow has made the array when there was none.
+        _items![Count] = item;
         Count += 1;
     }
 
@@ -128,7 +132,8 @@ internal sealed class EventStore<TEventArgs>
         int upper = Count - 1;
         for (int i = upper; i >= 0; i--)
         {
-            EventHandler<TEventArgs>[]? list = _items;
+            // A handler that clears the store ends the walk here with a null reference, as the nil list did.
+            EventHandler<TEventArgs>?[] list = _items!;
             list[i]?.Invoke(sender, e);
         }
     }
@@ -140,7 +145,8 @@ internal sealed class EventStore<TEventArgs>
         MethodInfo? code = ((Delegate?)item)?.Method;
         for (int i = 0; i < Count; i++)
         {
-            if (((Delegate?)_items[i])?.Target == target && ((Delegate?)_items[i])?.Method == code)
+            // A count above zero means that the array exists.
+            if (((Delegate?)_items![i])?.Target == target && ((Delegate?)_items[i])?.Method == code)
             {
                 return i;
             }
@@ -155,7 +161,8 @@ internal sealed class EventStore<TEventArgs>
         Count -= 1;
         if (index < Count)
         {
-            Array.Copy(_items, sourceIndex: index + 1, destinationArray: _items, destinationIndex: index, length: Count - index);
+            // The deleted item was in the array.
+            Array.Copy(_items!, sourceIndex: index + 1, destinationArray: _items!, destinationIndex: index, length: Count - index);
         }
     }
 

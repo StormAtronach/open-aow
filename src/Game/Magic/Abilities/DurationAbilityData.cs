@@ -9,7 +9,7 @@ using Aow.Rtl;
 namespace Aow.Game.Magic.Abilities;
 
 // (duration, player index, ability ID, unresolved Integer)
-public class DurationAbilityData(CustomNode owner) : AbilityData(owner)
+public class DurationAbilityData(CustomNode? owner) : AbilityData(owner)
 {
     public new const int ClassId = 139_266;
 

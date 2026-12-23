@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatTE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -12,7 +11,7 @@ using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.Commands;
 
 // { ot=1 }
-public class TacticalBattleEndTurnTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class TacticalBattleEndTurnTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
 
     // CombatTE.pas:175

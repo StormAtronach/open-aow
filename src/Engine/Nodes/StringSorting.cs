@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Engine.Collections;
 
 using Aow.Rtl;
@@ -46,7 +44,7 @@ internal static class StringSorting
                     linkedStrings[i].EndUpdate();
                 }
 
-                lists?.Dispose();
+                lists.Dispose();
             }
 
             strings.EndUpdate();

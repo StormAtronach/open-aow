@@ -3,7 +3,7 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.World.Structures;
 
-public sealed class PowerSourceList(CustomNode owner) : OwningNode(owner), IChildList<PowerSource>
+public sealed class PowerSourceList(CustomNode? owner) : OwningNode(owner), IChildList<PowerSource>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a PowerSource, so the cast never fails.

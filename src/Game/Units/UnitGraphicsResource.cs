@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -63,12 +62,12 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
             ReleaseImageLibrary();
         }
 
-        Sequences?.Dispose();
-        SfxLibraries[0]?.Dispose();
-        SfxLibraries[1]?.Dispose();
-        SfxLibraries[2]?.Dispose();
-        SfxLibraries[3]?.Dispose();
-        SfxLibraries[4]?.Dispose();
+        Sequences.Dispose();
+        SfxLibraries[0].Dispose();
+        SfxLibraries[1].Dispose();
+        SfxLibraries[2].Dispose();
+        SfxLibraries[3].Dispose();
+        SfxLibraries[4].Dispose();
         base.Dispose();
     }
 
@@ -109,7 +108,7 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
     public override int Release()
     {
         _refCount -= 1;
-        if (_refCount == 0 && !GetEngine().GamePack.Status.Contains(HexSpriteSetStatuses.Editting) && (GetEngine().StrategicMap is null || !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting)))
+        if (_refCount == 0 && !GetEngine().GamePack.Status.Contains(HexSpriteSetStatuses.Editting) && (GetEngine().StrategicMapOrNull is null || !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting)))
         {
             ReleaseImageLibrary();
         }
@@ -135,7 +134,7 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
         Sequences.LinkToImageLibrary();
         if (!IsEmpty(_faceImageLibraryName))
         {
-            _faceImageLibrary = Sequences.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _faceImageLibraryName);
+            _faceImageLibrary = Sequences.ImageLibraryManager!.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _faceImageLibraryName);
             return;
         }
 
@@ -150,7 +149,7 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
         {
             if (!IsEmpty(_faceImageLibraryName))
             {
-                Sequences.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _faceImageLibraryName);
+                Sequences.ImageLibraryManager!.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _faceImageLibraryName);
             }
 
             _faceImageLibrary = null;
@@ -162,14 +161,14 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
     {
         if (!IsEmpty(_faceImageLibraryName))
         {
-            Sequences.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _faceImageLibraryName);
+            Sequences.ImageLibraryManager!.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _faceImageLibraryName);
         }
 
         _faceImageLibraryName = value;
         // { Original releases the old library even when no reference is held. }
         if (!IsEmpty(_faceImageLibraryName) && _refCount != 0)
         {
-            _faceImageLibrary = Sequences.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _faceImageLibraryName);
+            _faceImageLibrary = Sequences.ImageLibraryManager!.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _faceImageLibraryName);
         }
     }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -31,7 +30,7 @@ public class LifeMastery : GlobalEnchantmentSpell
     public override bool ExecuteTokenEvent(SpellTokenEvent eventValue, Troop source, int executeCount)
     {
         _ = base.ExecuteTokenEvent(eventValue, source, executeCount);
-        SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Life, engine: GetEngine()!);
+        SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Life, engine: GetEngine());
         MapCoordinate coordinate73 = source.GetLocation();
         int x = coordinate73.X;
         int y = coordinate73.Y;

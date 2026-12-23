@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -24,7 +23,7 @@ public class HatredEnchantment : GlobalEnchantment, ITurnCycle
     }
 
     // GlobalEnchantmentSpells.pas:833
-    public HatredEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public HatredEnchantment(CustomNode? owner, EngineObject holder) : base(owner)
     {
         Holder = holder;
         Name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.HatredText);

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -47,7 +46,7 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
 
         for (int index = 0; index < AbilityCount; index++)
         {
-            if (GetAbilitySetAt(AbilityId.FromInt32(index)) && GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(index)] is null)
+            if (GetAbilitySetAt(AbilityId.FromInt32(index)) && GetEngine().GamePack.AbilityControl.FindAbility(AbilityId.FromInt32(index)) is null)
             {
                 SetAbilitySet(AbilityId.FromInt32(index), value: 0);
             }
@@ -72,7 +71,7 @@ public class CustomAbilityList(CustomNode? owner) : EngineObject(owner)
         {
             if (GetAbilitySetAt(AbilityId.FromInt32(i)))
             {
-                Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
+                Ability ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(i)];
                 if ((ability.SelectionTypes & types) != AbilitySelectionTypes.None)
                 {
                     _ = text.AddObject(ability.GetName(null), item: IntToObject(i));

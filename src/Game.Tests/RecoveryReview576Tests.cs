@@ -144,7 +144,7 @@ public sealed class RecoveryReview576Tests
         pack.SpellControl.RegisterSpell(spell);
         HealingAbility ability = new(null, holder: EngineFixture.Engine);
         pack.AbilityControl.RegisterAbility(ability);
-        StrategicMap map = new(null!, holder: EngineFixture.Engine);
+        StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable mapScope = EngineFixture.UseMap(map);
         try
         {
@@ -160,8 +160,8 @@ public sealed class RecoveryReview576Tests
             map.SeatedPlayer = null;
             MapField field = container.GetField(1, 1, level: 0);
             field.SetTerrain(TerrainType.Grass);
-            ArmyHexSprite sprite = new(null!) { Holder = EngineFixture.Engine };
-            sprite.Army!.SetPlayer(null);
+            ArmyHexSprite sprite = new(null) { Holder = EngineFixture.Engine };
+            sprite.Army.SetPlayer(null);
             WoundedWalker walker = new(null) { Holder = EngineFixture.Engine };
             Assert.True(sprite.Army.AddUnit(walker));
             Assert.True(map.PlaceHex(sprite, hexX: 1, hexY: 1, L: 0));
@@ -272,9 +272,9 @@ public sealed class RecoveryReview576Tests
         using IDisposable packScope = EngineFixture.UsePack(pack);
         pack.SpellControl.RegisterSpell(new SphereSpell(SpellId.FromInt32(2), sphere: MagicSphere.Secret, level: 2));
         pack.SpellControl.RegisterSpell(new SphereSpell(SpellId.FromInt32(4), sphere: MagicSphere.None, level: 2));
-        StrategicMap map = new(null!, holder: EngineFixture.Engine);
+        StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable mapScope = EngineFixture.UseMap(map);
-        WizardsTower tower = new(null!) { Holder = EngineFixture.Engine };
+        WizardsTower tower = new(null) { Holder = EngineFixture.Engine };
         WizardsTower? noneTower = null;
         try
         {
@@ -284,7 +284,7 @@ public sealed class RecoveryReview576Tests
             using GamePack nonePack = GamePack.Create(null, holder: EngineFixture.Engine);
             using IDisposable nonePackScope = EngineFixture.UsePack(nonePack);
             nonePack.SpellControl.RegisterSpell(new SphereSpell(SpellId.FromInt32(4), sphere: MagicSphere.None, level: 2));
-            noneTower = new(null!) { Holder = EngineFixture.Engine };
+            noneTower = new(null) { Holder = EngineFixture.Engine };
             noneTower.GenerateSettings();
             Assert.Null(noneTower.SpellId);
         }

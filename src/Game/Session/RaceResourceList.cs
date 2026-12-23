@@ -18,7 +18,12 @@ public sealed class RaceResourceList : ResourceCollection, IChildList<RaceResour
     public RaceResourceList(CustomNode owner) : base(owner) => SetControlStyle(ControlStyles.SaveLoad | ControlStyles.FixedChild | ControlStyles.ArrayMode);
 
     // PlayerC.PAS:1896
-    public RaceResource? GetRaceResource(int index) => index < GetCount() && index >= 0 ? this[index] : null;
+    // A caller passes a race of the game set. Another index still reads as null, and a reader that asks
+    // for one asks FindRaceResource.
+    public RaceResource GetRaceResource(int index) => (index < GetCount() && index >= 0 ? this[index] : null)!;
+
+    /// <summary>The resource of the race, or null when the game set has none.</summary>
+    public RaceResource? FindRaceResource(int index) => GetRaceResource(index);
 
     // PlayerC.PAS:1903
     public int GetMaxRaceIndex()

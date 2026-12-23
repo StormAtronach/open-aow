@@ -5,7 +5,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public partial class BuildersGuild(CustomNode owner) : ProductionPlace(owner)
+public partial class BuildersGuild(CustomNode? owner) : ProductionPlace(owner)
 {
 
     // BldGuild.pas:37
@@ -13,7 +13,7 @@ public partial class BuildersGuild(CustomNode owner) : ProductionPlace(owner)
 
     public new class Resource : ProductionPlaceResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = true;
             Claimed = false;

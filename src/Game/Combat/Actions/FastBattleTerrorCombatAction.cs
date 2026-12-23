@@ -6,7 +6,7 @@ using Aow.Game.Units;
 
 namespace Aow.Game.Combat.Actions;
 
-public class FastBattleTerrorCombatAction(CustomNode owner) : MultiTargetCombatSpellCombatAction(owner)
+public class FastBattleTerrorCombatAction(CustomNode? owner) : MultiTargetCombatSpellCombatAction(owner)
 {
     // CombatSpells.pas:1666
     public new const int ClassId = 131_777;

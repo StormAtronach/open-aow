@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -25,7 +24,7 @@ public sealed class StructureControl : EngineObject
     // Structur.PAS:3227
     public override void Dispose()
     {
-        _structures?.Dispose();
+        _structures.Dispose();
         base.Dispose();
     }
 

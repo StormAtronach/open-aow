@@ -375,7 +375,7 @@ public sealed class InputExceptionTests
         public Session(bool report, IDisplayEvents? sink = null)
         {
             Host = new SdlDisplayHost("OpenAoW test", hidden: true) { ReportInputExceptions = report, VSync = false };
-            Display = new Display(null!) { Host = Host, EventSink = sink ?? new ThrowingSink() };
+            Display = new Display(null) { Host = Host, EventSink = sink ?? new ThrowingSink() };
             Controller = new SdlDisplayController(Host);
             Assert.Equal(DisplayControllerError.Ok, Display.ActivateDisplayController(Controller));
             Host.PumpEvents(new Quiet());

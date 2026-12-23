@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Rtl;
 
@@ -13,7 +12,7 @@ public sealed class SpellList : IDisposable
     private readonly DelphiList<Spell> _spells;
 
     // Spells.PAS:700
-    public void Dispose() => _spells?.Dispose();
+    public void Dispose() => _spells.Dispose();
 
     // Spells.PAS:705
     public Spell? this[int index] => index >= 0 && index < GetCount() ? _spells[index] : null;
@@ -38,7 +37,8 @@ public sealed class SpellList : IDisposable
 
     public static int CompareSpellNames(Spell? item1, Spell? item2)
     {
-        int number = DelphiTextCompare.CompareText(item1.SpellName, item2.SpellName);
+        // The sorted list holds no empty slot.
+        int number = DelphiTextCompare.CompareText(item1!.SpellName, item2!.SpellName);
         if (number == 0)
         {
             number = item1.SpellLevel - item2.SpellLevel;
@@ -48,7 +48,8 @@ public sealed class SpellList : IDisposable
 
     public static int CompareSpellLevels(Spell? item1, Spell? item2)
     {
-        int number = item1.SpellLevel - item2.SpellLevel;
+        // The sorted list holds no empty slot.
+        int number = item1!.SpellLevel - item2!.SpellLevel;
         if (number == 0)
         {
             number = DelphiTextCompare.CompareText(item1.SpellName, item2.SpellName);

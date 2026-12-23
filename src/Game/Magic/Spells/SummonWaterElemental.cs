@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Spells;
 public class SummonWaterElemental : SummonSpell
 {
     // SummonSpells.pas:405
-    public SummonWaterElemental(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonWaterElemental)
+    public SummonWaterElemental(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.SummonWaterElemental)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: s_summonWaterElementalText);
         BaseManaCost = 5;

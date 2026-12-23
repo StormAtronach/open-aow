@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -37,10 +36,11 @@ public class DiplomaticActionTokenEvent(CustomNode? owner) : TokenEvent(owner)
     public override ExecuteResult Execute(TokenExecutor tokenEvent)
     {
         string errorText = "";
+        // The sender gives the event its action, or the load reads it.
         switch (Operation)
         {
             case 0:
-                if (Action.CanSend(ref errorText))
+                if (Action!.CanSend(ref errorText))
                 {
                     Action.ExecuteSend(this);
                     Action.UpdateAIDiplomaticActionsLog(Action.Source);
@@ -48,7 +48,7 @@ public class DiplomaticActionTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
                 break;
             case 1:
-                if (Action.CanAccept(errorText))
+                if (Action!.CanAccept(errorText))
                 {
                     Action.ExecuteAccept(this);
                     Action.UpdateAIDiplomaticActionsLog(Action.Target);
@@ -56,7 +56,7 @@ public class DiplomaticActionTokenEvent(CustomNode? owner) : TokenEvent(owner)
 
                 break;
             case 2:
-                if (Action.CanReject(errorText))
+                if (Action!.CanReject(errorText))
                 {
                     Action.ExecuteReject(this);
                     Action.UpdateAIDiplomaticActionsLog(Action.Target);
@@ -71,7 +71,7 @@ public class DiplomaticActionTokenEvent(CustomNode? owner) : TokenEvent(owner)
     }
 
     // Diplomacy.pas:1128
-    public void SetDiplomaticAction(DiplomaticAction action)
+    public void SetDiplomaticAction(DiplomaticAction? action)
     {
         DiplomaticAction? old = Action;
         if (old != action)

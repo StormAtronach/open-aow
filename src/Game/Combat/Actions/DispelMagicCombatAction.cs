@@ -12,7 +12,7 @@ using Aow.Game.Magic.Abilities;
 namespace Aow.Game.Combat.Actions;
 
 // (dispelled enchantment IDs)
-public class DispelMagicCombatAction(CustomNode owner) : SingleTargetCombatAction(owner)
+public class DispelMagicCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner)
 {
 
     public List<int> EnchantmentIds { get; } = [];

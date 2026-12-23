@@ -9,7 +9,7 @@ using Aow.Game.Session;
 
 namespace Aow.Game.Combat.Actions;
 
-public class TurnUndeadCombatAction(CustomNode owner) : DamageCombatAction(owner)
+public class TurnUndeadCombatAction(CustomNode? owner) : DamageCombatAction(owner)
 {
     public new const int ClassId = 131_769;
 

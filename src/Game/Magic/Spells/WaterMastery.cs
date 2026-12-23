@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -34,7 +33,7 @@ public class WaterMastery : GlobalEnchantmentSpell
         int x = coordinate86.X;
         int y = coordinate86.Y;
         int l = coordinate86.MapLevel;
-        SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Water, engine: GetEngine()!);
+        SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Water, engine: GetEngine());
         _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
         _ = CastSounds.Play(0);
         _ = GetEngine().StrategicMap.AddEffect(WorldEffectType.WaterMastery);

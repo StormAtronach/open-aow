@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -34,7 +33,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
 
         _items.Clear();
         NotifyChanged();
-        _items?.Clear();
+        _items.Clear();
         ItemChanged = null;
         Changed = null;
         base.Dispose();

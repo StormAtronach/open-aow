@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -10,7 +9,7 @@ namespace Aow.Game.Magic.Spells;
 public class Concealment : UnitSpell
 {
     // UnitSpells.pas:577
-    public Concealment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Concealment)
+    public Concealment(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Concealment)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ConcealmentText);
         BaseManaCost = 5;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Mountain.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -38,7 +37,8 @@ public class RaiseTerrain : GlobalTargetSpell
     // Mountain.pas:373
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         RaiseTerrainTokenEvent eventValue = RefCountedInitialization.Run(
             () => new RaiseTerrainTokenEvent(null),
             initialize: built =>
@@ -58,7 +58,7 @@ public class RaiseTerrain : GlobalTargetSpell
         bool valid = base.ValidTargetSelectionMapField(field) && field.TerrainNumber is not ((sbyte)TerrainType.Water or (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundWater or (sbyte)TerrainType.UndergroundIce) && field.OverlayType != OverlayType.Mountain && field.FindNoneTransparentHexSprite(typeof(Structure)) is null;
         if (valid)
         {
-            ArmyHexSprite army = field.GetArmyHexSprite();
+            ArmyHexSprite? army = field.GetArmyHexSprite();
             if (army is not null)
             {
                 valid = !army.VisibleForSeatedPlayer();

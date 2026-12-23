@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -6,7 +5,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public class ConstructionControl(CustomNode owner) : EngineObject(owner)
+public class ConstructionControl(CustomNode? owner) : EngineObject(owner)
 {
 
     // AoWAb.PAS:5494

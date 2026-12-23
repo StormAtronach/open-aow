@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -35,13 +34,13 @@ public class UnitSelector : IDisposable, IRefCounted
     private event EventHandler? Canceled;
 
     // Ability.PAS:583
-    public virtual void Dispose() => Units?.Dispose();
+    public virtual void Dispose() => Units.Dispose();
 
     // Ability.PAS:605
     public virtual void SetSelection(int value) => Selection = value & Selectable;
 
     // Ability.PAS:656
-    public virtual bool CanSelectUnit(Troop? troop) => true;
+    public virtual bool CanSelectUnit(Troop troop) => true;
 
     // Ability.PAS:662
     public virtual void Setup(Troop? source, UnitCollection units)

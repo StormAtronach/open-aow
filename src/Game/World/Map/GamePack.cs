@@ -341,21 +341,21 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     public RoadControl RoadControl { get; }
     public MapObjectResourceList MapObjectResourceList { get; }
     public ResourceEditSettings ResourceEditSettings { get; }
-    public ImageLibraryManager? ImageLibraryManager { get; private set; }
+    public ImageLibraryManager ImageLibraryManager { get; private set; }
     public SfxManager? SfxManager { get; private set; }
     public PluginControl PluginControl { get; }
     public string Name { get; private set; } = "";
-    public DelphiStringList? TerrainTypes { get; private set; }
-    public DelphiStringList? OverlayTypes { get; private set; }
-    public DelphiStringList? DecorationTypes { get; private set; }
+    public DelphiStringList TerrainTypes { get; private set; }
+    public DelphiStringList OverlayTypes { get; private set; }
+    public DelphiStringList DecorationTypes { get; private set; }
 
-    public CustomImageLibrary? GeneralImages { get; }
-    public CustomImageLibrary? CursorImages { get; }
-    public CustomImageLibrary? CombatImages { get; }
+    public CustomImageLibrary GeneralImages { get; }
+    public CustomImageLibrary CursorImages { get; }
+    public CustomImageLibrary CombatImages { get; }
     public RaceResourceList RaceResources { get; }
     public PadControl PadControl { get; }
     public UnitResourceList UnitResources { get; internal set; }
-    public UnitGFXResourceList? UnitGraphicsResources { get; internal set; }
+    public UnitGFXResourceList UnitGraphicsResources { get; internal set; }
     public HeroResourceList HeroResources { get; internal set; }
     public ItemGFXList ItemGraphicsResources { get; }
     public ItemLibraryManager ItemLibraries { get; }

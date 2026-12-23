@@ -5,13 +5,13 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public partial class MonsterLair(CustomNode owner) : ItemExplorationSite(owner)
+public partial class MonsterLair(CustomNode? owner) : ItemExplorationSite(owner)
 {
 
     // MonsterL.pas:34
     public new const int ClassId = 131_886;
 
-    public new class Resource(CustomNode owner) : ItemExplorationSiteResource(owner)
+    public new class Resource(CustomNode? owner) : ItemExplorationSiteResource(owner)
     {
 
         // MonsterL.pas:40

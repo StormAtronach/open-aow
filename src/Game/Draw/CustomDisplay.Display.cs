@@ -32,7 +32,7 @@ public partial class CustomDisplay
         FramePresented?.Invoke(PresentedFrames);
     }
 
-    public CustomDisplay(Component owner) : base(owner)
+    public CustomDisplay(Component? owner) : base(owner)
     {
         Options = AutoResizeBackSurface | AutoSwapDisplayController | AutoStartUpdateFrameLoop | AutoActivatePrimaryDisplayController | RestoreSurfacesOnSwap | BlitOnPaint;
         _bufferingScheme = BufferingScheme.Double;

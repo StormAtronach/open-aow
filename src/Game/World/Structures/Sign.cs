@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Sign.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -34,7 +33,7 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
     {
         base.PersistFields(persister);
         persister.Lines(name: "Text", lines: Text);
-        StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
         if (strategicMap is not null && strategicMap.ConnectionType != PlayerConnectionType.Network)
         {
             _ = persister.BitList(name: "TextSeen", list: TextSeen);
@@ -73,7 +72,7 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
     // Sign.pas:125
     public bool CanChangeText()
     {
-        ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite();
+        ArmyHexSprite? armyHexSprite = Owner.GetArmyHexSprite();
         return armyHexSprite is not null && (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player) == (byte)PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer);
     }
 
@@ -82,7 +81,8 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
     {
         if (!GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy() && CanChangeText())
         {
-            TokenControl eventValueControl = null;
+            // The initialization below sets it.
+            TokenControl? eventValueControl = null;
             UpdateSignTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new UpdateSignTokenEvent(null),
                 initialize: built =>
@@ -92,7 +92,7 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
                     built.Text.Assign(text);
                     eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl!.AddEvent(eventValue));
             return true;
         }
         else
@@ -103,7 +103,7 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
 
     public new class Resource : StructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             ConnectRoads = false;
             TerrainBound = false;

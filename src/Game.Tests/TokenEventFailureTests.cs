@@ -623,7 +623,7 @@ public sealed class TokenEventFailureTests
         executor.Events.Add(RangedPastTheTable(x: 5, y: 6));
         // The failure end stores the last hex when the unit is the current player. An empty
         // player list throws there, and that throw is a debug entry. One player keeps the count at zero.
-        _ = new TacticalBattlePlayer(arena.Map.Combat!.CombatData.Players);
+        _ = new TacticalBattlePlayer(arena.Map.Combat.CombatData.Players);
         RecordingDialogs dialogs = new();
         IDialogService? previous = RtlHost.Dialogs;
         RtlHost.Dialogs = dialogs;
@@ -877,7 +877,7 @@ public sealed class TokenEventFailureTests
         arena.PlaceExisting(unit, x: 3, y: 4, sprite: sprite);
         sprite.SelectedAbility = 7;
         sprite.SelectedSpell = 9;
-        TacticalBattlePlayer player = new(arena.Map.Combat!.CombatData.Players)
+        TacticalBattlePlayer player = new(arena.Map.Combat.CombatData.Players)
         {
             LastX = 99,
             LastY = 99,
@@ -1064,7 +1064,7 @@ public sealed class TokenEventFailureTests
     // Range 8 reaches hex numbers past 60. Shipped Fire Breath stores range 4.
     private sealed class LongFireBreath : FireBreath
     {
-        public LongFireBreath(EngineObject holder) : base(owner: null!, holder: holder)
+        public LongFireBreath(EngineObject holder) : base(owner: null, holder: holder)
         {
             SpellCombatInfo info = CombatInfo;
             info.Range = 8;

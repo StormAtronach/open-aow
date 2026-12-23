@@ -200,8 +200,8 @@ public sealed class BlankTerrainIndexTests
     public void FarmSetRazedKeepsTheImageOfABlankField()
     {
         using LevelMap map = LevelMap.Open(width: 1, height: 1);
-        Farm structure = new(null!) { Holder = EngineFixture.Engine };
-        KeepImage(structure, resource: new Farm.Resource(null!) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
+        Farm structure = new(null) { Holder = EngineFixture.Engine };
+        KeepImage(structure, resource: new Farm.Resource(null) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public sealed class BlankTerrainIndexTests
     {
         using LevelMap map = LevelMap.Open(width: 1, height: 1);
         Mine structure = new(null) { Holder = EngineFixture.Engine };
-        KeepImage(structure, resource: new PlayerStructureResource(null!) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
+        KeepImage(structure, resource: new PlayerStructureResource(null) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
     }
 
     [Fact]
@@ -218,8 +218,8 @@ public sealed class BlankTerrainIndexTests
     public void AltarSetRazedKeepsTheImageOfABlankField()
     {
         using LevelMap map = LevelMap.Open(width: 1, height: 1);
-        Altar structure = new(null!) { Holder = EngineFixture.Engine };
-        KeepImage(structure, resource: new PlayerStructureResource(null!) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
+        Altar structure = new(null) { Holder = EngineFixture.Engine };
+        KeepImage(structure, resource: new PlayerStructureResource(null) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
     }
 
     [Fact]
@@ -227,8 +227,8 @@ public sealed class BlankTerrainIndexTests
     public void TowerSetRazedKeepsTheImageOfABlankField()
     {
         using LevelMap map = LevelMap.Open(width: 1, height: 1);
-        Tower structure = new(null!) { Holder = EngineFixture.Engine };
-        KeepImage(structure, resource: new PlayerStructureResource(null!) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
+        Tower structure = new(null) { Holder = EngineFixture.Engine };
+        KeepImage(structure, resource: new PlayerStructureResource(null) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
     }
 
     [Fact]
@@ -245,8 +245,8 @@ public sealed class BlankTerrainIndexTests
     public void PowerNodeSetRazedKeepsTheImageOfABlankField()
     {
         using LevelMap map = LevelMap.Open(width: 1, height: 1);
-        PowerNode structure = new(null!) { Holder = EngineFixture.Engine };
-        KeepImage(structure, resource: new PlayerStructureResource(null!) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
+        PowerNode structure = new(null) { Holder = EngineFixture.Engine };
+        KeepImage(structure, resource: new PlayerStructureResource(null) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
     }
 
     [Fact]
@@ -254,8 +254,8 @@ public sealed class BlankTerrainIndexTests
     public void ProductionPlaceSetRazedKeepsTheImageOfABlankField()
     {
         using LevelMap map = LevelMap.Open(width: 1, height: 1);
-        ProductionPlace structure = new(null!) { Holder = EngineFixture.Engine };
-        KeepImage(structure, resource: new PlayerStructureResource(null!) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
+        ProductionPlace structure = new(null) { Holder = EngineFixture.Engine };
+        KeepImage(structure, resource: new PlayerStructureResource(null) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () => structure.SetRazed(false));
     }
 
     // City.SetRazed(false) returns while the city is standing. SetRazed(true) reaches the image line
@@ -265,8 +265,8 @@ public sealed class BlankTerrainIndexTests
     public void CitySetRazedKeepsTheImageOfABlankField()
     {
         using LevelMap map = LevelMap.Open(width: 1, height: 1);
-        City structure = new(null!, holder: EngineFixture.Engine);
-        Resource resource = new(null!) { Holder = EngineFixture.Engine };
+        City structure = new(null, holder: EngineFixture.Engine);
+        Resource resource = new(null) { Holder = EngineFixture.Engine };
         resource.AttachToEngineAfterChildren(EngineFixture.Engine);
         KeepImage(structure, resource: resource, field: map.Field(0, 0), recompute: () => structure.SetRazed(true), sequenceAtZero: true);
     }
@@ -277,7 +277,7 @@ public sealed class BlankTerrainIndexTests
     public void ExplorationSiteUpdateKeepsTheImageOfABlankField()
     {
         using LevelMap map = LevelMap.Open(width: 1, height: 1);
-        ExplorationSite structure = new(null!) { Holder = EngineFixture.Engine };
+        ExplorationSite structure = new(null) { Holder = EngineFixture.Engine };
         KeepImage(structure, resource: new StructureResource(null) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () =>
         {
             structure.BeginUpdate();
@@ -437,7 +437,7 @@ public sealed class BlankTerrainIndexTests
         Tornado spell = new(null, holder: EngineFixture.Engine);
         ArmyHexSprite army = PlaceArmy(map.Field(15, 15));
         WalkingTroop troop = new(null) { Holder = EngineFixture.Engine };
-        Assert.True(army.Army!.AddUnit(troop));
+        Assert.True(army.Army.AddUnit(troop));
         MapField grass = RingField(map, army: army, skip: 0);
         MapField blank = RingField(map, army: army, skip: 1);
         grass.SetTerrain(TerrainType.Grass);
@@ -458,7 +458,7 @@ public sealed class BlankTerrainIndexTests
         WarpParty spell = new(null, holder: EngineFixture.Engine);
         ArmyHexSprite army = PlaceArmy(map.Field(15, 15));
         WalkingTroop troop = new(null) { Holder = EngineFixture.Engine };
-        Assert.True(army.Army!.AddUnit(troop));
+        Assert.True(army.Army.AddUnit(troop));
         MapField grass = RingField(map, army: army, skip: 0);
         MapField blank = RingField(map, army: army, skip: 1);
         grass.SetTerrain(TerrainType.Grass);
@@ -491,7 +491,7 @@ public sealed class BlankTerrainIndexTests
     {
         int[] terrains = new int[47 * 53];
         int index = 0;
-        MapLevel level = engine.CombatMap!.MapContainer!.MapLevels[0];
+        MapLevel level = engine.CombatMap.MapContainer.MapLevels[0];
         for (int row = 6; row <= 52; row++)
         {
             for (int column = 6; column <= 58; column++)
@@ -574,7 +574,7 @@ public sealed class BlankTerrainIndexTests
 
     private static Cave PlaceCave(MapField field)
     {
-        Cave cave = new(null!) { Holder = EngineFixture.Engine };
+        Cave cave = new(null) { Holder = EngineFixture.Engine };
         cave.SetOwnerWithoutNotify(field);
         return cave;
     }

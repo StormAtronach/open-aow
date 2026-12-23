@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from CombatTE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Combat;
@@ -23,18 +23,29 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // CombatTE.pas:206
     public new const int ClassId = 2_236_416;
 
-    public TacticalBattleUnit Unit { get; private set; }
+    // Validate finds the unit, and the event ends when it finds none.
+    public TacticalBattleUnit Unit { get; private set; } = null!;
     public int Delay { get; protected set; }
 
-    private List<TacticalBattleUnit> _objects;
+    // Validate creates the list with the unit. Dispose runs before that and tests the list. A reader
+    // of the move uses ! because Validate has stored the list.
+    private List<TacticalBattleUnit>? _objects = null;
 
-    public TacticalBattleUnit? PreviousUnit { get; protected set; }
+    // The unit that the last step of the move strikes or uses its ability on. The start step sets it. A
+    // reader that runs without one asks PreviousUnitOrNull.
+    [AllowNull]
+    public TacticalBattleUnit PreviousUnit { get => field!; protected set; }
+    public TacticalBattleUnit? PreviousUnitOrNull => PreviousUnit;
 
     private TacticalBattleUnit? _freeStrikeUnit;
     private int _neighbour;
 
     public TokenStep Step { get; protected set; }
-    public StrikeCombatAction? Strike { get; protected set; }
+    // The strike in hand. The step that starts a strike creates it, and the steps up to its end read it.
+    // A reader that runs between two strikes asks StrikeOrNull.
+    [AllowNull]
+    public StrikeCombatAction Strike { get => field!; protected set; }
+    public StrikeCombatAction? StrikeOrNull => Strike;
 
     // CombatTE.pas:214
     public override void Dispose()
@@ -53,7 +64,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         _ = base.Validate();
         int index = Path.Count - 1;
         MapField mapField = GetMapField(Path[index].Location);
-        TacticalBattleUnitHexSprite hexSprite = mapField.FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+        TacticalBattleUnitHexSprite? hexSprite = mapField.FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
         if (hexSprite is not null)
         {
             _objects = [];
@@ -82,16 +93,16 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 {
                     int yhx = Unit.UnitHexSprite.HexY;
                     HexGeometry.CenterHexNumberToHex(Unit.UnitHexSprite.HexX, yhx, hexNumber, ref hexX, ref hexY);
-                    TacticalBattleUnitHexSprite hexSprite = GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(hexX, hexY).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+                    TacticalBattleUnitHexSprite? hexSprite = GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(hexX, hexY).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
                     if (hexSprite is not null && PreviousUnit != hexSprite.Unit && hexSprite.Unit.GetEnabled() && !hexSprite.Unit.GetLocked() && CombatObject.MeleeDamageTypes(hexSprite.Unit) != DamageTypes.None && hexSprite.Unit.Side != Unit.Side && hexSprite.Action == TacticalBattleUnitHexSprite.SpriteAction.Move && hexSprite.Unit.GetAbilityEnabled(AbilityId.Flying) == Unit.GetAbilityEnabled(AbilityId.Flying))
                     {
                         _neighbour = hexNumber.TruncateToSByte();
                         _freeStrikeUnit = hexSprite.Unit;
                         hexX = 0;
-                        int last = _objects.Count - 1;
+                        int last = _objects!.Count - 1;
                         for (; hexX <= last; hexX += 1)
                         {
-                            if (_objects[hexX] == _freeStrikeUnit)
+                            if (_objects![hexX] == _freeStrikeUnit)
                             {
                                 _freeStrikeUnit = null;
                             }
@@ -113,7 +124,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 }
                 else
                 {
-                    _objects.Add(_freeStrikeUnit);
+                    _objects!.Add(_freeStrikeUnit);
                 }
             }
         }
@@ -156,7 +167,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                             if (_freeStrikeUnit.UnitHexSprite.ActionDone)
                             {
                                 RandSeed = GetEngine().StrategicMap.Random(16777215);
-                                if (Strike is not null)
+                                if (StrikeOrNull is not null)
                                 {
                                     ReleaseStrike(failureEnd: false);
                                 }
@@ -197,7 +208,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                                 HexGeometry.HexToPixel(Unit.UnitHexSprite.HexX, hexY, out int x, out int y);
                                 if ((Strike.DamageTypes & ~Strike.Effects) != DamageTypes.None || Strike.Effects != DamageTypes.None)
                                 {
-                                    GameEngine engine = GetEngine() ?? throw new InvalidOperationException("A combat move token has no engine.");
+                                    GameEngine engine = FindEngine() ?? throw new InvalidOperationException("A combat move token has no engine.");
                                     if ((Strike.DamageTypes & ~Strike.Effects) != DamageTypes.None)
                                     {
                                         CombatEvents.MakeDamageEffectHexSpriteList(x, y, damageTypes: Strike.DamageTypes & ~Strike.Effects, resisted: false, engine: engine);
@@ -394,7 +405,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         {
             RunStep(failureEnd, done: ref strikeReleased, body: () =>
             {
-                StrikeCombatAction? held = Strike;
+                StrikeCombatAction? held = StrikeOrNull;
                 Strike = null;
                 if (held is not null)
                 {
@@ -437,7 +448,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             }
 
             RunStep(failureEnd: true, done: ref activationSpent, body: () => Unit?.MovePoints = 0);
-            RunStep(failureEnd: true, done: ref moveCancelled, body: () => Unit?.UnitHexSprite?.CancelMove());
+            RunStep(failureEnd: true, done: ref moveCancelled, body: () => Unit?.UnitHexSpriteOrNull?.CancelMove());
             ReleaseStrike(failureEnd: true);
             FinishDone(failureEnd: true);
         }
@@ -487,7 +498,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 int fUnitHexSpriteHexY = Unit.UnitHexSprite.HexY;
                 Rect r = new(Unit.UnitHexSprite.HexX, fUnitHexSpriteHexY, hexX + 1, hexY + 1);
                 GetEngine().CombatMap.UnitSelection.RemoveMoveObject(Unit.UnitHexSprite);
-                Unit.UnitHexSprite?.Dispose();
+                Unit.UnitHexSpriteOrNull?.Dispose();
                 GetEngine().CombatMap.TriggerMapChangedEvent(r, L: 0);
                 Unit.UnitHexSprite = null;
                 return MoveStatus.Done;

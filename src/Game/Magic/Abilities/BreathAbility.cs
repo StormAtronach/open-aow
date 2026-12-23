@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -27,14 +26,15 @@ public class BreathAbility : RangedAttackAbility
         : StrikeTargets.Units;
 
     // AoWAb.PAS:4894
-    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
+    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
         bool result = base.FastBattleExecuteCombatCommand(source, command);
         if (result)
         {
             Battle combat = source.Combat;
             DelphiList<CombatObject> targets = [];
-            CombatObject? target = command.Target;
+            // The prefetch that made the command set its target.
+            CombatObject target = command.Target!;
             CombatObject? other;
             for (int i = combat.Sides[(int)target.Side].GetCount() - 1; i >= 0; i--)
             {
@@ -56,8 +56,9 @@ public class BreathAbility : RangedAttackAbility
             int count = GetEngine().StrategicMap.Random(2) + 1;
             while (count != 0 && targets.Count != 0)
             {
+                // The loop above adds objects only.
                 other = targets[GetEngine().StrategicMap.Random(targets.Count)];
-                RangedAttackCombatAction action = CreateRangedAttackCombatAction(source, target: other, attackPenalty: 2);
+                RangedAttackCombatAction action = CreateRangedAttackCombatAction(source, target: other!, attackPenalty: 2);
                 RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
                 _ = targets.Remove(other);
                 count -= 1;
@@ -78,7 +79,7 @@ public class BreathAbility : RangedAttackAbility
     }
 
     // AoWAb.PAS:4866
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         base.FastBattleGetDamageValues(attacker, defender, wallSituation, ref damageValues);
         if (damageValues.SourceDamage != 0)
@@ -115,5 +116,5 @@ public class BreathAbility : RangedAttackAbility
     }
 
     // AoWAb.PAS:4930
-    public override void TacticalBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, ref AbilityDamageValues damageValues) => base.FastBattleGetDamageValues(attacker, defender, wallSituation: WallSituation.None, ref damageValues);
+    public override void TacticalBattleGetDamageValues(CombatObject attacker, CombatObject defender, ref AbilityDamageValues damageValues) => base.FastBattleGetDamageValues(attacker, defender, wallSituation: WallSituation.None, ref damageValues);
 }

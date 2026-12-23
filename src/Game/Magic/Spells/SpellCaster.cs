@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -7,7 +6,7 @@ using Aow.Game.Magic.Abilities;
 namespace Aow.Game.Magic.Spells;
 
 // (spell ID, source ID, refcount)
-public class SpellCaster(CustomNode owner) : EngineObject(owner), IRefCounted
+public class SpellCaster(CustomNode? owner) : EngineObject(owner), IRefCounted
 {
     public SpellId CasterSpellId { get; set; }
     public int CasterSourceId { get; set; }
@@ -42,7 +41,8 @@ public class SpellCaster(CustomNode owner) : EngineObject(owner), IRefCounted
     public virtual bool Cast() => true;
 
     // Spells.PAS:769
-    public Troop Source => GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId);
+    // The caster is in play while its casting dialog is open.
+    public Troop Source => GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId)!;
 
     public virtual bool CanCast(ref string reason) => GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId) is not null;
 }

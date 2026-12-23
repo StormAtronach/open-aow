@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -32,8 +31,8 @@ public sealed class ItemLibraryManager : EngineObject
     // Army.PAS:4974
     public override void Dispose()
     {
-        Libraries?.Dispose();
-        SystemLibrary?.Dispose();
+        Libraries.Dispose();
+        SystemLibrary.Dispose();
         base.Dispose();
     }
 
@@ -85,7 +84,7 @@ public sealed class ItemLibraryManager : EngineObject
             }
             catch
             {
-                itemLibrary?.Dispose();
+                itemLibrary.Dispose();
             }
         }
     }
@@ -169,7 +168,7 @@ public sealed class ItemLibraryManager : EngineObject
             // The list goes in both forms, so an original of the same name does not return.
             _ = RtlHost.Files.DeleteFile($"{GetEngine().StartupDirectory}User\\{name}{DocumentKind.ItemList.OriginalExtension}");
             _ = RtlHost.Files.DeleteFile($"{GetEngine().StartupDirectory}User\\{name}{DocumentKind.ItemList.OwnExtension}");
-            this[index]?.Dispose();
+            this[index].Dispose();
         }
     }
 }

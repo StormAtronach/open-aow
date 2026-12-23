@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from UnHolyG.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -38,7 +37,8 @@ public class UnholyGroundSpell : GlobalTargetSpell
     // UnHolyG.pas:392
     public override bool TargetSelected(Troop source, int X, int Y, int L)
     {
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         UnholyGroundSpellTokenEvent eventValue = RefCountedInitialization.Run(
             () => new UnholyGroundSpellTokenEvent(null),
             initialize: built =>
@@ -61,7 +61,7 @@ public class UnholyGroundSpell : GlobalTargetSpell
         result = result && field.FindNoneTransparentHexSprite(typeof(Structure)) is null;
         if (result)
         {
-            ArmyHexSprite army = field.GetArmyHexSprite();
+            ArmyHexSprite? army = field.GetArmyHexSprite();
             if (army is not null)
             {
                 return !army.VisibleForSeatedPlayer();

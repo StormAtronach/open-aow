@@ -156,7 +156,7 @@ public sealed class SpellBookResearchIconTests
 
         Flood registeredSpell = new(null, holder: EngineFixture.Engine);
         pack.SpellControl.RegisterSpell(registeredSpell);
-        SpellCastingAbility spellCastingAbility = new(null!, holder: EngineFixture.Engine);
+        SpellCastingAbility spellCastingAbility = new(null, holder: EngineFixture.Engine);
         pack.AbilityControl.RegisterAbility(spellCastingAbility);
 
         // Sentinel at slot 0 with Flood's SpellId: with a null SpellId, Execute skips
@@ -203,7 +203,7 @@ public sealed class SpellBookResearchIconTests
             };
             sourceUnit.SetUnit(hero);
 
-            using DispelMagicSpellCombatAction action = new(null!)
+            using DispelMagicSpellCombatAction action = new(null)
             {
                 Holder = EngineFixture.Engine,
                 SpellId = null,

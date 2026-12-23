@@ -19,7 +19,7 @@ public readonly union TroopOwner(Army, UnitList, HeroLibrary, HeroList, UnitUser
     /// The owner a troop stores, read from the untyped owner. A troop admits only these kinds, so
     /// another kind is an error in the troop and throws.
     /// </summary>
-    internal static TroopOwner Of(CustomNode owner) => owner switch
+    internal static TroopOwner Of(CustomNode? owner) => owner switch
     {
         null => default,
         Army army => army,

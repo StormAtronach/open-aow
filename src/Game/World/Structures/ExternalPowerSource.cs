@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -11,7 +10,8 @@ namespace Aow.Game.World.Structures;
 // (external power control)
 public class ExternalPowerSource(CustomNode? owner) : PowerSource(owner)
 {
-    public PlayerMagicControl ExternalPowerControl { get; set; }
+    // The magic control that creates the source sets itself right after.
+    public PlayerMagicControl ExternalPowerControl { get; set; } = null!;
 
     // Spells.PAS:1835
     public override string Name() => AbilityRules.TranslateResourceString(GetEngine(), S: s_externalPowerText);

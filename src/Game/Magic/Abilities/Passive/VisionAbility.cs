@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class VisionAbility : MultiLevelAbility
 {
     // PassiveAb.pas:461
-    public VisionAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Vision)
+    public VisionAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Vision)
     {
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.HeadItem | AbilitySelectionTypes.TorsoItem | AbilitySelectionTypes.DefenseItem | AbilitySelectionTypes.RingItem | AbilitySelectionTypes.Editor;
         MaxLevel = 4;

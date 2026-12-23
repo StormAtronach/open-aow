@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Mine.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -32,7 +31,7 @@ public partial class Mine : PlayerStructure
     public override void Dispose()
     {
         base.Dispose();
-        _incomeSource?.Dispose();
+        _incomeSource.Dispose();
     }
 
     // Mine.pas:172
@@ -103,7 +102,7 @@ public partial class Mine : PlayerStructure
                         }
                         else
                         {
-                            if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(Player)), targetRace: 0, engine: GetEngine()!))
+                            if (AbilityRules.ValidAttackRelation(info.Player, info.IndependentRelation, targetPlayer: PlayerId.FromOriginal((sbyte)(byte)PlayerIdExtensions.ToOriginal(Player)), targetRace: 0, engine: GetEngine()))
                             {
                                 candidatePriority = 50 - (GetEngine().StrategicMap.Players.GetPlayers(info.Player).Income / 2);
                                 if (candidatePriority < 25)
@@ -175,7 +174,7 @@ public partial class Mine : PlayerStructure
     public override int GetIncome() => !GetRazed() && !Building ? 10 : 0;
 
     // Mine.pas:178
-    public override string GetCombatEventText(Battle? combat)
+    public override string GetCombatEventText(Battle combat)
     {
         return combat.CombatResult is CombatResult.Victory or CombatResult.NoDefenders
             ? AbilityRules.TranslateResourceString(GetEngine(), S: s_mineBattleWonText)
@@ -189,7 +188,7 @@ public partial class Mine : PlayerStructure
 
     public new class Resource : PlayerStructureResource
     {
-        public Resource(CustomNode owner) : base(owner)
+        public Resource(CustomNode? owner) : base(owner)
         {
             TerrainBound = false;
             Claimed = false;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from PoisonP.pas.
 using Aow.Engine.Nodes;
 
@@ -37,7 +36,8 @@ public class PoisonPlantSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellTo
         ref HexNumberWalkData walk = ref hexNumberWalkData;
         MapLevel level = GetEngine().StrategicMap.MapContainer.MapLevels[Location.MapLevel];
         HexNumberWalkData.InitializeHexNumberWalk(out hexNumberWalkData, Location.X, Location.Y, radius: 0);
-        PoisonPlant.Resource resource = GetEngine().GamePack.MapObjectResourceList.FindChild<PoisonPlant.Resource>(PoisonPlant.Resource.ClassId);
+        // The pack of the game holds this resource.
+        PoisonPlant.Resource resource = GetEngine().GamePack.MapObjectResourceList.FindChild<PoisonPlant.Resource>(PoisonPlant.Resource.ClassId)!;
         while (walk.Radius <= 1)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
@@ -65,7 +65,7 @@ public class PoisonPlantSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellTo
                     }
                     else
                     {
-                        plant?.Dispose();
+                        plant.Dispose();
                     }
                 }
             }

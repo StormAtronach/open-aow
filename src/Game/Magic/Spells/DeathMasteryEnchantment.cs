@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -15,7 +14,7 @@ public class DeathMasteryEnchantment : GlobalEnchantment, ITurnCycle
     public new const int ClassId = 135_968;
 
     // GlobalEnchantmentSpells.pas:1475
-    public DeathMasteryEnchantment(CustomNode owner, EngineObject holder) : base(owner)
+    public DeathMasteryEnchantment(CustomNode? owner, EngineObject holder) : base(owner)
     {
         Holder = holder;
         Name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DeathMasteryText);

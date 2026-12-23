@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Sign.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -12,7 +11,7 @@ using Aow.Rtl;
 namespace Aow.Game.Commands;
 
 // Text, HexX, HexY, HexLevel
-public class UpdateSignTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class UpdateSignTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
 
     // Sign.pas:202
@@ -36,7 +35,7 @@ public class UpdateSignTokenEvent(CustomNode owner) : TokenEvent(owner)
     // Sign.pas:214
     public override ExecuteResult Execute(TokenExecutor tokenEvent)
     {
-        Sign sign = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Sign>(Sign.ClassId);
+        Sign? sign = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindOwnedChild<Sign>(Sign.ClassId);
         if (sign is not null)
         {
             sign.SetText(Text);

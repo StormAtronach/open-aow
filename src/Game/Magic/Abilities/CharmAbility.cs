@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -11,7 +10,7 @@ namespace Aow.Game.Magic.Abilities;
 public class CharmAbility : CommandAbility
 {
     // AoWAb.PAS:5339
-    public CharmAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Charm)
+    public CharmAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Charm)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_charmText);
         CommandedAbilityId = AbilityId.Charmed;

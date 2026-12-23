@@ -8,7 +8,7 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class MarksmanshipAbility : MultiLevelAbility
 {
     // PassiveAb.pas:1384
-    public MarksmanshipAbility(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Marksmanship)
+    public MarksmanshipAbility(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.Marksmanship)
     {
         AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: s_marksmanshipText);
         AbilityType = AbilityType.Enhancement;

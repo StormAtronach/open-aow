@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PassiveAb.pas.
 using Aow.Engine.Nodes;
 
@@ -8,10 +7,10 @@ namespace Aow.Game.Magic.Abilities.Passive;
 public class DarkGiftEnchantment : UnitEnchantmentAbility
 {
     // PassiveAb.pas:1249
-    public DarkGiftEnchantment(CustomNode owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.DarkGift) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DarkGiftText);
+    public DarkGiftEnchantment(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, abilityId: AbilityId.DarkGift) => AbilityName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.DarkGiftText);
 
     // PassiveAb.pas:1256
-    public override int GetDamage(AbilityOwner owner) => 1;
+    public override int GetDamage(AbilityOwner? owner) => 1;
 
     // PassiveAb.pas:1261
     public override int GetAIUpkeepPriority(AbilityOwner owner)

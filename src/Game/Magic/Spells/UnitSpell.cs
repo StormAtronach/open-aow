@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -72,7 +71,8 @@ public class UnitSpell : Spell
                 }
                 else if (AIRetrieveOptimalTargetUnit(source, targets: source.OwnerUnits, ref target, ref priority))
                 {
-                    TokenControl eventValueControl = null;
+                    // The initialize step below sets it.
+                    TokenControl eventValueControl = null!;
                     UnitSpellTokenEvent eventValue = RefCountedInitialization.Run(
                         () => new UnitSpellTokenEvent(null),
                         initialize: built =>
@@ -80,7 +80,8 @@ public class UnitSpell : Spell
                             built.Holder = CreationHolder();
                             built.Initialize(SpellId, source, targets: null, mana: BaseManaCost);
                             built.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player));
-                            built.TargetUnitIds.Add(target.UnitId);
+                            // The search above returned true, so it set the target.
+                            built.TargetUnitIds.Add(target!.UnitId);
                             eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                         });
                     RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
@@ -154,7 +155,7 @@ public class UnitSpell : Spell
     public override bool CanActivateCombat(Troop source, ref string reason) => SpellControlTypes.Contains(SpellControlTypes.Combat) && base.CanActivateCombat(source, ref reason);
 
     // Spells.PAS:1385
-    public override CombatAction? CreateCombatAction(CombatObject? source, CombatObject target, bool chargeMana)
+    public override CombatAction? CreateCombatAction(CombatObject source, CombatObject target, bool chargeMana)
     {
         if (SpellControlTypes.Contains(SpellControlTypes.Combat))
         {
@@ -186,7 +187,7 @@ public class UnitSpell : Spell
     }
 
     // Spells.PAS:1226
-    public virtual bool ValidTargetUnit(Troop? source, Troop? target) => true;
+    public virtual bool ValidTargetUnit(Troop source, Troop target) => true;
 
     // Spells.PAS:1228
     public virtual int ValidateUnitSelection(Troop? source, UnitUserList targets, int selection)
@@ -197,7 +198,8 @@ public class UnitSpell : Spell
         {
             if ((selection & (1 << i)) != 0)
             {
-                if (!ValidTargetUnit(source, target: targets.GetUnit(i)))
+                // A missing caster is passed on. The target check reads it as before.
+                if (!ValidTargetUnit(source!, target: targets.GetUnit(i)))
                 {
                     selection &= ~(1 << i);
                 }
@@ -241,7 +243,8 @@ public class UnitSpell : Spell
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl tokenControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenControl = null!;
             UnitSpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new UnitSpellTokenEvent(null),
                 initialize: built =>
@@ -277,7 +280,7 @@ public class UnitSpell : Spell
     }
 
     // Spells.PAS:1224
-    public virtual bool ExecuteSpell(Troop? source, Troop? target, int mana, Span<int> data) => false;
+    public virtual bool ExecuteSpell(Troop source, Troop target, int mana, Span<int> data) => false;
 
     // Spells.PAS:1400
     public virtual UnitSpellCombatAction? CreateCombatAction(CombatObject source, CombatObject target, int mana)
@@ -371,7 +374,7 @@ public class UnitSpell : Spell
         {
             if (strategicMap.Visible(X, Y, L, radius: 0))
             {
-                ArmyHexSprite party = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
+                ArmyHexSprite? party = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
                 valid = party is not null && (party.Army.Player == source.Player || !strategicMap.MapContainer.GetField(X, Y, L).GetMagicShieldActive()) && ValidTargetParty(source, party);
             }
             else
@@ -400,7 +403,7 @@ public class UnitSpell : Spell
                 case TargetSelectionChange.Selected:
                     if (control.Target.X != -1)
                     {
-                        ArmyHexSprite party = GetEngine().StrategicMap.MapContainer.GetField(control.Target.X, control.Target.Y, control.Target.MapLevel).GetArmyHexSprite();
+                        ArmyHexSprite? party = GetEngine().StrategicMap.MapContainer.GetField(control.Target.X, control.Target.Y, control.Target.MapLevel).GetArmyHexSprite();
                         if (party is not null && ValidTargetParty(source, party))
                         {
                             TargetPartySelected(source, party);
@@ -456,9 +459,9 @@ public class UnitSpell : Spell
         control.CancelText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CancelText);
         control.SourceUnitId = source.UnitId;
         GamePack gamePack = GetEngine().GamePack;
-        control.SourceImage = gamePack.SpellControl[SpellId].CastImages.GetImageSequence(20).GetPreviewImage();
-        control.ValidTargetImage = gamePack.SpellControl[SpellId].CastImages.GetImageSequence(21).GetPreviewImage();
-        control.InvalidTargetImage = gamePack.SpellControl[SpellId].CastImages.GetImageSequence(22).GetPreviewImage();
+        control.SourceImage = gamePack.SpellControl[SpellId].CastImages.GetImageSequence(20)!.GetPreviewImage();
+        control.ValidTargetImage = gamePack.SpellControl[SpellId].CastImages.GetImageSequence(21)!.GetPreviewImage();
+        control.InvalidTargetImage = gamePack.SpellControl[SpellId].CastImages.GetImageSequence(22)!.GetPreviewImage();
     }
 
     private static ReadOnlySpan<byte> SelectionMasks => [0, 1, 3, 7, 15, 31, 63, 127, 255];

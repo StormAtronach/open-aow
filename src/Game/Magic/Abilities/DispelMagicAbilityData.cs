@@ -7,7 +7,7 @@ using Aow.Rtl;
 namespace Aow.Game.Magic.Abilities;
 
 // (enabled, level)
-public class DispelMagicAbilityData(CustomNode owner) : AbilityData(owner)
+public class DispelMagicAbilityData(CustomNode? owner) : AbilityData(owner)
 {
     public new const int ClassId = 131_789;
 

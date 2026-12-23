@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Formats.Tree;
 
 namespace Aow.Engine.Nodes;
@@ -16,11 +15,11 @@ public sealed class ReferenceChildren(ReferenceNode list) : IChildCollection
 
     public int Count => list.GetCount();
 
-    public IPersistable Get(int index) => list.GetChild(index);
+    public IPersistable? Get(int index) => list.GetChild(index);
 
     public bool IsStored(int index)
     {
-        EngineObject child = list.GetChild(index);
+        EngineObject? child = list.GetChild(index);
         return child is not null && (child.Owner is null || child.Owner == list)
             && !child.GetControlStyle().Contains(EngineServices.Shared)
             && child.GetControlStyle().Contains(EngineServices.Stored);

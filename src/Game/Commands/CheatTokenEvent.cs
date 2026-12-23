@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -13,7 +12,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.Commands;
 
-public class CheatTokenEvent(CustomNode owner) : TokenEvent(owner)
+public class CheatTokenEvent(CustomNode? owner) : TokenEvent(owner)
 {
     public new const int ClassId = 131_829;
 
@@ -150,7 +149,7 @@ public class CheatTokenEvent(CustomNode owner) : TokenEvent(owner)
                         foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(gamePack.SpellControl.RegisteredSpells))
                         {
                             int j = spellRow.Slot;
-                            if (gamePack.SpellControl[SpellId.FromInt32(j)] is not null)
+                            if (gamePack.SpellControl.FindSpell(SpellId.FromInt32(j)) is not null)
                             {
                                 player.MagicControl.Spells.Add(j);
                             }

@@ -5,13 +5,13 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public partial class Pyramid(CustomNode owner) : ItemExplorationSite(owner)
+public partial class Pyramid(CustomNode? owner) : ItemExplorationSite(owner)
 {
 
     // Pyramid.pas:34
     public new const int ClassId = 131_982;
 
-    public new class Resource(CustomNode owner) : ItemExplorationSiteResource(owner)
+    public new class Resource(CustomNode? owner) : ItemExplorationSiteResource(owner)
     {
 
         // Pyramid.pas:40

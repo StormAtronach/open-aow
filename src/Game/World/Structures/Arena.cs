@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Arena.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -16,7 +15,7 @@ using static Aow.Rtl.DelphiFormat;
 
 namespace Aow.Game.World.Structures;
 
-public partial class Arena(CustomNode owner) : Structure(owner)
+public partial class Arena(CustomNode? owner) : Structure(owner)
 {
 
     // Arena.pas:95
@@ -167,7 +166,8 @@ public partial class Arena(CustomNode owner) : Structure(owner)
         errorText = "";
         if (CanTrainUnits(player, units, ref errorText) && !GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy())
         {
-            TokenControl eventControl = null;
+            // The initialization below sets it.
+            TokenControl? eventControl = null;
             ArenaTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
@@ -179,7 +179,7 @@ public partial class Arena(CustomNode owner) : Structure(owner)
                     built.Action = 1;
                     eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
                 });
-            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl.AddEvent(tokenEvent));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl!.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -191,7 +191,7 @@ public partial class Arena(CustomNode owner) : Structure(owner)
     // Arena.pas:215
     public bool CanEnter(PlayerId? player)
     {
-        ArmyHexSprite army = Owner.GetArmyHexSprite();
+        ArmyHexSprite? army = Owner.GetArmyHexSprite();
         return army is not null && army.Army.Player == player;
     }
 
@@ -208,7 +208,8 @@ public partial class Arena(CustomNode owner) : Structure(owner)
                 });
             RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
             {
-                ArmyHexSprite army = Owner.GetArmyHexSprite();
+                // CanEnter has found the army.
+                ArmyHexSprite army = Owner.GetArmyHexSprite()!;
                 for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
                 {
                     Troop? troop = army.Army.Units.GetUnit(i);
@@ -234,7 +235,7 @@ public partial class Arena(CustomNode owner) : Structure(owner)
 
     public new class Resource : StructureResource
     {
-        public Resource(CustomNode owner) : base(owner) => CastsShadow = true;
+        public Resource(CustomNode? owner) : base(owner) => CastsShadow = true;
 
         // Arena.pas:253
         public new const int ClassId = 133_277;

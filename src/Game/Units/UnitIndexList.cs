@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Collections;
@@ -31,10 +30,11 @@ public sealed class UnitIndexList
     // UnitRes.PAS:231
     public void VerifyUnits(bool showErrors)
     {
+        // The list is verified for a loaded game set.
         foreach (CatalogSlot<int> unitRow in CatalogSequence.Reverse(Items))
         {
             int u = unitRow.Entry;
-            if (u != -1 && GamePack.Current.UnitResources.GetUnitResource(u) is null)
+            if (u != -1 && GamePack.Current!.UnitResources.GetUnitResourceOrNull(u) is null)
             {
                 if (showErrors)
                 {
@@ -75,7 +75,8 @@ public sealed class UnitIndexList
     private static int CompareUnitIndexes(int item1, int item2)
     {
         // UnitRes.PAS:256 tests the first item twice.
-        Assert(GamePack.Current.UnitResources.GetUnitResource(item1) is not null, message: "Undefined UnitResource Used!", file: "UnitRes.PAS", line: 256);
+        // SortUnits tested the game set.
+        Assert(GamePack.Current!.UnitResources.GetUnitResourceOrNull(item1) is not null, message: "Undefined UnitResource Used!", file: "UnitRes.PAS", line: 256);
         UnitResource unitResource = GamePack.Current.UnitResources.GetUnitResource(item2);
         UnitResource unitResource2 = GamePack.Current.UnitResources.GetUnitResource(item1);
         return unitResource.Level - unitResource2.Level;

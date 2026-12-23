@@ -115,9 +115,9 @@ public sealed class CityEnchantmentDispelManaTests
     private static CityEnchantmentSpell CreateSpell(SpellId spellId) => spellId.Value switch
     {
         SpellId.Values.FountainOfLife => new FountainOfLife(null, holder: EngineFixture.Engine),
-        SpellId.Values.GoldRush => new GoldRush(null!, holder: EngineFixture.Engine),
+        SpellId.Values.GoldRush => new GoldRush(null, holder: EngineFixture.Engine),
         SpellId.Values.AntiMagicShell => new AntiMagicShell(null, holder: EngineFixture.Engine),
-        SpellId.Values.Warmonger => new Warmonger(null!, holder: EngineFixture.Engine),
+        SpellId.Values.Warmonger => new Warmonger(null, holder: EngineFixture.Engine),
         _ => throw new ArgumentOutOfRangeException(nameof(spellId), actualValue: spellId.Value, message: "Unexpected city enchantment spell id."),
     };
 }

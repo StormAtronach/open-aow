@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -14,7 +13,7 @@ namespace Aow.Game.Magic.Spells;
 public class Fury : UnitSpell
 {
     // UnitSpells.pas:336
-    public Fury(CustomNode owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Fury)
+    public Fury(CustomNode? owner, EngineObject holder) : base(owner, holder: holder, spellId: SpellId.Fury)
     {
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FuryText);
         AIValue = 175;

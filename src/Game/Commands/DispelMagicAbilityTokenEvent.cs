@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -46,19 +45,20 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
         Troop? target = strategicMap.UnitControl.FindUnit(TargetId);
         DispelMagicAbility ability = GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic);
         bool success = source is not null && (byte)PlayerIdExtensions.ToOriginal(source.Player) == (byte)PlayerIdExtensions.ToOriginal(SourcePlayer) && target is not null && (byte)PlayerIdExtensions.ToOriginal(target.Player) == (byte)PlayerIdExtensions.ToOriginal(TargetPlayer);
-        success = success && ability.GetEnabled(source);
+        success = success && ability.GetEnabled(source!);
         if (success)
         {
-            target.ListEnchantments(enchantments);
+            // Success says here and below that the source and the target are there.
+            target!.ListEnchantments(enchantments);
             success = enchantments.GetCount() > 0;
         }
 
         ExecuteResult result;
         if (success)
         {
-            using Troop.OperationPin pin = target.PinOperation();
+            using Troop.OperationPin pin = target!.PinOperation();
             int count = 0;
-            int mana = ability.GetDispelMana(source);
+            int mana = ability.GetDispelMana(source!);
             for (int i = enchantments.GetCount() - 1; i >= 0; i--)
             {
                 int chance = enchantments.GetEnchantments(i).DispelChance(mana);
@@ -69,7 +69,7 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
                 }
             }
 
-            if (source.Player == GetEngine().StrategicMap.SeatedPlayer)
+            if (source!.Player == GetEngine().StrategicMap.SeatedPlayer)
             {
                 if (count > 0)
                 {
@@ -110,7 +110,7 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
             result = ExecuteResult.DoneHalt;
         }
 
-        enchantments?.Dispose();
+        enchantments.Dispose();
         return result;
     }
 }

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -26,9 +25,10 @@ public class SelfDestructAbility : TouchAbility
     public override WallCombatFeatures GetWallCombatFeatures(AbilityOwner owner) => WallCombatFeatures.WallBreaching | WallCombatFeatures.Participate;
 
     // AoWAb.PAS:2222
-    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand? command)
+    public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {
-        CombatObject? target = command.Target;
+        // The prefetch that made the command set its target.
+        CombatObject target = command.Target!;
         FastBattleValidateMoveOutsideWall(source, target);
         SelfDestructCombatAction action = CreateSelfDestructCombatAction(source, target);
         RefCountedInitialization.HandOffAndRelease(action, handOff: () => source.Combat.ExecuteCombatAction(action));
@@ -54,7 +54,7 @@ public class SelfDestructAbility : TouchAbility
     }
 
     // AoWAb.PAS:2154
-    public override void GetDamageValues(Troop attacker, Troop? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void GetDamageValues(Troop attacker, Troop defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouchUnit(attacker, target: defender))
         {
@@ -91,7 +91,7 @@ public class SelfDestructAbility : TouchAbility
     }
 
     // AoWAb.PAS:2175
-    public override void FastBattleGetDamageValues(CombatObject? attacker, CombatObject? defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
+    public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {
         if (wallSituation == WallSituation.None && CanTouch(attacker, target: defender))
         {
@@ -131,7 +131,7 @@ public class SelfDestructAbility : TouchAbility
     }
 
     // AoWAb.PAS:2235
-    public override bool CanTouch(CombatObject? source, CombatObject? target)
+    public override bool CanTouch(CombatObject source, CombatObject target)
     {
         return source.Side == CombatSideIndex.Defender
             ? !source.FastBattleBehindWall() || !source.FastBattleWallInBetween(target.Position) || target.WallCombatFeatures().Contains(WallCombatFeatures.WallPassing)
@@ -139,10 +139,10 @@ public class SelfDestructAbility : TouchAbility
     }
 
     // AoWAb.PAS:2257
-    public override bool CanTouchUnit(Troop source, Troop? target) => true;
+    public override bool CanTouchUnit(Troop source, Troop target) => true;
 
     // AoWAb.PAS:2216
-    public SelfDestructCombatAction CreateSelfDestructCombatAction(CombatObject? source, CombatObject? target)
+    public SelfDestructCombatAction CreateSelfDestructCombatAction(CombatObject source, CombatObject target)
     {
         SelfDestructCombatAction result = new(null);
         return RefCountedInitialization.Run(result, initialize: () =>

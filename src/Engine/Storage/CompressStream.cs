@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using System.IO.Compression;
 
@@ -45,7 +44,7 @@ public sealed class CompressStream : MemoryStream
             finally
             {
                 Array.Resize(ref buffer, newSize: 0);
-                d?.Dispose();
+                d.Dispose();
             }
         }
         else
@@ -73,7 +72,7 @@ public sealed class CompressStream : MemoryStream
             }
             finally
             {
-                c?.Dispose();
+                c.Dispose();
             }
         }
         else
@@ -97,7 +96,7 @@ public sealed class CompressStream : MemoryStream
         }
         finally
         {
-            f?.Dispose();
+            f.Dispose();
         }
     }
 
@@ -111,7 +110,7 @@ public sealed class CompressStream : MemoryStream
         }
         finally
         {
-            f?.Dispose();
+            f.Dispose();
         }
     }
 
@@ -125,7 +124,7 @@ public sealed class CompressStream : MemoryStream
         }
         finally
         {
-            f?.Dispose();
+            f.Dispose();
         }
     }
 

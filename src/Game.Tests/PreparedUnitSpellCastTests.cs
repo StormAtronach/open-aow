@@ -34,7 +34,7 @@ public sealed class PreparedUnitSpellCastTests
     // a chosen base cost on the one registered object.
     private sealed class PricedWindWalking : WindWalking
     {
-        public PricedWindWalking(EngineObject holder, int baseManaCost) : base(owner: null!, holder: holder)
+        public PricedWindWalking(EngineObject holder, int baseManaCost) : base(owner: null, holder: holder)
         {
             BaseManaCost = baseManaCost;
             ManaUpkeep = 8;
@@ -141,7 +141,7 @@ public sealed class PreparedUnitSpellCastTests
                 throw new InvalidOperationException("The ready event names another spell.");
             }
 
-            _ = ready.Execute(mode: true, trigger: ExecuteTrigger.User, done: null!);
+            _ = ready.Execute(mode: true, trigger: ExecuteTrigger.User, done: null);
         }
 
         public void SetAirDoubled(bool doubled)
@@ -329,12 +329,12 @@ public sealed class PreparedUnitSpellCastTests
             EnsureGrid();
             Spell = new PricedWindWalking(holder: EngineFixture.Engine, baseManaCost: baseManaCost);
             Pack.SpellControl.RegisterSpell(Spell);
-            SpellCastingAbility spellCasting = new(owner: null!, holder: EngineFixture.Engine);
+            SpellCastingAbility spellCasting = new(owner: null, holder: EngineFixture.Engine);
             Pack.AbilityControl.RegisterAbility(spellCasting);
-            Pack.AbilityControl.RegisterAbility(new WindWalkingEnchantment(owner: null!, holder: EngineFixture.Engine));
+            Pack.AbilityControl.RegisterAbility(new WindWalkingEnchantment(owner: null, holder: EngineFixture.Engine));
             // The army update after the enchantment expands reads these two by id.
-            Pack.AbilityControl.RegisterAbility(new VisionAbility(owner: null!, holder: EngineFixture.Engine));
-            Pack.AbilityControl.RegisterAbility(new LeadershipAbility(owner: null!, holder: EngineFixture.Engine));
+            Pack.AbilityControl.RegisterAbility(new VisionAbility(owner: null, holder: EngineFixture.Engine));
+            Pack.AbilityControl.RegisterAbility(new LeadershipAbility(owner: null, holder: EngineFixture.Engine));
 
             Player? human = Map.Players.GetPlayers(PlayerId.Player1);
             Human = human ?? throw new InvalidOperationException("Player 1 is missing.");

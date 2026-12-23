@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using Aow.Rtl;
 
@@ -76,15 +75,15 @@ public class OwningNode : CustomNode
             _ = _children.Add(null);
         }
 
-        if (_children.List[index] is not null && _children.List[index].Owner == this)
+        if (_children.List[index] is { } previous && previous.Owner == this)
         {
-            (_children.List[index] ?? throw new NullReferenceException()).Dispose();
+            previous.Dispose();
         }
 
         _children.List[index] = child;
     }
 
-    // Engine.pas:2879
+    // Engine.pas:2879. The base constructor and the disposal of a half-built node ask for the count before the list exists.
     public override int GetCount() => _children?.Count ?? 0;
 
     // Engine.pas:2819
@@ -207,6 +206,7 @@ public class OwningNode : CustomNode
     public override void Dispose()
     {
         base.Dispose();
+        // A failed construction disposes the half-built node, which has no list when the base constructor failed.
         _children?.Dispose();
     }
 
@@ -227,7 +227,8 @@ public class OwningNode : CustomNode
     public EngineObject? GetChildInRange(int index) => _children[index];
 
     // The index selects the child. A child of another class throws, the same way the call site did.
-    public T GetChildInRange<T>(int index) where T : EngineObject => (T)GetChildInRange(index);
+    // The slot is a filled one. A reader of a list with empty slots reads the untyped form and tests it.
+    public T GetChildInRange<T>(int index) where T : EngineObject => (T)GetChildInRange(index)!;
 
     // The first slot that holds the child, or -1. FindChildIndex searches from the last slot.
     public int IndexOfChild(EngineObject? child) => _children.IndexOf(child);
@@ -239,12 +240,13 @@ public class OwningNode : CustomNode
     // Keeps the order of equal children.
     public void SortChildrenStable(Comparison<EngineObject?> compare) => _children.SortStable(compare);
 
-    // The same sorts with a comparer of the child type a typed list admits. Each slot is a T or empty.
+    // The same sorts with a comparer of the child type a typed list admits. The lists that sort this
+    // way hold no empty slot, so their comparers take none.
     public void SortChildren<T>(Comparison<T> compare)
-        where T : EngineObject => _children.Sort(compare);
+        where T : EngineObject => _children.Sort(compare!);
 
     public void SortChildrenStable<T>(Comparison<T> compare)
-        where T : EngineObject => _children.SortStable(compare);
+        where T : EngineObject => _children.SortStable(compare!);
 
     public void MoveChild(int current, int target) => _children.Move(current, target: target);
 

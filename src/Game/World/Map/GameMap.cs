@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from HSEngine.pas and AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -1106,7 +1107,11 @@ public partial class GameMap : OwningNode, IEngineAttachment
     public void InvalidateStaticScene(int hexX, int hexY, int hexLevel) => StaticSceneInvalid = StaticSceneInvalid || (hexX >= ViewHexX && hexX < ViewHexX + ViewWidthHex && hexY >= ViewHexY && hexY < ViewHexY + ViewHeightHex && hexLevel == ViewMapLevel);
 
     public GameMapMouse Mouse { get; }
-    public MapContainer? MapContainer { get; internal set; }
+    // Created or loaded with the map. Null before that and after Dispose, for which a reader asks
+    // MapContainerOrNull.
+    [AllowNull]
+    public MapContainer MapContainer { get => field!; internal set; }
+    public MapContainer? MapContainerOrNull => MapContainer;
     public GameEngine? Engine { get; private set; }
     public HexSpriteSelection Selection { get; }
     public VisibilityList StaticVisibleHexSprite { get; }

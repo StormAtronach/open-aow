@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalEnchantmentSpells.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -34,7 +33,7 @@ public class FloodEnchantment : GlobalEnchantment, ITurnCycle
             return;
         }
 
-        FloodControl?.Dispose();
+        FloodControl.Dispose();
         base.Dispose();
     }
 

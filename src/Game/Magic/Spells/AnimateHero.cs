@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -71,7 +70,9 @@ public class AnimateHero : Spell
                 int count = heroes.Count;
                 Hero hero = heroes.GetHero(GetEngine().StrategicMap.Random(count));
                 hero.Animate();
-                ArmyHexSprite? army = hero.Place(x, y, L: layer, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy);
+                // The scan looks 29 hexes far for a free hex, and as in the original the spell reads on without a
+                // test for a hero that found none.
+                ArmyHexSprite army = hero.Place(x, y, L: layer, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy)!;
                 LocationTextEventLog log = RefCountedInitialization.Run(
                     () => new LocationTextEventLog(null, holder: CreationHolder()),
                     initialize: built =>
@@ -117,7 +118,7 @@ public class AnimateHero : Spell
             }
 
             CastingDone(source, mana: eventValue.EventMana);
-            heroes?.Dispose();
+            heroes.Dispose();
             return false;
         }
         else
@@ -133,7 +134,8 @@ public class AnimateHero : Spell
         _ = base.Activate(source);
         if (CanActivate(source, messageText: ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             SpellTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new SpellTokenEvent(null),
                 initialize: built =>

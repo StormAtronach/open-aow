@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -22,7 +21,12 @@ public sealed class UnitGFXResourceList : ResourceCollection, IChildList<UnitGra
     public UnitGFXResourceList(CustomNode? owner) : base(owner) => SetControlStyle(ControlStyles.SaveLoad | ControlStyles.FixedChild | EngineServices.KeepIndex);
 
     // UnitHS.PAS:138
-    public UnitGraphicsResource? GetUnitGraphicsResource(int index) => index >= 0 && index < Count ? this[index] : null;
+    // A caller passes the index of a resource that the game set holds. Another index still reads as
+    // null, and a reader that asks for one asks GetUnitGraphicsResourceOrNull.
+    public UnitGraphicsResource GetUnitGraphicsResource(int index) => (index >= 0 && index < Count ? this[index] : null)!;
+
+    /// <summary>The resource under the index, or null when the game set has none.</summary>
+    public UnitGraphicsResource? GetUnitGraphicsResourceOrNull(int index) => GetUnitGraphicsResource(index);
 
     // UnitHS.PAS:144
     public void CreateUnitGraphicsSelectionList(DelphiStringCollection list)

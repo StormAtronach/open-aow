@@ -180,7 +180,7 @@ public sealed class MapFieldSightAndBattleTests
 
     private sealed class TestStructureResource : PlayerStructureResource
     {
-        public TestStructureResource() : base(null!)
+        public TestStructureResource() : base(null)
         {
             Holder = EngineFixture.Engine;
             TerrainList.SetTerrain(0, value: 1);
@@ -190,7 +190,7 @@ public sealed class MapFieldSightAndBattleTests
 
     private sealed class TestCityResource : Resource
     {
-        public TestCityResource(bool coverHex0, bool coverHex1) : base(null!)
+        public TestCityResource(bool coverHex0, bool coverHex1) : base(null)
         {
             Holder = EngineFixture.Engine;
             if (coverHex0)
@@ -426,7 +426,7 @@ public sealed class MapFieldSightAndBattleTests
 
             MapField attackerField = level.GetField(1, 2);
             ArmyHexSprite attackerSprite = new(attackerField) { Holder = EngineFixture.Engine };
-            attackerSprite.Army!.Player = new PlayerId(1);
+            attackerSprite.Army.Player = new PlayerId(1);
             _ = attackerField.AddHexSprite(attackerSprite, hexNumber: 0);
 
             MapField targetField = level.GetField(2, 2);

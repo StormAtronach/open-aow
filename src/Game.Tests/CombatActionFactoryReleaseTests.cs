@@ -164,7 +164,7 @@ public sealed class CombatActionFactoryReleaseTests
     // Bless does not override the combat-action overload, so this reaches the UnitSpell body.
     [Fact]
     public void BlessCreateCombatActionReachesTheUnitSpellBody()
-        => SpellTarget(new Bless(null!, holder: EngineFixture.Engine));
+        => SpellTarget(new Bless(null, holder: EngineFixture.Engine));
 
     [Fact]
     public void UnitSpellManaReleasesOnAThrowingInitialize()
@@ -177,14 +177,14 @@ public sealed class CombatActionFactoryReleaseTests
     public void RangedAttackReleasesOnAThrowingGenerate()
     {
         RangedAttackAbility ability = new(null, holder: EngineFixture.Engine, abilityId: AbilityId.FireBreath);
-        ExpectReleased(() => ability.CreateRangedAttackCombatAction(Source(), target: null, attackPenalty: 0));
+        ExpectReleased(() => ability.CreateRangedAttackCombatAction(Source(), target: null!, attackPenalty: 0));
     }
 
     [Fact]
     public void SelfDestructReleasesOnAThrowingGenerate()
     {
         SelfDestructAbility ability = new(null, holder: EngineFixture.Engine);
-        ExpectReleased(() => ability.CreateSelfDestructCombatAction(Source(), target: null));
+        ExpectReleased(() => ability.CreateSelfDestructCombatAction(Source(), target: null!));
     }
 
     [Fact]
@@ -201,14 +201,14 @@ public sealed class CombatActionFactoryReleaseTests
     public void TurnUndeadAbilityReleasesOnAThrowingInitialize()
     {
         TurnUndeadAbility ability = new(null, holder: EngineFixture.Engine);
-        ExpectReleased(() => ability.CreateTurnUndeadCombatAction(Source(), target: null));
+        ExpectReleased(() => ability.CreateTurnUndeadCombatAction(Source(), target: null!));
     }
 
     [Fact]
     public void DispelMagicAbilityReleasesOnAThrowingGenerate()
     {
         DispelMagicAbility ability = new(null, holder: EngineFixture.Engine);
-        ExpectReleased(() => ability.CreateCombatAction(Unit(), target: null));
+        ExpectReleased(() => ability.CreateCombatAction(Unit(), target: null!));
     }
 
     [Fact]
@@ -225,42 +225,42 @@ public sealed class CombatActionFactoryReleaseTests
     public void CommandReleasesOnAThrowingInitialize()
     {
         CommandAbility ability = new(null!, holder: EngineFixture.Engine, abilityId: AbilityId.Dominate);
-        ExpectReleased(() => ability.CreateCommandCombatAction(Unit(), target: null));
+        ExpectReleased(() => ability.CreateCommandCombatAction(Unit(), target: null!));
     }
 
     [Fact]
     public void EntangleAbilityReleasesOnAThrowingInitialize()
     {
         EntangleAbility ability = new(null, holder: EngineFixture.Engine);
-        ExpectReleased(() => ability.CreateEntangleCombatAction(Source(), target: null));
+        ExpectReleased(() => ability.CreateEntangleCombatAction(Source(), target: null!));
     }
 
     [Fact]
     public void HealingReleasesOnAThrowingInitialize()
     {
         HealingAbility ability = new(null, holder: EngineFixture.Engine);
-        ExpectReleased(() => ability.CreateHealingCombatAction(Source(), target: null));
+        ExpectReleased(() => ability.CreateHealingCombatAction(Source(), target: null!));
     }
 
     [Fact]
     public void InvokeDeathReleasesOnAThrowingInitialize()
     {
         InvokeDeathAbility ability = new(null, holder: EngineFixture.Engine);
-        ExpectReleased(() => ability.CreateCombatAction(Source(), target: null));
+        ExpectReleased(() => ability.CreateCombatAction(Source(), target: null!));
     }
 
     [Fact]
     public void PossessReleasesOnAThrowingInitialize()
     {
         PossessAbility ability = new(null, holder: EngineFixture.Engine);
-        ExpectReleased(() => ability.CreatePossessCombatAction(Source(), target: null));
+        ExpectReleased(() => ability.CreatePossessCombatAction(Source(), target: null!));
     }
 
     [Fact]
     public void WebReleasesOnAThrowingInitialize()
     {
         WebAbility ability = new(null, holder: EngineFixture.Engine);
-        ExpectReleased(() => ability.CreateWebCombatAction(Source(), target: null));
+        ExpectReleased(() => ability.CreateWebCombatAction(Source(), target: null!));
     }
 
     [Fact]

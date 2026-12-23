@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -15,7 +14,7 @@ using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Commands;
 
-public class FireBarrierTokenEvent(CustomNode owner) : GlobalTargetSpellTokenEvent(owner)
+public class FireBarrierTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(owner)
 {
     public new const int ClassId = 135_940;
 
@@ -44,7 +43,7 @@ public class FireBarrierTokenEvent(CustomNode owner) : GlobalTargetSpellTokenEve
                 GamePack gamePack = GetEngine().GamePack;
                 if (((GlobalTargetSpell)(object)gamePack.SpellControl[SpellId.FireBarrier]).ValidTargetMapField(mapField) && mapField.GetArmyHexSprite() is null)
                 {
-                    Fire fire = gamePack.FireControl.PlaceFire(walk.X, walk.Y, L: Location.MapLevel, fireType: FireType.Large);
+                    Fire? fire = gamePack.FireControl.PlaceFire(walk.X, walk.Y, L: Location.MapLevel, fireType: FireType.Large);
                     if (fire is not null)
                     {
                         fire.SetupExplosion(PresentationRandom.Draw(35));

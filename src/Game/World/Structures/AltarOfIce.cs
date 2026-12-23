@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine.Nodes;
 using Aow.Game.Draw.Animations;
 
@@ -6,7 +5,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World.Structures;
 
-public class AltarOfIce(CustomNode owner) : Altar(owner)
+public class AltarOfIce(CustomNode? owner) : Altar(owner)
 {
 
     // AltIce.pas:36
@@ -15,7 +14,7 @@ public class AltarOfIce(CustomNode owner) : Altar(owner)
     // AltIce.pas:39
     public override Storm CreateStorm() => new IceStorm(null) { Holder = CreationHolder() };
 
-    public new class Resource(CustomNode owner) : AltarResource(owner)
+    public new class Resource(CustomNode? owner) : AltarResource(owner)
     {
 
         // AltIce.pas:52

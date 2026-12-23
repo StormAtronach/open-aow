@@ -307,7 +307,7 @@ public sealed class BuildRoadTests
         PlaceHexagon(pack, map: map, coordinate: forward[0], terrain: TerrainType.Grass, overlay: null, resourceId: 70);
         PlaceHexagon(pack, map: map, coordinate: forward[1], terrain: TerrainType.Grass, overlay: null, resourceId: 71);
         ArmyHexSprite sprite = CreateArmy(level.GetField(forward[0].X, forward[0].Y));
-        map.Players.GetPlayers(PlayerId.Player1)!.SetGems(StartGold);
+        map.Players.GetPlayers(PlayerId.Player1).SetGems(StartGold);
         MovePath path = [];
         _ = path.Add(new PathStep(Location: forward[1], MoveCost: 1));
         _ = path.Add(new PathStep(Location: forward[0], MoveCost: 1));
@@ -332,13 +332,13 @@ public sealed class BuildRoadTests
         PlaceHexagon(pack, map: map, coordinate: forward[0], terrain: TerrainType.Grass, overlay: null, resourceId: 80);
         PlaceHexagon(pack, map: map, coordinate: forward[1], terrain: TerrainType.Grass, overlay: null, resourceId: 81);
         ArmyHexSprite sprite = CreateArmy(level.GetField(forward[0].X, forward[0].Y));
-        Player builder = map.Players.GetPlayers(PlayerId.Player1)!;
+        Player builder = map.Players.GetPlayers(PlayerId.Player1);
         MovePath path = [];
         _ = path.Add(new PathStep(Location: forward[1], MoveCost: 1));
         _ = path.Add(new PathStep(Location: forward[0], MoveCost: 1));
         MoveArmyTokenEvent tokenEvent = new(owner: null) { Holder = EngineFixture.Engine };
         Assert.True(tokenEvent.Setup(sprite, selection: 1, path: path, mode: ArmyMoveModes.BuildRoads));
-        int cost = AbilityRules.RoadConstructionCost(sprite.Army!.Player, path: tokenEvent.Path, movePoints: sprite.Army.MovePoints(selection: 1), engine: EngineFixture.Engine);
+        int cost = AbilityRules.RoadConstructionCost(sprite.Army.Player, path: tokenEvent.Path, movePoints: sprite.Army.MovePoints(selection: 1), engine: EngineFixture.Engine);
         Assert.Equal(20, cost);
 
         // The installed control reports a valid path, so the gold comparison is the refusal.
@@ -495,7 +495,7 @@ public sealed class BuildRoadTests
         ArmyHexSprite sprite = new(owner: null) { Holder = EngineFixture.Engine };
         sprite.SetOwner(field);
         sprite.Connect();
-        sprite.Army!.Player = PlayerId.Player1;
+        sprite.Army.Player = PlayerId.Player1;
         MinimalUnit unit = new() { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
         _ = sprite.Army.AddChild(unit);
         unit.SetOwnerWithoutNotify(sprite.Army);

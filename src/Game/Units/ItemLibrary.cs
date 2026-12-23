@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -44,7 +43,7 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
     {
         // AddChild receives an engine object. The library holds only items. Another class throws,
         // and null fails at the LibraryId read.
-        Item? item = (Item?)child;
+        Item item = (Item)child!;
         // { The original checks the world item ID, not the library ID. The port checks the
         // library ID, so no two library items share one. }
         if (item.LibraryId <= 0 || FindLibraryId(item.LibraryId) is not null)

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -13,7 +12,7 @@ public sealed class HealingUnitSelector(EngineObject creator) : UnitSelector(cre
 {
 
     // AoWAb.PAS:3894
-    public override bool CanSelectUnit(Troop? troop)
+    public override bool CanSelectUnit(Troop troop)
     {
         UnitType unitType = troop.GetUnitType();
         return unitType is UnitType.Humanoid or UnitType.Creature && troop.GetHits() != troop.GetHitPoints();
@@ -23,7 +22,8 @@ public sealed class HealingUnitSelector(EngineObject creator) : UnitSelector(cre
     public override bool Select()
     {
         string error = "";
-        Troop? source = Creator.GetEngine().StrategicMap.UnitControl.FindUnit(SourceUnitId);
+        // The value can be missing here, see issue #636.
+        Troop source = Creator.GetEngine().StrategicMap.UnitControl.FindUnit(SourceUnitId)!;
         if (CanSelect(ref error) && !Creator.GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             int i = 0;
@@ -40,7 +40,8 @@ public sealed class HealingUnitSelector(EngineObject creator) : UnitSelector(cre
 
             if (target is not null)
             {
-                TokenControl eventValueControl = null;
+                // The initializer below sets it.
+                TokenControl eventValueControl = null!;
                 HealingTokenEvent eventValue = RefCountedInitialization.Run(
                     () => new HealingTokenEvent(null),
                     initialize: built =>

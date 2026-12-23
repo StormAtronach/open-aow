@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -23,7 +22,8 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
     // GlobalTargetSpells.pas:2138
     public new const int ClassId = 135_975;
 
-    private Animation _animation;
+    // The first run of Process creates it. The end step tests it.
+    private Animation? _animation = null;
 
     // GlobalTargetSpells.pas:2190
     public override bool Process(Troop source, int value)
@@ -64,7 +64,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                 {
                     if (!level.GetField(walk.X, walk.Y).GetMagicShieldActive())
                     {
-                        ArmyHexSprite army = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
+                        ArmyHexSprite? army = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
                         if (army is not null)
                         {
                             bool healed2 = false;
@@ -117,7 +117,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
                             }
                         }
 
-                        HexSprite cloud = level.GetField(walk.X, walk.Y).FindOwnedChild<HexSprite>(World.Terrain.Fire.ClassId);
+                        HexSprite? cloud = level.GetField(walk.X, walk.Y).FindOwnedChild<HexSprite>(World.Terrain.Fire.ClassId);
                         cloud?.Dispose();
                     }
                 }

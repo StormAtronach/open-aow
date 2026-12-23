@@ -8,8 +8,9 @@ namespace Aow.Game.UI.Controls;
 
 public sealed partial class Image
 {
-    // FastBattleWindow.GlowAnimation is a plain TImageLibrary in the recovered form.
-    private ImageLibrary _imageLibrary = null!;
+    // FastBattleWindow.GlowAnimation is a plain TImageLibrary in the recovered form. The library
+    // starts missing, and Validate tests it. A draw without one faults as before.
+    private ImageLibrary? _imageLibrary = null;
 
     [Published]
     public ImageLibrary ImageLibrary { get => _imageLibrary; set => SetImageLibrary(value); }
