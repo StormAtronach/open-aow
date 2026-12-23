@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Hexagon.pas and AoWHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -13,7 +12,7 @@ namespace Aow.Game.World.Hexes;
 //   on three sides from HexTrans.ILB (THexagonResource, ClassID $20153). }
 // FTransitions (the transition image of the sides 0.2), FTransitionSides (bits 0.2: the sides
 // with a transition, bits 3.5: the shifted variants)
-public class Hex(CustomNode owner) : AbstractHexagon(owner)
+public class Hex(CustomNode? owner) : AbstractHexagon(owner)
 {
     public new const int ClassId = 131_410;
 
@@ -46,7 +45,7 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
         if (message.HexNumber == 0 && message.TerrainNumber >= 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
         {
             int classId = base.Resource.EngineClass.ClassId;
-            MapObjectResource r = GetEngine().GamePack.HexControl.GetRandomResource(terrainType: message.TerrainNumber, classId);
+            MapObjectResource? r = GetEngine().GamePack.HexControl.GetRandomResource(terrainType: message.TerrainNumber, classId);
             if (r is not null)
             {
                 SetResource(r);
@@ -242,7 +241,8 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
 
         if (Transitions[side] != 255)
         {
-            CustomImageLibrary imageLibrary = GetResource<HexagonResource>().TransitionLibrary;
+            // The value can be missing here, see issue #636: a library file that is not there links no library.
+            CustomImageLibrary imageLibrary = GetResource<HexagonResource>().TransitionLibrary!;
             int image = Transitions[side];
             if (image < imageLibrary.Count)
             {
@@ -261,7 +261,7 @@ public class Hex(CustomNode owner) : AbstractHexagon(owner)
     private static ReadOnlySpan<byte> SideHexNumber => [6, 1, 2];
     private static ReadOnlySpan<byte> SideClear => [246, 237, 219];
 
-    public new class Resource(CustomNode owner) : HexagonResource(owner)
+    public new class Resource(CustomNode? owner) : HexagonResource(owner)
     {
 
         // AoWHex.pas:254. A hexagon of terrain 0 or 6 registers with no control, and neither do the

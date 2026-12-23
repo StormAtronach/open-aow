@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CityWall.pas.
 using Aow.Engine.Nodes;
 
@@ -25,7 +24,7 @@ public class CityWallDoor(CustomNode? owner) : CityWall(owner)
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         CombatMap statusCombatMap = GetEngine().CombatMap;
-        if (statusCombatMap.Status.Contains(HexSpriteMapStatuses.Editting) || statusCombatMap.Combat is null)
+        if (statusCombatMap.Status.Contains(HexSpriteMapStatuses.Editting) || statusCombatMap.CombatOrNull is null)
         {
             base.Show(pixelXSurface, pixelYSurface, lockedSurface);
         }
@@ -107,7 +106,7 @@ public class CityWallDoor(CustomNode? owner) : CityWall(owner)
             : 1;
     }
 
-    public new class Resource(CustomNode owner) : CityWall.Resource(owner)
+    public new class Resource(CustomNode? owner) : CityWall.Resource(owner)
     {
 
         // CityWall.pas:451

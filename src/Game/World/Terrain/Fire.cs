@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -20,7 +19,7 @@ namespace Aow.Game.World.Terrain;
 
 // { Interface declaration run owned by P1. }
 // Mode, TurnsLeft, Age, _showPriority, Player, ExplosionFrame
-public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard, ITurnCycle, IMasteryWatcher
+public class Fire(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArmyPresenceObserver, IFieldHazard, ITurnCycle, IMasteryWatcher
 {
 
     public new const int ClassId = 132_990;
@@ -102,7 +101,8 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
         if (_explosionFrame != 0)
         {
             int frame = GetEngine().StrategicMap.Frame - _explosionFrame;
-            if (frame >= 0 && frame < base.Resource.ImageSequenceList.GetImageSequence(20).TotalSequenceFrames)
+            // SetupExplosion found the sequence before it set the frame.
+            if (frame >= 0 && frame < base.Resource.ImageSequenceList!.GetImageSequence(20)!.TotalSequenceFrames)
             {
                 HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
                 _ = base.Resource.ImageSequenceList.Show(20, x - pixelXSurface, y - pixelYSurface, frame, lockedSurface);
@@ -137,7 +137,7 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
     // Structur.PAS:3484
     public override void RemoveFromMap()
     {
-        MapField? mapField = Owner;
+        MapField? mapField = OwnerOrNull;
         if (mapField is not null)
         {
             base.RemoveFromMap();
@@ -266,7 +266,7 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
     }
 
     // Structur.PAS:3422
-    public void CalculateShowPriority(MapField? mapField)
+    public void CalculateShowPriority(MapField mapField)
     {
         HexGeometry.HexToPixel(mapField.HexX, mapField.HexY, out int x, out int y);
         HexSprite? hexSprite = mapField.GetMaxLevelNoneTransparentHexSprite();
@@ -283,7 +283,8 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
     // Structur.PAS:3503
     public void SetupExplosion(int delay)
     {
-        if (base.Resource.ImageSequenceList.GetImageSequence(20) is not null)
+        // The fire resources of the game set all have image sequences.
+        if (base.Resource.ImageSequenceList!.GetImageSequence(20) is not null)
         {
             _explosionFrame = delay + GetEngine().StrategicMap.Frame;
         }
@@ -308,7 +309,7 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
     }
 
     // Structur.PAS:3584
-    public void ArmyPlaced(ArmyHexSprite? armyHexSprite)
+    public void ArmyPlaced(ArmyHexSprite armyHexSprite)
     {
         if (!GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
@@ -393,7 +394,7 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
     }
 
     // FireType
-    public new class Resource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
     {
         public new const int ClassId = 132_991;
 
@@ -403,7 +404,7 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
         // FireType
         public override void Dispose()
         {
-            if (Engine is not null && !GetEngine().GamePack.Status.Contains(HexSpriteSetStatuses.Destroying))
+            if (EngineOrNull is not null && !GetEngine().GamePack.Status.Contains(HexSpriteSetStatuses.Destroying))
             {
                 GetEngine().GamePack.FireControl.UnregisterFireResource(this);
             }

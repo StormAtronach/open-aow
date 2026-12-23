@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Terrain.pas.
 using Aow.Engine.Nodes;
 
@@ -40,7 +39,8 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
                     _ = PlaceOnMap();
                     if (Resource.Level <= 15)
                     {
-                        Resource.Engine.HexSpriteMap.StaticSceneInvalid = true;
+                        // The terrain changes on the map that the engine runs.
+                        Resource.Engine.HexSpriteMap!.StaticSceneInvalid = true;
                     }
 
                     OverrideTerrain();
@@ -80,7 +80,7 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
     }
 
     // Terrain.pas:291
-    public override bool PlaceHex(MapContainer? mapContainer, int hexX, int hexY, int hexLevel)
+    public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         bool result = base.PlaceHex(mapContainer, hexX, hexY, hexLevel);
         if (result && !EditMode)

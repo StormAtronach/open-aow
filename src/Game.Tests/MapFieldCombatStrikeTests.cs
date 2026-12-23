@@ -319,7 +319,7 @@ public sealed class MapFieldCombatStrikeTests
         Assert.Equal(40, structure.HitPoints);
 
         // CombatTerrain skips non-center hexes and unit-only strikes without throwing.
-        CombatTerrain terrain = new(null!) { Holder = EngineFixture.Engine };
+        CombatTerrain terrain = new(null) { Holder = EngineFixture.Engine };
         terrain.TakeSpellStrike(coldBreath, strike: strike, visit: new MapFieldVisit(field, HexNumber: 0));
         terrain.TakeAbilityStrike(coldBreathAbility, strike: strike, visit: new MapFieldVisit(field, HexNumber: 0));
         terrain.TakeFireDamage(new MapFieldVisit(field, HexNumber: 1));

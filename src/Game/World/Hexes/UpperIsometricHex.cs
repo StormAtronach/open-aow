@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from IsoHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -8,7 +7,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Hexes;
 
-public partial class UpperIsometricHex(CustomNode owner) : IsometricHex(owner)
+public partial class UpperIsometricHex(CustomNode? owner) : IsometricHex(owner)
 {
     public new const int ClassId = 131_440;
 
@@ -20,7 +19,8 @@ public partial class UpperIsometricHex(CustomNode owner) : IsometricHex(owner)
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
             pixelX = pixelX - pixelXSurface - 8;
             pixelY -= pixelYSurface;
-            CustomImageLibrary imageLibrary = base.Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
+            // The hexagon resources of the game set all have image sequences.
+            CustomImageLibrary? imageLibrary = base.Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
             ImageDraw.Required(imageLibrary, index: (Sides >>> 6) + 40).Show(pixelX, pixelY, lockedSurface);
             pixelX -= 6;
             pixelY -= 9;
@@ -41,7 +41,7 @@ public partial class UpperIsometricHex(CustomNode owner) : IsometricHex(owner)
         }
     }
 
-    public new class Resource(CustomNode owner) : IsometricHexResource(owner)
+    public new class Resource(CustomNode? owner) : IsometricHexResource(owner)
     {
         public new const int ClassId = 131_441;
 

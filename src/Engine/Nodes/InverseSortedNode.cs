@@ -3,7 +3,7 @@
 namespace Aow.Engine.Nodes;
 
 // { Engine.TEInverseSortNode: the same, sorted the other way }
-public class InverseSortedNode(CustomNode owner) : SortedNode(owner)
+public class InverseSortedNode(CustomNode? owner) : SortedNode(owner)
 {
     public new const int ClassId = 262;
 

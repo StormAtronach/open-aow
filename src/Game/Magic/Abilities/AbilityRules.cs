@@ -27,7 +27,7 @@ public static class AbilityRules
 
     // The original reads the engine global and returns the text unchanged while it is nil. A bare
     // engine (no dictionary) returns it unchanged too, as GameEngine.TranslateText does.
-    internal static string TranslateResourceString(GameEngine? engine, string S) => engine?.Dictionary is not null ? engine.TranslateResourceString(S) : S;
+    internal static string TranslateResourceString(GameEngine? engine, string S) => engine?.DictionaryOrNull is not null ? engine.TranslateResourceString(S) : S;
 
     internal static int ExpectedDamageCapped(int damage, int attackDefense, int maximum)
     {
@@ -432,7 +432,7 @@ public static class AbilityRules
                         MapField field = level.GetField(walk.X, walk.Y);
                         if (field.HasBattleFieldInfo)
                         {
-                            ArmyHexSprite army = field.GetArmyHexSprite();
+                            ArmyHexSprite? army = field.GetArmyHexSprite();
                             if (army is not null && army.Army.Player != player)
                             {
                                 _ = units.AddUnits(army.Army.Units);

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatILTer.pas.
 using Aow.Engine.Nodes;
 
@@ -6,7 +5,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Terrain;
 
-public class CombatFixedImageLibraryTerrain(CustomNode owner) : CombatImageLibraryTerrain(owner)
+public class CombatFixedImageLibraryTerrain(CustomNode? owner) : CombatImageLibraryTerrain(owner)
 {
 
     // CombatILTer.pas:191
@@ -64,7 +63,7 @@ public class CombatFixedImageLibraryTerrain(CustomNode owner) : CombatImageLibra
     // CombatILTer.pas:194
     public override int ForceTerrainType(MapLevel mapLevel, int hexX, int hexY) => -1;
 
-    public new class Resource(CustomNode owner) : CombatImageLibraryTerrainResource(owner)
+    public new class Resource(CustomNode? owner) : CombatImageLibraryTerrainResource(owner)
     {
 
         // CombatILTer.pas:227

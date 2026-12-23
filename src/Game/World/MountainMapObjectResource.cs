@@ -5,7 +5,7 @@ using Aow.Game.Magic.Abilities;
 
 namespace Aow.Game.World;
 
-public class MountainMapObjectResource(CustomNode owner) : Hexes.Terrain.Resource(owner)
+public class MountainMapObjectResource(CustomNode? owner) : Hexes.Terrain.Resource(owner)
 {
 
     // Mountain.pas:169

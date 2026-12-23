@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using System.Runtime.InteropServices;
 using Aow.Engine;
@@ -47,7 +46,7 @@ public partial class GameEngine : OwningNode
     // by the preview.
     public virtual void LoadHsm(string fileName, bool edit, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
     {
-        List<DroppedObject> owned = null;
+        List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         GameFileTree? tree = FileBoundary.Open(fileName, profile: profile);
         if (tree == null)
@@ -62,7 +61,8 @@ public partial class GameEngine : OwningNode
         {
             SetHexSpriteMap(CreateEngineObject<GameMap>(tree.ClassId, owner: this));
             string expandFileName = ExpandFileName(fileName);
-            _hexSpriteMap.FileName = expandFileName;
+            // The new map is installed above.
+            _hexSpriteMap!.FileName = expandFileName;
             Status |= HexSpriteEngineStatuses.LoadingHsm;
             if (edit)
             {
@@ -150,7 +150,7 @@ public partial class GameEngine : OwningNode
 
     // The caller's list owns the player text. A null list is this load's own, and its first entry
     // becomes the located failure while the partial object still returns.
-    private static void RecordOwnedDrop(string fileName, GameProfile profile, string operation, List<DroppedObject> owned)
+    private static void RecordOwnedDrop(string fileName, GameProfile profile, string operation, List<DroppedObject>? owned)
     {
         if (owned is { Count: > 0 })
         {
@@ -194,7 +194,7 @@ public partial class GameEngine : OwningNode
             fullName = fileName;
         }
 
-        List<DroppedObject> owned = null;
+        List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         GameFileTree? tree = FileBoundary.Open(fullName, profile: profile, operation: "preview");
         if (tree == null)
@@ -351,7 +351,7 @@ public partial class GameEngine : OwningNode
     public void SaveHss(string fileName, ProgressEvent? progress, GameProfile profile)
     {
         HssHeader header = default;
-        if (GamePack is not null)
+        if (GamePackOrNull is not null)
         {
             header.Name = GamePack.Name;
             // The name is read through the Delphi path routines, so it keeps the Delphi form
@@ -374,7 +374,7 @@ public partial class GameEngine : OwningNode
     {
         GameMap? result = null;
         string fullName = ExpandFileName(fileName);
-        List<DroppedObject> owned = null;
+        List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         GameFileTree? tree = FileBoundary.Open(fullName, profile: profile);
         if (tree == null)
@@ -433,7 +433,7 @@ public partial class GameEngine : OwningNode
     // The read finishes beside the installed map. A failure leaves that map in place.
     public bool LoadHsmFromStream(Stream stream, bool edit, ProgressEvent? progress, ICollection<DroppedObject>? dropped = null)
     {
-        List<DroppedObject> owned = null;
+        List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         string streamFile = Campaign != null && Campaign.FileName != null && Campaign.FileName.Length > 0 ? Campaign.FileName : "campaign-map";
         GameMap? map = ReadDetachedMap(stream, dropped: drops, fileName: streamFile, progress: progress, edit: edit);
@@ -453,8 +453,8 @@ public partial class GameEngine : OwningNode
     // dropped child stays on the caller's list and the partial map returns.
     public GameMap? ReadDetachedMap(Stream stream, ICollection<DroppedObject> dropped, string fileName, ProgressEvent? progress = null, bool edit = false)
     {
-        GameMap result = null;
-        GameMap previousMap = _hexSpriteMap;
+        GameMap? result = null;
+        GameMap? previousMap = _hexSpriteMap;
         bool swapped = false;
         try
         {
@@ -490,7 +490,7 @@ public partial class GameEngine : OwningNode
                 catch (Exception error)
                 {
                     NoteTreeFailure(fileName, profile: GameProfile.WorldMap, operation: "open", error: error);
-                    result?.SetProgressHandler(null);
+                    result.SetProgressHandler(null);
                     DiscardFailedMap(result, installed: false);
                     result = null;
                     RestoreInstalledMap(previousMap);
@@ -509,7 +509,7 @@ public partial class GameEngine : OwningNode
             }
             finally
             {
-                compressed?.Dispose();
+                compressed.Dispose();
             }
         }
         catch (Exception error)
@@ -538,7 +538,7 @@ public partial class GameEngine : OwningNode
     // Puts the map that was installed before a detached read back in place. The new map is not
     // disposed here. A non-strategic parked map clears the strategic copy. The failure log stays,
     // because this is not a game start or a game load.
-    private void RestoreInstalledMap(GameMap previousMap) => SetHexSpriteMap(previousMap);
+    private void RestoreInstalledMap(GameMap? previousMap) => SetHexSpriteMap(previousMap);
 
     // A game start or a game load clears the per-game failure log. The next failure of a site
     // logs at error again. A detached read does not call this.
@@ -649,7 +649,7 @@ public partial class GameEngine : OwningNode
         // file system names its virtual drive) then misses the compare and loads
         // the set again in the middle of a map load.
         string candidate = ExpandFileName(fileName).Replace('/', '\\');
-        if (GamePack is null || CompareText(candidate, HssFileName) != 0)
+        if (GamePackOrNull is null || CompareText(candidate, HssFileName) != 0)
         {
             LoadHss(fileName, edit: false, progress, profile: GameProfile.ScenarioSet);
         }
@@ -660,7 +660,8 @@ public partial class GameEngine : OwningNode
     {
         DisposeInstalledMap();
         SetHexSpriteMap(CreateEngineObject<GameMap>(classId, owner: this));
-        _hexSpriteMap.Status |= HexSpriteMapStatuses.Editting;
+        // The new map is installed above.
+        _hexSpriteMap!.Status |= HexSpriteMapStatuses.Editting;
         ActivateEngineObject(_hexSpriteMap);
         NoteInstalledGame();
         HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));

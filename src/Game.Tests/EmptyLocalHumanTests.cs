@@ -95,7 +95,7 @@ public sealed class EmptyLocalHumanTests
 
             _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(Communication);
             Map.SetupPlayerControl(playMode, connection: PlayerConnectionType.Local);
-            Control = Map.PlayerControl ?? throw new InvalidOperationException("The player control is missing.");
+            Control = Map.PlayerControlOrNull ?? throw new InvalidOperationException("The player control is missing.");
         }
 
         public StrategicMap Map { get; }

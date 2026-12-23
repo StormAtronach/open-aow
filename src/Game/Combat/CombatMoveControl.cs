@@ -1,5 +1,6 @@
 #nullable disable warnings
 // Translated from AoWTC.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 
 using Aow.Game.World.Map;
@@ -9,7 +10,10 @@ namespace Aow.Game.Combat;
 
 public class CombatMoveControl(GameMap owner) : MoveControl(owner)
 {
-    public TacticalBattleUnitHexSprite? UnitHexSprite { get; set; }
+    // The unit of the move. ProcessMove takes it from the settings, and the sprites on the way ask it for
+    // its unit. A move of any other sprite has none, and such a read fails then.
+    [AllowNull]
+    public TacticalBattleUnitHexSprite UnitHexSprite { get => field!; set; }
     public CombatMoveModes MoveFlags { get; private set; }
 
     // AoWTC.pas:2716

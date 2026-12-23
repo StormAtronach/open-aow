@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -181,7 +180,8 @@ public class MultiHexMapObject(CustomNode? owner) : MapObject(owner)
     // MAPOBJ.PAS:1122
     public override bool CanSelect(int pixelX, int pixelY)
     {
-        if (Resource.Engine.HexSpriteMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        // A sprite is picked on the map that the engine runs.
+        if (Resource.Engine.HexSpriteMap!.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int hexX, out int hexY);
             int hexNumber = HexGeometry.DeltaHexToHexNumber(Owner.HexX, Owner.HexY, hexX, hexY);
@@ -194,7 +194,7 @@ public class MultiHexMapObject(CustomNode? owner) : MapObject(owner)
     }
 
     // MAPOBJ.PAS:1096
-    public override bool CanPlace(MapContainer? mapContainer, int hexX, int hexY, int hexLevel)
+    public override bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         bool result = true;
         int count = Resource.TerrainList.Count;
@@ -216,7 +216,7 @@ public class MultiHexMapObject(CustomNode? owner) : MapObject(owner)
     }
 
     // MAPOBJ.PAS:1138
-    public override bool PlaceHex(MapContainer? mapContainer, int hexX, int hexY, int hexLevel)
+    public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         StoredHexX = hexX;
         StoredHexY = hexY;

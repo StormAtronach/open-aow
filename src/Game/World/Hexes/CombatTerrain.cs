@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatTerrain.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -16,7 +15,7 @@ using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Hexes;
 
-public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner), ICombatStrikeTarget
+public class CombatTerrain(CustomNode? owner) : TerrainMapObject(owner), ICombatStrikeTarget
 {
 
     // CombatTerrain.pas:82
@@ -167,10 +166,11 @@ public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner), ICombatS
         {
             if (Visible)
             {
-                _ = base.Resource.Engine.HexSpriteMap.DynamicVisibleHexSprite.RemoveChild(_shadow);
+                // A visible terrain stands on the map that the engine runs.
+                _ = base.Resource.Engine.HexSpriteMap!.DynamicVisibleHexSprite.RemoveChild(_shadow);
             }
 
-            _shadow?.Dispose();
+            _shadow.Dispose();
             _shadow = null;
         }
     }
@@ -178,14 +178,15 @@ public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner), ICombatS
     // CombatTerrain.pas:111
     public void CreateShadow()
     {
-        if (base.Resource.ImageSequenceList.GetImageSequence(40) is not null)
+        // The combat terrain resources of the game set all have image sequences.
+        if (base.Resource.ImageSequenceList!.GetImageSequence(40) is not null)
         {
             if (_shadow is not null)
             {
                 DestroyShadow();
             }
 
-            StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+            StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
             if (strategicMap is null || strategicMap.ShowUnitShadows)
             {
                 _shadow = new CombatTerrainShadow(null)
@@ -213,7 +214,7 @@ public class CombatTerrain(CustomNode owner) : TerrainMapObject(owner), ICombatS
         base.Resource.ShowComplexImage(pixelXSurface, pixelYSurface, lockedSurface, index: 40, offset: (uint)(Owner.HexX + (Owner.HexY << 4)));
     }
 
-    public new class Resource(CustomNode owner) : TerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : TerrainMapObjectResource(owner)
     {
 
         // CombatTerrain.pas:301

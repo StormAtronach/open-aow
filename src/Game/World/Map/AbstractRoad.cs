@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from HSEngine.pas.
 using Aow.Engine.Nodes;
 
@@ -7,7 +6,7 @@ using Aow.Game.Draw;
 namespace Aow.Game.World.Map;
 
 // the base of roads and bridges
-public class AbstractRoad(CustomNode owner) : MapObject(owner)
+public class AbstractRoad(CustomNode? owner) : MapObject(owner)
 {
     public new const int ClassId = 65_906;
 
@@ -30,7 +29,8 @@ public class AbstractRoad(CustomNode owner) : MapObject(owner)
         if (message.HexNumber == 0 && message.TerrainNumber >= 0 && GetTerrain(0).ToOriginal() != message.TerrainNumber)
         {
             int classId = Resource.EngineClass.ClassId;
-            MapObjectResource r = Resource.TerrainControl.GetRandomResource(terrainType: message.TerrainNumber, classId);
+            // Every road resource has the control of the roads.
+            MapObjectResource? r = Resource.TerrainControl!.GetRandomResource(terrainType: message.TerrainNumber, classId);
             if (r is not null)
             {
                 SetResource(r);
@@ -38,7 +38,8 @@ public class AbstractRoad(CustomNode owner) : MapObject(owner)
                 int hexLevel = HexLevel;
                 int hexY = HexY;
                 int hexX = HexX;
-                Resource.Engine.HexSpriteMap.MapContainer.Map.InvalidateStaticScene(hexX, hexY, hexLevel);
+                // A road changes on the map that the engine runs.
+                Resource.Engine.HexSpriteMap!.MapContainer.Map.InvalidateStaticScene(hexX, hexY, hexLevel);
             }
             else
             {
@@ -72,7 +73,7 @@ public class AbstractRoad(CustomNode owner) : MapObject(owner)
         }
         if (condition)
         {
-            HexSprite hexSprite = mapContainer.GetField(hexX, hexY, hexLevel).GetMaxLevelNoneTransparentHexSprite();
+            HexSprite? hexSprite = mapContainer.GetField(hexX, hexY, hexLevel).GetMaxLevelNoneTransparentHexSprite();
             return hexSprite is null || hexSprite.Level < 10 || hexSprite is AbstractRoad;
         }
         else

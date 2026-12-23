@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -17,12 +16,12 @@ public sealed class PadControl : ControlStyleObject
     // MoveT.PAS:3622
     public override void Dispose()
     {
-        PadResources?.Clear();
+        PadResources.Clear();
         base.Dispose();
     }
 
     // MoveT.PAS:3614
-    public PadControl(CustomNode owner) : base(owner)
+    public PadControl(CustomNode? owner) : base(owner)
     {
         TerrainTypes = [];
         PadResources = [];
@@ -70,7 +69,7 @@ public sealed class PadControl : ControlStyleObject
         {
             ImageLibraryTerrainMapObject pad = resource.CreateResourceUser<ImageLibraryTerrainMapObject>();
             result = pad.CanPlace(GetEngine().StrategicMap.MapContainer, X, Y, L);
-            pad?.Dispose();
+            pad.Dispose();
         }
         else
         {

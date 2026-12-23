@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -16,12 +15,14 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
 {
     public new const int ClassId = 65_878;
 
-    private MapObjectResource? _resource;
+    // The creator of the object sets its resource next, and a load links it or fails. A reader that runs
+    // before that asks ResourceOrNull.
+    private MapObjectResource _resource = null!;
 
     public override string ToString() => Describe(() =>
     {
-        int resourceId = ResourceLinked && _resource is not null ? _resource.ResourceId : _unlinkedResourceId;
-        string location = Owner is null ? "no-owner" : string.Create(CultureInfo.InvariantCulture, handler: $"({Owner.HexX},{Owner.HexY} L{Owner.HexLevel})");
+        int resourceId = ResourceLinked && ResourceOrNull is not null ? _resource.ResourceId : _unlinkedResourceId;
+        string location = OwnerOrNull is null ? "no-owner" : string.Create(CultureInfo.InvariantCulture, handler: $"({Owner.HexX},{Owner.HexY} L{Owner.HexLevel})");
         return string.Create(CultureInfo.InvariantCulture, handler: $"{GetType().Name} res={resourceId} status={Status} {location}");
     });
 
@@ -93,7 +94,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     {
         get
         {
-            Assert(Owner is not null, message: "Owner not set", file: "MAPOBJ.PAS", line: 47);
+            Assert(OwnerOrNull is not null, message: "Owner not set", file: "MAPOBJ.PAS", line: 47);
             return (sbyte)Owner.HexX;
         }
     }
@@ -103,7 +104,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     {
         get
         {
-            Assert(Owner is not null, message: "Owner not set", file: "MAPOBJ.PAS", line: 53);
+            Assert(OwnerOrNull is not null, message: "Owner not set", file: "MAPOBJ.PAS", line: 53);
             return (sbyte)Owner.HexY;
         }
     }
@@ -113,7 +114,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     {
         get
         {
-            Assert(Owner is not null, message: "Owner not set", file: "MAPOBJ.PAS", line: 59);
+            Assert(OwnerOrNull is not null, message: "Owner not set", file: "MAPOBJ.PAS", line: 59);
             return (sbyte)Owner.HexLevel;
         }
     }
@@ -187,7 +188,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     {
         if (Status.Contains(MapObjectStatuses.PlacedOnMap))
         {
-            if (Owner is not null)
+            if (OwnerOrNull is not null)
             {
                 MapField mapField = Owner;
                 Disconnect();
@@ -215,7 +216,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     }
 
     // MAPOBJ.PAS:341
-    public override bool MainPlace(MapContainer? mapContainer, int pixelX, int pixelY, int hexLevel)
+    public override bool MainPlace(MapContainer mapContainer, int pixelX, int pixelY, int hexLevel)
     {
         bool result;
         if (!Status.Contains(MapObjectStatuses.PlacedOnMap))
@@ -266,7 +267,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     }
 
     // MAPOBJ.PAS:206
-    public override bool Place(MapContainer? mapContainer, int pixelX, int pixelY, int hexLevel)
+    public override bool Place(MapContainer mapContainer, int pixelX, int pixelY, int hexLevel)
     {
         HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int hexX, out int hexY);
         return PlaceHex(mapContainer, hexX.TruncateToSByte(), hexY.TruncateToSByte(), hexLevel.TruncateToSByte());
@@ -321,7 +322,8 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     }
 
     // MAPOBJ.PAS:126
-    public override bool CanSelect(int pixelX, int pixelY) => _resource.Engine.HexSpriteMap.Status.Contains(HexSpriteMapStatuses.Editting) && _resource.TerrainList.Count != 0 && (_resource.TerrainList.GetTerrain(0).Value is not null || _resource.TerrainList.GetOverlay(0).Value is not null);
+    // A sprite is picked on the map that the engine runs.
+    public override bool CanSelect(int pixelX, int pixelY) => _resource.Engine.HexSpriteMap!.Status.Contains(HexSpriteMapStatuses.Editting) && _resource.TerrainList.Count != 0 && (_resource.TerrainList.GetTerrain(0).Value is not null || _resource.TerrainList.GetOverlay(0).Value is not null);
 
     // MAPOBJ.PAS:172
     public override void Select() => Status |= MapObjectStatuses.Selected;
@@ -343,7 +345,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     public virtual void SetResource(MapObjectResource value) => _resource = value;
 
     // MAPOBJ.PAS:307
-    public virtual bool CanPlace(MapContainer? mapContainer, int hexX, int hexY, int hexLevel)
+    public virtual bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         if (hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < mapContainer.Width && hexY < mapContainer.Height && hexLevel < mapContainer.LevelCount)
         {
@@ -364,13 +366,14 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     }
 
     // MAPOBJ.PAS:324
-    public virtual bool PlaceHex(MapContainer? mapContainer, int hexX, int hexY, int hexLevel)
+    public virtual bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         Owner = mapContainer.GetField(hexX, hexY, hexLevel);
         return PlaceOnMap();
     }
 
-    public virtual MapObjectResource? Resource => _resource;
+    public virtual MapObjectResource Resource => _resource;
+    public MapObjectResource? ResourceOrNull => Resource;
 
     protected T GetResource<T>() where T : MapObjectResource => (T)_resource;
 

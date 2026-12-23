@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -41,7 +40,7 @@ public class MoveSelector : IDisposable
     {
         Clear();
         _ = MoveControlSettings.Release();
-        MoveSettingsList?.Dispose();
+        MoveSettingsList.Dispose();
     }
 
     // Structur.PAS:4192
@@ -283,10 +282,11 @@ public class MoveSelector : IDisposable
                         {
                             imageIndex = 48;
                             ImageDraw.Required(Creator.GetEngine().GamePack.CursorImages, index: imageIndex).Show(pixelX, pixelY, lockedSurface: surface);
-                            // Structur.PAS ShowMovePaths. The original sets the font color and divides before it tests the font for nil.
+                            // Structur.PAS ShowMovePaths. The original sets the font color and divides before it
+                            // tests the font for nil, so that test never finds a missing font.
                             Creator.GetEngine().CombatFont.Color = Color.Black;
                             int turns = ((settings.PathMovePoints - settings.MovePoints - 1) / settings.Moves) + 1;
-                            Creator.GetEngine().CombatFont?.SetTextCentered(pixelX + 25, pixelY + 9, text: turns.ToString(CultureInfo.InvariantCulture), lockedSurface: surface);
+                            Creator.GetEngine().CombatFont.SetTextCentered(pixelX + 25, pixelY + 9, text: turns.ToString(CultureInfo.InvariantCulture), lockedSurface: surface);
                         }
                     }
 

@@ -5,7 +5,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Movement;
 
-public sealed class SubMoveList(CustomNode owner) : OwningNode(owner), IChildList<PathFindingStep>
+public sealed class SubMoveList(CustomNode? owner) : OwningNode(owner), IChildList<PathFindingStep>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a PathFindingStep, so the cast never fails.
@@ -26,7 +26,7 @@ public sealed class SubMoveList(CustomNode owner) : OwningNode(owner), IChildLis
         {
             if (location == this[i].Location)
             {
-                this[i]?.Dispose();
+                this[i].Dispose();
                 result += 1;
             }
         }
@@ -35,7 +35,7 @@ public sealed class SubMoveList(CustomNode owner) : OwningNode(owner), IChildLis
     }
 
     // MoveT.PAS:57
-    public void Delete(int index) => this[index]?.Dispose();
+    public void Delete(int index) => this[index].Dispose();
 
     // MoveT.PAS:62
     public int IndexOfMapCoordinate(MapCoordinate location) => this.FindLastIndex(item => location == item.Location);

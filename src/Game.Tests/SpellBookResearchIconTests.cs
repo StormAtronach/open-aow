@@ -55,8 +55,8 @@ public sealed class SpellBookResearchIconTests
         map.SynchronizeBegin();
         using IDisposable mapScope = EngineFixture.UseMap(map);
         using UIContext ui = new(EngineFixture.Engine);
-        using ImageLibrary researchedLibrary = new(null!);
-        using ImageLibrary sentinelLibrary = new(null!);
+        using ImageLibrary researchedLibrary = new(null);
+        using ImageLibrary sentinelLibrary = new(null);
 
         try
         {

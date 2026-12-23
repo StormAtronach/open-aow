@@ -48,7 +48,7 @@ public class SingleHexSprite(CustomNode? owner) : HexSprite(owner)
     public override void Disconnect() => SetOwner(null);
 
     // HXSPRITE.PAS:749
-    public override bool Place(MapContainer? map, int pixelX, int pixelY, int hexLevel)
+    public override bool Place(MapContainer map, int pixelX, int pixelY, int hexLevel)
     {
         HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int hexX, out int hexY);
         return PlaceHex(map, hexX.TruncateToSByte(), hexY.TruncateToSByte(), hexLevel.TruncateToSByte());
@@ -113,10 +113,10 @@ public class SingleHexSprite(CustomNode? owner) : HexSprite(owner)
     }
 
     // HXSPRITE.PAS:743
-    public virtual bool CanPlace(MapContainer? map, int hexX, int hexY, int hexLevel) => hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < map.Width && hexY < map.Height && hexLevel < map.LevelCount;
+    public virtual bool CanPlace(MapContainer map, int hexX, int hexY, int hexLevel) => hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < map.Width && hexY < map.Height && hexLevel < map.LevelCount;
 
     // HXSPRITE.PAS:757
-    public virtual bool PlaceHex(MapContainer? map, int hexX, int hexY, int hexLevel)
+    public virtual bool PlaceHex(MapContainer map, int hexX, int hexY, int hexLevel)
     {
         if (EditMode || CanPlace(map, hexX, hexY, hexLevel))
         {

@@ -113,7 +113,7 @@ public sealed class MapFieldNotificationTests
 
     private sealed class TestTerrainResource : TerrainMapObjectResource
     {
-        public TestTerrainResource(int decorationType) : base(null!)
+        public TestTerrainResource(int decorationType) : base(null)
         {
             Holder = EngineFixture.Engine;
             DecorationType = decorationType;
@@ -522,7 +522,7 @@ public sealed class MapFieldNotificationTests
         using TestImageLibraryResource resource = new();
 
         MapField field = level.GetField(2, 2);
-        Fire fire = new(null!) { Holder = EngineFixture.Engine };
+        Fire fire = new(null) { Holder = EngineFixture.Engine };
         fire.SetResource(resource);
         fire.SetOwner(field);
         TrackedCrop crop = new() { Holder = EngineFixture.Engine };
@@ -553,9 +553,9 @@ public sealed class MapFieldNotificationTests
         using TestMultiHexResource cloudResource = new();
 
         MapField field = level.GetField(2, 2);
-        Fire fire = new(null!) { Holder = EngineFixture.Engine };
+        Fire fire = new(null) { Holder = EngineFixture.Engine };
         fire.SetResource(fireResource);
-        PoisonCloud poisonCloud = new(null!) { Holder = EngineFixture.Engine };
+        PoisonCloud poisonCloud = new(null) { Holder = EngineFixture.Engine };
         poisonCloud.SetResource(cloudResource);
 
         _ = field.AddHexSprite(poisonCloud, hexNumber: 0);

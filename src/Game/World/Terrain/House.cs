@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from House.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -11,7 +10,7 @@ using Aow.Game.World.Structures;
 
 namespace Aow.Game.World.Terrain;
 
-public class House(CustomNode owner) : CombatStructure(owner)
+public class House(CustomNode? owner) : CombatStructure(owner)
 {
     public new const int ClassId = 2_229_522;
 
@@ -25,7 +24,7 @@ public class House(CustomNode owner) : CombatStructure(owner)
         if (!GetEngine().CombatMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            PlayerStructure structure = strategicMap.MapContainer.GetMapLevel(CombatPlacement.CombatLLocation).GetField(CombatPlacement.CombatXLocation, CombatPlacement.CombatYLocation).FindNoneTransparentHexSprite<PlayerStructure>();
+            PlayerStructure? structure = strategicMap.MapContainer.GetMapLevel(CombatPlacement.CombatLLocation).GetField(CombatPlacement.CombatXLocation, CombatPlacement.CombatYLocation).FindNoneTransparentHexSprite<PlayerStructure>();
             if (structure is not null)
             {
                 _race = structure is City city ? city.Race : 0;
@@ -47,7 +46,7 @@ public class House(CustomNode owner) : CombatStructure(owner)
         pixelXSurface = difference;
         int difference2 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "THouse.Show");
         pixelYSurface = difference2;
-        ImageSequence sequence;
+        ImageSequence? sequence;
         int imageIndex;
         int terrainOffset;
         if (HitPoints == 0)
@@ -93,7 +92,8 @@ public class House(CustomNode owner) : CombatStructure(owner)
                 _ => 0,
             };
             int sum6 = TacticalArithmetic.Add(terrainOffset, right: _race, procedure: "THouse.Show");
-            sequence = ((MapObject)this).Resource.ImageSequenceList.GetImageSequence(sum6);
+            // The house resources of the game set all have image sequences.
+            sequence = ((MapObject)this).Resource.ImageSequenceList!.GetImageSequence(sum6);
             if (sequence is not null)
             {
                 do
@@ -149,7 +149,8 @@ public class House(CustomNode owner) : CombatStructure(owner)
             pixelXSurface = difference3;
             int difference4 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "THouse.ShowShadow");
             pixelYSurface = difference4;
-            ImageSequence sequence = ((MapObject)this).Resource.ImageSequenceList.GetImageSequence(_race + 60);
+            // The house resources of the game set all have image sequences.
+            ImageSequence? sequence = ((MapObject)this).Resource.ImageSequenceList!.GetImageSequence(_race + 60);
             if (sequence is not null)
             {
                 do
@@ -169,7 +170,7 @@ public class House(CustomNode owner) : CombatStructure(owner)
         }
     }
 
-    public new class Resource(CustomNode owner) : CombatStructureResource(owner)
+    public new class Resource(CustomNode? owner) : CombatStructureResource(owner)
     {
 
         // House.pas:145

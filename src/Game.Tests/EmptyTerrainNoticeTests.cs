@@ -245,15 +245,15 @@ public sealed class EmptyTerrainNoticeTests
     [Fact(DisplayName = "A value answer against an empty notice leaves the resource")]
     public void AValueAnswerAgainstAnEmptyNoticeLeavesTheResource()
     {
-        AbstractHexagonResource resource = new(null!) { Holder = EngineFixture.Engine };
+        AbstractHexagonResource resource = new(null) { Holder = EngineFixture.Engine };
         resource.TerrainList.SetTerrain(0, value: (int)TerrainType.Grass);
         IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
-        AbstractHexagon hexagon = new(null!) { Holder = EngineFixture.Engine };
+        AbstractHexagon hexagon = new(null) { Holder = EngineFixture.Engine };
         hexagon.SetResource(resource);
-        AbstractRoadResource roadResource = new(null!) { Holder = EngineFixture.Engine };
+        AbstractRoadResource roadResource = new(null) { Holder = EngineFixture.Engine };
         roadResource.TerrainList.SetTerrain(0, value: (int)TerrainType.Grass);
         IEngineAttachment.WalkAttachToEngine(roadResource, engine: EngineFixture.Engine);
-        AbstractRoad road = new(null!) { Holder = EngineFixture.Engine };
+        AbstractRoad road = new(null) { Holder = EngineFixture.Engine };
         road.SetResource(roadResource);
         try
         {
@@ -287,7 +287,7 @@ public sealed class EmptyTerrainNoticeTests
         using IDisposable mapScope = EngineFixture.UseMap(map);
         HexControl control = EngineFixture.Engine.GamePack.HexControl;
         bool addedList = false;
-        if (control.Resources!.Count == 0)
+        if (control.Resources.Count == 0)
         {
             control.Resources.Add([]);
             addedList = true;
@@ -385,7 +385,7 @@ public sealed class EmptyTerrainNoticeTests
         {
             MapContainer container = CreateOneFieldContainer(map);
             GameMap gameMap = map;
-            MapObject border = new BorderHex(null!) { Holder = EngineFixture.Engine };
+            MapObject border = new BorderHex(null) { Holder = EngineFixture.Engine };
             border.SetResource(CreateResource(-1));
             border.EditMode = true;
             Assert.True(gameMap.PlaceHex(border, hexX: 0, hexY: 0, L: 0));
@@ -499,9 +499,9 @@ public sealed class EmptyTerrainNoticeTests
     {
         MapObject sprite = kind switch
         {
-            SpriteKind.Hex => new Hex(null!) { Holder = EngineFixture.Engine },
-            SpriteKind.CombatHex => new CombatHex(null!) { Holder = EngineFixture.Engine },
-            SpriteKind.Road => new Road(null!) { Holder = EngineFixture.Engine },
+            SpriteKind.Hex => new Hex(null) { Holder = EngineFixture.Engine },
+            SpriteKind.CombatHex => new CombatHex(null) { Holder = EngineFixture.Engine },
+            SpriteKind.Road => new Road(null) { Holder = EngineFixture.Engine },
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(kind), actualValue: kind, message: null),
         };
         sprite.SetResource(resource);

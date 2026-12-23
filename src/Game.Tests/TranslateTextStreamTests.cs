@@ -481,12 +481,12 @@ public sealed class TranslateTextStreamTests
                 ImageLibraries.BaseImageLibraryPath = _imagePath;
                 AudioHost.BaseSoundEnginePath = _soundPath;
                 LocalizationRuntime.StartupDirectory = _localization;
-                EngineFixture.Engine.StrategicMap = _engineMap!;
-                StrategicMap.Current = _globalMap!;
-                EngineFixture.Engine.GamePack = _enginePack!;
-                GamePack.Current = _globalPack!;
-                EngineFixture.Engine.CombatMap = _engineCombat!;
-                CombatMap.Current = _globalCombat!;
+                EngineFixture.Engine.StrategicMap = _engineMap;
+                StrategicMap.Current = _globalMap;
+                EngineFixture.Engine.GamePack = _enginePack;
+                GamePack.Current = _globalPack;
+                EngineFixture.Engine.CombatMap = _engineCombat;
+                CombatMap.Current = _globalCombat;
                 Directory.Delete(_user, recursive: true);
             }
         }

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from SingleCombatHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -8,7 +7,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Hexes;
 
-public class SingleCombatHex(CustomNode owner) : AbstractHexagon(owner)
+public class SingleCombatHex(CustomNode? owner) : AbstractHexagon(owner)
 {
 
     // SingleCombatHex.pas:41
@@ -22,14 +21,15 @@ public class SingleCombatHex(CustomNode owner) : AbstractHexagon(owner)
         int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TSingleCombatHexagon.Show");
         x = difference2;
         TacticalArithmetic.SubtractFrom(ref y, amount: pixelYSurface, procedure: "TSingleCombatHexagon.Show");
-        ImageSequence? sequence = base.Resource.ImageSequenceList.GetImageSequence(0);
+        // The hexagon resources of the game set all have image sequences, and the first slot holds one.
+        ImageSequence sequence = base.Resource.ImageSequenceList!.GetImageSequence(0)!;
         ImageDraw.Required(sequence.ImageLibrary, index: sequence.ImageIndex).Show(x, y, lockedSurface);
     }
 
     // SingleCombatHex.pas:44
     public override MapObjectResourceList GetResourceList(GameEngine engine) => engine.GamePack.CombatResources;
 
-    public new class Resource(CustomNode owner) : AbstractHexagonResource(owner)
+    public new class Resource(CustomNode? owner) : AbstractHexagonResource(owner)
     {
         // SingleCombatHex.pas:76
         public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)

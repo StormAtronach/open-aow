@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from ILTer.pas.
 using Aow.Engine.Nodes;
 

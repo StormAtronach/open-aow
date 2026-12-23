@@ -39,7 +39,7 @@ public sealed class WorldGuardTests
         StrategicMap map = new(null, holder: EngineFixture.Engine) { Day = 0 };
         using IDisposable scope = EngineFixture.UseMap(map);
         MapField field = new(null) { FieldFlags = MapField.ExploredFlags };
-        BorderHex borderHex = new(null!);
+        BorderHex borderHex = new(null);
         Assert.Null(borderHex.GetEngine());
         HexSpriteMapFieldInfo fieldInfo = new() { MapField = field, HexNumber = 0 };
 
@@ -118,14 +118,14 @@ public sealed class WorldGuardTests
     {
         StrategicMap map = CreateMapWithShadowsOff();
         using IDisposable scope = EngineFixture.UseMap(map);
-        CombatObstacle.Resource resource = new(null!) { ImageSequenceList = CreateImageSequences(index: 40) };
-        CombatObstacle obstacle = new(null!);
+        CombatObstacle.Resource resource = new(null) { ImageSequenceList = CreateImageSequences(index: 40) };
+        CombatObstacle obstacle = new(null);
         obstacle.SetResourceWithoutOverrides(resource);
         Assert.Null(obstacle.GetEngine());
 
         obstacle.CreateShadow();
 
-        VisibilityList visible = new(null!);
+        VisibilityList visible = new(null);
         obstacle.MakeVisible(visible);
         Assert.True(ContainsChild<CombatObstacleShadow>(visible));
     }
@@ -135,14 +135,14 @@ public sealed class WorldGuardTests
     {
         StrategicMap map = CreateMapWithShadowsOff();
         using IDisposable scope = EngineFixture.UseMap(map);
-        CombatObstacle.Resource resource = new(null!) { ImageSequenceList = CreateImageSequences(index: 41) };
-        CombatObstacle obstacle = new(null!);
+        CombatObstacle.Resource resource = new(null) { ImageSequenceList = CreateImageSequences(index: 41) };
+        CombatObstacle obstacle = new(null);
         obstacle.SetResourceWithoutOverrides(resource);
         Assert.Null(obstacle.GetEngine());
 
         obstacle.CreateOverlay();
 
-        VisibilityList visible = new(null!);
+        VisibilityList visible = new(null);
         obstacle.MakeVisible(visible);
         Assert.True(ContainsChild<CombatObstacleOverlay>(visible));
     }
@@ -152,14 +152,14 @@ public sealed class WorldGuardTests
     {
         StrategicMap map = CreateMapWithShadowsOff();
         using IDisposable scope = EngineFixture.UseMap(map);
-        CombatTerrain.Resource resource = new(null!) { ImageSequenceList = CreateImageSequences(index: 40) };
-        CombatTerrain terrain = new(null!);
+        CombatTerrain.Resource resource = new(null) { ImageSequenceList = CreateImageSequences(index: 40) };
+        CombatTerrain terrain = new(null);
         terrain.SetResourceWithoutOverrides(resource);
         Assert.Null(terrain.GetEngine());
 
         terrain.CreateShadow();
 
-        VisibilityList visible = new(null!);
+        VisibilityList visible = new(null);
         terrain.MakeVisible(visible);
         Assert.True(ContainsChild<CombatTerrainShadow>(visible));
     }
@@ -169,14 +169,14 @@ public sealed class WorldGuardTests
     {
         StrategicMap map = CreateMapWithShadowsOff();
         using IDisposable scope = EngineFixture.UseMap(map);
-        CombatImageLibraryTerrainResource resource = new(null!) { ImageSequenceList = CreateImageSequences(index: 40) };
+        CombatImageLibraryTerrainResource resource = new(null) { ImageSequenceList = CreateImageSequences(index: 40) };
         CombatImageLibraryTerrain terrain = new(null);
         terrain.SetResourceWithoutOverrides(resource);
         Assert.Null(terrain.GetEngine());
 
         terrain.CreateShadow();
 
-        VisibilityList visible = new(null!);
+        VisibilityList visible = new(null);
         terrain.MakeVisible(visible);
         Assert.True(ContainsChild<CombatImageLibraryTerrainShadow>(visible));
     }

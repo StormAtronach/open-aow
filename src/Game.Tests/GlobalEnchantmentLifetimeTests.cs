@@ -339,10 +339,10 @@ public sealed class GlobalEnchantmentLifetimeTests
     {
         using MapScope scope = new();
 
-        SmokeCloud cloud = new(null!) { Holder = EngineFixture.Engine };
+        SmokeCloud cloud = new(null) { Holder = EngineFixture.Engine };
         SmokeCloudEnchantment cloudEnchantment = cloud.Enchantment;
         Assert.True(cloudEnchantment.Activate(PlayerId.Player1));
-        Assert.Equal(1, scope.Map.GlobalMagicControl!.Enchantments.Count);
+        Assert.Equal(1, scope.Map.GlobalMagicControl.Enchantments.Count);
         Assert.False(cloudEnchantment.IsDisposed);
 
         Assert.True(cloudEnchantment.Deactivate(PlayerId.Player1));

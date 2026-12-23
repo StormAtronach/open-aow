@@ -189,7 +189,7 @@ public sealed class InvariantRuleTests
     {
         using World world = new();
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
-        ArmyHexSprite sprite = world.Field(x: 0, y: 0).GetArmyHexSprite();
+        ArmyHexSprite sprite = world.Field(x: 0, y: 0).GetArmyHexSprite()!;
         // A legitimate draw-overlap reference on a neighbouring field points back to its home field.
         _ = world.Field(x: 1, y: 0).AddHexSprite(sprite, hexNumber: 1);
         Assert.Empty(InvariantChecks.Check(world.Invariants));

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas and AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
@@ -73,7 +72,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
 
     internal void SetCenterViewHandler(Action<int, int, int>? handler) => _centerView = handler;
 
-    private Action<int, int, int> _changeView;
+    private Action<int, int, int>? _changeView;
 
     internal void SetChangeViewHandler(Action<int, int, int> handler) => _changeView = handler;
 
@@ -123,7 +122,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
         handlers?.Invoke(this, e: new HexSpriteEventArgs(hexSprite));
     }
 
-    // AoWHSMap.PAS:383 around HSMAP.PAS:37.
+    // AoWHSMap.PAS:383 around HSMAP.PAS:37. A map whose constructor threw is disposed half built, so the null tests
+    // are live.
     // MapDestroying runs before the base dispose detaches this map. Every step still runs, and the
     // first exception leaves the method. The owner detach is the last step, so the map leaves the
     // child list before that exception reaches the caller.
@@ -391,7 +391,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
     {
         if (_centerView is not null && hexLevel < MapContainer.LevelCount)
         {
-            _viewLevel(hexLevel);
+            // The viewer sets this handler with the one that the test asks for, and clears both.
+            _viewLevel!(hexLevel);
         }
     }
 
@@ -424,7 +425,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
         try
         {
             SetHssFileName(settings.HssFileName);
-            Engine.InitializeHexSpriteSet(settings.HssFileName, progress: null);
+            // The engine activates a map before anything creates its levels.
+            Engine!.InitializeHexSpriteSet(settings.HssFileName, progress: null);
             MapContainer = Engine.CreateEngineObject<MapContainer>(settings.MapContainerClassId, owner: this);
             Engine.ActivateEngineObject(MapContainer);
             MapContainer.New(settings);
@@ -894,7 +896,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
     public void SetHssFileName(string fileName)
     {
         string expandFileName = ExpandFileName(fileName);
-        _hssFileName = RtlHost.Files.ExtractRelativePath(Engine.StartupDirectory, destination: expandFileName);
+        // The engine activates a map before anything names its set.
+        _hssFileName = RtlHost.Files.ExtractRelativePath(Engine!.StartupDirectory, destination: expandFileName);
     }
 
     // HSMAP.PAS:459
@@ -923,14 +926,14 @@ public partial class GameMap : OwningNode, IEngineAttachment
     }
 
     // HSMAP.PAS:561
-    public bool PlaceHex(HexSprite? hexSprite, int hexX, int hexY, int L)
+    public bool PlaceHex(HexSprite hexSprite, int hexX, int hexY, int L)
     {
         HexGeometry.HexToPixel(hexX, hexY, out int pixelX, out int pixelY);
         return hexSprite.MainPlace(MapContainer, pixelX, pixelY, L);
     }
 
     // HSMAP.PAS:569
-    public bool Place(HexSprite? hexSprite, int pixelX, int pixelY, int L) => hexSprite.MainPlace(MapContainer, pixelX, pixelY, L);
+    public bool Place(HexSprite hexSprite, int pixelX, int pixelY, int L) => hexSprite.MainPlace(MapContainer, pixelX, pixelY, L);
 
     // HSMAP.PAS:574
     public void Remove(HexSprite hexSprite) => hexSprite.MainRemove();
@@ -1208,7 +1211,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
     }
 
     // AoWHSMap.PAS:871
-    public virtual void DropHeroItem(Hero hero, Item? item)
+    public virtual void DropHeroItem(Hero hero, Item item)
     {
         MapCoordinate coordinate30 = hero.GetLocation();
         int x = coordinate30.X;
@@ -1226,7 +1229,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
         int l = coordinate31.MapLevel;
         if (x != -1)
         {
-            ItemHexSprite items = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
+            ItemHexSprite? items = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
             if (items is not null)
             {
                 return items.Items;

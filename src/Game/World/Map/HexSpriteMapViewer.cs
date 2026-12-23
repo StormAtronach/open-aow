@@ -1,10 +1,8 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Game.Draw;
 using Aow.Graphics;
 
 using Aow.Rtl;
-using static Aow.Rtl.LegacyApplication;
 
 namespace Aow.Game.World.Map;
 
@@ -61,7 +59,7 @@ public sealed class HexSpriteMapViewer : Component
     }
 
     // HSEngine.pas:4794
-    public void VerifyStaticSurface(Surface? surface)
+    public void VerifyStaticSurface(Surface surface)
     {
         if (StaticSurface is not null && StaticSurface.GetPixelFormatId() != surface.GetPixelFormatId())
         {
@@ -80,7 +78,8 @@ public sealed class HexSpriteMapViewer : Component
                 _ = StaticSurface.Resize(_sceneWidth, _sceneHeight);
             }
 
-            _hexSpriteMap.StaticSceneInvalid = true;
+            // ShowScene draws only with a map.
+            _hexSpriteMap!.StaticSceneInvalid = true;
             StaticSurfaceValid = false;
         }
     }
@@ -189,10 +188,10 @@ public sealed class HexSpriteMapViewer : Component
     public void ResetStaticSurface() => StaticSurface = null;
 
     // HSEngine.pas:4843
-    public void ShowScene(int X, int Y, Surface? surface)
+    public void ShowScene(int X, int Y, Surface surface)
     {
         Rect r = default;
-        Surface? target = surface;
+        Surface target = surface;
         int targetX = X;
         int targetY = Y;
         try
@@ -215,7 +214,7 @@ public sealed class HexSpriteMapViewer : Component
                     X = 0;
                     Y = 0;
                 }
-                else if (CenteredSurface is not null)
+                else
                 {
                     CenteredSurface?.Dispose();
                     CenteredSurface = null;
@@ -244,7 +243,8 @@ public sealed class HexSpriteMapViewer : Component
                 {
                     if (StaticSurfaceValid)
                     {
-                        _ = StaticSurface.BlitClipped(surface, X, Y);
+                        // VerifyStaticSurface above made the surface.
+                        _ = StaticSurface!.BlitClipped(surface, X, Y);
                         m.UpdateDynamicScene();
                         if (surface.Lock(ref lockedSurface, r) >= 0)
                         {
@@ -255,7 +255,8 @@ public sealed class HexSpriteMapViewer : Component
                     else
                     {
                         m.UpdateStaticScene();
-                        if (StaticSurface.Lock(ref lockedSurface) >= 0)
+                        // VerifyStaticSurface above made the surface.
+                        if (StaticSurface!.Lock(ref lockedSurface) >= 0)
                         {
                             m.DrawStaticScene(in lockedSurface);
                             _ = StaticSurface.Unlock();
@@ -345,11 +346,11 @@ public sealed class HexSpriteMapViewer : Component
     }
 
     // Port extension: the scene-sized surface that ShowScene draws on when the scene exceeds the map.
-    public Surface VerifyCenteredSurface(Surface? surface)
+    public Surface VerifyCenteredSurface(Surface surface)
     {
         if (CenteredSurface is not null && CenteredSurface.GetPixelFormatId() != surface.GetPixelFormatId())
         {
-            CenteredSurface?.Dispose();
+            CenteredSurface.Dispose();
             CenteredSurface = null;
         }
 
@@ -367,7 +368,7 @@ public sealed class HexSpriteMapViewer : Component
 
     // Port extension: fills the scene outside the centered map black and copies the map part of
     // FCenteredSurface into the centered rectangle.
-    public void ShowCenteredMap(Surface? target, int X, int Y)
+    public void ShowCenteredMap(Surface target, int X, int Y)
     {
         LockedSurface lockedSurface = default;
         Rect source = GetMapSceneRectangle();
@@ -378,7 +379,8 @@ public sealed class HexSpriteMapViewer : Component
             _ = target.Unlock(lockedSurface);
         }
 
-        _ = CenteredSurface.BlitClipped(target, sourceRectangle: source, X + shown.Left, Y + shown.Top);
+        // ShowScene drew on the centered surface before this step.
+        _ = CenteredSurface!.BlitClipped(target, sourceRectangle: source, X + shown.Left, Y + shown.Top);
     }
 
     // Port extension: fills every pixel of SD outside Inside black.

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -30,7 +29,7 @@ public class FlagControl : ControlStyleObject
     {
         if (Owner is GamePack gamePack)
         {
-            gamePack.ImageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "Flags.ILB");
+            gamePack.ImageLibraryManagerOrNull?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "Flags.ILB");
         }
 
         Flags = null;

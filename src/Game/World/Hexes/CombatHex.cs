@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -9,7 +8,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Hexes;
 
-public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
+public class CombatHex(CustomNode? owner) : AbstractHexagon(owner)
 {
     public new const int ClassId = 2_229_504;
 
@@ -70,7 +69,8 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
             int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TCombatHexagon.Show");
             pixelX = difference2;
             TacticalArithmetic.SubtractFrom(ref pixelY, amount: pixelYSurface, procedure: "TCombatHexagon.Show");
-            CustomImageLibrary? images = base.Resource.ImageSequenceList.GetImageSequence(0).ImageLibrary;
+            // The hexagon resources of the game set all have image sequences, and the first slot holds one.
+            CustomImageLibrary? images = base.Resource.ImageSequenceList!.GetImageSequence(0)!.ImageLibrary;
             ImageDraw.Required(images, index: _imageVariant).Show(pixelX, pixelY, lockedSurface);
             images = GetResource<Resource>().TransitionLibrary;
             for (int side = 1; side <= 3; side++)
@@ -193,7 +193,8 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
             if (imageIndex != -1)
             {
                 imageIndex = (PresentationRandom.Draw(2) * 3) + (imageIndex * 6) + (side - 1);
-                _transitions[side - 1] = GetResource<Resource>().TransitionLibrary.GetSafe(imageIndex) is not null ? (byte)imageIndex : (byte)255;
+                // The value can be missing here, see issue #636: a library file that is not there links no library.
+                _transitions[side - 1] = GetResource<Resource>().TransitionLibrary!.GetSafe(imageIndex) is not null ? (byte)imageIndex : (byte)255;
             }
             else
             {
@@ -204,7 +205,7 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
 
     private static ReadOnlySpan<byte> TransitionNeighbours => [6, 1, 2];
 
-    public new class Resource(CustomNode owner) : AbstractHexagonResource(owner)
+    public new class Resource(CustomNode? owner) : AbstractHexagonResource(owner)
     {
         public new const int ClassId = 2_229_505;
 
@@ -250,7 +251,9 @@ public class CombatHex(CustomNode owner) : AbstractHexagon(owner)
             LibraryImage? result = null;
             if (ImageSequenceList is not null && ImageSequenceList.Count > 0 && ImageSequenceList.GetImageSequence(0) is not null)
             {
-                result = ImageSequenceList.GetImageSequence(0).ImageLibrary[10];
+                // The test above found the sequence. Its library can be missing here, see issue #636: a library
+                // file that is not there links no library.
+                result = ImageSequenceList.GetImageSequence(0)!.ImageLibrary![10];
             }
 
             result ??= base.GetCellImage();

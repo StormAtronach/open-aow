@@ -38,7 +38,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     {
         if (!IgnoreMouseDown)
         {
-            ArmyHexSprite armyHexSprite;
+            ArmyHexSprite? armyHexSprite;
             int index;
             if (Creator.GetEngine().StrategicMap.Mouse.Shift.Contains(ShiftStates.Shift))
             {
@@ -657,7 +657,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             MoveControlSettings.MovePointTable = movePointTable;
         }
 
-        ArmyHexSprite armyHexSprite;
+        ArmyHexSprite? armyHexSprite;
         for (int i = 0, last = MoveSettingsList.Count - 1; i <= last; i++)
         {
             int selection2 = MoveSettingsList.GetMoveSettings(i).Selection.TruncateToByte();

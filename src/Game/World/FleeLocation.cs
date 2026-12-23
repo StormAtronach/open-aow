@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from FleeLoc.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -9,7 +8,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 namespace Aow.Game.World;
 
-public class FleeLocation(CustomNode owner) : MapObject(owner)
+public class FleeLocation(CustomNode? owner) : MapObject(owner)
 {
 
     // FleeLoc.pas:76
@@ -82,10 +81,10 @@ public class FleeLocation(CustomNode owner) : MapObject(owner)
         if (!EditMode)
         {
             MapField mapField = mapContainer.GetField(hexX, hexY, hexLevel);
-            EngineObject oldHex = mapField.FindOwnedChild(Hexes.BorderHex.ClassId);
+            EngineObject? oldHex = mapField.FindOwnedChild(Hexes.BorderHex.ClassId);
             if (oldHex is not null)
             {
-                oldHex?.Dispose();
+                oldHex.Dispose();
                 _ = GetEngine().GamePack.CombatHexes.Place(GetEngine().CombatMap.MapContainer, hexX, hexY, L: 0, terrainType: 1);
             }
         }
@@ -124,7 +123,7 @@ public class FleeLocation(CustomNode owner) : MapObject(owner)
         }
     }
 
-    public new class Resource(CustomNode owner) : MapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : MapObjectResource(owner)
     {
 
         // FleeLoc.pas:163

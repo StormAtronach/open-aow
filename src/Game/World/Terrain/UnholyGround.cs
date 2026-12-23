@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from UnHolyG.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -130,7 +129,7 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
     }
 
     // UnHolyG.pas:96
-    public void TriggerArmyDamage(ArmyHexSprite? army)
+    public void TriggerArmyDamage(ArmyHexSprite army)
     {
         int damaged = 0;
         RandSeed = GetEngine().StrategicMap.Random(16777215);
@@ -182,7 +181,8 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
 
             log.Player = armyLocal.Player;
             ArmyHexSprite? armyHexSprite = armyLocal.GetArmyHexSprite();
-            log.ArmyView.Setup(armyHexSprite.Army, selection: 255);
+            // The army stands on this field until the validation below removes its dead.
+            log.ArmyView.Setup(armyHexSprite!.Army, selection: 255);
 
             log.ValidateGameOver();
             if (damaged != 0)
@@ -194,7 +194,7 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
     }
 
     // UnHolyG.pas:142
-    public void ArmyPlaced(ArmyHexSprite? army)
+    public void ArmyPlaced(ArmyHexSprite army)
     {
         if (!GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
@@ -217,7 +217,7 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
     // UnHolyG.pas:157
     public void NewTurn(PlayerId player)
     {
-        ArmyHexSprite army = Owner.GetArmyHexSprite();
+        ArmyHexSprite? army = Owner.GetArmyHexSprite();
         if (army is not null && player == army.Army.Player)
         {
             TriggerArmyDamage(army);
@@ -296,7 +296,7 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
 
     private static readonly string s_unholyGroundDamageText = "Unholy Ground Damage";
 
-    public new class Resource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
     {
 
         // UnHolyG.pas:278

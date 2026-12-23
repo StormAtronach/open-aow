@@ -34,7 +34,7 @@ public sealed class ImageLibraryTruncationTests
     public void TruncatedLibraryRaisesReadError(string name, byte[] contents)
     {
         MemoryStream stream = new();
-        ImageLibrary library = new(null!);
+        ImageLibrary library = new(null);
         try
         {
             using (ImageClassListRestore.Replace([]))

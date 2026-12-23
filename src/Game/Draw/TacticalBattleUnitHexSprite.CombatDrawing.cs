@@ -10,9 +10,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
-using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
-using static Aow.Rtl.PCharStrings;
 
 namespace Aow.Game.Draw;
 

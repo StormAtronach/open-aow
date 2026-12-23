@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine;
 using Aow.Formats.Tree;
 
@@ -14,7 +13,7 @@ public partial class MapObject
     {
         if (!ResourceLinked)
         {
-            MapObjectResource resource = GetResourceList(engine).FindResource<MapObjectResource>(_unlinkedResourceId);
+            MapObjectResource? resource = GetResourceList(engine).FindResource<MapObjectResource>(_unlinkedResourceId);
             if (resource is not null)
             {
                 _resource = resource;
@@ -36,7 +35,8 @@ public partial class MapObject
         {
             ResourceLinked = false;
             _unlinkedResourceId = persister.Int32("ResourceId", value: _unlinkedResourceId);
-            _resource = null;
+            // The link below sets it again, or the load fails.
+            _resource = null!;
             _ = LinkToResource(persister.Engine());
             if (!ResourceLinked)
             {

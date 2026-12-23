@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatStructure.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -101,7 +100,7 @@ public class CombatStructure : CombatFixedImageLibraryTerrain, ICombatStrikeTarg
         {
             _playSound = true;
             bool razed = false;
-            PlayerStructure structure = GetEngine().StrategicMap.MapContainer.GetMapLevel(CombatPlacement.CombatLLocation).GetField(CombatPlacement.CombatXLocation, CombatPlacement.CombatYLocation).FindNoneTransparentHexSprite<PlayerStructure>();
+            PlayerStructure? structure = GetEngine().StrategicMap.MapContainer.GetMapLevel(CombatPlacement.CombatLLocation).GetField(CombatPlacement.CombatXLocation, CombatPlacement.CombatYLocation).FindNoneTransparentHexSprite<PlayerStructure>();
             if (structure is not null)
             {
                 razed = structure.GetRazed();

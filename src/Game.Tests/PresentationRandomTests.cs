@@ -565,7 +565,7 @@ public sealed class PresentationRandomTests
     {
         using EmulatedOriginalBugs emulation = new(emulate);
         using MapScope scope = new();
-        using AIExecutor executor = new(null!) { Holder = EngineFixture.Engine };
+        using AIExecutor executor = new(null) { Holder = EngineFixture.Engine };
         scope.Map.AIExecutor = executor;
         using RazePredictionStructure structure = new() { Holder = EngineFixture.Engine };
         const int gameSeed = 56_789;
@@ -793,7 +793,7 @@ public sealed class PresentationRandomTests
 
     private static TerrainMapObject TerrainWithTwoResources()
     {
-        MapObjectResourceList list = new(null!);
+        MapObjectResourceList list = new(null);
         TerrainMapObjectResource own = ListedResource(terrainType: 3);
         TerrainMapObjectResource other = ListedResource(terrainType: 3);
         own.AttachToEngineAfterChildren(EngineFixture.Engine);
@@ -806,7 +806,7 @@ public sealed class PresentationRandomTests
 
     private static TerrainMapObjectResource ListedResource(int terrainType)
     {
-        TerrainMapObjectResource resource = new(null!) { Holder = EngineFixture.Engine, TerrainType = terrainType, DecorationType = -1 };
+        TerrainMapObjectResource resource = new(null) { Holder = EngineFixture.Engine, TerrainType = terrainType, DecorationType = -1 };
         return resource;
     }
 
@@ -1197,12 +1197,12 @@ public sealed class PresentationRandomTests
                 ImageLibraries.BaseImageLibraryPath = _savedImagePath;
                 AudioHost.BaseSoundEnginePath = _savedSoundPath;
                 LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory;
-                EngineFixture.Engine.StrategicMap = _savedEngineMap!;
-                StrategicMap.Current = _savedGlobalMap!;
-                EngineFixture.Engine.GamePack = _savedEnginePack!;
-                GamePack.Current = _savedGlobalPack!;
-                EngineFixture.Engine.CombatMap = _savedEngineCombatMap!;
-                CombatMap.Current = _savedGlobalCombatMap!;
+                EngineFixture.Engine.StrategicMap = _savedEngineMap;
+                StrategicMap.Current = _savedGlobalMap;
+                EngineFixture.Engine.GamePack = _savedEnginePack;
+                GamePack.Current = _savedGlobalPack;
+                EngineFixture.Engine.CombatMap = _savedEngineCombatMap;
+                CombatMap.Current = _savedGlobalCombatMap;
             }
         }
     }

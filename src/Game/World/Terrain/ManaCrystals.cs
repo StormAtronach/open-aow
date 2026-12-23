@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ManaCrystals.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -17,7 +16,7 @@ using static Aow.Rtl.DelphiFormat;
 namespace Aow.Game.World.Terrain;
 
 // Amount, Size
-public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ITurnCycle
+public class ManaCrystals(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ITurnCycle
 {
 
     // ManaCrystals.pas:80
@@ -124,7 +123,7 @@ public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner
     }
 
     // ManaCrystals.pas:125
-    public void ArmyEntered(ArmyHexSprite? armyHexSprite)
+    public void ArmyEntered(ArmyHexSprite armyHexSprite)
     {
         if ((byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player) == 0)
         {
@@ -149,8 +148,9 @@ public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner
         Player? player = GetEngine().StrategicMap.Players.GetPlayers(armyHexSprite.Army.Player);
         player.MagicControl.SetMana(player.MagicControl.Mana + _amount);
 
-        EventLogbook logControl = null;
-        StrategicMap eventLogMap = null;
+        // The initialize step below sets both.
+        EventLogbook logControl = null!;
+        StrategicMap eventLogMap = null!;
         LocationTextEventLog log = RefCountedInitialization.Run(
             () => new LocationTextEventLog(null, holder: CreationHolder()),
             initialize: built =>
@@ -177,7 +177,7 @@ public class ManaCrystals(CustomNode owner) : ImageLibraryTerrainMapObject(owner
         public byte Kind { get; init; }
     }
 
-    public new class Resource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
     {
 
         // ManaCrystals.pas:168

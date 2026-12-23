@@ -12,7 +12,7 @@ namespace Aow.Game.Events;
 public partial class HelpMessageEventLog : EventLog
 {
     // EventLog.pas:860
-    public HelpMessageEventLog(CustomNode owner, EngineObject holder) : base(owner, holder: holder)
+    public HelpMessageEventLog(CustomNode? owner, EngineObject holder) : base(owner, holder: holder)
     {
         try
         {

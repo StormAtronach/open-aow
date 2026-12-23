@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Collections.Immutable;
 using System.Globalization;
@@ -204,7 +203,8 @@ public sealed class HexSpriteMapKeyboard(CustomNode? owner) : EngineObject(owner
                 if (complete && GetEngine().StrategicMap.SeatedPlayer is not null && !GetEngine().StrategicMap.Players.GetPlayers(GetEngine().StrategicMap.SeatedPlayer).GetBusy())
                 {
                     StrategicMap strategicMap = GetEngine().StrategicMap;
-                    TokenControl cheatControl = null;
+                    // The initialize step below sets it.
+                    TokenControl cheatControl = null!;
                     CheatTokenEvent cheat = RefCountedInitialization.Run(
                         () => new CheatTokenEvent(null),
                         initialize: built =>

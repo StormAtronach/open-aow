@@ -77,7 +77,7 @@ public sealed class RecoveryReview576Tests
         int seed = PresentationRandom.Seed;
         try
         {
-            WorldEffectHexSprite sprite = new(null!) { Holder = EngineFixture.Engine, EffectType = WorldEffectType.SpellWard, Frame = -1 };
+            WorldEffectHexSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = WorldEffectType.SpellWard, Frame = -1 };
             sprite.NewFrame(sender: null, e: EventArgs.Empty);
             int maximumHeight = 0;
             foreach (WorldEffectHexSprite effect in map.Effects)
@@ -117,7 +117,7 @@ public sealed class RecoveryReview576Tests
         using IDisposable mapScope = EngineFixture.UseMap(null);
         try
         {
-            WorldEffectHexSprite sprite = new(null!) { Holder = EngineFixture.Engine, EffectType = WorldEffectType.SpellWard, Frame = -1 };
+            WorldEffectHexSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = WorldEffectType.SpellWard, Frame = -1 };
             sprite.NewFrame(sender: null, e: EventArgs.Empty);
             DialogRequest shown = Assert.NotNull(recorder.Request);
             Assert.Equal("Error during NewFrame", actual: shown.Text);

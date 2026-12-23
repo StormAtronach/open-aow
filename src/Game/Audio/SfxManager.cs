@@ -8,7 +8,7 @@ namespace Aow.Game.Audio;
 
 // _searchPath, _sfx. ExecutePathSearch lists every wave file under a directory (with its
 // subdirectories) relative to the search path
-public sealed class SfxManager(Component owner) : Component(owner)
+public sealed class SfxManager(Component? owner) : Component(owner)
 {
     // Sound.pas:413
     public override void Dispose()

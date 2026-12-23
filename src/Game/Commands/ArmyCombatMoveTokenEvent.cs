@@ -758,7 +758,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
     {
         if (combat is not FastBattle)
         {
-            ArmyHexSprite armyHexSprite;
+            ArmyHexSprite? armyHexSprite;
             if (combat.CombatResult == CombatResult.Victory)
             {
                 StrategicMap strategicMap = GetEngine().StrategicMap;

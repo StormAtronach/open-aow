@@ -6,7 +6,6 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Graphics;
 using Aow.Rtl;
-using static Aow.Rtl.RtlHost;
 
 namespace Aow.Game.UI.Controls;
 

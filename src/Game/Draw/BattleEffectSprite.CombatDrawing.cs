@@ -1,5 +1,4 @@
 #nullable disable warnings
-using System.Globalization;
 using Aow.Game.Combat;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
@@ -7,7 +6,6 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.PCharStrings;
 
 namespace Aow.Game.Draw;
 

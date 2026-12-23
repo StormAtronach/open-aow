@@ -1,5 +1,3 @@
-#nullable disable warnings
-#nullable disable
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
@@ -35,9 +33,10 @@ public partial class WaterHex
                             : (byte)(PresentationRandom.Draw(10) + 20);
                 }
 
-                if (_animationIndex < ((MapObject)this).Resource.ImageSequenceList.Count)
+                // The hexagon resources of the game set all have image sequences.
+                if (_animationIndex < ((MapObject)this).Resource.ImageSequenceList!.Count)
                 {
-                    ImageSequence sequence = ((MapObject)this).Resource.ImageSequenceList.List[_animationIndex];
+                    ImageSequence? sequence = ((MapObject)this).Resource.ImageSequenceList.List[_animationIndex];
                     while (sequence is not null)
                     {
                         int image = sequence.GetUnloopedFrameIndex(_animationFrame);
@@ -62,7 +61,8 @@ public partial class WaterHex
         }
 
         base.ShowDynamic(pixelXSurface, pixelYSurface, lockedSurface);
-        CustomImageLibrary imageLibrary = ((MapObject)this).Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
+        // The hexagon resources of the game set all have image sequences.
+        CustomImageLibrary? imageLibrary = ((MapObject)this).Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
         int variant = FrameFixtureInputs.TextureVariant(this);
         if (variant == 3)
         {

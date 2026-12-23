@@ -204,7 +204,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     // The same text for a caller that has no dialog in hand. The host message is the fallback
     // PresentFileError uses when the message dialog is absent.
-    internal static void PresentRecordedFailure(string name, FileLogRecord previousFailure)
+    internal static void PresentRecordedFailure(string name, FileLogRecord? previousFailure)
     {
         if (!HasNewFailure(previousFailure))
         {
@@ -214,7 +214,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         LegacyApplication.ShowMessage(FileErrorText(name, previousFailure: previousFailure));
     }
 
-    private static bool HasNewFailure(FileLogRecord previousFailure)
+    private static bool HasNewFailure(FileLogRecord? previousFailure)
     {
         FileLogRecord failure = FileBoundary.LastFailure;
         return !ReferenceEquals(failure, objB: previousFailure) && failure is not null && !failure.Succeeded;
@@ -253,7 +253,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     internal string InlineText(bool scenario) => string.Join(separator: " ", values: InlineRows(scenario));
 
-    private static string FileErrorText(string fileName, FileLogRecord previousFailure)
+    private static string FileErrorText(string fileName, FileLogRecord? previousFailure)
     {
         FileLogRecord failure = FileBoundary.LastFailure;
         if (!ReferenceEquals(failure, objB: previousFailure) && failure is not null)

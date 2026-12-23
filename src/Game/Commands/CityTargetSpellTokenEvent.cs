@@ -36,7 +36,7 @@ public class CityTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owne
         bool result = base.Validate(source);
         if (result)
         {
-            City targetCity = GetSelectedCity();
+            City? targetCity = FindSelectedCity();
             return targetCity is not null && targetCity.Player == TargetPlayer;
         }
 
@@ -50,5 +50,9 @@ public class CityTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owne
         => SetLocation(new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)level));
 
     // CitySpells.pas:204
-    public City GetSelectedCity() => GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(_targetLocation).FindNoneTransparentHexSprite<City>();
+    // A city stays on its field for the whole game, and the caller of SetupTokenEvent picked a city.
+    // A test for the city asks FindSelectedCity.
+    public City GetSelectedCity() => FindSelectedCity()!;
+
+    public City? FindSelectedCity() => GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(_targetLocation).FindNoneTransparentHexSprite<City>();
 }

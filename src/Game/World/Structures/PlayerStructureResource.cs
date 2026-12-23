@@ -40,10 +40,10 @@ public class PlayerStructureResource(CustomNode? owner) : StructureResource(owne
     public override int ResourceUserClassId() => PlayerStructure.ClassId;
 
     // Structur.PAS:2473
-    public override PlayerStructure? PlaceResourceUser(GameMap? hexSpriteMap, int hexX, int hexY, int hexLevel)
+    public override PlayerStructure? PlaceResourceUser(GameMap hexSpriteMap, int hexX, int hexY, int hexLevel)
     {
         // The user class is a player structure (131916) or one of its kinds. Another class throws.
-        PlayerStructure result = PlaceCreatedUser<PlayerStructure>(hexSpriteMap, hexX, hexY, hexLevel);
+        PlayerStructure? result = PlaceCreatedUser<PlayerStructure>(hexSpriteMap, hexX, hexY, hexLevel);
         if (result is not null && GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             result.SetPlayer(GetEngine().StrategicMap.EditorPlayer);

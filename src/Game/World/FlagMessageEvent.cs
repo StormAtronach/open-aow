@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from FlagEvents.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -14,7 +13,7 @@ using Aow.Rtl;
 namespace Aow.Game.World;
 
 // HelpFileName, Message
-public class FlagMessageEvent(CustomNode owner) : FlagEvent(owner)
+public class FlagMessageEvent(CustomNode? owner) : FlagEvent(owner)
 {
 
     // FlagEvents.pas:192
@@ -40,7 +39,8 @@ public class FlagMessageEvent(CustomNode owner) : FlagEvent(owner)
     {
         if (GetEngine().StrategicMap.SeatedPlayer == player)
         {
-            StrategicMap strategicMap = null;
+            // The initialize step below sets it.
+            StrategicMap strategicMap = null!;
             FlagMessageEventLog log = RefCountedInitialization.Run(
                 () => new FlagMessageEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -57,7 +57,7 @@ public class FlagMessageEvent(CustomNode owner) : FlagEvent(owner)
         return true;
     }
 
-    public new class Resource(CustomNode owner) : FlagEventResource(owner)
+    public new class Resource(CustomNode? owner) : FlagEventResource(owner)
     {
 
         // FlagEvents.pas:218

@@ -9,7 +9,7 @@ public class ControlStyleNode : OwningNode
     // Engine.pas:8199
     public new const int ClassId = 257;
 
-    public ControlStyleNode(CustomNode owner) : base(owner) => _controlStyle = base.GetControlStyle();
+    public ControlStyleNode(CustomNode? owner) : base(owner) => _controlStyle = base.GetControlStyle();
 
     private ControlStyles _controlStyle;
 

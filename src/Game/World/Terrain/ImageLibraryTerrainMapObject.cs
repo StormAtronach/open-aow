@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from ILTer.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -17,7 +16,7 @@ namespace Aow.Game.World.Terrain;
 //   variant that keeps its terrain type and updates the map terrain instead
 //   (TFixedILTerrainMO, $20188; TFixedILTerrainMOR, $20189). }
 // _imageIndex, _terrainType
-public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(owner)
+public class ImageLibraryTerrainMapObject(CustomNode? owner) : MultiHexMapObject(owner)
 {
 
     // ILTer.pas:79
@@ -125,7 +124,7 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
             FootprintCell<OverlayType> overlay = GetOverlay(walk.HexNumber);
             if ((terrainType.Value is not null || overlay.Value is not null) && walk.X >= 0 && walk.Y >= 0 && walk.X < mapContainer.Width && walk.Y < mapContainer.Height)
             {
-                HexSprite hexSprite = mapContainer.GetField(walk.X, walk.Y, hexLevel).GetMaxLevelNoneTransparentHexSprite();
+                HexSprite? hexSprite = mapContainer.GetField(walk.X, walk.Y, hexLevel).GetMaxLevelNoneTransparentHexSprite();
                 canPlaceHere = hexSprite is null || CanPlaceOnHexSprite(hexSprite);
             }
 
@@ -182,7 +181,7 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
         if (terrainType >= 0)
         {
             int index = GetTerrainTypeImage(terrainType);
-            ImageSequenceList sequences = Resource.ImageSequenceList;
+            ImageSequenceList? sequences = Resource.ImageSequenceList;
             return sequences is null ? Resource.ImageLibrary.ImageExist(index) : sequences.GetImageSequence(index) is not null;
         }
         else

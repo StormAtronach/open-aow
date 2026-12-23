@@ -52,7 +52,7 @@ public partial class GameOverEventLog(CustomNode owner, EngineObject holder) : E
     }
 
     // EventLog.pas:794
-    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         switch (trigger)
         {

@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.World.Map;

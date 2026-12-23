@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from FlagEvents.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -10,7 +9,7 @@ namespace Aow.Game.World;
 
 // { ot=1 }
 // TriggerMode, TriggerPlayers (player 1 is bit 0)
-public class FlagEvent(CustomNode owner) : MapObject(owner), IFieldViewer, ITurnCycle
+public class FlagEvent(CustomNode? owner) : MapObject(owner), IFieldViewer, ITurnCycle
 {
     public FlagEventTriggerMode TriggerMode { get; private set; }
 

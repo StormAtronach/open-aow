@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Engine.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -122,13 +121,10 @@ public partial class GameEngine : OwningNode
         {
             CloseCampaign();
             CloseHsm(null);
-            if (GamePack is not null)
+            if (GamePackOrNull is not null)
             {
                 UnregisterCoreSpells(this);
-                if (GamePack.AbilityControl is not null)
-                {
-                    UnregisterCoreAbilities(GamePack.AbilityControl);
-                }
+                UnregisterCoreAbilities(GamePack.AbilityControl);
             }
 
             HexSpriteMapLoaded = null;
@@ -145,8 +141,8 @@ public partial class GameEngine : OwningNode
             HexSpriteMapClosing = null;
             HexSpriteSetLoaded = null;
             HexSpriteSetClosing = null;
-            Dictionary?.Dispose();
-            EmailGames?.Dispose();
+            DictionaryOrNull?.Dispose();
+            EmailGamesOrNull?.Dispose();
         }
     }
 
@@ -157,7 +153,7 @@ public partial class GameEngine : OwningNode
     // run InitializeBeforeInherited, and that path keeps the AoWEngine body.
     public virtual void UpdateStartupDirectory()
     {
-        if (Registry is null)
+        if (RegistryOrNull is null)
         {
             _startupDirectory = ExtractFilePath(LegacyApplication.Application.ExeName);
             return;
@@ -199,7 +195,7 @@ public partial class GameEngine : OwningNode
     // Engine.pas:8860
     public virtual EngineClass GetEngineClass(int classId)
     {
-        return !ClassTable.TryGetValue(classId, out EngineClass result) || result is null
+        return !ClassTable.TryGetValue(classId, out EngineClass? result) || result is null
             ? throw new KeyNotFoundException($"Unregistered E-ClassID found ({classId.ToString(CultureInfo.InvariantCulture)})")
             : result;
     }
@@ -345,13 +341,13 @@ public partial class GameEngine : OwningNode
     // player-facing load passes a list for the objects the load goes on without (issue 384).
     public EngineObject? RetrieveFromTree(GameFileTree tree, ProgressEvent? progress, ICollection<DroppedObject>? dropped = null)
     {
-        EngineObject loaded = null;
-        UseOwnSpriteOrder(tree, read: () => loaded = (EngineObject)TreeReader.ReadCreated(tree.Root, className: tree.ClassName, factory: new EnginePersistableFactory(this, progress: progress), dropped: dropped));
+        EngineObject? loaded = null;
+        UseOwnSpriteOrder(tree, read: () => loaded = (EngineObject?)TreeReader.ReadCreated(tree.Root, className: tree.ClassName, factory: new EnginePersistableFactory(this, progress: progress), dropped: dropped));
         return loaded;
     }
 
     // The stored class is the caller's class. An object of another class throws, the same way the call site did.
-    public T RetrieveFromTree<T>(GameFileTree tree, ProgressEvent? progress, ICollection<DroppedObject>? dropped = null) where T : EngineObject => (T)RetrieveFromTree(tree, progress: progress, dropped: dropped);
+    public T? RetrieveFromTree<T>(GameFileTree tree, ProgressEvent? progress, ICollection<DroppedObject>? dropped = null) where T : EngineObject => (T?)RetrieveFromTree(tree, progress: progress, dropped: dropped);
 
     // Loads the tree of a prepared file into an object the caller holds, as ReadEObject loads a
     // stream (persistence-tree.md 6 and 7). A failure of the object goes to the error handler as
@@ -401,7 +397,7 @@ public partial class GameEngine : OwningNode
     // original image path and takes no profile.
     public void ReadFromFile(string fileName, EngineObject objectValue, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
     {
-        List<DroppedObject> owned = null;
+        List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         ReadTree(FileBoundary.OpenOrRaise(fileName, profile: profile), objectValue: objectValue, progress: progress, dropped: drops);
         if (owned is { Count: > 0 })
@@ -424,7 +420,7 @@ public partial class GameEngine : OwningNode
         }
         finally
         {
-            f?.Dispose();
+            f.Dispose();
         }
     }
 
@@ -439,7 +435,7 @@ public partial class GameEngine : OwningNode
         }
         finally
         {
-            f?.Dispose();
+            f.Dispose();
         }
 
         try
@@ -448,14 +444,14 @@ public partial class GameEngine : OwningNode
         }
         finally
         {
-            m?.Dispose();
+            m.Dispose();
         }
     }
 
     // Engine.pas:9037
     // A game set file: the object image between two CRC words. classTable names the engine table
     // of the classes the file holds ("tactical" for the combat resources).
-    public void WriteToFileCrc(string fileName, EngineObject? objectValue, ProgressEvent? progress, string classTable = "game")
+    public void WriteToFileCrc(string fileName, EngineObject objectValue, ProgressEvent? progress, string classTable = "game")
     {
         MemoryStream m = new();
         try
@@ -472,17 +468,17 @@ public partial class GameEngine : OwningNode
             }
             finally
             {
-                f?.Dispose();
+                f.Dispose();
             }
         }
         finally
         {
-            m?.Dispose();
+            m.Dispose();
         }
     }
 
     // Engine.pas:9061
-    public bool ReadFromFileCrc(string fileName, EngineObject? objectValue, ProgressEvent? progress, string classTable = "game")
+    public bool ReadFromFileCrc(string fileName, EngineObject objectValue, ProgressEvent? progress, string classTable = "game")
     {
         MemoryStream m = new();
         Stream f = OpenFile(fileName, mode: FileOpenMode.Read | FileOpenMode.ShareDenyWrite);
@@ -512,8 +508,8 @@ public partial class GameEngine : OwningNode
         }
         finally
         {
-            f?.Dispose();
-            m?.Dispose();
+            f.Dispose();
+            m.Dispose();
         }
 
         return false;
@@ -522,7 +518,7 @@ public partial class GameEngine : OwningNode
     // The image TEngine.WriteEObject writes for an object (Engine.pas:8895): the tree of the object
     // through the original backend under its class, inside the outer table of id 0. classTable
     // names the engine table of the class ids of the created objects inside.
-    public byte[] WriteObjectImage(EngineObject? objectValue, ProgressEvent? progress, string classTable)
+    public byte[] WriteObjectImage(EngineObject objectValue, ProgressEvent? progress, string classTable)
     {
         EnginePersistableFactory factory = new(this, progress: progress);
         return GameBoundary.WriteWrittenObject(TreeWriter.Write(objectValue, factory: factory), className: factory.ClassName(objectValue), classTable: classTable);
@@ -532,7 +528,7 @@ public partial class GameEngine : OwningNode
     // reads the root under the class of the object, and the tree loads into the object. A failure
     // of the object goes to the load's handler as rwEObject passes it to OnError, and no handler
     // continues.
-    public void ReadObjectImage(byte[]? image, EngineObject? objectValue, ProgressEvent? progress, string classTable)
+    public void ReadObjectImage(byte[] image, EngineObject objectValue, ProgressEvent? progress, string classTable)
     {
         EnginePersistableFactory factory = new(this, progress: progress);
         TreeReader.ReadObject(GameBoundary.ReadWrittenObject(image, className: factory.ClassName(objectValue), classTable: classTable), objectValue: objectValue, factory: factory);
@@ -551,7 +547,7 @@ public partial class GameEngine : OwningNode
     {
         // The native allocator byte total has no corresponding managed heap measure.
         // Exercise the same constructor and destructor without comparing GC generations.
-        type.CreateInstance(null, holder: this)?.Dispose();
+        type.CreateInstance(null, holder: this).Dispose();
         return true;
     }
 

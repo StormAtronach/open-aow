@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -280,11 +279,16 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public TokenManager TokenManager { get => field!; set; }
     public TokenManager? TokenManagerOrNull => TokenManager;
     public PlayerCommunicator PlayerCommunicator { get; }
-    public PlayerControl PlayerControl { get; private set; }
+    // SetupPlayerControl makes it when a game starts or continues. A reader that runs before that asks
+    // PlayerControlOrNull.
+    [AllowNull]
+    public PlayerControl PlayerControl { get => field!; private set; }
+    public PlayerControl? PlayerControlOrNull => PlayerControl;
     public bool ShowUnitShadows { get; }
     public bool TokenEventLogging { get; private set; }
 
-    // AoWHSMap.PAS:1336
+    // AoWHSMap.PAS:1336. The engine owns the map before its constructor ends. A map whose constructor threw is
+    // disposed half built with the engine, so the null tests below are live.
     public override void Dispose()
     {
         StopTokenEventLogging();
@@ -293,7 +297,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         SetCenterViewHandler(null);
         // The libraries go back to the pack of this map's engine (issue 335, second-engine
         // ownership). An engine with no pack has none to release.
-        ImageLibraryManager? imageLibraryManager = GetEngine()?.GamePack?.ImageLibraryManager;
+        ImageLibraryManager? imageLibraryManager = FindEngine()?.GamePackOrNull?.ImageLibraryManagerOrNull;
         imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "GENERAL.ILB");
         imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "CURSORS.ILB");
         imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "COMBAT.ILB");
@@ -337,18 +341,15 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             DestroyCombat();
         }
 
-        if (CombatMap is not null)
-        {
-            CombatMap?.Dispose();
-            CombatMap = null;
-        }
+        CombatMap?.Dispose();
+        CombatMap = null;
 
         base.Dispose();
         ItemControl.Deactivate();
-        GlobalMagicControl?.Dispose();
+        GlobalMagicControlOrNull?.Dispose();
         GlobalMagicControl = null;
         PlayerCommunicator?.Dispose();
-        TokenManager?.Dispose();
+        TokenManagerOrNull?.Dispose();
         TokenManager = null;
         CampaignSettings?.Dispose();
         AIExecutor?.Dispose();
@@ -366,7 +367,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         StructureDestroyed = null;
         UnitDestroyed = null;
         LeaderChanged = null;
-        PlayerControl?.Dispose();
+        PlayerControlOrNull?.Dispose();
         TextControl?.Dispose();
         CombatTriggered = null;
         PlayerChanged = null;
@@ -375,15 +376,15 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         GameSongs?.Dispose();
         StartupSongs?.Dispose();
         ExitingGame = null;
-        ItemControl?.Dispose();
+        ItemControlOrNull?.Dispose();
         ItemControl = null;
-        HeroControl?.Dispose();
+        HeroControlOrNull?.Dispose();
         HeroControl = null;
-        UnitControl?.Dispose();
+        UnitControlOrNull?.Dispose();
         UnitControl = null;
-        StructureControl?.Dispose();
+        StructureControlOrNull?.Dispose();
         StructureControl = null;
-        AIGroupManager?.Dispose();
+        AIGroupManagerOrNull?.Dispose();
         AIGroupManager = null;
         AIPlayerActionManager?.Dispose();
         Players?.Dispose();
@@ -672,7 +673,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     protected internal override void ForEachBelow(EngineNotice notice, Action<EngineObject> visit)
     {
         base.ForEachBelow(notice, visit: visit);
-        if (GlobalMagicControl is not null)
+        if (GlobalMagicControlOrNull is not null)
         {
             visit(GlobalMagicControl);
         }
@@ -774,7 +775,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
         for (int i = 0, last = GetEngine().GamePack.ItemLibraries.SystemLibrary.Items.Count - 1; i <= last; i++)
         {
-            Item copiedItem = GetEngine().GamePack.ItemLibraries.SystemLibrary.Items.GetItem(i).Copy<Item>(GetEngine());
+            // The loop stays inside the library, and its list has no empty slots.
+            Item copiedItem = GetEngine().GamePack.ItemLibraries.SystemLibrary.Items.GetItem(i)!.Copy<Item>(GetEngine());
             ItemControl.RegisterItem(copiedItem);
             copiedItem.DisposeIfUnheld();
         }
@@ -832,7 +834,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             }
         }
 
-        if (PlayerControl is null)
+        if (PlayerControlOrNull is null)
         {
             if (PlayMode == PlayMode.None)
             {
@@ -904,7 +906,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // the activation order in place.
     private void ApplyStoredMembers()
     {
-        if (AIGroupManager is not null)
+        if (AIGroupManagerOrNull is not null)
         {
             AIGroupCollection groups = AIGroupManager.Groups;
             for (int index = 0; index < groups.Count; index++)
@@ -913,8 +915,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             }
         }
 
-        HeroControl?.ApplyStoredLoad();
-        UnitControl?.ApplyStoredLoad();
+        HeroControlOrNull?.ApplyStoredLoad();
+        UnitControlOrNull?.ApplyStoredLoad();
         for (int index = 0; index < Players.Count; index++)
         {
             Player player = Players.GetPlayers(index);
@@ -1071,7 +1073,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
     public void RebuildSeatedFog()
     {
-        if (GateSwitches.EmulateOriginalBugs || MapContainer is null)
+        if (GateSwitches.EmulateOriginalBugs || MapContainerOrNull is null)
         {
             return;
         }
@@ -1108,10 +1110,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         HeadlessHooks.BeforeStartLoadedMap?.Invoke(this);
         if (!GateSwitches.EmulateOriginalBugs)
         {
-            UnitControl?.RefreshStrengthCaches();
+            UnitControlOrNull?.RefreshStrengthCaches();
             for (int index = Players.Count - 1; index >= 0; index--)
             {
-                Players.GetPlayers(index)?.RefreshCropIncome();
+                Players.GetPlayers(index).RefreshCropIncome();
             }
         }
 
@@ -1210,7 +1212,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             throw new GameFileErrorException(FileBoundary.LastFailure!);
         }
 
-        TokenControl eventValueControl = null;
+        // The initialize step below sets it.
+        TokenControl eventValueControl = null!;
         SaveGameTokenEvent eventValue = RefCountedInitialization.Run(
             () => new SaveGameTokenEvent(null),
             initialize: built =>
@@ -1834,7 +1837,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:2261
     public void InitializeMapLevel(int level)
     {
-        HexControl control = Engine.GamePack.HexControl;
+        // The engine activates a map before it gets its levels.
+        HexControl control = Engine!.GamePack.HexControl;
         if (level == 0)
         {
             for (int x = 6, last = MapContainer.Width - 7; x <= last; x++)
@@ -2096,7 +2100,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:2538
-    public void Select(HexSprite? sprite, bool center)
+    public void Select(HexSprite sprite, bool center)
     {
         // { This eliminated copy preserves the original saved registers. }
         Selection.UnselectLocation();
@@ -2141,7 +2145,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 {
                     if (PlayerControl is not PbemPlayerControl)
                     {
-                        PlayerControl?.Dispose();
+                        PlayerControlOrNull?.Dispose();
                         PlayerControl = new PbemPlayerControl(null) { Holder = CreationHolder() };
                     }
                 }
@@ -2150,7 +2154,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                     // { Original tests TPBEMPlayerControl even in the non-email branch. }
                     if (PlayerControl is not PbemPlayerControl)
                     {
-                        PlayerControl?.Dispose();
+                        PlayerControlOrNull?.Dispose();
                         PlayerControl = new TurnPlayerControl(null) { Holder = CreationHolder() };
                     }
                 }
@@ -2159,7 +2163,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             case PlayMode.Simultaneous:
                 if (PlayerControl is not SimultaneousPlayerControl)
                 {
-                    PlayerControl?.Dispose();
+                    PlayerControlOrNull?.Dispose();
                 }
 
                 // { Original replaces an existing control without freeing it. }
@@ -2172,7 +2176,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
         ConnectionType = connection;
         PlayMode = mode;
-        PlayerControl?.Setup();
+        PlayerControlOrNull?.Setup();
     }
 
     // AoWHSMap.PAS:2692
@@ -2300,7 +2304,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:2817
     public void ResetMapLevels()
     {
-        if (MapContainer is not null)
+        if (MapContainerOrNull is not null)
         {
             for (int i = 0, last = MapContainer.LevelCount - 1; i <= last; i++)
             {
@@ -2324,9 +2328,9 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             return true;
         }
 
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         string fullName = FileBoundary.ReadName(GetEngine().StartupDirectory + fileName);
-        CombatMap loaded = GetEngine().LoadHsmMap<CombatMap>(fullName, edit: false, progress: null, profile: GameProfile.TacticalMap);
+        CombatMap? loaded = GetEngine().LoadHsmMap<CombatMap>(fullName, edit: false, progress: null, profile: GameProfile.TacticalMap);
         if (loaded is null)
         {
             FileDialogWindow.PresentRecordedFailure(fullName, previousFailure: previousFailure);
@@ -2421,7 +2425,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
         bool executing = false;
         bool turnContinues = false;
-        GameOverEventLock gameOverLock = default;
+        GameOverEventLock? gameOverLock = null;
         TeardownSequence teardown = new();
         teardown.Step("lock game over", step: () => gameOverLock = GetEngine().StrategicMap.LockGameOverEvent());
         teardown.Step("deactivate", step: () =>
@@ -2618,7 +2622,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.Players.GetPlayers(player).Leader is not null)
         {
-            MapCoordinate coordinate32 = strategicMap.Players.GetPlayers(player).Leader.GetLocation();
+            // The test above found the leader.
+            MapCoordinate coordinate32 = strategicMap.Players.GetPlayers(player).Leader!.GetLocation();
             int x = coordinate32.X;
             int y = coordinate32.Y;
             int l = coordinate32.MapLevel;
@@ -2632,7 +2637,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                     GetEngine().StrategicMap.PlayCenterAnimation(x, y, l);
                 }
 
-                ArmyHexSprite army = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).GetArmyHexSprite();
+                ArmyHexSprite? army = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).GetArmyHexSprite();
                 if (army is not null)
                 {
                     Selection.UnselectLocation();
@@ -2662,7 +2667,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
             if (candidates.Count != 0)
             {
-                _ = candidates[Random(candidates.Count)].PlaceResourceUser(GetEngine().StrategicMap, X, Y, L);
+                // The loop above adds no empty entry.
+                _ = candidates[Random(candidates.Count)]!.PlaceResourceUser(GetEngine().StrategicMap, X, Y, L);
             }
         }
         else
@@ -2684,7 +2690,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 {
                     _ = DynamicFixedVisibleHexSprite.RemoveChild(effect);
                     _ = DynamicVisibleHexSprite.RemoveChild(effect);
-                    effect?.Dispose();
+                    effect.Dispose();
                     Effects.RemoveAt(i);
                 }
                 else
@@ -2766,7 +2772,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(player).GetBusy() && strategicMap.Players.GetPlayers(player).SingleProcessCycle)
         {
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             EndTurnTokenEvent eventValue = RefCountedInitialization.Run(
                 () => new EndTurnTokenEvent(null),
                 initialize: built =>

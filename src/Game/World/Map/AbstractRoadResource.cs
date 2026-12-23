@@ -1,10 +1,9 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine.Nodes;
 
 namespace Aow.Game.World.Map;
 
-public class AbstractRoadResource(CustomNode owner) : MapObjectResource(owner)
+public class AbstractRoadResource(CustomNode? owner) : MapObjectResource(owner)
 {
 
     // MAPOBJ.PAS:879
@@ -22,15 +21,16 @@ public class AbstractRoadResource(CustomNode owner) : MapObjectResource(owner)
     }
 
     // MAPOBJ.PAS:883
-    public override MapObject? PlaceResourceUser(GameMap? hexSpriteMap, int hexX, int hexY, int hexLevel)
+    public override MapObject? PlaceResourceUser(GameMap hexSpriteMap, int hexX, int hexY, int hexLevel)
     {
-        MapObject? result = CreateResourceUser();
+        // Every road resource has a user class.
+        MapObject result = CreateResourceUser()!;
         HexGeometry.HexToPixel(hexX, hexY, out int pixelX, out int pixelY);
         pixelX += 16;
         pixelY += 16;
         if (!hexSpriteMap.Place(result, pixelX, pixelY, L: hexLevel))
         {
-            result?.Dispose();
+            result.Dispose();
             return null;
         }
 

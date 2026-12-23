@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine.Nodes;
 
@@ -7,7 +6,7 @@ using Aow.Game.Draw;
 namespace Aow.Game.World.Map;
 
 // the base of the terrain hexagons
-public class AbstractHexagon(CustomNode owner) : MapObject(owner)
+public class AbstractHexagon(CustomNode? owner) : MapObject(owner)
 {
     public new const int ClassId = 65_904;
 
@@ -40,14 +39,16 @@ public class AbstractHexagon(CustomNode owner) : MapObject(owner)
                     int hexLevel = HexLevel;
                     int hexY = HexY;
                     int hexX = HexX;
-                    Resource.Engine.HexSpriteMap.MapContainer.Map.InvalidateStaticScene(hexX, hexY, hexLevel);
+                    // A hexagon changes on the map that the engine runs.
+                    Resource.Engine.HexSpriteMap!.MapContainer.Map.InvalidateStaticScene(hexX, hexY, hexLevel);
                 }
                 else
                 {
                     int hexLevel = HexLevel;
                     int hexY = HexY;
                     int hexX = HexX;
-                    _ = Resource.TerrainControl.Place(Owner.Owner.Owner, hexX, hexY, L: hexLevel, terrainType: message.TerrainNumber);
+                    // The test above found the control.
+                    _ = Resource.TerrainControl!.Place(Owner.Owner.Owner, hexX, hexY, L: hexLevel, terrainType: message.TerrainNumber);
                 }
             }
         }
@@ -76,7 +77,7 @@ public class AbstractHexagon(CustomNode owner) : MapObject(owner)
     }
 
     // MAPOBJ.PAS:733
-    public override bool CanPlace(MapContainer? mapContainer, int hexX, int hexY, int hexLevel)
+    public override bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         if (hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < mapContainer.Width && hexY < mapContainer.Height && hexLevel < mapContainer.LevelCount)
         {
@@ -85,7 +86,8 @@ public class AbstractHexagon(CustomNode owner) : MapObject(owner)
             bool condition = hexSprite is null;
             if (!condition)
             {
-                bool test = hexSprite.Level < 10;
+                // The condition above holds for no sprite.
+                bool test = hexSprite!.Level < 10;
                 if (!test)
                 {
                     test = mapField.CanChangeTerrain(overlay: GetOverlay(0), sender: this, terrain: GetTerrain(0));
@@ -103,7 +105,7 @@ public class AbstractHexagon(CustomNode owner) : MapObject(owner)
     }
 
     // MAPOBJ.PAS:750
-    public override bool PlaceHex(MapContainer? mapContainer, int hexX, int hexY, int hexLevel)
+    public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         HexSprite? hexSprite = mapContainer.GetField(hexX, hexY, hexLevel).FindOwnedHexSprite(typeof(AbstractHexagon));
         hexSprite?.Dispose();

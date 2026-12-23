@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine;
 
@@ -303,7 +302,8 @@ public class HexSpriteMapMouse : IDisposable
         }
     }
 
-    public GameMap HexSpriteMap { get; internal set; }
+    // The map sets it when it creates its mouse.
+    public GameMap HexSpriteMap { get; internal set; } = null!;
     public int X { get; private set; }
     public int Y { get; private set; }
     public MouseButton Button { get; private set; }

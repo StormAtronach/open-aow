@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from HSEngine.pas and AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -34,8 +34,8 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     public new const int ClassId = 131_088;
 
     // The child in slot index, read as the original reads the list, without a range check.
-    // AcceptsChild admits only the kinds of HSSetChild, so the read never fails.
-    public GamePackChild this[int index] => GamePackChild.Of(GetChild(index));
+    // AcceptsChild admits only the kinds of HSSetChild, so the read never fails. The list has no empty slots.
+    public GamePackChild this[int index] => GamePackChild.Of(GetChild(index)!);
 
     protected sealed override bool AcceptsChild(EngineObject child) => child is ResourceCollection or MapObjectResourceTerrainControl or ControlStyleObject;
 
@@ -165,14 +165,16 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         AbilityControl = new AbilityControl(null) { Holder = CreationHolder() };
         SpellControl = new SpellControl(null) { Holder = CreationHolder() };
         TextControl = new TextControl(null) { Holder = CreationHolder() };
-        GeneralImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "GENERAL.ILB");
-        CursorImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "CURSORS.ILB");
-        CombatImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "COMBAT.ILB");
+        // A library file that is not there links no library, so each of these can be missing, see issue #636.
+        GeneralImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "GENERAL.ILB")!;
+        CursorImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "CURSORS.ILB")!;
+        CombatImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "COMBAT.ILB")!;
     }
 
     public GameEngine? ActivatedEngine { get; private set; }
 
-    // Ability.PAS:74 around HSEngine.pas:3368.
+    // Ability.PAS:74 around HSEngine.pas:3368. A pack whose constructor threw is disposed half built, so the null
+    // tests are live.
     public override void Dispose()
     {
         ImageSequences?.Dispose();
@@ -185,10 +187,11 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
 
         base.Dispose();
         PluginControl?.Dispose();
-        TerrainTypes = null;
-        OverlayTypes = null;
-        DecorationTypes = null;
-        ImageLibraryManager?.Dispose();
+        // Nothing reads the names of a disposed pack.
+        TerrainTypes = null!;
+        OverlayTypes = null!;
+        DecorationTypes = null!;
+        ImageLibraryManagerOrNull?.Dispose();
         ImageLibraryManager = null;
         SfxManager?.Dispose();
         SfxManager = null;
@@ -341,7 +344,11 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     public RoadControl RoadControl { get; }
     public MapObjectResourceList MapObjectResourceList { get; }
     public ResourceEditSettings ResourceEditSettings { get; }
-    public ImageLibraryManager ImageLibraryManager { get; private set; }
+
+    // The constructor makes it. A disposed pack has none, for which a reader asks ImageLibraryManagerOrNull.
+    [AllowNull]
+    public ImageLibraryManager ImageLibraryManager { get => field!; private set; }
+    public ImageLibraryManager? ImageLibraryManagerOrNull => ImageLibraryManager;
     public SfxManager? SfxManager { get; private set; }
     public PluginControl PluginControl { get; }
     public string Name { get; private set; } = "";
@@ -403,7 +410,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         }
         finally
         {
-            fileStream?.Dispose();
+            fileStream.Dispose();
         }
 
         return result;

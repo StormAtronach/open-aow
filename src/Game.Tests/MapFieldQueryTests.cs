@@ -572,7 +572,7 @@ public sealed class MapFieldQueryTests
         Assert.Equal(1, stormSpy.Calls);
         Assert.Null(stormSpy.LastPlayer);
 
-        PoisonCloud cloud = new(null!) { Holder = EngineFixture.Engine, Player = new PlayerId(-1) };
+        PoisonCloud cloud = new(null) { Holder = EngineFixture.Engine, Player = new PlayerId(-1) };
         cloud.SetResource(cloudResource);
         _ = cloud.PlaceHex(container, hexX: 2, hexY: 2, hexLevel: 0);
         cloud.TriggerDamage();

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -41,7 +40,8 @@ public partial class MoveControlSettings : EngineObject, IRefCounted
     public DelphiList<MapField> ProcessedMapFields { get; }
 
     private int[] _rowOffsets = [];
-    private int[][] _levelData = [];
+    // The move points of each level. A level that no move entered has none yet, and SetupLevel makes them.
+    private int[]?[] _levelData = [];
 
     public int[] EvenOffsets { get; } = new int[8];
     public int[] OddOffsets { get; } = new int[8];
@@ -72,6 +72,7 @@ public partial class MoveControlSettings : EngineObject, IRefCounted
     public override void Dispose()
     {
         Clear();
+        // A construction that failed releases the settings half built, so these tests are live.
         SubMoves?.Dispose();
         Path?.Dispose();
         Units?.Dispose();
@@ -156,7 +157,7 @@ public partial class MoveControlSettings : EngineObject, IRefCounted
     // MoveT.PAS:162
     // A CPU seat paths with the AI move mode. A driven human keeps its type and takes that same
     // mode while the host plays the seat. A human who plays the turn paths without it.
-    public void SetupArmy(ArmyHexSprite? army, int selection)
+    public void SetupArmy(ArmyHexSprite army, int selection)
     {
         ArmyHexSprite = army;
         Selection = selection;
@@ -230,7 +231,7 @@ public partial class MoveControlSettings : EngineObject, IRefCounted
     }
 
     // MoveT.PAS:238
-    public int[] GetMovePointLevelData(int level) => _levelData[level];
+    public int[]? GetMovePointLevelData(int level) => _levelData[level];
 }
 
 public enum MoveControlSettingsStatus : byte

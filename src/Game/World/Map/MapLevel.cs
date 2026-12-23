@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas and AoWE.pas.
 using Aow.Engine;
 
@@ -82,8 +81,9 @@ public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<Map
     public int HexLevel { get; set; }
     public int Width { get; private set; }
     public int Height { get; private set; }
-    public MapContainer MapContainer { get; private set; }
-    public GameMap Map { get; private set; }
+    // The load or the attachment to the engine sets both before anything stands on the level.
+    public MapContainer MapContainer { get; private set; } = null!;
+    public GameMap Map { get; private set; } = null!;
     public int MapFieldClassId { get; } = 65_793;
     public ReadOnlySpan<MapField> Fields => _fields;
 

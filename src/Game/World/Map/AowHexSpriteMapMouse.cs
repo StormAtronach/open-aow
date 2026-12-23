@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Game.Combat;
@@ -18,7 +17,7 @@ public sealed class AowHexSpriteMapMouse : GameMapMouse
     // AoWHSMap.PAS:1148
     public override int GetCursor()
     {
-        CombatMap combatMap = HexSpriteMap.GetEngine().StrategicMap.CombatMap;
+        CombatMap? combatMap = HexSpriteMap.GetEngine().StrategicMap.CombatMap;
         return combatMap is not null ? combatMap.Mouse.GetCursor() : base.GetCursor();
     }
 
@@ -60,7 +59,7 @@ public sealed class AowHexSpriteMapMouse : GameMapMouse
     // AoWHSMap.PAS:1175
     public override void Move(ShiftStates shift, int X, int Y)
     {
-        CombatMap combatMap = HexSpriteMap.GetEngine().StrategicMap.CombatMap;
+        CombatMap? combatMap = HexSpriteMap.GetEngine().StrategicMap.CombatMap;
         if (combatMap is not null)
         {
             combatMap.Mouse.Move(shift, X, Y);
@@ -74,7 +73,7 @@ public sealed class AowHexSpriteMapMouse : GameMapMouse
     // AoWHSMap.PAS:1184
     public override void DoubleClick()
     {
-        CombatMap combatMap = HexSpriteMap.GetEngine().StrategicMap.CombatMap;
+        CombatMap? combatMap = HexSpriteMap.GetEngine().StrategicMap.CombatMap;
         if (combatMap is not null)
         {
             combatMap.Mouse.DoubleClick();
@@ -93,7 +92,7 @@ public sealed class AowHexSpriteMapMouse : GameMapMouse
         {
             int hexY = HexY;
             int hexX = HexX;
-            Structure structure = strategicMap.MapContainer.GetField(hexX, hexY, strategicMap.ViewMapLevel).FindNoneTransparentHexSprite<Structure>();
+            Structure? structure = strategicMap.MapContainer.GetField(hexX, hexY, strategicMap.ViewMapLevel).FindNoneTransparentHexSprite<Structure>();
             if (structure is not null && structure.CanDoubleClick())
             {
                 strategicMap.Selection.UnselectLocation();

@@ -3,11 +3,11 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.World.Hexes;
 
-public partial class LowerIsometricHex(CustomNode owner) : IsometricHex(owner)
+public partial class LowerIsometricHex(CustomNode? owner) : IsometricHex(owner)
 {
     public new const int ClassId = 131_442;
 
-    public new class Resource(CustomNode owner) : IsometricHexResource(owner)
+    public new class Resource(CustomNode? owner) : IsometricHexResource(owner)
     {
         public new const int ClassId = 131_443;
 

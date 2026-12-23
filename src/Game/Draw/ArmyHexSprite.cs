@@ -86,7 +86,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
 
     // Army.PAS:3060. The water test reads the stored number, as Army.PAS:3063 does, so a field with no
     // terrain (-1) fails it and ValidTerrain decides.
-    public override bool CanChangeTerrain(in HexSpriteSenderInfo info) => info.HexNumber != 0 || (info.MapField.TerrainNumber == TerrainType.Water.ToOriginal() && info.Sender is not null && (((EngineObject)info.Sender).EngineClass.ClassId == FireStorm.ClassId || ((EngineObject)info.Sender).EngineClass.ClassId == FrozenWaterHexSprite.ClassId)) || Army.ValidTerrain(terrainType: info.MapField.TerrainNumber, overlayType: info.MapField.OverlayType.ToOriginal());
+    public override bool CanChangeTerrain(in HexSpriteSenderInfo info) => info.HexNumber != 0 || (info.MapField.TerrainNumber == TerrainType.Water.ToOriginal() && info.SenderOrNull is not null && (((EngineObject)info.Sender).EngineClass.ClassId == FireStorm.ClassId || ((EngineObject)info.Sender).EngineClass.ClassId == FrozenWaterHexSprite.ClassId)) || Army.ValidTerrain(terrainType: info.MapField.TerrainNumber, overlayType: info.MapField.OverlayType.ToOriginal());
 
     // Army.PAS:3069
     public override void TerrainChanged(in HexSpriteTerrainInfo info)
@@ -464,7 +464,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     }
 
     // Army.PAS:3187
-    public override bool PlaceHex(MapContainer? map, int hexX, int hexY, int hexLevel)
+    public override bool PlaceHex(MapContainer map, int hexX, int hexY, int hexLevel)
     {
         if (Army.CanPlace(hexX, hexY, L: hexLevel))
         {
@@ -623,7 +623,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     }
 
     // Army.PAS:3200
-    public bool PlacePrivate(MapContainer? map, int hexX, int hexY, int hexLevel)
+    public bool PlacePrivate(MapContainer map, int hexX, int hexY, int hexLevel)
     {
         bool result = base.PlaceHex(map, hexX, hexY, hexLevel);
         if (result)

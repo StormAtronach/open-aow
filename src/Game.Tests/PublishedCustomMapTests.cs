@@ -271,12 +271,12 @@ internal sealed class PublishedMapSession : IDisposable
                 ImageLibraries.BaseImageLibraryPath = _savedImagePath;
                 AudioHost.BaseSoundEnginePath = _savedSoundPath;
                 LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory;
-                EngineFixture.Engine.StrategicMap = _savedEngineMap!;
-                StrategicMap.Current = _savedGlobalMap!;
-                EngineFixture.Engine.GamePack = _savedEnginePack!;
-                GamePack.Current = _savedGlobalPack!;
-                EngineFixture.Engine.CombatMap = _savedEngineCombatMap!;
-                CombatMap.Current = _savedGlobalCombatMap!;
+                EngineFixture.Engine.StrategicMap = _savedEngineMap;
+                StrategicMap.Current = _savedGlobalMap;
+                EngineFixture.Engine.GamePack = _savedEnginePack;
+                GamePack.Current = _savedGlobalPack;
+                EngineFixture.Engine.CombatMap = _savedEngineCombatMap;
+                CombatMap.Current = _savedGlobalCombatMap;
             }
         }
     }

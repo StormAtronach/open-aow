@@ -186,10 +186,10 @@ public sealed class PortReview578Tests
         MapField blankField = container.GetField(2, 1, level: 0);
         blankField.OverlayType = null;
 
-        AbstractRoadResource roadResource = new(null!) { Holder = EngineFixture.Engine };
+        AbstractRoadResource roadResource = new(null) { Holder = EngineFixture.Engine };
         roadResource.TerrainList.SetTerrain(0, value: (int)TerrainType.Grass);
         roadResource.TerrainList.SetOverlay(0, value: (int)OverlayType.Road);
-        AbstractRoad road = new(null!) { Holder = EngineFixture.Engine };
+        AbstractRoad road = new(null) { Holder = EngineFixture.Engine };
         road.SetResource(roadResource);
         Assert.True(map.PlaceHex(road, hexX: 2, hexY: 1, L: 0));
         blankField.UpdateTerrain();
