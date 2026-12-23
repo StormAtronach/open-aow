@@ -577,7 +577,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.Players.GetPlayers(player).GameOverStatus == GameOverStatus.None)
             {
-                if (strategicMap.TokenManager.PlayerReady(strategicMap.CurrentPlayer) && strategicMap.TokenManager.TokenExecutor.ActiveTacticalBattle.Count == 0)
+                if (strategicMap.TokenManager.PlayerReady(strategicMap.CurrentPlayer) && strategicMap.TokenManager.TokenExecutor.ActiveTokenControl.Count == 0)
                 {
                     int count = _disconnectedPlayers[i].FramesLeft;
                     if (count > 0)
@@ -631,7 +631,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     // PlayerC.PAS:54
     public void OutOfSync(object sender)
     {
-        if (GetEngine().StrategicMap.TokenManager.TokenExecutor.ActiveTacticalBattle.Active)
+        if (GetEngine().StrategicMap.TokenManager.TokenExecutor.ActiveTokenControl.Active)
         {
             if (!_outOfSyncShown)
             {

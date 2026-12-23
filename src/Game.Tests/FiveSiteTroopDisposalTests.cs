@@ -6800,7 +6800,7 @@ public sealed class FiveSiteTroopDisposalTests
                 Map.Players.Update();
                 Map.CurrentPlayer = PlayerId.Player1;
                 Map.SeatedPlayer = PlayerId.Player1;
-                Map.TokenManager.TokenExecutor.ActivateTacticalBattle(1);
+                Map.TokenManager.TokenExecutor.ActivateTokenControl(1);
             }
             catch
             {

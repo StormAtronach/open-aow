@@ -762,7 +762,7 @@ public sealed class TokenInjectorTests
         {
             while (executor.Round < targetRound)
             {
-                executor.ActivateNextTacticalBattle();
+                executor.ActivateNextTokenControl();
             }
         }
 
@@ -1932,8 +1932,8 @@ public sealed class TokenInjectorTests
             _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
             communication.Release();
             Map.TokenManager!.Initialize(Map.PlayerCommunicator);
-            Map.TokenManager.TokenExecutor.HoldTacticalBattle = true;
-            Map.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerId.Player1.Value);
+            Map.TokenManager.TokenExecutor.HoldTokenControl = true;
+            Map.TokenManager.TokenExecutor.ActivateTokenControl(PlayerId.Player1.Value);
         }
 
         internal void InstallField()

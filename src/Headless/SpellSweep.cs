@@ -924,8 +924,8 @@ internal static partial class SpellSweep
         }
 
         TokenExecutor executor = Tokens(map).TokenExecutor;
-        bool held = executor.HoldTacticalBattle;
-        executor.HoldTacticalBattle = true;
+        bool held = executor.HoldTokenControl;
+        executor.HoldTokenControl = true;
         int savedSeed = DelphiRandom.RandSeed;
         int savedDefendersSeed = map.DefendersSeed;
         bool holdDefenders = forceRebellion || forceTokenRoll;
@@ -948,9 +948,9 @@ internal static partial class SpellSweep
         try
         {
             int index = PlayerIdExtensions.ToOriginal(player);
-            if (executor.ActiveTacticalBattle is null || executor.ActiveTacticalBattleIndex != index)
+            if (executor.ActiveTokenControl is null || executor.ActiveTokenControlIndex != index)
             {
-                executor.ActivateTacticalBattle(index);
+                executor.ActivateTokenControl(index);
             }
 
             int frameCount = 0;
@@ -1013,7 +1013,7 @@ internal static partial class SpellSweep
                 _ = openMap.SetViewPort(savedViewX, pixelY: savedViewY, mapLevel: savedViewLevel, width: savedViewWidth, height: savedViewHeight);
             }
 
-            executor.HoldTacticalBattle = held;
+            executor.HoldTokenControl = held;
         }
     }
 

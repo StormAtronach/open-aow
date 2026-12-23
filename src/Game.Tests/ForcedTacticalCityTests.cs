@@ -234,7 +234,7 @@ public sealed class ForcedTacticalCityTests
         {
             try
             {
-                // A battle left open has no tactical-battle list entry. Clearing it keeps map disposal off ActivateTacticalBattle.
+                // A battle left open has no token control list entry. Clearing it keeps map disposal off ActivateTokenControl.
                 Battle? combat = Map.Combat;
                 MemberNames.Field(typeof(StrategicMap), name: "Combat")!.SetValue(Map, value: null);
                 // An open tactical battle stays executing. Its finalize walks a move off this three-hex map.
@@ -315,7 +315,7 @@ public sealed class ForcedTacticalCityTests
         Assert.Equal(PlayerId.Player2, board.City.Player);
         Assert.True(board.Map.Combat?.CombatResult != CombatResult.CannotBreachWall, userMessage: $"{board.Map.Combat?.CombatResult} {error}");
         TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
-        Assert.False(tokens.TokenExecutor.HoldTacticalBattle);
+        Assert.False(tokens.TokenExecutor.HoldTokenControl);
     }
 
     [Fact]
@@ -376,7 +376,7 @@ public sealed class ForcedTacticalCityTests
         Assert.True(board.Map.Combat?.CombatResult != CombatResult.CannotBreachWall, userMessage: $"{board.Map.Combat?.CombatResult} {error}");
         Assert.Equal(1, HeadlessHooks.TacticalExecutions);
         TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
-        Assert.False(tokens.TokenExecutor.HoldTacticalBattle);
+        Assert.False(tokens.TokenExecutor.HoldTokenControl);
         Assert.Equal(PlayerId.Player2, board.City.Player);
         Battle combat = board.Map.Combat ?? throw new InvalidOperationException("The battle is missing.");
         Assert.Equal((int)WallType.Wood, combat.CombatData.WallType);

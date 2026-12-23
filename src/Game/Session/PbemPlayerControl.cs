@@ -446,7 +446,7 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
         {
             engineStrategicMap.SynchronizeBegin();
             DefaultStartMap();
-            engineStrategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(engineStrategicMap.CurrentPlayer));
+            engineStrategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(engineStrategicMap.CurrentPlayer));
             NewTurn(GetEngine().StrategicMap.CurrentPlayer);
             GetEngine().StrategicMap.SynchronizeEnd();
         }
@@ -481,7 +481,7 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
             StrategicMap strategicMap = GetEngine().StrategicMap;
             strategicMap.SynchronizeBegin();
             DefaultStartMap();
-            strategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(strategicMap.CurrentPlayer));
+            strategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(strategicMap.CurrentPlayer));
             EndTurn(GetEngine().StrategicMap.CurrentPlayer);
             GetEngine().StrategicMap.SynchronizeEnd();
         }

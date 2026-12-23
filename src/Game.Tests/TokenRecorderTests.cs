@@ -196,7 +196,7 @@ public sealed class TokenRecorderTests
         }
 
         // The turn control holds the executor on the current seat. The recorder reads the adds above.
-        recorded.Map.TokenManager!.TokenExecutor.HoldTacticalBattle = false;
+        recorded.Map.TokenManager!.TokenExecutor.HoldTokenControl = false;
         recorded.Drain();
 
         Assert.True(calls >= 1);
@@ -656,8 +656,8 @@ public sealed class TokenRecorderTests
     {
         using RecordedMap recorded = new();
         recorded.Map.Day = 2;
-        recorded.Map.TokenManager!.TokenExecutor.HoldTacticalBattle = true;
-        recorded.Map.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerId.Player1.Value);
+        recorded.Map.TokenManager!.TokenExecutor.HoldTokenControl = true;
+        recorded.Map.TokenManager.TokenExecutor.ActivateTokenControl(PlayerId.Player1.Value);
 
         // Three idle Process calls at a fixed place before the first input.
         recorded.Map.TokenManager.Process();

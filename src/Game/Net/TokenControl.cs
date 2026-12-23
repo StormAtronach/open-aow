@@ -52,7 +52,7 @@ public sealed class TokenControl : IDisposable
     {
         if (Global() || Local())
         {
-            if (Events.Count != 0 || !executor.HoldTacticalBattle)
+            if (Events.Count != 0 || !executor.HoldTokenControl)
             {
                 if (Local())
                 {
@@ -138,7 +138,7 @@ public sealed class TokenControl : IDisposable
         Active = true;
         if (_tokenManager is not null && _tokenManager.TokenExecutor is not null)
         {
-            _tokenManager.TokenExecutor.AddTacticalBattle(this);
+            _tokenManager.TokenExecutor.AddTokenControl(this);
         }
     }
 
@@ -170,7 +170,7 @@ public sealed class TokenControl : IDisposable
     {
         if (_tokenManager is not null && _tokenManager.TokenExecutor is not null)
         {
-            _tokenManager.TokenExecutor.RemoveTacticalBattle(this);
+            _tokenManager.TokenExecutor.RemoveTokenControl(this);
         }
 
         Events?.Dispose();

@@ -35,7 +35,7 @@ public sealed class TacticalBattleEndTurnTokenEventTests
             Assert.NotNull(independentPlayer);
             independentPlayer.PlayerType = PlayerType.Cpu1;
             TokenManager manager = strategicMap.TokenManager ?? throw new InvalidOperationException("The map has no token manager.");
-            manager.TokenExecutor.AddTacticalBattle(manager.CreateTokenControl(PlayerId.FromOriginal(0)));
+            manager.TokenExecutor.AddTokenControl(manager.CreateTokenControl(PlayerId.FromOriginal(0)));
             strategicMap.SynchronizeBegin();
             isSynchronized = true;
 

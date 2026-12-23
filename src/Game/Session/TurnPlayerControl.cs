@@ -23,7 +23,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.LockMapChangedEvent();
-        strategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(player));
+        strategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(player));
         NewTurnEventLog log;
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
         if (engineStrategicMap.RequestCombatType)
@@ -193,7 +193,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     public override void Setup()
     {
         base.Setup();
-        GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTacticalBattle = true;
+        GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTokenControl = true;
     }
 
     // PlayerC.PAS:766
@@ -369,7 +369,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     {
         DefaultStartMap();
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.TokenManager.TokenExecutor.ActivateTacticalBattle(PlayerIdExtensions.ToOriginal(strategicMap.CurrentPlayer));
+        strategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(strategicMap.CurrentPlayer));
         NewTurnEventLog log;
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
         if (engineStrategicMap.RequestCombatType)
