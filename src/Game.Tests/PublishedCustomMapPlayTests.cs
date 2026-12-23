@@ -14,7 +14,9 @@ public sealed class PublishedCustomMapCollection
 /// <summary>
 /// Every published map starts with its seats as stored and the AI plays every human seat
 /// through --cpu-humans. PlayerType stays human. The seed is HostRequest.ShippedSeed.
-/// Invariant checks stay on. PlayTurns is 1. The 2026-12-19 probe played Athendore,
+/// Invariant checks stay on. PlayTurns is 1. The class fixture starts all sixteen children
+/// when the class starts, at most five at a time, and each row waits for its own child.
+/// The 2026-12-19 probe played Athendore,
 /// the map with the most army placements, for one turn in 36 seconds on Windows.
 /// The Linux run recorded in done-linux.log played each map in 45 seconds to 1 minute
 /// 25 seconds, about 17 minutes for the sixteen maps. Round trip took 14 seconds to
@@ -26,7 +28,7 @@ public sealed class PublishedCustomMapCollection
 /// The round trip and the draw each load the map on their own. They do not share a session.
 /// </summary>
 [Collection("Published custom maps")]
-public sealed class PublishedCustomMapPlayTests : IClassFixture<PublishedMapInstallGuard>
+public sealed class PublishedCustomMapPlayTests : IClassFixture<PublishedMapInstallGuard>, IClassFixture<PublishedCustomMapPlayTests.PlayStart>
 {
     // One turn. Athendore took 36 seconds on Windows and 1 minute 25 seconds on Linux.
     private const int PlayTurns = 1;
@@ -34,7 +36,13 @@ public sealed class PublishedCustomMapPlayTests : IClassFixture<PublishedMapInst
     // Linux play reached 1 minute 25 seconds. A map that stays up past five minutes is stopped and named.
     private static readonly TimeSpan s_mapLimit = TimeSpan.FromMinutes(5);
 
-    public PublishedCustomMapPlayTests(PublishedMapInstallGuard guard) => _ = guard;
+    private readonly PlayStart _play;
+
+    public PublishedCustomMapPlayTests(PublishedMapInstallGuard guard, PlayStart play)
+    {
+        _ = guard;
+        _play = play;
+    }
 
     public static IEnumerable<object[]> Maps()
     {
@@ -48,23 +56,105 @@ public sealed class PublishedCustomMapPlayTests : IClassFixture<PublishedMapInst
     [MemberData(nameof(Maps))]
     public void PlaysWithEverySeatDrivenByTheAi(string mapName)
     {
-        string dll = typeof(Program).Assembly.Location;
-        string output = Directory.CreateTempSubdirectory("openaow-published-play-").FullName;
-        List<string> problems = [];
-        try
+        List<string> problems = _play.Wait(mapName);
+        Assert.True(problems.Count == 0, userMessage: string.Join(Environment.NewLine, values: problems));
+    }
+
+    /// <summary>
+    /// Starts every published map as the class starts. Five children run at a time.
+    /// Each row waits for the child it names. A child that stays up past five minutes is stopped.
+    /// </summary>
+    public sealed class PlayStart : IDisposable
+    {
+        private const int ParallelChildren = 5;
+
+        private readonly Dictionary<string, PlayChild> _runs = [with(StringComparer.Ordinal)];
+
+        private readonly Lock _startGate = new();
+
+        private SemaphoreSlim? _gate;
+
+        private bool _started;
+
+        public List<string> Wait(string mapName)
         {
-            Run(dll, mapName: mapName, output: output, problems: problems);
-            Assert.True(problems.Count == 0, userMessage: string.Join(Environment.NewLine, values: problems));
+            Start();
+            return _runs.TryGetValue(mapName, out PlayChild? child)
+                ? child.Task.GetAwaiter().GetResult()
+                : [$"{mapName} was not started."];
         }
-        finally
+
+        public void Dispose()
         {
-            try
+            foreach (PlayChild child in _runs.Values)
             {
-                Directory.Delete(output, recursive: true);
+                try
+                {
+                    _ = child.Task.GetAwaiter().GetResult();
+                }
+                catch (Exception error) when (error is not OutOfMemoryException)
+                {
+                    // The row already reported the failure. Cleanup still deletes the other directories.
+                }
+
+                try
+                {
+                    Directory.Delete(child.Output, recursive: true);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                }
             }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+
+            _gate?.Dispose();
+        }
+
+        // The first row starts every map. The install guard has already taken its snapshot,
+        // because the test method runs after both class fixtures are constructed.
+        private void Start()
+        {
+            lock (_startGate)
             {
+                if (_started)
+                {
+                    return;
+                }
+
+                _started = true;
+                if (InstalledManifestGate.Missing(InstalledSave.ConfiguredRoot, playedSave: false) is not null)
+                {
+                    return;
+                }
+
+                string dll = typeof(Program).Assembly.Location;
+                _gate = new SemaphoreSlim(ParallelChildren, maxCount: ParallelChildren);
+                SemaphoreSlim gate = _gate;
+                foreach (string name in TestData.PublishedMapNames)
+                {
+                    string output = Directory.CreateTempSubdirectory("openaow-published-play-").FullName;
+                    _runs[name] = new PlayChild(output, task: Task.Run(async () =>
+                    {
+                        await gate.WaitAsync().ConfigureAwait(false);
+                        try
+                        {
+                            List<string> problems = [];
+                            Run(dll, mapName: name, output: output, problems: problems);
+                            return problems;
+                        }
+                        finally
+                        {
+                            _ = gate.Release();
+                        }
+                    }));
+                }
             }
+        }
+
+        private sealed class PlayChild(string output, Task<List<string>> task)
+        {
+            public string Output { get; } = output;
+
+            public Task<List<string>> Task { get; } = task;
         }
     }
 

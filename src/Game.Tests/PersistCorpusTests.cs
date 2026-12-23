@@ -1,5 +1,6 @@
 #nullable disable warnings
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Aow.Engine;
@@ -19,9 +20,15 @@ using Xunit.Sdk;
 namespace Aow.Game.Tests;
 
 /// <summary>Every tree-persistable instance in the installed corpus matches the converter after an engine rewrite.</summary>
-[Collection("Engine")]
-[EngineState]
-public sealed class PersistCorpusTests(ITestOutputHelper output)
+/// <remarks>
+/// Eight sealed parts share this walk. A file goes to the part whose SHA-256 of the relative path,
+/// with separators written as '/', has a first byte modulo 8 equal to that part.
+/// In one process the parts share a static ledger and <see cref="PersistCorpusWatch"/> checks the union
+/// after the engine collection, with no results folder. When <c>OPENAOW_CORPUS_PARTS</c> names a
+/// directory, each part writes a file there and a later run of <see cref="PersistCorpusUnionTests"/>
+/// reads the eight files. A missing part fails that check.
+/// </remarks>
+public abstract class PersistCorpusTests(ITestOutputHelper output)
 {
     private static readonly string[] s_patterns =
         ["Scenario/Custom/*.hsm", "Scenario/Campaign/*.csm", "Scenario/Campaign/*.cam", "Release/*.ahl", "Release/*.hss", "TCMaps/*.hsm"];
@@ -81,7 +88,11 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
         "DiplomaticActionList", "PlayerList", "EResourceList",
     ];
 
+    private const int PartCount = 8;
+
     private readonly ITestOutputHelper _output = output;
+
+    protected abstract int Part { get; }
 
     // TArmy.Destroy notifies AoWHSMap unless that map is being destroyed. A blank instance has no map.
     private static StrategicMap? s_reaper;
@@ -115,8 +126,15 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
             FormatSchema schema = FormatSchema.Current;
             EnginePersistableFactory factory = new(EngineFixture.Engine);
             Dictionary<string, int> counts = [with(StringComparer.Ordinal)];
+            int fileCount = 0;
             foreach ((string path, string relative) in CorpusInputs())
             {
+                if (PartOf(relative) != Part)
+                {
+                    continue;
+                }
+
+                fileCount++;
                 byte[] bytes = File.ReadAllBytes(path);
                 Classification found = GameFiles.Classify(bytes, extension: Path.GetExtension(path));
                 if (found.Format != DetectedFormat.Original || found.Profile is null || found.Kind is null)
@@ -134,12 +152,18 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
             }
             foreach ((string relative, string rootClass, string engine) in s_gameSetFiles)
             {
+                if (PartOf(relative) != Part)
+                {
+                    continue;
+                }
+
                 string path = Path.Combine(Root, relative);
                 if (!File.Exists(path))
                 {
                     continue;
                 }
 
+                fileCount++;
                 byte[] bytes = File.ReadAllBytes(path);
                 WrittenObjectProfile profile = new("pfs", kinds: ["pfs"], rootClass, engine);
                 ImportResult imported = GameFiles.Import(bytes[4..^4], profile, kind: "pfs", fileName: relative);
@@ -152,11 +176,6 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
                 {
                     _ = printed.Add(pair.Key);
                 }
-            }
-
-            foreach (string name in s_watched)
-            {
-                _ = printed.Add(name);
             }
 
             foreach (string name in printed)
@@ -175,13 +194,9 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
                 _output.WriteLine(line);
                 Console.WriteLine(line);
             }
-            foreach (string name in s_required)
-            {
-                _ = s_proved.TryGetValue(name, out int ok);
-                _ = s_blocked.TryGetValue(name, out (int Count, string Reason) held);
-                Assert.True(ok > 0, userMessage: $"{name} has no proved instance in the corpus. {held.Reason ?? ""}");
-            }
+            Print($"part {Part.ToString(CultureInfo.InvariantCulture)} files {fileCount.ToString(CultureInfo.InvariantCulture)}");
             PrintLevels();
+            RecordSight(fileCount);
         }
         finally
         {
@@ -640,20 +655,34 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
         }
     }
 
-    private static EngineObject Blank(string className)
+    // StorageKey rebuilds the qualified name on every read. The walk asks for a blank instance of the
+    // same classes many times, so the first call stores the catalog and later calls look up the name.
+    // The scan returns the first class for a storage key, and the cache keeps that one.
+    private static Dictionary<string, EngineClass>? s_byStorageKey;
+
+    private static Dictionary<string, EngineClass> StorageKeys()
     {
-        foreach (EngineClass engineClass in EngineClass.All)
+        if (s_byStorageKey is not null)
         {
-            if (engineClass.StorageKey == className)
-            {
-                return CatalogIdentityTests.CatalogClassesThatRefuse.Contains(engineClass.Type)
-                    ? CatalogIdentityTests.CreateWithStandInId(engineClass.Type, holder: EngineFixture.Engine)
-                    : engineClass.CreateInstance(null, holder: EngineFixture.Engine);
-            }
+            return s_byStorageKey;
         }
 
-        throw new InvalidOperationException($"The engine has no class {className}.");
+        Dictionary<string, EngineClass> byStorageKey = [with(StringComparer.Ordinal)];
+        foreach (EngineClass engineClass in EngineClass.All)
+        {
+            _ = byStorageKey.TryAdd(engineClass.StorageKey, engineClass);
+        }
+
+        s_byStorageKey = byStorageKey;
+        return byStorageKey;
     }
+
+    private static EngineObject Blank(string className)
+        => StorageKeys().TryGetValue(className, out EngineClass? found) && found is not null
+            ? CatalogIdentityTests.CatalogClassesThatRefuse.Contains(found.Type)
+                ? CatalogIdentityTests.CreateWithStandInId(found.Type, holder: EngineFixture.Engine)
+                : found.CreateInstance(null, holder: EngineFixture.Engine)
+            : throw new InvalidOperationException($"The engine has no class {className}.");
 
     // Both loads stop on a nested error, so a dropped part fails the comparison instead of
     // vanishing from both sides.
@@ -839,4 +868,367 @@ public sealed class PersistCorpusTests(ITestOutputHelper output)
             }
         }
     }
+
+    private static int PartOf(string relative)
+    {
+        string normalized = relative.Replace('\\', '/');
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
+        return hash[0] % PartCount;
+    }
+
+    private sealed record PartSight(
+        int FileCount,
+        Dictionary<string, int> Proved,
+        Dictionary<string, (int Count, string Reason)> Blocked,
+        Dictionary<string, int> Refusers);
+
+    private static readonly Lock s_sightGate = new();
+
+    private static readonly Dictionary<int, PartSight> s_sights = [];
+
+    internal static string? SharedDirectory
+        => Environment.GetEnvironmentVariable("OPENAOW_CORPUS_PARTS") is { Length: > 0 } directory ? directory : null;
+
+    private void RecordSight(int fileCount)
+    {
+        PartSight sight = new(fileCount, Proved: Copy(s_proved), Blocked: Copy(s_blocked), Refusers: Copy(s_refusers));
+        lock (s_sightGate)
+        {
+            s_sights[Part] = sight;
+        }
+
+        if (SharedDirectory is { } directory)
+        {
+            _ = Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, PartFileName(Part)), contents: FormatSight(sight));
+        }
+    }
+
+    internal static void FinishUnion()
+    {
+        if (s_sights.Count == 0 || SharedDirectory is not null)
+        {
+            return;
+        }
+
+        RequireComplete(s_sights.Keys);
+        CheckMerged(s_sights);
+    }
+
+    internal static void RequireComplete(IEnumerable<int> parts)
+    {
+        HashSet<int> present = [.. parts];
+        List<string> missing = [];
+        for (int part = 0; part < PartCount; part++)
+        {
+            if (!present.Contains(part))
+            {
+                missing.Add(part.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        if (missing.Count > 0)
+        {
+            Assert.Fail($"Corpus parts are missing: {string.Join(", ", values: missing)}.");
+        }
+    }
+
+    internal static void CheckFiles(string directory)
+    {
+        Dictionary<int, PartSight> sights = [];
+        List<string> missing = [];
+        for (int part = 0; part < PartCount; part++)
+        {
+            string path = Path.Combine(directory, PartFileName(part));
+            if (!File.Exists(path))
+            {
+                missing.Add(part.ToString(CultureInfo.InvariantCulture));
+                continue;
+            }
+
+            sights[part] = ReadPart(path);
+        }
+
+        if (missing.Count > 0)
+        {
+            Assert.Fail($"Corpus parts are missing: {string.Join(", ", values: missing)}.");
+        }
+
+        CheckMerged(sights);
+    }
+
+    private static void CheckMerged(IReadOnlyDictionary<int, PartSight> sights)
+    {
+        Dictionary<string, int> proved = [with(StringComparer.Ordinal)];
+        Dictionary<string, (int Count, string Reason)> blocked = [with(StringComparer.Ordinal)];
+        Dictionary<string, int> refusers = [with(StringComparer.Ordinal)];
+        int walked = 0;
+        foreach (PartSight sight in sights.Values)
+        {
+            walked += sight.FileCount;
+            foreach (KeyValuePair<string, int> pair in sight.Proved)
+            {
+                _ = proved.TryGetValue(pair.Key, out int count);
+                proved[pair.Key] = count + pair.Value;
+            }
+
+            foreach (KeyValuePair<string, (int Count, string Reason)> pair in sight.Blocked)
+            {
+                blocked[pair.Key] = blocked.TryGetValue(pair.Key, out (int Count, string Reason) seen)
+                    ? (seen.Count + pair.Value.Count, seen.Reason)
+                    : pair.Value;
+            }
+
+            foreach (KeyValuePair<string, int> pair in sight.Refusers)
+            {
+                _ = refusers.TryGetValue(pair.Key, out int count);
+                refusers[pair.Key] = count + pair.Value;
+            }
+        }
+
+        SortedSet<string> printed = [with(StringComparer.Ordinal)];
+        foreach (string name in proved.Keys)
+        {
+            _ = printed.Add(name);
+        }
+
+        foreach (string name in blocked.Keys)
+        {
+            _ = printed.Add(name);
+        }
+
+        foreach (string name in s_watched)
+        {
+            _ = printed.Add(name);
+        }
+
+        foreach (string name in printed)
+        {
+            _ = proved.TryGetValue(name, out int ok);
+            _ = blocked.TryGetValue(name, out (int Count, string Reason) held);
+            string line = held.Count == 0
+                ? $"{name} {ok}"
+                : $"{name} {ok} blocked {held.Count} {held.Reason}";
+            Console.WriteLine(line);
+        }
+
+        foreach (KeyValuePair<string, int> pair in refusers.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key, comparer: StringComparer.Ordinal))
+        {
+            Console.WriteLine($"refused {pair.Value} {pair.Key}");
+        }
+
+        foreach (string name in s_required)
+        {
+            _ = proved.TryGetValue(name, out int ok);
+            _ = blocked.TryGetValue(name, out (int Count, string Reason) held);
+            Assert.True(ok > 0, userMessage: $"{name} has no proved instance in the corpus. {held.Reason ?? ""}");
+        }
+
+        int expected = SingleWalkFileCount();
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, handler: $"corpus files {walked}"));
+        Assert.Equal(expected, walked);
+    }
+
+    private static int SingleWalkFileCount()
+    {
+        int count = CorpusInputs().Count();
+        foreach ((string relative, _, _) in s_gameSetFiles)
+        {
+            if (File.Exists(Path.Combine(Root, relative)))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static string PartFileName(int part) => string.Create(CultureInfo.InvariantCulture, handler: $"part-{part}.txt");
+
+    private static string OneLine(string text) => text.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+
+    private static string FormatSight(PartSight sight)
+    {
+        StringBuilder text = new();
+        _ = text.Append("files\t").Append(sight.FileCount.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        foreach (KeyValuePair<string, int> pair in sight.Proved.OrderBy(pair => pair.Key, comparer: StringComparer.Ordinal))
+        {
+            _ = text.Append("proved\t").Append(OneLine(pair.Key)).Append('\t').Append(pair.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        foreach (KeyValuePair<string, (int Count, string Reason)> pair in sight.Blocked.OrderBy(pair => pair.Key, comparer: StringComparer.Ordinal))
+        {
+            _ = text.Append("blocked\t").Append(OneLine(pair.Key)).Append('\t')
+                .Append(pair.Value.Count.ToString(CultureInfo.InvariantCulture)).Append('\t')
+                .Append(OneLine(pair.Value.Reason)).Append('\n');
+        }
+
+        foreach (KeyValuePair<string, int> pair in sight.Refusers.OrderBy(pair => pair.Key, comparer: StringComparer.Ordinal))
+        {
+            _ = text.Append("refused\t").Append(pair.Value.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(OneLine(pair.Key)).Append('\n');
+        }
+
+        return text.ToString();
+    }
+
+    private static PartSight ReadPart(string path)
+    {
+        Dictionary<string, int> proved = [with(StringComparer.Ordinal)];
+        Dictionary<string, (int Count, string Reason)> blocked = [with(StringComparer.Ordinal)];
+        Dictionary<string, int> refusers = [with(StringComparer.Ordinal)];
+        int files = 0;
+        foreach (string line in File.ReadLines(path))
+        {
+            string[] field = line.Split('\t');
+            switch (field[0])
+            {
+                case "files" when field.Length == 2:
+                    files = int.Parse(field[1], provider: CultureInfo.InvariantCulture);
+                    break;
+                case "proved" when field.Length == 3:
+                    proved[field[1]] = int.Parse(field[2], provider: CultureInfo.InvariantCulture);
+                    break;
+                case "blocked" when field.Length == 4:
+                    blocked[field[1]] = (int.Parse(field[2], provider: CultureInfo.InvariantCulture), field[3]);
+                    break;
+                case "refused" when field.Length == 3:
+                    refusers[field[2]] = int.Parse(field[1], provider: CultureInfo.InvariantCulture);
+                    break;
+                default:
+                    throw new InvalidOperationException($"The corpus part file {path} has an unreadable line.");
+            }
+        }
+
+        return new PartSight(files, proved, blocked, refusers);
+    }
+
+    private static Dictionary<string, int> Copy(Dictionary<string, int> source)
+    {
+        Dictionary<string, int> copy = [with(StringComparer.Ordinal)];
+        foreach (KeyValuePair<string, int> pair in source)
+        {
+            copy[pair.Key] = pair.Value;
+        }
+
+        return copy;
+    }
+
+    private static Dictionary<string, (int Count, string Reason)> Copy(Dictionary<string, (int Count, string Reason)> source)
+    {
+        Dictionary<string, (int Count, string Reason)> copy = [with(StringComparer.Ordinal)];
+        foreach (KeyValuePair<string, (int Count, string Reason)> pair in source)
+        {
+            copy[pair.Key] = pair.Value;
+        }
+
+        return copy;
+    }
+}
+
+[Collection("Engine")]
+[EngineState]
+public sealed class PersistCorpusPart0Tests(ITestOutputHelper output) : PersistCorpusTests(output)
+{
+    protected override int Part => 0;
+}
+
+[Collection("Engine")]
+[EngineState]
+public sealed class PersistCorpusPart1Tests(ITestOutputHelper output) : PersistCorpusTests(output)
+{
+    protected override int Part => 1;
+}
+
+[Collection("Engine")]
+[EngineState]
+public sealed class PersistCorpusPart2Tests(ITestOutputHelper output) : PersistCorpusTests(output)
+{
+    protected override int Part => 2;
+}
+
+[Collection("Engine")]
+[EngineState]
+public sealed class PersistCorpusPart3Tests(ITestOutputHelper output) : PersistCorpusTests(output)
+{
+    protected override int Part => 3;
+}
+
+[Collection("Engine")]
+[EngineState]
+public sealed class PersistCorpusPart4Tests(ITestOutputHelper output) : PersistCorpusTests(output)
+{
+    protected override int Part => 4;
+}
+
+[Collection("Engine")]
+[EngineState]
+public sealed class PersistCorpusPart5Tests(ITestOutputHelper output) : PersistCorpusTests(output)
+{
+    protected override int Part => 5;
+}
+
+[Collection("Engine")]
+[EngineState]
+public sealed class PersistCorpusPart6Tests(ITestOutputHelper output) : PersistCorpusTests(output)
+{
+    protected override int Part => 6;
+}
+
+[Collection("Engine")]
+[EngineState]
+public sealed class PersistCorpusPart7Tests(ITestOutputHelper output) : PersistCorpusTests(output)
+{
+    protected override int Part => 7;
+}
+
+/// <summary>The eight corpus parts are one walk. A missing part fails, in memory and in the shared folder.</summary>
+public sealed class PersistCorpusUnionTests
+{
+    [Fact]
+    public void AMissingPartFails()
+    {
+        FailException error = Assert.Throws<FailException>(() => PersistCorpusTests.RequireComplete([0, 1, 2, 3, 4, 5, 6]));
+        Assert.Contains(expectedSubstring: "7", actualString: error.Message);
+    }
+
+    [Fact]
+    public void AMissingPartFileFailsTheUnion()
+    {
+        string directory = Directory.CreateTempSubdirectory("openaow-corpus-union-").FullName;
+        try
+        {
+            for (int part = 0; part < 7; part++)
+            {
+                File.WriteAllText(Path.Combine(directory, string.Create(CultureInfo.InvariantCulture, handler: $"part-{part}.txt")), contents: "files\t0\n");
+            }
+
+            FailException error = Assert.Throws<FailException>(() => PersistCorpusTests.CheckFiles(directory));
+            Assert.Contains(expectedSubstring: "7", actualString: error.Message);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TheSharedFolderFailsWhenAPartIsMissing()
+    {
+        if (PersistCorpusTests.SharedDirectory is not { } directory)
+        {
+            return;
+        }
+
+        PersistCorpusTests.CheckFiles(directory);
+    }
+}
+
+/// <summary>
+/// After the engine collection, checks the in-memory union of the corpus parts.
+/// One process needs no results folder. A process that sets OPENAOW_CORPUS_PARTS writes part files
+/// and leaves the eight-file check to PersistCorpusUnionTests, so one shard can finish alone.
+/// </summary>
+public sealed class PersistCorpusWatch : IDisposable
+{
+    public void Dispose() => PersistCorpusTests.FinishUnion();
 }
