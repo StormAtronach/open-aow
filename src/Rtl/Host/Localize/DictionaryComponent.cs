@@ -26,7 +26,10 @@ public partial class IvDictionary
         Reader.Open(FileName);
         if (DictionaryName == "ResourceStringDictionary")
         {
-            LocalizationRuntime.StartupDirectory = Path.GetDirectoryName(Path.GetDirectoryName(RtlHost.Files.ExpandPath(FileName))) ?? "";
+            string expanded = RtlHost.Files.ExpandPath(FileName);
+            LocalizationRuntime.StartupDirectory = expanded.Contains('\\')
+                ? DelphiPaths.ExtractFileDir(DelphiPaths.ExtractFileDir(expanded))
+                : Path.GetDirectoryName(Path.GetDirectoryName(expanded)) ?? "";
         }
     }
 

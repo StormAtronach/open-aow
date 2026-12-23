@@ -694,6 +694,11 @@ public sealed class PhysicalFileSystem : IFileSystem
             entry = new(Path.GetFileName(path), Size: size, Attribute: (int)attribute, Modified: RtlFileTime.LastWriteTime(path));
             return true;
         }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            entry = default;
+            return false;
+        }
         catch (OverflowException error)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);

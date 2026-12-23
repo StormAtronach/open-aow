@@ -75,6 +75,36 @@ internal sealed class LoadErrorPolicy(LoadErrorHandler? handler, ICollection<Dro
     }
 }
 
+internal static class CreatedObjectRollback
+{
+    // Rollback release is best effort. The read error reaches the load handler.
+    internal static Exception? Release(IPersistable? created, IPersistableFactory factory)
+    {
+        if (created is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            factory.Release(created);
+            return null;
+        }
+        catch (Exception error)
+        {
+            return error;
+        }
+    }
+
+    internal static void Log(Exception? error, DocumentNodePath at, string className)
+    {
+        if (error is not null)
+        {
+            HostLog.FallbackWithText(RtlHost.Logger, error: error, text: $"release of {className} at {at}", location: nameof(CreatedObjectRollback));
+        }
+    }
+}
+
 /// <summary>
 /// Writes one object into a tree. The root carries no class name. Created objects and children do.
 /// A preview write sets <see cref="IPersister.Preview"/>, as the partial storage writer sets the
@@ -181,12 +211,10 @@ public static class TreeReader
         }
         catch (Exception error)
         {
-            if (created is not null)
-            {
-                factory.Release(created);
-            }
-
-            if (!errors.Continue(error, at: DocumentNodePath.Root, className: className))
+            Exception? releaseError = created is not null ? CreatedObjectRollback.Release(created, factory) : null;
+            bool continueLoad = errors.Continue(error, at: DocumentNodePath.Root, className: className);
+            CreatedObjectRollback.Log(releaseError, at: DocumentNodePath.Root, className: className);
+            if (!continueLoad)
             {
                 throw;
             }
@@ -987,12 +1015,10 @@ internal sealed class MemberPersister : IPersister
                 }
                 catch (Exception error)
                 {
-                    if (created is not null)
-                    {
-                        Factory.Release(created);
-                    }
-
-                    if (!Continue(error, at: _path.Member(name).Item(slot), className: className))
+                    Exception? releaseError = created is not null ? CreatedObjectRollback.Release(created, Factory) : null;
+                    bool continueLoad = Continue(error, at: _path.Member(name).Item(slot), className: className);
+                    CreatedObjectRollback.Log(releaseError, at: _path.Member(name).Item(slot), className: className);
+                    if (!continueLoad)
                     {
                         throw;
                     }
@@ -1123,12 +1149,10 @@ internal sealed class MemberPersister : IPersister
                 }
                 catch (Exception error)
                 {
-                    if (created is not null)
-                    {
-                        Factory.Release(created);
-                    }
-
-                    if (!Continue(error, at: at.Item(k), className: className))
+                    Exception? releaseError = created is not null ? CreatedObjectRollback.Release(created, Factory) : null;
+                    bool continueLoad = Continue(error, at: at.Item(k), className: className);
+                    CreatedObjectRollback.Log(releaseError, at: at.Item(k), className: className);
+                    if (!continueLoad)
                     {
                         throw;
                     }
@@ -1337,12 +1361,10 @@ internal sealed class MemberPersister : IPersister
         }
         catch (Exception error)
         {
-            if (created is not null)
-            {
-                Factory.Release(created);
-            }
-
-            if (!Continue(error, at: at, className: className))
+            Exception? releaseError = created is not null ? CreatedObjectRollback.Release(created, Factory) : null;
+            bool continueLoad = Continue(error, at: at, className: className);
+            CreatedObjectRollback.Log(releaseError, at: at, className: className);
+            if (!continueLoad)
             {
                 throw;
             }
@@ -1478,12 +1500,10 @@ internal sealed class ItemSlot(TreeValue? loaded, bool loading, IPersistableFact
             }
             catch (Exception error)
             {
-                if (created is not null)
-                {
-                    _factory.Release(created);
-                }
-
-                if (_errors is not null && !_errors.Continue(error, at: _path, className: className))
+                Exception? releaseError = created is not null ? CreatedObjectRollback.Release(created, _factory) : null;
+                bool continueLoad = _errors is null || _errors.Continue(error, at: _path, className: className);
+                CreatedObjectRollback.Log(releaseError, at: _path, className: className);
+                if (!continueLoad)
                 {
                     throw;
                 }

@@ -338,25 +338,27 @@ internal static class PublishedLaunchers
 
     private static void RefuseLink(string path)
     {
-        if (Directory.Exists(path) && IsLink(path))
+        if (IsLink(path))
         {
             throw new IOException($"Refusing to replace the link {path}.");
         }
     }
 
     private static bool IsLink(string path)
-        => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+        => new DirectoryInfo(path).LinkTarget is not null
+            || new FileInfo(path).LinkTarget is not null
+            || ((Directory.Exists(path) || File.Exists(path)) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0);
 
     private static void DeleteTree(string path)
     {
-        if (!Directory.Exists(path))
-        {
-            return;
-        }
-
         if (IsLink(path))
         {
             throw new IOException($"Refusing to delete the link {path}.");
+        }
+
+        if (!Directory.Exists(path))
+        {
+            return;
         }
 
         Directory.Delete(path, recursive: true);

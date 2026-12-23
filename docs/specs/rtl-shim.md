@@ -415,6 +415,7 @@ outside the table. The implementation is the shim's own `FormatBuf` port in
 | routine | semantics |
 |---|---|
 | `ExtractFileName`, `ExtractFilePath`, `ExtractFileExt`, `ChangeFileExt`, `ExtractFileDir` | split at the last `\` or `:`, as Delphi 3 does, never at `/` (probe `files`). The host's file service accepts both separators (section 7) |
+| `Combine` | join a directory and a name with `\`, with no extra separator when the directory is empty or already ends in `\` |
 | `ExpandFileName` | absolute path with `.` and `..` removed, relative to the host's working directory |
 | `FileExists`, `DirectoryExists`, `DeleteFile`, `RenameFile`, `CreateDir`, `GetCurrentDir` | through the host file system |
 | `FindFirst`, `FindNext`, `FindClose` with `TSearchRec` | replaced by `IFileSystem.FindEntries`, a list of `RtlFileEntry` (`Name`, `Size`, `Attribute`, `Modified`, and `FileDate` for the DOS time of `Time`), section 3.5 |
@@ -520,7 +521,7 @@ to the next multiple of 8,192, as `Realloc` does. `Write` past the end grows the
 share flags ignored except `fmShareDenyWrite`, which the host maps to a read share. A failed open
 raises `EFOpenError` or `EFCreateError` with the Delphi message.
 
-`THandleStream` is not needed. The engine's `FastMemoryStream` (Delphi `TFastMemoryStream`) is generated code over `TStream`.
+`THandleStream` is not needed.
 
 ### 4.4 `Persistent` (Delphi `TPersistent`) and Component
 

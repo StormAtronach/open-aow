@@ -75,7 +75,6 @@ internal static class LegacyRoots
         typeof(PropertyTable),
         typeof(ShowMessageNotification),
         typeof(CompressStream),
-        typeof(FastMemoryStream),
         typeof(ExecuteEventLogCallbackList),
         typeof(ExecuteEventLogNotification),
         typeof(SpellList),

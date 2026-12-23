@@ -1,6 +1,7 @@
 // Translated from Engine.pas.
 using System.Runtime.InteropServices;
 
+using Aow.Formats;
 using Aow.Rtl;
 
 namespace Aow.Engine;
@@ -160,11 +161,11 @@ public sealed class PropertyTable : IDisposable
     {
         int longCount = default;
         byte shortCount = default;
-        stream.ReadExactly(Bytes.Of(ref shortCount));
+        _ = stream.ReadAtLeast(Bytes.Of(ref shortCount), minimumBytes: 1, throwOnEndOfStream: false);
         if ((shortCount & 0b1000_0000) != 0)
         {
             shortCount = (byte)(shortCount & 0b0111_1111);
-            stream.ReadExactly(Bytes.Of(ref longCount));
+            _ = stream.ReadAtLeast(Bytes.Of(ref longCount), minimumBytes: 4, throwOnEndOfStream: false);
         }
         else
         {
@@ -173,22 +174,30 @@ public sealed class PropertyTable : IDisposable
 
         if (shortCount != 0)
         {
-            ushort pair = default;
             for (int ordinal = 0, last = shortCount - 1; ordinal <= last; ordinal++)
             {
-                stream.ReadExactly(Bytes.Of(ref pair));
+                ushort pair = default;
+                if (stream.ReadAtLeast(Bytes.Of(ref pair), minimumBytes: 2, throwOnEndOfStream: false) == 0)
+                {
+                    break;
+                }
+
                 Add(pair & 0xFF, offset: pair >>> 8);
             }
         }
 
         if (longCount != 0)
         {
-            int id = default;
-            int offset = default;
             for (int ordinal = 0, last = longCount - 1; ordinal <= last; ordinal++)
             {
-                stream.ReadExactly(Bytes.Of(ref id));
-                stream.ReadExactly(Bytes.Of(ref offset));
+                int id = default;
+                int offset = default;
+                if (stream.ReadAtLeast(Bytes.Of(ref id), minimumBytes: 4, throwOnEndOfStream: false) == 0)
+                {
+                    break;
+                }
+
+                _ = stream.ReadAtLeast(Bytes.Of(ref offset), minimumBytes: 4, throwOnEndOfStream: false);
                 Add(id, offset);
             }
         }
@@ -198,17 +207,27 @@ public sealed class PropertyTable : IDisposable
     public void SaveToStream(Stream stream)
     {
         int longCount = 0;
-        byte shortCount = 0;
+        int shortCount = 0;
         for (int i = First, last = Count - 1; i <= last; i++)
         {
             if (_items[i].Id <= 127 && _items[i].Offset <= 255)
             {
-                shortCount = (byte)(shortCount + 1);
+                shortCount++;
             }
             else
             {
                 longCount += 1;
             }
+        }
+
+        if (shortCount > 127)
+        {
+            throw new ConversionException(new FormatDiagnostic(Codes.Unrepresentable, Message: "An object has more short property entries than the original table can count.")
+            {
+                Path = DocumentNodePath.Root.ToString(),
+                Value = shortCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Constraint = "at most 127 short entries",
+            });
         }
 
         if (longCount != 0)
@@ -219,7 +238,8 @@ public sealed class PropertyTable : IDisposable
         }
         else
         {
-            stream.Write(Bytes.Of(ref shortCount));
+            byte marker = (byte)shortCount;
+            stream.Write(Bytes.Of(ref marker));
         }
 
         if (shortCount != 0)

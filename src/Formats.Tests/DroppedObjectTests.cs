@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Aow.Formats.Tree;
 using Aow.Rtl;
+using Microsoft.Extensions.Logging;
 
 namespace Aow.Formats.Tests;
 
@@ -91,6 +92,52 @@ public sealed class DroppedObjectTests : FormatsTest
         // A fixed object takes its class from the factory. A created one takes it from the tree.
         Assert.Equal([nameof(Part), nameof(Part), PartClass, PartClass], dropped.Select(static item => item.ClassName));
         AssertSame(unrecorded, recorded);
+    }
+
+    [Fact]
+    public void AReleaseFailureDoesNotReplaceTheReadFailureOrRejectTheParent()
+    {
+        ObjectNode tree = TreeWriter.Write(Holder.WithFailures(), factory: new PartFactory());
+        List<DroppedObject> dropped = [];
+        Holder recorded = new() { Number = 7 };
+        Holder expected = new();
+        using CollectingLoggerFactory logs = new();
+        using IDisposable isolated = RtlHost.IsolateLoggerFactory(logs);
+        TreeReader.ReadObject(tree, objectValue: expected, factory: new PartFactory());
+        TreeReader.ReadObject(tree, objectValue: recorded, factory: new ThrowingReleaseFactory(), dropped: dropped);
+
+        AssertSame(expected, recorded);
+        Assert.Equal(4, dropped.Count);
+        Assert.All(dropped, static item => Assert.Equal("bad part -1", item.Message));
+        (string Path, string ClassName)[] expectedReleases = [("root.Sequence[1]", PartClass), ("root.Items[1]", PartClass)];
+        Assert.Equal(expectedReleases.Length, logs.Entries.Count);
+        for (int i = 0; i < expectedReleases.Length; i++)
+        {
+            Assert.Contains("release", logs.Entries[i].Text, comparisonType: StringComparison.Ordinal);
+            Assert.Contains(expectedReleases[i].ClassName, logs.Entries[i].Text, comparisonType: StringComparison.Ordinal);
+            Assert.Contains(expectedReleases[i].Path, logs.Entries[i].Text, comparisonType: StringComparison.Ordinal);
+            Assert.Equal("release failed", logs.Entries[i].Error?.Message);
+        }
+    }
+
+    [Fact]
+    public void ACreatedRootReleaseFailureReturnsNullAndRecordsTheReadFailure()
+    {
+        ObjectNode tree = TreeWriter.Write(new Part { Number = -1 }, factory: new PartFactory());
+        List<DroppedObject> dropped = [];
+        using CollectingLoggerFactory logs = new();
+        using IDisposable isolated = RtlHost.IsolateLoggerFactory(logs);
+        IPersistable? created = TreeReader.ReadCreated(tree, className: PartClass, factory: new ThrowingReleaseFactory(), dropped: dropped);
+
+        Assert.Null(created);
+        DroppedObject root = Assert.Single(dropped);
+        Assert.Equal("root", root.Path);
+        Assert.Equal("bad part -1", root.Message);
+        LogEntry release = Assert.Single(logs.Entries);
+        Assert.Contains("release", release.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(root.ClassName, release.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Contains(root.Path, release.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Equal("release failed", release.Error?.Message);
     }
 
     [Fact]
@@ -208,12 +255,50 @@ public sealed class DroppedObjectTests : FormatsTest
 
         public IPersistable Create(string className)
             => NameTable.Names(typeof(Part), name: className) ? new Part() : throw new InvalidOperationException($"The test factory has no class {className}.");
+
+        public virtual void Release(IPersistable objectValue)
+        {
+        }
+    }
+
+    private sealed class ThrowingReleaseFactory : PartFactory
+    {
+        public override void Release(IPersistable objectValue) => throw new InvalidOperationException("release failed");
     }
 
     // Reads as the part factory does, and cannot name an object.
     private sealed class UnnamingFactory : PartFactory
     {
         public override string ClassName(IPersistable objectValue) => throw new InvalidOperationException("no name");
+    }
+
+    private readonly record struct LogEntry(string Text, Exception? Error);
+
+    private sealed class CollectingLoggerFactory : ILoggerFactory
+    {
+        private readonly List<LogEntry> _entries = [];
+
+        public IReadOnlyList<LogEntry> Entries => _entries;
+
+        public ILogger CreateLogger(string categoryName) => new Collector(this);
+
+        public void AddProvider(ILoggerProvider provider)
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class Collector(CollectingLoggerFactory owner) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+                => owner._entries.Add(new LogEntry(formatter(state, exception), Error: exception));
+        }
     }
 
     private sealed class RefusingList : Collection<DroppedObject>

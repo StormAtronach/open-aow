@@ -17,8 +17,8 @@ public sealed class CompressStream : MemoryStream
     {
         bool compressed = default;
         Span<byte> magic = stackalloc byte[4];
-        stream.ReadExactly(magic);
-        stream.ReadExactly(Bytes.Of(ref compressed));
+        _ = stream.ReadAtLeast(magic, minimumBytes: magic.Length, throwOnEndOfStream: false);
+        _ = stream.ReadAtLeast(Bytes.Of(ref compressed), minimumBytes: 1, throwOnEndOfStream: false);
         if (!magic.SequenceEqual(CompressMagic))
         {
             compressed = false;
